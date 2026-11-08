@@ -117,6 +117,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   un binding dans le repère du trajet. La [parité orientée Ground](docs/build.md#oriented-following-parity)
   compare la pose et la vitesse de commande, l'avancement observé et
   la libération après perte de la preuve.
+  La [sélection conditionnelle T144](docs/build.md#conditional-steering-preference)
+  choisit une préférence dans le noyau pour C++ et Java. La préparation
+  physique conditionnelle et les autres opérateurs restent ouverts.
   L'ouverture de sessions mixtes reste à traiter.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)

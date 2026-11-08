@@ -23,6 +23,7 @@ import rgn.Steering.Input;
 import rgn.Steering.Issue;
 import rgn.Steering.Limits;
 import rgn.Steering.Report;
+import rgn.Steering.Selection;
 import rgn.Steering.Target;
 import rgn.Steering.TargetMotion;
 import rgn.Steering.Term;
@@ -39,6 +40,7 @@ import rgn.Steering.Orbit;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringAngularVelocity;
 import rgn.internal.ffm.RgnSteeringComposition;
+import rgn.internal.ffm.RgnSteeringCondition;
 import rgn.internal.ffm.RgnSteeringDisplacement;
 import rgn.internal.ffm.RgnSteeringDirection;
 import rgn.internal.ffm.RgnSteeringDirectedAcceleration;
@@ -61,6 +63,7 @@ import rgn.internal.ffm.RgnSteeringPredictionSettings;
 import rgn.internal.ffm.RgnSteeringRadiusProgram;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.ffm.RgnSteeringReport;
+import rgn.internal.ffm.RgnSteeringSelection;
 import rgn.internal.ffm.RgnSteeringTarget;
 import rgn.internal.ffm.RgnSteeringTargetMotion;
 import rgn.internal.ffm.RgnSteeringTerm;
@@ -354,8 +357,43 @@ final class SteeringWire implements SegmentAllocator {
         return output;
     }
 
+    MemorySegment selection(Selection selection) {
+        var count = selection.branches().size();
+        var conditions = count == 0 ? MemorySegment.NULL : RgnSteeringCondition.allocateArray(count, this);
+        var choices = RgnSteeringExtendedComposition.allocateArray((long) count + 1, this);
+        int index = 0;
+        for (var branch : selection.branches()) {
+            var condition = RgnSteeringCondition.asSlice(conditions, index);
+            RgnSteeringCondition.support(condition, switch (branch.condition().support()) {
+                case ANY -> RgnNative.rgnSteeringSupportAny();
+                case PRESENT -> RgnNative.rgnSteeringSupportPresent();
+                case ABSENT -> RgnNative.rgnSteeringSupportAbsent();
+            });
+            var maximumSpeed = branch.condition().maximumSpeed();
+            if (maximumSpeed.isPresent()) {
+                RgnSteeringCondition.hasMaximumSpeed(condition, 1);
+                RgnSteeringCondition.maximumSpeed(condition, maximumSpeed.getAsDouble());
+            }
+            writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, index++),
+                branch.composition());
+        }
+        writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, count), selection.fallback());
+        var output = RgnSteeringSelection.allocate(this);
+        RgnSteeringSelection.conditions(output, conditions);
+        RgnSteeringSelection.choices(output, choices);
+        RgnSteeringSelection.conditionCount(output, count);
+        RgnSteeringSelection.choiceCount(output, (long) count + 1);
+        RgnSteeringSelection.maximumConditions(output, selection.maximumConditions());
+        return output;
+    }
+
     MemorySegment extendedComposition(ExtendedComposition value) {
         var output = RgnSteeringExtendedComposition.allocate(this);
+        writeExtendedComposition(output, value);
+        return output;
+    }
+
+    void writeExtendedComposition(MemorySegment output, ExtendedComposition value) {
         writeComposition(RgnSteeringExtendedComposition.axes(output), value.axes());
         writeKey(RgnSteeringExtendedComposition.linear(output), value.linear(), false);
         if (value.normal() != null) {
@@ -400,7 +438,6 @@ final class SteeringWire implements SegmentAllocator {
         RgnSteeringExtendedComposition.planeResponseTime(output, optionalScalar(value.settings().planeResponseTime()));
         RgnSteeringExtendedComposition.rendezvousResponseTime(output,
             optionalScalar(value.settings().rendezvousResponseTime()));
-        return output;
     }
 
     private MemorySegment drive(Drive value) {

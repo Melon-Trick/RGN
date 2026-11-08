@@ -252,6 +252,22 @@ struct SteeringComposition {
     // Rendezvous without a lead matches the moving point at the current epoch.
     std::optional<SteeringLeadPrediction> lead{};
 };
+enum class SteeringSupportCondition {
+    any,
+    present,
+    absent
+};
+struct SteeringCondition {
+    SteeringSupportCondition support{};
+    // Inclusive speed threshold, independent of the selected strategy's limits.
+    std::optional<double> maximumSpeed{};
+};
+struct SteeringSelection {
+    std::span<const SteeringCondition> conditions;
+    // One composition per condition, followed by the explicit fallback.
+    std::span<const SteeringComposition> choices;
+    std::size_t maximumConditions;
+};
 struct SteeringTerm {
     std::string_view strategy;
     Vec3 target;
@@ -505,6 +521,21 @@ struct SteeringEvaluation {
     // when the observation starts in overspeed. Admission checks the endpoint.
     std::optional<double> terminalSpeedLimit{};
 };
+struct SteeringBranchSelection {
+    SteeringStatus status;
+    std::optional<std::size_t> branch;
+};
+// Select the first matching condition, or conditions.size() for the fallback.
+// All conditions are validated and charged even after the first match.
+[[nodiscard]] SteeringBranchSelection selectSteeringBranch(std::span<const SteeringCondition>,
+                                                           std::size_t maximumConditions,
+                                                           const MovementState&,
+                                                           WorkBudget&) noexcept;
+struct SteeringSelectionEvaluation {
+    SteeringEvaluation evaluation;
+    // Remains available if the selected composition refuses.
+    std::optional<std::size_t> branch;
+};
 // Host-owned setup registry/closures, outside per-evaluation quotas. No global
 // state or agent history. Serialized owner-thread calls, no replacement of keys.
 // Inputs immutable through evaluate. Returned values retain no registry/PMR/
@@ -540,6 +571,13 @@ public:
                                WorkBudget&,
                                std::pmr::memory_resource&,
                                std::optional<SteeringEpoch> = {}) const noexcept;
+    SteeringSelectionEvaluation compose(const SteeringSelection&,
+                                        const MovementState&,
+                                        double interval,
+                                        const SteeringSettings&,
+                                        WorkBudget&,
+                                        std::pmr::memory_resource&,
+                                        std::optional<SteeringEpoch> = {}) const noexcept;
 
 private:
     struct Strategy {

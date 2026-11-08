@@ -5,10 +5,12 @@ import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import java.util.function.Function;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
@@ -17,6 +19,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringExtendedReport;
+import rgn.internal.ffm.RgnSteeringSelectionReport;
 import rgn.internal.ffm.RgnSteeringTerm;
 
 /** Synchronous native velocity preferences for an observation supplied by the host. */
@@ -165,6 +168,64 @@ public final class Steering {
     /** Passive translation requests no driven linear preference. The optional bound uses world units. */
     public record ExtendedReport(Report preference, boolean passiveTranslation, OptionalDouble terminalSpeedLimit) {}
 
+    public enum SupportCondition { ANY, PRESENT, ABSENT }
+
+    /** Support and the inclusive speed bound must both match when supplied. */
+    public record Condition(SupportCondition support, OptionalDouble maximumSpeed) {
+        public Condition {
+            Objects.requireNonNull(support);
+            Objects.requireNonNull(maximumSpeed);
+        }
+    }
+
+    public record Branch(Condition condition, ExtendedComposition composition) {
+        public Branch {
+            Objects.requireNonNull(condition);
+            Objects.requireNonNull(composition);
+        }
+    }
+
+    /** Ordered branches evaluated synchronously against one observation. */
+    public record Selection(List<Branch> branches, ExtendedComposition fallback, long maximumConditions) {
+        public Selection {
+            if (maximumConditions < 0 || branches.size() > maximumConditions) {
+                throw new IllegalArgumentException("Steering condition count exceeds its limit");
+            }
+            branches = List.copyOf(branches);
+            Objects.requireNonNull(fallback);
+        }
+    }
+
+    public static final class SelectionBuilder {
+        private final long maximumConditions;
+        private final List<Branch> branches = new ArrayList<>();
+
+        private SelectionBuilder(long maximumConditions) {
+            if (maximumConditions < 0) {
+                throw new IllegalArgumentException("Steering condition limit must be nonnegative");
+            }
+            this.maximumConditions = maximumConditions;
+        }
+
+        public SelectionBuilder when(Condition condition, ExtendedComposition composition) {
+            if (branches.size() >= maximumConditions) {
+                throw new IllegalArgumentException("Steering condition count exceeds its limit");
+            }
+            branches.add(new Branch(condition, composition));
+            return this;
+        }
+
+        public Selection otherwise(ExtendedComposition composition) {
+            return new Selection(branches, composition, maximumConditions);
+        }
+    }
+
+    public static SelectionBuilder selection(long maximumConditions) {
+        return new SelectionBuilder(maximumConditions);
+    }
+
+    public record SelectionReport(ExtendedReport selected, OptionalLong branch) {}
+
     private Steering() {}
 
     private static final SteeringTargets TARGETS = new SteeringTargets();
@@ -219,12 +280,29 @@ public final class Steering {
             var output = RgnSteeringExtendedReport.allocate(wire);
             var status = Status.fromWire(RgnNative.rgnSteeringComposeExtended(request,
                 wire.extendedComposition(composition), output));
-            return new ExtendedReport(
-                SteeringWire.report(status, RgnSteeringExtendedReport.preference(output), wire.used()),
-                RgnSteeringExtendedReport.passiveTranslation(output) != 0,
-                RgnSteeringExtendedReport.hasTerminalSpeedLimit(output) == 0 ? OptionalDouble.empty()
-                    : OptionalDouble.of(RgnSteeringExtendedReport.terminalSpeedLimit(output)));
+            return readExtended(status, output, wire.used());
         }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()));
+    }
+
+    /** Evaluate one selected composition. The fallback index equals the branch count. */
+    public SelectionReport composeSelection(Input input, Selection selection) {
+        Objects.requireNonNull(selection);
+        return withWire(input, (wire, request) -> {
+            var output = RgnSteeringSelectionReport.allocate(wire);
+            var status = Status.fromWire(RgnNative.rgnSteeringComposeSelection(request,
+                wire.selection(selection), output));
+            return new SelectionReport(readExtended(status, RgnSteeringSelectionReport.selected(output), wire.used()),
+                RgnSteeringSelectionReport.hasBranch(output) == 0 ? OptionalLong.empty()
+                    : OptionalLong.of(RgnSteeringSelectionReport.branch(output)));
+        }, failure -> new SelectionReport(new ExtendedReport(failure, false, OptionalDouble.empty()),
+            OptionalLong.empty()));
+    }
+
+    private static ExtendedReport readExtended(Status status, MemorySegment output, long wireBytes) {
+        return new ExtendedReport(SteeringWire.report(status, RgnSteeringExtendedReport.preference(output), wireBytes),
+            RgnSteeringExtendedReport.passiveTranslation(output) != 0,
+            RgnSteeringExtendedReport.hasTerminalSpeedLimit(output) == 0 ? OptionalDouble.empty()
+                : OptionalDouble.of(RgnSteeringExtendedReport.terminalSpeedLimit(output)));
     }
 
     private interface NativeCall {

@@ -71,6 +71,7 @@ public final class SteeringContract {
         axes(steering);
         refusals(steering);
         resources(steering);
+        conditional(steering);
         drives(steering);
         normalAndFacing(steering);
         orbitsAndLead(steering);
@@ -83,6 +84,54 @@ public final class SteeringContract {
 
     private static Input input(Limits limits) {
         return new Input(new State(ZERO, ZERO, OptionalLong.empty(), 0), PROFILE, EPOCH, .25, SETTINGS, limits);
+    }
+
+    private static ExtendedComposition linear(String key) {
+        var axes = new Composition(new Target(new Vec3(10, 0, 0), null), null, null, null, null);
+        return new ExtendedComposition(axes, key, null, null, OptionalDouble.empty(), null, null,
+            null, null, NO_EXTENDED_SETTINGS);
+    }
+
+    private static void conditional(Steering steering) {
+        var seek = linear("rgn.seek");
+        var stop = linear("rgn.stop");
+        var unknown = linear("test.unknown");
+        var supported = new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.of(2));
+        var lowSpeed = new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(2));
+        var limits = new Limits(3, 32, 4096, 512, 0, 256);
+        var observed = new State(ZERO, new Vec3(2, 0, 0), OptionalLong.of(7), 0);
+        var input = new Input(observed, PROFILE, EPOCH, .25, SETTINGS, limits);
+        var selection = Steering.selection(2).when(supported, seek).when(lowSpeed, stop).otherwise(unknown);
+        var result = steering.composeSelection(input, selection);
+        var direct = steering.composeExtended(input, seek).preference();
+        require(result.branch().orElseThrow() == 0 && result.selected().preference().status() == Status.READY
+            && result.selected().preference().velocity().equals(direct.velocity())
+            && result.selected().preference().work() == direct.work() + 4,
+            "native selection keeps the first inclusive support and speed match");
+        var inAir = new State(ZERO, observed.velocity(), OptionalLong.empty(), 0);
+        result = steering.composeSelection(new Input(inAir, PROFILE, EPOCH, .25, SETTINGS, limits), selection);
+        require(result.branch().orElseThrow() == 1 && result.selected().preference().velocity().orElseThrow().equals(ZERO),
+            "second branch selected without support");
+        var faster = new State(ZERO, new Vec3(3, 0, 0), OptionalLong.of(7), 0);
+        result = steering.composeSelection(new Input(faster, PROFILE, EPOCH, .25, SETTINGS, limits), selection);
+        require(result.branch().orElseThrow() == 2 && result.selected().preference().issue() == Issue.UNKNOWN_STRATEGY
+            && result.selected().preference().velocity().isEmpty(), "explicit fallback keeps the original refusal");
+        result = steering.composeSelection(input, Steering.selection(1).when(supported, unknown).otherwise(stop));
+        require(result.branch().orElseThrow() == 0 && result.selected().preference().issue() == Issue.UNKNOWN_STRATEGY,
+            "failure in a matching branch does not invoke the fallback");
+        var invalid = new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(-1));
+        result = steering.composeSelection(input, Steering.selection(2).when(supported, seek).when(invalid, stop)
+            .otherwise(stop));
+        require(result.branch().isEmpty() && result.selected().preference().status() == Status.INVALID,
+            "malformed suffix refuses before dispatch");
+        var noWork = new Limits(3, 32, 4096, 512, 0, 3);
+        result = steering.composeSelection(new Input(observed, PROFILE, EPOCH, .25, SETTINGS, noWork), selection);
+        require(result.branch().isEmpty() && result.selected().preference().status() == Status.WORK_LIMIT,
+            "condition decoding and selection share the grant");
+        var noConversion = new Limits(3, 32, 4096, 0, 0, 256);
+        result = steering.composeSelection(new Input(observed, PROFILE, EPOCH, .25, SETTINGS, noConversion), selection);
+        require(result.branch().isEmpty() && result.selected().preference().status() == Status.MEMORY_LIMIT,
+            "native conversion is bounded separately");
     }
 
     private static void weighted(Steering steering) {

@@ -34,7 +34,7 @@ list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configurat
 list(APPEND kernelSources src/navigation/algorithms/waypoint_cursor.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp
     src/navigation/detail/phase_avoidance.cpp)
-list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/target_frame.cpp
+list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/selection.cpp src/motion/steering/target_frame.cpp
     src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
     src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
@@ -274,7 +274,8 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.steering-axes-contracts tests/steering_composition_tests.cpp)
     target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)
-    foreach(category axes composition configuration validity resources velocity-heading velocity-validity
+    foreach(category axes composition configuration validity resources conditional-order conditional-validity
+            conditional-refusal velocity-heading velocity-validity
             look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
             attitude-targets angular-rate-target
             facing-recipes facing-recipe-validity

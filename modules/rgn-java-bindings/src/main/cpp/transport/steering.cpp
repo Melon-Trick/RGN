@@ -491,6 +491,58 @@ SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
         return {status, {}};
     return evaluate(input, {}, &composition, work, extension);
 }
+
+SteeringEvaluation evaluateSelection(const RgnSteeringInput& input,
+                                     const RgnSteeringSelection* selection,
+                                     WorkBudget& work,
+                                     QuotaResource& conversion,
+                                     RgnSteeringSelectionReport& output) {
+    if (!selection || !selection->choices || !selection->choiceCount
+        || selection->conditionCount != selection->choiceCount - 1
+        || (selection->conditionCount && !selection->conditions)
+        || selection->choiceCount > PTRDIFF_MAX / sizeof(RgnSteeringExtendedComposition)
+        || selection->conditionCount > PTRDIFF_MAX / sizeof(RgnSteeringCondition))
+        return {SteeringStatus::invalidInput, {}};
+    const auto count = selection->conditionCount;
+    if (count > selection->maximumConditions)
+        return {SteeringStatus::termLimit, {}};
+    if (count > input.maximumConversionBytes / sizeof(SteeringCondition))
+        return {SteeringStatus::memoryLimit, {}};
+    if (!work.consume(count))
+        return {SteeringStatus::workLimit, {}};
+    // Convert N fixed descriptors in O(N) work and quota-backed bytes.
+    // Composition decoding borrows only the selected payload and is charged separately.
+    std::pmr::vector<SteeringCondition> conditions(&conversion);
+    conditions.reserve(count);
+    for (const auto& wire : std::span{selection->conditions, count}) {
+        SteeringSupportCondition support;
+        switch (wire.support) {
+            case rgnSteeringSupportAny:
+                support = SteeringSupportCondition::any;
+                break;
+            case rgnSteeringSupportPresent:
+                support = SteeringSupportCondition::present;
+                break;
+            case rgnSteeringSupportAbsent:
+                support = SteeringSupportCondition::absent;
+                break;
+            default:
+                return {SteeringStatus::invalidInput, {}};
+        }
+        if (wire.hasMaximumSpeed > 1)
+            return {SteeringStatus::invalidInput, {}};
+        conditions.push_back(
+            {support, wire.hasMaximumSpeed ? std::optional{wire.maximumSpeed} : std::nullopt});
+    }
+    const auto chosen =
+        selectSteeringBranch(conditions, selection->maximumConditions, state(input.observed), work);
+    if (!chosen.branch)
+        return {chosen.status, {}};
+    output.branch = *chosen.branch;
+    output.hasBranch = 1;
+    const auto& composition = selection->choices[*chosen.branch];
+    return evaluateComposition(input, &composition.axes, work, &composition);
+}
 } // namespace
 
 extern "C" RgnStatus rgnSteeringEvaluate(const RgnSteeringInput* input,
@@ -524,4 +576,19 @@ extern "C" RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
                 value, composition ? &composition->axes : nullptr, work, composition);
         },
         output);
+}
+
+extern "C" RgnStatus rgnSteeringComposeSelection(const RgnSteeringInput* input,
+                                                 const RgnSteeringSelection* selection,
+                                                 RgnSteeringSelectionReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    return call(
+        input,
+        &output->selected.preference,
+        [&](const auto& value, auto& work, auto& conversion) {
+            return evaluateSelection(value, selection, work, conversion, *output);
+        },
+        &output->selected);
 }

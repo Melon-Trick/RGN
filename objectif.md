@@ -43,10 +43,31 @@ et de reprise physique restent dans le backlog.
 
 ### Validation et prochaine action
 
-Inspecter le stockage des cibles empruntées par `SteeringComposition`
-et le budget partagé de `SteeringRegistry::compose`. Choisir le point
-d'entrée C++ auquel la chaîne fournit branches et observations, puis
-faire passer la façade Java par ce point. Définir avant l'implémentation
-les cas d'ordre de sélection, de limites et de quotas, d'observation
-invalide et de refus physique sans sélection de repli. Qualifier les
-mêmes entrées dans les deux langages avant tout adaptateur de plateforme.
+Les compositions contiennent des vues sur les cibles, l'observation
+d'orientation et les clés. La sélection emprunte donc les conditions
+et les compositions pendant l'appel. Elle renvoie l'index choisi sans
+retenir les cibles. La dernière composition est le repli explicite.
+Les conditions de support et de vitesse se combinent par conjonction.
+La vitesse maximale de sélection est inclusive. Elle ne change pas
+les limites de steering ou de mouvement.
+
+Le sélecteur natif contrôle tous les descripteurs sous un quota
+de conditions et charge une unité par condition au budget cumulatif.
+Le registre évalue seulement la composition choisie avec ce même
+budget. Le transport pourra décoder la branche choisie après la
+sélection, sans convertir toutes les cibles dans le noyau.
+Les branches non choisies restent des données de la demande.
+
+Les [contrats de préférence](docs/build.md#conditional-steering-preference)
+couvrent l'ordre et le repli, le seuil et le support, les entrées
+invalides, les quotas et le refus de la branche sélectionnée. Le cas
+C++ de réentrance vérifie qu'une tentative imbriquée invalide l'appel
+extérieur avant une préférence exploitable.
+
+Prochaine action : brancher la sélection sur la préparation physique
+d'une phase, avec la même observation et le même budget de bout en bout.
+Réutiliser la conversion C et le propriétaire de phase existants.
+Le rapport doit conserver la branche lors d'un refus physique, sans
+publication d'autorité ni essai d'une autre composition. Qualifier
+l'arrivée sous reçu, le refus sur obstacle et l'arrêt dans les deux
+langages avant tout adaptateur de plateforme.

@@ -4289,3 +4289,38 @@ quantification. Il couvre le retrait d'une preuve de pose sur Ground.
 Les cas Volume, mixtes et d'évitement des sections précédentes qualifient
 leurs contrats ciblés.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="conditional-steering-preference"></a>
+
+### Sélection conditionnelle des préférences de steering
+
+Le registre C++ emprunte une liste de conditions et une composition par
+condition, suivie d'une composition de repli. Une condition peut exiger
+la présence ou l'absence de support et un seuil de vitesse inclusif.
+Les deux critères sont conjoints lorsqu'ils sont fournis. Toutes les
+conditions sont validées, même après une correspondance. La première
+correspondance sélectionne une composition. En son absence, le dernier
+index désigne le repli explicite. Un refus de la branche choisie garde
+son index et son diagnostic.
+
+Java expose `Steering.selection(maximumConditions).when(condition, composition)
+.otherwise(fallback)` et `composeSelection(input, selection)`. Le noyau
+choisit la branche. Le transport C convertit seulement les conditions
+et décode la composition choisie. Java sérialise les branches sous le
+quota d'octets du fil. Pour N conditions, le sélecteur charge N crédits,
+prend O(N) temps et utilise O(1) espace temporaire. Le transport ajoute
+O(N) crédits et octets temporaires pour la conversion des conditions.
+Le décodage et le calcul de la branche s'ajoutent à ce même budget.
+
+La sélection décrit une préférence. Le raccord direct à la préparation
+physique reste à qualifier. Les clauses ordonnées bornent la première
+tranche sans sémantique de reprise ou d'état d'arbre implicite.
+[Colledanchise et Ögren, composition réactive](https://arxiv.org/abs/1709.00084) ·
+[OMG DMN, règles ordonnées](https://www.omg.org/spec/DMN/1.5/About-DMN) ·
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/).
+
+Sous Windows et Linux, les cinq contrats C++ ciblés, le contrat C
+de steering et la suite Java de steering passent. Les refus de quota
+et de condition invalide précèdent le calcul. Une branche qui échoue
+garde son diagnostic et aucun calcul de repli n'est lancé.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

@@ -55,6 +55,116 @@ struct Fixture {
     }
 };
 
+void conditionalOrder() {
+    Fixture f;
+    const std::array conditions{
+        SteeringCondition{SteeringSupportCondition::present, 2},
+        SteeringCondition{SteeringSupportCondition::present},
+    };
+    const std::array choices{
+        f.intent,
+        SteeringComposition{{{9, 0, 0}}, {}, {}, {}, {}, steeringAlgorithms::seek},
+        SteeringComposition{{}, {}, {}, {}, {}, steeringAlgorithms::stop},
+    };
+    const SteeringSelection selection{conditions, choices, conditions.size()};
+    f.body.support = MovementSupport{7};
+    f.body.velocity = {2, 0, 0};
+    auto selected =
+        f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    const auto direct = f.compose();
+    require(selected.branch == 0 && selected.evaluation.status == SteeringStatus::ready
+                && selected.evaluation.velocity == direct.velocity
+                && selected.evaluation.angularVelocity == direct.angularVelocity
+                && selected.evaluation.epoch == direct.epoch
+                && selected.evaluation.statistics.work == direct.statistics.work + conditions.size()
+                && selected.evaluation.statistics.peakBytes == direct.statistics.peakBytes,
+            "inclusive threshold selects first match with the shared budget");
+    f.body.velocity = {3, 0, 0};
+    selected = f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    require(selected.branch == 1 && selected.evaluation.status == SteeringStatus::ready
+                && !selected.evaluation.angularVelocity,
+            "second condition receives overspeed support");
+    f.body.support.reset();
+    selected = f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    require(selected.branch == 2 && near(selected.evaluation.velocity, {}),
+            "no matching condition selects only the explicit fallback");
+}
+
+void conditionalValidity() {
+    Fixture f;
+    const std::array choices{f.intent, f.intent, f.intent};
+    std::array conditions{
+        SteeringCondition{SteeringSupportCondition::absent},
+        SteeringCondition{SteeringSupportCondition::any, -1},
+    };
+    const SteeringSelection selection{conditions, choices, conditions.size()};
+    auto result = f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    rejected(result.evaluation, SteeringStatus::invalidInput);
+    require(!result.branch && result.evaluation.statistics.work == conditions.size(),
+            "invalid suffix refuses even when an earlier condition matches");
+    conditions.back().maximumSpeed = 0;
+    result = f.registry.compose(
+        {conditions, choices, 1}, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    rejected(result.evaluation, SteeringStatus::termLimit);
+    require(!result.branch && result.evaluation.statistics.work == 0, "preflight condition count");
+    WorkBudget tooSmall(1);
+    result = f.registry.compose(selection, f.body, .25, f.settings, tooSmall, f.memory, f.epoch);
+    rejected(result.evaluation, SteeringStatus::workLimit);
+    require(!result.branch && tooSmall.exhausted(), "condition work uses the caller's grant");
+    f.body.velocity.x = std::numeric_limits<double>::quiet_NaN();
+    result = f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    rejected(result.evaluation, SteeringStatus::invalidInput);
+    require(!result.branch && result.evaluation.statistics.work == 0,
+            "invalid observation cannot select");
+    f.body.velocity = {};
+    result = f.registry.compose({conditions, std::span{choices}.first(2), 2},
+                                f.body,
+                                .25,
+                                f.settings,
+                                f.work,
+                                f.memory,
+                                f.epoch);
+    rejected(result.evaluation, SteeringStatus::invalidInput);
+    require(!result.branch, "selection requires an explicit fallback");
+}
+
+void conditionalRefusal() {
+    Fixture f;
+    const std::array conditions{SteeringCondition{SteeringSupportCondition::absent}};
+    std::array choices{
+        SteeringComposition{{}, {}, {}, {}, {}, "test.refuse"},
+        SteeringComposition{{}, {}, {}, {}, {}, "test.fallback"},
+    };
+    int fallbackCalls = 0;
+    require(f.registry.add("test.refuse",
+                           [](const SteeringInput&, const SteeringSettings&, WorkContext&) {
+                               return SteeringVelocity{SteeringStatus::undefinedDirection, {}};
+                           })
+                && f.registry.add("test.fallback",
+                                  [&](const SteeringInput&, const SteeringSettings&, WorkContext&) {
+                                      ++fallbackCalls;
+                                      return SteeringVelocity{SteeringStatus::ready, Vec3{}};
+                                  }),
+            "install conditional strategies");
+    const SteeringSelection selection{conditions, choices, conditions.size()};
+    auto result = f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    rejected(result.evaluation, SteeringStatus::undefinedDirection);
+    require(result.branch == 0 && fallbackCalls == 0, "selected refusal never falls through");
+    require(f.registry.add(
+                "test.reenter",
+                [&](const SteeringInput&, const SteeringSettings&, WorkContext&) {
+                    const auto reentered = f.registry.compose(
+                        SteeringSelection{}, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+                    require(!reentered.branch, "reentry never selects a branch");
+                    return SteeringVelocity{SteeringStatus::ready, Vec3{}};
+                }),
+            "install reentry probe");
+    choices.front().linear = "test.reenter";
+    result = f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    rejected(result.evaluation, SteeringStatus::invalidInput);
+    require(result.branch == 0 && fallbackCalls == 0, "ignored reentry invalidates the outer call");
+}
+
 void axes() {
     Fixture f;
     const auto facing = f.intent.facing;
@@ -1623,6 +1733,12 @@ int main(int argc, char** argv) {
             validity();
         else if (mode == "configuration")
             configuration();
+        else if (mode == "conditional-order")
+            conditionalOrder();
+        else if (mode == "conditional-validity")
+            conditionalValidity();
+        else if (mode == "conditional-refusal")
+            conditionalRefusal();
         else if (mode == "resources")
             resources();
         else if (mode == "velocity-heading")

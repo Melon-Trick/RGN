@@ -20,6 +20,29 @@ static int near(RgnVec3 value, double x, double y, double z) {
            && fabs(value.z - z) < tolerance;
 }
 
+static void conditional(RgnSteeringInput input) {
+    RgnSteeringCondition condition = {rgnSteeringSupportAbsent, 0, 0};
+    RgnSteeringExtendedComposition choices[] = {
+        {.axes = {.target = {{4, 0, 0}, NULL}}, .linear = key("rgn.seek")},
+        {.linear = key("test.unknown")},
+    };
+    RgnSteeringSelection selection = {&condition, choices, 1, 2, 1};
+    RgnSteeringSelectionReport report;
+    require(rgnSteeringComposeSelection(&input, &selection, &report) == rgnReady && report.hasBranch
+                && report.branch == 0 && report.selected.preference.hasVelocity,
+            "only the matching branch is decoded and evaluated");
+    selection.maximumConditions = 0;
+    require(rgnSteeringComposeSelection(&input, &selection, &report) == rgnMemoryLimit
+                && report.selected.preference.issue == rgnSteeringTermLimit && !report.hasBranch
+                && report.selected.preference.work == 0,
+            "condition quota refuses before conversion");
+    selection.maximumConditions = 1;
+    selection.choiceCount = 1;
+    require(rgnSteeringComposeSelection(&input, &selection, &report) == rgnInvalid
+                && !report.hasBranch && !report.selected.preference.hasVelocity,
+            "malformed selection clears output");
+}
+
 static void extendedDrive(RgnSteeringInput input) {
     const RgnVec3 up = {0, 1, 0};
     const RgnSteeringFacingObservation observed = {
@@ -299,6 +322,7 @@ int main(void) {
                               .maximumKeyBytes = 32,
                               .maximumConversionBytes = 512,
                               .work = 256};
+    conditional(input);
     extendedDrive(input);
     extendedNormalAndFacing(input);
     extendedOrbit(input);

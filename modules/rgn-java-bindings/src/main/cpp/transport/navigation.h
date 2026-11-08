@@ -293,6 +293,25 @@ typedef struct RgnSteeringExtendedReport {
     double terminalSpeedLimit;
     uint32_t passiveTranslation, hasTerminalSpeedLimit;
 } RgnSteeringExtendedReport;
+enum {
+    rgnSteeringSupportAny = 0,
+    rgnSteeringSupportPresent = 1,
+    rgnSteeringSupportAbsent = 2
+};
+typedef struct RgnSteeringCondition {
+    uint32_t support, hasMaximumSpeed;
+    double maximumSpeed;
+} RgnSteeringCondition;
+typedef struct RgnSteeringSelection {
+    const RgnSteeringCondition* conditions;
+    const RgnSteeringExtendedComposition* choices;
+    uint64_t conditionCount, choiceCount, maximumConditions;
+} RgnSteeringSelection;
+typedef struct RgnSteeringSelectionReport {
+    RgnSteeringExtendedReport selected;
+    uint64_t branch;
+    uint32_t hasBranch;
+} RgnSteeringSelectionReport;
 typedef struct RgnSteeringTargetLimits {
     uint64_t maximumEntries, maximumConversionBytes, work;
 } RgnSteeringTargetLimits;
@@ -1000,6 +1019,11 @@ RGN_JAVA_API RgnStatus rgnSteeringCompose(const RgnSteeringInput* input,
 RGN_JAVA_API RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
                                                   const RgnSteeringExtendedComposition* composition,
                                                   RgnSteeringExtendedReport* output);
+// Choices contains one composition per condition, then the explicit fallback.
+// The selected index is retained on a composition refusal.
+RGN_JAVA_API RgnStatus rgnSteeringComposeSelection(const RgnSteeringInput* input,
+                                                   const RgnSteeringSelection* selection,
+                                                   RgnSteeringSelectionReport* output);
 // Inputs and arrays are borrowed. The reports own their values. Epoch may
 // be absent only for interception. Failed exploration preserves the input offset.
 RGN_JAVA_API RgnStatus rgnSteeringPredictLead(const RgnSteeringTarget* target,

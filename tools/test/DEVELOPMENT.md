@@ -98,6 +98,11 @@ Pour la parité orientée, cibler `rgn.java-ground-parity-native` et
 `:rgn-java-bindings:testGroundParityJava`. Le cas `look-proof-loss`
 compare le changement de pose et de vitesse, le reçu ignoré, l'avancement
 confirmé, le refus de la preuve périmée et le reçu qui libère l'autorité.
+Pour les préférences conditionnelles T144, cibler
+`^rgn[.]steering-axes-(conditional-|composition$|resources$)`,
+`^rgn[.]java-steering-contract$` et `:rgn-java-bindings:testSteeringJava`.
+Les cas vérifient l'ordre, le seuil inclusif, le support, le budget et
+la conservation du refus de la branche choisie.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
