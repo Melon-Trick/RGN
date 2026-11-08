@@ -57,6 +57,41 @@ par défaut de l'attribut est 0,6. Le banc réel devra lire
 l'attribut du corps et mesurer le résultat du mouvement.
 Les sources de P01 s'appliquent.
 
+### P03 — Impulsion unique et arrêt sur le nouvel appui
+
+L'ordre Ground existant sait envoyer une impulsion suivie de
+ticks neutres. Réutiliser la preuve échantillonnée existante pour
+les balayages et les appuis de chaque tick. La spécialisation
+vérifie la hauteur de la première montée, l'appui constant de
+la phase neutre et la vitesse terminale nulle. Terminer au
+premier contact laisserait une vitesse horizontale résiduelle.
+Le contrat reste limité à une direction d'axe et à un appui
+terminal continu de frottement uniforme. Les références de P01
+restent applicables à la validation des contacts et du dégagement.
+[Paper, attribut STEP_HEIGHT](https://jd.papermc.io/paper/26.1.2/org/bukkit/attribute/Attribute.html#STEP_HEIGHT).
+
+Le banc partage l'admission et les reçus de la séquence
+échantillonnée avec le saut. Son adaptateur lit les attributs
+du joueur et la forme capturée. Le modèle prédit la décélération
+avec les coefficients du client épinglé. Les observations Paper
+indépendantes doivent corroborer la position et l'appui à chaque
+tick, et le rapport natif doit enregistrer la position observée
+après la libération de l'entrée et le repos.
+
+### P04 — Rapprocher les poses Paper du freinage
+
+Le premier essai connecté observe la montée de 0,5 bloc puis
+reçoit au troisième diagnostic la pose du deuxième tick.
+Le [banc de vol](docs/build.md#minecraft-connected-native-flight)
+utilise déjà une fenêtre monotone bornée. Retenir deux ticks de
+retard configurés pour ce rejeu. Seules les poses déjà appliquées
+du nouvel appui peuvent correspondre. Les diagnostics client
+restent comparés au tick exact. Attendre la pose finale et la
+confirmation de libération avant le reçu de fin.
+[Paper, marqueur de tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[Fabric, événements du client](https://github.com/FabricMC/fabric-docs/blob/main/versions/26.1.2/develop/events.md) ·
+[IETF, ordre du flux TCP](https://www.rfc-editor.org/rfc/rfc9293.html).
+
 ### Critères de fin
 
 1. Résoudre l'appui et la hauteur sur les composantes réelles
@@ -73,10 +108,17 @@ Les sources de P01 s'appliquent.
 Les contrats hors serveur passent sur Windows et Linux x64.
 Le serveur Windows rejoue les six scénarios Ground sur blocs
 pleins. Le [contrat du pas déclaré](docs/build.md#minecraft-partial-ground)
-est qualifié sur observations synthétiques.
+est qualifié sur observations synthétiques. Le contrat ciblé
+Windows vérifie aussi l'admission de la phase neutre et le refus
+d'une vitesse terminale non nulle ou d'un changement d'appui.
 
-Raccorder un pas montant au port Paper sur une dalle réelle.
-Capturer le corps et sa hauteur de marche, mesurer les états
-avant et après l'effet et régler les reçus par la séquence
-échantillonnée existante. Rejouer les appuis d'escalier et
-les refus physiques sur la même capture.
+Le joueur connecté monte de 0,5 bloc sur une dalle réelle.
+Les 24 applications sont corroborées avec une pose différée.
+La libération puis 24 ticks Paper au repos précèdent le
+reçu d'arrivée, pour 480 crédits natifs.
+Le rejeu du saut natif valide l'autorité partagée sur
+48 applications avec des résidus de position et de vitesse nuls.
+
+Rejouer le pas sur la composante inférieure d'un escalier
+réel. Ajouter les refus sans effet pour un dégagement
+insuffisant et une hauteur de marche trop faible.

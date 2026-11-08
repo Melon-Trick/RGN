@@ -61,6 +61,8 @@ NATIVE_ROUTE_PASS = re.compile(NATIVE_FLIGHT_PASS.pattern.replace("NATIVE_FLIGHT
                                r"NATIVE_ROUTE phases=(1|3) rise=\S+"))
 NATIVE_ROUTE_LOST = re.compile(NATIVE_FLIGHT_LOST.pattern.replace("NATIVE_FLIGHT", "NATIVE_ROUTE"))
 SLAB_FLIGHT_PASS = re.compile(NATIVE_FLIGHT_PASS.pattern.replace("NATIVE_FLIGHT", "SLAB_FLIGHT"))
+STEP_PASS = re.compile(r"RGN_PLAYER_NATIVE_STEP rise=(\d+\.\d+) limit=(\d+\.\d+)"
+                       r" compared=([1-9]\d*) deferred=\d+ quiet=([1-9]\d*) work=([1-9]\d*)")
 NATIVE_FLIGHT_CASES = {"flight-native": "native", "flight-blocked": "blocked",
                        "flight-missing": "missing", "flight-lost": "lost",
                        "slab-pass": "slab-pass", "slab-hit": "slab-hit"}
@@ -85,7 +87,8 @@ SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "route-direct": ("ROUTE_1", "DONE"), "route-detour": ("ROUTE_3", "DONE"),
              "route-sealed": ("FLIGHT_SEALED", "DONE"), "route-missing": ("FLIGHT_MISSING", "DONE"),
              "route-lost": ("NATIVE_ROUTE_LOST", "DONE"),
-             "slab-pass": ("SLAB_FLIGHT", "DONE"), "slab-hit": ("FLIGHT_SLAB", "DONE")}
+             "slab-pass": ("SLAB_FLIGHT", "DONE"), "slab-hit": ("FLIGHT_SLAB", "DONE"),
+             "step-slab": ("NATIVE_STEP", "DONE")}
 TAIL_LINES = 70
 
 
@@ -150,6 +153,8 @@ class Output:
                 self.events.append("NATIVE_ROUTE_LOST")
             elif level == "INFO" and SLAB_FLIGHT_PASS.fullmatch(message):
                 self.events.append("SLAB_FLIGHT")
+            elif level == "INFO" and (step := STEP_PASS.fullmatch(message)) and 0 < float(step[1]) <= float(step[2]):
+                self.events.append("NATIVE_STEP")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -235,9 +240,13 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
                      *(f"-Drgn.minecraft.player.{key}={value}" for key, value in flight_settings.items())]
     elif scenario == "jump":
         case_args = jump_args
+    elif scenario == "step-slab":
+        case_args = [*native_args, "-Drgn.minecraft.player.native-step=true",
+                     *(f"-Drgn.minecraft.player.{key}={value}"
+                       for key, value in (settings["sampledGround"] | settings["nativeStep"]).items())]
     elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable", *HEIGHT_CASES):
         case_args = [*jump_args, *native_args, "-Drgn.minecraft.player.native-jump=true",
-                     *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["nativeJump"].items())]
+                     *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["sampledGround"].items())]
         if scenario in ("jump-blocked", "gap-blocked", "higher-blocked"):
             case_args.append("-Drgn.minecraft.player.obstructed-jump=true")
         if scenario.startswith("gap") or scenario in HEIGHT_CASES:

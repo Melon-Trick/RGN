@@ -1,0 +1,198 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.probe;
+
+import java.util.List;
+import java.util.OptionalLong;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.data.type.Slab;
+import org.bukkit.entity.Player;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Contact;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.GroundSequenceRequest;
+import rgn.GroundSequenceRequest.SampledMove;
+import rgn.minecraft.probe.BlockSnapshot.Region;
+import rgn.minecraft.probe.PlayerWindow.Reading;
+import rgn.minecraft.probe.PlayerWindow.Sample;
+import rgn.minecraft.transport.PlayerWire.Applied;
+import rgn.minecraft.transport.PlayerWire.Order;
+import rgn.minecraft.transport.PlayerWire.Revoke;
+
+/** Qualifies a rising input and neutral tail against the pinned connected player. */
+final class NativePlayerStep {
+    private static final Vec3 FORWARD = new Vec3(1, 0, 0);
+    private static final float YAW = -90;
+    private final Player player;
+    private final Revision owner;
+    private final Terrain terrain;
+    private final PlayerStepPrediction.Trace trace;
+    private final NativeGroundBatch batch;
+    private final double tolerance;
+    private final double maximumRise;
+    private final int observationLag;
+    private int compared;
+    private int observedStep;
+    private int deferred;
+
+    static void place(Player player, PlayerGroundMotion.Drive drive, double edgeFraction) {
+        var box = player.getBoundingBox();
+        var world = player.getWorld();
+        int x = (int) Math.ceil(box.getMaxX());
+        int y = (int) Math.floor(box.getMinY());
+        int z = (int) Math.floor(box.getCenterZ());
+        var floor = world.getBlockAt(x - 1, y - 1, z).getType();
+        var obstacle = world.getBlockAt(x, y, z);
+        require(obstacle.getType().isAir() && edgeFraction > 0 && edgeFraction < 1
+            && floor.getSlipperiness() == Material.STONE_SLAB.getSlipperiness(), "Invalid rising step fixture");
+        obstacle.setType(Material.STONE_SLAB, false);
+        var slab = (Slab) obstacle.getBlockData();
+        slab.setType(Slab.Type.BOTTOM);
+        obstacle.setBlockData(slab, false);
+        var position = player.getLocation();
+        double acceleration = drive.acceleration((float) attribute(player, Attribute.MOVEMENT_SPEED),
+            floor.getSlipperiness());
+        position.setX(x - (box.getMaxX() - position.getX()) - edgeFraction * acceleration);
+        position.setYaw(YAW);
+        require(player.teleport(position), "Cannot place player before the rising step probe");
+    }
+
+    NativePlayerStep(Player player, Revision owner, Sample start, PlayerGroundMotion motion,
+                     PlayerGroundMotion.Drive drive, int ticks) {
+        this.player = player;
+        this.owner = owner;
+        tolerance = motion.positionUncertainty();
+        observationLag = Integer.getInteger("rgn.minecraft.player.step-observation-lag", -1);
+        require(observationLag >= 0 && observationLag < ticks, "Invalid step observation lag");
+        var position = start.position();
+        var box = player.getBoundingBox();
+        var world = player.getWorld();
+        int x = (int) Math.ceil(box.getMaxX());
+        int y = (int) Math.floor(position.y());
+        int z = (int) Math.floor(position.z());
+        var floor = world.getBlockAt(x - 1, y - 1, z).getType();
+        double acceleration = drive.acceleration((float) attribute(player, Attribute.MOVEMENT_SPEED),
+            floor.getSlipperiness());
+        float retention = motion.retention(floor.getSlipperiness());
+        maximumRise = (float) attribute(player, Attribute.STEP_HEIGHT);
+        // The coast is bounded above by the geometric series before the
+        // dead zone. Capture once before admission, under cell and box limits.
+        double reach = acceleration / (1 - retention);
+        var region = new Region((int) Math.floor(box.getMinX() - tolerance),
+            (int) Math.ceil(box.getMaxX() + reach + tolerance), y - 1,
+            (int) Math.ceil(box.getMaxY() + 1),
+            (int) Math.floor(box.getMinZ() - tolerance), (int) Math.ceil(box.getMaxZ() + tolerance));
+        var snapshot = BlockSnapshot.captureVolume(world, region, floor,
+            Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0),
+            Integer.getInteger("rgn.minecraft.player.step-shape-boxes", 0));
+        var boxes = snapshot.partial(x, y, z);
+        require(boxes.size() == 1, "Expected one slab component in the step fixture");
+        terrain = new Terrain(snapshot, Terrain.relative(box, position), player.getEntityId());
+        trace = PlayerStepPrediction.trace(terrain, position, y + boxes.getFirst().maximum().y(),
+            acceleration, retention, drive.deadZone(), ticks);
+        var initial = trace.initial();
+        var last = trace.steps().getLast().terminal();
+        var move = new SampledMove(new Revision(1, 1), initial, trace.steps(), Contact.TAKEOFF_AND_LANDING,
+            0, 0, NativeGroundBatch.traceBytes());
+        var source = new Revision(world.getUID().getMostSignificantBits() | 1L, owner.revision());
+        var request = new GroundSequenceRequest(source, new Revision(2, owner.revision()), player.getEntityId(),
+            new Vec3(0, -attribute(player, Attribute.GRAVITY), 0), initial, last, List.of(), List.of(move),
+            List.of(new GroundSequenceRequest.Phase(0, last, ticks)),
+            new GroundSequenceRequest.Settings(tolerance, tolerance, 0, ticks), NativeGroundBatch.limits());
+        batch = new NativeGroundBatch(owner, request, new SampledGroundStep(terrain, move, maximumRise));
+    }
+
+    Order begin(int ticks) { return new Order(owner, batch.begin(), ticks, Fixture.ZERO, YAW); }
+
+    void observeArming(Reading reading) {
+        require(reading.clientGroundFlag() && reading.sample().position().equals(trace.initial().position()),
+            "Player was not settled during step admission");
+        observeSupport(reading.sample(), trace.initial());
+    }
+
+    Order drive(Sample sample) {
+        require(sample.position().equals(trace.initial().position()), "Player moved before step admission");
+        long sequence = batch.advance(rest(sample, trace.initial()));
+        return new Order(owner, sequence, trace.steps().size(), FORWARD, YAW, 0, 0, 1, true);
+    }
+
+    void compare(Applied applied, Reading reading) {
+        var before = compared == 0 ? trace.initial() : trace.steps().get(compared - 1).terminal();
+        var expected = trace.steps().get(compared).terminal();
+        var delta = TickJourney.subtract(expected.position(), before.position());
+        require(reading.clientGroundFlag()
+            && TickJourney.length(TickJourney.subtract(applied.displacement(), delta)) <= tolerance
+            && TickJourney.horizontal(TickJourney.subtract(applied.velocity(), expected.velocity())) <= tolerance,
+            "Client step diagnostics disagree with the admitted tick " + applied.step()
+                + " expected displacement=" + delta + " applied=" + applied);
+        ++compared;
+        var sample = reading.sample();
+        long support = observeSupport(sample);
+        // O(L+1) pose comparisons and O(1) scratch for configured lag L.
+        // Only already applied poses on the reception support can match.
+        for (int step = compared; step >= Math.max(1, Math.max(observedStep, compared - observationLag)); --step) {
+            if (matches(sample, support, trace.steps().get(step - 1).terminal())) {
+                observedStep = step;
+                if (step < compared) {
+                    ++deferred;
+                }
+                return;
+            }
+        }
+        throw new IllegalStateException("Paper left the bounded step trace at tick " + compared + ": "
+            + sample.position() + " expected=" + expected.position() + " support=" + support);
+    }
+
+    Revoke release() { return batch.release(); }
+
+    long complete(Sample sample) {
+        require(compared == trace.steps().size(), "Missing sampled step evidence");
+        return batch.complete(rest(sample, trace.steps().getLast().terminal()), compared);
+    }
+
+    int compared() { return compared; }
+    int deferred() { return deferred; }
+    double rise() { return trace.steps().getFirst().terminal().position().y() - trace.initial().position().y(); }
+    double maximumRise() { return maximumRise; }
+    void unresolved() { batch.unresolved(); }
+
+    private State rest(Sample sample, State expected) {
+        return new State(sample.position(), Fixture.ZERO, OptionalLong.of(observeSupport(sample, expected)),
+            expected.hostState());
+    }
+
+    private long observeSupport(Sample sample, State expected) {
+        long support = observeSupport(sample);
+        require(matches(sample, support, expected), "Step rest differs from its admitted support or position: "
+            + sample.position() + " expected=" + expected.position() + " support=" + support);
+        return support;
+    }
+
+    private boolean matches(Sample sample, long support, State expected) {
+        return support == expected.support().orElseThrow()
+            && TickJourney.length(TickJourney.subtract(sample.position(), expected.position())) <= tolerance;
+    }
+
+    private long observeSupport(Sample sample) {
+        var box = player.getBoundingBox();
+        var support = terrain.supportAt(Terrain.relative(box, Fixture.ZERO), terrain.cellCount());
+        require(terrain.current(player.getWorld()) && terrain.coversShape(Terrain.relative(box, sample.position()))
+            && (float) attribute(player, Attribute.STEP_HEIGHT) == maximumRise
+            && support.status() == Status.READY, "Step lost its observed body, terrain or support: " + support);
+        return support.id();
+    }
+
+    private static double attribute(Player player, Attribute attribute) {
+        var value = player.getAttribute(attribute);
+        require(value != null && Double.isFinite(value.getValue()), "Missing player attribute " + attribute);
+        return value.getValue();
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) {
+            throw new IllegalStateException(message);
+        }
+    }
+}

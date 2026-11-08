@@ -740,9 +740,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les composantes de dalle et d'escalier en Volume ainsi que le
   passage et le refus avant effet sur une dalle réelle.
   Le [contrat Ground T105](docs/build.md#minecraft-partial-ground)
-  prépare un pas sur appui partiel hors serveur. Le rejeu
-  physique sur ces appuis, les transitions entre modes du joueur
-  et les autres gabarits restent ouverts.
+  qualifie la montée et l'arrêt d'un joueur connecté sur une
+  dalle. Le rejeu sur escalier, les refus physiques, les transitions
+  entre modes du joueur et les autres gabarits restent ouverts.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec

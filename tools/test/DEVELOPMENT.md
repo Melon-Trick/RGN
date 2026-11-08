@@ -794,6 +794,8 @@ Pour T105, `run.py --check-contract` cible les appuis partiels,
 le pas montant déclaré et les refus de hauteur, de dégagement,
 de couverture et d'appui ambigu. Rejouer `--run-server` pour
 les appuis pleins et l'exécution Ground du serveur existant.
+Cibler `connected.py --case step-slab --case jump-native` avec
+les ressources locales sous Xvfb pour le pas et son autorité partagée.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,

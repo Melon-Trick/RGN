@@ -156,6 +156,10 @@ class ConnectedContract(unittest.TestCase):
         slab_refusal = probe("FLIGHT_REFUSED reason=slab clientTicks=8 serverTicks=8")
         self.assertEqual(evidence([*ready, slab_flight, probe("DONE")]), (True, SCENARIOS["slab-pass"]))
         self.assertEqual(evidence([*ready, slab_refusal, probe("DONE")]), (True, SCENARIOS["slab-hit"]))
+        rising_step = probe("NATIVE_STEP rise=0.5 limit=0.6000000238418579 compared=24 deferred=1 quiet=24 work=360")
+        self.assertEqual(evidence([*ready, rising_step, probe("DONE")]), (True, SCENARIOS["step-slab"]))
+        over_limit = rising_step.replace("rise=0.5", "rise=0.75")
+        self.assertNotEqual(evidence([*ready, over_limit, probe("DONE")])[1], SCENARIOS["step-slab"])
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

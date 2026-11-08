@@ -86,6 +86,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final JavaPlugin plugin;
     private final Settings settings;
     private final NativeCase nativeCase;
+    private final boolean nativeStepCase;
     private final PlayerJump.Settings jumpSettings;
     private final boolean nativeJumpCase;
     private final int jumpGapColumns;
@@ -107,6 +108,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private Sample neutralJumpPose;
     private int neutralJumpTicks;
     private NativePlayerPhase nativePhase;
+    private NativePlayerStep nativeStep;
+    private boolean drivingStep;
     private NativePlayerFlight nativeFlight;
     private Sample flightRest;
     private int flightRestTicks;
@@ -125,6 +128,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         settings = Settings.load();
         var selectedCase = System.getProperty("rgn.minecraft.player.native-case");
         nativeCase = selectedCase == null ? null : NativeCase.valueOf(selectedCase);
+        nativeStepCase = Boolean.getBoolean("rgn.minecraft.player.native-step");
         jumpSettings = Boolean.getBoolean("rgn.minecraft.player.jump") ? PlayerJump.Settings.load(settings.distance) : null;
         nativeJumpCase = Boolean.getBoolean("rgn.minecraft.player.native-jump");
         jumpGapColumns = Integer.getInteger("rgn.minecraft.player.jump-gap-columns", 0);
@@ -150,6 +154,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         flight = flightCase == null ? null : new PlayerFlight(flightCase.equals("wrong-mode"));
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         require(flight == null || nativeCase == null && jumpSettings == null, "Conflicting flight probe case");
+        require(!nativeStepCase || nativeCase == null && jumpSettings == null && flight == null,
+            "Conflicting rising step case");
         require((!nativeJumpCase || jumpSettings != null) && (!obstructedJump || nativeJumpCase), "Invalid jump probe case");
         require(jumpGapColumns >= 0 && (jumpGapColumns == 0 || nativeJumpCase)
             && (jumpReceptionHeight == 0 || jumpGapColumns > 0)
@@ -192,6 +198,15 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             var application = PlayerWire.applied(message);
             var reading = readApplication(lastObservedTick + 1);
             window.accept(application, actions, reading);
+            if (drivingStep) {
+                nativeStep.compare(application, reading);
+                if (window.allApplied()) {
+                    stop = new PlayerStop(reading.sample(), nativeStep.release(), settings.timeoutTicks,
+                        settings.stopSteps, settings.motion.packetDistance());
+                }
+            } else if (nativeStep != null) {
+                nativeStep.observeArming(reading);
+            }
             if (nativeFlight != null) {
                 nativeFlight.compare(application, reading);
                 if (nativeFlight.advancing() && nativeFlight.finalLeg() && window.allApplied()) {
@@ -227,7 +242,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         var sample = observe(tick);
         var velocity = player.getVelocity();
         return new Reading(sample, new Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
-            player.isOnGround(), jump != null || flight != null ? OptionalDouble.empty()
+            player.isOnGround(), jump != null || flight != null || nativeStepCase ? OptionalDouble.empty()
                 : PlayerGroundSurface.slipperiness(player, settings.motion.maximumStep(),
                 settings.surfaceCells));
     }
@@ -313,6 +328,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 if (flight == null ? !supported(candidate) : !flight.arm(candidate, tick)) {
                     return;
                 }
+                if (nativeStepCase) {
+                    NativePlayerStep.place(candidate, PlayerGroundMotion.Drive.load(),
+                        Double.parseDouble(System.getProperty("rgn.minecraft.player.step-edge-fraction")));
+                }
                 player = candidate;
                 world = player.getWorld();
                 owner = new Revision(player.getEntityId(), Math.max(1, tick));
@@ -335,6 +354,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             }
             if (nativePhase != null) {
                 observeNative(sample);
+                return;
+            }
+            if (nativeStepCase) {
+                observeStep(sample);
                 return;
             }
             if (jumpSettings != null) {
@@ -591,6 +614,33 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         }
     }
 
+    private void observeStep(Sample sample) {
+        if (window == null) {
+            nativeStep = new NativePlayerStep(player, owner, sample, settings.motion,
+                PlayerGroundMotion.Drive.load(), settings.stopSteps);
+            send(nativeStep.begin(settings.stopSteps), 0, sample);
+            return;
+        }
+        if (stop != null) {
+            if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
+                long work = nativeStep.complete(sample);
+                plugin.getLogger().info("RGN_PLAYER_NATIVE_STEP rise=" + nativeStep.rise()
+                    + " limit=" + nativeStep.maximumRise() + " compared=" + nativeStep.compared()
+                    + " deferred=" + nativeStep.deferred()
+                    + " quiet=" + stop.quietTicks() + " work=" + work);
+                finishProbe();
+            }
+            return;
+        }
+        require(!window.expired(sample.tick()), "Step command lost its physical observation");
+        window.observe(sample);
+        if (!drivingStep && window.complete()) {
+            require(window.observations() >= 2 && neutral(), "Step admission needs observed rest");
+            drivingStep = true;
+            send(nativeStep.drive(sample), PlayerWire.FORWARD, sample);
+        }
+    }
+
     private void finishNative(Sample sample) {
         if (nativeCase == NativeCase.LOST) {
             var result = nativePhase.completeUnknown(sample);
@@ -750,7 +800,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private Sample observe(long tick) {
         require(Bukkit.getOnlinePlayers().size() == 1 && player.isOnline() && player.isValid()
             && world.equals(player.getWorld()) && !player.isInsideVehicle()
-            && (flight == null ? !player.isFlying() && (jump != null || supported(player)) : flight.active(player)),
+            && (flight == null ? !player.isFlying() && (jump != null || nativeStepCase || supported(player))
+                : flight.active(player)),
             "Player lost its physical observation");
         var location = player.getLocation();
         return new Sample(tick, new Vec3(location.getX(), location.getY(), location.getZ()));
@@ -777,7 +828,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     }
 
     private void send(Order order, int actions, Sample sample) {
-        window = new PlayerWindow(order, actions, sample, settings.timeoutTicks, settings.motion);
+        window = new PlayerWindow(order, actions, sample, settings.timeoutTicks, settings.motion, drivingStep);
         player.sendPluginMessage(plugin, PlayerWire.ORDER_CHANNEL, PlayerWire.encode(order));
     }
 
@@ -832,6 +883,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         if (nativeJump != null) {
             try {
                 nativeJump.unresolved();
+            } catch (RuntimeException failure) {
+                error.addSuppressed(failure);
+            }
+        }
+        if (nativeStep != null) {
+            try {
+                nativeStep.unresolved();
             } catch (RuntimeException failure) {
                 error.addSuppressed(failure);
             }

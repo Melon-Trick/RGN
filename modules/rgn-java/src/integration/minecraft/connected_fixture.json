@@ -26,9 +26,14 @@
     "vertical-drag": 0.98,
     "jump-factor": 1.0
   },
-  "nativeJump": {
-    "jump-input-bytes": 32768,
-    "jump-trace-bytes": 8192
+  "sampledGround": {
+    "ground-input-bytes": 32768,
+    "ground-trace-bytes": 8192
+  },
+  "nativeStep": {
+    "step-edge-fraction": 0.5,
+    "step-observation-lag": 2,
+    "step-shape-boxes": 2
   },
   "jumpGap": {
     "offset": 2,

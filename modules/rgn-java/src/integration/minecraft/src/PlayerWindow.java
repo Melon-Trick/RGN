@@ -46,6 +46,7 @@ final class PlayerWindow {
     private final long deadline;
     private final Sample start;
     private final PlayerGroundMotion groundMotion;
+    private final boolean sampledRise;
     private Applied latest;
     private Reading applicationReading;
     private Sample previous;
@@ -76,10 +77,16 @@ final class PlayerWindow {
     private Vec3 priorFlightStep;
 
     PlayerWindow(Order order, int expectedActions, Sample start, int maximumTicks, PlayerGroundMotion groundMotion) {
+        this(order, expectedActions, start, maximumTicks, groundMotion, false);
+    }
+
+    PlayerWindow(Order order, int expectedActions, Sample start, int maximumTicks, PlayerGroundMotion groundMotion,
+                 boolean sampledRise) {
         this.order = order;
         this.expectedActions = expectedActions;
         this.start = start;
         this.groundMotion = groundMotion;
+        this.sampledRise = sampledRise;
         deadline = Math.addExact(start.tick(), maximumTicks);
     }
 
@@ -93,13 +100,13 @@ final class PlayerWindow {
             || (latest != null && (applied.tick() - 1 != latest.tick()
                 || serverTick < applicationReading.sample().tick()))
             || applied.mode() != order.mode() || applied.actions() != expected || paperActions != expected
-            || (order.mode() == Mode.GROUND && order.jumpStep() == 0 && applied.displacement().y() != 0)) {
+            || (order.mode() == Mode.GROUND && order.jumpStep() == 0 && !sampledRise && applied.displacement().y() != 0)) {
             throw new IllegalStateException("Input application does not match the active order");
         }
         if (latest != null) {
             if (order.mode() == Mode.FLIGHT) {
                 compareFlight(applied, reading);
-            } else if (order.jumpStep() == 0) {
+            } else if (order.jumpStep() == 0 && !sampledRise) {
                 compareApplication(applied, reading);
             }
         }

@@ -1474,8 +1474,7 @@ sur les composantes d'un escalier.
 
 Le bytecode Paper épinglé relie `maxUpStep` à l'attribut
 `STEP_HEIGHT` du corps à pied. Le contrat utilise 0,6 et
-0,49 comme plafonds de test. Le raccord réel devra lire
-l'attribut du corps et confirmer sa trajectoire et son appui.
+0,49 comme plafonds de test.
 Les contrats ciblés passent sous Windows et Linux x64. Le
 serveur Paper Windows rejoue les six scénarios Ground sur blocs
 pleins, dont la fermeture et la reprise.
@@ -1483,6 +1482,21 @@ La preuve échantillonnée accepte une impulsion suivie d'une
 décélération monotone sur le même nouvel appui. Le test hors
 serveur vérifie aussi le refus d'un changement d'appui en cours
 de freinage ou d'une vitesse terminale non nulle.
+
+Le scénario connecté `step-slab` sous Linux x64 (Paper et
+Fabric 26.1.2) lit une hauteur de marche effective de
+0,6000000238418579 bloc. Une pression avant franchit une dalle
+de 0,5 bloc. Les entrées neutres suivantes gardent le nouvel
+appui. Les 24 applications sont corroborées, dont une pose Paper
+appariée avec un tick de retard. L'autorité native confirme
+l'arrivée après la libération du port et 24 ticks Paper au repos,
+pour 480 crédits de travail. Ce cas qualifie une dalle sèche
+sur une surface uniforme, avec une trajectoire alignée sur X.
+Le saut connecté `jump-native` rejoue 48 applications
+avec la même gestion d'autorité, sans écart de pose appariée
+ni de vitesse diagnostiquée.
+Le pas connecté sur escalier et les refus sur le corps réel
+restent à qualifier.
 [Paper, VoxelShape](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
 [Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
 [PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
