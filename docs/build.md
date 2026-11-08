@@ -1319,6 +1319,9 @@ dans cet état.
 Le contrat hors serveur passe sur Windows et Linux x64. Un bloc
 dans l'enveloppe globale mais hors des balayages laisse passer
 la trace. Un grant insuffisant reste distinct d'une collision.
+Le même rejeu Linux confirme les fenêtres de calibration, la
+révocation en mouvement, le refus d'un ordre périmé et le refus
+du mauvais mode, avec les ressources locales déjà vérifiées.
 Ce parcours qualifie une commande déclarée dans le monde contrôlé
 du banc. La recherche d'un détour exécutable avec les entrées du
 joueur et les transitions entre vol et sol restent à raccorder.
