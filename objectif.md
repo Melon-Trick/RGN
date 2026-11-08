@@ -5,66 +5,72 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T138 — Replanifier après un arrêt déplacé devant un voisin autonome
+## Tâche courante — T139 — Première chaîne robotique native et son binding Java
 
 ### Contexte et exigences
 
-[T137](docs/kernel.md#ground-local-topology-reuse) qualifie les
-32 passages Ground sous le plafond standard. Le chantier
-multi-agent de [remaining.md](remaining.md) garde un cas ouvert
-dans [T36b](docs/studio.md#external-transition-detour).
-Après une transition refusée par la preuve sur un voisin autonome,
-le conducteur Studio replannifie si le reçu d'arrêt confirme la
-même pose et la même heure. Un freinage qui change cette frontière
-rend le refus initial impropre à filtrer le nouveau départ.
-La reprise doit préserver l'autorité d'arrêt, les observations,
-le budget cumulé et le but du déplacement.
+U19–U25 demandent des chaînes de composition C++ qui s'étendent
+aux profils réutilisables, demandes par agent ou groupe, opérateurs,
+conditions et politiques de reprise. L'utilisateur a approuvé la
+direction `profile(...).body(...).movements(...).routing(...)`
+puis `navigation.agent(...).usingProfile(...).in(...).goal(...).open(...)`.
+Java expose le même contrat via de vrais appels natifs. Un DSL
+textuel reste possible au-dessus du modèle et relève d'un lot ultérieur.
+Minecraft reste un adaptateur hôte et sort de la qualification de base.
+T138 reste ouverte dans [remaining.md](remaining.md).
 
-### P01 — Exercer un arrêt dont la frontière change
+### P01 — Assembler un profil, une demande et un propriétaire existant
 
-Construire un cas Volume où l'arrêt est d'abord inconnu et son
-règlement confirme une pose ou une heure différente. Enregistrer
-le reçu initial, la version de l'observation finale, le voisin
-courant et les crédits avant toute recherche. Comparer un voisin
-qui libère le passage et un voisin qui le bloque encore. Lier
-chaque preuve à son instant et à sa couverture. Les tests gardent
-le même propriétaire jusqu'à la confirmation d'arrêt.
-[Hönig et al., exécution observée de plans multi-agents](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
-[Phillips et Likhachev, dépendance temporelle des collisions](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
-[RFC 5531, corrélation du reçu et de la commande](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+Séparer la composition réutilisable d'un profil, la demande portant le
+but et l'agent, et l'exécution avec observations et reçus. Commencer
+par une chaîne Ground avec mouvements sélectionnés, recherche, passes
+ordonnées de lissage et suivi. Réutiliser la résolution des profils,
+le constructeur de navigation, le registre et l'autorité existants.
+Le corps, le monde et les mouvements sont fournis par l'hôte. Les
+quotas et la politique d'admission restent explicites. Protéger les
+durées de vie des vues, profils, callbacks et états préparés.
+Faire apparaître les séquences de passes, la composition par canal
+et les conditions comme des concepts distincts, sans promesse
+d'opérateurs actifs avant leur qualification. Un interpréteur séparé
+introduirait une deuxième sémantique et des coûts supplémentaires.
+Une collection de setters indépendants laisserait les combinaisons
+incompatibles difficiles à diagnostiquer.
+[Fluent Interface, exemple de Fowler et Evans](https://martinfowler.com/bliki/FluentInterface.html) ·
+[C++ Core Guidelines, interfaces et durées de vie](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) ·
+[ROS 2 Actions, identité de requête, progrès et annulation](https://design.ros2.org/articles/actions.html).
 
-### P02 — Reprendre sous observation et preuve courantes
+### P02 — Faire fonctionner la même chaîne en Java
 
-Comparer une reprise depuis le nouvel arrêt observé avec
-l'arrêt définitif actuel. L'ancien refus peut expliquer la
-demande de reprise. Le filtrage d'un départ différent exige une
-nouvelle preuve de couverture et de collision au départ réellement
-observé. Réutiliser le constructeur et le contrôle hôte existants,
-puis soumettre la nouvelle commande à l'admission normale.
-Préserver le but, les quotas cumulés et la limite d'une tentative.
-L'annulation, un reçu incohérent, un voisin périmé ou un quota
-épuisé conservent un refus ou un arrêt explicite. Un filtre
-conservé après changement de pose ou d'heure bloquerait des
-départs valides et pourrait ignorer une nouvelle interception.
-Une recherche temporelle complète ajoute une famille et dépasse
-ce raccord de sécurité.
-[Hönig et al., exécution et réconciliation](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
-[Phillips et Likhachev, configuration et instant](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
-[RFC 5531, distinction entre transport et effet](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+Ajouter la façade Java organisée par rôle et par famille de catalogue.
+Les adaptateurs Java construisent les entrées typées et délèguent
+l'ouverture, la validation, les opérations et la libération au noyau
+par le transport C et les liaisons FFM générées. Auditer les symboles
+existants avant d'en ajouter. Les nouveaux symboles couvrent les
+capacités ou durées de vie que le transport existant ne représente
+pas. Le constructeur Java peut vérifier la forme d'une entrée. Le
+noyau reste l'autorité des règles métier, des quotas et des refus.
+Vérifier une ouverture réelle de bibliothèque, les callbacks vers
+l'hôte, les statuts, la fermeture et la parité avec le parcours
+C++ sur le même corpus. Un banc Minecraft seul ne prouverait pas
+la portabilité de la chaîne.
+[OpenJDK, FFM et contrôle des durées de vie](https://openjdk.org/jeps/454) ·
+[OpenJDK, génération de bindings C](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[C++ Core Guidelines, frontières et propriétaires](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines).
 
 ### Critères de fin
 
-1. Vérifier un nouveau départ après arrêt déplacé ou tardif,
-   une obstruction qui persiste et un départ redevenu possible.
-2. Vérifier le reçu incertain, l'annulation, l'observation externe
-   périmée, les quotas et l'arrivée au but initial sans
-   publication partielle.
-3. Rejouer les catégories Volume et les régressions directes du
-   suivi et de l'évitement sous Windows et Linux, avec les cas
-   directs sous ASan/UBSan. Documenter le domaine et les limites.
+1. Une chaîne Ground concrète crée un profil réutilisable, prépare
+   un trajet, compose lissage et suivi, et exerce l'arrêt observé.
+2. Le même parcours passe en C++ et en Java par la bibliothèque
+   native. Comparer les états, phases, reçus, callbacks et résultats
+   de refus, notamment profils incompatibles, quota et fermeture.
+3. Livrer des exemples et tests ciblés sur Windows et Linux. Garder
+   dans le backlog les autres domaines, opérateurs, conditions
+   et coordinations qui ne sont pas encore qualifiés.
 
 ### Prochaine action
 
-Tracer `RefusedDeparture::confirmStop`, `SceneJourney::synchronize`
-et la preuve hôte. Construire le cas d'arrêt modifié avant de
-dissocier le motif de reprise et la preuve du nouveau départ.
+Tracer les entrées de `NavigationConfigurationBuilder`,
+`NavigationBuilder` et `finishPlanning`. Choisir où résoudre
+et posséder le profil et la demande. Implémenter ensemble la
+première chaîne native et son ouverture par le binding Java.

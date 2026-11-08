@@ -86,6 +86,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et de repères déclarées ; ni navigation multi-domaine ni naturalité qualifiée.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
+  U25 ajoute le DSL robotique fluide C++ et sa façade Java. Les
+  profils, demandes et sessions partagent le même contrat natif.
+  La qualification de chaque chaîne passe par un hôte de test générique
+  en C++ et via le binding Java, puis par les adaptateurs de jeu concernés.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis
@@ -622,8 +626,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   reprend le même but après un refus avant effet, sous la même observation
   et les grants restants. Le [détour T36b](docs/studio.md#external-transition-detour)
   attend l'arrêt confirmé après un préfixe appliqué, puis repart au même
-  instant depuis la pose observée. Les départs après freinage avec changement
-  de pose ou d'heure et les autres hôtes restent à qualifier.
+  instant depuis la pose observée. T138 reproduit un arrêt qui change
+  la pose et l'heure sous le reçu d'origine. Le prototype ouvre une
+  nouvelle recherche, mais un voisin peut encore refuser la transition
+  suivante. L'arrivée, les refus sous quota et la perte d'observation
+  restent à qualifier pour ce cas, ainsi que les autres hôtes.
 - [x] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   L'[enveloppe T88](docs/kernel.md#measured-navigation-envelope) fixe les

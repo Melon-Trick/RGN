@@ -162,6 +162,17 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   événements et contraintes du corps, puis qualifier les passes seules
   et les compositions qui publient un mouvement.
 
+- **U25 — DSL robotique fluent et bindings.** Le C++ définit la composition
+  des profils, demandes et sessions. Les chaînes assemblent corps hôte,
+  mouvements choisis, domaines, recherche et réparation, passes de
+  lissage, steering, évitement, politiques de reprise et quotas.
+  Prévoir des opérateurs de composition et des conditions sur les
+  observations. Organiser le vocabulaire natif en catalogues par famille.
+  Java expose une façade fluide et de véritables appels aux propriétaires
+  natifs. Chaque tranche se qualifie en C++ et en Java sur un hôte de test
+  générique avant une intégration Minecraft. Une syntaxe textuelle peut
+  être étudiée ultérieurement au-dessus du même contrat.
+
 ### Portée du brainstorm conservée
 
 Les rappels de l'utilisateur sur les builders, les mouvements déclaratifs et les
