@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "group_proof.h"
+#include "execution_proposal.h"
 #include <limits>
 
 namespace {
@@ -93,17 +94,19 @@ checkMember(const RgnGroupStopMember& member, SourceRevision world, double durat
         return status;
     if (member.plan->steeringWorld())
         return rgnUnsupported;
-    const auto& owner = member.plan->execution;
-    if (!owner)
+    if (!executionState(*member.plan))
         return rgnAbsent;
-    if (owner->executionRevision() != revision(member.execution)
-        || member.plan->world().revision() != world)
+    const auto identity = revision(member.execution);
+    // Keep the static owner's stale-key diagnostic even before it has an
+    // applied receipt. A Session's active identity is verified on its engagement.
+    if (executionWorld(*member.plan).revision() != world
+        || (member.plan->execution && member.plan->execution->executionRevision() != identity))
         return rgnStale;
-    const auto engagement = owner->engagement();
+    const auto engagement = executionEngagement(*member.plan);
     if (!engagement)
         return rgnRefused;
     if (engagement->receiptSequence() != member.receiptSequence
-        || engagement->observation().source != world)
+        || engagement->observation().source != world || engagement->observation().owner != identity)
         return rgnStale;
     if (duration >= engagement->remaining())
         return rgnUnsupported;
@@ -126,7 +129,7 @@ RgnStatus prove(const RgnGroupStartInput& input,
     trajectories.reserve(members.size());
     continuations.reserve(members.size());
     for (const auto& member : members) {
-        const auto current = member.plan->execution->engagement();
+        const auto current = executionEngagement(*member.plan);
         if (!current || current->receiptSequence() != member.receiptSequence)
             return rgnStale;
         const auto& engagement = engagements.emplace_back(*current);

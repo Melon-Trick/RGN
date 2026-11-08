@@ -3433,6 +3433,43 @@ L'audit de nommage couvre 345 fichiers sans diagnostic.
 Les 66 autres sont hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-session-group-proof"></a>
+
+## Preuves de groupe entre Plan et Session en C et Java — T128
+
+Un Plan et une Session peuvent participer au même départ ou freinage
+synchrone. Le départ emprunte la commande en attente. Le freinage
+emprunte l'engagement établi par le reçu appliqué. Les deux vérifient
+la révision du monde d'exécution, qui peut évoluer indépendamment du
+graphe de planning d'une Session. Chaque autorité conserve sa séquence
+et reçoit le résultat physique qui lui correspond.
+
+Le transport sélectionne le propriétaire en O(1) par membre, sans
+copie de trajectoire ni allocation par accès. Le balayage physique,
+l'index de voisinage et leurs quotas conservent les mêmes coûts.
+Le départ reste limité aux phases uniques de même durée sans impulsion
+ni permis attaché. Le freinage utilise les bornes fournies par l'hôte
+sur un horizon commun. L'hôte compare les observations exactes et
+publie les effets du groupe dans sa propre transaction. Un reçu
+inconnu garde la clé de publication jusqu'à son règlement.
+[Herlihy et Wing, observations et effets atomiques](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Redon et al., vérification continue](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[Fox, Burgard et Thrun, trajectoires permettant l'arrêt](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance).
+
+Les bancs C et Java associent un Plan Ground à une Session Volume et
+vérifient le départ, le freinage physique et les reçus des deux membres.
+Ils exercent un reçu inconnu de la Session, les anciennes séquences,
+la couverture et les quotas. Une publication du seul monde physique
+de la Session invalide la preuve suivante et préserve les commandes
+en attente pour que l'hôte règle leurs reçus.
+
+Les cinq contrats C, le banc Java et les 32 régressions natives de
+coordination et d'exécution passent sous Windows et Linux. Le paquet
+Windows installé rejoue aussi le banc mixte. Le formatage épinglé
+passe. L'audit de nommage couvre 345 fichiers dans 204 unités de
+compilation. Les 66 autres fichiers restent hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

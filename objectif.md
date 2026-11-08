@@ -58,6 +58,23 @@ du repli asynchrone et des autorisations d'actuation.
 [Fox, Burgard et Thrun, trajectoires permettant l'arrêt](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
 [Redon et al., séparation continue](https://gamma-web.iacs.umd.edu/ARTICULATE/).
 
+### P03 — Réutiliser les accès du transport d'exécution
+
+Le départ lit la commande en attente et l'état d'autorité. Le
+freinage emprunte l'engagement réglé, avec le dernier reçu comme
+clé. Les deux lisent la révision du monde physique par l'accès
+commun également utilisé pour échantillonner une commande.
+La lecture coûte O(1) par membre. La preuve conserve le scratch
+et le coût de balayage existants, sans copie de trajectoire.
+
+Les signatures C et Java restent les mêmes. La preuve de départ
+reste limitée aux trajets en une phase sans impulsion ni permis
+attaché. Remplacer ces filtres par un choix
+selon le type de propriétaire ferait diverger les preuves.
+La Session et le Plan suivent les mêmes conditions physiques.
+Le banc du paquet installé rejoue désormais le contrat de groupe.
+Voir P01 et P02 pour les sources.
+
 ### Critères de fin
 
 1. Prouver un départ synchrone C et Java avec au moins une
@@ -75,7 +92,8 @@ du repli asynchrone et des autorisations d'actuation.
 
 ### Prochaine action
 
-Tracer `checkMember` et l'emprunt de trajectoire dans
-`group_start.cpp` et `trace_proof.cpp`. Raccorder les accès
-communs du Plan et de la Session et leurs contrôles du
-monde d'exécution avant de porter les bancs.
+Les cinq contrats C, le banc Java et les 32 régressions natives ciblées
+passent sous Windows et Linux. Le paquet installé Windows rejoue le banc
+mixte. Le formatage passe et l'audit de nommage couvre 345 fichiers.
+Publier [la qualification](docs/build.md#java-session-group-proof) puis
+ouvrir la réutilisation de l'instantané de voisinage pour les preuves de groupe.

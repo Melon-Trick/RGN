@@ -148,6 +148,20 @@ const MovementCommand* rgn_java::pendingExecution(const RgnPlan& plan) noexcept 
     return plan.execution && plan.execution->pending() ? &*plan.execution->pending() : nullptr;
 }
 
+std::optional<ExecutionReport> rgn_java::executionState(const RgnPlan& plan) noexcept {
+    if (const auto* owner = session(plan))
+        return owner->execution();
+    return plan.execution ? std::optional{plan.execution->report()} : std::nullopt;
+}
+
+MovementWorld& rgn_java::executionWorld(RgnPlan& plan) noexcept {
+    if (plan.incremental)
+        return *plan.incremental->live;
+    if (auto* steering = plan.steeringWorld())
+        return *steering;
+    return plan.world();
+}
+
 void rgn_java::executionReport(RgnExecutionReport& output,
                                const RgnPlan& plan,
                                ExecutionUpdate update) noexcept {
@@ -480,12 +494,9 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     if (!command || command->sequence() != sequence
         || command->kind() != MovementCommandKind::advance)
         return rgnAbsent;
-    auto* world =
-        owner ? static_cast<MovementWorld*>(plan->incremental->live.get()) : plan->steeringWorld();
-    if (!world)
-        world = &plan->world();
+    auto& world = executionWorld(*plan);
     if (revision(*currentSource) != command->candidate().sourceRevision()
-        || revision(*currentSource) != world->revision())
+        || revision(*currentSource) != world.revision())
         return rgnStale;
     const CallGuard call;
     WorkBudget work(maximumWork);
@@ -493,7 +504,7 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     auto& memory = *std::pmr::new_delete_resource();
     const auto sample = [&](double time) {
         return sampleMovement(
-            *command->model(), command->candidate(), time, *world, bytes, work, memory);
+            *command->model(), command->candidate(), time, world, bytes, work, memory);
     };
     const auto begin = sample(command->begin());
     if (begin.status != MovementStatus::ready) {

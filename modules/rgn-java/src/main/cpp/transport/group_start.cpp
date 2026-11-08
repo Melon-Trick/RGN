@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "group_proof.h"
+#include "execution_proposal.h"
 
 namespace {
 using namespace rgn;
@@ -49,17 +50,17 @@ RgnStatus checkMember(const RgnGroupStartMember& member, SourceRevision world) n
         return status;
     if (member.plan->steeringWorld())
         return rgnUnsupported;
-    const auto& owner = member.plan->execution;
-    if (!owner || !owner->pending())
+    const auto* pending = pendingExecution(*member.plan);
+    if (!pending)
         return rgnAbsent;
-    const auto& command = *owner->pending();
+    const auto& command = *pending;
     if (command.sequence() != member.sequence || command.execution() != revision(member.execution)
         || command.candidate().sourceRevision() != world
-        || member.plan->world().revision() != world)
+        || executionWorld(*member.plan).revision() != world)
         return rgnStale;
-    const auto report = owner->report();
-    if (report.phase != ExecutionPhase::awaitingReceipt || report.interruptionRequested
-        || report.problem.issue != ExecutionIssue::none)
+    const auto report = executionState(*member.plan);
+    if (!report || report->phase != ExecutionPhase::awaitingReceipt || report->interruptionRequested
+        || report->problem.issue != ExecutionIssue::none)
         return rgnRefused;
     const auto& program = command.candidate().program();
     if (command.kind() != MovementCommandKind::begin || !command.releasesAtPhaseEnd()
@@ -84,7 +85,7 @@ RgnStatus prove(const RgnGroupStartInput& input,
     trajectories.reserve(members.size());
     phases.reserve(members.size());
     for (const auto& member : members) {
-        const auto& command = *member.plan->execution->pending();
+        const auto& command = *pendingExecution(*member.plan);
         auto& trajectory = trajectories.emplace_back(command, context);
         phases.push_back({member.actorIndex,
                           command.before(),

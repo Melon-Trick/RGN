@@ -153,6 +153,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   confirmés et l'écho distinct du permis de phase dans les reçus.
   [T127](docs/build.md#java-permit-protection) qualifie la protection hôte,
   la révocation et la libération sur avance terminale ou freinage vérifié.
+  [T128](docs/build.md#java-session-group-proof) qualifie les preuves de départ
+  et de freinage pour un groupe mixte Plan Ground et Session Volume, avec
+  refus sur révision du monde physique et règlement par chaque autorité.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

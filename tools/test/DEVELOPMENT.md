@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour les preuves de groupe T128, cibler `:rgn-java:testGroupJava`,
+le contrat C de groupe et les contrats C Ground, Volume et steering
+qui utilisent le même transport d'exécution. Rejouer les régressions
+natives `^rgn[.](coordination-(crossing|geometry|receipts|epochs|resources|group-)|execution-)`
+sous Windows et Linux,
+puis le paquet Windows. Exercer un Plan Ground avec une Session
+Volume, la preuve de départ et de freinage, le monde physique révisé,
+la commande et le reçu périmés, la couverture, les quotas et le
+règlement des reçus inconnus sur la Session.
+
 Pour la protection du permis T127, cibler les contrats C Ground,
 Volume, groupe et steering et `:rgn-java:testSteeringJava`.
 Rejouer sous Windows et Linux les contrats natifs

@@ -12,6 +12,8 @@ struct AvoidancePhaseInput;
 namespace rgn_java {
 std::optional<rgn::MovementEngagement> executionEngagement(const RgnPlan&) noexcept;
 const rgn::MovementCommand* pendingExecution(const RgnPlan&) noexcept;
+std::optional<rgn::ExecutionReport> executionState(const RgnPlan&) noexcept;
+rgn::MovementWorld& executionWorld(RgnPlan&) noexcept;
 std::optional<rgn::ExecutionReceipt>
 decodeExecutionReceipt(const RgnExecutionReceipt*, const RgnRevision* coordination) noexcept;
 RgnStatus proposeExecution(RgnPlan*,

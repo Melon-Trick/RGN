@@ -99,6 +99,100 @@ static RgnPlan* prepare(uint64_t body, double start, double goal, double lane, R
     return plan;
 }
 
+static RgnStatus classifyVolume(
+    void* user, const RgnBounds* bounds, uint32_t* region, uint64_t available, uint64_t* work) {
+    (void)user;
+    (void)bounds;
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    *region = rgnVolumeFree;
+    return rgnReady;
+}
+
+static RgnStatus validateVolume(void* user,
+                                uint64_t body,
+                                const RgnPhase* phase,
+                                const RgnBounds* bounds,
+                                uint64_t available,
+                                uint64_t* work) {
+    (void)user;
+    require(body == 2 && !phase->initial.hasSupport && !phase->terminal.hasSupport
+                && bounds->minimum.x >= 0 && bounds->maximum.x <= 16 && bounds->minimum.y >= 0
+                && bounds->maximum.y <= 16 && bounds->minimum.z >= 0 && bounds->maximum.z <= 16,
+            "physical Volume phase");
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    return rgnReady;
+}
+
+static RgnPlan* prepareSession(RgnObservation* at) {
+    const RgnVolumeSessionInput input = {.volume = {.world = {1, 1},
+                                                    .request = {4, 2},
+                                                    .gravity = {0, -10, 0},
+                                                    .localBounds = {{0, 0, 0}, {16, 16, 16}},
+                                                    .initial = {.position = {6, 4, 4}},
+                                                    .terminal = {.position = {2, 4, 4}},
+                                                    .body = 2,
+                                                    .maximumDepth = 3,
+                                                    .strategy = rgnLpaStar,
+                                                    .positionError = 1e-6,
+                                                    .velocityError = 1e-6,
+                                                    .timeError = 1e-6,
+                                                    .maximumStep = .125,
+                                                    .work = 65536,
+                                                    .inputBytes = 4096,
+                                                    .volumeTemporaryBytes = 1 << 16,
+                                                    .volumeRetainedBytes = 1 << 16,
+                                                    .volumeCells = 32,
+                                                    .sourceBytes = 1 << 16,
+                                                    .sourceScratchBytes = 1 << 16,
+                                                    .proposalsPerState = 32,
+                                                    .searchStates = 64,
+                                                    .queueEntries = 128,
+                                                    .searchBytes = 1 << 18,
+                                                    .pathBytes = 4096,
+                                                    .checkBytes = 4096,
+                                                    .sequencePhases = 4,
+                                                    .sequenceScratchBytes = 4096,
+                                                    .sequenceBytes = 4096,
+                                                    .samplingBytes = 4096,
+                                                    .movementChoices = 1},
+                                         .source = {7, 1},
+                                         .graph = {8, 1},
+                                         .searchScratchBytes = 1 << 16,
+                                         .changedStates = 8};
+    const RgnVolumeMove movement = {.movement = {.model = {5, 1},
+                                                 .speed = 10,
+                                                 .acceleration = 20,
+                                                 .range = 10,
+                                                 .maximumDuration = 2,
+                                                 .generationDistance = 10,
+                                                 .duration = 2,
+                                                 .costPerSecond = 1,
+                                                 .metric = rgnSpatial,
+                                                 .contact = rgnEndpointSupport,
+                                                 .endpoints = rgnSupportForbidden},
+                                    .maximumControlAcceleration = 30};
+    const RgnVolumeVariant variant = {0};
+    const RgnVolumeHost callbacks = {classifyVolume, validateVolume, NULL};
+    RgnPlan* plan = NULL;
+    RgnSessionReport opened;
+    RgnStatus status = rgnVolumeSession(
+        &input, &variant, 1, &movement, 1, &callbacks, validateVolume, NULL, &plan, &opened);
+    RgnPlanReport report = opened.plan;
+    for (unsigned step = 0; status == rgnPlanning && step < 64; ++step)
+        status = rgnPlanAdvance(plan, 8, &report);
+    require(status == rgnReady && plan && report.phases == 1, "one-phase Volume Session");
+    *at = (RgnObservation){.source = world, .state = input.volume.initial, .body = 2, .version = 1};
+    const RgnRevision grant = {6, 2};
+    RgnSessionAdmissionReport admitted;
+    require(rgnSessionAdmit(plan, &grant, 4096, &admitted) == rgnReady && admitted.committed,
+            "install the Volume Session authority");
+    return plan;
+}
+
 static RgnGroupStartActor actor(RgnObservation at) {
     const RgnVec3 p = at.state.position;
     const double half = .125;
@@ -180,6 +274,11 @@ static RgnState applyBraking(RgnState initial) {
     return observed;
 }
 
+static RgnBounds brakingBounds(const StopTrace* trace, double begin, double end) {
+    const RgnVec3 a = stopPosition(trace, begin), b = stopPosition(trace, end);
+    return a.x <= b.x ? (RgnBounds){a, b} : (RgnBounds){b, a};
+}
+
 static RgnStatus stopBounds(
     void* user, double begin, double end, RgnBounds* output, uint64_t available, uint64_t* work) {
     const StopTrace* trace = user;
@@ -187,10 +286,8 @@ static RgnStatus stopBounds(
                 && rgnPlanDestroy(NULL) == rgnReentrant,
             "closed host interval and callback guard");
     *work = trace->overspend ? available + 1 : 1;
-    if (!trace->omitBounds) {
-        const RgnVec3 a = stopPosition(trace, begin), b = stopPosition(trace, end);
-        *output = a.x <= b.x ? (RgnBounds){a, b} : (RgnBounds){b, a};
-    }
+    if (!trace->omitBounds)
+        *output = brakingBounds(trace, begin, end);
     return rgnReady;
 }
 
@@ -213,7 +310,8 @@ static void stopGroup(Host* host,
                       RgnPlan** plans,
                       RgnExecutionCommand* commands,
                       RgnExecutionReport* reports,
-                      int held) {
+                      int held,
+                      int mixed) {
     RgnGroupStartInput snapshot = settings;
     ++snapshot.population.revision;
     snapshot.sampledAt = snapshot.validUntil = host->observations[0].time;
@@ -242,9 +340,10 @@ static void stopGroup(Host* host,
         ++actors[0].observation.version;
         verifyStop(&snapshot, actors, memberCount, members, rgnStale);
         --actors[0].observation.version;
-        ++members[0].receiptSequence;
+        const unsigned affected = mixed ? 1 : 0;
+        ++members[affected].receiptSequence;
         verifyStop(&snapshot, actors, memberCount, members, rgnStale);
-        --members[0].receiptSequence;
+        --members[affected].receiptSequence;
         members[0].terminal.velocity.x = 1;
         verifyStop(&snapshot, actors, memberCount, members, rgnInvalid);
         members[0].terminal.velocity.x = 0;
@@ -255,7 +354,7 @@ static void stopGroup(Host* host,
         verifyStop(&snapshot, actors, memberCount, members, rgnWorkLimit);
         traces[0].overspend = 0;
         RgnGroupStartInput narrow = snapshot;
-        narrow.coverage = (RgnBounds){{-2, -1, -3}, {2, 1, 3}};
+        narrow.coverage = (RgnBounds){{-2, -1, -3}, {mixed ? 8 : 2, mixed ? 5 : 1, mixed ? 5 : 3}};
         verifyStop(&narrow, actors, memberCount, members, rgnUnsupported);
         RgnObservation outsider = {.source = world,
                                    .body = 3,
@@ -267,6 +366,20 @@ static void stopGroup(Host* host,
         verifyStop(&snapshot, actors, 3, members, rgnUnsupported);
     }
     verifyStop(&snapshot, actors, memberCount, members, rgnReady);
+    if (mixed) {
+        for (unsigned i = 0; i < memberCount; ++i) {
+            RgnPhase brake = commands[i].phase;
+            brake.initial = host->observations[i].state;
+            brake.terminal = members[i].terminal;
+            brake.duration = stopDuration;
+            const RgnBounds bounds = brakingBounds(&traces[i], 0, stopDuration);
+            uint64_t work = 0;
+            RgnValidatePhase physics = i == 0 ? validate : validateVolume;
+            require(physics(NULL, host->observations[i].body, &brake, &bounds, 8, &work)
+                        == rgnReady,
+                    "the host validates support and physical coverage for both brakes");
+        }
+    }
     const unsigned beforeStop = host->published;
     Host staged = *host;
     for (unsigned i = 0; i < memberCount; ++i) {
@@ -289,13 +402,17 @@ static void stopGroup(Host* host,
     }
     ++staged.published;
     *host = staged;
-    receipt(plans[0], &commands[0], NULL, rgnReceiptUnknown, &reports[0]);
-    require(rgnPlanDestroy(plans[0]) == rgnAuthorityUnresolved, "unknown stop retains owner");
+    const unsigned uncertain = mixed ? 1 : 0;
+    receipt(plans[uncertain], &commands[uncertain], NULL, rgnReceiptUnknown, &reports[uncertain]);
+    require(rgnPlanDestroy(plans[uncertain]) == rgnAuthorityUnresolved,
+            "unknown stop retains owner");
     RgnExecutionCommand deferred;
-    require(rgnExecutionPropose(plans[0], &host->observations[0], step, &deferred, &reports[0])
-                    == rgnReady
-                && !deferred.sequence,
-            "unknown stop never reissues its command");
+    require(
+        rgnExecutionPropose(
+            plans[uncertain], &host->observations[uncertain], step, &deferred, &reports[uncertain])
+                == rgnReady
+            && !deferred.sequence,
+        "unknown stop never reissues its command");
     for (unsigned i = 0; i < memberCount; ++i) {
         receipt(plans[i], &commands[i], &host->observations[i], rgnReceiptApplied, &reports[i]);
         require(reports[i].phase == rgnExecInterrupted && reports[i].authority == rgnAuthorityFree
@@ -312,17 +429,19 @@ enum Scenario {
     arrival,
     conflict,
     braking,
-    holding
+    holding,
+    staleWorld
 };
 
-static void journey(enum Scenario scenario) {
+static void journey(enum Scenario scenario, int mixed) {
     const int crossing = scenario == conflict;
     const int held = scenario == holding;
     const int brake = scenario == braking || held;
     Host host = {0};
     RgnPlan* plans[memberCount] = {
         prepare(1, -2, 2, crossing ? 0 : -2, &host.observations[0]),
-        prepare(2, 2, held ? 2 : -2, crossing ? 0 : 2, &host.observations[1])};
+        mixed ? prepareSession(&host.observations[1])
+              : prepare(2, 2, held ? 2 : -2, crossing ? 0 : 2, &host.observations[1])};
     RgnGroupStartActor actors[3] = {actor(host.observations[0]), actor(host.observations[1])};
     RgnGroupStartMember members[memberCount];
     RgnExecutionCommand commands[memberCount];
@@ -338,6 +457,25 @@ static void journey(enum Scenario scenario) {
     }
 
     verify(&settings, actors, memberCount, members, crossing ? rgnUnsupported : rgnReady);
+    if (scenario == staleWorld) {
+        const RgnRevision live = {1, 2};
+        require(rgnSessionPublishWorld(plans[1], live) == rgnReady, "publish only the live world");
+        verify(&settings, actors, memberCount, members, rgnStale);
+        require(rgnExecutionPropose(
+                    plans[1], &host.observations[1], step, &(RgnExecutionCommand){0}, &reports[1])
+                        == rgnReady
+                    && reports[1].pendingSequence == commands[1].sequence,
+                "proof failure preserves the pending Session effect");
+        host.observations[1].source = live;
+        ++host.observations[1].version;
+        for (unsigned i = 0; i < memberCount; ++i) {
+            receipt(plans[i], &commands[i], &host.observations[i], rgnReceiptDeclined, &reports[i]);
+            require(reports[i].authority == rgnAuthorityFree
+                        && rgnPlanDestroy(plans[i]) == rgnReady,
+                    "decline the same unexecuted command after a live-world refusal");
+        }
+        return;
+    }
     if (crossing) {
         for (unsigned i = 0; i < memberCount; ++i) {
             receipt(plans[i], &commands[i], &host.observations[i], rgnReceiptDeclined, &reports[i]);
@@ -347,6 +485,9 @@ static void journey(enum Scenario scenario) {
         }
         return;
     }
+    ++members[1].sequence;
+    verify(&settings, actors, memberCount, members, rgnStale);
+    --members[1].sequence;
     ++actors[1].observation.version;
     verify(&settings, actors, memberCount, members, rgnStale);
     --actors[1].observation.version;
@@ -370,8 +511,10 @@ static void journey(enum Scenario scenario) {
     }
     ++staged.published;
     host = staged;
-    receipt(plans[0], &commands[0], NULL, rgnReceiptUnknown, &reports[0]);
-    require(rgnPlanDestroy(plans[0]) == rgnAuthorityUnresolved, "unknown begin retains owner");
+    const unsigned uncertain = mixed ? 1 : 0;
+    receipt(plans[uncertain], &commands[uncertain], NULL, rgnReceiptUnknown, &reports[uncertain]);
+    require(rgnPlanDestroy(plans[uncertain]) == rgnAuthorityUnresolved,
+            "unknown begin retains owner");
     verify(&settings, actors, memberCount, members, rgnRefused);
     for (unsigned i = 0; i < memberCount; ++i)
         receipt(plans[i], &commands[i], &host.observations[i], rgnReceiptApplied, &reports[i]);
@@ -396,13 +539,13 @@ static void journey(enum Scenario scenario) {
             receipt(plans[i], &commands[i], &host.observations[i], rgnReceiptApplied, &reports[i]);
     }
     if (brake) {
-        stopGroup(&host, plans, commands, reports, held);
+        stopGroup(&host, plans, commands, reports, held, mixed);
         return;
     }
     for (unsigned i = 0; i < memberCount; ++i)
         require(reports[i].phase == rgnExecCompleted && reports[i].authority == rgnAuthorityFree
                     && reports[i].hasArrival && reports[i].arrival.time == 2
-                    && fabs(reports[i].arrival.state.position.x - (i == 0 ? 2 : -2)) < 1e-6
+                    && fabs(reports[i].arrival.state.position.x - (i == 0 || mixed ? 2 : -2)) < 1e-6
                     && rgnPlanDestroy(plans[i]) == rgnReady,
                 "both native arrivals are confirmed by their own observations");
     require(host.published == 17, "one group publication per command interval");
@@ -498,10 +641,13 @@ static void externalTrace(void) {
 }
 
 int main(void) {
-    journey(arrival);
-    journey(conflict);
-    journey(braking);
-    journey(holding);
+    journey(arrival, 0);
+    journey(conflict, 0);
+    journey(braking, 0);
+    journey(holding, 0);
+    journey(arrival, 1);
+    journey(braking, 1);
+    journey(staleWorld, 1);
     externalTrace();
     puts(
         "group C: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");

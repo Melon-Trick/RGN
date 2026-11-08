@@ -15,7 +15,6 @@ import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
@@ -47,15 +46,20 @@ public final class GroupContract {
 
     private GroupContract() {}
 
-    private enum Scenario { ARRIVAL, CROSSING, BRAKING, HOLDING }
+    private enum Scenario { ARRIVAL, CROSSING, BRAKING, HOLDING, WORLD_CHANGED }
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
-        for (var scenario : Scenario.values()) {
-            journey(planner, scenario);
+        for (var scenario : List.of(Scenario.ARRIVAL, Scenario.CROSSING, Scenario.BRAKING, Scenario.HOLDING)) {
+            journey(planner, null, scenario);
+        }
+        var volume = VolumePlanner.load(Path.of(args[0]));
+        for (var scenario : List.of(Scenario.ARRIVAL, Scenario.BRAKING, Scenario.WORLD_CHANGED)) {
+            journey(planner, volume, scenario);
         }
         externalTrace();
         System.out.println("group Java: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");
+        System.out.println("group Java: mixed Ground Plan and Volume Session, live world and exact receipts");
     }
 
     private static GroundSequenceRequest request(long body, double start, double goal, double lane) {
@@ -146,9 +150,55 @@ public final class GroupContract {
             && result.peakBytes() <= limits.maximumBytes(), "expected independent actor proof " + expected + " got " + result);
     }
 
-    private static void journey(GroundPlanner planner, Scenario scenario) {
+    private static VolumeRequest flyingRequest() {
+        var initial = new State(new Vec3(6, 4, 4), ZERO, OptionalLong.empty(), 0);
+        var goal = new State(new Vec3(2, 4, 4), ZERO, OptionalLong.empty(), 0);
+        var fixture = VolumeContract.fixture(1024, 32, goal);
+        var domain = new VolumeRequest.Domain(ZERO, fixture.domain().localBounds(), fixture.domain().maximumDepth());
+        return new VolumeRequest(WORLD, new Revision(4, 2), 2, domain, fixture.gravity(), initial, goal,
+            List.of(new VolumeRequest.Variant(ZERO, 0)), fixture.moves(), fixture.settings(), fixture.limits());
+    }
+
+    private static final VolumeHost VOLUME_WORLD = new VolumeHost() {
+        @Override
+        public Classification classify(Bounds bounds, long available) {
+            return new Classification(Status.READY, Region.FREE, 1);
+        }
+
+        @Override
+        public GroundHost.Validation validate(long body, GroundPlanner.Phase phase, Bounds bounds, long available) {
+            require(body == 2 && phase.initial().support().isEmpty() && phase.terminal().support().isEmpty()
+                && insideVolume(bounds.minimum()) && insideVolume(bounds.maximum()), "native Volume phase stays in free space");
+            return new GroundHost.Validation(Status.READY, 1);
+        }
+    };
+
+    private static boolean insideVolume(Vec3 point) {
+        return point.x() >= 0 && point.x() <= 16 && point.y() >= 0 && point.y() <= 16
+            && point.z() >= 0 && point.z() <= 16;
+    }
+
+    private static NavigationSession openFlying(VolumePlanner planner, VolumeRequest request) {
+        var input = new VolumePlanner.SessionInput(request, new Revision(7, 1), new Revision(8, 1), 1 << 20, 8);
+        return planner.openSession(input, VOLUME_WORLD, VOLUME_WORLD::validate);
+    }
+
+    private static GroundExecution admitFlying(NavigationSession session) {
+        var report = session.report().plan();
+        for (int slice = 0; slice < 64 && report.status() == Status.PLANNING; ++slice) {
+            report = session.advance(8).plan();
+        }
+        require(report.status() == Status.READY && report.phases() == 1, "one-phase Volume Session");
+        var admitted = session.admit(new Revision(6, 2), 4096);
+        require(admitted.status() == Status.READY && admitted.committed(), "install the Volume Session authority");
+        return session.execution();
+    }
+
+    private static void journey(GroundPlanner planner, VolumePlanner volume, Scenario scenario) {
         boolean crossing = scenario == Scenario.CROSSING;
         boolean held = scenario == Scenario.HOLDING;
+        boolean mixed = volume != null;
+        var flying = mixed ? flyingRequest() : null;
         var first = request(1, -2, 2, crossing ? 0 : -2);
         var second = request(2, 2, held ? 2 : -2, crossing ? 0 : 2);
         GroundHost validator = new GroundHost() {
@@ -165,9 +215,12 @@ public final class GroupContract {
                 return new Validation(Status.READY, 1);
             }
         };
-        try (var left = planner.prepare(first, validator); var right = planner.prepare(second, validator)) {
-            var owners = List.of(left.admit(new Revision(6, 1)), right.admit(new Revision(6, 2)));
-            var current = List.of(observe(1, first.start()), observe(2, second.start()));
+        try (var left = planner.prepare(first, validator);
+             var right = mixed ? null : planner.prepare(second, validator);
+             var session = mixed ? openFlying(volume, flying) : null) {
+            var owners = List.of(left.admit(new Revision(6, 1)),
+                mixed ? admitFlying(session) : right.admit(new Revision(6, 2)));
+            var current = List.of(observe(1, first.start()), observe(2, mixed ? flying.start() : second.start()));
             var actors = List.of(actor(current.get(0), true), actor(current.get(1), true));
             var commands = new ArrayList<Command>(owners.size());
             var members = new ArrayList<Member>(owners.size());
@@ -179,6 +232,10 @@ public final class GroupContract {
                 members.add(new Member(owners.get(i), command.execution(), command.sequence(), i, ERROR));
             }
             verify(actors, members, LIMITS, crossing ? Status.UNSUPPORTED : Status.READY);
+            if (scenario == Scenario.WORLD_CHANGED) {
+                refuseChangedWorld(session, owners, commands, current, actors, members);
+                return;
+            }
             if (crossing) {
                 for (int i = 0; i < owners.size(); ++i) {
                     var declined = receipt(commands.get(i), Disposition.DECLINED, Optional.of(current.get(i)));
@@ -187,6 +244,10 @@ public final class GroupContract {
                 }
                 return;
             }
+            var member = members.get(1);
+            var wrongKey = new Member(member.owner(), member.execution(), member.sequence() + 1,
+                member.actorIndex(), member.trackingError());
+            verify(actors, List.of(members.getFirst(), wrongKey), LIMITS, Status.STALE);
             var obsolete = current.get(1);
             var revised = new Observation(obsolete.body(), obsolete.source(), obsolete.version() + 1,
                 obsolete.time(), obsolete.state(), obsolete.owner());
@@ -197,16 +258,19 @@ public final class GroupContract {
             verify(List.of(actors.get(0), actors.get(1), actor(outside, false)), members, LIMITS, Status.UNSUPPORTED);
 
             current = List.of(begin(current.get(0), commands.get(0)), begin(current.get(1), commands.get(1)));
-            var unknown = receipt(commands.get(0), Disposition.UNKNOWN, Optional.empty());
-            require(owners.getFirst().acknowledge(unknown).authority() == Authority.UNKNOWN,
-                "unknown begin retains the first body");
-            expectRetained(left);
+            int uncertain = mixed ? 1 : 0;
+            Runnable closeOwner = mixed ? session::close : left::close;
+            var unknown = receipt(commands.get(uncertain), Disposition.UNKNOWN, Optional.empty());
+            require(owners.get(uncertain).acknowledge(unknown).authority() == Authority.UNKNOWN,
+                "unknown begin retains its body");
+            expectRetained(closeOwner);
             verify(actors, members, LIMITS, Status.REFUSED);
             settle(owners, commands, current);
 
             if (scenario == Scenario.BRAKING || held) {
                 current = drive(owners, commands, current, 4);
-                stop(owners, commands, current, left, held);
+                stop(owners, commands, current, uncertain, closeOwner, held,
+                    mixed ? List.of(validator::validate, VOLUME_WORLD::validate) : List.of());
                 return;
             }
             current = drive(owners, commands, current, 16);
@@ -215,9 +279,30 @@ public final class GroupContract {
                 var end = report.arrival().orElseThrow();
                 require(report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
                     && end.equals(current.get(i)) && end.time() == 2 && end.owner().isEmpty()
-                    && Math.abs(end.state().position().x() - (i == 0 ? 2 : -2)) < ERROR,
+                    && Math.abs(end.state().position().x() - (i == 0 || mixed ? 2 : -2)) < ERROR,
                     "receipt-backed arrival for both bodies");
             }
+        }
+    }
+
+    private static void refuseChangedWorld(NavigationSession session, List<GroundExecution> owners,
+                                           List<Command> commands, List<Observation> before,
+                                           List<Actor> actors, List<Member> members) {
+        var live = new Revision(WORLD.identity(), WORLD.revision() + 1);
+        require(session.publishWorld(live) == Status.READY && session.report().snapshotWorld().equals(WORLD),
+            "only the Session's live world changes");
+        verify(actors, members, LIMITS, Status.STALE);
+        var pending = owners.get(1).propose(before.get(1), STEP);
+        require(pending.command().isEmpty() && pending.report().pendingSequence() == commands.get(1).sequence(),
+            "failed proof leaves the same pending effect");
+        var old = before.get(1);
+        var updated = new Observation(old.body(), live, old.version() + 1, old.time(), old.state(), old.owner());
+        var observed = List.of(before.getFirst(), updated);
+        for (int i = 0; i < owners.size(); ++i) {
+            var declined = receipt(commands.get(i), Disposition.DECLINED, Optional.of(observed.get(i)));
+            var report = owners.get(i).acknowledge(declined);
+            require(report.authority() == Authority.FREE && report.pendingSequence() == 0,
+                "decline the exact unpublished effect under its existing authority");
         }
     }
 
@@ -280,7 +365,7 @@ public final class GroupContract {
     }
 
     private static void stop(List<GroundExecution> owners, List<Command> commands, List<Observation> current,
-                             Plan left, boolean held) {
+                             int uncertain, Runnable closeOwner, boolean held, List<GroundHost.Validator> physics) {
         var time = current.getFirst().time();
         var snapshot = new Snapshot(WORLD, new Revision(2, 2), SNAPSHOT.frame(), SNAPSHOT.coverage(), time, time);
         var actors = List.of(actor(current.get(0), true), actor(current.get(1), true));
@@ -295,12 +380,16 @@ public final class GroupContract {
             var revised = new Observation(old.body(), old.source(), old.version() + 1, time, old.state(), old.owner());
             verifyStop(snapshot, List.of(actor(revised, true), actors.get(1)), members, LIMITS, Status.STALE);
             verifyStop(snapshot, actors, members, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
+            boolean mixed = !physics.isEmpty();
             var narrow = new Snapshot(WORLD, snapshot.population(), snapshot.frame(),
-                new Bounds(new Vec3(-2, -1, -3), new Vec3(2, 1, 3)), time, time);
+                new Bounds(new Vec3(-2, -1, -3), mixed ? new Vec3(8, 5, 5) : new Vec3(2, 1, 3)), time, time);
             verifyStop(narrow, actors, members, LIMITS, Status.UNSUPPORTED);
             var outsider = new Observation(3, WORLD, 1, time, first.terminal(), Optional.empty());
             verifyStop(snapshot, List.of(actors.get(0), actors.get(1), actor(outsider, false)), members,
                 LIMITS, Status.UNSUPPORTED);
+            var stale = new GroupStop.Member(second.owner(), second.execution(), second.receiptSequence() + 1,
+                second.actorIndex(), second.trackingError(), second.terminal(), second.trace());
+            verifyStop(snapshot, actors, List.of(first, stale), LIMITS, Status.STALE);
             var invalid = new State(first.terminal().position(), new Vec3(1, 0, 0), first.terminal().support(), 0);
             var movingTerminal = new GroupStop.Member(first.owner(), first.execution(), first.receiptSequence(),
                 first.actorIndex(), first.trackingError(), invalid, first.trace());
@@ -316,6 +405,16 @@ public final class GroupContract {
             }
         }
         verifyStop(snapshot, actors, members, LIMITS, Status.READY);
+        for (int i = 0; i < physics.size(); ++i) {
+            var before = current.get(i);
+            var trace = members.get(i);
+            var applied = commands.get(i).phase();
+            var brake = new GroundPlanner.Phase(before.state(), trace.terminal(), applied.model(), STOP_DURATION,
+                0, applied.contact());
+            var bounds = trace.trace().bounds(0, STOP_DURATION, 8).bounds();
+            require(physics.get(i).validate(before.body(), brake, bounds, 8).status() == Status.READY,
+                "host certifies the physical brakes in both domains");
+        }
         commands.clear();
         var staged = new ArrayList<Observation>(owners.size());
         for (int i = 0; i < owners.size(); ++i) {
@@ -334,10 +433,11 @@ public final class GroupContract {
                 stopped, Optional.empty()));
         }
         var observed = List.copyOf(staged);
-        var unknown = receipt(commands.getFirst(), Disposition.UNKNOWN, Optional.empty());
-        require(owners.getFirst().acknowledge(unknown).authority() == Authority.UNKNOWN, "unknown stop pins owner");
-        expectRetained(left);
-        require(owners.getFirst().propose(observed.getFirst(), STEP).command().isEmpty(), "no duplicate stop effect");
+        var unknown = receipt(commands.get(uncertain), Disposition.UNKNOWN, Optional.empty());
+        var unresolvedOwner = owners.get(uncertain);
+        require(unresolvedOwner.acknowledge(unknown).authority() == Authority.UNKNOWN, "unknown stop pins owner");
+        expectRetained(closeOwner);
+        require(unresolvedOwner.propose(observed.get(uncertain), STEP).command().isEmpty(), "no duplicate stop effect");
         settle(owners, commands, observed);
         for (var owner : owners) {
             require(owner.report().phase() == Phase.INTERRUPTED && owner.report().authority() == Authority.FREE

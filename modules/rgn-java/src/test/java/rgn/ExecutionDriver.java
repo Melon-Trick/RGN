@@ -132,8 +132,12 @@ final class ExecutionDriver {
     }
 
     static void expectRetained(Plan plan) {
+        expectRetained(plan::close);
+    }
+
+    static void expectRetained(Runnable closeOwner) {
         try {
-            plan.close();
+            closeOwner.run();
             throw new AssertionError("Released live execution authority");
         } catch (PlanningException error) {
             check(error.report().status() == Status.AUTHORITY_UNRESOLVED, "close status");
