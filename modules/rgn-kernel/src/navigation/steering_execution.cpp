@@ -152,9 +152,8 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
     if (owner.pending_)
         return {{MovementStatus::invalidInput},
                 {owner.update(ExecutionEvent::awaitingReceipt), {}}};
-    if (owner.movements_ || !owner.steeringBoundary_ || !owner.phaseFinished_ || !owner.observed_
-        || owner.phase_ != ExecutionPhase::active || owner.authority_ != ExecutionAuthority::owned
-        || owner.interruptRequested_ || &owner.world_ != &locomotion)
+    const auto confirmed = owner.steeringFrontier();
+    if (!confirmed || &owner.world_ != &locomotion)
         return {{MovementStatus::invalidInput}, {owner.update(ExecutionEvent::none), {}}};
 
     owner.busy_ = true;
@@ -166,10 +165,9 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
         return SteeringExecutionContinuation{{status}, {owner.fail({issue, status}), {}}};
     };
     const auto observation = observed;
-    const auto& confirmed = *owner.observed_;
-    if (observation.body.value != confirmed.body.value || observation.source != confirmed.source
-        || observation.version != confirmed.version || observation.time != confirmed.time
-        || observation.owner != confirmed.owner || observation.state != confirmed.state)
+    if (observation.body.value != confirmed->body.value || observation.source != confirmed->source
+        || observation.version != confirmed->version || observation.time != confirmed->time
+        || observation.owner != confirmed->owner || observation.state != confirmed->state)
         return reject(MovementStatus::stale, ExecutionIssue::staleObservation);
     if (!configuration_ || configuration_->provenance().effective != owner.steeringConfiguration_
         || (boundary && boundary->identity == owner.steeringBoundary_->identity

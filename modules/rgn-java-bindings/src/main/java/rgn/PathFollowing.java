@@ -145,7 +145,7 @@ public final class PathFollowing {
             var admission = RgnFollowingAdmissionReport.admission(output);
             boolean committed = RgnSessionAdmissionReport.committed(admission) != 0;
             var report = RgnSessionAdmissionReport.hasExecution(admission) == 0 ? Optional.<GroundExecution.Report>empty()
-                : Optional.of(execution.readAdmission(RgnSessionAdmissionReport.execution(admission)));
+                : Optional.of(execution.readNativeReport(RgnSessionAdmissionReport.execution(admission)));
             return new Admission(status, committed, readPolicy(output), report,
                 committed ? Optional.of(execution) : Optional.empty(), Optional.ofNullable(plan.callbackFailure()),
                 RgnFollowingAdmissionReport.work(output));

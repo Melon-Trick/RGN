@@ -371,6 +371,9 @@ public:
     // A settled last phase with a staged successor. recoveryNeeded reflects
     // the last receipt; a fresher observation may still require renewal.
     std::optional<RegionalExecutionFrontier> regionalFrontier() const noexcept;
+    // The exact observation settled by the final receipt of a retained phase.
+    // O(1), no allocation, work debit or host callback.
+    std::optional<MovementObservation> steeringFrontier() const noexcept;
     // A fresh avoidance input can be supplied at a phase boundary. The same
     // borrow reaches target selection and validation. Active commands do not
     // retain it or change their admitted trajectory.

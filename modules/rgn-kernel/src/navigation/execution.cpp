@@ -153,6 +153,13 @@ std::optional<RegionalExecutionFrontier> MovementExecution::regionalFrontier() c
         return {};
     return RegionalExecutionFrontier{successor_->permit, recoveryNeeded_};
 }
+std::optional<MovementObservation> MovementExecution::steeringFrontier() const noexcept {
+    if (busy_ || pending_ || movements_ || !steeringBoundary_ || !phaseFinished_
+        || phase_ != ExecutionPhase::active || authority_ != ExecutionAuthority::owned
+        || interruptRequested_)
+        return {};
+    return observed_;
+}
 std::optional<MovementEngagement> MovementExecution::engagement() const noexcept {
     if (busy_ || pending_ || phase_ != ExecutionPhase::active || phaseFinished_
         || authority_ != ExecutionAuthority::owned || interruptRequested_

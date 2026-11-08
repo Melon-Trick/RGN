@@ -139,6 +139,15 @@ static void retain(const RgnSteeringPhaseInput* input,
                 && report.pendingSequence == receipt.sequence
                 && report.authority == rgnAuthorityUnknown,
             "missing echo leaves the command pending");
+    RgnSteeringFrontier frontier;
+    RgnExecutionCommand next;
+    RgnRevision nextPermit;
+    require(rgnSteeringReadFrontier(plan, &frontier) == rgnAbsent
+                && rgnSteeringContinuePhase(
+                       plan, NULL, NULL, NULL, NULL, NULL, &next, &nextPermit, &prepared)
+                       == rgnAbsent
+                && !next.sequence && !nextPermit.identity && !prepared.phase.hasExecution,
+            "pending effect refuses continuation before decoding any new phase input");
     require(rgnExecutionAcknowledgeWithBoundary(plan, &receipt, NULL, &permit, &report) == rgnReady
                 && !report.pendingSequence && report.authority == rgnAuthorityOwned,
             "matching echo settles acquisition");

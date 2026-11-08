@@ -4380,8 +4380,8 @@ Le transport d'une révision fixe ajoute O(1) temps et espace par
 commande et reçu, hors coût de la validation hôte. À l'extrémité
 confirmée, l'autorité reste détenue. L'interruption réutilise le
 même propriétaire et le même permis jusqu'au reçu d'arrêt.
-La préparation Java d'une deuxième phase à cette frontière reste
-à raccorder.
+Java peut préparer une deuxième phase via
+[la continuation locale](#java-local-steering-continuation).
 
 Sous Windows et Linux, les deux contrats C de steering, la suite Java
 de steering et la comparaison Ground C++/Java passent. La comparaison
@@ -4392,3 +4392,47 @@ inconnu et la perte d'une preuve de pose.
 [ROS 2 Actions, progression et fin observables](https://design.ros2.org/articles/actions.html) ·
 [Colledanchise et Ögren, composition réactive](https://arxiv.org/abs/1709.00084) ·
 [LaValle, trajectoires sous contraintes](https://lavalle.pl/planning/ch14.pdf).
+
+<a id="java-local-steering-continuation"></a>
+
+### Enchaîner des phases locales en C et Java — T145
+
+`SteeringPhase.frontier()` lit l'observation du dernier reçu confirmé,
+le repère et le budget encore disponible. `continuePhase(frontier, next, host)`
+soumet un modèle hôte, une durée et une composition ou sélection. La
+lecture et la continuation sont aussi disponibles dans l'ABI C.
+Un reçu en attente rend la frontière indisponible. Une observation ou
+un repère périmé bloque la préparation. Java vérifie cette frontière
+avant de convertir les données du modèle.
+
+Le transport conserve la configuration effective et les plafonds
+d'ouverture. Le choix de branche, la conversion du modèle et la
+préparation physique débitent le même budget cumulatif. Le noyau
+prépare depuis l'observation exacte du propriétaire et publie une
+transition dans le même emplacement de commande. Les callbacks de
+la nouvelle phase sont empruntés le temps de cet appel. Le coût de
+lecture et les métadonnées retenues par frontière sont O(1), hors
+modèle, trajectoire et vérifications. Aucun historique de phases
+n'est conservé.
+
+Avec un nouveau permis, la prochaine extrémité retient l'autorité.
+Sans ce permis, le dernier avancement la libère au reçu confirmé.
+Un refus de préparation n'émet aucun effet. L'hôte peut demander
+l'arrêt sous le permis courant. La reprise repose sur une
+observation confirmée et l'hôte reste responsable du repli certifié.
+Le choix de la prochaine intention appartient à l'appelant. Il
+peut utiliser la sélection native sur l'observation de frontière.
+
+Les 13 contrats C++ de steering ciblés, les deux contrats C et la
+suite Java passent sous Windows et Linux x64. Ground confirme la
+transition et le reçu d'arrivée. Volume renouvelle le permis et
+confirme le repli après la transition. Les cas de refus vérifient la
+frontière périmée, la commande en attente sans rejeu, la collision
+et le budget épuisé. Dans les deux derniers cas, le reçu d'arrêt
+règle le permis initial. Le banc vérifie un hôte générique et des
+reçus simulés.
+
+[Contrat natif](kernel.md#local-steering-continuation) ·
+[ROS 2 Actions](https://design.ros2.org/articles/actions.html) ·
+[Colledanchise et Ögren](https://arxiv.org/abs/1709.00084) ·
+[LaValle](https://lavalle.pl/planning/ch14.pdf).

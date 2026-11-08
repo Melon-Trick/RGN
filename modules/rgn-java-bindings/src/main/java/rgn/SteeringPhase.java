@@ -10,6 +10,9 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.function.LongFunction;
 import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.Command;
+import rgn.GroundExecution.ExecutionException;
+import rgn.GroundExecution.Proposal;
 import rgn.GroundExecution.Reference;
 import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Phase;
@@ -31,6 +34,7 @@ import rgn.Steering.Limits;
 import rgn.Steering.Selection;
 import rgn.Steering.Settings;
 import rgn.internal.ffm.RgnBounds;
+import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnObservation;
@@ -44,7 +48,9 @@ import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringBoundary;
+import rgn.internal.ffm.RgnSteeringFrontier;
 import rgn.internal.ffm.RgnSteeringLocomotion;
+import rgn.internal.ffm.RgnSteeringNextPhase;
 import rgn.internal.ffm.RgnSteeringPhaseHost;
 import rgn.internal.ffm.RgnSteeringPhaseInput;
 import rgn.internal.ffm.RgnSteeringPhaseProof;
@@ -56,7 +62,7 @@ import rgn.internal.ffm.RgnVec3;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
-/** One local steering phase, admitted against a host's physical world. */
+/** Local steering execution, with optional continuation at certified boundaries. */
 public final class SteeringPhase implements AutoCloseable {
     public record World(Revision source, Revision frame, Vec3 gravity) {}
 
@@ -145,6 +151,27 @@ public final class SteeringPhase implements AutoCloseable {
 
     public record Query<T>(Status status, Optional<T> value) {}
 
+    public record Frontier(Observation observation, Revision frame, long remainingWork) {}
+
+    public record NextPhase(double duration, Model model, ExtendedComposition composition, Selection selection) {
+        public NextPhase {
+            Objects.requireNonNull(model);
+            if ((composition == null) == (selection == null)) {
+                throw new IllegalArgumentException("Provide one steering composition or selection");
+            }
+        }
+
+        public NextPhase(double duration, Model model, ExtendedComposition composition) {
+            this(duration, model, composition, null);
+        }
+
+        public NextPhase(double duration, Model model, Selection selection) {
+            this(duration, model, null, selection);
+        }
+    }
+
+    public record Continuation(Diagnostics diagnostics, Proposal proposal) {}
+
     /** Read-only borrow valid on the callback thread for the duration of validation. */
     public static final class Trajectory {
         private final long token;
@@ -187,15 +214,108 @@ public final class SteeringPhase implements AutoCloseable {
 
     private final Plan plan;
     private final GroundExecution execution;
+    private final Limits limits;
 
-    private SteeringPhase(Plan plan, GroundExecution execution) {
+    private SteeringPhase(Plan plan, GroundExecution execution, Limits limits) {
         this.plan = plan;
         this.execution = execution;
+        this.limits = limits;
     }
 
     public GroundExecution execution() {
         plan.requireOpen();
         return execution;
+    }
+
+    /** Read the observation confirmed by the final receipt of a retained phase. */
+    public Query<Frontier> frontier() {
+        plan.enterNative();
+        try (var arena = Arena.ofConfined()) {
+            return readFrontier(arena);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** Propose the next phase under the same execution, releasing at its final effect. */
+    public Continuation continuePhase(Frontier expected, NextPhase next, Host host) {
+        return continuePhase(expected, next, host, null);
+    }
+
+    /** Propose the next phase, optionally retaining authority at its certified endpoint. */
+    public Continuation continuePhase(Frontier expected, NextPhase next, Host host, Boundary boundary) {
+        Objects.requireNonNull(expected);
+        Objects.requireNonNull(next);
+        Objects.requireNonNull(host);
+        var previous = execution.report();
+        plan.enterNative();
+        try (var arena = Arena.ofConfined()) {
+            var query = readFrontier(arena);
+            if (query.status() != Status.READY) {
+                return continuationRefused(query.status(), previous);
+            }
+            var frontier = query.value().orElseThrow();
+            if (!frontier.observation().equals(expected.observation()) || !frontier.frame().equals(expected.frame())) {
+                return continuationRefused(Status.STALE, previous);
+            }
+            if (frontier.remainingWork() == 0) {
+                return continuationRefused(Status.WORK_LIMIT, previous);
+            }
+            var wire = new SteeringWire(arena, limits);
+            var input = RgnSteeringNextPhase.allocate(wire);
+            GroundWire.write(RgnSteeringNextPhase.frame(input), frontier.frame());
+            GroundWire.write(RgnSteeringNextPhase.execution(input), frontier.observation().owner().orElseThrow());
+            RgnSteeringNextPhase.observationVersion(input, frontier.observation().version());
+            RgnSteeringNextPhase.duration(input, next.duration());
+            var model = writeModel(wire, next.model(), frontier.remainingWork());
+            if (model.count() == 0) {
+                RgnSteeringNextPhase.model(input, model.movement());
+                RgnSteeringNextPhase.maximumControlAcceleration(input, model.acceleration());
+            } else {
+                RgnSteeringNextPhase.sampledModel(input, model.movement());
+                RgnSteeringNextPhase.sampledSteps(input, model.steps());
+                RgnSteeringNextPhase.sampledStepCount(input, model.count());
+            }
+            boolean conditional = next.selection() != null;
+            var intent = conditional ? wire.selection(next.selection()) : wire.extendedComposition(next.composition());
+            var callbacks = plan.callbacks();
+            var nativeHost = host(arena, wire, host, callbacks);
+            var nativeBoundary = boundary == null ? MemorySegment.NULL : boundary(arena, wire, boundary, callbacks);
+            var command = RgnExecutionCommand.allocate(wire);
+            var permit = RgnRevision.allocate(wire);
+            var selected = RgnSteeringSelectedPhaseReport.allocate(wire);
+            var output = RgnSteeringSelectedPhaseReport.phase(selected);
+            var status = Status.fromWire(RgnNative.rgnSteeringContinuePhase(plan.handle(), input,
+                conditional ? MemorySegment.NULL : intent, conditional ? intent : MemorySegment.NULL,
+                nativeHost, nativeBoundary, command, permit, selected));
+            var report = RgnSteeringPhaseReport.hasExecution(output) != 0
+                ? execution.readNativeReport(RgnSteeringPhaseReport.execution(output)) : previous;
+            if (plan.callbackFailure() != null) {
+                throw new ExecutionException(Status.CALLBACK_FAILURE, plan.callbackFailure());
+            }
+            var issued = RgnExecutionCommand.sequence(command) == 0 ? Optional.<Command>empty()
+                : Optional.of(ExecutionWire.command(command, Optional.empty(), ExecutionWire.readRevision(permit)));
+            return new Continuation(readDiagnostics(status, output, selected, wire.used()), new Proposal(report, issued));
+        } catch (SteeringWire.Failure failure) {
+            return continuationRefused(failure.status, previous);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    private Query<Frontier> readFrontier(Arena arena) {
+        var output = RgnSteeringFrontier.allocate(arena);
+        var status = Status.fromWire(RgnNative.rgnSteeringReadFrontier(plan.handle(), output));
+        return new Query<>(status, status == Status.READY
+            ? Optional.of(new Frontier(ExecutionWire.observation(RgnSteeringFrontier.observed(output)),
+                ExecutionWire.readRevision(RgnSteeringFrontier.frame(output)).orElseThrow(),
+                RgnSteeringFrontier.remainingWork(output)))
+            : Optional.empty());
+    }
+
+    private static Continuation continuationRefused(Status status, GroundExecution.Report report) {
+        return new Continuation(new Diagnostics(status, Optional.empty(), report.work(), 0, 0),
+            new Proposal(report, Optional.empty()));
     }
 
     /** Publish a newer world and its frame so proposals check that physical revision. */
@@ -263,7 +383,7 @@ public final class SteeringPhase implements AutoCloseable {
                 try {
                     var result = plan.adoptExecution(RgnSteeringPhaseReport.execution(output));
                     return new Preparation(readDiagnostics(Status.READY, output, selected, wire.used()),
-                        Optional.of(new SteeringPhase(plan, result)));
+                        Optional.of(new SteeringPhase(plan, result, request.limits())));
                 } catch (RuntimeException | Error failure) {
                     plan.close();
                     throw failure;
@@ -297,21 +417,35 @@ public final class SteeringPhase implements AutoCloseable {
         RgnSteeringPhaseInput.checkBytes(output, physical.checkBytes());
         RgnSteeringPhaseInput.samplingBytes(output, physical.samplingBytes());
         RgnSteeringPhaseInput.maximumModelBytes(output, physical.maximumModelBytes());
-        switch (request.model()) {
-            case CubicModel model -> {
-                var movement = RgnMove.allocate(wire);
-                GroundWire.write(movement, model.move());
-                RgnSteeringPhaseInput.model(output, movement);
-                RgnSteeringPhaseInput.maximumControlAcceleration(output, wire.optionalScalar(model.maximumControlAcceleration()));
-            }
-            case SampledModel model -> writeSampledModel(wire, output, model.move(), request.limits().work());
+        var model = writeModel(wire, request.model(), request.limits().work());
+        if (model.count() == 0) {
+            RgnSteeringPhaseInput.model(output, model.movement());
+            RgnSteeringPhaseInput.maximumControlAcceleration(output, model.acceleration());
+        } else {
+            RgnSteeringPhaseInput.sampledModel(output, model.movement());
+            RgnSteeringPhaseInput.sampledSteps(output, model.steps());
+            RgnSteeringPhaseInput.sampledStepCount(output, model.count());
         }
         return output;
     }
 
+    private record ModelWire(MemorySegment movement, MemorySegment acceleration, MemorySegment steps, int count) {}
+
+    private static ModelWire writeModel(SteeringWire wire, Model input, long work) {
+        return switch (input) {
+            case CubicModel model -> {
+                var movement = RgnMove.allocate(wire);
+                GroundWire.write(movement, model.move());
+                yield new ModelWire(movement, wire.optionalScalar(model.maximumControlAcceleration()),
+                    MemorySegment.NULL, 0);
+            }
+            case SampledModel model -> writeSampledModel(wire, model.move(), work);
+        };
+    }
+
     // N caller-owned ticks are copied in O(N) time and bounded arena bytes.
     // Native conversion and retained trace storage have a separate byte limit.
-    private static void writeSampledModel(SteeringWire wire, MemorySegment output, SampledMove model, long work) {
+    private static ModelWire writeSampledModel(SteeringWire wire, SampledMove model, long work) {
         int count = model.steps().size();
         if (count == 0) {
             throw new SteeringWire.Failure(Status.INVALID, Steering.Issue.INVALID_INPUT);
@@ -332,9 +466,7 @@ public final class SteeringPhase implements AutoCloseable {
         if (index != count) {
             throw new SteeringWire.Failure(Status.INVALID, Steering.Issue.INVALID_INPUT);
         }
-        RgnSteeringPhaseInput.sampledModel(output, movement);
-        RgnSteeringPhaseInput.sampledSteps(output, steps);
-        RgnSteeringPhaseInput.sampledStepCount(output, count);
+        return new ModelWire(movement, MemorySegment.NULL, steps, count);
     }
 
     private static MemorySegment host(Arena arena, SteeringWire wire, Host host, HostCallbacks callbacks) {

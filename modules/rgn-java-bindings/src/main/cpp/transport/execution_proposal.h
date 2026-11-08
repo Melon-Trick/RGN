@@ -14,6 +14,12 @@ std::optional<rgn::MovementEngagement> executionEngagement(const RgnPlan&) noexc
 const rgn::MovementCommand* pendingExecution(const RgnPlan&) noexcept;
 std::optional<rgn::ExecutionReport> executionState(const RgnPlan&) noexcept;
 rgn::MovementWorld& executionWorld(RgnPlan&) noexcept;
+RgnStatus writeExecutionProposal(const RgnPlan&,
+                                 const rgn::ExecutionProposal&,
+                                 RgnExecutionCommand&,
+                                 RgnExecutionReport&,
+                                 RgnRevision* coordination = nullptr,
+                                 RgnRevision* steeringBoundary = nullptr) noexcept;
 std::optional<rgn::ExecutionReceipt>
 decodeExecutionReceipt(const RgnExecutionReceipt*,
                        const RgnRevision* coordination,

@@ -72,3 +72,13 @@ continuation tant qu'un effet est en attente, avant toute conversion
 ou appel de l'hôte. Emprunter les callbacks de la prochaine phase
 uniquement pendant sa préparation. Réutiliser la continuation native
 pour publier la transition sous le même propriétaire.
+
+La frontière native expose l'observation confirmée uniquement quand
+l'autorité peut préparer une suite. Le transport demande sa version
+et le repère attendu, puis utilise cette observation pour le choix et
+la préparation. Ce raccord évite un deuxième état de mouvement dans
+le binding et une copie de la configuration hôte à chaque phase.
+Le nouvel appel reçoit le modèle, la durée et l'intention, avec un
+permis suivant facultatif. La configuration et les quotas d'ouverture
+restent détenus dans le monde de steering. Un refus avant publication
+ne produit ni reçu, ni effet. Le repli appartient toujours à l'hôte.

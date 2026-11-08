@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "borrow_token.h"
 #include "declared_input.h"
+#include "execution_proposal.h"
 #include "steering_wire.h"
 #include "steering_phase_host.h"
 #include <rgn/movement/sampled_movement.h>
@@ -113,6 +114,11 @@ private:
 
 class SteeringHostWorld final : public SteeringMovementWorld {
 public:
+    struct Continuation {
+        NavigationConfiguration configuration;
+        uint64_t modelBytes, keyBytes, conversionBytes;
+    };
+
     SteeringHostWorld(const RgnSteeringPhaseInput& input,
                       const RgnSteeringPhaseHost& host,
                       const RgnSteeringBoundary* boundary) noexcept
@@ -142,6 +148,16 @@ public:
         host_ = {};
         boundary_ = nullptr;
     }
+
+    void borrowCallbacks(const RgnSteeringPhaseHost& host,
+                         const RgnSteeringBoundary* boundary) noexcept {
+        host_ = host;
+        boundary_ = boundary ? boundary->validate : nullptr;
+    }
+
+    // O(1) owned setup for a retained phase. One-shot phases keep only the
+    // pointer and allocate no continuation configuration.
+    std::unique_ptr<const Continuation> continuation;
 
     MovementEndpointResult resolveSteering(const SteeringLocomotionInput& input,
                                            WorkContext& context) override {
@@ -193,29 +209,38 @@ private:
     RgnValidateSteeringBoundary boundary_;
 };
 
+bool validPhaseModel(const auto& input) noexcept {
+    return bool(input.model) != bool(input.sampledModel)
+           && (input.sampledModel || (!input.sampledSteps && !input.sampledStepCount))
+           && (input.model || !input.maximumControlAcceleration);
+}
+
 bool validPhaseInput(const RgnSteeringPhaseInput& input) noexcept {
     return validRevision(input.world) && validRevision(input.frame)
            && validRevision(input.execution) && validRevision(input.observedSource)
            && validRevision(input.steering.configuration) && input.body && input.observedBody
            && input.observationVersion && input.steering.epoch && valid(input.steering.observed)
            && vector(input.gravity).finite() && !input.observedOwner.identity
-           && !input.observedOwner.revision && bool(input.model) != bool(input.sampledModel)
-           && (input.sampledModel || (!input.sampledSteps && !input.sampledStepCount))
-           && (input.model || !input.maximumControlAcceleration);
+           && !input.observedOwner.revision && validPhaseModel(input);
 }
 
-MovementCreation makePhaseModel(const RgnSteeringPhaseInput& input, WorkBudget& work) {
+MovementCreation makePhaseModel(const auto& input,
+                                SourceRevision source,
+                                MovementBody body,
+                                double maximumStep,
+                                uint64_t modelBytes,
+                                WorkBudget& work) {
     if (input.model)
         return makeModel(*input.model,
                          input.maximumControlAcceleration
                              ? std::optional{*input.maximumControlAcceleration}
                              : std::nullopt);
     const auto& model = *input.sampledModel;
-    if (!input.sampledSteps || model.firstStep || !model.stepCount || input.maximumStep < 1
+    if (!input.sampledSteps || model.firstStep || !model.stepCount || maximumStep < 1
         || model.stepCount > static_cast<uint64_t>(PTRDIFF_MAX) / sizeof(RgnSampledStep)
         || model.stepCount != input.sampledStepCount)
         return {MovementStatus::invalidInput, {}};
-    auto bytes = input.maximumModelBytes;
+    auto bytes = modelBytes;
     // For N ticks, conversion takes O(N) work and temporary bytes. Preflight
     // native decoded storage and the model's retained budget before allocation.
     // The model builder charges its verification under the same grant.
@@ -224,11 +249,8 @@ MovementCreation makePhaseModel(const RgnSteeringPhaseInput& input, WorkBudget& 
         return {MovementStatus::memoryLimit, {}};
     if (!work.consume(model.stepCount))
         return {MovementStatus::workLimit, {}};
-    return convertSampledMove(model,
-                              {input.sampledSteps, input.sampledStepCount},
-                              revision(input.world),
-                              work,
-                              {input.body});
+    return convertSampledMove(
+        model, {input.sampledSteps, input.sampledStepCount}, source, work, body);
 }
 } // namespace
 
@@ -340,6 +362,61 @@ RgnPlan::RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
       checks(input.checkBytes, input.positionError, input.velocityError) {}
 
 namespace {
+struct ReportWork {
+    const WorkBudget& work;
+    RgnSteeringPhaseReport& output;
+    ~ReportWork() {
+        output.work = work.used();
+        if (output.hasExecution)
+            output.execution.work = output.work;
+    }
+};
+
+RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
+                                 const RgnSteeringExtendedComposition*& composition,
+                                 const RgnSteeringSelection* selection,
+                                 WorkBudget& work,
+                                 CompositionStorage& storage,
+                                 SteeringComposition& decoded,
+                                 RgnSteeringPhaseReport& output,
+                                 RgnSteeringSelectedPhaseReport* selected) {
+    if (selection) {
+        QuotaResource conversion(input.maximumConversionBytes, *std::pmr::new_delete_resource());
+        const auto chosen = selectComposition(input, selection, work, conversion);
+        output.preference.preference.conversionPeakBytes = conversion.peak();
+        if (!chosen.branch) {
+            output.preferenceStatus =
+                reportStatus(chosen.status, output.preference.preference.issue);
+            return output.preferenceStatus;
+        }
+        selected->branch = *chosen.branch;
+        selected->hasBranch = 1;
+        composition = &selection->choices[*chosen.branch];
+    }
+    const auto status =
+        decodeComposition(input, &composition->axes, composition, work, storage, decoded);
+    if (status != SteeringStatus::ready) {
+        output.preferenceStatus = reportStatus(status, output.preference.preference.issue);
+        return output.preferenceStatus;
+    }
+    return rgnReady;
+}
+
+void writePreparation(RgnSteeringPhaseReport& output,
+                      const SteeringExecutionBuild& built) noexcept {
+    output.preparationWork = built.preparation.work;
+    output.preparationPeakBytes = built.preparation.peakBytes;
+    if (built.preference.epoch) {
+        output.preferenceStatus =
+            writePreference(built.preference, output.preference.preference, &output.preference);
+        output.preference.preference.work = built.preference.statistics.work;
+    }
+}
+
+RgnStatus preparationStatus(const SteeringExecutionBuild& built) noexcept {
+    return built.refusal == MovementRefusal::collision ? rgnCollision : wire(built.status);
+}
+
 RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        const RgnSteeringExtendedComposition* composition,
                        const RgnSteeringSelection* selection,
@@ -368,35 +445,13 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
     try {
         auto world = std::make_shared<SteeringHostWorld>(*input, *host, boundary);
         auto plan = std::make_unique<RgnPlan>(world, *input);
-        struct ReportWork {
-            const WorkBudget& work;
-            RgnSteeringPhaseReport& output;
-            ~ReportWork() {
-                output.work = work.used();
-            }
-        } reportWork{plan->work, *output};
-        if (selection) {
-            QuotaResource conversion(steering.maximumConversionBytes,
-                                     *std::pmr::new_delete_resource());
-            const auto chosen = selectComposition(steering, selection, plan->work, conversion);
-            output->preference.preference.conversionPeakBytes = conversion.peak();
-            if (!chosen.branch) {
-                output->preferenceStatus =
-                    reportStatus(chosen.status, output->preference.preference.issue);
-                return output->preferenceStatus;
-            }
-            selected->branch = *chosen.branch;
-            selected->hasBranch = 1;
-            composition = &selection->choices[*chosen.branch];
-        }
+        const ReportWork reportWork{plan->work, *output};
         CompositionStorage storage;
         SteeringComposition decoded{};
-        const auto status = decodeComposition(
-            steering, &composition->axes, composition, plan->work, storage, decoded);
-        if (status != SteeringStatus::ready) {
-            output->preferenceStatus = reportStatus(status, output->preference.preference.issue);
-            return output->preferenceStatus;
-        }
+        const auto status = decodePhaseComposition(
+            steering, composition, selection, plan->work, storage, decoded, *output, selected);
+        if (status != rgnReady)
+            return status;
         const NavigationSettings values{std::string(searchAlgorithms::aStar),
                                         {0, 0, 0},
                                         plan->checks,
@@ -407,12 +462,17 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                                         settings(steering, composition),
                                         {},
                                         {}};
-        const auto configured = configuration(values, steering.configuration);
+        auto configured = configuration(values, steering.configuration);
         if (!configured.configuration)
             return configured.status == ConfigurationStatus::allocationFailure
                        ? rgnAllocationFailure
                        : rgnInvalid;
-        auto model = makePhaseModel(*input, plan->work);
+        auto model = makePhaseModel(*input,
+                                    revision(input->world),
+                                    {input->body},
+                                    input->maximumStep,
+                                    input->maximumModelBytes,
+                                    plan->work);
         if (!model.model)
             return wire(model.status);
         const MovementObservation observed{{input->observedBody},
@@ -438,18 +498,18 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
             nullptr,
             boundary ? std::optional{revision(boundary->permit)} : std::nullopt);
         world->retireCallbacks();
-        output->preparationWork = built.preparation.work;
-        output->preparationPeakBytes = built.preparation.peakBytes;
-        if (built.preference.epoch) {
-            output->preferenceStatus = writePreference(
-                built.preference, output->preference.preference, &output->preference);
-            output->preference.preference.work = built.preference.statistics.work;
-        }
+        writePreparation(*output, built);
         if (!plan->execution) {
             if (built.status == MovementStatus::ready)
                 return rgnNativeFailure;
-            return built.refusal == MovementRefusal::collision ? rgnCollision : wire(built.status);
+            return preparationStatus(built);
         }
+        if (boundary)
+            world->continuation = std::make_unique<const SteeringHostWorld::Continuation>(
+                std::move(*configured.configuration),
+                input->maximumModelBytes,
+                steering.maximumKeyBytes,
+                steering.maximumConversionBytes);
         executionReport(
             output->execution, *plan, {ExecutionEvent::none, plan->execution->report()});
         output->hasExecution = 1;
@@ -502,6 +562,126 @@ rgnSteeringPrepareRetainedPhase(const RgnSteeringPhaseInput* input,
     }
     return preparePhase(
         input, composition, selection, host, boundary, handle, &output->phase, output);
+}
+
+extern "C" RgnStatus rgnSteeringReadFrontier(const RgnPlan* plan, RgnSteeringFrontier* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    const auto* world = plan->steeringWorld();
+    if (!plan->steeringBoundaryTransport || !world || !plan->execution)
+        return rgnUnsupported;
+    const auto observed = plan->execution->steeringFrontier();
+    if (!observed)
+        return rgnAbsent;
+    if (observed->source != world->revision())
+        return rgnStale;
+    *output = {wireObservation(*observed),
+               wireRevision(world->steeringFrame()),
+               plan->work.exhausted() ? 0 : plan->work.limit() - plan->work.used()};
+    return rgnReady;
+}
+
+extern "C" RgnStatus rgnSteeringContinuePhase(RgnPlan* plan,
+                                              const RgnSteeringNextPhase* input,
+                                              const RgnSteeringExtendedComposition* composition,
+                                              const RgnSteeringSelection* selection,
+                                              const RgnSteeringPhaseHost* host,
+                                              const RgnSteeringBoundary* boundary,
+                                              RgnExecutionCommand* command,
+                                              RgnRevision* steeringBoundary,
+                                              RgnSteeringSelectedPhaseReport* output) {
+    if (!command || !steeringBoundary || !output)
+        return rgnInvalid;
+    *command = {};
+    *steeringBoundary = {};
+    *output = {};
+    auto& phase = output->phase;
+    phase.preferenceStatus = rgnAbsent;
+    RgnSteeringFrontier frontier{};
+    const auto available = rgnSteeringReadFrontier(plan, &frontier);
+    if (available != rgnReady)
+        return available;
+    auto& owner = *plan->execution;
+    const ReportWork reportWork{plan->work, phase};
+    phase.hasExecution = 1;
+    executionReport(phase.execution, *plan, {ExecutionEvent::none, owner.report()});
+    if (!input || bool(composition) == bool(selection) || !host || !host->resolve || !host->validate
+        || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
+        || !validPhaseModel(*input) || !std::isfinite(input->duration) || input->duration <= 0)
+        return rgnInvalid;
+    if (revision(input->frame) != revision(frontier.frame)
+        || revision(input->execution) != owner.executionRevision()
+        || input->observationVersion != frontier.observed.version)
+        return rgnStale;
+    if (!frontier.remainingWork)
+        return rgnWorkLimit;
+
+    const CallGuard call;
+    auto* world = static_cast<SteeringHostWorld*>(plan->steeringWorld());
+    const auto& retained = *world->continuation;
+    try {
+        RgnSteeringInput steering{};
+        steering.observed = frontier.observed.state;
+        steering.maximumKeyBytes = retained.keyBytes;
+        steering.maximumConversionBytes = retained.conversionBytes;
+        CompositionStorage storage;
+        SteeringComposition decoded{};
+        const auto status = decodePhaseComposition(
+            steering, composition, selection, plan->work, storage, decoded, phase, output);
+        if (status != rgnReady)
+            return status;
+        const auto& settings = *retained.configuration.values().steering;
+        if ((composition->planeResponseTime
+             && (!settings.plane
+                 || *composition->planeResponseTime != settings.plane->responseTime))
+            || (composition->rendezvousResponseTime
+                && (!settings.rendezvousResponseTime
+                    || *composition->rendezvousResponseTime != *settings.rendezvousResponseTime)))
+            return rgnInvalid;
+        const auto observed = observation(frontier.observed);
+        auto model = makePhaseModel(*input,
+                                    observed.source,
+                                    observed.body,
+                                    plan->executionSettings.maximumStep,
+                                    retained.modelBytes,
+                                    plan->work);
+        if (!model.model)
+            return wire(model.status);
+        world->borrowCallbacks(*host, boundary);
+        struct RetireCallbacks {
+            SteeringHostWorld& world;
+            ~RetireCallbacks() {
+                world.retireCallbacks();
+            }
+        } retire{*world};
+        NavigationBuilder builder;
+        builder.body(observed.body, *world).configuration(retained.configuration);
+        const auto continued = builder.continueSteeringExecution(
+            owner,
+            *world,
+            model.model,
+            builtInSteeringRegistry(),
+            decoded,
+            observed,
+            input->duration,
+            nullptr,
+            boundary ? std::optional{revision(boundary->permit)} : std::nullopt);
+        writePreparation(phase, continued.preparation);
+        writeExecutionProposal(
+            *plan, continued.proposal, *command, phase.execution, nullptr, steeringBoundary);
+        if (continued.preparation.status == MovementStatus::ready && !continued.proposal.command)
+            return continued.proposal.update.report.problem.movement == MovementStatus::ready
+                       ? rgnNativeFailure
+                       : wire(continued.proposal.update.report.problem.movement);
+        return preparationStatus(continued.preparation);
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
 }
 
 extern "C" RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision source, RgnRevision frame) {

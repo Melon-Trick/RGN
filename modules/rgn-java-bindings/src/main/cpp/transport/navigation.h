@@ -1951,6 +1951,21 @@ typedef struct RgnSteeringSelectedPhaseReport {
     uint64_t branch;
     uint32_t hasBranch;
 } RgnSteeringSelectedPhaseReport;
+typedef struct RgnSteeringFrontier {
+    RgnObservation observed;
+    RgnRevision frame;
+    uint64_t remainingWork;
+} RgnSteeringFrontier;
+typedef struct RgnSteeringNextPhase {
+    RgnRevision frame, execution;
+    uint64_t observationVersion;
+    double duration;
+    const RgnMove* model;
+    const double* maximumControlAcceleration;
+    const RgnSampledMove* sampledModel;
+    const RgnSampledStep* sampledSteps;
+    uint64_t sampledStepCount;
+} RgnSteeringNextPhase;
 // The epoch in steering supplies observed time/frame. The interval supplies
 // phase duration. {0,0} is the free observed owner. Callbacks are borrowed
 // through preparation only. Use the returned plan with the execution API.
@@ -1973,6 +1988,19 @@ rgnSteeringPrepareRetainedPhase(const RgnSteeringPhaseInput* input,
                                 const RgnSteeringBoundary* boundary,
                                 RgnPlan** plan,
                                 RgnSteeringSelectedPhaseReport* output);
+// No callbacks or work debit. An unsettled frontier has no observation.
+RGN_JAVA_API RgnStatus rgnSteeringReadFrontier(const RgnPlan*, RgnSteeringFrontier*);
+// Continue a settled retained phase with exactly one composition or selection.
+// The opening limits still apply. A null boundary makes the next phase final.
+RGN_JAVA_API RgnStatus rgnSteeringContinuePhase(RgnPlan*,
+                                                const RgnSteeringNextPhase*,
+                                                const RgnSteeringExtendedComposition*,
+                                                const RgnSteeringSelection*,
+                                                const RgnSteeringPhaseHost*,
+                                                const RgnSteeringBoundary*,
+                                                RgnExecutionCommand*,
+                                                RgnRevision* steeringBoundary,
+                                                RgnSteeringSelectedPhaseReport*);
 // Publish a newer physical world/frame before proposing further commands.
 RGN_JAVA_API RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision world, RgnRevision frame);
 // Tokens are usable only inside their validator callback on the owner thread.

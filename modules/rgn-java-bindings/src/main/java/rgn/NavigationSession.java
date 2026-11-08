@@ -372,7 +372,7 @@ public class NavigationSession implements AutoCloseable {
             var output = RgnSessionAdmissionReport.allocate(call);
             var status = Status.fromWire(RgnNative.rgnSessionAdmit(plan.handle(), revision, maximumWork, output));
             var report = RgnSessionAdmissionReport.hasExecution(output) != 0
-                ? Optional.of(execution.readAdmission(RgnSessionAdmissionReport.execution(output)))
+                ? Optional.of(execution.readNativeReport(RgnSessionAdmissionReport.execution(output)))
                 : Optional.<GroundExecution.Report>empty();
             return new Admission(status, RgnSessionAdmissionReport.committed(output) != 0, report,
                 Optional.ofNullable(plan.callbackFailure()));

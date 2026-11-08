@@ -113,6 +113,12 @@ Pour l'ouverture avec frontière T145, cibler
 et le corpus de parité Ground. Les cas couvrent la preuve hôte,
 l'entrée ABI qui transporte la révision, le reçu inconnu ou
 incorrect, la rétention et le reçu d'arrêt.
+Pour la continuation T145, ajouter
+`^rgn[.]steering-execution-(continuation-|conditional-|ground$|volume$|sweep$|authority$)`
+aux contrats C et Java ciblés. Vérifier la transition Ground jusqu'à
+l'arrivée et la transition Volume avec renouvellement, le refus avant
+conversion si un effet est en attente, le budget cumulé et le repli
+après un refus de la deuxième phase.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

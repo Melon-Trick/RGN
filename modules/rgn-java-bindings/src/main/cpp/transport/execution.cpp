@@ -91,7 +91,7 @@ RgnObservation rgn_java::wireObservation(const MovementObservation& value) noexc
             0};
 }
 namespace {
-RgnExecutionCommand wire(const MovementCommand& value) noexcept {
+RgnExecutionCommand wireCommand(const MovementCommand& value) noexcept {
     return {wireObservation(value.before()),
             wire(value.candidate()),
             wire(value.execution()),
@@ -185,17 +185,24 @@ void rgn_java::executionReport(RgnExecutionReport& output,
               0};
 }
 
-namespace {
-RgnStatus writeProposal(const RgnPlan& plan,
-                        const ExecutionProposal& proposal,
-                        RgnExecutionCommand& command,
-                        RgnExecutionReport& report) noexcept {
-    if (proposal.command)
-        command = wire(*proposal.command);
+RgnStatus rgn_java::writeExecutionProposal(const RgnPlan& plan,
+                                           const ExecutionProposal& proposal,
+                                           RgnExecutionCommand& command,
+                                           RgnExecutionReport& report,
+                                           RgnRevision* coordination,
+                                           RgnRevision* steeringBoundary) noexcept {
+    if (proposal.command) {
+        command = wireCommand(*proposal.command);
+        if (coordination)
+            *coordination = ::wire(proposal.command->coordination());
+        if (steeringBoundary)
+            *steeringBoundary = ::wire(proposal.command->steeringBoundary());
+    }
     executionReport(report, plan, proposal.update);
     return rgnReady;
 }
 
+namespace {
 RgnStatus wireAdmission(const NavigationAdmission& admission) noexcept {
     switch (admission.status) {
         case NavigationAdmissionStatus::ready:
@@ -358,7 +365,7 @@ RgnStatus rgnRegionalExecutionProposeContinuation(RgnPlan* plan,
     try {
         const auto proposal =
             plan->execution->proposeRegionalContinuation(observation(*observed), revision(*permit));
-        return writeProposal(*plan, proposal, *command, *output);
+        return writeExecutionProposal(*plan, proposal, *command, *output);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
@@ -395,11 +402,8 @@ RgnStatus rgn_java::proposeExecution(RgnPlan* plan,
                                   : std::optional{plan->execution->propose(state, step, avoidance)};
         if (!result)
             return rgnInvalid;
-        if (coordination && result->command)
-            *coordination = ::wire(result->command->coordination());
-        if (steeringBoundary && result->command)
-            *steeringBoundary = ::wire(result->command->steeringBoundary());
-        return writeProposal(*plan, *result, *command, *output);
+        return writeExecutionProposal(
+            *plan, *result, *command, *output, coordination, steeringBoundary);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {

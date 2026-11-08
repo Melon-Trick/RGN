@@ -281,7 +281,7 @@ public final class GroundExecution {
         finish(RgnNative.rgnExecutionAdmit(handle, revision, output));
     }
 
-    Report readAdmission(MemorySegment nativeReport) {
+    Report readNativeReport(MemorySegment nativeReport) {
         report = ExecutionWire.report(nativeReport);
         return report;
     }

@@ -37,6 +37,7 @@ import rgn.SteeringPhase.Coverage;
 import rgn.SteeringPhase.Endpoint;
 import rgn.SteeringPhase.Host;
 import rgn.SteeringPhase.Locomotion;
+import rgn.SteeringPhase.NextPhase;
 import rgn.SteeringPhase.PhysicalLimits;
 import rgn.SteeringPhase.Preparation;
 import rgn.SteeringPhase.Proof;
@@ -132,7 +133,11 @@ final class SteeringPhaseContract {
         interrupt(steering, true);
         retained(steering, true);
         retained(steering, false);
-        System.out.println("Steering Java phase: Ground/Volume, physical refusal, stale world and observed release");
+        continuation(steering, true, Status.READY);
+        continuation(steering, false, Status.READY);
+        continuation(steering, true, Status.COLLISION);
+        continuation(steering, false, Status.WORK_LIMIT);
+        System.out.println("Steering Java phase: retained Ground/Volume continuation, refusals and observed release");
     }
 
     private static void course(Steering steering, boolean ground) {
@@ -306,6 +311,114 @@ final class SteeringPhaseContract {
                 braking.terminal(), Optional.empty()));
             require(execution.report().authority() == Authority.FREE && execution.report().phase() == Phase.INTERRUPTED,
                 "receipt releases the retained authority");
+        }
+    }
+
+    private static void continuation(Steering steering, boolean ground, Status outcome) {
+        var fixture = new Fixture(ground);
+        var initial = fixture.initial();
+        var request = fixture.request(initial, EPOCH, 256, 512);
+        var boundary = new SteeringPhase.Boundary(BOUNDARY, (permit, input, phase, trajectory, available) ->
+            new SteeringPhase.BoundaryProof(Status.READY, 1));
+        try (var phase = ready(steering.prepareRetainedPhase(request, fixture, boundary))) {
+            var execution = phase.execution();
+            var current = begin(execution, initial);
+            for (var state : List.of(fixture.middle, fixture.terminal)) {
+                var command = execution.propose(current, 1).command().orElseThrow();
+                require(phase.frontier().status() == Status.ABSENT, "pending advance hides the frontier");
+                current = new Observation(1, WORLD, current.version() + 1, command.end(), state, Optional.of(GRANT));
+                applied(execution, command, current);
+            }
+            var frontier = phase.frontier().value().orElseThrow();
+            require(frontier.observation().equals(current) && frontier.frame().equals(FRAME)
+                && frontier.remainingWork() == 256 - execution.report().work(), "observed frontier and remaining grant");
+            var atFrontier = current;
+            var end = new State(new Vec3(4, 0, 0), VELOCITY, current.state().support(), 104);
+            var contact = ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT;
+            var model = new SampledModel(new SampledMove(new Revision(24, 2), current.state(),
+                List.of(new SampledStep(end, new Bounds(current.state().position(), end.position()))),
+                contact, 1, 0, 2048));
+            var composition = new ExtendedComposition(new Composition(new Target(end.position(), null), null, null,
+                null, null), null, null,
+                new Drive("rgn.move-velocity", new Epoch(FRAME, current.time()), new Velocity(VELOCITY)),
+                OptionalDouble.empty(), null, null, null, null, request.composition().settings());
+            var unused = new ExtendedComposition(composition.axes(), "test.unselected", null, null,
+                OptionalDouble.empty(), null, null, null, null, composition.settings());
+            var supported = new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty());
+            var selection = Steering.selection(1).when(supported, ground ? composition : unused)
+                .otherwise(ground ? unused : composition);
+            var next = new NextPhase(1, model, selection);
+            int[] callbacks = {0};
+            Host host = new Host() {
+                @Override
+                public Endpoint resolve(Locomotion input, long available) {
+                    ++callbacks[0];
+                    require(input.observed().equals(atFrontier) && input.velocity().orElseThrow().equals(VELOCITY)
+                        && available < frontier.remainingWork(), "next phase uses the observed state and shared grant");
+                    return new Endpoint(Status.READY, end, outcome == Status.WORK_LIMIT ? available : 1);
+                }
+
+                @Override
+                public Proof validate(Locomotion input, GroundPlanner.Phase candidate, Trajectory path, long available) {
+                    ++callbacks[0];
+                    require(path.sample(candidate.duration()).value().orElseThrow().hostState() == end.hostState(),
+                        "continuation validates the exact next phase");
+                    return new Proof(outcome, WORLD, Coverage.WHOLE_MOVEMENT, 1);
+                }
+            };
+            var nextPermit = new Revision(BOUNDARY.identity(), 2);
+            var renewed = !ground && outcome == Status.READY ? new SteeringPhase.Boundary(nextPermit,
+                (permit, input, candidate, path, available) -> {
+                    require(permit.equals(nextPermit) && input.observed().equals(atFrontier)
+                        && path.sample(candidate.duration()).value().orElseThrow().hostState() == end.hostState(),
+                        "new permit binds the next candidate and current observation");
+                    return new SteeringPhase.BoundaryProof(Status.READY, 1);
+                }) : null;
+            var stale = new SteeringPhase.Frontier(initial, FRAME, frontier.remainingWork());
+            require(phase.continuePhase(stale, next, host).diagnostics().status() == Status.STALE && callbacks[0] == 0,
+                "stale frontier refuses before host calls");
+            var continued = phase.continuePhase(frontier, next, host, renewed);
+            require(continued.diagnostics().status() == outcome
+                && continued.diagnostics().branch().orElseThrow() == (ground ? 0 : 1)
+                && continued.diagnostics().work() > 256 - frontier.remainingWork(), continued.toString());
+            if (outcome == Status.READY) {
+                var transition = continued.proposal().command().orElseThrow();
+                require(transition.kind() == CommandKind.TRANSITION && transition.sequence() == 4
+                    && transition.execution().equals(GRANT)
+                    && transition.steeringBoundary().equals(Optional.ofNullable(renewed).map(SteeringPhase.Boundary::permit)),
+                    "one transition under the original owner");
+                var unknown = execution.acknowledge(new Receipt(GRANT, transition.sequence(), Disposition.UNKNOWN,
+                    Issue.NONE, Status.READY, Optional.empty()));
+                require(unknown.pendingSequence() == transition.sequence()
+                    && phase.continuePhase(frontier, next, host).diagnostics().status() == Status.ABSENT
+                    && callbacks[0] == 2, "unknown transition cannot be replayed or prepared again");
+                current = new Observation(1, WORLD, current.version() + 1, current.time(), current.state(), Optional.of(GRANT));
+                applied(execution, transition, current);
+                var advance = execution.propose(current, 1).command().orElseThrow();
+                require(advance.kind() == CommandKind.ADVANCE && advance.finalAdvance() == ground,
+                    "next phase releases only without renewed boundary");
+                current = new Observation(1, WORLD, current.version() + 1, current.time() + advance.end(), end,
+                    ground ? Optional.empty() : Optional.of(GRANT));
+                applied(execution, advance, current);
+                require(execution.report().movementIndex() == 1, "observed phase index advances once");
+                if (ground) {
+                    require(execution.report().arrival().orElseThrow().equals(current), "final phase observed at arrival");
+                    return;
+                }
+            } else {
+                require(continued.proposal().command().isEmpty() && execution.report().authority() == Authority.OWNED
+                    && execution.report().movementIndex() == 0, "refusal preserves original authority and phase");
+            }
+            execution.requestInterruption();
+            var stop = execution.propose(current, 1).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT
+                && stop.steeringBoundary().orElseThrow().equals(renewed == null ? BOUNDARY : nextPermit),
+                "stop after renewal or refusal uses the current certified fallback");
+            var braking = new ExecutionDriver.Braking(current.state());
+            applied(execution, stop, new Observation(1, WORLD, current.version() + 1,
+                current.time() + braking.duration(), braking.terminal(), Optional.empty()));
+            require(execution.report().phase() == Phase.INTERRUPTED && execution.report().authority() == Authority.FREE,
+                "stop settles under the same execution");
         }
     }
 

@@ -564,7 +564,7 @@ public final class GroundPlanner {
 
         GroundExecution adoptExecution(MemorySegment admitted) {
             return installExecution(result -> {
-                result.readAdmission(admitted);
+                result.readNativeReport(admitted);
                 return result;
             }, ignored -> true);
         }
