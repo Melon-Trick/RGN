@@ -5,137 +5,58 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T105 — Qualifier les appuis partiels Ground sur Paper
+## Tâche courante — T106 — Qualifier les changements de mode d'un joueur connecté
 
 ### Contexte et exigences
 
-U03, U07, U18 et U19–U23 demandent un trajet validé avec la
-géométrie et les capacités déclarées du corps. La
-[capture T104](docs/build.md#minecraft-partial-volume)
-conserve les composantes d'une dalle et d'un escalier en Volume.
-Le banc Ground actuel identifie ses appuis sur les faces
-supérieures de blocs pleins à des hauteurs entières.
+U03, U18–U23 demandent à l'hôte de décrire les mouvements du
+joueur et à RGN d'en composer l'exécution observée. Le
+[banc mixte Paper](docs/build.md#minecraft-mixed-server) vérifie
+déjà le trajet sol–vol–sol d'un mannequin avec une autorité.
+Le [joueur connecté](docs/build.md#minecraft-connected-native-flight)
+dispose de phases Creative en espace libre et de
+[phases Ground](docs/build.md#minecraft-partial-ground) sur appui.
+L'armement du vol prépare actuellement le joueur en altitude.
 
-### P01 — Séparer l'appui proposé de la marche réellement admissible
+### P01 — Observer capacité, mode et contact séparément
 
-Réutiliser les boîtes Paper capturées et étudier la génération
-de surfaces candidates depuis leurs faces supérieures exposées.
-Conserver le chemin compact pour les appuis pleins. Pour les
-formes partielles, résoudre une hauteur et un appui canoniques
-depuis l'empreinte observée et la révision de capture. Déclarer
-les contacts ambigus ou inconnus et contrôler le dégagement du
-corps et le pas autorisé avant admission. La hauteur de marche
-appartient au profil ou au modèle mesuré de l'hôte.
+Distinguer le droit de voler, le mode appliqué par le client et
+le contact physique observé par Paper. Admettre les transitions
+et leurs enveloppes avant effet. Conserver la même autorité et
+identifier chaque frontière par les commandes et reçus existants.
+Une observation manquante, un mode inattendu ou une entrée non
+libérée doivent suspendre la progression sous l'autorité engagée.
 
-Une approximation par la hauteur entière de la colonne
-effacerait les demi-marches et les volumes libres. La présence
-d'un polygone navigable ne certifie pas le pas réel. Le corpus
-initial vise une dalle sèche puis un escalier avec des appuis
-et des dégagements contrôlés. Garder les budgets de capture,
-d'assemblage et de validation distincts.
-[Paper, VoxelShape](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
-[Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
-[PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html)
-
-### P02 — Appui partiel et pas déclaré
-
-Les identifiants des composantes partielles suivent les labels
-des cellules pleines et restent stables pour une capture. Le
-résolveur vérifie la hauteur exacte de la face et le recouvrement
-de l'empreinte. Deux composantes coplanaires indépendantes
-donnent un refus explicite. Le sampler de sol plat ne projette
-pas cette géométrie sur une hauteur entière.
-
-Le validateur du premier pas déclaré vérifie le dégagement
-pendant la levée, puis le déplacement horizontal et l'appui
-terminal. Les balayages bornent chaque composante et utilisent
-le grant restant. La montée maximale est un paramètre.
-Le bytecode épinglé confirme que `LivingEntity.maxUpStep` lit
-`STEP_HEIGHT` pour un joueur à pied, et que le jeu considère
-des hauteurs candidates des formes de collision. La valeur
-par défaut de l'attribut est 0,6. Le banc réel devra lire
-l'attribut du corps et mesurer le résultat du mouvement.
-Les sources de P01 s'appliquent.
-
-### P03 — Impulsion unique et arrêt sur le nouvel appui
-
-L'ordre Ground existant sait envoyer une impulsion suivie de
-ticks neutres. Réutiliser la preuve échantillonnée existante pour
-les balayages et les appuis de chaque tick. La spécialisation
-vérifie la hauteur de la première montée, l'appui constant de
-la phase neutre et la vitesse terminale nulle. Terminer au
-premier contact laisserait une vitesse horizontale résiduelle.
-Le contrat reste limité à une direction d'axe et à un appui
-terminal continu de frottement uniforme. Les références de P01
-restent applicables à la validation des contacts et du dégagement.
-[Paper, attribut STEP_HEIGHT](https://jd.papermc.io/paper/26.1.2/org/bukkit/attribute/Attribute.html#STEP_HEIGHT).
-
-Le banc partage l'admission et les reçus de la séquence
-échantillonnée avec le saut. Son adaptateur lit les attributs
-du joueur et la forme capturée. Le modèle prédit la décélération
-avec les coefficients du client épinglé. Les observations Paper
-indépendantes doivent corroborer la position et l'appui à chaque
-tick, et le rapport natif doit enregistrer la position observée
-après la libération de l'entrée et le repos.
-
-### P04 — Rapprocher les poses Paper du freinage
-
-Le premier essai connecté observe la montée de 0,5 bloc puis
-reçoit au troisième diagnostic la pose du deuxième tick.
-Le [banc de vol](docs/build.md#minecraft-connected-native-flight)
-utilise déjà une fenêtre monotone bornée. Retenir deux ticks de
-retard configurés pour ce rejeu. Seules les poses déjà appliquées
-du nouvel appui peuvent correspondre. Les diagnostics client
-restent comparés au tick exact. Attendre la pose finale et la
-confirmation de libération avant le reçu de fin.
-[Paper, marqueur de tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
-[Fabric, événements du client](https://github.com/FabricMC/fabric-docs/blob/main/versions/26.1.2/develop/events.md) ·
-[IETF, ordre du flux TCP](https://www.rfc-editor.org/rfc/rfc9293.html).
-
-### P05 — Composante basse et refus avant ordre
-
-La même transition échantillonnée vise le dessus de la
-composante basse d'un escalier droit. Déduire la hauteur des
-boîtes Paper et soumettre toute la trajectoire au validateur.
-Le banc contrôle séparément le plafond qui laisse le départ
-libre et le profil dont l'attribut STEP_HEIGHT est réduit.
-Ces deux refus doivent précéder l'ordre de début et préserver
-l'appui et les entrées neutres du joueur connecté. Une forme
-réduite à sa boîte englobante ne permettrait pas cette preuve.
-[Paper, formes d'escalier](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/data/type/Stairs.html) ·
-[Recast, hauteur et dégagement](https://recastnav.com/structrcConfig.html) ·
-[PhysX, marche du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
+Étudier d'abord les transitions du client épinglé depuis le
+repos. Son bytecode désactive le vol Creative lors du retour
+au sol. Il faut mesurer le tick du changement de mode et le
+distinguer du tick de l'ordre, puis décider comment vérifier
+le dernier appui et l'ordre de la phase suivante. Deux plans
+admis indépendamment introduiraient une rupture d'autorité.
+Préférer une séquence déclarée avec validation physique
+Ground et Volume partagée. L'API Paper seule ne prouve pas
+que le client a pris en compte le mode.
+[Paper, droit et état de vol](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#setFlying(boolean)) ·
+[Fabric, transport client et serveur](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[W3C, transitions gardées et événements](https://www.w3.org/TR/scxml/#microstep).
 
 ### Critères de fin
 
-1. Résoudre l'appui et la hauteur sur les composantes réelles
-   d'une dalle ou d'un escalier en conservant la voie pleine.
-2. Vérifier une transition sur appui et ses observations
-   sous le corps et les capacités du profil.
-3. Refuser un corps sans dégagement, un pas hors capacité
-   et une capture manquante ou périmée.
-4. Rejouer les contrats ciblés Ground, Volume et les cas
-   Paper directement concernés.
+1. Décoller depuis un appui réel, exécuter un mouvement en
+   volume, reprendre appui et observer le repos sur le même
+   joueur, avec les entrées vanilla et une seule autorité.
+2. Corroborer les modes et contacts de chaque jonction,
+   sans déplacer ni injecter une vitesse au joueur pendant
+   l'exécution. Respecter le gabarit, la capacité et les quotas.
+3. Vérifier le refus avant effet d'un dégagement insuffisant
+   ou d'une capacité absente, puis l'arrêt ou l'état inconnu
+   sur perte d'observation après engagement.
+4. Rejouer les scénarios Ground et Volume directement touchés
+   et documenter le périmètre démontré.
 
 ### Prochaine action
 
-Les contrats hors serveur passent sur Windows et Linux x64.
-Le serveur Windows rejoue les six scénarios Ground sur blocs
-pleins. Le [contrat du pas déclaré](docs/build.md#minecraft-partial-ground)
-est qualifié sur observations synthétiques. Le contrat ciblé
-Windows vérifie aussi l'admission de la phase neutre et le refus
-d'une vitesse terminale non nulle ou d'un changement d'appui.
-
-Le joueur connecté monte de 0,5 bloc sur une dalle réelle.
-Les 24 applications sont corroborées avec une pose différée.
-La libération puis 24 ticks Paper au repos précèdent le
-reçu d'arrivée, pour 480 crédits natifs.
-Le rejeu du saut natif valide l'autorité partagée sur
-48 applications avec des résidus de position et de vitesse nuls.
-
-Les quatre scénarios connectés passent. L'escalier confirme
-la marche basse en 551 crédits natifs. Les deux refus
-conservent l'appui de départ et les entrées neutres pendant
-24 ticks client et serveur. Après les derniers rejeux ciblés,
-archiver les preuves dans docs et préparer le changement de
-mode du joueur sous la même autorité.
+Qualifier l'ordre des événements Paper et Fabric autour d'un
+décollage depuis un appui réel et d'une réception contrôlée.
+Déterminer les poses et le mode du client avant et après
+chaque effet avec les messages et observations déjà disponibles.
