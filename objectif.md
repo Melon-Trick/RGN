@@ -5,44 +5,44 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T158 — Centre de formation observé en C et Java
+## Tâche courante — T159 — Préférences de voisinage FLOCK en C et Java
 
 ### Contexte et exigences
 
-[T24z](docs/kernel.md#formation-reference) résout le centre cinématique
-d'une formation en C++. [T156](docs/build.md#coordinated-formation-binding)
-qualifie l'anneau Java autour d'un repère fourni par l'hôte. Le binding
-expose les places mais ne peut pas encore produire lui-même le centre
-partagé à partir des observations du roster. U02, U06 et U25 demandent
-ce contrôle depuis les consommateurs C et Java.
+[T24y](docs/kernel.md#local-flock) qualifie en C++ les préférences
+de séparation, cohésion et alignement. [T158](docs/build.md#observed-formation-center-binding)
+expose déjà un autre calcul issu du snapshot de voisinage en C et Java.
+U02, U06 et U25 demandent que les consommateurs puissent composer les
+préférences FLOCK avec les services existants. Un voisin indépendant
+reste pris en compte par l'évitement et l'admission physiques.
 
 ### Décisions à éprouver
 
-Exposer le résolveur du noyau sur le snapshot partagé. Les indices
-déclarés, strictement croissants, sont des identités locales au snapshot.
-Transporter les révisions de formation et de population et l'epoch
-attendu. Convertir seulement les indices du roster sous les plafonds
-d'octets et de travail. Renvoyer par valeur une cible instantanée
-avec sa vitesse et ses révisions pour que l'hôte la partage pendant
-cet échantillon. Une vitesse de membre inconnue empêche le calcul
-de la cible cinématique.
+Emprunter le snapshot natif et utiliser le calcul FLOCK existant.
+L'hôte fournit l'observation du corps, le repère, les groupes ordonnés
+comme les acteurs du snapshot, les paramètres par terme et un plafond
+de candidats. Transporter les préférences présentes et les diagnostics
+par valeur. Borner les octets du tableau de groupes et du scratch de
+requête, puis mesurer le coût de leurs traversées. Vérifier la durée
+de vie des segments avant tout emprunt et conserver le même budget
+pour les conversions et le calcul natif.
 
-Recalculer les moyennes dans Java dupliquerait les règles numériques
-et de fraîcheur. Une estimation décentralisée pourrait produire un
-centre sans snapshot complet, avec des hypothèses de communication et
-d'observabilité différentes. Le contrat demandé utilise le snapshot
-de l'hôte. La cible décrit le centre des membres déclarés à l'instant
-échantillonné. L'hôte conserve la publication, le repère et la validation
-des mouvements.
-[Franchi, Stegagno et Oriolo](https://arxiv.org/abs/1307.7170) ·
-[Sepulchre, Paley et Leonard](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
-[Java 25, MemoryLayout](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemoryLayout.html).
+Une recomposition en Java répéterait la requête et les règles de
+voisinage. Un cache persistant des groupes accélérerait des appels
+répétés au prix d'un propriétaire, d'une révision et d'une allocation
+supplémentaires. Examiner le coût mesuré du transport synchrone avant
+d'introduire ce stockage. Les termes FLOCK définissent des préférences
+locales. L'évitement et l'admission continuent de vérifier les
+trajectoires et la couverture avec tous les corps pertinents.
+[Reynolds](https://cal.cs.umbc.edu/Courses/CS6660/Papers/p25-reynolds.pdf) ·
+[van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Java 25, Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
 
 ### Validation et prochaine action
 
-Comparer le centre et la vitesse en C++ et via le paquet Java sur des
-sous-ensembles explicites. Tester le roster vide, les indices incorrects,
-une vitesse inconnue, une révision périmée et les quotas. Réutiliser le
-centre comme cible d'une préparation physique existante et comparer les
-refus. Rejouer les régressions de voisinage et de formation sur Windows
-et Linux x64.
+Comparer les composantes et la vitesse combinée avec les tests natifs.
+Vérifier le filtre de groupe, les observations de position seule,
+les plafonds d'indices, le repère périmé et l'échec sous quotas.
+Composer la préférence avec la préparation d'une phase et vérifier
+le refus physique face à un voisin indépendant. Rejouer les contrats
+directement concernés et le paquet Java sur Windows et Linux x64.
