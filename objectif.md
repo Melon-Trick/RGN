@@ -5,73 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T111 — Qualifier le lissage des plans mixtes autour des ports déclarés
+## Tâche courante — T112 — Composer une passe de lissage hôte depuis C et Java
 
 ### Contexte et exigences
 
-U03, U19–U24 demandent de composer les mouvements hôtes
-et les passes de lissage, en préservant les effets,
-les contacts et les jonctions. Les [plans statiques](docs/build.md#java-plan-smoothing)
-et les [sessions révisables](docs/build.md#java-session-smoothing)
-exposent déjà le lissage C/Java. Le [binding mixte](docs/build.md#mixed-navigation-binding)
-compose Ground et Volume à travers deux transferts déclarés
-et exécute le résultat sous une seule autorité.
+U04 et U19–U24 demandent des stratégies sélectionnables et
+extensibles sous un contrat physique commun. Les
+[plans statiques](docs/build.md#java-plan-smoothing), les
+[sessions](docs/build.md#java-session-smoothing) et les
+[plans mixtes](docs/build.md#java-mixed-smoothing) exposent les
+passes natives. Le [registre C++](docs/kernel.md#smoothing-chains)
+accepte aussi une fonction hôte par le contrat `SmoothingPass`.
+Le transport C et Java doit permettre la même composition.
 
-### P01 — Garder les ports dans le contrat de la proposition
+### P01 — Donner accès aux essais validés par le noyau
 
-Étudier le passage de la sélection du lissage jusqu'au
-propriétaire de plan mixte. L'autorisation de retravailler
-une traversée doit être indépendante des transferts déclarés.
-Identifier les phases de transfert par la provenance portée
-par le plan, avec leurs bornes et états d'origine. Les révisions
-de modèle peuvent coïncider et les positions seules perdent
-le contact, la vitesse et les effets de la jonction. Lisser
-chaque domaine dans un plan séparé multiplierait les autorités
-et dissocierait la validation de la traversée des transferts.
-Réutiliser le lissage natif et qualifier les deux repères
-déjà supportés, avec travail et mémoire bornés.
-[MoveIt 2, post-traitements ordonnés](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
-[OMPL, simplification et validation du mouvement](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
-[OpenJDK, transport jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
-
-### P02 — Protéger les frontières par identité du modèle préparé
-
-Le plan mixte conserve deux références aux modèles des
-liens déclarés quand le lissage est activé. Les transitions
-du graphe transmettent les mêmes objets aux phases préparées.
-Le transport refuse une permission qui désigne l'un de ces
-objets. Il fusionne les frontières internes autour des deux
-transferts avec les jonctions demandées par l'hôte. Les
-doublons issus de cette fusion occupent une seule entrée.
-Le balayage consomme le grant de lissage et ses sorties
-partagent les quotas d'entrée et de jonctions.
-
-Le lissage natif conserve ainsi l'état et l'horloge de
-chaque côté d'un transfert. Il reconstruit la proposition
-avec le validateur du plan mixte. Retenir de simples indices
-au premier lissage donnerait une protection périmée après
-la réduction de la traversée. Les références de modèle
-restent utilisables après retrait du graphe. La composition,
-la validation et l'emprunt suivent les sources de P01.
+Étudier l'enregistrement et la sélection d'une passe hôte dans
+le registre natif. Le callback reçoit une vue empruntée et des
+opérations qui laissent au noyau la vérification des essais,
+la comptabilité et la publication. La frontière doit distinguer
+la configuration durable du plan et les capacités du callback
+pendant un appel. Une liste brute de points lissés contournerait
+la préparation physique. Un registre parallèle en Java
+dupliquerait la composition. Donner au callback un handle de
+plan rendrait possibles des mutations hors de la passe et
+mélangerait les durées de vie. Comparer la vue empruntée à un
+échange de décisions bornées avant de fixer le contrat.
+[MoveIt 2, composition de plugins](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL, simplification et vérification du mouvement](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[OpenJDK, upcalls jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
 ### Critères de fin
 
-1. Les consommateurs C et Java configurent le lissage du
-   plan mixte avec les mêmes passes et limites explicites.
-2. Les transferts et leurs frontières gardent leurs états,
-   leur chronologie et leur modèle sous la validation du
-   propriétaire mixte. Le lissage des portions éligibles
-   reste possible dans les deux repères du binding.
-3. Une chaîne qualifiée conserve les transferts et mène à
-   l'arrivée observée sous l'autorité existante. Les refus
-   liés aux permissions, aux ressources ou à la physique
-   laissent la proposition précédente disponible.
-4. Rejouer les contrats directs et documenter les limites,
-   dont la prise en charge des mouvements hôtes arbitraires.
+1. C et Java peuvent sélectionner une passe hôte seule ou
+   à une position explicite dans une chaîne de passes natives.
+2. Les essais, refus, jonctions et ressources restent contrôlés
+   par le registre et le propriétaire natifs. Les accès périmés,
+   réentrants ou hors quota reçoivent un refus déterministe.
+3. Un contrat C et Java vérifie la composition, une proposition
+   physiquement refusée, une faute de callback et une arrivée
+   après admission. La proposition antérieure reste disponible
+   après un refus sans publication.
+4. Rejouer les propriétaires directement concernés et documenter
+   les limites de durée de vie, de parité et d'extensibilité.
 
 ### Prochaine action
 
-T111 est validée sur Windows et Linux x64. Les
-[résultats](docs/build.md#java-mixed-smoothing) décrivent le
-raccourci, les protections et les reçus dans les trois repères.
-Après le commit, remplacer ce bloc par la prochaine tâche.
+Tracer les opérations de `SmoothingPass` et la garde FFM
+des callbacks existants. Définir comment qualifier l'identité
+de la passe, son travail et sa durée de vie dans le transport
+commun des plans et sessions.
