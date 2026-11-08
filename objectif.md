@@ -5,96 +5,77 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T127 — Exposer la protection du permis chez l'hôte en C et Java
+## Tâche courante — T128 — Partager les preuves de groupe entre Plan et Session en C et Java
 
 ### Contexte et exigences
 
-[T126](docs/build.md#java-phase-permit) transporte un permis
-lié aux engagements appliqués et vérifie son écho dans les
-reçus. La [registration native](docs/kernel.md#coordination-permits)
-distingue l'offre, le premier effet engagé, le retrait et la
-libération physique. Pour U03, U04, U06, U07 et U19, donner
-aux hôtes C et Java accès à ce cycle pour protéger la trajectoire
-d'un pair qui sert à préparer une phase dépendante. Les
-planificateurs de créneaux, contingences et preuves de groupe
-restent chez leurs propriétaires.
+[T91](docs/build.md#group-start-binding) et [T92](docs/build.md#group-stop-binding)
+qualifient le départ et le freinage synchrones de Plans statiques.
+[T126](docs/build.md#java-phase-permit) et [T127](docs/build.md#java-permit-protection)
+empruntent désormais la commande ou l'engagement d'un Plan ou d'une
+Session. Pour U03, U04, U06, U07 et U19, étendre les preuves de groupe
+aux deux propriétaires. Le périmètre conserve le départ d'une phase
+de même durée sous les conditions de T91 et la preuve de freinage
+à l'horizon commun sous les conditions de T92.
 
-### P01 — Posséder une seule protection par registration hôte
+### P01 — Lire les preuves dans l'autorité qui les possède
 
-Raccorder `CoordinationPermitRegistration` avec identité
-explicite et usage sur le thread propriétaire. L'hôte offre
-la version du permis et l'observation du corps dépendant.
-La vérification du premier effet emprunte la commande encore
-en attente dans le Plan ou la Session et compare l'observation
-à appliquer. Le résultat n'exécute aucun mouvement. L'hôte
-vérifie également les pairs et applique l'effet dans la même
-transaction physique après ses contrôles. Le rapport expose
-l'état de la protection et sa borne temporelle.
+Utiliser la commande en attente pour le départ et l'engagement issu
+du reçu pour le freinage. Prélever la révision du monde d'exécution.
+Pour une Session, le monde de planning peut avoir une révision
+distincte. Comparer le corps, l'identité d'exécution, la séquence,
+l'horloge et les observations avant de construire la preuve.
+Le même instantané et le même vérificateur traitent un groupe
+homogène ou mixte. Les objets empruntés restent sur le thread
+propriétaire pour la durée de l'appel.
 
-Une machine d'état recodée en Java dupliquerait la validation
-du premier effet. Un registre global mêlerait les autorités
-des différents mondes. Une registration par propriétaire de
-permis reprend le coût fixe de la primitive native et conserve
-la responsabilité des effets chez l'hôte.
-[Gray et Cheriton, droits et limites temporelles](https://web.stanford.edu/class/archive/cs/cs240/cs240.1056/readings/89-leases.pdf) ·
+Dupliquer le vérificateur pour les Sessions dissocierait les
+hypothèses de sécurité. Utiliser la révision du planning pourrait
+certifier une commande d'un monde physique déjà révisé. L'accès
+commun prolonge les contrats C et Java existants et garde leurs
+quotas ainsi que les règles d'autorité.
+[Herlihy et Wing, point de validation d'une opération](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
 [Phillips et Likhachev, occupation dans le temps](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
-[Redon et al., vérification du mouvement physique](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
-[OpenJDK, durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+[Redon et al., preuve continue](https://gamma-web.iacs.umd.edu/ARTICULATE/).
 
-### P02 — Retirer une offre et libérer une protection avec preuve
+### P02 — Garder la publication et les reçus dans la transaction hôte
 
-Une révocation empêche d'appliquer une offre inutilisée.
-Une phase engagée garde sa protection en retrait jusqu'à une
-fin physique vérifiée. L'hôte peut terminer à la frontière
-nominale ou après un arrêt dont il a vérifié le repli et le reçu.
-La clôture du handle respecte cette distinction et refuse
-l'abandon d'une protection active. La commande et le reçu
-conservent l'identité du permis selon T126.
+Le départ exige les commandes initiales éligibles et leurs
+références physiques. Le freinage emprunte les engagements
+réglés avant toute commande d'arrêt et les bornes de freinage
+fournies par l'hôte. Chaque effet est publié dans le lot hôte
+après comparaison des observations exactes. Chaque reçu va
+à son autorité. Un reçu inconnu conserve la clé de publication
+jusqu'au règlement. Le traitement des permis et de leurs retraits
+reste celui de T126 et T127.
 
-Libérer à la seule échéance de l'horloge pourrait exposer un
-pair alors que le mouvement dépendant n'a pas atteint sa
-frontière. Libérer à la réception d'une intention d'arrêt
-pourrait exposer le corps pendant son freinage. La borne
-temporelle reste une hypothèse de la preuve, avec observation
-de la fin ou repli validé pour libérer. Voir P01 pour les sources.
-
-### P03 — Rattacher la preuve au dernier effet en attente
-
-L'identité d'exécution et la séquence sélectionnent la commande
-native dans le Plan ou la Session. Une copie de commande de l'hôte
-ne sert pas de preuve. La fin nominale exige l'avance terminale et
-une version d'observation plus récente que celle de cette avance.
-L'arrêt vérifié utilise le même décodage du reçu que l'exécution.
-La registration contrôle aussi les échos associés et le statut de
-mouvement, afin qu'un reçu incohérent ne libère pas le pair.
-
-L'emprunt et le rapport utilisent O(1) travail et espace de transport.
-Le propriétaire natif a un plafond d'octets explicite et la
-protection du premier effet consomme le crédit prévu par le noyau.
-Le propriétaire Java réutilise ses tampons fixes. La destruction
-exige l'état libre, après révocation explicite d'une offre inutilisée
-ou libération physique d'une protection. Conserver une copie de
-l'effet prolongerait artificiellement sa durée de vie et permettrait
-de présenter une ancienne preuve. Voir P01 pour les sources.
+Publier membre par membre depuis le binding pourrait laisser
+un lot partiel après un refus. Une preuve par échantillons
+discrets laisserait les intervalles de freinage sans contrôle.
+Les preuves synchrones restent séparées du calcul des créneaux,
+du repli asynchrone et des autorisations d'actuation.
+[Herlihy et Wing, observations et effets atomiques](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Fox, Burgard et Thrun, trajectoires permettant l'arrêt](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
+[Redon et al., séparation continue](https://gamma-web.iacs.umd.edu/ARTICULATE/).
 
 ### Critères de fin
 
-1. Exposer offre, révocation et protection du premier effet
-   en C et Java, sous la même autorité de navigation. Exercer
-   la version, le corps, la commande et la séquence invalides.
-2. Sur Ground et Volume, conserver la protection d'un pair
-   quand le permis est retiré après application. Vérifier
-   la clôture après la fin nominale réellement observée.
-3. Exercer un arrêt avec repli validé par l'hôte et reçu
-   exact. Un reçu inconnu ou une échéance seule garde la
-   protection. Vérifier les quotas et la durée de vie.
-4. Rejouer les contrats C et Java et les régressions ciblées
-   sur Windows et Linux. Rejouer le paquet Windows et
-   documenter la transaction requise chez l'hôte.
+1. Prouver un départ synchrone C et Java avec au moins une
+   Session Ground ou Volume et un Plan dans le même lot.
+   Vérifier le passage jusqu'aux reçus observés sous leurs autorités.
+2. Prouver un freinage avec une Session et un autre propriétaire.
+   Exercer la vérification physique par l'hôte et les reçus
+   d'arrêt du lot sous la même horloge.
+3. Exercer les refus de commande et de reçu périmés, de monde
+   d'exécution révisé, de couverture et de quota. Vérifier que
+   les refus préservent les autorités et les séquences.
+4. Rejouer les contrats C et Java directs et les régressions
+   ciblées de groupe sous Windows et Linux. Rejouer le paquet
+   Windows et documenter les bornes de parité.
 
 ### Prochaine action
 
-Les cinq contrats C, le banc Java et les 60 régressions natives
-passent sous Windows et Linux. Le paquet Windows rejoue le banc.
-Publier le [lot qualifié](docs/build.md#java-permit-protection)
-puis ouvrir le raccordement des preuves de groupe aux Sessions.
+Tracer `checkMember` et l'emprunt de trajectoire dans
+`group_start.cpp` et `trace_proof.cpp`. Raccorder les accès
+communs du Plan et de la Session et leurs contrôles du
+monde d'exécution avant de porter les bancs.
