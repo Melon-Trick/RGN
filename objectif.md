@@ -34,6 +34,19 @@ contrat existant et identifier ce que le scénario permet de borner.
 Un mob à IA libre ou un joueur extérieur sans garantie de gabarit et de
 déplacement reste hors de cette qualification.
 
+Le banc conserve le contrôle de départ sur la phase entière pour
+les cas stationnaires. Pour le voisin mobile, les reçus de début
+prennent la propriété sans déplacement. Chaque tick physique
+exige ensuite la preuve partagée. Le voisin a son propre actionneur
+horizontal. Il peut effectuer son pas borné même si RGN décline
+ses deux commandes. Le contrôle compare les lectures serveur
+avant et après le tick. Un pas hors borne est rejeté avant toute
+publication. Les refus sont testés au premier tick depuis le repos,
+ce qui isole la décision de publication d'une stratégie de freinage.
+Après le refus, l'autorité reste engagée jusqu'au reçu de
+l'interruption. Le banc vérifie le repos au terme du tick et
+règle cette interruption sans commander de déplacement.
+
 [Paper, inventaire et chunks chargés](https://jd.papermc.io/paper/26.1.2/org/bukkit/World.html#getNearbyEntities(org.bukkit.util.BoundingBox)) ·
 [Van den Berg et al., réciprocité ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
 [Fox, Burgard et Thrun, admissibilité selon la dynamique](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance).

@@ -658,6 +658,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [banc Paper](docs/build.md#minecraft-external-avoidance) prouve
   chaque pas avant publication avec le corps d'un voisin immobile
   observé et règle les reçus des deux autorités. Le
+  [voisin mobile T149](docs/build.md#minecraft-mobile-neighbor) avance
+  sous une borne hôte et une hitbox observée. Le banc qualifie les
+  arrivées et les refus avant effet sur conflit ou dépassement de
+  borne, avec libération des autorités après constat du repos. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
   exerce le détour, le freinage et le refus avant effet dans le banc
   Studio. Le [voisin régional T59](docs/studio.md#studio-regional-external-actor)

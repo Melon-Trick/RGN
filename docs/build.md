@@ -2514,6 +2514,59 @@ L'audit de nommage du binding analyse 84 fichiers via 33 unités sans
 diagnostic, avec 327 fichiers du dépôt hors de sa base de compilation.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="minecraft-mobile-neighbor"></a>
+
+### Voisin indépendant mobile sur Paper — T149
+
+L'arène isolée ajoute un ArmorStand de petit gabarit dont l'actionneur
+horizontal est indépendant des deux parcours RGN. Le banc relève sa
+hitbox et son état Paper avant et après chaque tick. Le déplacement
+commandé, augmenté de la marge de suivi, doit rester dans la borne
+du snapshot. Le sol plat, l'inventaire fermé et les chunks chargés
+et maintenus couvrent ce modèle d'hôte. Une lecture de vitesse
+résiduelle seule ne permettrait pas de borner le prochain tick.
+
+Le reçu de début prend la propriété native sans effet de locomotion.
+Chaque publication physique attend les deux preuves sous le même
+snapshot. Les corps RGN sont toujours contrôlés entre eux et
+chaque preuve tient compte du voisin comme acteur indépendant.
+L'actionneur extérieur publie son pas borné même quand RGN refuse.
+Un voisin dont la consigne dépasse la borne bloque le tick avant
+la construction de l'index. Les deux refus déclinent les propositions
+pendantes au premier tick. Le reçu d'interruption libère ensuite
+chaque propriétaire après observation du repos au terme du tick,
+sans commander de déplacement.
+
+Le banc garde le contrôle de départ sur phase entière pour le
+voisin immobile. Pour le voisin mobile, prouver une phase entière
+avec sa seule pose initiale supposerait qu'il reste immobile.
+Utiliser une borne sur toute la phase agrandirait excessivement
+l'enveloppe à partir de cette pose. Une politique ORCA coopérative
+demanderait une participation de l'acteur extérieur. La preuve
+par tick peut refuser par prudence si la portée majorée intersecte
+le mouvement. Ce banc couvre un acteur extérieur à loi bornée.
+Il laisse ouverts l'IA libre, les téléportations, les changements
+de hitbox, la reprise après conflit en mouvement et la couverture
+dans un serveur peuplé.
+[Paper, inventaire et chunks chargés](https://jd.papermc.io/paper/26.1.2/org/bukkit/World.html#getNearbyEntities(org.bukkit.util.BoundingBox)) ·
+[Van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Fox, Burgard et Thrun, admissibilité dynamique](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance).
+
+| Cas | Résultat observé sur Windows et Linux x64 |
+| --- | --- |
+| Voisin immobile | Deux arrivées au tick 240, 480 preuves, 3,08964 blocs de séparation minimale observée, 10 014 crédits de preuve. |
+| Voisin mobile | Deux arrivées au tick 240, 480 preuves, 0,9375 bloc parcouru par le voisin, 3,05126 blocs de séparation minimale observée, 10 209 crédits de preuve. |
+| Portée de conflit | Seule la trace proche reçoit `UNSUPPORTED`. Les deux propriétaires sont libérés sans effet RGN, pendant que le voisin parcourt 0,0625 bloc. Deux preuves consomment 149 crédits. |
+| Consigne hors borne | Aucune preuve native ni commande physique, deux propriétaires libérés. |
+
+Sur les deux passages, les 240 constructions coûtent chacune 30
+crédits, avec un pic de 2 060 octets natifs pour l'index. Le pic
+exclut les preuves, les autres allocations du binding et celles
+de Paper. La séparation publiée vient des boîtes observées.
+Les 12 scénarios groupés sont identiques sur les deux plateformes.
+Les contrats hors serveur et les huit tests Python du lanceur passent.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="java-plan-smoothing"></a>
 
 ## Lissage composé des plans Ground et Volume en C et Java — T109

@@ -408,6 +408,15 @@ x64, en série dans le serveur isolé. Exiger `GROUP_EXTERNAL_PASS`
 après les huit régressions groupées, avec 480 preuves et les deux
 arrivées observées.
 
+Pour le voisin mobile Paper T149, réutiliser ce même banc groupé et
+le binding déjà assemblé. Exécuter les tests Python de `test_runner.py`
+et `run.py --check-contract --run-group-server` sur Windows et Linux,
+en série dans l'arène isolée. Vérifier le déplacement lu au serveur,
+les deux arrivées après les preuves par tick, le refus sur voisin trop
+proche et le refus sur déplacement hors borne. Les deux refus doivent
+régler les propositions sans effet. Rejouer le voisin immobile et les
+autres scénarios groupés dans le même lancement.
+
 Pour les transitions Paper T98, cibler le protocole du lanceur et
 `run.py --check-contract --run-mixed-server`. Rejouer les modes
 Ground, groupe et Volume sur les deux systèmes, dans la même fixture

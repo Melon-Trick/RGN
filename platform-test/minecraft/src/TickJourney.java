@@ -179,8 +179,22 @@ final class TickJourney {
         claim(command, checkedReading());
     }
 
-    void decline(Command command) {
-        receipt(command, Disposition.DECLINED, Optional.of(observed));
+    GroundExecution.Report decline(Command command) {
+        return receipt(command, Disposition.DECLINED, Optional.of(observed));
+    }
+
+    void releaseDeclinedAtRest(int tick, Reading stopped) {
+        require(pending == null && timeAt(tick) == observed.time()
+            && stopped.position().equals(observed.state().position())
+            && observed.state().velocity().equals(Fixture.ZERO)
+            && horizontal(stopped.velocity()) <= STOP_ERROR,
+            "only an observed stationary body can release without a physical stop");
+        var command = propose();
+        require(command.kind() == CommandKind.INTERRUPT && command.before().equals(observed)
+            && observed.owner().equals(Optional.of(command.execution())),
+            "declined effect did not request interruption of its owner");
+        pending = command;
+        finishBraking(tick, stopped);
     }
 
     private Reading beforeTick(int tick) {

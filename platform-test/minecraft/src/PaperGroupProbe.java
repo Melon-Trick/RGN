@@ -21,6 +21,7 @@ import rgn.AvoidanceSnapshot;
 import rgn.AvoidanceTrace;
 import rgn.AvoidanceTrace.Trace;
 import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Event;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundPlanner;
@@ -56,7 +57,17 @@ import static rgn.minecraft.probe.TickJourney.subtract;
 final class PaperGroupProbe implements Listener {
     private enum Scenario {
         GROUP_ARRIVAL, GROUP_CROSSING, GROUP_NEIGHBOR, GROUP_STALE, GROUP_QUOTA,
-        GROUP_BRAKE, GROUP_BRAKE_HOLD, GROUP_BRAKE_REFUSALS, GROUP_EXTERNAL_PASS
+        GROUP_BRAKE, GROUP_BRAKE_HOLD, GROUP_BRAKE_REFUSALS, GROUP_EXTERNAL_PASS,
+        GROUP_EXTERNAL_MOVING, GROUP_EXTERNAL_CONFLICT, GROUP_EXTERNAL_UNBOUNDED;
+
+        boolean externalTrace() {
+            return this == GROUP_EXTERNAL_PASS || mobileExternal();
+        }
+
+        boolean mobileExternal() {
+            return this == GROUP_EXTERNAL_MOVING || this == GROUP_EXTERNAL_CONFLICT
+                || this == GROUP_EXTERNAL_UNBOUNDED;
+        }
     }
 
     private static final Scenario[] CASES = Scenario.values();
@@ -69,6 +80,11 @@ final class PaperGroupProbe implements Listener {
     private static final Bounds COVERAGE = new Bounds(new Vec3(-3, 73, -3), new Vec3(18, 87, 18));
     private static final Separation SEPARATION = new Separation(DURATION, 0, 2.125, .125);
     private static final Vec3 EXTERNAL_START = new Vec3(13.5, 80, 12.5);
+    private static final Vec3 MOBILE_START = new Vec3(13.5, 80, 11.5);
+    private static final Vec3 CONFLICT_START = new Vec3(7.75, 80, 5.5);
+    private static final Vec3 MOBILE_DELTA = new Vec3(0, 0, 1.0 / 256);
+    private static final Vec3 CONFLICT_DELTA = new Vec3(-1.0 / 16, 0, 0);
+    private static final Vec3 UNBOUNDED_DELTA = new Vec3(0, 0, .25);
     private static final Separation EXTERNAL_STEP = new Separation(1,
         Fixture.motion(DURATION).speed() + 2 * POSITION_ERROR, SEPARATION.maximumActorRadius(), SEPARATION.clearance());
     private static final Limits PROOF = new Limits(65536, 1 << 18, 3, 2, 2, 3, 16);
@@ -89,6 +105,9 @@ final class PaperGroupProbe implements Listener {
     private final List<Chunk> forced = new ArrayList<>();
     private List<PaperBody> bodies;
     private PaperBody outsider;
+    private PaperExternalMotion externalMotion;
+    private PaperExternalMotion.Step externalStep;
+    private RefusedTick externalRefusal;
     private List<Plan> plans;
     private List<TickJourney> journeys;
     private PaperGroupBrake brake;
@@ -98,9 +117,17 @@ final class PaperGroupProbe implements Listener {
     private double minimumGap;
     private long externalProofs;
     private long externalSnapshots, externalBuildWork, externalBuildPeak;
+    private long externalProofWork;
+    private double externalTravel;
     private boolean done;
 
     private record Chunk(int x, int z) {}
+    private record RefusedTick(int tick, List<Reading> bodies, String evidence) {}
+    private record StepProof(Status first, Status second) {
+        boolean ready() {
+            return first == Status.READY && second == Status.READY;
+        }
+    }
 
     PaperGroupProbe(PaperProbe plugin) throws IOException {
         this.plugin = plugin;
@@ -158,11 +185,19 @@ final class PaperGroupProbe implements Listener {
 
     @EventHandler
     public void end(ServerTickEndEvent event) {
-        if (done || journeys == null || !journeys.getFirst().awaitingTick()) {
+        if (done || journeys == null || externalRefusal == null && !journeys.getFirst().awaitingTick()) {
             return;
         }
         try {
             require(Bukkit.isPrimaryThread(), "group receipt outside server thread");
+            if (externalStep != null) {
+                externalTravel += externalMotion.observe(externalStep);
+                externalStep = null;
+            }
+            if (externalRefusal != null) {
+                finishExternalRefusal(event.getTickNumber());
+                return;
+            }
             if (brake != null) {
                 var finished = brake.end(event.getTickNumber());
                 observeGap();
@@ -180,8 +215,10 @@ final class PaperGroupProbe implements Listener {
             if (first.phase() == Phase.COMPLETED && second.phase() == Phase.COMPLETED) {
                 require(currentCase() == Scenario.GROUP_ARRIVAL
                     || currentCase() == Scenario.GROUP_BRAKE_REFUSALS && refusalEvidence != null
-                    || currentCase() == Scenario.GROUP_EXTERNAL_PASS && externalSnapshots == DURATION
-                        && externalProofs == 2L * externalSnapshots,
+                    || currentCase().externalTrace() && externalSnapshots == DURATION
+                        && externalProofs == 2L * externalSnapshots
+                        && (!currentCase().mobileExternal()
+                            || Math.abs(externalTravel - DURATION * length(MOBILE_DELTA)) <= POSITION_ERROR),
                     "unexpected nominal arrival without braking evidence");
                 require(first.authority() == Authority.FREE && second.authority() == Authority.FREE
                     && first.arrival().orElseThrow().equals(left) && second.arrival().orElseThrow().equals(right)
@@ -193,7 +230,8 @@ final class PaperGroupProbe implements Listener {
                     + " min_gap=" + minimumGap + " advances=" + journeys.getFirst().advances()
                     + (externalProofs == 0 ? "" : " external_proofs=" + externalProofs
                         + " external_snapshots=" + externalSnapshots + " external_build_work=" + externalBuildWork
-                        + " external_build_peak=" + externalBuildPeak)
+                        + " external_build_peak=" + externalBuildPeak + " external_proof_work=" + externalProofWork
+                        + " external_travel=" + externalTravel)
                     + (refusalEvidence == null ? "" : refusalEvidence));
             } else {
                 require(first.phase() == Phase.ACTIVE && second.phase() == Phase.ACTIVE,
@@ -213,11 +251,19 @@ final class PaperGroupProbe implements Listener {
         outsider = switch (currentCase()) {
             case GROUP_NEIGHBOR -> spawn(new Vec3(7.5, 80, 5.5));
             case GROUP_EXTERNAL_PASS -> spawn(EXTERNAL_START);
+            case GROUP_EXTERNAL_MOVING, GROUP_EXTERNAL_UNBOUNDED -> spawn(MOBILE_START);
+            case GROUP_EXTERNAL_CONFLICT -> spawn(CONFLICT_START);
             default -> null;
         };
-        if (currentCase() == Scenario.GROUP_EXTERNAL_PASS) {
+        if (currentCase().externalTrace()) {
             outsider.entity.setSmall(true);
         }
+        externalMotion = switch (currentCase()) {
+            case GROUP_EXTERNAL_MOVING -> new PaperExternalMotion(outsider, MOBILE_DELTA);
+            case GROUP_EXTERNAL_CONFLICT -> new PaperExternalMotion(outsider, CONFLICT_DELTA);
+            case GROUP_EXTERNAL_UNBOUNDED -> new PaperExternalMotion(outsider, UNBOUNDED_DELTA);
+            default -> null;
+        };
         setupTick = tick;
         minimumGap = Double.POSITIVE_INFINITY;
     }
@@ -245,6 +291,15 @@ final class PaperGroupProbe implements Listener {
         var rightBegin = rightJourney.proposeBegin(tick);
 
         require(completeInventory(), "incomplete actor inventory");
+        if (externalMotion != null) {
+            // A BEGIN receipt claims an execution owner without moving either
+            // body. Mobile neighbors are covered by the proof before each
+            // physical publication, not by a stationary full-phase proof.
+            leftJourney.confirmBegin(leftBegin);
+            rightJourney.confirmBegin(rightBegin);
+            journeys = List.of(leftJourney, rightJourney);
+            return true;
+        }
         var snapshot = new Snapshot(revision, new Revision(3, scenario + 1), new Revision(4, 1), COVERAGE, 0, 0);
         var rightObserved = currentCase() == Scenario.GROUP_STALE
             ? new Observation(second.body(), second.source(), 2, second.time(), second.state(), second.owner()) : second;
@@ -259,6 +314,8 @@ final class PaperGroupProbe implements Listener {
             case GROUP_CROSSING, GROUP_NEIGHBOR -> Status.UNSUPPORTED;
             case GROUP_STALE -> Status.STALE;
             case GROUP_QUOTA -> Status.WORK_LIMIT;
+            case GROUP_EXTERNAL_MOVING, GROUP_EXTERNAL_CONFLICT, GROUP_EXTERNAL_UNBOUNDED ->
+                throw new IllegalStateException("mobile neighbor requires a per-tick proof");
         };
         require(report.status() == expected, "unexpected Paper group proof " + report + " wanted " + expected);
         require(completeInventory() && bodies.get(0).read().equals(left) && bodies.get(1).read().equals(right)
@@ -282,7 +339,7 @@ final class PaperGroupProbe implements Listener {
         var left = absolute(bodies.get(0).read());
         var right = absolute(bodies.get(1).read());
         minimumGap = Math.min(minimumGap, Terrain.gap(left, right));
-        if (currentCase() == Scenario.GROUP_EXTERNAL_PASS) {
+        if (currentCase().externalTrace()) {
             var external = absolute(externalReading());
             minimumGap = Math.min(minimumGap, Math.min(Terrain.gap(left, external), Terrain.gap(right, external)));
         }
@@ -373,6 +430,7 @@ final class PaperGroupProbe implements Listener {
             journeys.get(0).decline(left.command());
             throw error;
         }
+        String refusal = null;
         // Two fixed swept boxes in O(1) time and scratch. Terrain and native
         // reference queries were charged separately during preparation.
         try {
@@ -380,19 +438,26 @@ final class PaperGroupProbe implements Listener {
                 && left.command().end() == right.command().end()
                 && Terrain.gap(left.sweep(), right.sweep()) >= SEPARATION.clearance() + 2 * POSITION_ERROR,
                 "staged tick has no common clear interval");
-            if (currentCase() == Scenario.GROUP_EXTERNAL_PASS) {
-                proveExternalStep(tick, left, right);
+            if (currentCase().externalTrace()) {
+                refusal = checkExternalStep(tick, left, right);
             }
         } catch (RuntimeException | Error error) {
             journeys.get(0).decline(left.command());
             journeys.get(1).decline(right.command());
             throw error;
         }
-        journeys.get(0).publish(left);
-        journeys.get(1).publish(right);
+        if (refusal != null) {
+            refuseExternalTick(tick, left, right, refusal);
+        } else {
+            journeys.get(0).publish(left);
+            journeys.get(1).publish(right);
+        }
     }
 
     private Reading externalReading() {
+        if (externalMotion != null) {
+            return externalMotion.read();
+        }
         var reading = outsider.read();
         require(reading.valid() && reading.supported() && reading.position().equals(EXTERNAL_START)
             && horizontal(reading.velocity()) == 0 && outsider.drives == 0,
@@ -400,12 +465,70 @@ final class PaperGroupProbe implements Listener {
         return reading;
     }
 
-    private void proveExternalStep(int tick, Prepared left, Prepared right) {
+    private String checkExternalStep(int tick, Prepared left, Prepared right) {
+        var step = externalMotion == null ? Optional.<PaperExternalMotion.Step>empty()
+            : externalMotion.stage(EXTERNAL_STEP.horizon() * EXTERNAL_STEP.maximumActorSpeed());
+        if (externalMotion != null && step.isEmpty()) {
+            require(currentCase() == Scenario.GROUP_EXTERNAL_UNBOUNDED, "external motion exceeded its bound");
+            return "travel_limit";
+        }
+        var other = step.map(PaperExternalMotion.Step::before).orElseGet(this::externalReading);
+        var proof = proveExternalStep(tick, left, right, other);
+        String refusal = null;
+        if (currentCase() == Scenario.GROUP_EXTERNAL_CONFLICT) {
+            require(proof.first() == Status.UNSUPPORTED && proof.second() == Status.READY,
+                "only the trace near the independent actor should be refused: " + proof);
+            refusal = proof.first().name();
+        } else {
+            require(proof.ready() && currentCase() != Scenario.GROUP_EXTERNAL_UNBOUNDED,
+                "unexpected external Paper proof: " + proof);
+        }
+        if (step.isPresent()) {
+            externalStep = step.orElseThrow();
+            externalMotion.publish(externalStep);
+        }
+        return refusal;
+    }
+
+    private void refuseExternalTick(int tick, Prepared left, Prepared right, String reason) {
+        var first = journeys.get(0).decline(left.command());
+        var second = journeys.get(1).decline(right.command());
+        require(first.event() == Event.DECLINED && second.event() == Event.DECLINED
+            && first.pendingSequence() == 0 && second.pendingSequence() == 0
+            && first.interruptionRequested() && second.interruptionRequested()
+            && first.elapsed() == 0 && second.elapsed() == 0
+            && bodies.get(0).drives == 0 && bodies.get(1).drives == 0,
+            "external refusal left a staged effect");
+        externalRefusal = new RefusedTick(tick, settledReadings(), reason);
+    }
+
+    private void finishExternalRefusal(int tick) {
+        var previous = externalRefusal.bodies();
+        var current = settledReadings();
+        require(externalRefusal.tick() == tick && bodies.get(0).drives == 0 && bodies.get(1).drives == 0,
+            "external refusal published a command");
+        for (int i = 0; i < current.size(); ++i) {
+            require(current.get(i).position().equals(previous.get(i).position())
+                && horizontal(current.get(i).velocity()) <= STOP_ERROR,
+                "body moved during a refused tick");
+            journeys.get(i).releaseDeclinedAtRest(tick, current.get(i));
+        }
+        boolean conflict = currentCase() == Scenario.GROUP_EXTERNAL_CONFLICT;
+        require(conflict ? Math.abs(externalTravel - length(CONFLICT_DELTA)) <= POSITION_ERROR
+                && externalSnapshots == 1 && externalProofs == 2
+            : externalTravel == 0 && outsider.drives == 0 && externalSnapshots == 0,
+            "independent actuator did not follow its bounded policy");
+        observeGap();
+        finish(0, current.getFirst().position(), " refusal=" + externalRefusal.evidence()
+            + " effects=0 owners_released=2 external_travel=" + externalTravel + " external_proofs=" + externalProofs
+            + " external_proof_work=" + externalProofWork + " min_gap=" + minimumGap);
+    }
+
+    private StepProof proveExternalStep(int tick, Prepared left, Prepared right, Reading other) {
         var first = left.command().before();
         var second = right.command().before();
         var readings = settledReadings();
-        var other = externalReading();
-        var externalState = new State(other.position(), ZERO, OptionalLong.of(Terrain.SUPPORT), 0);
+        var externalState = new State(other.position(), other.velocity(), OptionalLong.of(Terrain.SUPPORT), 0);
         var external = new Observation(other.identity(), first.source(), tick, first.time(),
             externalState, Optional.empty());
         var snapshot = new Snapshot(first.source(), new Revision(3, tick), new Revision(4, 1), COVERAGE,
@@ -419,6 +542,7 @@ final class PaperGroupProbe implements Listener {
         }
         // A observations are copied and indexed once per tick. Both attempts
         // borrow the index in O(1) and charge their own sweeps and callbacks.
+        StepProof proof;
         try (var population = build.snapshot().orElseThrow()) {
             var leftTrace = externalTrace(left, snapshot.frame(), 0);
             if (externalSnapshots == 0) {
@@ -431,9 +555,8 @@ final class PaperGroupProbe implements Listener {
             var firstProof = AvoidanceTrace.verify(population, epoch, leftTrace, TRACE_PROOF);
             var secondProof = AvoidanceTrace.verify(population, epoch, externalTrace(right, snapshot.frame(), 1),
                 TRACE_PROOF);
-            if (firstProof.status() != Status.READY || secondProof.status() != Status.READY) {
-                throw new IllegalStateException("external Paper step refused: " + firstProof + ", " + secondProof);
-            }
+            proof = new StepProof(firstProof.status(), secondProof.status());
+            externalProofWork += firstProof.work() + secondProof.work();
         }
         require(settledReadings().equals(readings) && externalReading().equals(other),
             "external proof inputs changed before publication");
@@ -441,6 +564,7 @@ final class PaperGroupProbe implements Listener {
         ++externalSnapshots;
         externalBuildWork += build.work();
         externalBuildPeak = Math.max(externalBuildPeak, build.peakBytes());
+        return proof;
     }
 
     private static Trace externalTrace(Prepared prepared, Revision frame, int actorIndex) {
@@ -510,6 +634,13 @@ final class PaperGroupProbe implements Listener {
     }
 
     private boolean completeInventory() {
+        for (int x = chunk(COVERAGE.minimum().x()); x <= chunk(COVERAGE.maximum().x()); ++x) {
+            for (int z = chunk(COVERAGE.minimum().z()); z <= chunk(COVERAGE.maximum().z()); ++z) {
+                if (!world.isChunkLoaded(x, z) || !world.isChunkForceLoaded(x, z)) {
+                    return false;
+                }
+            }
+        }
         var found = world.getNearbyEntities(box(COVERAGE));
         return found.size() == (outsider == null ? 2 : 3)
             && found.contains(bodies.get(0).entity) && found.contains(bodies.get(1).entity)
@@ -543,6 +674,9 @@ final class PaperGroupProbe implements Listener {
         plans = null;
         bodies = null;
         outsider = null;
+        externalMotion = null;
+        externalStep = null;
+        externalRefusal = null;
         journeys = null;
         brake = null;
         refusalEvidence = null;
@@ -550,6 +684,8 @@ final class PaperGroupProbe implements Listener {
         externalSnapshots = 0;
         externalBuildWork = 0;
         externalBuildPeak = 0;
+        externalProofWork = 0;
+        externalTravel = 0;
         if (++scenario == CASES.length) {
             done = true;
             releaseChunks();

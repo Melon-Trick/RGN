@@ -41,6 +41,10 @@ class ConsoleContract(unittest.TestCase):
         self.assertNotEqual(self.events(map(line, messages), SERVER_EVENTS), SERVER_EVENTS)
         duplicate = (messages[0], *messages)
         self.assertNotEqual(self.events(map(line, duplicate), GROUP_EVENTS), GROUP_EVENTS)
+        for event in ("GROUP_EXTERNAL_MOVING", "GROUP_EXTERNAL_CONFLICT", "GROUP_EXTERNAL_UNBOUNDED"):
+            with self.subTest(missing=event):
+                incomplete = (message for message in messages if not message.startswith(f"PASS {event} "))
+                self.assertNotEqual(self.events(map(line, incomplete), GROUP_EVENTS), GROUP_EVENTS)
 
     def test_missing_or_misordered_event(self):
         for messages in (MESSAGES[:-1], (*MESSAGES[:3], *MESSAGES[4:]), (*MESSAGES[:-2], MESSAGES[-1]),
