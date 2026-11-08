@@ -192,7 +192,7 @@ public final class ConnectedClient implements ClientModInitializer {
         int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right(), input.jump(), input.shift());
         var velocity = attached.getDeltaMovement();
         ++steps;
-        if (!dropAdvance || active.steps() != 1 || actions == 0) {
+        if (!dropAdvance || !dropsApplication(actions)) {
             ClientPlayNetworking.send(new Application(new Applied(owner, sequence, steps, tick, actions,
                 new Vec3(velocity.x, velocity.y, velocity.z),
                 new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ), active.mode())));
@@ -206,6 +206,11 @@ public final class ConnectedClient implements ClientModInitializer {
                 active = null;
             }
         }
+    }
+
+    private boolean dropsApplication(int actions) {
+        return active.mode() == Mode.FLIGHT ? active.release() && steps == active.steps()
+            : active.steps() == 1 && actions != 0;
     }
 
     private View view(Minecraft client) {

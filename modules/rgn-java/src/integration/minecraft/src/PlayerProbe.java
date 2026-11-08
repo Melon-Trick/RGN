@@ -22,6 +22,7 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
+import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;
@@ -91,6 +92,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final boolean unreachableJump;
     private final boolean obstructedJump;
     private final PlayerFlight flight;
+    private final Scenario flightScenario;
     private long startTick = -1;
     private long lastObservedTick;
     private Player player;
@@ -104,6 +106,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private Sample neutralJumpPose;
     private int neutralJumpTicks;
     private NativePlayerPhase nativePhase;
+    private NativePlayerFlight nativeFlight;
+    private Sample flightRest;
+    private int flightRestTicks;
     private Sample blockedAt;
     private int blockedClientTicks;
     private int phase;
@@ -126,8 +131,14 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         unreachableJump = Boolean.getBoolean("rgn.minecraft.player.unreachable-jump");
         obstructedJump = Boolean.getBoolean("rgn.minecraft.player.obstructed-jump");
         var flightCase = System.getProperty("rgn.minecraft.player.flight");
-        require(flightCase == null || flightCase.equals("normal") || flightCase.equals("wrong-mode"),
-            "Invalid flight probe case");
+        flightScenario = switch (flightCase == null ? "" : flightCase) {
+            case "", "normal", "wrong-mode" -> null;
+            case "native" -> Scenario.FREE;
+            case "blocked" -> Scenario.BLOCKED;
+            case "missing" -> Scenario.MISSING;
+            case "lost" -> Scenario.LOST;
+            default -> throw new IllegalStateException("Invalid flight probe case");
+        };
         flight = flightCase == null ? null : new PlayerFlight(flightCase.equals("wrong-mode"));
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         require(flight == null || nativeCase == null && jumpSettings == null, "Conflicting flight probe case");
@@ -155,8 +166,15 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         try {
             require(Bukkit.isPrimaryThread() && window != null, "unexpected application");
             if (PlayerWire.REVOKE_CHANNEL.equals(channel)) {
+                var confirmation = PlayerWire.revoke(message);
+                if (flightScenario == Scenario.LOST && stop == null) {
+                    nativeFlight.loseFinalApplication(confirmation);
+                    var sample = observe(lastObservedTick + 1);
+                    stop = new PlayerStop(sample, confirmation, settings.timeoutTicks,
+                        flight.quietTicks(), settings.motion.packetDistance(), Mode.FLIGHT);
+                }
                 require(stop != null, "unsolicited player authority release");
-                stop.confirmRelease(PlayerWire.revoke(message));
+                stop.confirmRelease(confirmation);
                 return;
             }
             require(PlayerWire.APPLIED_CHANNEL.equals(channel), "unexpected player channel");
@@ -166,6 +184,14 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             var application = PlayerWire.applied(message);
             var reading = readApplication(lastObservedTick + 1);
             window.accept(application, actions, reading);
+            if (nativeFlight != null) {
+                nativeFlight.compare(application, reading);
+                if (nativeFlight.advancing() && window.allApplied()) {
+                    require(flightScenario != Scenario.LOST, "Expected the final flight application to be lost");
+                    stop = new PlayerStop(reading.sample(), new Revoke(owner, application.sequence()),
+                        settings.timeoutTicks, flight.quietTicks(), settings.motion.packetDistance(), Mode.FLIGHT);
+                }
+            }
             if (jump != null) {
                 jump.compare(jumpTrace, application, reading.sample(), jumpSupport(reading.sample()),
                     settings.motion.positionUncertainty());
@@ -287,6 +313,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 }
             }
             var sample = observe(tick);
+            if (flightScenario != null) {
+                observeNativeFlight(sample);
+                return;
+            }
             if (flight != null) {
                 observeFlight(sample);
                 return;
@@ -338,16 +368,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void observeFlight(Sample sample) {
         if (rejectedAt != null) {
-            require(sample.tick() - rejectedAt.tick() <= settings.timeoutTicks && neutral()
-                && player.getLocation().getYaw() == rejectedYaw
-                && TickJourney.length(TickJourney.subtract(sample.position(), rejectedAt.position()))
-                    <= settings.motion.positionUncertainty(), "refused flight order affected the player or timed out");
-            if (rejectedClientTicks >= flight.quietTicks()
-                && sample.tick() - rejectedAt.tick() >= flight.quietTicks()) {
-                plugin.getLogger().info("RGN_PLAYER_FLIGHT_REFUSED reason=" + (flight.wrongMode() ? "mode" : "stale")
-                    + " clientTicks=" + rejectedClientTicks + " serverTicks=" + (sample.tick() - rejectedAt.tick()));
-                finishProbe();
-            }
+            observeFlightRefusal(sample, flight.wrongMode() ? "mode" : "stale");
             return;
         }
         if (flight.wrongMode()) {
@@ -395,9 +416,85 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     }
 
     private void refuseFlight(Order order, Sample sample) {
+        markFlightRefusal(sample);
+        player.sendPluginMessage(plugin, PlayerWire.ORDER_CHANNEL, PlayerWire.encode(order));
+    }
+
+    private void markFlightRefusal(Sample sample) {
         rejectedAt = sample;
         rejectedYaw = player.getLocation().getYaw();
-        player.sendPluginMessage(plugin, PlayerWire.ORDER_CHANNEL, PlayerWire.encode(order));
+    }
+
+    private void observeFlightRefusal(Sample sample, String reason) {
+        require(sample.tick() - rejectedAt.tick() <= settings.timeoutTicks && neutral()
+            && player.getLocation().getYaw() == rejectedYaw
+            && TickJourney.length(TickJourney.subtract(sample.position(), rejectedAt.position()))
+                <= settings.motion.positionUncertainty(), "refused flight order affected the player or timed out");
+        if (rejectedClientTicks >= flight.quietTicks() && sample.tick() - rejectedAt.tick() >= flight.quietTicks()) {
+            plugin.getLogger().info("RGN_PLAYER_FLIGHT_REFUSED reason=" + reason
+                + " clientTicks=" + rejectedClientTicks + " serverTicks=" + (sample.tick() - rejectedAt.tick()));
+            finishProbe();
+        }
+    }
+
+    private void observeNativeFlight(Sample sample) {
+        if (rejectedAt != null) {
+            observeFlightRefusal(sample, flightScenario == Scenario.BLOCKED ? "collision" : "missing");
+            return;
+        }
+        require(!player.isSprinting() && !player.isSwimming() && player.getActivePotionEffects().isEmpty(),
+            "Flight body does not match the predicted profile");
+        if (nativeFlight == null) {
+            armNativeFlight(sample);
+            return;
+        }
+        nativeFlight.verifyWorld(sample);
+        require(!window.expired(sample.tick()) || stop != null, "Flight application or observation timed out");
+        if (stop != null) {
+            if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
+                var evidence = flightScenario == Scenario.LOST
+                    ? "RGN_PLAYER_NATIVE_FLIGHT_LOST" + nativeFlight.completeUnknown(sample)
+                    : "RGN_PLAYER_NATIVE_FLIGHT" + nativeFlight.complete(sample);
+                plugin.getLogger().info(evidence + " quiet=" + stop.quietTicks());
+                finishProbe();
+            }
+            return;
+        }
+        window.observe(sample);
+        if (window.complete()) {
+            require(window.observations() >= 2 && neutral(), "Flight begin requires independently observed rest");
+            long sequence = nativeFlight.advance(sample);
+            send(flight.nativeOrder(owner, sequence, settings.movementSteps, nativeFlight.duration(), true),
+                PlayerWire.FORWARD | PlayerWire.JUMP, sample);
+        }
+    }
+
+    private void armNativeFlight(Sample sample) {
+        if (flightRest != null && flightRest.position().equals(sample.position()) && neutral()) {
+            ++flightRestTicks;
+        } else {
+            flightRestTicks = 0;
+        }
+        flightRest = sample;
+        require(sample.tick() - owner.revision() <= settings.timeoutTicks, "Could not observe initial flight rest");
+        if (flightRestTicks < flight.quietTicks()) {
+            return;
+        }
+        int duration = Math.addExact(settings.movementSteps, flight.neutralSteps());
+        require(duration < settings.timeoutTicks, "Flight duration exceeds the application deadline");
+        var trace = flight.prediction(settings.motion.drag())
+            .trace(sample.position(), true, 1, settings.movementSteps, duration);
+        try {
+            nativeFlight = new NativePlayerFlight(player, owner, trace, flightScenario, settings.motion);
+        } catch (PlanningException error) {
+            if (flightScenario == Scenario.BLOCKED && error.report().status() == Status.COLLISION
+                || flightScenario == Scenario.MISSING && error.report().status() == Status.MISSING_DATA) {
+                markFlightRefusal(sample);
+                return;
+            }
+            throw error;
+        }
+        send(flight.nativeOrder(owner, nativeFlight.begin(), 0, flight.quietTicks(), false), 0, sample);
     }
 
     private void prepareNative(long tick) {
@@ -712,6 +809,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         if (nativeJump != null) {
             try {
                 nativeJump.unresolved();
+            } catch (RuntimeException failure) {
+                error.addSuppressed(failure);
+            }
+        }
+        if (nativeFlight != null) {
+            try {
+                nativeFlight.unresolved();
             } catch (RuntimeException failure) {
                 error.addSuppressed(failure);
             }

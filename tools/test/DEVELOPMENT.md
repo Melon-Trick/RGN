@@ -734,6 +734,11 @@ Pour T100, le même `--check-contract` exerce le modèle de vol sur
 Windows et Linux x64. Vérifier le retour au repos, le refus d'une
 trace trop courte, l'admission native sans appui, l'obstacle sur
 la dérive, l'obstacle hors balayage, la couverture et le grant.
+Pour le port réel, cibler `connected.py --case flight-native
+--case flight-blocked --case flight-missing --case flight-lost`
+avec le même runtime vérifié. Le dernier cas perd la dernière
+application, même si le port confirme sa libération et Paper
+observe le repos. Le plan doit conserver l'autorité inconnue.
 
 Pour T27c/P05, les cinq lignes contiennent les mesures des
 [deux horloges](../../docs/build.md#minecraft-player-kinematics).

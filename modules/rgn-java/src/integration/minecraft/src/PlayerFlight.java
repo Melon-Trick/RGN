@@ -85,6 +85,16 @@ final class PlayerFlight {
     Step step(int phase) { return STEPS[phase]; }
     boolean wrongMode() { return wrongMode; }
     int quietTicks() { return settings.quietTicks; }
+    int neutralSteps() { return settings.neutralSteps; }
+
+    PlayerFlightPrediction prediction(float horizontalRetention) {
+        var drive = PlayerGroundMotion.Drive.load();
+        return new PlayerFlightPrediction(settings.speed, drive.inputScale(), horizontalRetention, drive.deadZone());
+    }
+
+    Order nativeOrder(Revision owner, long sequence, int drive, int steps, boolean release) {
+        return new Order(owner, sequence, steps, Step.COMPOSE.direction, YAW, 0, 0, drive, release, Mode.FLIGHT);
+    }
 
     Order order(Revision owner, int phase, int movementSteps, int revokeSteps) {
         var step = step(phase);

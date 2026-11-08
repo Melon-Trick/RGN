@@ -65,6 +65,31 @@ entre en collision pendant la dérive dans le cas obstrué. Le
 bloc hors balayage reste admissible. La couverture manquante
 et le grant insuffisant donnent des refus distincts.
 
+### P03 — Autorité de la fenêtre Fabric et observations Paper
+
+Le port arme au repos, puis applique dans un seul ordre le segment
+actif et la dérive neutre. Paper corrèle chaque application au
+couple position et vitesse du tick déclaré. L'incertitude de paquet
+s'applique aux positions Paper. Le premier essai a observé au
+tick client 38 une pose Paper retardée du déplacement exact d'un
+tick (0,05325 bloc), alors que le pas et la vitesse client
+concordaient. La correspondance Paper est monotone, avec au plus
+deux ticks de retard configurés et sans élargir la marge spatiale.
+La vitesse retenue et le pas client restent comparés au tick
+exact avec la tolérance numérique du modèle.
+La libération du port et des ticks Paper au repos précèdent le
+reçu terminal. Une caméra ou une vitesse imposée par le serveur
+changerait le mouvement à vérifier.
+
+La capture utilise la hitbox observée, avec marge et quota de
+cellules. Elle est revérifiée pendant l'ordre. Les refus de
+géométrie n'envoient aucun ordre. Pour la perte de la dernière
+application, le banc confirme encore la libération du port et
+l'arrêt physique. L'autorité native demeure inconnue, conserve
+la séquence et n'émet ni nouvelle commande ni arrivée. La
+libération seule ne prouve pas que la commande a été exécutée
+entièrement. Les sources et limites de P01 s'appliquent.
+
 ### Critères de fin
 
 1. Corroborer la récurrence et les enveloppes d'un vol libre suivi
@@ -78,13 +103,12 @@ et le grant insuffisant donnent des refus distincts.
 
 ### Prochaine action
 
-Raccorder la trace admise à une fenêtre Fabric dont la queue
-neutre reste indexée par le même ordre que les entrées actives.
-Capturer la hitbox et les blocs pleins Paper sous quota.
-Vérifier la fraîcheur, le mode et le repos avant d'engager
-l'autorité. Corroborer les positions Paper et la vitesse client
-par numéro d'application. Une divergence ou perte de confirmation
-en cours de mouvement doit conserver l'issue non résolue.
+Les quatre cas du port réel passent sur Paper et Fabric sous
+Linux x64. L'arrivée après 96 applications, les deux refus
+avant effet et la confirmation finale manquante sont détaillés
+dans [la validation T100](docs/build.md#minecraft-connected-native-flight).
+Terminer les deux régressions de calibration dans le même rejeu
+avant de passer à la recherche de transitions déclarées.
 
 La trace reproduit les arrondis du client. Elle retrouve l'avance
 mesurée après 16 entrées (4,4235214241 blocs) et la montée depuis

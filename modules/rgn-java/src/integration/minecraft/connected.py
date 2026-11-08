@@ -52,7 +52,13 @@ FLIGHT_PASS = re.compile(r"RGN_PLAYER_FLIGHT_(ASCEND|DESCEND|COMPOSE|NEUTRAL|REV
                          r" unmatched=\d+, peakPositionError=\S+, peakStep=\S+, peakVerticalStep=\S+, peakStepChange=\S+,"
                          r" peakClientSpeed=\S+, peakPaperSpeed=\S+, peakClientVelocityChange=[^\s\]]+\]"
                          r"( quiet=\d+)?")
-FLIGHT_REFUSED = re.compile(r"RGN_PLAYER_FLIGHT_REFUSED reason=(mode|stale) clientTicks=\d+ serverTicks=\d+")
+FLIGHT_REFUSED = re.compile(r"RGN_PLAYER_FLIGHT_REFUSED reason=(mode|stale|collision|missing)"
+                            r" clientTicks=\d+ serverTicks=\d+")
+NATIVE_FLIGHT_PASS = re.compile(r"RGN_PLAYER_NATIVE_FLIGHT ticks=\d+ dx=\S+ dy=\S+"
+                                r" positionError=\S+ velocityError=\S+ deferredTicks=\d+ work=\d+ quiet=\d+")
+NATIVE_FLIGHT_LOST = re.compile(r"RGN_PLAYER_NATIVE_FLIGHT_LOST sequence=\d+ compared=\d+ quiet=\d+")
+NATIVE_FLIGHT_CASES = {"flight-native": "native", "flight-blocked": "blocked",
+                       "flight-missing": "missing", "flight-lost": "lost"}
 HEIGHT_CASES = ("higher", "lower", "higher-blocked")
 SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE"),
@@ -64,7 +70,11 @@ SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "higher-blocked": ("HEIGHT_BLOCKED", "DONE"),
              "flight": ("FLIGHT_ASCEND", "FLIGHT_DESCEND", "FLIGHT_COMPOSE", "FLIGHT_NEUTRAL",
                         "FLIGHT_REVOKE", "FLIGHT_STALE", "DONE"),
-             "flight-mode": ("FLIGHT_MODE", "DONE")}
+             "flight-mode": ("FLIGHT_MODE", "DONE"),
+             "flight-native": ("NATIVE_FLIGHT", "DONE"),
+             "flight-blocked": ("FLIGHT_COLLISION", "DONE"),
+             "flight-missing": ("FLIGHT_MISSING", "DONE"),
+             "flight-lost": ("NATIVE_FLIGHT_LOST", "DONE")}
 TAIL_LINES = 70
 
 
@@ -119,6 +129,10 @@ class Output:
                 self.events.append("FLIGHT_" + flight[1])
             elif level == "INFO" and (refusal := FLIGHT_REFUSED.fullmatch(message)):
                 self.events.append("FLIGHT_" + refusal[1].upper())
+            elif level == "INFO" and NATIVE_FLIGHT_PASS.fullmatch(message):
+                self.events.append("NATIVE_FLIGHT")
+            elif level == "INFO" and NATIVE_FLIGHT_LOST.fullmatch(message):
+                self.events.append("NATIVE_FLIGHT_LOST")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -195,6 +209,11 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
         mode = "normal" if scenario == "flight" else "wrong-mode"
         case_args = [f"-Drgn.minecraft.player.flight={mode}",
                      *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["flight"].items())]
+    elif scenario in NATIVE_FLIGHT_CASES:
+        mode = NATIVE_FLIGHT_CASES[scenario]
+        case_args = [*native_args, f"-Drgn.minecraft.player.flight={mode}",
+                     *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["flight"].items()),
+                     *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["nativeFlight"].items())]
     elif scenario == "jump":
         case_args = jump_args
     elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable", *HEIGHT_CASES):
@@ -254,7 +273,7 @@ def client_command(java, client, assets, asset_index, libraries, mod, native, po
             f"-Dio.netty.native.workdir={natives}", "-Dminecraft.launcher.brand=RGN",
             "-Dminecraft.launcher.version=1", "-DFabricMcEmu= net.minecraft.client.main.Main ",
             f"-Drgn.minecraft.player.native={native}", f"-Drgn.minecraft.player.server-port={port}",
-            *(('-Drgn.minecraft.player.drop-advance=true',) if scenario == "lost" else ()),
+            *(('-Drgn.minecraft.player.drop-advance=true',) if scenario in ("lost", "flight-lost") else ()),
             f"-Drgn.minecraft.player.planar={settings['minimumPlanarFraction']}",
             f"-Drgn.minecraft.player.tie={settings['tieTolerance']}",
             "-cp", os.pathsep.join(map(str, libraries)), CLIENT_MAIN,

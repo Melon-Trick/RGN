@@ -61,6 +61,13 @@
     "flight-maximum-step": 1.0,
     "flight-maximum-step-change": 0.45
   },
+  "nativeFlight": {
+    "flight-cells": 1024,
+    "flight-work": 8192,
+    "flight-input-bytes": 49152,
+    "flight-trace-bytes": 16384,
+    "flight-observation-lag": 2
+  },
   "serverStartupSeconds": 90,
   "clientRunSeconds": 155,
   "cacheBytes": 67108864,

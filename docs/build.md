@@ -1284,6 +1284,48 @@ Volume du noyau et sa validation dans un trajet avec obstacles
 restent des étapes distinctes.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="minecraft-connected-native-flight"></a>
+
+### Trajectoire de vol admise du joueur connecté — T100
+
+Le banc Paper déclare au noyau les poses et vitesses du vol
+Créatif épinglé, depuis le repos, sans sprint et à lacet fixe.
+La trace enchaîne 16 ticks d'avance et montée, puis 80 ticks au
+neutre. La dérive horizontale après relâchement ajoute 4,255797
+blocs. Le noyau prépare une séquence échantillonnée sans maillage
+ni support. Paper capture les blocs pleins sous quota et valide
+le balayage de la hitbox gonflée par l'incertitude à chaque tick.
+Une fenêtre Fabric porte le segment actif et le neutre sous la
+même séquence. La vitesse retenue et le pas client sont vérifiés
+au tick exact. Paper est apparié de manière monotone à un point
+de la trace, avec au plus deux ticks de retard configurés et la
+même marge spatiale. La libération du port et huit ticks Paper
+au repos précèdent le reçu final.
+
+Sous Linux x64 avec Xvfb, le trajet atteint +8,679318 blocs en
+X et +5,994333 en Y après 96 applications. Les résidus de position
+appariée et de vitesse sont nuls dans ce rejeu, avec un appariement
+retardé et 856 crédits de travail natif. Un obstacle sur la dérive
+donne `COLLISION` avant tout ordre. Une capture tronquée donne
+`MISSING_DATA` dans les mêmes conditions. Le banc vérifie la
+stabilité des poses, de la caméra et des entrées dans les deux refus.
+
+Quand la dernière application est supprimée, le banc compare
+95 ticks, reçoit la libération et observe huit ticks au repos.
+Le noyau conserve la séquence 2 en attente avec autorité inconnue,
+sans arrivée ni commande suivante. Le plan refuse sa fermeture
+dans cet état.
+
+Le contrat hors serveur passe sur Windows et Linux x64. Un bloc
+dans l'enveloppe globale mais hors des balayages laisse passer
+la trace. Un grant insuffisant reste distinct d'une collision.
+Ce parcours qualifie une commande déclarée dans le monde contrôlé
+du banc. La recherche d'un détour exécutable avec les entrées du
+joueur et les transitions entre vol et sol restent à raccorder.
+[Mojang, commandes de vol](https://www.minecraft.net/article/minecraft-controls) ·
+[Paper, réception du tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[LaValle, contraintes différentielles](https://lavalle.pl/planning/ch14.pdf).
+
 ## Préparation Volume depuis C
 
 `rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.
