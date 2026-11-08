@@ -872,6 +872,13 @@ Comparer les moyennes des sous-ensembles, les révisions, les refus
 pour indices, vitesse inconnue et quotas, puis la préparation d'une
 phase Ground et Volume avec refus de collision sur Windows et Linux x64.
 
+Pour le transport FLOCK T159, ajouter `steering-target-flock-preferences`
+et `steering-target-flock-limits` au périmètre natif T158. Rejouer les
+trois contrats C, `testSteeringJava` et `testBindingPackage`.
+Comparer les termes et le mélange, le filtre de groupe, la capacité
+de candidats et les quotas, puis la preuve de trajectoire avec un
+voisin hors groupe sur Windows et Linux x64.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

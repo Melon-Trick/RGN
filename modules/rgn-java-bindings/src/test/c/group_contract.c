@@ -759,6 +759,91 @@ static void externalTrace(void) {
     require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release shared trace snapshot");
 }
 
+static void flockPreferences(void) {
+    const RgnRevision frame = {24, 1}, population = {25, 1};
+    const RgnGroupStartInput settings = {.world = world,
+                                         .population = population,
+                                         .frame = frame,
+                                         .coverage = {{-16, -16, -16}, {16, 16, 16}},
+                                         .horizon = 1,
+                                         .maximumActorSpeed = 20,
+                                         .maximumActorRadius = .5,
+                                         .work = 4096,
+                                         .maximumBytes = 16384,
+                                         .maximumActors = 4,
+                                         .maximumLeafActors = 2};
+    const RgnObservation self = {.source = world, .body = 1, .version = 1};
+    RgnGroupStartActor actors[] = {
+        actor(self),
+        actor((RgnObservation){.source = world,
+                               .state = {.position = {1, 0, 0}, .velocity = {0, 0, 2}},
+                               .body = 2,
+                               .version = 1}),
+        actor((RgnObservation){.source = world,
+                               .state = {.position = {0, 1, 0}, .velocity = {9, 9, 9}},
+                               .body = 3,
+                               .version = 1}),
+        actor((RgnObservation){.source = world,
+                               .state = {.position = {-1, 0, 0}, .velocity = {-9, -9, -9}},
+                               .body = 4,
+                               .version = 1})};
+    actors[2].hasVelocity = 0;
+    RgnAvoidanceSnapshot* snapshot = buildShared(settings, actors, 4);
+    const uint64_t groups[] = {1, 1, 1, 2};
+    RgnFlockInput input = {.observed = self,
+                           .frame = frame,
+                           .population = population,
+                           .separation = {2, 1},
+                           .cohesion = {2, 2},
+                           .alignment = {2, 1},
+                           .separationSpeed = 2,
+                           .cohesionSpeed = 4,
+                           .work = 1024,
+                           .maximumGroupBytes = sizeof(groups),
+                           .maximumScratchBytes = 3 * sizeof(size_t),
+                           .maximumCandidates = 3};
+    RgnFlockReport report;
+    require(rgnSteeringEvaluateFlock(snapshot, &input, groups, 4, &report) == rgnReady
+                && report.candidates == 3 && report.scratchPeakBytes == 3 * sizeof(size_t)
+                && report.hasSeparation && report.separation.x == -.5 && report.separation.y == -.5
+                && report.hasCohesion && report.cohesion.x == 1 && report.cohesion.y == 1
+                && report.hasAlignment && report.alignment.z == 2 && report.hasVelocity
+                && fabs(report.velocity.x - .375) < 1e-12 && fabs(report.velocity.y - .375) < 1e-12
+                && fabs(report.velocity.z - .5) < 1e-12,
+            "flock terms and blend match the native corpus");
+    const uint64_t readyWork = report.work;
+    input.maximumCandidates = 2;
+    require(rgnSteeringEvaluateFlock(snapshot, &input, groups, 4, &report) == rgnMemoryLimit
+                && report.candidates == 3 && !report.hasVelocity,
+            "candidate limit includes independent actors and exposes required count");
+    input.maximumCandidates = 3;
+    --input.maximumScratchBytes;
+    require(rgnSteeringEvaluateFlock(snapshot, &input, groups, 4, &report) == rgnMemoryLimit
+                && !report.scratchPeakBytes && !report.work,
+            "scratch cap is enforced before allocation");
+    ++input.maximumScratchBytes;
+    --input.maximumGroupBytes;
+    require(rgnSteeringEvaluateFlock(snapshot, &input, groups, 4, &report) == rgnMemoryLimit
+                && !report.scratchPeakBytes && !report.work,
+            "borrowed table respects its byte cap");
+    ++input.maximumGroupBytes;
+    input.work = readyWork - 1;
+    require(rgnSteeringEvaluateFlock(snapshot, &input, groups, 4, &report) == rgnWorkLimit
+                && !report.hasVelocity,
+            "scratch and kernel share one grant");
+    input.work = 1024;
+    ++input.frame.revision;
+    require(rgnSteeringEvaluateFlock(snapshot, &input, groups, 4, &report) == rgnInvalid
+                && !report.hasVelocity,
+            "different frame cannot share a preference");
+    input.frame = frame;
+    ++input.population.revision;
+    require(rgnSteeringEvaluateFlock(snapshot, &input, groups, 4, &report) == rgnStale
+                && !report.hasVelocity,
+            "groups must belong to the current population");
+    require(rgnAvoidanceSnapshotDestroy(snapshot) == rgnReady, "release flock population");
+}
+
 static void formationCenter(RgnAvoidanceSnapshot* snapshot,
                             RgnSteeringEpoch epoch,
                             RgnRevision formation,
@@ -950,6 +1035,7 @@ int main(void) {
     journey(braking, 1);
     journey(staleWorld, 1);
     externalTrace();
+    flockPreferences();
     formationPlacement();
     puts(
         "group C: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");

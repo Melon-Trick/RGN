@@ -8059,7 +8059,8 @@ leur révision. Le cube de requête s'étend d'une borne de
 gabarit déjà vérifiée pour trouver aussi les corps dont la
 forme est décalée du point de référence. Le filtre de groupe
 s'applique après la requête. La population entière reste
-disponible pour ORCA et le contrôle continu.
+disponible pour ORCA et le contrôle continu. Le [binding C et Java](build.md#flock-preference-binding)
+expose les préférences et les compteurs de ce même calcul.
 
 - SEPARATE moyenne les répulsions de portée finie avec une
   intensité linéaire décroissante. Les centres coïncidents

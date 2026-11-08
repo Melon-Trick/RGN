@@ -137,6 +137,9 @@ final class SteeringPhaseContract {
         formationPlacement(steering);
         formationLookupCost(steering);
         formationCenter(steering);
+        flockPreferences();
+        flockAdmission(steering, false);
+        flockAdmission(steering, true);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -166,6 +169,112 @@ final class SteeringPhaseContract {
         return new GroupStart.Actor(observed, new Bounds(
             new Vec3(point.x() - half.x(), point.y() - half.y(), point.z() - half.z()),
             new Vec3(point.x() + half.x(), point.y() + half.y(), point.z() + half.z())), true);
+    }
+
+    private static GroupStart.Actor flockActor(long body, Vec3 position, Vec3 velocity, boolean hasVelocity) {
+        var observed = new Observation(body, WORLD, 1, 0,
+            new State(position, velocity, OptionalLong.empty(), 0), Optional.empty());
+        var actor = formationActor(observed);
+        return new GroupStart.Actor(observed, actor.envelope(), hasVelocity);
+    }
+
+    private static AvoidanceSnapshot flockSnapshot(GroupStart.Snapshot snapshot, List<GroupStart.Actor> actors,
+                                                    double maximumActorSpeed) {
+        var built = AvoidanceSnapshot.build(snapshot, actors, new GroupStart.Separation(2, maximumActorSpeed, .5, 0),
+            new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+            new AvoidanceSnapshot.Limits(4096, 16384, actors.size(), 2, 4096));
+        return built.snapshot().orElseThrow(() -> new AssertionError(built));
+    }
+
+    private static GroupStart.Snapshot flockDescription(Revision population) {
+        var coverage = new Bounds(new Vec3(-64, -64, -64), new Vec3(64, 64, 64));
+        return new GroupStart.Snapshot(WORLD, population, FRAME, coverage, 0, 0);
+    }
+
+    private static void flockPreferences() {
+        var population = new Revision(40, 1);
+        var self = flockActor(1, ZERO, ZERO, true);
+        var actors = List.of(self, flockActor(2, new Vec3(1, 0, 0), new Vec3(0, 0, 2), true),
+            flockActor(3, UP, new Vec3(9, 9, 9), false),
+            flockActor(4, new Vec3(-1, 0, 0), new Vec3(-9, -9, -9), true));
+        var settings = new Flock.Settings(new Flock.Influence(2, 1), new Flock.Influence(2, 2),
+            new Flock.Influence(2, 1), 2, 4);
+        var membership = new Flock.Membership(population, new long[]{1, 1, 1, 2});
+        var limits = new Flock.Limits(1024, 32, 24, 3, 4096);
+        try (var snapshot = flockSnapshot(flockDescription(population), actors, 20)) {
+            var request = new Flock.Request(0, self.observation(), FRAME, membership, settings);
+            var result = Flock.evaluate(snapshot, request, limits);
+            var terms = result.preferences().orElseThrow(() -> new AssertionError(result));
+            var velocity = terms.velocity().orElseThrow();
+            var separation = terms.separation().orElseThrow();
+            require(result.status() == Status.READY && result.candidates() == 3 && result.scratchPeakBytes() == 24
+                && separation.x() == -.5 && separation.y() == -.5 && separation.z() == 0
+                && terms.cohesion().orElseThrow().equals(new Vec3(1, 1, 0))
+                && terms.alignment().orElseThrow().equals(new Vec3(0, 0, 2))
+                && Math.abs(velocity.x() - .375) < 1e-12 && Math.abs(velocity.y() - .375) < 1e-12
+                && Math.abs(velocity.z() - .5) < 1e-12,
+                "flock parity with the native group and position-only corpus");
+            var capped = Flock.evaluate(snapshot, request, new Flock.Limits(1024, 32, 24, 2, 4096));
+            require(capped.status() == Status.MEMORY_LIMIT && capped.candidates() == 3 && capped.preferences().isEmpty(),
+                "independent candidate counts against the cap");
+            var scratch = Flock.evaluate(snapshot, request, new Flock.Limits(1024, 32, 23, 3, 4096));
+            var wire = Flock.evaluate(snapshot, request, new Flock.Limits(1024, 32, 24, 3, result.wireBytes() - 1));
+            var work = Flock.evaluate(snapshot, request, new Flock.Limits(result.work() - 1, 32, 24, 3, 4096));
+            require(scratch.status() == Status.MEMORY_LIMIT && scratch.scratchPeakBytes() == 0
+                && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0
+                && work.status() == Status.WORK_LIMIT && work.preferences().isEmpty(), "independent quotas");
+            var otherFrame = new Flock.Request(0, self.observation(), new Revision(FRAME.identity(), 2), membership, settings);
+            var stale = new Flock.Request(0, self.observation(), FRAME,
+                new Flock.Membership(new Revision(40, 2), membership.groups()), settings);
+            require(Flock.evaluate(snapshot, otherFrame, limits).status() == Status.INVALID
+                && Flock.evaluate(snapshot, stale, limits).status() == Status.STALE, "frame and population must match");
+            var unrelated = new Flock.Request(0, self.observation(), FRAME,
+                new Flock.Membership(population, new long[]{1, 2, 2, 2}), settings);
+            var empty = Flock.evaluate(snapshot, unrelated, limits);
+            require(empty.status() == Status.READY && empty.preferences().orElseThrow().velocity().isEmpty(),
+                "no group neighbors is a ready evaluation without a preferred velocity");
+            System.out.printf("Flock Java: candidates=%d work=%d wireBytes=%d scratchPeakBytes=%d%n",
+                result.candidates(), result.work(), result.wireBytes(), result.scratchPeakBytes());
+        }
+    }
+
+    private static void flockAdmission(Steering steering, boolean blocked) {
+        var fixture = new Fixture(false);
+        var observed = fixture.initial();
+        var population = new Revision(41, blocked ? 2 : 1);
+        var description = flockDescription(population);
+        var disabled = new Flock.Influence(0, 0);
+        var request = new Flock.Request(0, observed, FRAME, new Flock.Membership(population, new long[]{1, 1, 2}),
+            new Flock.Settings(disabled, disabled, new Flock.Influence(8, 1), 0, 0));
+        // The clear peers start six units away and can travel at most four
+        // during the proof. The blocked outsider begins on the actual sweep.
+        var outsider = blocked ? new Vec3(.5, 0, 0) : new Vec3(0, 0, -6);
+        var actors = List.of(formationActor(observed), flockActor(2, new Vec3(0, 0, 6), VELOCITY, true),
+            flockActor(3, outsider, ZERO, true));
+        try (var snapshot = flockSnapshot(description, actors, 2)) {
+            var preference = Flock.evaluate(snapshot, request, new Flock.Limits(4096, 24, 16, 2, 4096));
+            var velocity = preference.preferences().orElseThrow(() -> new AssertionError(preference)).velocity().orElseThrow();
+            require(velocity.equals(VELOCITY), "only the group mate contributes to alignment");
+            var base = fixture.request(observed, EPOCH, 256);
+            var previous = base.composition();
+            var composition = new ExtendedComposition(previous.axes(), null, null,
+                new Drive("rgn.move-velocity", EPOCH, new Velocity(velocity)), OptionalDouble.empty(),
+                null, null, null, null, previous.settings());
+            var physical = new Request(base.world(), base.body(), base.execution(), base.configuration(), observed,
+                base.duration(), base.steering(), base.limits(), base.physical(), base.model(), composition);
+            try (var phase = ready(steering.preparePhase(physical, fixture))) {
+                // The fixture's motion stays inside these bounds throughout
+                // each interval, so the peer proof can reuse the whole sweep.
+                var bounds = new Bounds(fixture.start.position(), fixture.terminal.position());
+                var trace = new AvoidanceTrace.Trace(observed, FRAME, fixture.terminal, 0, base.duration(), 0,
+                    (begin, end, work) -> new GroupStop.BoundsResult(Status.READY, bounds, 1));
+                var proof = AvoidanceTrace.verify(snapshot, new GroupStart.ProofEpoch(WORLD, population, FRAME), trace,
+                    new GroupStart.ProofLimits(8192, 8192, 1, 2, 10));
+                require(proof.status() == (blocked ? Status.UNSUPPORTED : Status.READY)
+                    && phase.execution().report().authority() == Authority.FREE,
+                    "peer proof guards publication even when the independent body contributes no steering " + proof);
+            }
+        }
     }
 
     private static void formationPlacement(Steering steering) {

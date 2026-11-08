@@ -445,6 +445,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24y](docs/kernel.md#local-flock) compose séparation, cohésion et
   alignement à partir du voisinage partagé. Le groupe filtre la
   préférence, et l'évitement continue de considérer les autres corps.
+  [T159](docs/build.md#flock-preference-binding) expose ce calcul en C
+  et Java et qualifie la preuve de trajectoire face à un voisin hors groupe.
   [T24z](docs/kernel.md#formation-reference) résout le centre et les
   emplacements d'une formation révisée. Le suivi physique qualifie
   la réaffectation et le refus d'approche en Ground et Volume.

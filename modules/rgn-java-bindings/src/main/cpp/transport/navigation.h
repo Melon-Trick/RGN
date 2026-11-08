@@ -2127,6 +2127,29 @@ RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput
                                                  RgnAvoidanceSnapshot** snapshot,
                                                  RgnAvoidanceSnapshotReport* report);
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
+typedef struct RgnFlockInfluence {
+    double radius, weight;
+} RgnFlockInfluence;
+typedef struct RgnFlockInput {
+    RgnObservation observed;
+    RgnRevision frame, population;
+    RgnFlockInfluence separation, cohesion, alignment;
+    double separationSpeed, cohesionSpeed;
+    uint64_t actorIndex, work, maximumGroupBytes, maximumScratchBytes, maximumCandidates;
+} RgnFlockInput;
+typedef struct RgnFlockReport {
+    RgnVec3 separation, cohesion, alignment, velocity;
+    uint64_t candidates, work, scratchPeakBytes;
+    uint32_t hasSeparation, hasCohesion, hasAlignment, hasVelocity;
+} RgnFlockReport;
+// The group table is borrowed in snapshot order. Zero denotes no group.
+// A candidate cap refusal reports the required count with no preferences.
+// Returned velocities are preferences; the host still proves physical motion.
+RGN_JAVA_API RgnStatus rgnSteeringEvaluateFlock(const RgnAvoidanceSnapshot* snapshot,
+                                                const RgnFlockInput* input,
+                                                const uint64_t* groups,
+                                                uint64_t groupCount,
+                                                RgnFlockReport* output);
 typedef struct RgnFormationCenterInput {
     RgnSteeringEpoch epoch;
     RgnRevision formation, rosterFormation, population;

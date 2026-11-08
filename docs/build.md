@@ -4850,3 +4850,55 @@ et le paquet installé couvrent Windows et Linux x64. Le formatage
 épinglé est conforme. L'audit de nommage atteint 40 fichiers via deux
 unités sans diagnostic, avec 383 fichiers hors de la base ciblée.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="flock-preference-binding"></a>
+
+## Préférences de voisinage FLOCK en C et Java — T159
+
+`rgnSteeringEvaluateFlock` et `Flock.evaluate` empruntent le snapshot
+et vérifient la même observation de corps que le noyau. La table de
+groupes suit les indices du snapshot. Seuls les membres du groupe
+contribuent aux préférences. Les observations de position seule
+contribuent à la géométrie et ne fournissent aucune vitesse
+d'alignement. Le résultat distingue chaque terme absent et la
+vitesse combinée. Le plafond de candidats inclut les voisins hors
+groupe et rapporte le nombre requis sur refus.
+
+Le C emprunte les identifiants `uint64_t` sans copie. En Java, pour
+A acteurs, l'arène encode A identifiants de 8 octets et charge A
+crédits. C initialise K indices temporaires sous quota, avec K borné
+par le nombre d'autres corps et le plafond de candidats. Cette étape
+coûte O(K) travail et stockage, avant la requête et le calcul natifs.
+Le budget de travail couvre l'ensemble de l'appel. Le coût résident
+du snapshot et la preuve de trajectoire sont comptés séparément.
+
+Recalculer FLOCK dans Java dupliquerait la sélection de voisins et
+les calculs numériques. Un cache de groupes persistant imposerait
+une durée de vie et une allocation supplémentaires. Le transport
+synchrone conserve les réglages hôtes et renvoie des valeurs. Les
+préférences locales restent distinctes de la vérification physique.
+[Reynolds](https://cal.cs.umbc.edu/Courses/CS6660/Papers/p25-reynolds.pdf) ·
+[van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Java 25, Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+Le banc retrouve séparation (−0,5, −0,5, 0), cohésion (1, 1, 0),
+alignement (0, 0, 2) et mélange (0,375, 0,375, 0,5). Pour quatre
+acteurs et trois candidats, Java mesure 22 crédits, 440 octets de
+transport et un pic de 24 octets de scratch natif. Les limites de
+table, d'arène, de scratch et de travail sont testées séparément.
+Un repère différent est invalide et une révision de population
+périmée renvoie `STALE`.
+
+Le test compose l'alignement dans `MOVE_VELOCITY` et prépare une
+phase Volume. La preuve de la trajectoire déclarée par l'hôte
+utilise le snapshot entier.
+Elle accepte le témoin dégagé et refuse le voisin indépendant
+présent sur le balayage. Les deux cas produisent la même préférence
+et le corps reste sans autorité avant publication.
+
+Les treize tests natifs ciblés, les trois contrats C, le steering
+Java et le paquet installé passent sous Windows et Linux x64.
+Le formatage épinglé est conforme. L'audit de nommage atteint
+39 fichiers via deux unités sans diagnostic, avec 385 fichiers
+hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
