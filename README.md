@@ -220,8 +220,9 @@ ne réutilise aucun ancien pourcentage.
 
 - [Steering proposé par l’utilisateur](docs/edgn/steering.txt) : catalogue à
   classifier et composer, pas 126 algorithmes déjà implémentés.
-- [Studio](docs/studio.md) : fenêtre/docking, parcours observés et édition
-  Ground/Volume repris ; les autres matériaux restent des [références](reference/studio/README.md).
+- [Studio](docs/studio.md) : fenêtre, parcours observés et édition Ground/Volume
+  dans l'unique module `modules/rgn-studio`. Les scénarios historiques sont dans
+  les [fixtures](test/fixtures/README.md).
 - [FlameGraph et outillage de profilage](tools/profiling/README.md) : versions
   épinglées et installation conservées, sans dépendance du runtime.
 - [Fixtures](test/fixtures/README.md), [preuves retenues](test/benchmarks/README.md)

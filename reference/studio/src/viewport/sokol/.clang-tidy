@@ -1,4 +1,0 @@
-InheritParentConfig: true
-Checks: readability-function-cognitive-complexity
-CheckOptions:
-  readability-function-cognitive-complexity.Threshold: 25

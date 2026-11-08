@@ -57,8 +57,9 @@ Les snapshots Sokol (`c0db757ea10cbe40aa8398aa378b2b5aae0278b2`) et Dear ImGui
 manifeste local. Leurs licences restent avec leurs sources. Le docking, le
 backend, la capture, la caméra et le rendu adaptés de l'ancien Studio gardent
 [la notice MIT historique](modules/rgn-studio/licenses/LEGACY_MIT_LICENSE).
-Les autres vendors restent sous `reference/studio/vendor`, hors build, comme
-matériaux de portage ; le manifeste historique n'est pas un inventaire actif.
+Les notices d'ImGuizmo et de portable-file-dialogs et le manifeste historique
+sont conservés dans [les archives de licences](reference/licenses/studio).
+Le code correspondant se trouve dans Git à la révision `f91aedddd`.
 Voir [le périmètre du Studio](docs/studio.md). Les notices précédemment dans le
 moteur sont conservées dans `reference/licenses/engine` :
 

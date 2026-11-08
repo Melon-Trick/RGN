@@ -11,6 +11,9 @@ Elles ne qualifient pas un nouveau produit.
 - `legacy-java` conserve les six CSV partagés, sans bindings ni algorithmes Java.
 - `legacy-lab` conserve les scènes de l’ancien laboratoire physique.
 - `legacy-benchmarks` conserve les catalogues et leur schéma de scénario.
+- `legacy-studio` conserve les scènes JSON et les fixtures de l'ancien éditeur,
+  à l'identique. Elles utilisent son schéma historique et servent d'entrées de
+  portage. Leur provenance est la révision Git `f91aedddd`.
 
 Les nouveaux contrats de test seront écrits pour les interfaces choisies ensemble.
 Ne pas reproduire les anciens budgets/défauts à partir de ces seules fixtures.

@@ -35,6 +35,6 @@ gradlew text eol=lf
 # Preserve exact upstream corpus bytes, including CRLF/trailing spaces, for SHA-256 checks.
 test/fixtures/recast-v1.6.0/*.obj -text -whitespace
 test/fixtures/recast-v1.6.0/License.txt -text -whitespace
-reference/studio/vendor/** -text -whitespace
+reference/licenses/studio/** -text -whitespace
 modules/rgn-studio/vendor/** -text -whitespace
 modules/rgn-kernel/src/world/ground/recast/** -text -whitespace

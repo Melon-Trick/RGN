@@ -16,6 +16,19 @@ de navigation n'étaient pas encore portés. T10 ajoute la
 [preview Ground 3D](#ground-preview) ; son parcours appliqué reste à raccorder.
 Une fenêtre ne valide aucun solveur.
 
+## Retrait de l'ancien éditeur
+
+`modules/rgn-studio` est l'unique module Studio. Garder l'archive hors build
+préservait les entrées de portage, mais laissait deux arborescences de sources
+à distinguer. La révision `f91aedddd` conserve l'ancien code. Les 31 scènes
+et fixtures réutilisables et les trois fichiers de provenance ont été déplacés
+à l'identique. Les nouveaux tests Studio consomment les contrats du noyau.
+Les scènes historiques gardent leur propre schéma.
+[Historique Git](https://git-scm.com/docs/git-show) ·
+[Composition CMake](https://cmake.org/cmake/help/latest/command/add_subdirectory.html) ·
+[Notices et provenance SPDX](https://spdx.github.io/spdx-spec/v2.3.1/file-information/) ·
+[Fixtures](../test/fixtures/README.md) · [Licences](../third_party.md).
+
 ## Décisions réalisées
 
 - Gradle compose Studio et kernel par un artifact natif avec producteur déclaré ;
@@ -28,9 +41,7 @@ Une fenêtre ne valide aucun solveur.
   navigation. Pas de singleton ni bus global. Fondements : S18/S33/S34.
 - Sokol et ImGui sont déplacés sans modification de leurs sources, avec leurs
   manifestes et licences : une seule copie active de chaque snapshot. Backend,
-  capture et docking adaptés conservent la licence MIT historique. Les sources
-  restantes sous `reference/studio` sont du matériau hors build. Aucun ancien
-  runner reconnecté, aucun téléchargement de sources au build/runtime.
+  capture et docking adaptés conservent la licence MIT historique.
 - Les défauts de fenêtre/police/layout/capture appartiennent à
   `modules/rgn-studio/config/settings.json`, générés en C++. La CLI les surcharge,
   puis valide un candidat complet avant ouverture. Aucun ancien schéma implicite.
@@ -189,10 +200,10 @@ les défauts dans des constructeurs. S15/S16/S18 et S18/S33/S34.
 
 **Caméra et rendu.** Adaptation du calcul orbital, de la cible offscreen et de
 la topologie de boîte de l'ancien Studio ; licence MIT historique conservée dans
-le module. Les entrées sont `reference/studio/src/presentation/camera.cpp`, son
-header, `src/viewport/sokol/renderer.cpp`, `render_target.{h,cpp}` et
-`src/rendering/primitives.cpp`, toutes hors build actif. Les anciens runners,
-réservations et types de navigation ne sont pas reconnectés. S18/S33/S34.
+le module. Les entrées historiques sont consultables à la révision `f91aedddd`,
+sous `reference/studio` : `src/presentation/camera.cpp`, son header,
+`src/viewport/sokol/renderer.cpp`, `render_target.{h,cpp}` et
+`src/rendering/primitives.cpp`. S18/S33/S34.
 
 La caméra est Y-up, avec cible/origine en double ; soustraction d'origine avant
 conversion float. Matrices column-major OpenGL, utilisées par le helper Sokol GL

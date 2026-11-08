@@ -87,9 +87,9 @@ tools/
   visualization/
   test/
 test/fixtures/                   corpus réutilisables, hors produits
+  legacy-studio/                 données de portage de l'ancien éditeur
 platform-test/
   minecraft/                     banc Paper/Fabric, consommateur du binding compilé
-reference/studio/                matériau existant, retiré après portage utile
 ```
 
 **Pourquoi.** Trois frontières de livraison, sans sous-projet Gradle par algorithme,

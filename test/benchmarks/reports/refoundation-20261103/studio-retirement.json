@@ -1,0 +1,16 @@
+{
+  "scope": "Retained legacy Studio data and notices after removal of the obsolete source tree",
+  "source_commit": "f91aedddd1926586abc9e1a76e28cae07880fee1",
+  "preserved": [
+    {
+      "path": "test/fixtures/legacy-studio",
+      "files": 31,
+      "sha256_normalized_tree": "8bab1289a13495bb3442131e1675eaf819fab96cecb6dbe1a3cf87d2f07608f1"
+    },
+    {
+      "path": "reference/licenses/studio",
+      "files": 3,
+      "sha256_normalized_tree": "1eb2a2e27c26f996f30b9b879f5b94ca80bad53b7ddb8dd78bcc182eec9d00fe"
+    }
+  ]
+}
