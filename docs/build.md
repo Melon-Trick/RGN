@@ -4902,3 +4902,49 @@ Le formatage épinglé est conforme. L'audit de nommage atteint
 39 fichiers via deux unités sans diagnostic, avec 385 fichiers
 hors de la base ciblée.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="batched-flock-binding"></a>
+
+## Lot FLOCK Java avec table partagée — T160
+
+`Flock.evaluateBatch` conserve un snapshot, une table de groupes
+encodée et un jeu de buffers dans une arène confinée. Les demandes
+sont traitées dans l'ordre avec leurs observations, repères et
+réglages. La méthode individuelle et la méthode groupée utilisent
+le même appel C et la même lecture de rapport. Les préférences
+sont copiées dans des valeurs Java qui survivent à la fermeture.
+
+Le plafond du lot borne les résultats. Le budget de travail paie
+l'encodage initial puis les évaluations. Une demande qui atteint
+la limite figure dans les résultats avec son statut. Le suffixe
+qui n'a pas été traité est compté dans `unprocessed`. Si le budget
+est déjà épuisé avant une demande, celle-ci fait partie du suffixe.
+`READY` indique que chaque demande a été traitée. Son résultat
+individuel peut refuser une observation ou un repère.
+
+Pour A acteurs et G demandes, l'encodage passe de O(A × G) à O(A).
+Le lot utilise O(A) octets de transport et produit O(G) résultats
+Java. Il effectue encore G appels natifs et le scratch est alloué
+par évaluation. La requête spatiale et les preuves physiques sont
+comptées séparément. Un handle persistant ajouterait une allocation
+résidente. Une fonction C groupée réduirait le nombre d'appels au
+prix d'une nouvelle entrée ABI. L'arène confinée suffit pour partager
+la table pendant un lot.
+[Reynolds](https://cal.cs.umbc.edu/Courses/CS6660/Papers/p25-reynolds.pdf) ·
+[van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Java 25, Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+| Acteurs | Demandes | Crédits groupés / individuels | Octets de transport groupés / cumulés | Pic du scratch natif |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 | 3 | 52 / 60 | 440 / 1 320 | 24 |
+| 16 | 8 | 294 / 406 | 536 / 4 288 | 64 |
+| 128 | 16 | 1 164 / 3 084 | 1 432 / 22 912 | 64 |
+
+Les mesures retrouvent les mêmes préférences et coûts natifs
+par demande. Le banc alterne les réglages, les appuis et les
+propriétaires observés, teste une révision périmée, un mauvais
+indice et les quotas, puis lit les valeurs après fermeture du
+snapshot. Le steering Java et le paquet installé passent sous
+Windows et Linux x64, y compris la preuve physique T159 face au
+voisin indépendant.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

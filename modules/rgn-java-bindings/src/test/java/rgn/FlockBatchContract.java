@@ -1,0 +1,160 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import rgn.Flock.ActorRequest;
+import rgn.Flock.BatchLimits;
+import rgn.Flock.BatchOutcome;
+import rgn.Flock.Influence;
+import rgn.Flock.Limits;
+import rgn.Flock.Membership;
+import rgn.Flock.Request;
+import rgn.Flock.Settings;
+import rgn.GroundExecution.Observation;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.GroupStart.Actor;
+
+final class FlockBatchContract {
+    private static final Revision WORLD = new Revision(42, 1);
+    private static final Revision FRAME = new Revision(43, 1);
+    private static final Influence DISABLED = new Influence(0, 0);
+    private static final Settings ALIGN = new Settings(DISABLED, DISABLED, new Influence(3, 1), 0, 0);
+    private static final Settings COHERE = new Settings(DISABLED, new Influence(3, 1), DISABLED, 0, 2);
+
+    private FlockBatchContract() {}
+
+    static void run() {
+        compare(4, 3);
+        compare(16, 8);
+        compare(128, 16);
+    }
+
+    private static void compare(int actorCount, int requestCount) {
+        var population = new Revision(44, actorCount);
+        var actors = new ArrayList<Actor>(actorCount);
+        var requests = new ArrayList<ActorRequest>(requestCount);
+        for (int index = 0; index < actorCount; ++index) {
+            var point = new Vec3(index, 0, 0);
+            var state = new State(point, new Vec3(index % 2, 0, 0),
+                index % 2 == 0 ? OptionalLong.of(1) : OptionalLong.empty(), 0);
+            var owner = index % 2 == 0 ? Optional.of(new Revision(45, index + 1)) : Optional.<Revision>empty();
+            var observed = new Observation(index + 1, WORLD, 1, 0, state, owner);
+            actors.add(new Actor(observed, new Bounds(new Vec3(index - .125, -.125, -.125),
+                new Vec3(index + .125, .125, .125)), true));
+            if (index < requestCount) {
+                requests.add(new ActorRequest(index, observed, FRAME, index % 2 == 0 ? ALIGN : COHERE));
+            }
+        }
+        var groups = new long[actorCount];
+        Arrays.fill(groups, 1);
+        var membership = new Membership(population, groups);
+        var shared = new Limits(8192, 8L * actorCount, 64, 8, 4096);
+        var limits = new BatchLimits(shared, requestCount);
+        var region = new Bounds(new Vec3(-16, -16, -16), new Vec3(actorCount + 16, 16, 16));
+        var snapshotInput = new GroupStart.Snapshot(WORLD, population, FRAME, region, 0, 0);
+        var built = AvoidanceSnapshot.build(snapshotInput, actors, new GroupStart.Separation(1, 2, .5, 0),
+            new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+            new AvoidanceSnapshot.Limits(65536, 1 << 18, actorCount, 4, 1 << 18));
+        var snapshot = built.snapshot().orElseThrow(() -> new AssertionError(built));
+        BatchOutcome batch;
+        try (snapshot) {
+            batch = Flock.evaluateBatch(snapshot, membership, requests, limits);
+            require(batch.status() == Status.READY && batch.unprocessed() == 0
+                && batch.evaluations().size() == requestCount, "complete batch " + batch);
+            long individualWork = 0, individualWire = 0, peakScratch = 0;
+            for (int index = 0; index < requestCount; ++index) {
+                var request = requests.get(index);
+                var single = Flock.evaluate(snapshot,
+                    new Request(request.actorIndex(), request.observed(), request.frame(), membership, request.settings()),
+                    shared);
+                var entry = batch.evaluations().get(index);
+                require(single.status() == Status.READY && entry.status() == single.status()
+                    && entry.preferences().equals(single.preferences()) && entry.candidates() == single.candidates()
+                    && entry.work() + actorCount == single.work() && entry.scratchPeakBytes() == single.scratchPeakBytes(),
+                    "same preferences and native cost, including mixed owner and support flags");
+                individualWork += single.work();
+                individualWire += single.wireBytes();
+                peakScratch = Math.max(peakScratch, single.scratchPeakBytes());
+            }
+            require(batch.work() == individualWork - (long) actorCount * (requestCount - 1)
+                && batch.wireBytes() * requestCount == individualWire && batch.scratchPeakBytes() == peakScratch,
+                "one shared encoding and one set of wire buffers per batch");
+            if (actorCount == 4) {
+                refusals(snapshot, membership, requests, limits, batch);
+            }
+            System.out.printf("Flock batch A=%d G=%d: work=%d/%d wireBytes=%d/%d scratchPeak=%d%n",
+                actorCount, requestCount, batch.work(), individualWork, batch.wireBytes(), individualWire, peakScratch);
+        }
+        require(batch.evaluations().getFirst().preferences().orElseThrow().velocity().isPresent(),
+            "returned preferences own their values after snapshot closure");
+        try {
+            Flock.evaluateBatch(snapshot, membership, List.of(), limits);
+            throw new AssertionError("closed snapshot was accepted");
+        } catch (IllegalStateException expected) {
+            require(expected.getMessage().contains("closed"), "snapshot lifetime");
+        }
+    }
+
+    private static void refusals(AvoidanceSnapshot snapshot, Membership membership, List<ActorRequest> requests,
+                                 BatchLimits limits, BatchOutcome reference) {
+        var shared = limits.shared();
+        int count = requests.size(), actorCount = membership.groups().length;
+        var first = requests.getFirst();
+        var wrongBody = new ActorRequest(1, first.observed(), FRAME, first.settings());
+        var wrongFrame = new ActorRequest(0, first.observed(), new Revision(43, 2), first.settings());
+        var invalidIndex = new ActorRequest(-1, first.observed(), FRAME, first.settings());
+        var mixed = Flock.evaluateBatch(snapshot, membership, List.of(wrongBody, wrongFrame, first), limits);
+        require(mixed.status() == Status.READY && mixed.unprocessed() == 0
+            && mixed.evaluations().get(0).status() == Status.STALE
+            && mixed.evaluations().get(1).status() == Status.INVALID
+            && mixed.evaluations().getLast().equals(reference.evaluations().getFirst()),
+            "refused observations do not contaminate a subsequent result");
+        var invalid = Flock.evaluateBatch(snapshot, membership, List.of(first, invalidIndex), limits);
+        require(invalid.evaluations().getLast().status() == Status.INVALID
+            && invalid.evaluations().getLast().work() == 0, "invalid index is an attempted local refusal");
+        var stale = Flock.evaluateBatch(snapshot,
+            new Membership(new Revision(44, membership.population().revision() + 1), membership.groups()), requests, limits);
+        require(stale.status() == Status.READY && stale.evaluations().stream().allMatch(entry -> entry.status() == Status.STALE
+            && entry.preferences().isEmpty()), "population revision binds every result");
+
+        var firstWork = actorCount + reference.evaluations().getFirst().work();
+        var exact = new BatchLimits(new Limits(firstWork, shared.maximumGroupBytes(), 64, 8, 4096), count);
+        var limited = Flock.evaluateBatch(snapshot, membership, requests, exact);
+        require(limited.status() == Status.WORK_LIMIT && limited.unprocessed() == count - 1
+            && limited.evaluations().equals(reference.evaluations().subList(0, 1))
+            && limited.work() == firstWork, "exact credit boundary stops before next request");
+        require(Flock.evaluateBatch(snapshot, membership, List.of(first), exact).status() == Status.READY,
+            "an exhausted budget can complete its last request");
+        var shortWork = new BatchLimits(new Limits(firstWork - 1, shared.maximumGroupBytes(), 64, 8, 4096), count);
+        var interrupted = Flock.evaluateBatch(snapshot, membership, requests, shortWork);
+        require(interrupted.status() == Status.WORK_LIMIT && interrupted.unprocessed() == count - 1
+            && interrupted.evaluations().size() == 1 && interrupted.evaluations().getFirst().status() == Status.WORK_LIMIT,
+            "native refusal appears as an attempted entry");
+
+        var cap = Flock.evaluateBatch(snapshot, membership, requests, new BatchLimits(shared, count - 1));
+        var wire = new Limits(8192, shared.maximumGroupBytes(), 64, 8, reference.wireBytes() - 1);
+        var noWire = Flock.evaluateBatch(snapshot, membership, requests, new BatchLimits(wire, count));
+        var group = new Limits(8192, shared.maximumGroupBytes() - 1, 64, 8, 4096);
+        var noGroups = Flock.evaluateBatch(snapshot, membership, requests, new BatchLimits(group, count));
+        var empty = Flock.evaluateBatch(snapshot, membership, List.of(), limits);
+        require(cap.status() == Status.MEMORY_LIMIT && cap.evaluations().isEmpty() && cap.unprocessed() == count
+            && cap.wireBytes() == 0 && noWire.status() == Status.MEMORY_LIMIT && noWire.unprocessed() == count
+            && noWire.work() == 0 && noGroups.status() == Status.MEMORY_LIMIT && noGroups.wireBytes() == 0
+            && empty.status() == Status.READY && empty.evaluations().isEmpty() && empty.wireBytes() == 0,
+            "batch count, wire, and group byte caps apply independently");
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

@@ -447,6 +447,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   préférence, et l'évitement continue de considérer les autres corps.
   [T159](docs/build.md#flock-preference-binding) expose ce calcul en C
   et Java et qualifie la preuve de trajectoire face à un voisin hors groupe.
+  [T160](docs/build.md#batched-flock-binding) partage l'encodage de la table
+  Java sur un lot et compare les coûts jusqu'à 128 corps observés.
   [T24z](docs/kernel.md#formation-reference) résout le centre et les
   emplacements d'une formation révisée. Le suivi physique qualifie
   la réaffectation et le refus d'approche en Ground et Volume.

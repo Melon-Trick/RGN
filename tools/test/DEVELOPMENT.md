@@ -879,6 +879,12 @@ Comparer les termes et le mélange, le filtre de groupe, la capacité
 de candidats et les quotas, puis la preuve de trajectoire avec un
 voisin hors groupe sur Windows et Linux x64.
 
+Pour le lot FLOCK T160, cibler `testSteeringJava` et
+`testBindingPackage` sous Windows et Linux x64 avec le binding
+natif déjà compilé. Comparer les appels individuels et groupés
+pour 4, 16 et 128 acteurs, puis vérifier les statuts, la fermeture
+du snapshot, le préfixe traité et les plafonds indépendants.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.
