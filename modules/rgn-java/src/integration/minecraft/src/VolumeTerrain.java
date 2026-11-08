@@ -37,6 +37,8 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
     @Override
     public boolean current() { return current.getAsBoolean(); }
 
+    boolean owns(long candidate) { return body == candidate; }
+
     @Override
     public OptionalLong support() { return OptionalLong.empty(); }
 
@@ -56,11 +58,29 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
 
     @Override
     public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
-        if (body != this.body || phase.initial().support().isPresent() || phase.terminal().support().isPresent()) {
+        if (!owns(body) || phase.initial().support().isPresent() || phase.terminal().support().isPresent()) {
             return new Validation(Status.REFUSED, 0);
         }
-        return swept(new Bounds(add(reference.minimum(), shape.minimum()), add(reference.maximum(), shape.maximum())),
-            availableWork);
+        return sweptReference(reference, availableWork);
+    }
+
+    Validation sweptReference(Bounds reference, long availableWork) {
+        return swept(bodyEnvelope(reference), availableWork);
+    }
+
+    boolean coversClosedReference(Bounds reference) {
+        var box = bodyEnvelope(reference);
+        var low = add(box.minimum(), origin);
+        var high = add(box.maximum(), origin);
+        var region = snapshot.region();
+        // At a capture face the closed body can touch an uncaptured cell.
+        return low.x() > region.minX() && high.x() < region.maxX()
+            && low.y() > region.floor() && high.y() < region.ceiling()
+            && low.z() > region.minZ() && high.z() < region.maxZ();
+    }
+
+    private Bounds bodyEnvelope(Bounds reference) {
+        return new Bounds(add(reference.minimum(), shape.minimum()), add(reference.maximum(), shape.maximum()));
     }
 
     @Override

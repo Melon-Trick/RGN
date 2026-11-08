@@ -50,6 +50,7 @@ final class TerrainContract {
         exerciseHeight(planner);
         exerciseCapture();
         exerciseVolumeCapture();
+        FlightTraceContract.run(planner);
         var terrain = slab();
         var region = Fixture.REGION;
         var outside = Terrain.between(Fixture.START,

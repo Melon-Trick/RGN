@@ -54,10 +54,6 @@ final class PlayerFlight {
 
     private static final Step[] STEPS = Step.values();
     private static final float YAW = -90;
-    // Pinned CraftPlayer.setFlySpeed, LocalPlayer.aiStep and Player.travel.
-    private static final float INTERNAL_SPEED_FACTOR = 0.5F;
-    private static final float VERTICAL_INPUT_FACTOR = 3.0F;
-    private static final double VERTICAL_RETENTION = 0.6;
     private final Settings settings = Settings.load();
     private final boolean wrongMode;
     private long armedAt = -1;
@@ -103,8 +99,7 @@ final class PlayerFlight {
     String confirm(Step step, PlayerWindow window, Sample after, double distance, double rest,
                    double uncertainty) {
         var motion = window.flightKinematics();
-        double maximumVerticalStep = (settings.speed * INTERNAL_SPEED_FACTOR * VERTICAL_INPUT_FACTOR)
-            / (1 - VERTICAL_RETENTION);
+        double maximumVerticalStep = PlayerFlightPrediction.verticalStepLimit(settings.speed);
         require(motion.paired() >= 2 && (step == Step.NEUTRAL || motion.moving() >= 2)
             && motion.peakVerticalStep() <= maximumVerticalStep + uncertainty
             && motion.peakStep() + uncertainty <= settings.maximumStep

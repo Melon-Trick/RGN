@@ -38,6 +38,33 @@ comme refus ou résultats non résolus.
 [Paper, réception du tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
 [LaValle, planification sous contraintes différentielles](https://lavalle.pl/planning/ch14.pdf)
 
+### P02 — Déclaration du balayage Volume
+
+La fixture propage l'avance à lacet fixe et l'axe vertical signé
+depuis le repos. Elle conserve la vitesse après frottement et
+refuse une fenêtre dont la partie neutre se termine encore en
+mouvement. L'impulsion verticale précède le filtrage des petites
+vitesses. L'impulsion horizontale intervient après ce filtrage.
+Le modèle reste propre au client épinglé et hors sprint.
+
+La préparation utilise le contrat échantillonné existant sans
+maillage ni appui. La capture doit couvrir l'enveloppe fermée
+du corps, avec marge aux faces de la capture. Pour la collision,
+le callback vérifie chaque balayage sous le grant restant.
+Tester l'enveloppe globale seule refuserait aussi des obstacles
+hors trajectoire. Le test hors serveur place un bloc dans
+l'enveloppe globale et un autre, dans une scène distincte, sur
+la dérive après relâchement. Les sources et limites de P01
+s'appliquent.
+
+Les contrats hors serveur passent sous Windows et Linux x64.
+Le noyau prépare le vol libre et propose le début sous la même
+autorité qu'au sol. Le banc décline cette proposition avant
+tout effet et vérifie que l'autorité redevient libre. Le corps
+entre en collision pendant la dérive dans le cas obstrué. Le
+bloc hors balayage reste admissible. La couverture manquante
+et le grant insuffisant donnent des refus distincts.
+
 ### Critères de fin
 
 1. Corroborer la récurrence et les enveloppes d'un vol libre suivi
@@ -51,17 +78,15 @@ comme refus ou résultats non résolus.
 
 ### Prochaine action
 
-La préparation sans maillage `GroundPlanner.prepare` reçoit déjà
-un `SampledMove` sans appui avec `ENDPOINT_SUPPORT`. Réutiliser
-le contrôle de couverture de `VolumeTerrain`, appliqué au balayage
-de chaque tick du corps gonflé par l'incertitude. Le bytecode épinglé
-confirme le coefficient d'entrée horizontal `0,98F`, la rétention
-`0,91F`, la rétention verticale `0,6` et le filtrage des vitesses
-faibles avant déplacement. Modéliser d'abord l'avance à lacet fixe,
-sans sprint, et la montée ou descente. Vérifier le repos observé
-avant de régler l'arrivée ou l'interruption par le propriétaire natif.
+Raccorder la trace admise à une fenêtre Fabric dont la queue
+neutre reste indexée par le même ordre que les entrées actives.
+Capturer la hitbox et les blocs pleins Paper sous quota.
+Vérifier la fraîcheur, le mode et le repos avant d'engager
+l'autorité. Corroborer les positions Paper et la vitesse client
+par numéro d'application. Une divergence ou perte de confirmation
+en cours de mouvement doit conserver l'issue non résolue.
 
-Le calcul qui reproduit les arrondis du client retrouve l'avance
+La trace reproduit les arrondis du client. Elle retrouve l'avance
 mesurée après 16 entrées (4,4235214241 blocs) et la montée depuis
 le repos (5,4376589035 blocs). Après la dernière application d'avance,
 le relâchement ajoute environ 4,255797 blocs et prend 52 ticks

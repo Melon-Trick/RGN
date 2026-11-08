@@ -729,6 +729,12 @@ pour partager la compilation et la vue des ressources vérifiées.
 Utiliser `run.py --check-client-input --check-contract` pour les
 contrats hors jeu. Ajouter les caches existants en lecture via
 `--asset-root` et `--library-root` avant d'envisager `--fetch`.
+
+Pour T100, le même `--check-contract` exerce le modèle de vol sur
+Windows et Linux x64. Vérifier le retour au repos, le refus d'une
+trace trop courte, l'admission native sans appui, l'obstacle sur
+la dérive, l'obstacle hors balayage, la couverture et le grant.
+
 Pour T27c/P05, les cinq lignes contiennent les mesures des
 [deux horloges](../../docs/build.md#minecraft-player-kinematics).
 Le contrat simule deux applications traitées au même tick Paper,
