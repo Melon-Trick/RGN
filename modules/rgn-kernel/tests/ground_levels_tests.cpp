@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace {
 using namespace rgn;
@@ -44,6 +45,16 @@ struct Deck {
     }
 };
 constexpr Deck lower{lowSupport, 16, 0}, upper{highSupport, 8, 4};
+
+std::optional<Aabb> localBounds(const GroundFrame& frame, const Aabb& box) {
+    const auto a = frame.toLocal(box.minimum()), b = frame.toLocal(box.maximum());
+    if (!a || !b)
+        return {};
+    // The supported ground axes are signed permutations. Transforming both
+    // extrema and reordering components gives the exact local box in O(1).
+    return Aabb::fromCorners({std::min(a->x, b->x), std::min(a->y, b->y), std::min(a->z, b->z)},
+                             {std::max(a->x, b->x), std::max(a->y, b->y), std::max(a->z, b->z)});
+}
 
 struct World final : MovementWorld, GroundStateSampler {
     GroundFrame frame;
@@ -128,7 +139,8 @@ struct World final : MovementWorld, GroundStateSampler {
             return answer(lastHalf.status);
         if (!middle.bounds || !lastHalf.bounds)
             return answer(MovementStatus::invalidInput);
-        const auto midBounds = local(*middle.bounds), exitBounds = local(*lastHalf.bounds);
+        const auto midBounds = localBounds(frame, *middle.bounds);
+        const auto exitBounds = localBounds(frame, *lastHalf.bounds);
         if (!midBounds || !exitBounds)
             return answer(MovementStatus::numericRange);
         // Known ballistic vertical motion is concave. Its first half remains
@@ -140,16 +152,6 @@ struct World final : MovementWorld, GroundStateSampler {
             || exitBounds->minimum().x <= upper.xMax + half)
             return answer(MovementStatus::refused, MovementRefusal::capability);
         return answer(MovementStatus::ready);
-    }
-
-private:
-    std::optional<Aabb> local(const Aabb& box) const {
-        const auto a = frame.toLocal(box.minimum()), b = frame.toLocal(box.maximum());
-        if (!a || !b)
-            return {};
-        return Aabb::fromCorners(
-            {std::min(a->x, b->x), std::min(a->y, b->y), std::min(a->z, b->z)},
-            {std::max(a->x, b->x), std::max(a->y, b->y), std::max(a->z, b->z)});
     }
 };
 
@@ -480,24 +482,27 @@ struct Surface {
     }
 };
 constexpr Surface rampSurface{lowSupport, 0, 12, 0, .5};
+constexpr double rampShutterX = 6;
 constexpr Surface stepLow{lowSupport, 0, 8, 0, 0}, stepHigh{highSupport, 8, 16, 1, 0};
 constexpr SourceRevision rampWide{54, 1}, rampNarrow{54, 2}, weakStep{54, 3};
 
 struct ReliefWorld final : MovementWorld, GroundStateSampler {
-    GroundFrame frame{{}, GroundUpAxis::positiveY};
+    const GroundFrame frame;
     std::span<const Surface> surfaces;
     SourceRevision version;
+    bool rampClosed{};
+    std::size_t collisions{};
 
-    ReliefWorld(std::span<const Surface> surfaces, SourceRevision version)
-        : surfaces(surfaces), version(version) {}
+    ReliefWorld(GroundFrame frame, std::span<const Surface> surfaces, SourceRevision version)
+        : frame(frame), surfaces(surfaces), version(version) {}
     SourceRevision revision() const noexcept override {
         return version;
     }
     Vec3 gravity() const noexcept override {
-        return {0, -acceleration, 0};
+        return *GroundFrame({}, frame.up).toWorld({0, -acceleration, 0});
     }
     MovementState state(const Surface& surface, double x) const noexcept {
-        return {{x, surface.referenceY(x), 4}, {}, surface.support, 0};
+        return {*frame.toWorld({x, surface.referenceY(x), 4}), {}, surface.support, 0};
     }
     std::optional<MovementSupport> contact(Vec3 p) const noexcept {
         for (const auto& surface : surfaces)
@@ -517,8 +522,10 @@ struct ReliefWorld final : MovementWorld, GroundStateSampler {
             if (!surface.containsFootprint(p) || std::abs(height - p.y) > .5)
                 continue;
             p.y = height;
-            return sink.offer({p, {}, surface.support, 0}) ? SearchSourceStatus::ready
-                                                           : SearchSourceStatus::invalid;
+            const auto point = frame.toWorld(p);
+            return point && sink.offer({*point, {}, surface.support, 0})
+                       ? SearchSourceStatus::ready
+                       : SearchSourceStatus::invalid;
         }
         return SearchSourceStatus::ready;
     }
@@ -533,10 +540,12 @@ struct ReliefWorld final : MovementWorld, GroundStateSampler {
             return answer(MovementStatus::workLimit);
         const auto& a = candidate.request().initial;
         const auto& b = candidate.request().terminal;
+        const auto from = frame.toLocal(a.position), to = frame.toLocal(b.position);
         if (candidate.request().body.value != body.value || a.hostState != 0 || b.hostState != 0)
             return answer(MovementStatus::unsupported, MovementRefusal::capability);
-        if (!a.support || !b.support || contact(a.position) != a.support
-            || contact(b.position) != b.support)
+        if (!from || !to)
+            return answer(MovementStatus::numericRange);
+        if (!a.support || !b.support || contact(*from) != a.support || contact(*to) != b.support)
             return answer(MovementStatus::refused, MovementRefusal::support);
         if (a.velocity != Vec3{} || b.velocity != Vec3{})
             return answer(MovementStatus::refused, MovementRefusal::velocity);
@@ -544,6 +553,13 @@ struct ReliefWorld final : MovementWorld, GroundStateSampler {
         const auto mode = candidate.program().contact;
         if (mode == MovementContact::continuousSupport
             && (revision == walkRevision || revision == rampWide || revision == rampNarrow)) {
+            if (rampClosed && std::min(from->x, to->x) - half <= rampShutterX
+                && std::max(from->x, to->x) + half >= rampShutterX) {
+                // The rest-to-rest chord sweeps this whole x interval. The
+                // shutter covers the ramp width, so no z detour can clear it.
+                ++collisions;
+                return answer(MovementStatus::refused, MovementRefusal::collision);
+            }
             // The supported reference region of each fixture surface is affine
             // and convex. Every point of the rest-to-rest segment preserves it.
             return a.support == b.support
@@ -563,11 +579,15 @@ struct ReliefWorld final : MovementWorld, GroundStateSampler {
             return answer(overRiser.status);
         if (!beforeRiser.bounds || !overRiser.bounds)
             return answer(MovementStatus::invalidInput);
+        const auto before = localBounds(frame, *beforeRiser.bounds);
+        const auto over = localBounds(frame, *overRiser.bounds);
+        if (!before || !over)
+            return answer(MovementStatus::numericRange);
         // Before the split the box stays on the low side. Concavity keeps
         // its bottom over the upper plane from the split to touchdown.
         // Two bounds calls and O(1) local time/scratch for this one riser.
-        if (beforeRiser.bounds->maximum().x >= stepHigh.firstX - half
-            || overRiser.bounds->minimum().y < stepHigh.referenceY(b.position.x))
+        if (before->maximum().x >= stepHigh.firstX - half
+            || over->minimum().y < stepHigh.referenceY(to->x))
             return answer(MovementStatus::refused, MovementRefusal::capability);
         return answer(MovementStatus::ready);
     }
@@ -582,8 +602,10 @@ GroundBuildResult reliefMesh(const ReliefWorld& world,
     std::size_t count = 0;
     for (const auto& s : world.surfaces) {
         const auto left = s.height(s.firstX), right = s.height(s.lastX);
-        const Vec3 a{s.firstX, left, 0}, b{s.firstX, left, 8}, c{s.lastX, right, 8},
-            d{s.lastX, right, 0};
+        const auto a = *world.frame.toWorld({s.firstX, left, 0});
+        const auto b = *world.frame.toWorld({s.firstX, left, 8});
+        const auto c = *world.frame.toWorld({s.lastX, right, 8});
+        const auto d = *world.frame.toWorld({s.lastX, right, 0});
         faces[count++] = {a, b, c};
         faces[count++] = {a, c, d};
     }
@@ -598,9 +620,16 @@ GroundBuildResult reliefMesh(const ReliefWorld& world,
                                        memory);
 }
 
-void ramp() {
+struct ReliefSample {
+    Vec3 position, velocity;
+    bool terminal;
+    bool operator==(const ReliefSample&) const noexcept = default;
+};
+using ReliefTrace = std::vector<ReliefSample>;
+
+std::array<ReliefTrace, 2> ramp(GroundFrame frame) {
     rgn_tests::TrackingResource memory;
-    ReliefWorld world(std::span(&rampSurface, 1), {51, 1});
+    ReliefWorld world(frame, std::span(&rampSurface, 1), {51, 1});
     const auto excluded = reliefMesh(world, 15, .5, {53, 1}, memory);
     auto accepted = reliefMesh(world, 45, .5, {53, 2}, memory);
     require(excluded.status == GroundBuildStatus::empty && accepted.mesh,
@@ -618,6 +647,7 @@ void ramp() {
         *narrow.front().model, {start, goal, body, times.front()}, world, checks, proof, memory);
     require(refused.status == MovementStatus::refused && refused.refusal == MovementRefusal::range,
             "spatial range includes the ramp rise");
+    std::array<ReliefTrace, 2> observations;
     for (bool restricted : {false, true}) {
         WorkBudget work(credits);
         auto built = planGround(world,
@@ -632,14 +662,26 @@ void ramp() {
                     && built.plan->prepared()
                     && built.plan->prepared()->phases().size() == (restricted ? 2 : 1),
                 "the same mesh yields one or two phases according to spatial range");
-        observeJourney(world, start, goal, *built.plan, [](Vec3 p, Vec3 v, bool flight, bool) {
-            require(!flight
-                        && std::abs(p.y - rampSurface.referenceY(p.x)) <= checks.positionTolerance
-                        && std::abs(v.y - rampSurface.grade * v.x) <= checks.velocityTolerance,
-                    "observed pose and velocity follow the affine contact");
-        });
+        auto& trace = observations[restricted];
+        observeJourney(
+            world, start, goal, *built.plan, [&](Vec3 p, Vec3 v, bool flight, bool terminal) {
+                require(!flight
+                            && std::abs(p.y - rampSurface.referenceY(p.x))
+                                   <= checks.positionTolerance
+                            && std::abs(v.y - rampSurface.grade * v.x) <= checks.velocityTolerance,
+                        "observed pose and velocity follow the affine contact");
+                trace.push_back({p, v, terminal});
+            });
     }
-    std::printf("Ground ramp direct_phases=1 restricted_phases=2\n");
+    ReliefWorld closed(frame, std::span(&rampSurface, 1), {51, 2});
+    closed.rampClosed = true;
+    WorkBudget closureWork(credits);
+    auto blocked = planGround(
+        closed, *accepted.mesh, wide, start, goal, searchAlgorithms::aStar, closureWork, memory);
+    require(blocked.plan && blocked.plan->advance(128).search.status == SearchStatus::noPath
+                && !blocked.plan->prepared() && closed.collisions > 0,
+            "a physical shutter closes the ramp despite unchanged mesh and valid anchors");
+    return observations;
 }
 
 SearchStatus topologyAcrossStep(const GroundMesh& mesh, std::pmr::memory_resource& memory) {
@@ -665,10 +707,10 @@ SearchStatus topologyAcrossStep(const GroundMesh& mesh, std::pmr::memory_resourc
     return search.query->advance(128).status;
 }
 
-void rise() {
+ReliefTrace rise(GroundFrame frame) {
     rgn_tests::TrackingResource memory;
     const std::array surfaces{stepLow, stepHigh};
-    ReliefWorld world(surfaces, {52, 1});
+    ReliefWorld world(frame, surfaces, {52, 1});
     auto disconnected = reliefMesh(world, 45, .25, {53, 3}, memory);
     auto connected = reliefMesh(world, 45, 1.25, {53, 4}, memory);
     require(disconnected.mesh && connected.mesh
@@ -718,14 +760,17 @@ void rise() {
                 && built.plan->prepared() && built.plan->prepared()->phases().size() == 1,
             "full transfer admits one physical rise");
     bool rose = false;
-    observeJourney(world, start, goal, *built.plan, [&](Vec3 p, Vec3, bool flight, bool terminal) {
-        require(flight && p.y >= stepLow.referenceY(p.x)
-                    && (p.x <= stepHigh.firstX - half || p.y >= stepHigh.referenceY(p.x)),
-                "observed body clears the riser");
-        rose |= !terminal && p.y > stepHigh.referenceY(p.x);
-    });
+    ReliefTrace observations;
+    observeJourney(
+        world, start, goal, *built.plan, [&](Vec3 p, Vec3 v, bool flight, bool terminal) {
+            require(flight && p.y >= stepLow.referenceY(p.x)
+                        && (p.x <= stepHigh.firstX - half || p.y >= stepHigh.referenceY(p.x)),
+                    "observed body clears the riser");
+            rose |= !terminal && p.y > stepHigh.referenceY(p.x);
+            observations.push_back({p, v, terminal});
+        });
     require(rose, "observed ascent and high support after reception");
-    std::printf("Ground step connected=1 planar=refused weak_launch=refused full=arrived\n");
+    return observations;
 }
 }
 
@@ -735,8 +780,16 @@ int main(int argc, char** argv) {
             return 2;
         const std::string_view category = argv[1];
         if (category == "relief") {
-            ramp();
-            rise();
+            const GroundFrame reference{{}, GroundUpAxis::positiveY};
+            const GroundFrame transformed{{128, -32, 64}, GroundUpAxis::negativeZ};
+            const auto rampReference = ramp(reference);
+            const auto rampTransformed = ramp(transformed);
+            require(rampReference == rampTransformed,
+                    "both ramp routes preserve local observations");
+            const auto riseReference = rise(reference);
+            const auto riseTransformed = rise(transformed);
+            require(riseReference == riseTransformed,
+                    "step transfer preserves the local physical trace");
         } else if (category == "frame") {
             Fixture fixture({{1024, -2048, 4096}, GroundUpAxis::negativeZ});
             separateDecks(fixture);

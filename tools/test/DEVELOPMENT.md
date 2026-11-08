@@ -444,6 +444,16 @@ catégories natives `rgn.planar-movement-`, `rgn.ground-levels-` et
 `rgn.joined-movement-`. Vérifier les ancres à trajet nul, la collision
 balayée, les supports superposés, la rampe et le repère translaté.
 
+Pour les repères T148, cibler les familles natives `rgn.ground-levels-`,
+`rgn.planar-movement-`, `rgn.volume-movement-` et `rgn.joined-movement-`.
+Dans l'arbre natif des bindings, cibler les contrats C
+`rgn.java-dimension-contract`, `rgn.java-mixed-contract` et
+`rgn.java-volume-contract`. Rejouer `testDimensionJava`,
+`testMixedParityJava` et `testVolumeParityJava` sur Windows et Linux x64,
+ou leurs classes de test avec le binding déjà généré. Vérifier les
+observations locales de rampe et de marche, la tangence en Java et C,
+et le refus du passage fermé dans les deux repères.
+
 Pour le freinage groupé T92, reprendre les contrats C et Java de T91
 et les catégories natives `rgn.coordination-group-` et `rgn.execution-`
 sur Windows et Linux x64. Le banc groupe couvre le freinage de deux

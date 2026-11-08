@@ -17,11 +17,12 @@ typedef struct Host {
     RgnVec3 origin;
     double halfZ;
     unsigned anchors, samples, collisions, normalRefusals;
-    uint32_t rotated, seenSupports, omitCapability, overspend;
+    uint32_t rotated, seenSupports, omitCapability, overspend, rampClosed;
 } Host;
 
 static const Rect obstacle = {6, 12, 3, 9};
 static const double halfX = .5, tolerance = 1e-7, tick = .125;
+static const double rampGrade = .25, rampShutterX = 9;
 static const RgnMove move = {.model = {3, 1},
                              .speed = 32,
                              .acceleration = 64,
@@ -87,7 +88,7 @@ static uint64_t support(const Host* host, RgnVec3 p) {
         case stacked:
             return fabs(p.y - 3) <= tolerance ? 2 : fabs(p.y) <= tolerance ? 1 : 0;
         case ramp:
-            return fabs(p.y - p.x / 4) <= tolerance ? 1 : 0;
+            return fabs(p.y - p.x * rampGrade) <= tolerance ? 1 : 0;
     }
     return 0;
 }
@@ -125,7 +126,7 @@ static RgnStatus sample(void* user,
         return rgnWorkLimit;
     *work = 1;
     RgnVec3 p = local(host, *point);
-    p.y = host->scene == ramp ? p.x / 4 : host->scene == stacked && p.y > 1.5 ? 3 : 0;
+    p.y = host->scene == ramp ? p.x * rampGrade : host->scene == stacked && p.y > 1.5 ? 3 : 0;
     *state = at(host, p);
     if (!state->hasSupport)
         return rgnAbsent;
@@ -165,12 +166,18 @@ static RgnStatus validate(void* user,
     }
     // The declared rest-to-rest cubic stays on its chord. Same-height
     // shelves and the ramp are affine surfaces in this fixture.
+    double enter = 0, exit = 1;
+    if (host->scene == ramp && host->rampClosed
+        && clip(a.x, b.x - a.x, rampShutterX - halfX, rampShutterX + halfX, &enter, &exit)) {
+        ++host->collisions;
+        return rgnCollision;
+    }
     return rgnReady;
 }
 
 static void rectangle(const Host* host, Rect rect, double y, RgnTriangle* output) {
-    const double leftY = host->scene == ramp ? rect.left / 4 : y;
-    const double rightY = host->scene == ramp ? rect.right / 4 : y;
+    const double leftY = host->scene == ramp ? rect.left * rampGrade : y;
+    const double rightY = host->scene == ramp ? rect.right * rampGrade : y;
     const RgnVec3 a = world(host, (RgnVec3){rect.left, leftY, rect.bottom});
     const RgnVec3 b = world(host, (RgnVec3){rect.left, leftY, rect.top});
     const RgnVec3 c = world(host, (RgnVec3){rect.right, rightY, rect.top});
@@ -189,7 +196,8 @@ static RgnGroundInput fixture(const Host* host, RgnVec3 start, RgnVec3 goal) {
                             .terminal = at(host, goal),
                             .body = 42,
                             .up = host->rotated ? rgnNegativeZ : rgnPositiveY,
-                            .strategy = host->rotated ? rgnDijkstra : rgnAStar,
+                            .strategy =
+                                host->rotated && host->scene == plane ? rgnDijkstra : rgnAStar,
                             .cellSize = .25,
                             .cellHeight = .25,
                             .bodyHeight = 1,
@@ -296,6 +304,12 @@ static double journey(Host* host, RgnGroundInput input, int expectedPassage) {
             observed.state.velocity =
                 (RgnVec3){(b.x - a.x) * rate, (b.y - a.y) * rate, (b.z - a.z) * rate};
             require(observed.state.hasSupport, "integrated body stays in its physical surface");
+            if (host->scene == ramp) {
+                const RgnVec3 velocity = observed.state.velocity;
+                const double vertical = host->rotated ? -velocity.z : velocity.y;
+                require(fabs(vertical - velocity.x * rampGrade) <= tolerance,
+                        "observed velocity stays tangent to the ramp");
+            }
             observed.time += command.end - command.begin;
             if (host->scene == plane && p.x >= obstacle.left && p.x <= obstacle.right) {
                 const int side = p.z < obstacle.bottom ? 1 : 2;
@@ -403,6 +417,21 @@ static void excursion(void) {
             "closed swept collision is preserved across the C transport");
 }
 
+static void reliefFrames(void) {
+    const RgnVec3 start = {2, .5, 4}, goal = {16, 4, 4};
+    Host reference = {.scene = ramp, .halfZ = .375};
+    Host transformed = {.scene = ramp, .origin = {128, -32, 64}, .halfZ = .375, .rotated = 1};
+    const RgnGroundInput first = fixture(&reference, start, goal);
+    const RgnGroundInput second = fixture(&transformed, start, goal);
+    const double time = journey(&reference, first, 0);
+    require(time > 0 && fabs(time - journey(&transformed, second, 0)) <= tolerance,
+            "equivalent ramp arrival time");
+    reference.rampClosed = transformed.rampClosed = 1;
+    reject(&reference, first, rgnNoPath);
+    reject(&transformed, second, rgnNoPath);
+    require(reference.collisions && transformed.collisions, "full-width shutter blocks both ramps");
+}
+
 int main(void) {
     const RgnVec3 a = {2, 0, 4}, b = {16, 0, 4};
     Host slim = {.halfZ = .375}, wide = {.halfZ = 1.625};
@@ -417,8 +446,7 @@ int main(void) {
     Host levels = {.scene = stacked, .halfZ = .375};
     reject(&levels, fixture(&levels, a, (RgnVec3){2, 3, 4}), rgnNoPath);
     require(levels.seenSupports == 6, "both stacked supports remain distinct in the source");
-    Host slope = {.scene = ramp, .halfZ = .375};
-    journey(&slope, fixture(&slope, (RgnVec3){2, .5, 4}, (RgnVec3){16, 4, 4}), 0);
+    reliefFrames();
     printf(
         "dimension C: lower=%.0f upper=%.0f, anchors, swept refusal, frames, stacked levels and ramp\n",
         lower,

@@ -49,3 +49,16 @@ manquant qui discrimine une contrainte de plan, un support à
 relief ou une jonction orientée, avec comparaison de l'arrivée
 observée et d'un refus physique. Utiliser les mêmes services
 de préparation et d'exécution dans les deux repères comparés.
+
+### Premier écart à fermer
+
+Les essais existants ont une paire 2D en C et Java, des paliers
+superposés réorientés dans le noyau et des jonctions Ground–Volume
+en trois repères. Le banc de rampe n'exerce le relief qu'avec la
+verticale +Y. Rejouer la rampe et la marche natives à verticale
+−Z avec translation, sans changer le solveur. Comparer les
+observations locales et les reçus de fin. Dans le banc de rampe
+C et Java, vérifier également la tangence de la vitesse et la
+fermeture physique d'un passage qui coupe le support sur toute
+sa largeur. Les coordonnées changent dans l'hôte du banc. Le
+provider, les profils et le protocole de reçus restent partagés.

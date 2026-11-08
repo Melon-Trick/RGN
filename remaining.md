@@ -298,6 +298,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T93](docs/build.md#dimensional-ground-binding) qualifie en C et Java
   les mêmes validations d'ancres et de balayage, les supports superposés,
   la montée sur une rampe et l'arrivée sous une autorité par corps.
+  La [matrice T148](docs/build.md#dimensional-qualification) relie les preuves
+  des trois dimensions. Rampe et marche conservent leurs observations
+  natives en +Y et −Z translaté. C et Java observent la même durée de
+  rampe dans ces repères et refusent un passage physiquement obstrué.
   Le [raccord cardinal](docs/kernel.md#mixed-frame-movement) qualifie la
   conversion des poses et vitesses des sources aux axes différents.
   Le [raccord non cardinal T60](docs/kernel.md#noncardinal-movement-frames)

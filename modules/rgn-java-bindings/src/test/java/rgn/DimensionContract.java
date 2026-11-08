@@ -41,6 +41,7 @@ public final class DimensionContract {
     private static final Revision WORLD = new Revision(1, 1), REQUEST = new Revision(2, 1);
     private static final Revision EXECUTION = new Revision(4, 1);
     private static final double HALF_X = .5, ERROR = 1e-7, STEP = .125;
+    private static final double RAMP_GRADE = .25, RAMP_SHUTTER_X = 9;
     private static final long BODY = 42, WORK = 4_000_000;
 
     private DimensionContract() {}
@@ -59,8 +60,7 @@ public final class DimensionContract {
         var levels = new Host(Scene.STACKED, ZERO, false, .375);
         reject(planner, levels, fixture(levels, START, new Vec3(2, 3, 4), 512), Status.NO_PATH);
         require(levels.seenSupports == 6, "two coincident projections preserve their support identities");
-        var slope = new Host(Scene.RAMP, ZERO, false, .375);
-        journey(planner, slope, fixture(slope, new Vec3(2, .5, 4), new Vec3(16, 4, 4), 512), 0);
+        reliefFrames(planner);
         System.out.printf("dimension Java: lower=%.0f upper=%.0f, anchors, swept refusal, frames, stacked levels and ramp%n",
             lower, upper);
     }
@@ -84,7 +84,8 @@ public final class DimensionContract {
         var motion = new Move(new Revision(3, 1), 32, 64, 16, 2, 5, 1, 1, 0, 0,
             host.scene == Scene.RAMP ? Metric.SPATIAL : Metric.GRAVITY_PLANE,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
-        var settings = new Settings(host.rotated ? Strategy.DIJKSTRA : Strategy.A_STAR, 2, .5, ERROR, ERROR, ERROR, STEP);
+        var strategy = host.rotated && host.scene == Scene.PLANE ? Strategy.DIJKSTRA : Strategy.A_STAR;
+        var settings = new Settings(strategy, 2, .5, ERROR, ERROR, ERROR, STEP);
         var limits = new Limits(WORK, 4096, 1 << 20, 1 << 20, 16384, sourceStates, 1 << 20,
             512, 4096, 1 << 20, 1 << 16, 4096, 32, 1 << 18, 1 << 18, 4096, 1);
         return new GroundRequest(WORLD, REQUEST, BODY, mesh, host.rotated ? new Vec3(0, 0, 8) : new Vec3(0, -8, 0),
@@ -92,8 +93,8 @@ public final class DimensionContract {
     }
 
     private static void rectangle(Host host, Rectangle rect, double y, List<Triangle> triangles) {
-        double leftY = host.scene == Scene.RAMP ? rect.left() / 4 : y;
-        double rightY = host.scene == Scene.RAMP ? rect.right() / 4 : y;
+        double leftY = host.scene == Scene.RAMP ? rect.left() * RAMP_GRADE : y;
+        double rightY = host.scene == Scene.RAMP ? rect.right() * RAMP_GRADE : y;
         var a = host.world(new Vec3(rect.left(), leftY, rect.bottom()));
         var b = host.world(new Vec3(rect.left(), leftY, rect.top()));
         var c = host.world(new Vec3(rect.right(), rightY, rect.top()));
@@ -126,6 +127,12 @@ public final class DimensionContract {
                 var p = host.local(driver.current.state().position());
                 require(host.support(p) == driver.current.state().support().orElse(0)
                     && driver.current.state().support().isPresent(), "observed body stays on its physical surface");
+                if (host.scene == Scene.RAMP) {
+                    var velocity = driver.current.state().velocity();
+                    double vertical = host.rotated ? -velocity.z() : velocity.y();
+                    require(Math.abs(vertical - velocity.x() * RAMP_GRADE) <= ERROR,
+                        "observed velocity stays tangent to the ramp");
+                }
                 if (host.scene == Scene.PLANE && p.x() >= OBSTACLE.left() && p.x() <= OBSTACLE.right()) {
                     int side = p.z() < OBSTACLE.bottom() ? 1 : 2;
                     require(passage == 0 || passage == side, "one obstacle passage");
@@ -226,13 +233,30 @@ public final class DimensionContract {
         }
     }
 
+    private static void reliefFrames(GroundPlanner planner) {
+        var start = new Vec3(2, .5, 4);
+        var goal = new Vec3(16, 4, 4);
+        var reference = new Host(Scene.RAMP, ZERO, false, .375);
+        var transformed = new Host(Scene.RAMP, new Vec3(128, -32, 64), true, .375);
+        var first = fixture(reference, start, goal, 512);
+        var second = fixture(transformed, start, goal, 512);
+        double time = journey(planner, reference, first, 0);
+        require(time > 0 && Math.abs(time - journey(planner, transformed, second, 0)) <= ERROR,
+            "equivalent ramp arrival time");
+        reference.rampClosed = true;
+        transformed.rampClosed = true;
+        reject(planner, reference, first, Status.NO_PATH);
+        reject(planner, transformed, second, Status.NO_PATH);
+        require(reference.collisions > 0 && transformed.collisions > 0, "full-width shutter blocks both ramps");
+    }
+
     private static final class Host implements GroundHost {
         private final Scene scene;
         private final Vec3 origin;
         private final boolean rotated;
         private final double halfZ;
         private int anchors, samples, collisions, normalRefusals, seenSupports;
-        private boolean unsupported, overspend;
+        private boolean unsupported, overspend, rampClosed;
 
         Host(Scene scene, Vec3 origin, boolean rotated, double halfZ) {
             this.scene = scene;
@@ -258,7 +282,7 @@ public final class DimensionContract {
             return switch (scene) {
                 case PLANE -> Math.abs(p.y()) <= ERROR && !hitsObstacle(p, p) ? 1 : 0;
                 case STACKED -> Math.abs(p.y() - 3) <= ERROR ? 2 : Math.abs(p.y()) <= ERROR ? 1 : 0;
-                case RAMP -> Math.abs(p.y() - p.x() / 4) <= ERROR ? 1 : 0;
+                case RAMP -> Math.abs(p.y() - p.x() * RAMP_GRADE) <= ERROR ? 1 : 0;
             };
         }
 
@@ -287,7 +311,7 @@ public final class DimensionContract {
         public Sample sample(int polygon, Vec3 point, long available) {
             ++samples;
             var p = local(point);
-            double height = scene == Scene.RAMP ? p.x() / 4 : scene == Scene.STACKED && p.y() > 1.5 ? 3 : 0;
+            double height = scene == Scene.RAMP ? p.x() * RAMP_GRADE : scene == Scene.STACKED && p.y() > 1.5 ? 3 : 0;
             var state = at(new Vec3(p.x(), height, p.z()));
             if (state.support().isEmpty()) {
                 return new Sample(Status.ABSENT, null, 1);
@@ -318,6 +342,12 @@ public final class DimensionContract {
                     ++collisions;
                     return new Validation(Status.COLLISION, 1);
                 }
+            }
+            // The rest-to-rest chord sweeps this interval across the full-width shutter.
+            if (scene == Scene.RAMP && rampClosed && Math.min(a.x(), b.x()) - HALF_X <= RAMP_SHUTTER_X
+                && Math.max(a.x(), b.x()) + HALF_X >= RAMP_SHUTTER_X) {
+                ++collisions;
+                return new Validation(Status.COLLISION, 1);
             }
             return new Validation(Status.READY, 1);
         }

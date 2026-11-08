@@ -4530,3 +4530,46 @@ la conversion sous quota et la profondeur. Le noyau évalue
 aussi une chaîne de 8 192 niveaux sans récursion. Les bancs
 Ground et Volume gardent le choix de branche jusqu'au refus
 physique ou au reçu d'arrivée ou d'arrêt.
+
+<a id="dimensional-qualification"></a>
+
+### Dimensions et changement de repère — T148
+
+U21 distingue la dimension de l'espace navigable et la physique du
+corps. La matrice relie les capacités aux preuves directes. Les deux
+repères du banc de relief utilisent la même préparation Ground et le
+même protocole de reçus. Seuls la géométrie fournie, la gravité et les
+conversions du banc changent. Le repère transformé a une verticale −Z
+et une origine `(128, −32, 64)`.
+
+| Capacité | Évidence native | Évidence C et Java |
+| --- | --- | --- |
+| Plan 2D | Deux empreintes changent le détour. Excursion hors plan refusée et arrivée en repère translaté. | Le plan +Y et le plan −Z translaté conservent le passage de l'empreinte fine. Les ancres, le balayage et les reçus sont exercés. |
+| Relief 2,5D | Paliers superposés distincts et descente déclarée. Rampe à une ou deux phases et montée balistique d'une marche. Les suites de poses, vitesses et fins de phase sont identiques en +Y et −Z translaté. Le volet interdit la rampe dans les deux repères. | La rampe à appui continu a la même durée observée dans les deux repères, avec vitesse tangente et arrivée sans propriétaire. Le volet plein travers provoque des collisions candidates puis `NO_PATH` avec les mêmes ancres. |
+| Espace libre 3D | Génération, routes directes et détours, disponibilité du volume et limites de ressources. | Contrats C Volume et parité des routes, reçus et réparations Java avec le corpus C++. |
+| Ground–Volume–Ground | Ports déclarés, observations des deux côtés, raccords translatés, cardinaux et non cardinaux, refus de conversion et révisions. | Contrat C mixte et parité Java/C++ des trois repères, des vitesses aux ports et de l'arrivée. |
+
+Comparer les reçus locaux plutôt que la seule présence d'un chemin
+rend visibles les erreurs de vitesse, d'appui ou de fin de phase.
+Le volet couvre toute la largeur et laisse le maillage ainsi que les
+ancres disponibles. Le refus doit donc venir du balayage du corps.
+La marche exige toujours un modèle déclaré capable de franchir la
+hauteur. Le contrôle d'enveloppe local du banc utilise la permutation
+signée des axes. Il est exact en O(1) temps et mémoire sur ce sous-ensemble.
+
+LaValle motive la séparation entre géométrie et configurations du
+corps. REP 103 motive les repères explicites et la distinction entre
+poses et vecteurs. Detour illustre les raccords à extrémités déclarées.
+Un rejeu exhaustif des combinaisons de repères et de locomotions
+aurait mélangé ces invariants. Les cas retenus isolent chacun un
+changement et réutilisent les oracles des bancs existants.
+[LaValle](https://lavalle.pl/planning/ch4.pdf) ·
+[ROS REP 103](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst) ·
+[Detour](https://recastnav.com/structdtOffMeshConnection.html).
+
+Windows et Linux x64 passent chacun 32 contrats natifs, trois
+contrats C, le contrat Java dimensionnel et les deux suites de
+parité mixte et Volume. La marche réorientée est qualifiée en C++.
+La rotation générale d'un support Ground, les corps à enveloppe
+tournante dans ces bancs et les jonctions dans les autres hôtes
+restent hors de cette qualification.
