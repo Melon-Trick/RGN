@@ -66,7 +66,8 @@
     "flight-work": 8192,
     "flight-input-bytes": 49152,
     "flight-trace-bytes": 16384,
-    "flight-observation-lag": 2
+    "flight-observation-lag": 2,
+    "flight-shape-boxes": 8
   },
   "nativeFlightRoute": {
     "flight-work": 32768,

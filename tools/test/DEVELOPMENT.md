@@ -782,6 +782,14 @@ Pour T103, cibler `connected.py --case route-direct --case route-detour
 les ressources locales déjà vérifiées. Rejouer aussi `--case flight-native`
 pour l'autorité à une phase. `run.py --check-contract` exerce
 les poses canoniques et les régressions de traces hors serveur.
+Pour T104, `run.py --check-contract` exerce les formes partielles,
+le toucher de face, le changement de forme et les quotas de
+cellules et de boîtes. Cibler `connected.py --case slab-pass
+--case slab-hit --case route-detour --case flight-native` sous
+Xvfb avec les ressources locales existantes. Les deux scènes
+de dalle vérifient aussi la capture d'un escalier réel.
+Rejouer `run.py --run-volume-server` pour le classifieur et
+l'exécution Volume sur blocs pleins.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,

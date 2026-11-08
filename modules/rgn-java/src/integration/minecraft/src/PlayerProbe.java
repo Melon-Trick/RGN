@@ -143,6 +143,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             case "sealed-route" -> Scenario.SEALED;
             case "missing-route" -> Scenario.ROUTE_MISSING;
             case "lost-route" -> Scenario.ROUTE_LOST;
+            case "slab-pass" -> Scenario.SLAB_PASS;
+            case "slab-hit" -> Scenario.SLAB_HIT;
             default -> throw new IllegalStateException("Invalid flight probe case");
         };
         flight = flightCase == null ? null : new PlayerFlight(flightCase.equals("wrong-mode"));
@@ -446,7 +448,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private void observeNativeFlight(Sample sample) {
         if (rejectedAt != null) {
             String reason = switch (flightScenario.refusal()) {
-                case COLLISION -> "collision";
+                case COLLISION -> flightScenario.partial() ? "slab" : "collision";
                 case NO_PATH -> "sealed";
                 default -> "missing";
             };
@@ -463,8 +465,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         require(!window.expired(sample.tick()) || stop != null, "Flight application or observation timed out");
         if (stop != null) {
             if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
-                var prefix = flightScenario.searched()
-                    ? "RGN_PLAYER_NATIVE_ROUTE" : "RGN_PLAYER_NATIVE_FLIGHT";
+                var prefix = flightScenario.searched() ? "RGN_PLAYER_NATIVE_ROUTE"
+                    : flightScenario.partial() ? "RGN_PLAYER_SLAB_FLIGHT" : "RGN_PLAYER_NATIVE_FLIGHT";
                 var evidence = flightScenario.lost() ? prefix + "_LOST" + nativeFlight.completeUnknown(sample)
                     : prefix + (flightScenario.searched()
                         ? " phases=" + nativeFlight.phases() + " rise=" + nativeFlight.rise() : "")

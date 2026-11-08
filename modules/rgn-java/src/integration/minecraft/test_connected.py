@@ -152,6 +152,10 @@ class ConnectedContract(unittest.TestCase):
         }.items():
             self.assertEqual(evidence([*ready, result, probe("DONE")]), (True, SCENARIOS[case]))
         self.assertNotEqual(evidence([*ready, direct, probe("DONE")])[1], SCENARIOS["route-detour"])
+        slab_flight = native_flight.replace("NATIVE_FLIGHT", "SLAB_FLIGHT")
+        slab_refusal = probe("FLIGHT_REFUSED reason=slab clientTicks=8 serverTicks=8")
+        self.assertEqual(evidence([*ready, slab_flight, probe("DONE")]), (True, SCENARIOS["slab-pass"]))
+        self.assertEqual(evidence([*ready, slab_refusal, probe("DONE")]), (True, SCENARIOS["slab-hit"]))
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

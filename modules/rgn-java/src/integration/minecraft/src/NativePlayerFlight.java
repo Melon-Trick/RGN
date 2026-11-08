@@ -30,6 +30,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest;
 import rgn.SampledSearchRequest;
+import rgn.minecraft.probe.BlockSnapshot.CaptureFailure;
 import rgn.minecraft.probe.PlayerFlightProgram.Leg;
 import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
@@ -43,7 +44,7 @@ import static rgn.minecraft.probe.TickJourney.subtract;
 /** Paper proof and receipt under one native authority for the selected flight. */
 final class NativePlayerFlight {
     enum Scenario {
-        FREE, BLOCKED, MISSING, LOST, DIRECT, DETOUR, SEALED, ROUTE_MISSING, ROUTE_LOST;
+        FREE, BLOCKED, MISSING, LOST, DIRECT, DETOUR, SEALED, ROUTE_MISSING, ROUTE_LOST, SLAB_PASS, SLAB_HIT;
 
         boolean searched() {
             return switch (this) {
@@ -54,10 +55,11 @@ final class NativePlayerFlight {
 
         boolean missing() { return this == MISSING || this == ROUTE_MISSING; }
         boolean lost() { return this == LOST || this == ROUTE_LOST; }
+        boolean partial() { return this == SLAB_PASS || this == SLAB_HIT; }
 
         Status refusal() {
             return switch (this) {
-                case BLOCKED -> Status.COLLISION;
+                case BLOCKED, SLAB_HIT -> Status.COLLISION;
                 case SEALED -> Status.NO_PATH;
                 case MISSING, ROUTE_MISSING -> Status.MISSING_DATA;
                 default -> Status.READY;
@@ -77,7 +79,7 @@ final class NativePlayerFlight {
     }
 
     private record Limits(int cells, long work, long input, long trace, long phase, int observationLag,
-                          long sourceBytes, long searchBytes) {
+                          long sourceBytes, long searchBytes, int shapeBoxes) {
         static Limits load() {
             var limits = new Limits(Integer.getInteger("rgn.minecraft.player.flight-cells", 0),
                 Long.getLong("rgn.minecraft.player.flight-work", 0),
@@ -86,7 +88,8 @@ final class NativePlayerFlight {
                 Long.getLong("rgn.minecraft.player.phase-bytes", 0),
                 Integer.getInteger("rgn.minecraft.player.flight-observation-lag", -1),
                 Long.getLong("rgn.minecraft.player.flight-route-source-bytes", 0),
-                Long.getLong("rgn.minecraft.player.flight-route-search-bytes", 0));
+                Long.getLong("rgn.minecraft.player.flight-route-search-bytes", 0),
+                Integer.getInteger("rgn.minecraft.player.flight-shape-boxes", 0));
             require(limits.cells > 0 && limits.work > 0 && limits.input > 0 && limits.trace > 0 && limits.phase > 0
                 && limits.observationLag >= 0,
                 "Invalid flight fixture grants");
@@ -124,9 +127,12 @@ final class NativePlayerFlight {
         var limits = Limits.load();
         observationLag = limits.observationLag;
         require(observationLag < duration, "Flight observation lag must fit inside the order");
-        var program = PlayerFlightProgram.build(prediction, start, scenario.searched(), driveTicks, duration,
-            limits.trace);
-        terrain = program.capture(player, scenario, limits.cells, uncertainty);
+        var program = PlayerFlightProgram.build(prediction, start, scenario, driveTicks, duration, limits.trace);
+        try {
+            terrain = program.capture(player, scenario, limits.cells, limits.shapeBoxes, uncertainty);
+        } catch (CaptureFailure error) {
+            throw new Refusal(error.status, error);
+        }
         var source = new Revision(player.getWorld().getUID().getMostSignificantBits() | 1L, owner.revision());
         var initial = program.legs().getFirst().move().initial();
         var settings = new GroundSequenceRequest.Settings(uncertainty, numericTolerance, 0, duration);

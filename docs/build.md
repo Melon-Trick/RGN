@@ -1410,6 +1410,48 @@ applications, son arrivée observée et ses 856 crédits de travail.
 [Paper, réception de fin de tick](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
 [Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf).
 
+<a id="minecraft-partial-volume"></a>
+
+### Formes partielles de blocs en Volume Paper — T104
+
+Le banc Paper conserve les boîtes de collision dans le repère
+local de leur cellule. Les cellules pleines et vides gardent
+le tableau compact. Les dalles et escaliers secs stockent leurs
+composantes sous un quota de boîtes séparé. Une boîte qui quitte
+sa cellule est refusée. Le contrôle de fraîcheur relit la forme
+partielle, y compris lorsque le matériau reste le même.
+
+Le balayage vérifie les composantes plutôt qu'une enveloppe
+unique. Chaque cellule et chaque composante inspectée coûtent
+un crédit. Une intersection fermée est un contact. Le contrôle
+de contact autorisé ignore le seul toucher d'une face. Si
+aucune composante ne contient le clip mais que l'une l'intersecte,
+la cellule reste classée mixte.
+
+Les contrats hors serveur passent sous Windows et Linux x64.
+Ils distinguent le dégagement, l'intersection, la couverture
+manquante, le changement de forme, la forme hors cellule et
+les quotas de cellules et de composantes. Le rejeu Paper/Fabric
+sous Linux vérifie sur deux blocs translatés une dalle basse de
+hauteur 0,5 et un escalier à plusieurs composantes. Le passage
+au-dessus de la dalle parcourt 8,679318 blocs sans changer
+d'altitude, en 96 applications et 859 crédits natifs, puis
+confirme la libération et huit ticks au repos.
+
+Placée dans le volume balayé, la même dalle produit
+`COLLISION` avant toute commande. Le banc confirme la pose,
+la caméra et les entrées inchangées sur huit ticks serveur
+et dix-huit ticks client dans ce rejeu.
+
+Le même rejeu Linux conserve le détour en trois phases et le
+vol en une phase sur blocs pleins. Le banc Volume Windows
+confirme le déplacement sur les trois axes, le contact,
+le repos, le détour, les refus de route, de couverture et
+de quota, puis l'arrêt observé.
+[Paper, VoxelShape](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
+[Ericson, intersection et balayage d'AABB](https://realtimecollisiondetection.net/books/rtcd/toc/index.html) ·
+[Box2D, requêtes de collision](https://box2d.org/documentation/md_collision.html).
+
 ## Préparation Volume depuis C
 
 `rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.

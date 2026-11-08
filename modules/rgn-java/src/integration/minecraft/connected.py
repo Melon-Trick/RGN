@@ -52,7 +52,7 @@ FLIGHT_PASS = re.compile(r"RGN_PLAYER_FLIGHT_(ASCEND|DESCEND|COMPOSE|NEUTRAL|REV
                          r" unmatched=\d+, peakPositionError=\S+, peakStep=\S+, peakVerticalStep=\S+, peakStepChange=\S+,"
                          r" peakClientSpeed=\S+, peakPaperSpeed=\S+, peakClientVelocityChange=[^\s\]]+\]"
                          r"( quiet=\d+)?")
-FLIGHT_REFUSED = re.compile(r"RGN_PLAYER_FLIGHT_REFUSED reason=(mode|stale|collision|missing|sealed)"
+FLIGHT_REFUSED = re.compile(r"RGN_PLAYER_FLIGHT_REFUSED reason=(mode|stale|collision|missing|sealed|slab)"
                             r" clientTicks=\d+ serverTicks=\d+")
 NATIVE_FLIGHT_PASS = re.compile(r"RGN_PLAYER_NATIVE_FLIGHT ticks=\d+ dx=\S+ dy=\S+"
                                 r" positionError=\S+ velocityError=\S+ deferredTicks=\d+ work=\d+ quiet=\d+")
@@ -60,8 +60,10 @@ NATIVE_FLIGHT_LOST = re.compile(r"RGN_PLAYER_NATIVE_FLIGHT_LOST sequence=\d+ com
 NATIVE_ROUTE_PASS = re.compile(NATIVE_FLIGHT_PASS.pattern.replace("NATIVE_FLIGHT",
                                r"NATIVE_ROUTE phases=(1|3) rise=\S+"))
 NATIVE_ROUTE_LOST = re.compile(NATIVE_FLIGHT_LOST.pattern.replace("NATIVE_FLIGHT", "NATIVE_ROUTE"))
+SLAB_FLIGHT_PASS = re.compile(NATIVE_FLIGHT_PASS.pattern.replace("NATIVE_FLIGHT", "SLAB_FLIGHT"))
 NATIVE_FLIGHT_CASES = {"flight-native": "native", "flight-blocked": "blocked",
-                       "flight-missing": "missing", "flight-lost": "lost"}
+                       "flight-missing": "missing", "flight-lost": "lost",
+                       "slab-pass": "slab-pass", "slab-hit": "slab-hit"}
 FLIGHT_ROUTE_CASES = {"route-direct": "direct-route", "route-detour": "detour", "route-sealed": "sealed-route",
                       "route-missing": "missing-route", "route-lost": "lost-route"}
 HEIGHT_CASES = ("higher", "lower", "higher-blocked")
@@ -82,7 +84,8 @@ SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "flight-lost": ("NATIVE_FLIGHT_LOST", "DONE"),
              "route-direct": ("ROUTE_1", "DONE"), "route-detour": ("ROUTE_3", "DONE"),
              "route-sealed": ("FLIGHT_SEALED", "DONE"), "route-missing": ("FLIGHT_MISSING", "DONE"),
-             "route-lost": ("NATIVE_ROUTE_LOST", "DONE")}
+             "route-lost": ("NATIVE_ROUTE_LOST", "DONE"),
+             "slab-pass": ("SLAB_FLIGHT", "DONE"), "slab-hit": ("FLIGHT_SLAB", "DONE")}
 TAIL_LINES = 70
 
 
@@ -145,6 +148,8 @@ class Output:
                 self.events.append("ROUTE_" + route[1])
             elif level == "INFO" and NATIVE_ROUTE_LOST.fullmatch(message):
                 self.events.append("NATIVE_ROUTE_LOST")
+            elif level == "INFO" and SLAB_FLIGHT_PASS.fullmatch(message):
+                self.events.append("SLAB_FLIGHT")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:

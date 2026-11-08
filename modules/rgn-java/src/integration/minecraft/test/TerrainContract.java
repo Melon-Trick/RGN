@@ -12,6 +12,7 @@ import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.type.Stairs;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.VoxelShape;
 import rgn.GroundExecution.Observation;
@@ -50,6 +51,7 @@ final class TerrainContract {
         exerciseHeight(planner);
         exerciseCapture();
         exerciseVolumeCapture();
+        exercisePartialCapture();
         FlightTraceContract.run(planner);
         var terrain = slab();
         var region = Fixture.REGION;
@@ -85,6 +87,75 @@ final class TerrainContract {
             && terrain.swept(missing, 8).status() == Status.MISSING_DATA
             && terrain.swept(free, 0).status() == Status.WORK_LIMIT, "closed contact, coverage and grant");
         System.out.println("PASS Volume local capture, contact, coverage and work");
+    }
+
+    private static void exercisePartialCapture() {
+        var region = new Region(20, 21, 80, 81, -2, -1);
+        var boxes = new ArrayList<>(List.of(new BoundingBox(0, 0, 0, 1, .5, 1),
+            new BoundingBox(0, .5, 0, 1, 1, .5)));
+        var shape = stub(VoxelShape.class, (self, method, args) -> switch (method.getName()) {
+            case "getBoundingBoxes" -> boxes;
+            default -> throw new AssertionError(method);
+        });
+        var data = stub(Stairs.class, (self, method, args) -> switch (method.getName()) {
+            case "isWaterlogged" -> false;
+            default -> throw new AssertionError(method);
+        });
+        var block = stub(Block.class, (self, method, args) -> switch (method.getName()) {
+            case "getType" -> Material.STONE_STAIRS;
+            case "getBlockData" -> data;
+            case "getCollisionShape" -> shape;
+            default -> throw new AssertionError(method);
+        });
+        var loaded = new boolean[] {true};
+        var reads = new int[1];
+        var world = stub(World.class, (self, method, args) -> switch (method.getName()) {
+            case "getMinHeight" -> 0;
+            case "getMaxHeight" -> 256;
+            case "isChunkLoaded" -> loaded[0];
+            case "getBlockAt" -> {
+                ++reads[0];
+                require(args[0].equals(20) && args[1].equals(80) && args[2].equals(-2), "translated capture");
+                yield block;
+            }
+            default -> throw new AssertionError(method);
+        });
+        expectCaptureRefusal(world, region, 0, 2, Status.MEMORY_LIMIT);
+        require(reads[0] == 0, "cell grant checked before Paper reads");
+        expectCaptureRefusal(world, region, 1, 1, Status.MEMORY_LIMIT);
+        var snapshot = BlockSnapshot.captureVolume(world, region, Material.STONE, 1, 2);
+        var terrain = new VolumeTerrain(snapshot, () -> snapshot.current(world), new Vec3(20, 80, -2),
+            SHAPE, BODY, Fixture.POSITION_ERROR);
+        var gap = new Bounds(new Vec3(.25, .625, .625), new Vec3(.75, .875, .875));
+        var solid = new Bounds(new Vec3(.25, .625, .125), new Vec3(.75, .875, .375));
+        var face = new Bounds(new Vec3(.25, .5, .625), gap.maximum());
+        require(terrain.classify(gap, 3).equals(new Classification(Status.READY, VolumeHost.Region.FREE, 3))
+            && terrain.swept(gap, 2).status() == Status.WORK_LIMIT
+            && terrain.swept(solid, 3).status() == Status.COLLISION,
+            "component gap, occupied step and per-box work");
+        require(terrain.swept(face, 3).status() == Status.COLLISION
+            && terrain.sweptAtContact(face, 3).status() == Status.READY,
+            "closed sweep and authorized contact use different face rules");
+        require(terrain.current(), "unchanged partial shape");
+        boxes.set(1, new BoundingBox(0, .5, .5, 1, 1, 1));
+        require(!terrain.current() && terrain.swept(gap, 3).status() == Status.READY,
+            "same material changed shape without changing the immutable capture");
+        boxes.set(1, new BoundingBox(0, .5, .5, 1, 1.5, 1));
+        expectCaptureRefusal(world, region, 1, 2, Status.UNSUPPORTED);
+        loaded[0] = false;
+        int before = reads[0];
+        expectCaptureRefusal(world, region, 1, 2, Status.MISSING_DATA);
+        require(!terrain.current() && reads[0] == before, "unloaded shape is not queried");
+        System.out.println("PASS partial Volume boxes, translated gap, closed faces, freshness and quotas");
+    }
+
+    private static void expectCaptureRefusal(World world, Region region, int cells, int boxes, Status expected) {
+        try {
+            BlockSnapshot.captureVolume(world, region, Material.STONE, cells, boxes);
+            throw new AssertionError("Unexpected partial capture");
+        } catch (BlockSnapshot.CaptureFailure error) {
+            require(error.status == expected, "expected " + expected + ", got " + error.status);
+        }
     }
     private static void exerciseOverhang(GroundPlanner planner) {
         var tall = slab(Barrier.OVERHANG, SHAPE);

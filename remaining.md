@@ -735,8 +735,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie le même détour, les quotas et la durée de vie du plan.
   Le [détour connecté T103](docs/build.md#minecraft-connected-flight-route)
   qualifie le trajet direct ou en trois phases, les refus avant
-  effet et le reçu inconnu après repos. Les transitions entre
-  modes du joueur et les autres gabarits restent ouverts.
+  effet et le reçu inconnu après repos. La
+  [capture T104](docs/build.md#minecraft-partial-volume) qualifie
+  les composantes de dalle et d'escalier en Volume ainsi que le
+  passage et le refus avant effet sur une dalle réelle.
+  Les appuis partiels Ground, les transitions entre modes du
+  joueur et les autres gabarits restent ouverts.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec

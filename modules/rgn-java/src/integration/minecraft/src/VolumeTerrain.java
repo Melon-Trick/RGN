@@ -10,7 +10,7 @@ import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Vec3;
 import rgn.VolumeHost;
 
-/** Conservative local queries over one captured set of full collision blocks. */
+/** Conservative local queries over one captured set of collision blocks. */
 final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
     private final BlockSnapshot snapshot;
     private final BooleanSupplier current;
@@ -119,9 +119,8 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
         boolean free = false;
         boolean solid = false;
         long used = 0;
-        // At most C cells for the
-        // covered box, one credit per inspected cell and O(1) scratch. Once
-        // both states occur, further reads cannot change the classification.
+        // At most C cells and B partial components, O(C+B) time with O(1)
+        // scratch. Every cell and inspected component consumes one credit.
         for (int x = minX; x <= maxX; ++x) {
             for (int y = minY; y <= maxY; ++y) {
                 for (int z = minZ; z <= maxZ; ++z) {
@@ -132,7 +131,32 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
                     if (snapshot.filled(x, y, z)) {
                         solid = true;
                     } else {
-                        free = true;
+                        boolean hit = false;
+                        boolean covered = false;
+                        var parts = snapshot.partial(x, y, z);
+                        if (!parts.isEmpty()) {
+                            var clippedLow = new Vec3(Math.max(0, low.x() - x), Math.max(0, low.y() - y),
+                                Math.max(0, low.z() - z));
+                            var clippedHigh = new Vec3(Math.min(1, high.x() - x), Math.min(1, high.y() - y),
+                                Math.min(1, high.z() - z));
+                            for (var part : parts) {
+                                if (used == availableWork) {
+                                    return new Classification(Status.WORK_LIMIT, null, used);
+                                }
+                                ++used;
+                                if (intersects(part, clippedLow, clippedHigh, includeFaces)) {
+                                    hit = true;
+                                    if (contains(part, clippedLow, clippedHigh)) {
+                                        covered = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        solid |= hit;
+                        // A union may cover the clip even if no component
+                        // contains it. Classify that conservatively as mixed.
+                        free |= !covered;
                     }
                     if (free && solid) {
                         return new Classification(Status.READY, Region.MIXED, used);
@@ -141,6 +165,23 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
             }
         }
         return new Classification(Status.READY, solid ? Region.BLOCKED : Region.FREE, used);
+    }
+
+    private static boolean contains(Bounds part, Vec3 low, Vec3 high) {
+        var a = part.minimum();
+        var b = part.maximum();
+        return a.x() <= low.x() && a.y() <= low.y() && a.z() <= low.z()
+            && b.x() >= high.x() && b.y() >= high.y() && b.z() >= high.z();
+    }
+
+    private static boolean intersects(Bounds part, Vec3 low, Vec3 high, boolean includeFaces) {
+        var a = part.minimum();
+        var b = part.maximum();
+        return includeFaces
+            ? a.x() <= high.x() && b.x() >= low.x() && a.y() <= high.y() && b.y() >= low.y()
+                && a.z() <= high.z() && b.z() >= low.z()
+            : a.x() < high.x() && b.x() > low.x() && a.y() < high.y() && b.y() > low.y()
+                && a.z() < high.z() && b.z() > low.z();
     }
 
     static Vec3 add(Vec3 a, Vec3 b) {

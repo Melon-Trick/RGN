@@ -22,6 +22,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.minecraft.probe.BlockSnapshot.Region;
+import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 
 import static rgn.minecraft.probe.Fixture.ZERO;
 import static rgn.minecraft.probe.TerrainContract.BODY;
@@ -85,7 +86,7 @@ final class FlightTraceContract {
     private static void exerciseProgram(PlayerFlightPrediction model) {
         for (double x : new double[] {-7.5, 1.5, 8.5}) {
             var start = new Vec3(x, 80, 1.5);
-            var program = PlayerFlightProgram.build(model, start, true, DRIVE_TICKS, TOTAL_TICKS, TRACE_BYTES);
+            var program = PlayerFlightProgram.build(model, start, Scenario.DETOUR, DRIVE_TICKS, TOTAL_TICKS, TRACE_BYTES);
             var legs = program.legs();
             require(program.nodes().size() == 4 && legs.size() == 4 && legs.get(0).terminal().equals(legs.get(3).terminal())
                 && legs.get(1).terminal().position().y() > start.y() && legs.get(3).direction().y() == -1
