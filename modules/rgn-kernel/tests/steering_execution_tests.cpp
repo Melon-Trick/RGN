@@ -2996,31 +2996,39 @@ void directAvoidanceConfiguration() {
             "an avoidance section alone cannot enable steering");
 }
 
-SteeringSelectedExecutionBuild conditionalBuild(Fixture& f, bool ground, double duration = .5) {
+SteeringSelectedExecutionBuild
+conditionalBuild(Fixture& f, bool ground, double duration = .5, bool guarded = false) {
     SteeringComposition unused{};
     unused.linear = "test.unselected";
     const std::array conditions{SteeringCondition{SteeringSupportCondition::present, 0}};
     const auto choices =
         ground ? std::array{f.composition, unused} : std::array{unused, f.composition};
-    return f.builder.buildSteeringExecution(
-        f.execution,
-        f.host,
-        f.model,
-        f.registry,
-        SteeringSelection{conditions, choices, conditions.size()},
-        f.host.current,
-        duration,
-        grant,
-        f.work,
-        f.memory);
+    const std::array guards{
+        SteeringGuardNode{SteeringGuardKind::all, 0, 3},
+        SteeringGuardNode{SteeringGuardKind::predicate, 0, 2, {SteeringSupportCondition::present}},
+        SteeringGuardNode{SteeringGuardKind::predicate, 0, 3, {SteeringSupportCondition::any, 0}},
+    };
+    const auto selection =
+        guarded ? SteeringSelection{{}, choices, 1, SteeringGuardProgram{guards, guards.size(), 2}}
+                : SteeringSelection{conditions, choices, conditions.size()};
+    return f.builder.buildSteeringExecution(f.execution,
+                                            f.host,
+                                            f.model,
+                                            f.registry,
+                                            selection,
+                                            f.host.current,
+                                            duration,
+                                            grant,
+                                            f.work,
+                                            f.memory);
 }
 
-void drive(bool ground, bool conditional = false) {
+void drive(bool ground, bool conditional = false, bool guarded = false) {
     Fixture f(ground);
     const auto build = [&] {
         if (!conditional)
             return f.build();
-        const auto selected = conditionalBuild(f, ground);
+        const auto selected = conditionalBuild(f, ground, .5, guarded);
         require(selected.branch == (ground ? 0 : 1), "supported branch or explicit fallback");
         return selected.phase;
     }();
@@ -3046,7 +3054,7 @@ void drive(bool ground, bool conditional = false) {
     require(bool(f.host.current.state.support) == ground, "physical support preserved");
 }
 
-void sweep(bool conditional = false) {
+void sweep(bool conditional = false, bool guarded = false) {
     Fixture f;
     f.configure(4096, 4);
     f.composition.radial.reset();
@@ -3057,7 +3065,7 @@ void sweep(bool conditional = false) {
     const auto blocked = [&] {
         if (!conditional)
             return f.build(1);
-        const auto selected = conditionalBuild(f, true, 1);
+        const auto selected = conditionalBuild(f, true, 1, guarded);
         require(selected.branch == 0, "collision preserves the selected branch");
         return selected.phase;
     }();
@@ -3416,7 +3424,11 @@ int main(int argc, char** argv) {
             drive(false, true);
         else if (category == "conditional-obstacle")
             sweep(true);
-        else if (category == "conditional-stop")
+        else if (category == "guarded-phase") {
+            drive(true, true, true);
+            drive(false, true, true);
+            sweep(true, true);
+        } else if (category == "conditional-stop")
             authority(true);
         else if (category == "resources")
             resources();

@@ -111,8 +111,7 @@ NavigationBuilder::buildSteeringExecution(std::optional<MovementExecution>& outp
     if (!selection.hasFallback() || output || !execution.identity || !execution.revision
         || observed.owner)
         return {{MovementStatus::invalidInput}, {}};
-    const auto chosen = selectSteeringBranch(
-        selection.conditions, selection.maximumConditions, observed.state, work);
+    const auto chosen = selectSteeringBranch(selection, observed.state, work);
     if (!chosen.branch) {
         SteeringExecutionBuild result{navigation_detail::movementStatus(chosen.status)};
         result.preference.status = chosen.status;

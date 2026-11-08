@@ -262,14 +262,33 @@ struct SteeringCondition {
     // Inclusive speed threshold, independent of the selected strategy's limits.
     std::optional<double> maximumSpeed{};
 };
+enum class SteeringGuardKind {
+    predicate,
+    all,
+    any,
+    negate
+};
+struct SteeringGuardNode {
+    SteeringGuardKind kind;
+    // Absolute indices in the borrowed forest, in preorder. A root is its
+    // own parent. end is exclusive. Children occupy consecutive subtrees.
+    std::size_t parent, end;
+    SteeringCondition predicate{}; // Only supplied by a predicate leaf.
+};
+struct SteeringGuardProgram {
+    std::span<const SteeringGuardNode> nodes;
+    std::size_t maximumNodes, maximumDepth; // A root has depth one.
+};
 struct SteeringSelection {
     std::span<const SteeringCondition> conditions;
     // One composition per condition, followed by the explicit fallback.
     std::span<const SteeringComposition> choices;
     std::size_t maximumConditions;
+    std::optional<SteeringGuardProgram> guards{};
 
     [[nodiscard]] bool hasFallback() const noexcept {
-        return !choices.empty() && conditions.size() == choices.size() - 1;
+        return !choices.empty()
+               && (guards ? conditions.empty() : conditions.size() == choices.size() - 1);
     }
 };
 struct SteeringTerm {
@@ -535,6 +554,15 @@ struct SteeringBranchSelection {
                                                            std::size_t maximumConditions,
                                                            const MovementState&,
                                                            WorkBudget&) noexcept;
+// The forest contains one root per conditional branch, in the same order.
+// All nodes are validated before evaluating the first branch.
+[[nodiscard]] SteeringBranchSelection selectSteeringBranch(SteeringGuardProgram,
+                                                           std::size_t conditionCount,
+                                                           std::size_t maximumConditions,
+                                                           const MovementState&,
+                                                           WorkBudget&) noexcept;
+[[nodiscard]] SteeringBranchSelection
+selectSteeringBranch(const SteeringSelection&, const MovementState&, WorkBudget&) noexcept;
 struct SteeringSelectionEvaluation {
     SteeringEvaluation evaluation;
     // Remains available if the selected composition refuses.

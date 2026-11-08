@@ -275,7 +275,7 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-axes-contracts tests/steering_composition_tests.cpp)
     target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)
     foreach(category axes composition configuration validity resources conditional-order conditional-validity
-            conditional-refusal velocity-heading velocity-validity
+            conditional-refusal guard-order guard-validity guard-resources velocity-heading velocity-validity
             look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
             attitude-targets angular-rate-target
             facing-recipes facing-recipe-validity
@@ -295,7 +295,7 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-execution-contracts tests/steering_execution_tests.cpp)
     target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume sweep authority resources
-            conditional-ground conditional-volume conditional-obstacle conditional-stop
+            conditional-ground conditional-volume conditional-obstacle conditional-stop guarded-phase
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals
             attitude-align attitude-match attitude-refusals

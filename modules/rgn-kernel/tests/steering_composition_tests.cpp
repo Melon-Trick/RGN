@@ -165,6 +165,110 @@ void conditionalRefusal() {
     require(result.branch == 0 && fallbackCalls == 0, "ignored reentry invalidates the outer call");
 }
 
+constexpr std::array guardForest{
+    SteeringGuardNode{SteeringGuardKind::all, 0, 4},
+    SteeringGuardNode{SteeringGuardKind::predicate, 0, 2, {SteeringSupportCondition::present}},
+    SteeringGuardNode{SteeringGuardKind::negate, 0, 4},
+    SteeringGuardNode{SteeringGuardKind::predicate, 2, 4, {SteeringSupportCondition::any, 1}},
+    SteeringGuardNode{SteeringGuardKind::any, 4, 7},
+    SteeringGuardNode{SteeringGuardKind::predicate, 4, 6, {SteeringSupportCondition::absent}},
+    SteeringGuardNode{SteeringGuardKind::predicate, 4, 7, {SteeringSupportCondition::any, 0}},
+};
+
+void guardOrder() {
+    Fixture f;
+    const SteeringGuardProgram program{guardForest, guardForest.size(), 3};
+    const auto check = [&](std::optional<MovementSupport> support,
+                           double speed,
+                           std::size_t branch,
+                           std::uint64_t visits) {
+        f.body.support = support;
+        f.body.velocity = {speed, 0, 0};
+        WorkBudget exact(guardForest.size() + visits);
+        const auto result = selectSteeringBranch(program, 2, 2, f.body, exact);
+        require(result.status == SteeringStatus::ready && result.branch == branch
+                    && exact.used() == guardForest.size() + visits,
+                "first matching guard, skipped operands and fallback debit exact visits");
+    };
+    check(MovementSupport{7}, 2, 0, 4);
+    check(std::nullopt, 4, 1, 4);
+    check(MovementSupport{7}, 0, 1, 7);
+    check(MovementSupport{7}, 1, 2, 7);
+    const std::array choices{f.intent, f.intent, f.intent};
+    const auto selection = SteeringSelection{{}, choices, 2, program};
+    const auto result =
+        f.registry.compose(selection, f.body, .25, f.settings, f.work, f.memory, f.epoch);
+    require(result.branch == 2 && result.evaluation.status == SteeringStatus::ready
+                && result.evaluation.velocity == f.compose().velocity,
+            "guard result routes into the existing registry evaluation");
+}
+
+void guardValidity() {
+    Fixture f;
+    f.body.support = MovementSupport{7};
+    f.body.velocity = {2, 0, 0};
+    auto nodes = guardForest;
+    const SteeringGuardProgram program{nodes, nodes.size(), 3};
+    const auto invalid = [&](std::size_t roots = 2) {
+        const auto selected = selectSteeringBranch(program, roots, 2, f.body, f.work);
+        require(selected.status == SteeringStatus::invalidInput && !selected.branch,
+                "malformed guard forest refuses before publishing any choice");
+    };
+    nodes.back().predicate.maximumSpeed = -1;
+    invalid(); // Invalid suffix, although branch zero matches.
+    nodes = guardForest;
+    nodes.back().parent = 6;
+    invalid(); // A fake root inside an operator is not a valid back link.
+    nodes = guardForest;
+    nodes[1].end = nodes.size() + 1;
+    invalid(); // A forged extent never indexes outside the buffer.
+    nodes = guardForest;
+    nodes[2].end = 3;
+    invalid(); // Empty unary operand.
+    nodes = guardForest;
+    nodes[4].predicate.maximumSpeed = 1;
+    invalid(); // Logical operators cannot carry an extra predicate.
+    nodes = guardForest;
+    invalid(1);
+    const std::array choices{f.intent, f.intent, f.intent};
+    const std::array simple{SteeringCondition{SteeringSupportCondition::present}};
+    require(
+        selectSteeringBranch(SteeringSelection{simple, choices, 2, program}, f.body, f.work).status
+            == SteeringStatus::invalidInput,
+        "cannot supply both selection representations");
+}
+
+void guardResources() {
+    Fixture f;
+    const auto expect = [&](SteeringGuardProgram program,
+                            std::size_t branches,
+                            std::uint64_t limit,
+                            SteeringStatus status,
+                            std::uint64_t used) {
+        WorkBudget work(limit);
+        const auto result = selectSteeringBranch(program, 2, branches, f.body, work);
+        require(result.status == status && !result.branch && work.used() == used,
+                "guard resource bounds never select the fallback on exhaustion");
+    };
+    expect({guardForest, 7, 3}, 1, 100, SteeringStatus::termLimit, 0);
+    expect({guardForest, 6, 3}, 2, 100, SteeringStatus::termLimit, 0);
+    expect({guardForest, 7, 2}, 2, 100, SteeringStatus::termLimit, 7);
+    expect({guardForest, 7, 3}, 2, 6, SteeringStatus::workLimit, 0);
+    expect({guardForest, 7, 3}, 2, 10, SteeringStatus::workLimit, 10);
+
+    constexpr std::size_t count = 8192;
+    std::vector<SteeringGuardNode> deep(count);
+    for (std::size_t index = 0; index < count; ++index)
+        deep[index] = {SteeringGuardKind::negate, index ? index - 1 : 0, count};
+    deep.back() = {
+        SteeringGuardKind::predicate, count - 2, count, {SteeringSupportCondition::absent}};
+    WorkBudget work(2 * count);
+    const auto selected = selectSteeringBranch({deep, count, count}, 1, 1, f.body, work);
+    require(selected.status == SteeringStatus::ready && selected.branch == 1
+                && work.used() == 2 * count,
+            "deep validated guard evaluates with no recursion or scratch");
+}
+
 void axes() {
     Fixture f;
     const auto facing = f.intent.facing;
@@ -1739,6 +1843,12 @@ int main(int argc, char** argv) {
             conditionalValidity();
         else if (mode == "conditional-refusal")
             conditionalRefusal();
+        else if (mode == "guard-order")
+            guardOrder();
+        else if (mode == "guard-validity")
+            guardValidity();
+        else if (mode == "guard-resources")
+            guardResources();
         else if (mode == "resources")
             resources();
         else if (mode == "velocity-heading")
