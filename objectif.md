@@ -5,41 +5,41 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T161 — Suivi de file locale en C et Java
+## Tâche courante — T162 — Cession de passage observée en C et Java
 
 ### Contexte et exigences
 
-[T25a](docs/kernel.md#local-queue) qualifie la file locale en C++.
-Le noyau résout le lien entre un agent et son prédécesseur à partir
-d'un ordre publié et d'un snapshot. Le binding ne permet pas encore
-de composer cette préférence avec les phases physiques. U02, U05,
-U06 et U25 demandent l'accès Java au même contrat avec un coût borné.
+[T25b](docs/kernel.md#observed-yield) qualifie les décisions de
+cession, refuge et reprise en C++. [T161](docs/build.md#local-queue-binding)
+rend déjà composable le guidage de file depuis Java. U02, U06 et U25
+demandent le même accès au contrat de cession. Un voisin extérieur
+à l'interaction peut encore retenir la reprise.
 
 ### Décisions à éprouver
 
-Emprunter le snapshot natif. Transporter le rang, les révisions de
-l'ordre et de la population, l'observation, l'axe hôte et les limites.
-Le noyau n'utilise que les indices du corps et de son prédécesseur.
-Étudier une vue scalaire révisée de cette paire qui réutilise les
-validations et le calcul existants. Conserver le coût O(1) de
-résolution dans le binding. Renvoyer la préférence de vitesse et
-sa limite terminale ensemble. La tête conserve son guidage.
+Exposer le calcul natif sur le snapshot existant. L'hôte transmet les
+corps, la zone, le mode, la révision d'interaction, l'observation
+courante et ses limites. Renvoyer l'action et les données de guidage
+par valeur, avec les compteurs de décision. Réutiliser le comptage
+borné de voisinage à la libération et conserver les modes et actions
+comme ensembles fermés. Rejouer l'admission physique avec les
+services existants et l'autorité de l'hôte.
 
-Copier l'ordre entier pour chaque corps augmenterait le coût du
-transport. Choisir un voisin par distance changerait de prédécesseur
-à proximité d'une autre file. La preuve de mouvement continue utilise
-le snapshot entier, avec les limites du profil. Le noyau de steering
-consomme l'ordre publié et le repère local de l'hôte. Les changements
-d'ordre et l'admission restent sous la responsabilité de l'hôte.
-[Reynolds](https://www.red3d.com/cwr/steer/LeaderFollow.html) ·
-[Treiber et al.](https://arxiv.org/abs/cond-mat/0002177) ·
-[Seyfried et al.](https://arxiv.org/abs/physics/0506170).
+Un score de distance ne prouverait pas la couverture de la zone.
+Une réservation de créneau demanderait un autre contrat
+d'admission. L'approche et le refuge restent des préférences
+de mouvement. La reprise autorise le retour au guidage après
+la frontière de phase et sa vérification, sous l'horizon promis
+par le snapshot. Elle ne publie aucun effet.
+[SUMO](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html) ·
+[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[van den Berg et al.](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
 
 ### Validation et prochaine action
 
-Comparer la vue complète et la vue de paire pour une tête et un suiveur.
-Tester l'ordre périmé, un prédécesseur invalide ou sans vitesse, la
-limite de travail et la constance des octets transportés. Raccorder
-la consigne et sa limite terminale à la préparation d'une phase.
-Rejouer les tests natifs de file, les contrats C touchés et le paquet
-Java sous Windows et Linux x64.
+Comparer approche, refuge, maintien et reprise avec le noyau.
+Vérifier le refuge invalide, la couverture, la fraîcheur et
+le travail restant. Tester un voisin indépendant qui retarde
+la reprise, puis raccorder le guidage retourné à une phase
+physique. Rejouer les contrats natifs, C et Java ciblés et
+le paquet installé sous Windows et Linux x64.
