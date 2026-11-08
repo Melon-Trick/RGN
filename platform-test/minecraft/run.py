@@ -14,7 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 SOURCE = Path(__file__).resolve().parent
-ROOT = SOURCE.parents[4]
+ROOT = SOURCE.parent.parent
 BUILD = ROOT / "build/gradle/validation/minecraft-ground"
 CLIENT_BUILD = ROOT / "build/gradle/validation/minecraft-player"
 CLIENT_NAME = "minecraft-26.1.2-client.jar"

@@ -126,6 +126,8 @@ supersede all previous single-agent retirement and architecture mandates.
 - Persisted keys belong to an owned format catalogue. Enums describe closed
   sets, not a universal catalogue of strings or extensible strategies.
 - Keep runtime independent of Studio, profiling and host-specific adapters.
+  Put new platform integration benches in `platform-test/<platform>/`.
+  They consume built products and remain outside the core module source sets.
   Do not duplicate native algorithms in Java. Java package-qualified type names
   belong only in imports; nested types may use their imported owner. This does
   not restrict C++ namespace syntax.

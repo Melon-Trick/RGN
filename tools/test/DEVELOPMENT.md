@@ -361,7 +361,7 @@ Vérifier l'actuation, le contact, le détour, les refus et l'arrêt
 en espace libre.
 
 Pour le groupe Paper T95 et T96, lancer `python -B -m unittest discover -s
-modules/rgn-java/src/integration/minecraft -p test_runner.py`, puis lancer
+platform-test/minecraft -p test_runner.py`, puis lancer
 le plugin avec `run.py --check-contract --run-group-server` dans le serveur
 isolé existant. Rejouer `run.py --run-server` pour les six parcours Ground
 directement touchés. Qualifier Windows et Linux x64 en série, sous le
@@ -1039,7 +1039,7 @@ cas sélectionnés de `journey_desktop.py` avec captures inspectées.
 
 T23a/P02 prépare le [banc Paper](../../docs/build.md#minecraft-ground-probe)
 et son contrat hors serveur avec `run.py --check-contract` dans
-`modules/rgn-java/src/integration/minecraft`. P03 y ajoute l'arrivée
+`platform-test/minecraft`. P03 y ajoute l'arrivée
 en deux phases, l'interruption, les refus de tick et le règlement
 d'un effet incertain avec le pilote du plugin. Tester le lancement
 réel séparément dans le dossier de validation prévu, avec
@@ -1053,14 +1053,14 @@ P06 cible `test_runner.py` pour le contrôle de la
 
 T27c/P03 cible le [client connecté](../../docs/build.md#minecraft-connected-client).
 Exécuter les tests de contrat du lanceur avec
-`python -B -m unittest discover -s modules/rgn-java/src/integration/minecraft -p 'test_*.py'`.
+`python -B -m unittest discover -s platform-test/minecraft -p 'test_*.py'`.
 Sous Linux x64 avec Xvfb et Mesa, reprendre les artefacts vérifiés
 du banc Ground et du client Fabric, puis lancer depuis la racine
 du dépôt. Donner les caches existants en lecture et omettre `--fetch`
 lorsque les ressources du client sont déjà disponibles.
 
 ```sh
-python3 -B modules/rgn-java/src/integration/minecraft/connected.py \
+python3 -B platform-test/minecraft/connected.py \
   --jdk /chemin/jdk25 --library-root /chemin/minecraft/libraries \
   --asset-root /chemin/minecraft/assets
 ```

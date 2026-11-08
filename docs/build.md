@@ -334,7 +334,7 @@ leurs SHA-256. Le build du plugin réutilise les sorties de
 [JSpecify 1.0.0](https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar)
 
 ```text
-python modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --check-contract
+python platform-test/minecraft/run.py --jdk <jdk25> --check-contract
 ```
 
 Sous Windows avec MinGW, placer le runtime du compilateur dans
@@ -403,7 +403,7 @@ SHA-256 déclaré par le build Paper épinglé avant le patchage.
 [Manifeste Mojang 26.1.2](https://piston-meta.mojang.com/v1/packages/4e49d699db7dba839226d0ed1fcf36c465c2edbe/26.1.2.json)
 
 ```text
-python modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --prepare-runtime
+python platform-test/minecraft/run.py --jdk <jdk25> --prepare-runtime
 ```
 
 Paperclip quitte après le patchage, avant de charger la classe
@@ -465,7 +465,7 @@ un espace borné en plus de la ligne en cours et du tampon du
 processus. Le réglage de console retire les séquences de couleur.
 
 ```text
-python -B -m unittest discover -s modules/rgn-java/src/integration/minecraft -p test_runner.py -v
+python -B -m unittest discover -s platform-test/minecraft -p test_runner.py -v
 ```
 
 Les cinq catégories couvrent la séquence complète, les
@@ -492,7 +492,7 @@ T23a. La DLL testée a l'empreinte SHA-256
 `4d729e9dfce2a94823a8f8316257ec65339fcc26f8777056120fa79402cc50ec`.
 
 ```text
-python -B modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --run-server
+python -B platform-test/minecraft/run.py --jdk <jdk25> --run-server
 ```
 
 Le journal du thread serveur contient, dans l'ordre,
@@ -564,7 +564,7 @@ Mojang. Les classes compilées du banc restent temporaires.
 [JAR client Mojang](https://piston-data.mojang.com/v1/objects/4e618f09a0c649dde3fdf829df443ce0b8831e65/client.jar)
 
 ```text
-python -B modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --check-client-input
+python -B platform-test/minecraft/run.py --jdk <jdk25> --check-client-input
 ```
 
 Les quatre catégories passent sur Windows et Linux x64 avec
@@ -622,7 +622,7 @@ Mojang décrit ci-dessus. Les JAR d'adaptateurs restent sous
 [Fabric API 0.155.3 pour 26.1.2](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.155.3%2B26.1.2/fabric-api-0.155.3%2B26.1.2.jar)
 
 ```text
-python -B modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --check-client-input --check-contract --build-player-adapters
+python -B platform-test/minecraft/run.py --jdk <jdk25> --check-client-input --check-contract --build-player-adapters
 ```
 
 Les quatre cas de protocole et les quatre cas du port client

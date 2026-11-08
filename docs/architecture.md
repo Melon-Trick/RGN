@@ -87,6 +87,8 @@ tools/
   visualization/
   test/
 test/fixtures/                   corpus réutilisables, hors produits
+platform-test/
+  minecraft/                     banc Paper/Fabric, consommateur du binding compilé
 reference/studio/                matériau existant, retiré après portage utile
 ```
 
@@ -99,6 +101,18 @@ pas créer des modules Java/Studio vides pour faire apparaître trois produits.
 Les sous-dossiers détaillent les familles déjà proposées, sans sélectionner
 d’algorithmes ni imposer des domaines implémentés immédiatement. Le nom du
 package Java et les sous-packages de son API seront revus avec les bindings.
+
+Les bancs hôte sous `platform-test/` consomment les produits compilés.
+Le banc Minecraft utilise le JAR du binding et ses propres scripts,
+sources et dépendances Paper/Fabric. Cette frontière permet de lancer
+le banc à la demande et de vérifier le même artefact qu'un consommateur.
+Un source set supplémentaire dans le module de livraison rapprocherait
+le montage du test de l'implémentation du binding. Un sous-projet Gradle
+pour ce banc ajouterait un projet au graphe alors que son lanceur gère
+déjà les dépendances et ressources isolées.
+[Gradle, frontières des sous-projets](https://docs.gradle.org/current/userguide/multi_project_builds.html) ·
+[Apache Maven, disposition des sources](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html) ·
+[Python, résolution des chemins avec pathlib](https://docs.python.org/3/library/pathlib.html).
 Les dossiers `transport`/`support` natifs Java sont conditionnels au transport ;
 ils ne justifient pas un pont JNI si FFM est finalement choisi. Cette précision
 d’organisation reprend les mêmes fondements **S18, S21, S03**, sans créer de code.
