@@ -5,69 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T110 — Qualifier le lissage après réparation dans les sessions C et Java
+## Tâche courante — T111 — Qualifier le lissage des plans mixtes autour des ports déclarés
 
 ### Contexte et exigences
 
-U04, U19–U24 demandent la composition des stratégies et la
-préservation de la physique hôte. Les [plans statiques](docs/build.md#java-plan-smoothing)
-sélectionnent déjà des passes natives en C et Java. La
-[session native](docs/kernel.md#owner-smoothing) peut lisser une
-proposition future alors qu'une autorité antérieure reste
-engagée. Les sessions Ground et Volume du binding réparent
-déjà leur graphe mais n'exposent pas cette préparation.
+U03, U19–U24 demandent de composer les mouvements hôtes
+et les passes de lissage, en préservant les effets,
+les contacts et les jonctions. Les [plans statiques](docs/build.md#java-plan-smoothing)
+et les [sessions révisables](docs/build.md#java-session-smoothing)
+exposent déjà le lissage C/Java. Le [binding mixte](docs/build.md#mixed-navigation-binding)
+compose Ground et Volume à travers deux transferts déclarés
+et exécute le résultat sous une seule autorité.
 
-### P01 — Rattacher les permissions à l'épisode de réparation
+### P01 — Garder les ports dans le contrat de la proposition
 
-Réutiliser la sélection ordonnée et la conversion bornée du
-transport T109. L'opération de session doit vérifier la
-provenance de l'épisode courant et de sa séquence, puis
-déléguer au propriétaire natif qui contrôle le snapshot et
-le monde actuel. Un contrôle limité aux indices réutiliserait
-des permissions après un changement de graphe. Une copie
-lissée hors du propriétaire séparerait le résultat de ses
-révisions et de l'admission. Le lissage doit avoir son grant
-propre et la commande déjà publiée doit conserver son
-identité, son reçu et ses conditions de règlement.
-[Koenig et Likhachev, D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) ·
-[MoveIt 2, ordre des post-traitements](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+Étudier le passage de la sélection du lissage jusqu'au
+propriétaire de plan mixte. L'autorisation de retravailler
+une traversée doit être indépendante des transferts déclarés.
+Identifier les phases de transfert par la provenance portée
+par le plan, avec leurs bornes et états d'origine. Les révisions
+de modèle peuvent coïncider et les positions seules perdent
+le contact, la vitesse et les effets de la jonction. Lisser
+chaque domaine dans un plan séparé multiplierait les autorités
+et dissocierait la validation de la traversée des transferts.
+Réutiliser le lissage natif et qualifier les deux repères
+déjà supportés, avec travail et mémoire bornés.
+[MoveIt 2, post-traitements ordonnés](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL, simplification et validation du mouvement](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
 [OpenJDK, transport jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
-
-### P02 — Distinguer une même révision dans deux épisodes
-
-La préparation initiale d'une séquence reprend la révision
-de requête. Une sortie lissée peut donc porter la même valeur
-que la première séquence de l'épisode suivant. La session
-expose ensemble l'épisode et la révision de la proposition.
-Elle refuse l'ancien épisode avant de convertir les permissions,
-y compris pendant que la réparation prépare le nouveau résultat.
-Le propriétaire natif vérifie ensuite le graphe, le snapshot
-et le monde courant. Forcer une identité de séquence globale
-ajouterait un mécanisme de provenance au noyau pour une
-frontière déjà représentée par son compteur d'épisodes.
-Le transport partage la conversion et le quota du plan
-statique. La transaction de session conserve l'exécution
-indépendante de la proposition. L'ordre des passes,
-l'épisode de recherche et l'emprunt des données suivent P01.
 
 ### Critères de fin
 
-1. Les sessions Ground et Volume peuvent choisir une passe
-   native ou une chaîne dès l'ouverture et lisser explicitement
-   une proposition prête avec des permissions versionnées.
-2. Une réparation et un nouveau départ invalident les permissions
-   de l'ancien épisode. Le budget de lissage reste séparé des
-   grants de réparation et d'exécution.
-3. Le lissage d'une proposition future préserve une autorité
-   engagée et son reçu en attente. La nouvelle proposition
-   atteint une arrivée observée après règlement et admission
-   explicites. Vérifier la parité C/Java et les refus concernés.
-4. Rejouer les contrats directs et documenter les limites du
-   raccord, notamment celles des modèles et extensions hôtes.
+1. Les consommateurs C et Java configurent le lissage du
+   plan mixte avec les mêmes passes et limites explicites.
+2. Les transferts et leurs frontières gardent leurs états,
+   leur chronologie et leur modèle sous la validation du
+   propriétaire mixte. Le lissage des portions éligibles
+   reste possible dans les deux repères du binding.
+3. Une chaîne qualifiée conserve les transferts et mène à
+   l'arrivée observée sous l'autorité existante. Les refus
+   liés aux permissions, aux ressources ou à la physique
+   laissent la proposition précédente disponible.
+4. Rejouer les contrats directs et documenter les limites,
+   dont la prise en charge des mouvements hôtes arbitraires.
 
 ### Prochaine action
 
-T110 est validée sur Windows et Linux x64. Les
-[résultats](docs/build.md#java-session-smoothing) décrivent
-les contrôles d'épisode, de grants et de reçus. Après le commit,
-remplacer ce bloc par la prochaine tâche.
+Tracer la durée de vie des modèles de transfert depuis
+`JoinedMovementSource` jusqu'à la séquence préparée. Établir
+où les protéger avec le quota de jonctions existant, puis
+raccorder l'ouverture mixte à la sélection ordonnée.
