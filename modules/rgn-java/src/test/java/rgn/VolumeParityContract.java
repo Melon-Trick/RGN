@@ -42,7 +42,8 @@ public final class VolumeParityContract {
         }
 
         boolean sharesProfile(Scenario other) {
-            return selection.equals(other.selection) && control == other.control && setupWork == other.setupWork;
+            return SessionParity.strategy(name) == SessionParity.strategy(other.name)
+                && selection.equals(other.selection) && control == other.control && setupWork == other.setupWork;
         }
     }
 
@@ -73,16 +74,27 @@ public final class VolumeParityContract {
         var setup = new SetupLimits(key.setupWork(), 1024, 1, 32, 4096, 4096);
         var motion = request.moves().getFirst().movement();
         NavigationProfile profile;
+        var strategy = SessionParity.strategy(key.name());
         try {
-            profile = NavigationProfile.profile()
+            var builder = NavigationProfile.profile()
                 .movements(List.of(new NamedMove("volume", motion, OptionalDouble.of(key.control()))), List.of(key.selection()))
-                .routing(request.settings().strategy()).execution(request.settings().execution()).limits(limits)
-                .resolve(new Revision(12, 1), new Revision(11, 1), setup);
+                .routing(request.settings().strategy()).execution(request.settings().execution()).limits(limits);
+            if (strategy != null) {
+                builder.repair(SessionParity.settings(strategy, 3));
+            }
+            profile = builder.resolve(new Revision(12, 1), new Revision(11, 1), setup);
         } catch (PlanningException error) {
             check(error.report().status() == Status.INVALID && error.report().work() > 0, "unknown selection");
             for (var scenario : group) {
                 check(scenario.expected() == Status.INVALID, "expected profile refusal");
                 trace.add(scenario.name() + " INVALID 0 0");
+            }
+            return;
+        }
+        if (strategy != null) {
+            try (profile) {
+                check(group.size() == 1, "one scenario per session strategy");
+                trace.add(repair(key, request, profile));
             }
             return;
         }
@@ -103,6 +115,28 @@ public final class VolumeParityContract {
                     attempt.plan().close();
                 }
             }
+        }
+    }
+
+    private static String repair(Scenario scenario, VolumeRequest request, NavigationProfile profile) {
+        var initial = new VolumeContract.Host();
+        var live = new VolumeContract.Host();
+        var blocked = new VolumeContract.Host();
+        blocked.solid = true;
+        var reopened = new VolumeContract.Host();
+        var caps = request.limits();
+        var limits = new AttemptLimits(scenario.work(), caps.preparation().inputBytes(), caps.volumeTemporaryBytes(),
+            caps.volumeRetainedBytes(), caps.volumeCells(), caps.sourceBytes(), caps.sourceScratchBytes(), caps.proposalsPerState());
+        var world = new VolumeNavigation.World(request.world(), request.domain(), request.gravity());
+        try (var session = new VolumeNavigation().agent(request.body()).usingProfile(profile).in(world)
+            .variants(request.variants()).from(request.start()).goal(request.goal())
+            .openSession(request.request(), SessionParity.REVISIONS, initial, live::validate, limits)) {
+            profile.close();
+            var trace = SessionParity.replay(scenario.name(), session,
+                new ExecutionDriver(request.body(), request.world(), request.start()), request.goal(), 3,
+                blocked::validate, reopened::validate);
+            check(initial.classifications() == 1, "repair retains the classified root");
+            return trace;
         }
     }
 

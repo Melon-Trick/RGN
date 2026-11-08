@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "parity_support.h"
+#include "session_parity_support.h"
 #include <rgn/navigation/navigation.h>
 #include <rgn/world/volume.h>
 #include <array>
@@ -26,8 +26,8 @@ struct Scenario {
     double control{};
 
     bool sharesProfile(const Scenario& other) const noexcept {
-        return selection == other.selection && control == other.control
-               && setupWork == other.setupWork;
+        return sessionStrategy(name) == sessionStrategy(other.name) && selection == other.selection
+               && control == other.control && setupWork == other.setupWork;
     }
 };
 
@@ -43,6 +43,9 @@ struct Host final : MovementWorld, VolumeGeometry {
 
     SourceRevision revision() const noexcept override {
         return source_;
+    }
+    void publish(SourceRevision source) noexcept {
+        source_ = source;
     }
     Vec3 gravity() const noexcept override {
         return {0, -10, 0};
@@ -107,12 +110,16 @@ NavigationConfigurationResult resolve(const Scenario& scenario, std::pmr::memory
         MovementCatalogueBuilder().entries(entries).build({11, 1}, limits, work, memory);
     require(bool(catalogue.catalogue), "catalogue setup");
     const std::array<std::string_view, 1> selected{scenario.selection};
-    const NavigationSettings settings{std::string(searchAlgorithms::aStar),
-                                      {1024, 2048, 1 << 22},
-                                      {1 << 18, tolerance, tolerance},
-                                      {64, 1 << 18, 1 << 18},
-                                      {tolerance, tolerance, tolerance, step, samplingBytes},
-                                      1 << 20};
+    NavigationSettings settings{std::string(searchAlgorithms::aStar),
+                                {1024, 2048, 1 << 22},
+                                {1 << 18, tolerance, tolerance},
+                                {64, 1 << 18, 1 << 18},
+                                {tolerance, tolerance, tolerance, step, samplingBytes},
+                                1 << 20};
+    if (const auto strategy = sessionStrategy(scenario.name); !strategy.empty()) {
+        settings.strategy = strategy;
+        settings.incremental = NavigationIncrementalResources{sessionScratch, 3};
+    }
     auto resolved = NavigationConfigurationBuilder()
                         .common(settings, {12, 1})
                         .requestPolicy({})
@@ -295,6 +302,59 @@ void run(std::span<const Scenario> group, std::pmr::memory_resource& memory) {
             require(scenario.expected == "INVALID", "expected profile refusal");
             std::cout << scenario.name << " INVALID 0 0\n";
         }
+        return;
+    }
+    if (!sessionStrategy(group.front().name).empty()) {
+        require(group.size() == 1, "one scenario per session strategy");
+        const auto& scenario = group.front();
+        auto snapshot = std::make_shared<Host>(scenario);
+        auto live = std::make_shared<Host>(scenario);
+        WorkBudget work(scenario.work);
+        auto geometry = SparseVolumeBuilder().build(
+            *snapshot,
+            {Aabb::fromCorners({}, {16, 16, 16}).value(), {1e6, -1e6, 2e6}, snapshot->revision()},
+            VolumeSettings(3),
+            {1 << 20, 1 << 22, 1 << 20},
+            work,
+            memory);
+        require(bool(geometry.volume), "Volume session geometry");
+        const std::array<VolumeMovementVariant, 1> variants{{{{}, 11}}};
+        const IncrementalSearchRegistry registry;
+        auto opened =
+            NavigationBuilder()
+                .body(body, live)
+                .planning(snapshot)
+                .configuration(*resolved.configuration)
+                .search(registry)
+                .volume(std::shared_ptr<Volume>(std::move(geometry.volume)),
+                        variants,
+                        {1 << 20, 1 << 20, 1024})
+                .buildSession(
+                    start, goal, {sessionSource, sessionGraph, sessionRequest}, work, memory);
+        require(bool(opened.session), "open native Volume session");
+        resolved.configuration.reset();
+        auto changed = scenario;
+        changed.revision = 2;
+        changed.solid = true;
+        auto blocked = std::make_shared<Host>(changed);
+        changed.revision = 3;
+        changed.solid = false;
+        std::ostringstream out;
+        out << scenario.name;
+        replaySession(
+            std::move(opened.session),
+            *live,
+            std::move(blocked),
+            std::make_shared<Host>(changed),
+            {body, live->revision(), 1, 0, start, {}},
+            goal,
+            3,
+            samplingBytes,
+            [&](SourceRevision source) { live->publish(source); },
+            out,
+            memory);
+        require(snapshot->classifications == 1, "repair retains the classified root");
+        std::cout << out.str() << '\n';
         return;
     }
     std::vector<std::unique_ptr<Attempt>> attempts;

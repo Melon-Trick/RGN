@@ -2,7 +2,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/world/ground.h>
-#include "parity_support.h"
+#include "session_parity_support.h"
 #include <array>
 #include <cmath>
 #include <fstream>
@@ -36,10 +36,14 @@ MovementState onFloor(double x, double z = 0) {
 }
 
 struct Host final : MovementWorld, GroundStateSampler {
-    explicit Host(double bodyTop) : bodyTop_(bodyTop) {}
+    explicit Host(double bodyTop, SourceRevision source = worldRevision)
+        : bodyTop_(bodyTop), source_(source) {}
 
     SourceRevision revision() const noexcept override {
-        return worldRevision;
+        return source_;
+    }
+    void publish(SourceRevision source) noexcept {
+        source_ = source;
     }
     Vec3 gravity() const noexcept override {
         return {0, -10, 0};
@@ -62,9 +66,8 @@ struct Host final : MovementWorld, GroundStateSampler {
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& trajectory,
                                WorkContext& context) override {
-        const auto result = [](MovementStatus status, MovementRefusal refusal = {}) {
-            return MovementBodyCheck{
-                status, refusal, MovementCoverage::wholeMovement, worldRevision};
+        const auto result = [&](MovementStatus status, MovementRefusal refusal = {}) {
+            return MovementBodyCheck{status, refusal, MovementCoverage::wholeMovement, source_};
         };
         if (!context.work.consume(1))
             return result(MovementStatus::workLimit);
@@ -88,6 +91,7 @@ struct Host final : MovementWorld, GroundStateSampler {
 
 private:
     double bodyTop_;
+    SourceRevision source_;
 };
 
 NavigationConfigurationResult profile(const Scenario& scenario, std::pmr::memory_resource& memory) {
@@ -114,6 +118,11 @@ NavigationConfigurationResult profile(const Scenario& scenario, std::pmr::memory
                                 {1e-6, 1e-6, 1e-6, step, 1 << 18},
                                 1 << 20};
     NavigationResolutionLimits resolution{settings.strategy.size(), limits};
+    if (const auto strategy = rgn_parity::sessionStrategy(scenario.name); !strategy.empty()) {
+        settings.strategy = strategy;
+        settings.incremental = NavigationIncrementalResources{rgn_parity::sessionScratch, 128};
+        resolution.maximumStrategyKeyLength = strategy.size();
+    }
     const std::array weights{1., .5, 0.};
     if (scenario.following()) {
         settings.smoothing = SmoothingSettings{
@@ -271,6 +280,44 @@ std::string run(const Scenario& scenario) {
         require(mesh.status == GroundBuildStatus::workLimit && scenario.expected == "WORK_LIMIT",
                 "mesh work refusal");
         return out.str() + " WORK_LIMIT 0 0";
+    }
+    if (!rgn_parity::sessionStrategy(scenario.name).empty()) {
+        auto snapshot = std::make_shared<Host>(scenario.bodyTop);
+        auto live = std::make_shared<Host>(scenario.bodyTop);
+        const IncrementalSearchRegistry registry;
+        auto opened =
+            NavigationBuilder()
+                .body(body, live)
+                .planning(snapshot)
+                .configuration(*resolved.configuration)
+                .search(registry)
+                .ground(std::shared_ptr<GroundMesh>(std::move(mesh.mesh)),
+                        snapshot,
+                        {1, 1},
+                        {128, 1 << 22})
+                .buildSession(
+                    onFloor(1),
+                    onFloor(scenario.goal),
+                    {rgn_parity::sessionSource, rgn_parity::sessionGraph, requestRevision},
+                    work,
+                    memory);
+        require(bool(opened.session), "open native Ground session");
+        resolved.configuration.reset();
+        const auto changed = opened.session->report().canonicalStateCount;
+        require(changed && *changed <= 128, "Ground change range");
+        rgn_parity::replaySession(
+            std::move(opened.session),
+            *live,
+            std::make_shared<Host>(1, SourceRevision{1, 2}),
+            std::make_shared<Host>(scenario.bodyTop, SourceRevision{1, 3}),
+            {body, worldRevision, 1, 0, onFloor(1), {}},
+            onFloor(scenario.goal),
+            *changed,
+            1 << 18,
+            [&](SourceRevision source) { live->publish(source); },
+            out,
+            memory);
+        return out.str();
     }
     const SearchRegistry registry;
     auto result = NavigationBuilder()

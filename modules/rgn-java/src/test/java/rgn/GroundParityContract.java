@@ -4,6 +4,7 @@ package rgn;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
@@ -20,6 +21,8 @@ import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.NavigationProfile;
+import rgn.NavigationSession.Strategy;
 import rgn.PathFollowing.Admission;
 import rgn.PathFollowing.Guide;
 import rgn.PathFollowing.Permissions;
@@ -64,6 +67,10 @@ public final class GroundParityContract {
             scenario.maximumDuration());
         var terminal = new State(new Vec3(scenario.goal(), request.goal().position().y(), 0),
             request.goal().velocity(), request.goal().support(), request.goal().hostState());
+        var strategy = SessionParity.strategy(scenario.name());
+        if (strategy != null) {
+            return repair(planner, scenario, request, terminal, strategy);
+        }
         var catalogue = List.of(new NamedMove("surface", request.moves().getFirst()));
         var host = new GroundContract.Host(scenario.bodyTop());
         var setup = new SetupLimits(scenario.setupWork(), 1024, 32, 4096, 4096);
@@ -106,6 +113,39 @@ public final class GroundParityContract {
             check((status == Status.INVALID || status == Status.WORK_LIMIT) && status == scenario.expected()
                 && host.samples() == 0 && host.validations() == 0, "setup or opening refusal " + error);
             return prefix(scenario, status, host);
+        }
+    }
+
+    private static String repair(GroundPlanner planner, Scenario scenario, GroundRequest request, State terminal,
+                                 Strategy strategy) {
+        var caps = request.limits();
+        var settings = request.settings();
+        var profileCaps = new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(),
+            caps.pathBytes(), caps.checkBytes(), caps.sequencePhases(), caps.sequenceScratchBytes(),
+            caps.sequenceBytes(), caps.samplingBytes());
+        var setup = new NavigationProfile.SetupLimits(scenario.setupWork(), 1024, 1, 32, 4096, 4096);
+        var initial = new GroundContract.Host(scenario.bodyTop());
+        var live = new GroundContract.Host(scenario.bodyTop());
+        var blocked = new GroundContract.Host(1);
+        var reopened = new GroundContract.Host(scenario.bodyTop());
+        var source = new NavigationProfile.GroundSource(settings.edgeSpacing(), settings.projectionDistance(),
+            128, caps.sourceBytes());
+        try (var profile = NavigationProfile.profile().routing(settings.strategy())
+                .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+                    settings.timeError(), settings.maximumStep()))
+                .limits(profileCaps).movements(List.of(new NavigationProfile.NamedMove("surface",
+                    request.moves().getFirst(), OptionalDouble.empty())), List.of(scenario.selection()))
+                .repair(SessionParity.settings(strategy, 128)).resolve(new Revision(12, 1), new Revision(11, 1), setup);
+             var session = new GroundNavigation(planner).agent(request.body()).usingProfile(profile, source)
+                 .in(new World(request.world(), request.mesh(), request.gravity()))
+                 .from(request.start()).goal(terminal).openSession(request.request(), SessionParity.REVISIONS,
+                     initial, live::validate, GroundProfileHandle.AttemptLimits.from(caps))) {
+            profile.close();
+            var range = session.canonicalRange().orElseThrow();
+            check(range.source().equals(SessionParity.REVISIONS.source()) && range.states() <= 128, "Ground change range");
+            return SessionParity.replay(scenario.name(), session,
+                new ExecutionDriver(request.body(), request.world(), request.start()), terminal,
+                Math.toIntExact(range.states()), blocked::validate, reopened::validate);
         }
     }
 

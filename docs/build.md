@@ -4117,5 +4117,32 @@ Les contrats ciblés du noyau et du transport passent sous Windows et
 Linux x64. Les deux suites passent via Gradle sous Windows avec
 le build natif existant et directement sous Linux, après génération
 des liaisons FFM sur chaque plateforme.
-La comparaison de traces entre les clients C++ direct et Java reste
-ouverte. [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+Les corpus Ground et Volume ajoutent chacun trois parcours de
+parité, un par stratégie. Le client C++ construit une session par
+le builder public et libère la configuration d'entrée. Java ouvre
+la session par le profil et le DSL avant de fermer le profil. Les
+traces comparent le graphe, la demande, l'épisode, le chemin
+canonique, l'action, le coût, la durée et l'arrivée. Les flottants
+sont arrondis au millionième. Les budgets et les refus de quota
+sont vérifiés séparément, car le transport facture les conversions.
+
+La fermeture du passage fait passer la session à `NO_PATH` sans
+changer la source ni le monde courant. La commande de départ reste
+en attente après un reçu inconnu et bloque le remplacement de
+l'autorité. Le reçu refusé confirme qu'elle n'a pas eu d'effet.
+Après réouverture, publication du monde courant et nouvelle
+admission, les six parcours terminent en 17 commandes et 2 s
+simulées, avec libération observée du corps. Les scénarios
+historiques couvrent aussi le reçu appliqué retardé et la reprise
+après un arrêt en mouvement.
+
+Les six traces et les cas statiques déjà présents concordent sous
+Windows et Linux. Les tâches Gradle `testGroundParityJava` et
+`testVolumeParityJava` passent sur Windows avec les liaisons et le
+build natif existants. Sous Linux, les sondes CTest et les classes
+Java ont été lancées directement après régénération FFM. T142 est
+qualifiée pour les sessions Ground et Volume de ce corpus.
+[CMake, sondes CTest](https://cmake.org/cmake/help/latest/command/add_test.html) ·
+[Gradle, suites JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
+[Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

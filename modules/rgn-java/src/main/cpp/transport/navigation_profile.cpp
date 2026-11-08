@@ -296,8 +296,9 @@ RgnStatus rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* 
         workUsed,
         [](NavigationConfiguration config, std::optional<NavigationConfiguration> incremental) {
             auto repairConfig =
-                incremental ? std::make_unique<const NavigationConfiguration>(std::move(*incremental))
-                            : nullptr;
+                incremental
+                    ? std::make_unique<const NavigationConfiguration>(std::move(*incremental))
+                    : nullptr;
             return new RgnNavigationProfile{.configuration = std::move(config),
                                             .repair = std::move(repairConfig)};
         },

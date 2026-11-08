@@ -56,6 +56,12 @@ exercent l'ouverture directe et via profil pour les trois stratégies,
 la fermeture du profil, les quotas, la réparation sans remesh et le refus
 d'une nouvelle source. Elles couvrent la conservation d'un reçu et
 l'arrivée observée, avec reprise après arrêt sur Volume.
+Pour la parité directe, reprendre `rgn.java-ground-parity-native`,
+`rgn.java-volume-parity-native`, `:rgn-java:testGroundParityJava` et
+`:rgn-java:testVolumeParityJava`. Dans chaque corpus, `repair-lpa`,
+`repair-lite` et `repair-dstar` couvrent trois épisodes sur la même
+source, un reçu inconnu suivi d'un refus et l'arrivée sous la
+nouvelle admission. Les régressions statiques partagent ces tâches.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
