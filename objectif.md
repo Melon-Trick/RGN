@@ -5,56 +5,51 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T140 — Chaîne Volume et profil natif commun
+## Tâche courante — T141 — Chaîne mixte et mouvements de liaison sélectionnés
 
 ### Contexte et exigences
 
-U18–U25 demandent un noyau unifié et une composition native accessible
-depuis Java. [T139](docs/build.md#java-robotics-dsl-control) a qualifié
-la demande et le profil réutilisable Ground. Volume possède déjà le
-provider sparse, la recherche et l'exécution natives, ainsi que des
-bindings directs. Le profil réutilisable de T139 est actuellement
-exposé par un transport Ground. Le raccord Volume doit éviter une
-seconde résolution de profils ou des politiques Java parallèles.
+U18–U25 demandent une composition native unique pour les domaines, avec
+des mouvements fournis par l'hôte et la même maîtrise côté Java.
+[T140](docs/build.md#shared-native-navigation-profile) a qualifié le
+profil partagé par Ground et Volume. Le transport mixte prépare déjà
+un trajet sol–volume–sol et conserve une seule autorité. Il reçoit
+encore des tableaux de mouvements anonymes et construit à chaque
+ouverture les deux modèles de liaison. Les sessions incrémentales,
+opérateurs et conditions restent dans le backlog.
 
 ### Décisions à éprouver
 
-Distinguer la résolution immuable commune des contraintes du provider
-et des paramètres propres à une demande. Réutiliser
-`MovementCatalogueBuilder`, `NavigationConfigurationBuilder` et
-`NavigationBuilder::open` par les deux chemins. La géométrie, les
-variantes Volume, les callbacks, les observations et le travail de
-demande restent explicites. Auditer les conversions existantes de
-mouvements Volume, notamment leurs limites d'accélération de contrôle,
-avant de choisir la forme de partage. Les capacités physiques d'un
-profil restent vérifiées par le noyau.
+Composer Ground, Volume et ports dirigés à partir du profil résolu.
+L'hôte choisit explicitement les clés compatibles avec chaque source,
+ainsi que le mouvement et la durée de chaque liaison. La configuration
+résolue reste immuable. Les états des ports, les repères, les variantes,
+la géométrie, les callbacks et les quotas de tentative restent propres
+à la demande. Conserver la validation de l'ensemble du corps, les
+tolérances de transformation et la protection des liaisons au lissage.
 
-Copier le handle Ground dans un module Volume laisserait deux
-contrats de résolution à maintenir. Un profil opaque universel qui
-capturerait les callbacks et la géométrie mêlerait des durées de vie
-différentes. Un handle natif qui partage les tables résolues permet
-aux plans déjà ouverts de survivre à la fermeture du profil. Les
-appels directs et l'ABI existante gardent leur compatibilité.
+`mixed_navigation.cpp` assemble déjà deux sources via
+`JoinedMovementSource`. Le builder refuse actuellement une sélection
+résolue associée directement à une source avancée. Vérifier la voie
+existante `withoutMovementSelection()` après la résolution des rôles,
+en conservant les modèles autorisés dans les sources et la provenance
+nécessaire au diagnostic. Reprendre le même chemin de composition et
+d'exécution dans les appels historiques et dans la nouvelle chaîne.
+Un second moteur mixte doublerait les validations et les durées de vie.
+Une sélection implicite des rôles pourrait attribuer un mouvement
+valide à un port que l'hôte n'a jamais autorisé.
 [Fowler et Evans, composition fluide](https://martinfowler.com/bliki/FluentInterface.html) ·
 [C++ Core Guidelines, propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) ·
 [Oracle, arènes FFM et durée de vie](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
 
 ### Validation et prochaine action
 
-Le profil commun porte la configuration et les tables résolues. Les
-deux chemins Ground, historique et commun, et l'ouverture Volume
-emploient le même résolveur. La borne d'accélération de contrôle est
-une donnée optionnelle du mouvement nommé. La classification et les
-variantes Volume restent propres à la demande. Les plans conservent
-leur configuration après fermeture du profil. Le corpus C et JVM
-exerce la réutilisation entre deux mondes, le détour, le quota nul
-et le refus physique. Java exerce aussi le même handle sur Ground.
-[Matrice, exemple et raisons](docs/build.md#shared-native-navigation-profile).
-
-Étendre le corpus commun C++/Java à la chaîne Volume avec le profil
-réutilisable. Comparer les rapports, phases, callbacks et reçus sur
-les mêmes entrées et budgets, notamment une admission suivie d'un
-arrêt ou d'une arrivée observée. Rejouer les régressions directes
-Ground et Volume sur Windows et Linux. Documenter la comparaison
-et ses limites avant de remplacer ce bloc. Les opérateurs, conditions
-et la coordination restent dans le backlog.
+Auditer les limites, la conversion des ports, les transformations et
+les permissions de lissage du transport mixte avant de définir l'entrée
+commune. Qualifier un trajet sol–volume–sol avec les états exacts aux
+jonctions et un reçu d'arrivée. Exercer une clé ou durée incompatible,
+un refus physique de liaison et un budget de tentative insuffisant.
+Comparer les traces des clients C++ et Java sur Windows et Linux.
+Rejouer les contrats mixtes directs et les régressions du profil
+commun. Documenter la matrice, l'exemple et les limites dans
+[docs/build.md](docs/build.md).
