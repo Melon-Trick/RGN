@@ -5,80 +5,65 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T123 — Admettre le suivi de guide et son raccord local en C et Java
+## Tâche courante — T124 — Admettre le suivi orienté d'un guide en C et Java
 
 ### Contexte et exigences
 
-[T122](docs/build.md#java-steering-phase) expose une phase locale
-physiquement vérifiée. Le [suivi des plans et sessions](docs/kernel.md#owner-following)
-et le [raccord après déviation](docs/kernel.md#guide-recovery) sont
-déjà disponibles dans le noyau. Raccorder le suivi linéaire et la
-reprise locale aux bindings pour U03, U04, U06, U07 et U19. Les
-autres axes de suivi et la coordination gardent leurs contrats natifs.
+[T123](docs/build.md#java-path-following) raccorde le suivi linéaire
+et la reprise locale. Le [suivi orienté des propriétaires natifs](docs/kernel.md#owner-oriented-following)
+compose déjà une consigne angulaire et une consigne de translation
+avec un guide. Exposer ces capacités en C et Java pour U03, U04,
+U06, U07 et U19. La [prévision du cap](docs/kernel.md#predicted-facing)
+et le cap indépendant restent des observations explicites de l'hôte.
 
-### P01 — Attacher la politique au guide réellement admis
+### P01 — Garder la configuration et le monde courant chez leurs propriétaires
 
-Exposer les réglages, poids, modèles autorisés, clôtures et plafonds
-au moyen des propriétaires Plan et Session. Les permissions doivent
-viser la version exacte du guide retenu après lissage éventuel.
-Préparer les candidats dans le monde physique courant et retourner
-séparément le rapport de transfert et les reçus d'exécution.
+Raccorder le choix des axes au profil du Plan ou de la Session et
+conserver l'admission liée à la version du guide. Le monde courant
+fournit une observation cohérente du corps, de la cible et de
+l'orientation, ainsi que la prévision si le mode en demande une.
+Le monde de planning garde son rôle et ses callbacks distincts.
+Les observations de cap et de vitesse angulaire restent en unités
+du monde. Leur durée de vie suit le callback et leurs métadonnées
+sont vérifiées par la politique native.
 
-Extraire puis recopier le guide créerait un propriétaire concurrent.
-Attacher une policy à un guide périmé affaiblirait ses permissions.
-Sélectionner la policy en cours de commande modifierait une autorité
-déjà engagée. Le raccord natif garde la sélection explicite et les
-budgets propres au Plan ou à la Session.
-[Macenski et al., suivi régulé de trajectoire](https://arxiv.org/abs/2305.20026) ·
-[Detour, ajustement local du corridor](https://recastnav.com/classdtPathCorridor.html) ·
-[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+Un calcul Java du cap dupliquerait le registre et sa validation.
+Un cap construit par défaut avec la tangente du guide perdrait
+l'intention de regard indépendant. Le raccord utilise les axes
+et les vérifications du noyau avec des réglages explicites.
+[Reynolds, composition du steering](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[Macenski et al., suivi régulé](https://arxiv.org/abs/2305.20026) ·
+[Redon et al., collision continue entre poses](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
 [OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
-### P02 — Distinguer raccord, arrêt et nouvelle recherche
+### P02 — Vérifier la phase orientée avant de conserver sa commande
 
-Le raccord part de l'état observé sous l'autorité engagée. Il
-consomme le grant cumulé, teste les seules phases autorisées et
-garde le reçu pour fixer le nouveau point de suivi. Quand il échoue,
-le binding expose la demande d'arrêt et laisse la recherche depuis
-l'arrêt confirmé au propriétaire de planning.
+Le raccord de l'extrémité et le balayage du corps doivent rester
+des requêtes hôtes synchrones et bornées. Réutiliser le transport
+de trajectoire de la phase locale lorsqu'il s'applique. Le monde
+et ses stubs restent valides tant que le Plan ou la Session
+peut préparer une phase. Les commandes, effets et reçus utilisent
+l'autorité existante.
 
-Un retour par simple projection sur le guide ignorerait l'état
-et les obstacles entre les deux poses. Replanifier automatiquement
-au premier écart masquerait un changement de stratégie et de budget.
-Les limites et le comportement des reçus restent explicites.
-Voir les sources de P01.
-
-### P03 — Résoudre les options à l'ouverture et les permissions à l'admission
-
-Les ouvertures Ground et Volume partagent un record d'options avec
-le lissage. Le résolveur natif possède les poids sous quota avant de
-construire le Plan ou la Session. Les paramètres de suivi restent
-immuables pour cet owner. L'admission accepte des phases
-représentatives des modèles permis et des indices de clôture. Le
-binding vérifie le guide et l'épisode avant d'emprunter les modèles
-existants. Le registre intégré est partagé entre les owners du même
-thread et la politique en retient une référence.
-
-Un identifiant de modèle fourni seul pourrait désigner plusieurs
-instances. Les indices n'ont de sens qu'avec le guide exact.
-Résoudre les permissions par révision et indices conserve les
-objets natifs sans recopier le guide. L'admission prépare la policy
-sous un grant distinct sur Plan. Sur Session, le grant fourni
-continue avec l'exécution adoptée. Voir P01 pour les sources.
+Valider uniquement les deux poses manquerait les obstacles pendant
+la rotation. Retenir un emprunt de callback à la place de valeurs
+possédées laisserait la politique avec des données périmées.
+Voir P01 pour les sources. Les profils de suivi linéaire et
+orienté gardent leurs limites natives respectives.
 
 ### Critères de fin
 
-1. Configurer le suivi depuis les entrées C et Java sous quotas,
-   puis l'admettre sur un Plan et une Session avec permissions versionnées.
-2. Qualifier un raccord après déviation observée au sol et en volume
-   sans changer d'autorité ni renouveler le grant.
-3. Vérifier les refus de guide périmé, de clôture, de ressources et de
-   raccord physiquement bloqué, puis l'arrêt observé si nécessaire.
-4. Rejouer les contrats ciblés C, Java et natifs, avec le paquet applicable.
-   Documenter les propriétaires, limites et variantes réellement raccordés.
+1. Admettre un suivi orienté Ground et Volume en C et Java avec
+   modèles autorisés, guide versionné et preuves du monde courant.
+2. Exercer le cap indépendant et la prévision hôte sous leurs
+   limites, jusqu'à des reçus observés sous la même autorité.
+3. Vérifier la cible ou la pose périmée, la collision durant la
+   rotation, les plafonds et la durée de vie des callbacks.
+4. Rejouer les contrats directs et les régressions natives ciblées,
+   puis le paquet applicable. Documenter le périmètre de parité.
 
 ### Prochaine action
 
-Les contrats directs, le paquet Windows et les régressions natives
-de suivi passent. Publier le lot et remplacer ce bloc.
-[Bilan de réalisation](docs/build.md#java-path-following).
+Tracer SteeringFollowingWorld, les callbacks de la phase locale et
+la configuration native des axes. Définir le raccord des observations
+et de la validation dans le monde courant avant l'implémentation.
