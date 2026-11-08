@@ -5,75 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T107 — Qualifier les gabarits du joueur connecté
+## Tâche courante — T108 — Prouver la séparation d'un acteur indépendant depuis Java
 
 ### Contexte et exigences
 
-U03, U07, U18–U23 demandent une validation selon les capacités
-et l'enveloppe du corps fourni par l'hôte. Les [contrats de
-terrain Paper](docs/build.md#minecraft-ground-probe) distinguent
-déjà les hauteurs sur une géométrie synthétique. Le
-[trajet connecté T106](docs/build.md#minecraft-player-mode-boundaries)
-observe le joueur debout et à la réception accroupie avec une
-enveloppe préparée.
+U02, U03, U07 et U18–U23 demandent un noyau commun qui reçoit
+les observations et les capacités de l'hôte. Le [banc groupé
+Paper](docs/build.md#minecraft-coordinated-ground) refuse un
+voisin hors groupe avant effet. Le [noyau C++](docs/kernel.md#external-avoidance-trace)
+sait déjà vérifier la séparation d'une trajectoire déclarée face
+à un voisin externe sous une borne de déplacement. Le consommateur
+Studio utilise ce service pour le détour et le freinage.
 
-### P01 — Capturer le gabarit effectif avant l'admission
+### P01 — Transporter la preuve existante vers l'hôte Java
 
-Configurer des profils de test via l'attribut SCALE de Paper.
-Lire la boîte réellement appliquée après synchronisation, puis
-utiliser la même capture de géométrie et le même validateur de
-mouvement pour chaque profil. Comparer le petit corps et le
-corps ordinaire dans le même passage. La valeur de SCALE
-configure l'essai. La boîte effective, les attributs du corps
-et le contact observé alimentent le modèle et les reçus.
+Exposer la vérification native avec la génération des bindings
+existants. Décrire la couverture, les révisions et les bornes
+de déplacement des voisins indépendants. Un voisin hors groupe
+ne participe pas au partage de responsabilité ORCA. Si sa
+trajectoire ou sa couverture ne peut pas être bornée, refuser
+la preuve. Le trajet ou le freinage demandé doit rester sous
+l'autorité qui possède le mouvement.
 
-Un navmesh construit séparément pour chaque taille multiplierait
-les captures et ne vérifierait pas la trajectoire du corps.
-Une boîte calculée seulement à partir d'un facteur d'échelle
-ignorerait la pose et son ancrage. Utiliser l'enveloppe observée
-et refuser un changement incompatible avec le grant engagé.
-Le premier corpus reste sec et borné. Les corps composites et
-les autres modèles de physique restent des contrats hôtes.
-[Paper, attribut SCALE](https://jd.papermc.io/paper/26.1.2/org/bukkit/attribute/Attribute.html#SCALE) ·
-[Recast, rayon et hauteur du corps](https://recastnav.com/structrcConfig.html) ·
-[PhysX, changement de volume et ancrage](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html#volume-update).
-
-### P02 — Dalle, plafond et invalidation de la préparation
-
-Le bytecode Paper épinglé appelle `refreshDimensions` pour
-`SCALE` et lit `STEP_HEIGHT` séparément. Après configuration,
-attendre deux marqueurs client et une boîte effectivement
-réduite côté Paper. Le franchissement vanilla confirme que
-le client peut aussi passer sous le plafond. Le test garde
-le même plafond de pierre à deux blocs et la même dalle
-basse pour les deux profils. Le sol de pierre écarte les
-variations de l'herbe pendant l'armement. La montée utilise
-la capacité mesurée et la fraîcheur de capture reste requise.
-
-Dans le troisième scénario, préparer le trajet pour le
-petit corps, puis augmenter son échelle à un gabarit
-intermédiaire qui tient encore à l'arrêt. Constater la nouvelle
-boîte et l'immobilité, puis fermer le plan sans publier
-`BEGIN`. Un délai seul ne prouve pas le gabarit. Reprendre
-la boîte observée et refuser la preuve devenue périmée.
-Les sources de P01 s'appliquent.
+Réutiliser le propriétaire des snapshots, les quotas et les
+statuts existants. Le transport doit préserver l'enveloppe
+continue de la trajectoire hôte, l'identité et les horloges.
+Un test entre positions successives pourrait ignorer une
+intersection. Refaire le solveur en Java dédoublerait la
+preuve et sa gestion des limites.
+[Van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Fox, Burgard et Thrun, trajectoires avec arrêt admissible](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
+[OpenJDK, génération et appels natifs jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
 ### Critères de fin
 
-1. Observer deux gabarits réels distincts sur la même géométrie
-   et démontrer une différence de décision due au dégagement.
-2. Exécuter le trajet admis jusqu'au repos sous l'autorité
-   existante. Le cas obstrué reste sur l'appui de départ.
-3. Vérifier que la preuve cesse d'être utilisable si le
-   gabarit observé sort de son enveloppe, avec un résultat
-   explicite avant ou après engagement.
-4. Rejouer les contrats directement touchés et documenter les
-   profils et les limites démontrés.
+1. Préserver la même preuve native et les mêmes statuts
+   dans les contrats C et Java, sous limites de travail et
+   de mémoire explicites.
+2. Vérifier un passage, une interception et un freinage
+   contre un acteur indépendant, avec refus quand la
+   couverture ou l'observation ne suffit plus.
+3. Raccorder le consommateur Paper à une observation de
+   corps externe. Vérifier la séparation avant publication
+   et la cohérence des reçus avec l'autorité engagée.
+4. Rejouer les contrats directement concernés et documenter
+   les limites de la première couverture, dont les mouvements
+   externes sans borne exploitable.
 
 ### Prochaine action
 
-Paper observe le passage du petit profil, le refus du profil
-ordinaire et la fermeture avant `BEGIN` après agrandissement.
-Après les derniers rejeux, documenter la clôture du banc
-Minecraft et préparer le raccord C/Java de la preuve face
-à un acteur indépendant.
+Lire l'entrée native de vérification continue et les
+contrats de snapshots des groupes C/Java. Définir la
+frontière d'emprunt de la trajectoire et les quotas
+avant de raccorder le premier consommateur.
