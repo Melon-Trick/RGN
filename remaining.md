@@ -117,7 +117,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   face aux voisins indépendants en C et Java et raccorde la preuve au
   pilote Paper. [T109](docs/build.md#java-plan-smoothing) raccorde
   les passes de lissage natives aux plans statiques Ground et Volume
-  en C et Java. La parité des autres capacités du kernel reste à qualifier.
+  en C et Java. [T110](docs/build.md#java-session-smoothing) qualifie
+  le lissage après réparation et nouveau départ, avec permission
+  liée à l'épisode et reçu de l'ancienne autorité préservé.
+  La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

@@ -30,6 +30,7 @@ import rgn.internal.ffm.RgnSessionCanonicalRange;
 import rgn.internal.ffm.RgnSessionPath;
 import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.ffm.RgnSessionReport;
+import rgn.internal.ffm.RgnSessionSmoothingRevision;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -54,6 +55,9 @@ public class NavigationSession implements AutoCloseable {
 
     /** The incoming action is absent at the path root. */
     public record PathStep(long state, OptionalLong action) {}
+
+    /** The sequence and its repair episode form one permission boundary. */
+    public record SmoothingRevision(Revision sequence, long episode) {}
 
     public record Departure(Revision source, Revision graph, Revision fromRequest, Revision request,
                             long initial, long work) {
@@ -153,6 +157,26 @@ public class NavigationSession implements AutoCloseable {
 
     public Optional<Phase> phase(long index) {
         return plan.phase(index);
+    }
+
+    public Optional<SmoothingRevision> smoothingRevision() {
+        plan.requireOpen();
+        try (var call = Arena.ofConfined()) {
+            var output = RgnSessionSmoothingRevision.allocate(call);
+            var status = Status.fromWire(RgnNative.rgnSessionSmoothingRevision(plan.handle(), output));
+            return switch (status) {
+                case READY -> Optional.of(new SmoothingRevision(
+                    GroundWire.revision(RgnSessionSmoothingRevision.sequence(output)),
+                    RgnSessionSmoothingRevision.episode(output)));
+                case ABSENT, UNSUPPORTED -> Optional.empty();
+                default -> throw new PlanningException(new GroundPlanner.Report(status, 0, 0, 0, 0), null);
+            };
+        }
+    }
+
+    /** Smooth the future proposal under its exact episode and sequence. */
+    public PlanSmoothing.Report smooth(long episode, PlanSmoothing.Input input) {
+        return plan.smooth(input, OptionalLong.of(episode));
     }
 
     /** Publish the revision already observed by the live validator. */

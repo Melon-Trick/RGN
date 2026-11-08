@@ -70,7 +70,8 @@ public final class GroundSession extends NavigationSession {
         super(plan, snapshot, changedStates);
     }
 
-    static GroundSession open(Input input, Strategy strategy, GroundHost initial, Validator live) {
+    static GroundSession open(Input input, Strategy strategy, GroundHost initial, Validator live,
+                              PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
@@ -80,6 +81,11 @@ public final class GroundSession extends NavigationSession {
                 var snapshotHost = callbacks.groundHost(call, initial::validate, snapshot);
                 RgnGroundHost.sample(snapshotHost, callbacks.sampler(initial, call));
                 var liveHost = callbacks.groundHost(call, live, lifetime);
+                if (smoothing != null) {
+                    return RgnNative.rgnGroundSessionWithSmoothing(SessionWire.input(call, input, strategy),
+                        geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
+                        geometry.moveCount(), snapshotHost, liveHost, PlanSmoothing.write(call, smoothing), handle, report);
+                }
                 return RgnNative.rgnGroundSession(SessionWire.input(call, input, strategy),
                     geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
                     geometry.moveCount(), snapshotHost, liveHost, handle, report);

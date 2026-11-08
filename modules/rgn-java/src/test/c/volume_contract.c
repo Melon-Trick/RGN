@@ -305,22 +305,23 @@ static void acknowledge(RgnPlan* plan, RgnExecutionReceipt receipt, RgnExecution
     require(rgnExecutionAcknowledge(plan, &receipt, report) == rgnReady, "receipt transport");
 }
 
+static const uint32_t smoothingPasses[] = {rgnSmoothGreedyShortcut, rgnSmoothCatmullRom};
+static const RgnSmoothingSettings smoothingSettings = {.strategies = smoothingPasses,
+                                                       .strategyCount = 2,
+                                                       .maximumPasses = 2,
+                                                       .maximumConfigurationBytes = 1024,
+                                                       .maximumAttempts = 64,
+                                                       .maximumSpan = 8,
+                                                       .maximumModels = 1,
+                                                       .maximumFixedJunctions = 1,
+                                                       .maximumScratchBytes = 1 << 18,
+                                                       .maximumOutputBytes = 1 << 18};
+
 static RgnPlan* prepareSmoothed(Host* world, RgnPlanReport* prepared) {
-    const uint32_t passes[] = {rgnSmoothGreedyShortcut, rgnSmoothCatmullRom};
-    RgnSmoothingSettings settings = {.strategies = passes,
-                                     .strategyCount = 2,
-                                     .maximumPasses = 2,
-                                     .maximumConfigurationBytes = 1024,
-                                     .maximumAttempts = 64,
-                                     .maximumSpan = 8,
-                                     .maximumModels = 1,
-                                     .maximumFixedJunctions = 1,
-                                     .maximumScratchBytes = 1 << 18,
-                                     .maximumOutputBytes = 1 << 18};
     RgnPlan* plan = NULL;
     const RgnVolumeHost host = {classify, validate, world};
     const uint32_t unknown = UINT32_MAX;
-    RgnSmoothingSettings invalid = settings;
+    RgnSmoothingSettings invalid = smoothingSettings;
     invalid.strategies = &unknown;
     invalid.strategyCount = 1;
     require(rgnVolumePlanWithSmoothing(
@@ -329,7 +330,7 @@ static RgnPlan* prepareSmoothed(Host* world, RgnPlanReport* prepared) {
                 && !plan && world->classifications == 0,
             "unknown pass refuses before opening the physical source");
     RgnStatus status = rgnVolumePlanWithSmoothing(
-        &fixture, &variant, 1, &move, 1, &host, &settings, &plan, prepared);
+        &fixture, &variant, 1, &move, 1, &host, &smoothingSettings, &plan, prepared);
     for (int tick = 0; status == rgnPlanning && tick < 128; ++tick)
         status = rgnPlanAdvance(plan, 32, prepared);
     require(status == rgnReady && prepared->phases > 1, "configured detour ready");
@@ -901,6 +902,153 @@ static void resumeFromStop(int connector) {
         "resumed Volume reaches the observed goal and releases");
 }
 
+static RgnSmoothingInput sessionSmoothingInput(RgnRevision sequence, const uint64_t* model) {
+    return (RgnSmoothingInput){.sequence = sequence,
+                               .permissions = {8, 1},
+                               .output = {sequence.identity, sequence.revision + 1},
+                               .modelPhases = model,
+                               .modelCount = 1,
+                               .work = fixture.work,
+                               .maximumInputBytes = 1024,
+                               .allowReshape = 1};
+}
+
+static void smoothingAcrossRepair(void) {
+    RgnVolumeSessionInput input = {.volume = fixture,
+                                   .source = {30, 1},
+                                   .graph = {40, 1},
+                                   .searchScratchBytes = 1 << 20,
+                                   .changedStates = 3};
+    input.volume.strategy = rgnDStarLite;
+    input.volume.initial.velocity = (RgnVec3){0};
+    Host world = {0};
+    const RgnVolumeHost snapshot = {classify, validate, &world};
+    RgnPlan* plan = NULL;
+    RgnSessionReport report;
+    require(rgnVolumeSessionWithSmoothing(&input,
+                                          &variant,
+                                          1,
+                                          &move,
+                                          1,
+                                          &snapshot,
+                                          validate,
+                                          &world,
+                                          &smoothingSettings,
+                                          &plan,
+                                          &report)
+                    == rgnPlanning
+                && plan,
+            "open Volume session with a smoothing chain");
+    settleSession(plan, rgnReady, &report);
+    const uint64_t model = 0;
+    RgnSessionSmoothingRevision original, old, current;
+    require(rgnSessionSmoothingRevision(plan, &original) == rgnReady, "initial smoothing version");
+    RgnSmoothingInput settings = sessionSmoothingInput(original.sequence, &model);
+    RgnSmoothingReport smoothed;
+    require(rgnSessionSmooth(plan, original.episode, &settings, &smoothed) == rgnReady
+                && smoothed.committed && rgnSessionSmoothingRevision(plan, &old) == rgnReady,
+            "prepare initial proposal before transfer");
+    Driver host = driver();
+    host.observed.state = input.volume.initial;
+    RgnSessionAdmissionReport admission;
+    require(rgnSessionAdmit(plan, &host.grant, fixture.work, &admission) == rgnReady
+                && admission.committed,
+            "admit initial authority");
+    RgnExecutionReport active;
+    acknowledge(plan, apply(plan, &host, propose(plan, &host, &active)), &active);
+    require(active.authority == rgnAuthorityOwned, "old authority owns the body");
+    const RgnExecutionCommand advance = propose(plan, &host, &active);
+    const uint64_t pendingWork = active.work;
+    require(advance.kind == rgnCommandAdvance && advance.sequence,
+            "physical advance awaits a receipt");
+    const RgnExecutionReceipt applied = apply(plan, &host, advance);
+
+    const uint64_t ids[] = {0, 1, 2};
+    const RgnSessionChange change = {.source = input.source,
+                                     .fromGraph = input.graph,
+                                     .toGraph = {40, 2},
+                                     .request = old.sequence,
+                                     .world = {1, 2},
+                                     .work = fixture.work,
+                                     .inputBytes = 1 << 20};
+    RgnRepairReport update;
+    require(rgnSessionRepair(plan, &change, ids, 3, validate, &world, &update) == rgnReady
+                && update.committed && rgnSessionPublishWorld(plan, change.world) == rgnReady,
+            "repair a future proposal during the pending effect");
+    settleSession(plan, rgnReady, &report);
+    require(rgnSessionSmoothingRevision(plan, &current) == rgnReady
+                && equalRevision(current.sequence, old.sequence) && current.episode != old.episode,
+            "identical sequence revisions still have distinct permission episodes");
+    settings = sessionSmoothingInput(current.sequence, &model);
+    require(rgnSessionSmooth(plan, old.episode, &settings, &smoothed) == rgnStale
+                && !smoothed.committed && !smoothed.work,
+            "old permission refuses before model lookup");
+    settings.work = 0;
+    require(rgnSessionSmooth(plan, current.episode, &settings, &smoothed) == rgnWorkLimit
+                && !smoothed.committed && smoothed.plan.work == report.plan.work,
+            "smoothing does not consume the repair grant");
+    settings.work = fixture.work;
+    require(rgnSessionSmooth(plan, current.episode, &settings, &smoothed) == rgnReady
+                && smoothed.committed && smoothed.completedPasses == 2
+                && smoothed.plan.work == report.plan.work,
+            "smooth repaired proposal without borrowing the repair grant");
+    require(propose(plan, &host, &active).sequence == 0
+                && active.pendingSequence == advance.sequence && active.work == pendingWork,
+            "lissage neither replays the old command nor charges its authority");
+    acknowledge(plan, applied, &active);
+    require(active.authority == rgnAuthorityOwned, "settle the original applied receipt");
+    host.observed.source = change.world;
+    ++host.observed.version;
+    require(rgnExecutionInterrupt(plan, &active) == rgnReady, "release old owner");
+    acknowledge(plan, apply(plan, &host, propose(plan, &host, &active)), &active);
+    require(active.phase == rgnExecInterrupted && active.authority == rgnAuthorityFree
+                && !equalState(host.observed.state, input.volume.initial),
+            "stop outside the canonical departure");
+    require(rgnSessionSmoothingRevision(plan, &old) == rgnReady, "version before departure");
+    RgnSessionPath path;
+    RgnSessionPathStep steps[2];
+    require(rgnSessionCopyPathSteps(plan, steps, 2, 1 << 20, &path) == rgnReady && path.states == 2
+                && steps[1].hasAction,
+            "read the existing connector action");
+    const RgnSessionStoppedDeparture departure = {.departure = {.source = change.source,
+                                                                .graph = change.toGraph,
+                                                                .fromRequest = change.request,
+                                                                .request = old.sequence,
+                                                                .initial = steps[0].state,
+                                                                .work = fixture.work},
+                                                  .observation = host.observed,
+                                                  .connector = steps[1].action,
+                                                  .hasConnector = 1};
+    require(rgnSessionReanchorFromStop(plan, &departure, &update) == rgnReady && update.committed,
+            "reanchor from the stopped body");
+    settleSession(plan, rgnReady, &report);
+    require(rgnSessionSmoothingRevision(plan, &current) == rgnReady
+                && equalRevision(current.sequence, old.sequence) && current.episode != old.episode,
+            "departing again invalidates the prior permission episode");
+    settings = sessionSmoothingInput(current.sequence, &model);
+    const uint64_t junction = 1;
+    settings.fixedJunctions = &junction;
+    settings.junctionCount = 1;
+    require(rgnSessionSmooth(plan, old.episode, &settings, &smoothed) == rgnStale
+                && rgnSessionSmooth(plan, current.episode, &settings, &smoothed) == rgnReady
+                && smoothed.committed,
+            "only the current departure may publish");
+    ++host.grant.revision;
+    host.lastEffect = 0;
+    require(rgnSessionAdmit(plan, &host.grant, fixture.work, &admission) == rgnReady
+                && admission.committed,
+            "admit the smoothed future proposal explicitly");
+    const uint64_t limit = (uint64_t)(report.plan.duration / tickStep) + report.plan.phases + 1;
+    for (uint64_t tick = 0; tick < limit && active.phase != rgnExecCompleted; ++tick)
+        acknowledge(plan, apply(plan, &host, propose(plan, &host, &active)), &active);
+    require(
+        active.phase == rgnExecCompleted && active.authority == rgnAuthorityFree
+            && active.hasArrival && equalState(active.arrival.state, host.observed.state)
+            && near(active.arrival.state.position, fixture.terminal.position, fixture.positionError)
+            && rgnPlanDestroy(plan) == rgnReady,
+        "new smoothed authority settles the observed arrival");
+}
+
 int main(void) {
     journey(0);
     journey(1);
@@ -930,4 +1078,5 @@ int main(void) {
     incrementalVolume(rgnDStar);
     resumeFromStop(0);
     resumeFromStop(1);
+    smoothingAcrossRepair();
 }

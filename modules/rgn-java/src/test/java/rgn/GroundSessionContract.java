@@ -3,6 +3,7 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundExecution.Authority;
@@ -214,9 +215,21 @@ public final class GroundSessionContract {
         var input = input();
         var request = input.ground();
         var world = new GroundContract.Host(.5);
-        try (var session = strategy == Strategy.LPA_STAR ? planner.openSession(input, world, world::validate)
+        var smoothing = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT),
+            new PlanSmoothing.Limits(1, 1024, 8, 4, 1, 0, 1 << 18, 1 << 18), Optional.empty());
+        try (var session = strategy == Strategy.D_STAR_LITE
+            ? planner.openSessionWithSmoothing(input, strategy, world, world::validate, smoothing)
             : planner.openSession(input, strategy, world, world::validate)) {
             finish(session, Status.READY);
+            if (strategy == Strategy.D_STAR_LITE) {
+                var current = session.smoothingRevision().orElseThrow();
+                var sequence = current.sequence();
+                var options = new PlanSmoothing.Input(sequence, new Revision(8, 1),
+                    new Revision(sequence.identity(), sequence.revision() + 1),
+                    List.of(0L), List.of(), false, WORK, 1024);
+                var result = session.smooth(current.episode(), options);
+                require(result.committed() && result.completedPasses() == 1, "Ground accepts one configured pass");
+            }
             var admission = session.admit(EXECUTION, WORK);
             require(admission.committed() && admission.status() == Status.READY, "admit fresh body");
             var driver = new ExecutionDriver(request.body(), request.world(), request.start());

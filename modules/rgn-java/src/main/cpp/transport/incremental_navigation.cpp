@@ -121,9 +121,16 @@ RgnStatus build(RgnPlan& plan,
                 std::span<const RgnTriangle> triangles,
                 std::span<const RgnMove> moves,
                 const RgnGroundHost& snapshot,
-                const RgnGroundHost& live) {
+                const RgnGroundHost& live,
+                const RgnSmoothingSettings* smoothing) {
     if (!plan.work.consume(triangles.size()) || !plan.work.consume(moves.size()))
         return rgnWorkLimit;
+    auto settings = groundSettings(plan, input, incrementalStrategyKey(input.strategy));
+    if (smoothing) {
+        if (const auto status = configureSmoothing(settings, *smoothing, plan.work);
+            status != rgnReady)
+            return status;
+    }
     std::vector<MovementChoice> choices;
     if (const auto status = buildGroundInputs(plan, input, triangles, moves, choices);
         status != rgnReady)
@@ -135,13 +142,8 @@ RgnStatus build(RgnPlan& plan,
                                       planning,
                                       {input.edgeSpacing, input.projectionDistance},
                                       {input.sourceStates, input.sourceBytes});
-    return finishSession(plan,
-                         builder,
-                         groundSettings(plan, input, incrementalStrategyKey(input.strategy)),
-                         session,
-                         std::move(planning),
-                         live.validate,
-                         live.user);
+    return finishSession(
+        plan, builder, std::move(settings), session, std::move(planning), live.validate, live.user);
 }
 } // namespace
 
@@ -205,15 +207,17 @@ RgnStatus rgn_java::publishSession(std::unique_ptr<RgnPlan>& plan,
     return status;
 }
 
-RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
-                           const RgnTriangle* triangles,
-                           uint64_t triangleCount,
-                           const RgnMove* moves,
-                           uint64_t moveCount,
-                           const RgnGroundHost* snapshot,
-                           const RgnGroundHost* live,
-                           RgnPlan** handle,
-                           RgnSessionReport* output) {
+namespace {
+RgnStatus openGroundSession(const RgnGroundSessionInput* input,
+                            const RgnTriangle* triangles,
+                            uint64_t triangleCount,
+                            const RgnMove* moves,
+                            uint64_t moveCount,
+                            const RgnGroundHost* snapshot,
+                            const RgnGroundHost* live,
+                            const RgnSmoothingSettings* smoothing,
+                            RgnPlan** handle,
+                            RgnSessionReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -246,13 +250,50 @@ RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                                   {triangles, triangleCount},
                                   {moves, moveCount},
                                   *snapshot,
-                                  *live);
+                                  *live,
+                                  smoothing);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
     } catch (...) {
         return output->plan.status = rgnNativeFailure;
     }
+}
+} // namespace
+
+RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
+                           const RgnTriangle* triangles,
+                           uint64_t triangleCount,
+                           const RgnMove* moves,
+                           uint64_t moveCount,
+                           const RgnGroundHost* snapshot,
+                           const RgnGroundHost* live,
+                           RgnPlan** handle,
+                           RgnSessionReport* output) {
+    return openGroundSession(
+        input, triangles, triangleCount, moves, moveCount, snapshot, live, nullptr, handle, output);
+}
+
+RgnStatus rgnGroundSessionWithSmoothing(const RgnGroundSessionInput* input,
+                                        const RgnTriangle* triangles,
+                                        uint64_t triangleCount,
+                                        const RgnMove* moves,
+                                        uint64_t moveCount,
+                                        const RgnGroundHost* snapshot,
+                                        const RgnGroundHost* live,
+                                        const RgnSmoothingSettings* smoothing,
+                                        RgnPlan** handle,
+                                        RgnSessionReport* output) {
+    return openGroundSession(input,
+                             triangles,
+                             triangleCount,
+                             moves,
+                             moveCount,
+                             snapshot,
+                             live,
+                             smoothing,
+                             handle,
+                             output);
 }
 
 RgnStatus rgnSessionReport(RgnPlan* plan, RgnSessionReport* output) {

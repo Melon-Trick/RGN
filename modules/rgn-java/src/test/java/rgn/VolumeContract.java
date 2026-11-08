@@ -64,6 +64,7 @@ public final class VolumeContract {
         }
         resumeFromStop(planner, false);
         resumeFromStop(planner, true);
+        smoothingAcrossRepair(planner);
     }
 
     private static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
@@ -618,6 +619,93 @@ public final class VolumeContract {
             references = sample.references().orElseThrow();
         }
         return session.acknowledge(host.apply(command, references));
+    }
+
+    private static PlanSmoothing.Input sessionSmoothingInput(Revision sequence, long work) {
+        return new PlanSmoothing.Input(sequence, new Revision(8, 1),
+            new Revision(sequence.identity(), sequence.revision() + 1),
+            List.of(0L), List.of(), true, work, 1024);
+    }
+
+    private static void smoothingAcrossRepair(VolumePlanner planner) {
+        var base = fixture(1024, 1 << 20, GOAL);
+        var start = new State(START.position(), ZERO, START.support(), START.hostState());
+        var request = new VolumeRequest(base.world(), base.request(), base.body(), base.domain(), base.gravity(),
+            start, base.goal(), base.variants(), base.moves(), base.settings(), base.limits());
+        var input = new VolumePlanner.SessionInput(request, new Revision(30, 1), new Revision(40, 1), 1 << 20, 3);
+        var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT,
+            PlanSmoothing.Strategy.CATMULL_ROM), new PlanSmoothing.Limits(2, 1024, 64, 8, 1, 1, 1 << 18, 1 << 18),
+            Optional.empty());
+        var world = new Host();
+        long work = 4_000_000;
+        try (var session = planner.openSessionWithSmoothing(input, Strategy.D_STAR_LITE, world, world::validate,
+            settings)) {
+            finish(session, Status.READY);
+            var original = session.smoothingRevision().orElseThrow();
+            require(session.smooth(original.episode(), sessionSmoothingInput(original.sequence(), work)).committed(),
+                "publish initial lissage before transferring");
+            var old = session.smoothingRevision().orElseThrow();
+            var host = new ExecutionDriver(request.body(), request.world(), start);
+            require(session.admit(EXECUTION, work).committed(), "admit the old proposal");
+            require(advanceObserved(session, host).authority() == Authority.OWNED, "engage the old authority");
+            var pending = session.propose(host.current, STEP);
+            var advance = pending.command().orElseThrow();
+            require(advance.kind() == CommandKind.ADVANCE, "physical advance remains pending during repair");
+            var samples = session.samplePending(advance.sequence(), host.current.source(), SAMPLE_WORK);
+            var applied = host.apply(advance, samples.references().orElseThrow());
+            var pendingReport = session.execution().report();
+
+            var world2 = new Revision(request.world().identity(), request.world().revision() + 1);
+            var change = new Change(input.source(), input.graph(), new Revision(40, 2), old.sequence(),
+                world2, work, 1 << 20);
+            require(session.repair(change, new long[]{0, 1, 2}, world::validate).committed()
+                && session.publishWorld(world2) == Status.READY, "repair under the old pending effect");
+            var repaired = finish(session, Status.READY);
+            var current = session.smoothingRevision().orElseThrow();
+            require(current.sequence().equals(old.sequence()) && current.episode() != old.episode(),
+                "a prepared revision can repeat across episodes");
+            var requestSmoothing = sessionSmoothingInput(current.sequence(), work);
+            var stale = session.smooth(old.episode(), requestSmoothing);
+            require(stale.status() == Status.STALE && stale.work() == 0 && !stale.committed(),
+                "old permissions are stale even for an equal sequence revision");
+            var refused = session.smooth(current.episode(), sessionSmoothingInput(current.sequence(), 0));
+            require(refused.status() == Status.WORK_LIMIT && !refused.committed()
+                && session.report().equals(repaired), "empty smoothing grant preserves planning work");
+            var result = session.smooth(current.episode(), requestSmoothing);
+            require(result.committed() && result.completedPasses() == 2 && result.work() <= work
+                && session.report().equals(repaired), "future proposal uses a separate grant");
+            require(session.execution().report().equals(pendingReport), "smoothing leaves the old authority unchanged");
+            var waiting = session.propose(host.current, STEP);
+            require(waiting.command().isEmpty() && waiting.report().pendingSequence() == advance.sequence()
+                && waiting.report().work() == pendingReport.work(),
+                "smoothing leaves the old command and its work unchanged");
+
+            require(session.acknowledge(applied).authority() == Authority.OWNED, "reconcile the exact old receipt");
+            host.revise();
+            require(session.requestInterruption().interruptionRequested(), "settle the old moving owner");
+            var stopped = advanceObserved(session, host);
+            require(stopped.phase() == GroundExecution.Phase.INTERRUPTED && stopped.authority() == Authority.FREE
+                && !host.current.state().equals(start), "observe a stop outside the canonical start");
+            var oldDeparture = session.smoothingRevision().orElseThrow();
+            var steps = new PathStep[2];
+            require(session.copyPathSteps(steps, 1 << 20).status() == Status.READY && steps[1].action().isPresent(),
+                "read the existing connector action");
+            var departure = new Departure(repaired.source(), repaired.graph(), repaired.request(),
+                oldDeparture.sequence(), steps[0].state(), work);
+            require(session.reanchorFromStop(new StoppedDeparture(departure, host.current, steps[1].action()))
+                .committed(), "explicit new departure from the settled owner");
+            var resumed = finish(session, Status.READY);
+            var latest = session.smoothingRevision().orElseThrow();
+            require(latest.sequence().equals(oldDeparture.sequence()) && latest.episode() != oldDeparture.episode(),
+                "the new departure also changes the permission episode");
+            var sequence = latest.sequence();
+            var next = new PlanSmoothing.Input(sequence, new Revision(8, 1),
+                new Revision(sequence.identity(), sequence.revision() + 1), List.of(0L), List.of(1L), true, work, 1024);
+            require(session.smooth(oldDeparture.episode(), next).status() == Status.STALE
+                && session.smooth(latest.episode(), next).committed(), "only current departure can publish");
+            observedResumption(session, host, resumed, work, true);
+        }
+        System.out.println("PASS Java Volume smoothing preserves the old receipt through repair and resumption");
     }
 
     private static void observedResumption(NavigationSession session, ExecutionDriver host,

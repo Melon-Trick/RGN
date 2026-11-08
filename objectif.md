@@ -33,6 +33,23 @@ identité, son reçu et ses conditions de règlement.
 [MoveIt 2, ordre des post-traitements](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
 [OpenJDK, transport jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+### P02 — Distinguer une même révision dans deux épisodes
+
+La préparation initiale d'une séquence reprend la révision
+de requête. Une sortie lissée peut donc porter la même valeur
+que la première séquence de l'épisode suivant. La session
+expose ensemble l'épisode et la révision de la proposition.
+Elle refuse l'ancien épisode avant de convertir les permissions,
+y compris pendant que la réparation prépare le nouveau résultat.
+Le propriétaire natif vérifie ensuite le graphe, le snapshot
+et le monde courant. Forcer une identité de séquence globale
+ajouterait un mécanisme de provenance au noyau pour une
+frontière déjà représentée par son compteur d'épisodes.
+Le transport partage la conversion et le quota du plan
+statique. La transaction de session conserve l'exécution
+indépendante de la proposition. L'ordre des passes,
+l'épisode de recherche et l'emprunt des données suivent P01.
+
 ### Critères de fin
 
 1. Les sessions Ground et Volume peuvent choisir une passe
@@ -50,7 +67,7 @@ identité, son reçu et ses conditions de règlement.
 
 ### Prochaine action
 
-Tracer l'ouverture de session et la production des versions
-de séquence à travers une réparation et un nouveau départ.
-Définir le contrôle d'épisode au transport avant de réutiliser
-la conversion des permissions de T109.
+T110 est validée sur Windows et Linux x64. Les
+[résultats](docs/build.md#java-session-smoothing) décrivent
+les contrôles d'épisode, de grants et de reçus. Après le commit,
+remplacer ce bloc par la prochaine tâche.

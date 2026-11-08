@@ -280,16 +280,18 @@ RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
         input, variants, variantCount, moves, moveCount, host, smoothing, handle, output);
 }
 
-RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
-                           const RgnVolumeVariant* variants,
-                           uint64_t variantCount,
-                           const RgnVolumeMove* moves,
-                           uint64_t moveCount,
-                           const RgnVolumeHost* snapshot,
-                           RgnValidatePhase live,
-                           void* liveUser,
-                           RgnPlan** handle,
-                           RgnSessionReport* output) {
+namespace {
+RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
+                            const RgnVolumeVariant* variants,
+                            uint64_t variantCount,
+                            const RgnVolumeMove* moves,
+                            uint64_t moveCount,
+                            const RgnVolumeHost* snapshot,
+                            RgnValidatePhase live,
+                            void* liveUser,
+                            const RgnSmoothingSettings* smoothing,
+                            RgnPlan** handle,
+                            RgnSessionReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -319,6 +321,12 @@ RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
         auto plan = std::make_unique<RgnPlan>(*snapshot, volume);
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(output->plan, *plan, rgnWorkLimit);
+        auto values = settings(*plan, volume, incrementalStrategyKey(volume.strategy));
+        if (smoothing) {
+            if (const auto status = configureSmoothing(values, *smoothing, plan->work);
+                status != rgnReady)
+                return planReport(output->plan, *plan, status);
+        }
         VolumeInputs data;
         const auto prepared = buildInputs(
             *plan, volume, *snapshot, {variants, variantCount}, {moves, moveCount}, data);
@@ -333,18 +341,60 @@ RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
             .volume(std::shared_ptr<Volume>(std::move(plan->volume)),
                     data.variants,
                     {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
-        const auto status =
-            finishSession(*plan,
-                          builder,
-                          settings(*plan, volume, incrementalStrategyKey(volume.strategy)),
-                          session,
-                          std::move(planning),
-                          live,
-                          liveUser);
+        const auto status = finishSession(
+            *plan, builder, std::move(values), session, std::move(planning), live, liveUser);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
     } catch (...) {
         return output->plan.status = rgnNativeFailure;
     }
+}
+} // namespace
+
+RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
+                           const RgnVolumeVariant* variants,
+                           uint64_t variantCount,
+                           const RgnVolumeMove* moves,
+                           uint64_t moveCount,
+                           const RgnVolumeHost* snapshot,
+                           RgnValidatePhase live,
+                           void* liveUser,
+                           RgnPlan** handle,
+                           RgnSessionReport* output) {
+    return openVolumeSession(input,
+                             variants,
+                             variantCount,
+                             moves,
+                             moveCount,
+                             snapshot,
+                             live,
+                             liveUser,
+                             nullptr,
+                             handle,
+                             output);
+}
+
+RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
+                                        const RgnVolumeVariant* variants,
+                                        uint64_t variantCount,
+                                        const RgnVolumeMove* moves,
+                                        uint64_t moveCount,
+                                        const RgnVolumeHost* snapshot,
+                                        RgnValidatePhase live,
+                                        void* liveUser,
+                                        const RgnSmoothingSettings* smoothing,
+                                        RgnPlan** handle,
+                                        RgnSessionReport* output) {
+    return openVolumeSession(input,
+                             variants,
+                             variantCount,
+                             moves,
+                             moveCount,
+                             snapshot,
+                             live,
+                             liveUser,
+                             smoothing,
+                             handle,
+                             output);
 }

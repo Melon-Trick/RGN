@@ -14,13 +14,21 @@ constexpr std::array smoothingKeys{smoothingAlgorithms::greedyShortcut,
 constexpr auto maximumKeyLength =
     std::ranges::max(smoothingKeys, {}, &std::string_view::size).size();
 
-RgnStatus smoothingAccess(const RgnPlan* plan) noexcept {
+RgnStatus planSmoothingAccess(const RgnPlan* plan) noexcept {
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
     if (plan->execution)
         return rgnRefused;
     if (!plan->plan || !plan->plan->configuration().values().smoothing)
+        return rgnUnsupported;
+    return plan->prepared() ? rgnReady : rgnAbsent;
+}
+
+RgnStatus sessionSmoothingAccess(const RgnPlan* plan) noexcept {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    if (!plan->incremental || !plan->incremental->session->configuration().values().smoothing)
         return rgnUnsupported;
     return plan->prepared() ? rgnReady : rgnAbsent;
 }
@@ -70,7 +78,7 @@ RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence) {
     if (!sequence)
         return rgnInvalid;
     *sequence = {};
-    const auto status = smoothingAccess(plan);
+    const auto status = planSmoothingAccess(plan);
     if (status == rgnReady) {
         const auto value = plan->prepared()->revision();
         *sequence = {value.identity, value.revision};
@@ -78,29 +86,38 @@ RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence) {
     return status;
 }
 
-RgnStatus rgnPlanSmooth(RgnPlan* plan, const RgnSmoothingInput* input, RgnSmoothingReport* output) {
+RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan, RgnSessionSmoothingRevision* output) {
     if (!output)
         return rgnInvalid;
     *output = {};
-    if (const auto status = smoothingAccess(plan); status != rgnReady)
-        return output->status = status;
+    if (const auto status = sessionSmoothingAccess(plan); status != rgnReady)
+        return status;
+    const auto sequence = plan->prepared()->revision();
+    *output = {{sequence.identity, sequence.revision},
+               plan->incremental->session->report().search.episode};
+    return rgnReady;
+}
+
+namespace {
+RgnStatus
+smooth(RgnPlan& plan, auto& owner, const RgnSmoothingInput* input, RgnSmoothingReport& output) {
     const auto finish = [&](RgnStatus status) {
-        planReport(output->plan, *plan, wire(plan->plan->report()));
-        output->hasPlanReport = 1;
-        return output->status = status;
+        planReport(output.plan, plan, wire(owner.report()));
+        output.hasPlanReport = 1;
+        return output.status = status;
     };
     if (!input || input->reserved || input->allowReshape > 1 || !input->permissions.identity
         || !input->permissions.revision || (input->modelCount && !input->modelPhases)
         || (input->junctionCount && !input->fixedJunctions))
         return finish(rgnInvalid);
-    const auto& sequence = *plan->prepared();
+    const auto& sequence = *owner.prepared();
     const auto current = sequence.revision();
     if (revision(input->sequence) != current)
         return finish(rgnStale);
     if (input->output.identity != current.identity || input->output.revision <= current.revision)
         return finish(rgnInvalid);
 
-    const auto& limits = *plan->plan->configuration().values().smoothing;
+    const auto& limits = *owner.configuration().values().smoothing;
     using Model = std::shared_ptr<const MovementModel>;
     if (input->modelCount > limits.maximumModels
         || input->junctionCount > limits.maximumFixedJunctions
@@ -110,7 +127,7 @@ RgnStatus rgnPlanSmooth(RgnPlan* plan, const RgnSmoothingInput* input, RgnSmooth
         return finish(rgnMemoryLimit);
     WorkBudget work(input->work);
     const auto complete = [&](RgnStatus status) {
-        output->work = work.used();
+        output.work = work.used();
         return finish(status);
     };
     if (!work.consume(input->modelCount) || !work.consume(input->junctionCount))
@@ -135,17 +152,17 @@ RgnStatus rgnPlanSmooth(RgnPlan* plan, const RgnSmoothingInput* input, RgnSmooth
         for (std::size_t i = 0; i < input->junctionCount; ++i)
             junctions.push_back(input->fixedJunctions[i]);
         const SmoothingRegistry registry;
-        const auto result = plan->plan->smooth(
+        const auto result = owner.smooth(
             registry,
             {revision(input->permissions), models, junctions, current, input->allowReshape != 0},
             revision(input->output),
             work);
-        output->attempts = result.report.statistics.attempts;
-        output->completedPasses = result.report.statistics.completedPasses;
-        output->peakScratchBytes = result.report.statistics.peakScratchBytes;
-        output->outputBytes = result.report.statistics.sequence.residentBytes;
-        output->changed = result.report.changed ? 1U : 0U;
-        output->committed = result.committed ? 1U : 0U;
+        output.attempts = result.report.statistics.attempts;
+        output.completedPasses = result.report.statistics.completedPasses;
+        output.peakScratchBytes = result.report.statistics.peakScratchBytes;
+        output.outputBytes = result.report.statistics.sequence.residentBytes;
+        output.changed = result.report.changed ? 1U : 0U;
+        output.committed = result.committed ? 1U : 0U;
         return complete(result.problem.issue == NavigationIssue::none ? wire(result.report.status)
                                                                       : wire(result.problem));
     } catch (const std::bad_alloc&) {
@@ -153,4 +170,32 @@ RgnStatus rgnPlanSmooth(RgnPlan* plan, const RgnSmoothingInput* input, RgnSmooth
     } catch (...) {
         return complete(rgnNativeFailure);
     }
+}
+} // namespace
+
+RgnStatus rgnPlanSmooth(RgnPlan* plan, const RgnSmoothingInput* input, RgnSmoothingReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (const auto status = planSmoothingAccess(plan); status != rgnReady)
+        return output->status = status;
+    return smooth(*plan, *plan->plan, input, *output);
+}
+
+RgnStatus rgnSessionSmooth(RgnPlan* plan,
+                           uint64_t episode,
+                           const RgnSmoothingInput* input,
+                           RgnSmoothingReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const auto status = sessionSmoothingAccess(plan);
+    if (status != rgnReady && status != rgnAbsent)
+        return output->status = status;
+    auto& session = *plan->incremental->session;
+    if (episode != session.report().search.episode)
+        return output->status = rgnStale;
+    if (status != rgnReady)
+        return output->status = status;
+    return smooth(*plan, session, input, *output);
 }

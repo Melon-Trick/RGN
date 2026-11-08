@@ -2527,6 +2527,56 @@ clang-tidy 22 couvre les 57 fichiers atteints depuis la base du
 binding. Les 330 autres fichiers du dépôt sont hors de cette base.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-session-smoothing"></a>
+
+## Lissage des propositions révisables en C et Java — T110
+
+Ground et Volume peuvent sélectionner les mêmes passes que les
+[plans statiques](#java-plan-smoothing) à l'ouverture d'une session.
+La sélection reste dans la configuration native après réparation.
+`rgnSessionSmoothingRevision` et `NavigationSession.smoothingRevision`
+lisent la version de la proposition future et son épisode ensemble.
+Une nouvelle requête peut produire une séquence dont la révision
+égale celle de la sortie lissée de l'épisode précédent. Comparer
+seulement les révisions de séquence accepterait alors des permissions
+fondées sur les anciens indices. La comparaison de l'épisode coûte
+O(1) en temps et en mémoire et précède la lecture des indices.
+
+`rgnSessionSmooth` et `NavigationSession.smooth` réutilisent la
+conversion bornée des permissions et la transaction du propriétaire
+de session. Celui-ci confronte le graphe, le snapshot et le monde
+courant. Le lissage consomme son propre grant. Le propriétaire
+d'exécution et le reçu en attente continuent d'exister pendant la
+préparation. Une copie lissée hors session perdrait cette relation
+entre proposition, admission et époques.
+[Koenig et Likhachev](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) ·
+[MoveIt 2](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Dans le contrat Volume, le corps exécute une avance dont le reçu
+reste en attente pendant la réparation et les deux passes de
+lissage. Le même reçu règle ensuite le déplacement. Après l'arrêt
+observé hors du départ canonique, la session prépare un connecteur
+explicite et protège sa jonction lors du lissage. Les permissions
+de l'ancien épisode sont refusées après la réparation puis après
+le nouveau départ, même avec une révision de séquence identique.
+Une nouvelle admission confirme l'arrivée observée. Ground
+qualifie une passe unique et l'arrivée de sa session.
+
+Les huit contrats C et les contrats Java Volume et session
+Ground passent sous Windows et Linux x64. Sous Linux, la
+validation directe réutilise le noyau construit et la liste
+jextract de Gradle dans un répertoire temporaire nettoyé.
+clang-format 22.1.8 passe. L'audit clang-tidy 22 couvre les 57
+fichiers atteints depuis la base du binding. Les 330 autres
+fichiers sont hors de cette base.
+
+Le raccord utilise les modèles déjà possédés par la proposition et
+les passes intégrées. Les stratégies ajoutées par un hôte Java et
+le lissage des plans mixtes restent à qualifier. Les contrats
+exercent un connecteur Volume déjà exposé par la reprise après arrêt.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

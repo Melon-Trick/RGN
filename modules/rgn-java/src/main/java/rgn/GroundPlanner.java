@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundRequest.Contact;
@@ -168,7 +169,12 @@ public final class GroundPlanner {
 
     public GroundSession openSession(GroundSession.Input input, NavigationSession.Strategy strategy,
                                      GroundHost snapshot, Validator live) {
-        return GroundSession.open(input, strategy, snapshot, live);
+        return GroundSession.open(input, strategy, snapshot, live, null);
+    }
+
+    public GroundSession openSessionWithSmoothing(GroundSession.Input input, NavigationSession.Strategy strategy,
+                                                   GroundHost snapshot, Validator live, PlanSmoothing.Settings smoothing) {
+        return GroundSession.open(input, strategy, snapshot, live, Objects.requireNonNull(smoothing));
     }
 
     /** Search host-declared sampled actions without constructing or sampling a mesh. */
@@ -429,11 +435,18 @@ public final class GroundPlanner {
 
         /** Prepare and publish the configured passes before transferring the plan to execution. */
         public PlanSmoothing.Report smooth(PlanSmoothing.Input input) {
+            return smooth(input, OptionalLong.empty());
+        }
+
+        PlanSmoothing.Report smooth(PlanSmoothing.Input input, OptionalLong episode) {
             Objects.requireNonNull(input);
             enterNative();
             try (var call = Arena.ofConfined()) {
                 var output = RgnSmoothingReport.allocate(call);
-                var status = Status.fromWire(RgnNative.rgnPlanSmooth(handle, PlanSmoothing.write(call, input), output));
+                var wire = PlanSmoothing.write(call, input);
+                var status = Status.fromWire(episode.isPresent()
+                    ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
+                    : RgnNative.rgnPlanSmooth(handle, wire, output));
                 if (RgnSmoothingReport.hasPlanReport(output) != 0) {
                     var planReport = RgnSmoothingReport.plan(output);
                     report = readReport(Status.fromWire(RgnPlanReport.status(planReport)), planReport);

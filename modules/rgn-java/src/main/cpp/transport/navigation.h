@@ -216,6 +216,10 @@ typedef struct RgnSmoothingReport {
     RgnStatus status;
     uint32_t changed, committed, hasPlanReport;
 } RgnSmoothingReport;
+typedef struct RgnSessionSmoothingRevision {
+    RgnRevision sequence;
+    uint64_t episode;
+} RgnSessionSmoothingRevision;
 typedef struct RgnSessionReport {
     RgnPlanReport plan;
     RgnRevision source, graph, request, snapshotWorld, liveWorld;
@@ -460,6 +464,35 @@ RGN_JAVA_API RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
                                         void* liveUser,
                                         RgnPlan** plan,
                                         RgnSessionReport* report);
+RGN_JAVA_API RgnStatus rgnGroundSessionWithSmoothing(const RgnGroundSessionInput* input,
+                                                     const RgnTriangle* triangles,
+                                                     uint64_t triangleCount,
+                                                     const RgnMove* moves,
+                                                     uint64_t moveCount,
+                                                     const RgnGroundHost* snapshot,
+                                                     const RgnGroundHost* live,
+                                                     const RgnSmoothingSettings* smoothing,
+                                                     RgnPlan** plan,
+                                                     RgnSessionReport* report);
+RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
+                                                     const RgnVolumeVariant* variants,
+                                                     uint64_t variantCount,
+                                                     const RgnVolumeMove* moves,
+                                                     uint64_t moveCount,
+                                                     const RgnVolumeHost* snapshot,
+                                                     RgnValidatePhase live,
+                                                     void* liveUser,
+                                                     const RgnSmoothingSettings* smoothing,
+                                                     RgnPlan** plan,
+                                                     RgnSessionReport* report);
+// Read both the proposal revision and the current search episode. Both must
+// match at smoothing. Only the future proposal is eligible for replacement.
+RGN_JAVA_API RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan,
+                                                   RgnSessionSmoothingRevision* revision);
+RGN_JAVA_API RgnStatus rgnSessionSmooth(RgnPlan* plan,
+                                        uint64_t episode,
+                                        const RgnSmoothingInput* input,
+                                        RgnSmoothingReport* report);
 // Publish a newer revision of the same live world once the live callback's
 // data reflect it. This neither adopts a planning snapshot nor repairs a plan.
 RGN_JAVA_API RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision revision);

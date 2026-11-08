@@ -56,7 +56,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
             "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace", "rgnGroundPlanWithSmoothing",
-            "rgnVolumePlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth"))
+            "rgnVolumePlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth",
+            "rgnGroundSessionWithSmoothing", "rgnVolumeSessionWithSmoothing",
+            "rgnSessionSmoothingRevision", "rgnSessionSmooth"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
@@ -71,7 +73,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
             "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace",
-            "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport")) {
+            "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",

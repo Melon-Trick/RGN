@@ -69,6 +69,16 @@ public final class VolumePlanner {
 
     public NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
                                           Validator live) {
+        return openSession(input, strategy, initial, live, null);
+    }
+
+    public NavigationSession openSessionWithSmoothing(SessionInput input, Strategy strategy, VolumeHost initial,
+                                                       Validator live, PlanSmoothing.Settings smoothing) {
+        return openSession(input, strategy, initial, live, Objects.requireNonNull(smoothing));
+    }
+
+    private NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
+                                           Validator live, PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
@@ -77,6 +87,11 @@ public final class VolumePlanner {
             (call, lifetime, snapshot, callback, handle, report) -> {
                 var host = volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
+                if (smoothing != null) {
+                    return RgnNative.rgnVolumeSessionWithSmoothing(SessionWire.input(call, input, strategy),
+                        data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
+                        MemorySegment.NULL, PlanSmoothing.write(call, smoothing), handle, report);
+                }
                 return RgnNative.rgnVolumeSession(SessionWire.input(call, input, strategy), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
                     MemorySegment.NULL, handle, report);

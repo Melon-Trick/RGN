@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour le lissage de session T110, cibler `:rgn-java:testNative`,
+`:rgn-java:testVolumeJava` et `:rgn-java:testGroundSessionJava`
+sous Windows et Linux x64 avec jextract 25. Le contrat Volume
+réutilise une même révision sur deux épisodes, avant et après
+réparation puis nouveau départ. Il vérifie le grant séparé,
+le reçu conservé et l'arrivée après admission explicite.
+Ground exerce la passe unique via le même propriétaire.
+
 Pour le lissage C/Java T109, cibler `:rgn-java:testNative`,
 `:rgn-java:testVolumeJava` et `:rgn-java:testGroundJava` sous
 Windows et Linux x64 avec jextract 25 local. Le contrat Volume
