@@ -23,6 +23,9 @@ import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
 import rgn.NavigationProfile;
 import rgn.NavigationSession.Strategy;
+import rgn.OrientedFollowing.Binding;
+import rgn.OrientedFollowing.PoseRequest;
+import rgn.OrientedFollowing.PoseSample;
 import rgn.PathFollowing.Admission;
 import rgn.PathFollowing.Guide;
 import rgn.PathFollowing.Permissions;
@@ -36,6 +39,9 @@ import static rgn.ParityTrace.units;
 
 public final class GroundParityContract {
     private static final Revision EXECUTION = new Revision(5, 1);
+    private static final Revision FACING_FRAME = new Revision(112, 1);
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final Vec3 REST = new Vec3(0, 0, 0);
     private static final double STEP = .125;
 
     private GroundParityContract() {}
@@ -71,6 +77,9 @@ public final class GroundParityContract {
         if (strategy != null) {
             return repair(planner, scenario, request, terminal, strategy);
         }
+        if (scenario.name().equals("look-proof-loss")) {
+            return oriented(planner, scenario, request, terminal);
+        }
         var catalogue = List.of(new NamedMove("surface", request.moves().getFirst()));
         var host = new GroundContract.Host(scenario.bodyTop());
         var setup = new SetupLimits(scenario.setupWork(), 1024, 32, 4096, 4096);
@@ -102,7 +111,7 @@ public final class GroundParityContract {
                     .append(phase.model().revision()).append(' ').append(units(last.terminal().position().x()))
                     .append(' ').append(units(report.cost())).append(' ').append(units(report.duration()));
                 var execution = scenario.following() ? admitFollowed(plan, trace) : plan.admit(EXECUTION);
-                observeStop(plan, execution, request, trace);
+                observeStop(plan, execution, request, trace, null);
                 trace.append(' ').append(host.validations());
             } else {
                 check(report.phases() == 0 && plan.phase(0).isEmpty(), "no phase on terminal refusal");
@@ -113,6 +122,102 @@ public final class GroundParityContract {
             check((status == Status.INVALID || status == Status.WORK_LIMIT) && status == scenario.expected()
                 && host.samples() == 0 && host.validations() == 0, "setup or opening refusal " + error);
             return prefix(scenario, status, host);
+        }
+    }
+
+    private static String oriented(GroundPlanner planner, Scenario scenario, GroundRequest request, State terminal) {
+        var physical = new GroundContract.Host(scenario.bodyTop());
+        var pose = new PoseHost(physical);
+        var caps = request.limits();
+        var settings = request.settings();
+        var setup = new NavigationProfile.SetupLimits(scenario.setupWork(), 4096, 1, 32, 4096, 4096);
+        var limits = new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(),
+            caps.pathBytes(), caps.checkBytes(), caps.sequencePhases(), caps.sequenceScratchBytes(),
+            caps.sequenceBytes(), caps.samplingBytes());
+        var following = new PathFollowing.Settings("rgn.seek", 1, 64, List.of(.5),
+            new PathFollowing.VelocityLimits(3, 8, 0, 1, OptionalDouble.empty(), 2, 65_536),
+            new PathFollowing.Limits(2, 4, 8, 1, 32, 65_536, 0, 65_536, 65_536, 4096));
+        var axes = new OrientedFollowing.Axes(null, null, "rgn.face-target",
+            OrientedFollowing.FacingTarget.INDEPENDENT, null, UP, null, null, null, OptionalDouble.empty(),
+            new Steering.FacingSettings(2, 3, 12));
+        try (var profile = NavigationProfile.profile().routing(settings.strategy())
+                .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+                    settings.timeError(), settings.maximumStep()))
+                .limits(limits).movements(List.of(new NavigationProfile.NamedMove("surface",
+                    request.moves().getFirst(), OptionalDouble.empty(), true)), List.of(scenario.selection()))
+                .orientedFollowing(new OrientedFollowing.Policy(following, axes, FACING_FRAME, null))
+                .resolve(new Revision(110, 1), new Revision(111, 1), setup);
+             var plan = new GroundNavigation(planner).agent(request.body()).usingProfile(profile,
+                    new NavigationProfile.GroundSource(settings.edgeSpacing(), settings.projectionDistance(),
+                        caps.sourceStates(), caps.sourceBytes()))
+                .in(new World(request.world(), request.mesh(), request.gravity())).from(request.start()).goal(terminal)
+                .openOriented(request.request(), physical, GroundProfileHandle.AttemptLimits.from(caps),
+                    new Binding(FACING_FRAME, pose, pose::sample, 4096))) {
+            profile.close();
+            var report = plan.report();
+            for (int slice = 0; report.status() == Status.PLANNING && slice < 1024; ++slice) {
+                report = plan.advance(8);
+            }
+            check(report.status() == Status.READY && report.phases() >= 3, "oriented guide");
+            var phase = plan.phase(0).orElseThrow();
+            var last = plan.phase(report.phases() - 1).orElseThrow();
+            check(phase.initial().equals(request.start()) && last.terminal().equals(terminal), "oriented anchors");
+            var trace = new StringBuilder(prefix(scenario, report.status(), physical));
+            trace.append(' ').append(report.phases()).append(' ').append(phase.model().identity())
+                .append(' ').append(phase.model().revision()).append(' ').append(units(last.terminal().position().x()))
+                .append(' ').append(units(report.cost())).append(' ').append(units(report.duration()));
+            var admission = plan.follow(followRequest(plan.followingGuide().orElseThrow(),
+                new Revision(66, 1), new Revision(67, 1), 65_536));
+            check(admission.committed() && admission.status() == Status.READY, "oriented admission " + admission);
+            observeStop(plan, admission.execution().orElseThrow(), request, trace, pose);
+            return trace.toString();
+        }
+    }
+
+    private static long poseAt(State initial, State terminal, double duration, double time) {
+        long from = initial.hostState();
+        return Math.round(from + (terminal.hostState() - from) * time / duration);
+    }
+
+    private static final class PoseHost implements OrientedFollowing.Host {
+        private final GroundContract.Host physical;
+        private boolean revoked;
+
+        PoseHost(GroundContract.Host physical) {
+            this.physical = physical;
+        }
+
+        @Override
+        public OrientedFollowing.Observed observe(GroundExecution.Observation body, long available) {
+            var p = body.state().position();
+            var target = new Steering.Target(new Vec3(p.x() + 3, p.y(), p.z()), null);
+            double yaw = body.state().hostState() / 1_000_000.0;
+            var facing = new Steering.FacingObservation(new Vec3(Math.sin(yaw), 0, Math.cos(yaw)), REST,
+                new Steering.Epoch(FACING_FRAME, body.time()), UP);
+            return new OrientedFollowing.Observed(Status.READY, new OrientedFollowing.Snapshot(
+                body.body(), body.source(), body.version(), facing, target, target, null), 1);
+        }
+
+        @Override
+        public SteeringPhase.Endpoint resolve(SteeringPhase.Locomotion input, State guide, long available) {
+            long yaw = input.observed().state().hostState() + units(input.angularVelocity().orElseThrow().y()
+                * input.duration() / 2);
+            return new SteeringPhase.Endpoint(Status.READY,
+                new State(guide.position(), input.velocity().orElseThrow(), guide.support(), yaw), 1);
+        }
+
+        @Override
+        public SteeringPhase.Proof validate(SteeringPhase.Locomotion input, GroundPlanner.Phase phase,
+                                            SteeringPhase.Trajectory trajectory, long available) {
+            var bounds = trajectory.bounds(0, phase.duration()).value().orElseThrow();
+            var proof = physical.validate(input.observed().body(), phase, bounds, available);
+            return new SteeringPhase.Proof(proof.status(), input.observed().source(),
+                SteeringPhase.Coverage.WHOLE_MOVEMENT, proof.work());
+        }
+
+        PoseSample sample(PoseRequest request, double time, long available) {
+            return revoked ? new PoseSample(Status.STALE, 0, 1) : new PoseSample(Status.READY,
+                poseAt(request.initial(), request.terminal(), request.duration(), time), 1);
         }
     }
 
@@ -194,9 +299,16 @@ public final class GroundParityContract {
             "admission refused without transferring authority " + admission);
     }
 
-    private static void observeStop(Plan plan, GroundExecution execution, GroundRequest request, StringBuilder trace) {
+    private static void observeStop(Plan plan, GroundExecution execution, GroundRequest request, StringBuilder trace,
+                                    PoseHost pose) {
         var driver = new ExecutionDriver(request.body(), request.world(), request.start());
         var begin = command(execution, driver, CommandKind.BEGIN, trace);
+        if (pose != null) {
+            var endpoint = begin.phase().terminal();
+            check(endpoint.velocity().x() > 0 && endpoint.hostState() > 0, "proposal translates and turns");
+            trace.append(" LOOK ").append(endpoint.hostState());
+            ParityTrace.vector(trace, endpoint.velocity());
+        }
         var stale = execution.acknowledge(new Receipt(begin.execution(), begin.sequence() + 1,
             Disposition.APPLIED, Issue.NONE, Status.READY, Optional.of(driver.current)));
         check(stale.event() == Event.IGNORED && stale.pendingSequence() == begin.sequence(),
@@ -205,11 +317,33 @@ public final class GroundParityContract {
         check(execution.acknowledge(driver.apply(begin, null)).authority() == Authority.OWNED, "confirmed ownership");
         ExecutionDriver.expectRetained(plan);
         var advance = command(execution, driver, CommandKind.ADVANCE, trace);
-        check(execution.acknowledge(driver.apply(advance, ExecutionDriver.references(execution, advance)))
-            .authority() == Authority.OWNED, "confirmed advance");
+        var references = ExecutionDriver.references(execution, advance);
+        var applied = driver.apply(advance, references, state -> {
+            if (pose == null) {
+                return state;
+            }
+            var phase = advance.phase();
+            long yaw = poseAt(phase.initial(), phase.terminal(), phase.duration(), advance.end());
+            check(yaw == references.end().hostState(), "independent actuator pose");
+            return new State(state.position(), state.velocity(), state.support(), yaw);
+        });
+        check(execution.acknowledge(applied).authority() == Authority.OWNED, "confirmed advance");
         var velocity = driver.current.state().velocity();
         check(Math.hypot(Math.hypot(velocity.x(), velocity.y()), velocity.z()) > 0, "interrupt during motion");
-        execution.requestInterruption();
+        if (pose != null) {
+            long yaw = driver.current.state().hostState();
+            check(yaw > 0, "receipt confirms a partial turn");
+            trace.append(" APPLIED ").append(yaw);
+            ParityTrace.vector(trace, velocity);
+            pose.revoked = true;
+            var refused = execution.propose(driver.current, STEP);
+            check(refused.command().isEmpty() && refused.report().movement() == Status.STALE
+                && refused.report().authority() == Authority.OWNED && refused.report().interruptionRequested(),
+                "lost pose proof retains authority until stopped " + refused);
+            trace.append(" STALE");
+        } else {
+            execution.requestInterruption();
+        }
         var stop = command(execution, driver, CommandKind.INTERRUPT, trace);
         var settled = execution.acknowledge(driver.apply(stop, null));
         check(settled.phase() == Phase.INTERRUPTED && settled.authority() == Authority.FREE
@@ -218,6 +352,13 @@ public final class GroundParityContract {
         trace.append(" INTERRUPTED ").append(driver.current.version()).append(' ').append(units(position.x()))
             .append(' ').append(units(position.y())).append(' ').append(units(position.z())).append(' ')
             .append(units(driver.current.time()));
+        if (pose != null) {
+            var state = driver.current.state();
+            check(state.velocity().equals(REST) && state.hostState() > 0
+                && execution.propose(driver.current, STEP).command().isEmpty(),
+                "stop is final and preserves observed pose");
+            trace.append(" REST_POSE ").append(state.hostState());
+        }
     }
 
     private static Command command(GroundExecution execution, ExecutionDriver driver, CommandKind kind,

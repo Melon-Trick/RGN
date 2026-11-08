@@ -94,6 +94,10 @@ Le cas orienté vérifie les deux transferts sous translation seule et
 sous deux rotations, les refus de liaison avant la géométrie et
 l'arrivée après fermeture du profil. Le corpus de parité mixte
 existant couvre les phases et les reçus de l'itinéraire de référence.
+Pour la parité orientée, cibler `rgn.java-ground-parity-native` et
+`:rgn-java-bindings:testGroundParityJava`. Le cas `look-proof-loss`
+compare le changement de pose et de vitesse, le reçu ignoré, l'avancement
+confirmé, le refus de la preuve périmée et le reçu qui libère l'autorité.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

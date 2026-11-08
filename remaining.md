@@ -114,8 +114,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   pour Ground et Volume. Les [sessions Ground et Volume](docs/build.md#resolved-oriented-session)
   séparent la pose de planning de la pose du monde courant lors des réparations.
   Les [plans mixtes orientés](docs/build.md#resolved-oriented-mixed) réutilisent
-  un binding dans le repère du trajet. Comparer les traces de suivi orienté
-  C++ et Java avec changement de regard et retrait d'une preuve.
+  un binding dans le repère du trajet. La [parité orientée Ground](docs/build.md#oriented-following-parity)
+  compare la pose et la vitesse de commande, l'avancement observé et
+  la libération après perte de la preuve.
   L'ouverture de sessions mixtes reste à traiter.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)

@@ -5,6 +5,7 @@ attempt-limit	surface	0.5	7	8	2	1024	0	WORK_LIMIT
 incompatible	missing	0.5	7	8	2	1024	4000000	INVALID
 cancel	surface	0.5	7	8	2	1024	4000000	CANCELLED
 follow	surface	0.5	7	2.25	8	65536	4000000	READY
+look-proof-loss	surface	0.5	7	2.25	8	65536	4000000	READY
 repair-lpa	surface	0.5	7	8	2	1024	4000000	READY
 repair-lite	surface	0.5	7	8	2	1024	4000000	READY
 repair-dstar	surface	0.5	7	8	2	1024	4000000	READY

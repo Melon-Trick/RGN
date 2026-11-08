@@ -4264,3 +4264,28 @@ géométrie pour une liaison absente ou un repère périmé, et la fermeture
 du profil avant la fin du planning. La parité C++ et Java du trajet
 mixte de référence et la suite de steering passent aussi.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="oriented-following-parity"></a>
+
+### Parité du regard en mouvement et de l'arrêt
+
+Le corpus Ground ajoute `look-proof-loss` sur le profil orienté résolu.
+Les hôtes de test C++ et Java produisent séparément la même observation,
+puis appliquent l'avancement à partir des accélérations et de la
+trajectoire de pose. La preuve associe un corps, un monde et le repère
+du regard. Les paramètres du profil choisissent une translation
+pondérée et une cible de regard indépendante.
+
+La trace compare les identifiants de commande et versions observées,
+la vitesse et la pose de la proposition, le reçu périmé ignoré et
+l'avancement confirmé. Le sampler refuse ensuite la preuve devenue
+périmée. L'autorité reste détenue jusqu'au reçu qui confirme l'arrêt,
+la pose conservée au repos et la libération. La trace vérifie que
+l'exécution ne propose plus de commande après le reçu terminal.
+Les dix scénarios Ground concordent sous Windows et Linux.
+
+Le corpus compare les deux surfaces d'appel à la précision de sa
+quantification. Il couvre le retrait d'une preuve de pose sur Ground.
+Les cas Volume, mixtes et d'évitement des sections précédentes qualifient
+leurs contrats ciblés.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
