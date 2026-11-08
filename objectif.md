@@ -5,61 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T103 — Exécuter un détour recherché avec le joueur connecté
+## Tâche courante — T104 — Qualifier les formes de blocs non cubiques en Volume Paper
 
 ### Contexte et exigences
 
-U03, U18 et U19–U23 demandent des mouvements fournis par l'hôte
-et un contrôle observé via les entrées et la caméra du joueur.
-Le [vol T100](docs/build.md#minecraft-connected-native-flight)
-valide une commande échantillonnée sous Fabric/Paper. Le
-[binding T102](docs/build.md#sampled-search-binding) accepte
-un graphe fini de ces commandes et transfère le chemin retenu
-à l'autorité native. Relier ces deux tranches sur un obstacle
-dans un monde Paper sous quota.
+U03, U07 et U19–U22 demandent de valider le mouvement et le
+corps sur la géométrie fournie par l'hôte, sous quotas. Le
+[détour T103](docs/build.md#minecraft-connected-flight-route)
+utilise une capture de blocs pleins. Paper expose aussi des
+formes composées de plusieurs boîtes. Un plafond partiel doit
+laisser passer le corps lorsqu'il reste réellement dégagé.
 
-### P01 — Des transitions de vol vérifiables à chaque jonction
+### P01 — Capturer les composantes de collision sous quota
 
-Construire côté hôte une petite famille de fenêtres Creative
-décrites par leurs entrées, suivies de la dérive neutre. Pour
-le premier détour, étudier la montée, l'avance et la descente
-à lacet fixe. Le départ d'une phase réutilise l'état terminal
-exact de la précédente. Vérifier la continuité des jonctions
-avant d'encoder les états canoniques. L'hôte identifie chaque
-trace par la révision de modèle, valide ses balayages sur
-la même capture bornée et laisse le noyau choisir les actions.
+Étudier le contrat de `VoxelShape` dans le build Paper épinglé
+et vérifier son repère avec une forme translatée. Conserver
+le traitement compact des cellules pleines ou vides et
+stocker les composantes seulement pour les cellules partielles.
+Distinguer les plafonds de cellules et de boîtes, les régions
+inconnues et les géométries dont le contrat reste à qualifier.
+Valider les balayages par intersection des boîtes fermées et
+reprendre la vérification de fraîcheur de la capture.
 
-Réutiliser le port Fabric, le rapprochement Paper et l'autorité
-de T100. Observer chaque jonction et régler la commande de
-transition avant d'envoyer la phase suivante. Libérer le port
-à l'arrivée après observation du repos. Une pose prédite
-seule ne règle jamais un reçu. Un itinéraire de contournement
-imposé par le banc supprimerait la décision du solveur.
-Une conversion directe d'un guide géométrique ne vérifierait
-ni l'inertie ni les jonctions. Cette tranche qualifie un graphe
-local fini et le profil Creative épinglé.
-[Mojang, commandes du joueur](https://www.minecraft.net/article/minecraft-controls) ·
-[Paper, réception de fin de tick](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
-[Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
+Une seule boîte englobante perd les dégagements entre les
+composantes. Une décomposition uniforme densifie les cellules
+pleines et augmente le travail. Le premier corpus couvre les
+formes contenues dans leur bloc, dont dalles et escaliers.
+Une forme débordante ou dépendante d'un contexte inconnu doit
+recevoir un statut explicite. Les règles de support Ground
+gardent leur validation physique dédiée.
+[Paper, VoxelShape et boîtes de collision](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
+[Ericson, intersection et balayage d'AABB](https://realtimecollisiondetection.net/books/rtcd/toc/index.html) ·
+[Box2D, séparation des requêtes de candidats et de collision](https://box2d.org/documentation/md_collision.html)
 
 ### Critères de fin
 
-1. Choisir l'action directe en espace libre et sélectionner le
-   détour quand l'obstacle invalide cette action.
-2. Exécuter les phases du détour sur le joueur connecté sous
-   une seule autorité, puis observer la libération et l'arrivée.
-3. Refuser avant effet une couverture manquante ou une route
-   entièrement bloquée. Conserver l'issue inconnue si le reçu
-   du mouvement se perd.
-4. Rejouer les contrats C/Java et les cas Paper/Fabric touchés.
+1. Vérifier le repère des boîtes d'une forme Paper réelle et
+   conserver les composantes sous leurs quotas.
+2. Admettre le passage dans le dégagement d'une forme partielle
+   et refuser un trajet qui touche la même forme.
+3. Distinguer changement de forme, couverture manquante,
+   forme hors contrat et ressources épuisées.
+4. Rejouer les contrats Volume et les scénarios connectés
+   directement concernés, sur les hôtes déjà disponibles.
 
 ### Prochaine action
 
-Établir les points d'arrivée canoniques des fenêtres de montée,
-d'avance et de descente dans l'arène Paper. Adapter le propriétaire
-de vol de T100 aux transitions et au validateur de plusieurs
-traces, en conservant ses vérifications par tick. À l'altitude
-80, le calcul des fenêtres du profil T100 retrouve déjà la
-même pose finale pour les deux trajets, avec une excursion
-verticale de 5,994 blocs. Vérifier cette égalité sur la
-position initiale réellement observée.
+Lire `BlockSnapshot`, `VolumeTerrain` et les bancs Paper.
+Vérifier les composantes renvoyées pour une dalle et un
+escalier, puis définir leur représentation bornée dans la
+capture existante.
