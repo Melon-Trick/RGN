@@ -3,6 +3,7 @@
 #include "navigation.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/regional_route.h>
 #include <array>
 #include <thread>
 #include <variant>
@@ -139,6 +140,7 @@ struct RgnPlan {
     const std::thread::id owner = std::this_thread::get_id();
     std::variant<rgn_java::HostWorld, std::shared_ptr<rgn_java::HostWorld>> worldStorage;
     rgn::WorkBudget work;
+    std::shared_ptr<rgn::WorkBudget> regionalWork;
     const rgn::MovementExecutionSettings executionSettings;
     const rgn::MovementChecks checks;
     std::unique_ptr<rgn::GroundMesh> mesh;
@@ -149,6 +151,8 @@ struct RgnPlan {
     std::optional<rgn::MovementExecution> execution;
     std::unique_ptr<rgn_java::IncrementalPlan> incremental;
     std::optional<rgn_java::RegionalDestination> regionalDestination;
+    std::shared_ptr<rgn::RegionalRouteRepair> regionalRepair;
+    std::optional<rgn::RegionalRouteRefinement> regionalAttempt;
 
     const rgn::MovementSequence* prepared() const noexcept;
     rgn_java::HostWorld& world() noexcept {

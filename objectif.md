@@ -35,6 +35,17 @@ plafonds distincts. L'admission reste celle de l'autorité existante.
 [Dellin et Srinivasa, évaluation différée des arcs](https://arxiv.org/abs/1603.03490) ·
 [Koenig et Likhachev, recalcul sous changements](https://publications.ri.cmu.edu/d-lite).
 
+### P02 — Emprunter la vue pour une seule tentative
+
+Le propriétaire du guide garde la topologie, le monde et la configuration
+physique. Il réutilise une seule recherche et autorise une seule tentative
+physique non transférée. Un plan prêt transfère la fenêtre au propriétaire
+de plan habituel. Une tentative échouée reste lisible pour le contrôle
+d'exclusion du noyau. Le grant reste partagé et peut survivre au guide si
+un plan le retient. Le stockage des exclusions est réservé une fois.
+Changer la révision du guide exige une relance explicite. Le parcours
+ordinaire garde ses grants actuels. Voir les trois sources de P01.
+
 ### Critères de fin
 
 1. C et Java peuvent ouvrir une vue de réparation bornée et relier une
@@ -51,6 +62,7 @@ plafonds distincts. L'admission reste celle de l'autorité existante.
 
 ### Prochaine action
 
-Tracer l'ownership de `RegionalRouteRepair`, de `RegionalRouteRefinement`
-et de leurs budgets. Choisir comment exposer la tentative et rendre la
-fenêtre libérable sans perdre la preuve du port exact.
+Les critères ont été vérifiés sur Windows et Linux. Les durées de vie,
+plafonds et résultats sont consignés dans le
+[bilan de réalisation](docs/build.md#java-regional-repair). Publier le lot
+avant de remplacer ce bloc par la prochaine tâche.

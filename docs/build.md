@@ -2957,6 +2957,48 @@ contrat régional. L'audit de nommage couvre 328 fichiers. Les 66 autres
 fichiers sont hors des bases du noyau et du binding.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-regional-repair"></a>
+
+## Réparation d'un port régional après preuve physique — T118
+
+`rgnRegionalRepairOpen` et `RegionalRoute.openRepair` lient le guide au
+monde, au corps, à la configuration, aux révisions et à un grant cumulé.
+Le raffinement déclaratif ou issu d'un provider Ground/Volume emprunte
+cette vue pour une seule tentative non transférée. Une tentative prête
+transfère la fenêtre au plan habituel. Le plan conserve le monde et le
+grant, et le guide peut ensuite être fermé avant le reçu final.
+
+Une recherche physique complète qui conclut `NO_PATH` laisse un handle
+de preuve, après restitution de la géométrie échouée. `exclude` vérifie
+la provenance de cette preuve et retire le seul triplet dirigé origine,
+destination et action. Les ports parallèles restent disponibles. Les
+refus de couverture ou de ressources et les preuves étrangères ou
+périmées laissent les exclusions et le guide inchangés. L'hôte relance
+explicitement la recherche avec `restartRepair`, sous le même grant.
+Après publication d'une nouvelle topologie, la relance adopte la nouvelle
+révision et retire les anciennes exclusions.
+
+Pour F exclusions autorisées, le stockage réservé est O(F), borné en
+nombre et en octets. La recherche teste l'exclusion d'un arc en O(log F)
+et l'insertion prend O(F), hors coûts de recherche et de préparation
+physique. Le binding conserve un guide matérialisé et une tentative à la
+fois. L'ABI 3 reçoit des symboles et un record supplémentaires. Le passage
+sur le port de remplacement reste soumis à l'admission de l'autorité
+déjà engagée.
+[Botea et al., raffinement régional](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[Dellin et Srinivasa, évaluation différée des arcs](https://arxiv.org/abs/1603.03490) ·
+[Koenig et Likhachev, recalcul sous changements](https://publications.ri.cmu.edu/d-lite).
+
+Le contrat C vérifie le port exact, la conservation des alternatives,
+la durée de vie de la preuve et le grant cumulé. Le banc Java vérifie le
+transfert Ground et Volume sous la même autorité jusqu'à l'arrivée
+observée, les refus de preuve, les plafonds et la révision de topologie.
+Les neuf contrats C, le contrat régional Java et les six bancs natifs
+ciblés passent sur Windows et Linux. Le paquet Windows rejoue le contrat
+régional. Le formatage est vérifié. L'audit de nommage couvre 328 fichiers
+sans échec. Les 66 autres sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

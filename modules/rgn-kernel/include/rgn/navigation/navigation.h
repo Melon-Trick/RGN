@@ -432,7 +432,8 @@ public:
                    RegionalRefinementLimits,
                    std::pmr::memory_resource&,
                    const RegionalStoppedDeparture* = nullptr,
-                   std::pmr::memory_resource* windowMemory = nullptr) const;
+                   std::pmr::memory_resource* windowMemory = nullptr,
+                   RegionalMovementStatistics* windowStatistics = nullptr) const;
     // Requires real owners for current world, snapshot and retained native/source
     // inputs. No default quotas/registry fallback. Common/profile config is copied.
     NavigationSessionBuild buildSession(MovementState initial,

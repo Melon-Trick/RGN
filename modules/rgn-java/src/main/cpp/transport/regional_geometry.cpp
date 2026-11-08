@@ -264,3 +264,26 @@ rgn::NavigationBuild rgn_java::buildNativeRegionalPlan(const NavigationBuilder& 
     NativeProvider provider(load, user, request.body, transferBytes);
     return builder.buildRegional(provider, request, loadBytes, work, memory, statistics, departure);
 }
+
+RegionalRouteRefinement
+rgn_java::refineNativeRegionalAttempt(const NavigationBuilder& builder,
+                                      const RegionalRepairGuide& guide,
+                                      uint64_t index,
+                                      SourceRevision window,
+                                      RgnRegionalNativeLoad load,
+                                      void* user,
+                                      RegionalMovementStatistics& statistics) {
+    NativeProvider provider(load, user, guide.body, guide.physical.maximumTransferBytes);
+    return builder.refineRegional(
+        *guide.repair,
+        guide.search,
+        guide.path,
+        index,
+        provider,
+        window,
+        {guide.physical.maximumLookupBytes, guide.physical.maximumLoadBytes},
+        *std::pmr::new_delete_resource(),
+        nullptr,
+        nullptr,
+        &statistics);
+}

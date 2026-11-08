@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour la réparation de port régional T118, cibler `:rgn-java:testNative`,
+`:rgn-java:testRegionalRouteJava` et les six contrats natifs
+`^rgn[.]native-regional-(repair-|route-)` sous Windows et Linux.
+Rejouer le contrat régional depuis le paquet Windows. Exercer le port
+exact et les ports parallèles, le transfert Ground/Volume sous la même
+autorité, le reçu observé, les refus de preuve et de ressources, ainsi
+que la relance après révision avec le grant cumulé.
+
 Pour le départ régional après arrêt T117, cibler `:rgn-java:testNative`,
 `:rgn-java:testRegionalRouteJava` et les sept contrats natifs
 `^rgn[.]native-regional-(restart-|availability-)` sous Windows et Linux.

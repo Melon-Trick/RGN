@@ -10,7 +10,7 @@ enum {
 
 typedef struct Topology {
     uint64_t anchorCalls, portCalls;
-    uint32_t blocked, missingPort, overspend, physical, nativeEntry;
+    uint32_t blocked, missingPort, overspend, physical, nativeEntry, repair;
 } Topology;
 
 static void require(int condition, const char* detail) {
@@ -73,7 +73,9 @@ static RgnStatus port(void* user,
     (void)available;
     ++topology->portCalls;
     *work = 1;
-    require(target == from + 1 && action == firstAction + 2 * from + 1,
+    const uint64_t preferred = firstAction + 2 * from + 1;
+    require(target == from + 1
+                && (action == preferred || (topology->repair && action + 1 == preferred)),
             "lookup receives the selected parallel action");
     if (topology->missingPort)
         return rgnMissingData;
@@ -91,6 +93,8 @@ static RgnStatus port(void* user,
                                          .endpoints = rgnSupportAny}};
     if (topology->nativeEntry)
         output->arrival = 0;
+    if (topology->repair && action == preferred)
+        output->move.range = .125;
     return rgnReady;
 }
 
@@ -625,6 +629,59 @@ static void nativeGeometry(uint32_t ground) {
             "native detail failures release partial geometry");
 }
 
+static void repairPort(void) {
+    Topology topology = {.physical = 1, .repair = 1};
+    const RgnRegionalRouteHost host = {evaluate, expand, anchor, port, &topology};
+    const RgnGroundHost validator = {.validate = validate};
+    RgnRegionalRepairInput repair = {.query = {71, 1},
+                                     .configuration = {72, 1},
+                                     .physical = physicalSettings(),
+                                     .maximumExclusions = 1,
+                                     .maximumExclusionBytes = 4096};
+    RgnRegionalRouteInput input = settings(rgnDijkstra);
+    input.start = 4;
+    input.work = repair.physical.work;
+    RgnRegionalWorld* world = NULL;
+    require(
+        rgnRegionalWorldCreate(&repair.physical.world, &repair.physical.gravity, &validator, &world)
+            == rgnReady,
+        "create physical repair world");
+    RgnRegionalRoute* route = NULL;
+    RgnRegionalRouteReport guide;
+    RgnStatus status = rgnRegionalRepairOpen(&input, &host, &repair, world, &route, &guide);
+    require(route && finish(route, status, &guide) == rgnReady, "prepare repair guide");
+    const uint64_t originalWork = guide.work;
+    Detail detail = {.first = 104};
+    RgnPlan* attempt = NULL;
+    RgnRegionalPlanReport report;
+    const RgnRevision window = {50, 1};
+    status = rgnRegionalRepairRefine(route, 0, &window, load, NULL, &detail, &attempt, &report);
+    require(attempt && detail.calls == 2 && report.route.work > originalWork,
+            "refinement consumes the same route grant");
+    require(rgnRegionalRouteDestroy(route) == rgnAuthorityUnresolved,
+            "failed proof borrows its repair view");
+    for (unsigned i = 0; status == rgnPlanning && i < 32; ++i)
+        status = rgnPlanAdvance(attempt, 1, &report.plan);
+    require(status == rgnNoPath && rgnRegionalRepairExclude(route, attempt, &guide) == rgnReady
+                && guide.status == rgnStale && guide.work > originalWork,
+            "only complete search failure excludes the selected port");
+    require(rgnRegionalRepairExclude(route, attempt, &guide) == rgnStale
+                && rgnPlanDestroy(attempt) == rgnReady,
+            "cannot use the same proof twice");
+    const uint64_t beforeRestart = guide.work;
+    status = rgnRegionalRepairRestart(route, input.start, &guide);
+    require(finish(route, status, &guide) == rgnReady && guide.work > beforeRestart,
+            "explicit restart does not reset work");
+    RgnSessionPathStep path[regions];
+    require(rgnRegionalRouteCopy(route, path, regions, &guide) == rgnReady
+                && path[1].action == firstAction + 2 * input.start
+                && path[2].action == firstAction + 2 * (input.start + 1) + 1,
+            "preserve parallel and unrelated actions");
+    require(rgnRegionalRouteDestroy(route) == rgnReady
+                && rgnRegionalWorldDestroy(world) == rgnReady,
+            "release the repair view and world");
+}
+
 int main(void) {
     journey(rgnAStar);
     journey(rgnDijkstra);
@@ -639,5 +696,6 @@ int main(void) {
     continuation();
     nativeGeometry(1);
     nativeGeometry(0);
+    repairPort();
     puts("regional C: exact ports, bounded windows, shared world and staged successor");
 }

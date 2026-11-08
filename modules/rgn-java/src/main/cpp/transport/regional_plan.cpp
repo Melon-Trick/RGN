@@ -3,11 +3,6 @@
 #include "declared_input.h"
 #include <cmath>
 
-struct RgnRegionalWorld {
-    const std::thread::id owner = std::this_thread::get_id();
-    std::shared_ptr<rgn_java::HostWorld> adapter;
-};
-
 namespace {
 using namespace rgn;
 using namespace rgn_java;
@@ -162,7 +157,9 @@ private:
     const MovementBody body_;
 };
 
-RgnGroundInput planInput(const RgnRegionalPlanInput& input) noexcept {
+} // namespace
+
+RgnGroundInput rgn_java::regionalPlanInput(const RgnRegionalPlanInput& input) noexcept {
     RgnGroundInput result{};
     result.world = input.world;
     result.request = input.window;
@@ -183,8 +180,6 @@ RgnGroundInput planInput(const RgnRegionalPlanInput& input) noexcept {
     result.samplingBytes = input.samplingBytes;
     return result;
 }
-} // namespace
-
 namespace {
 RgnStatus refine(RgnRegionalRoute* route,
                  uint64_t index,
@@ -229,7 +224,7 @@ RgnStatus refine(RgnRegionalRoute* route,
             return report->plan.status = rgnInvalid;
     }
     const auto strategy = strategyKey(input->strategy);
-    auto physical = planInput(*input);
+    auto physical = regionalPlanInput(*input);
     if (strategy.empty())
         return report->plan.status = rgnInvalid;
     std::optional<RegionalMovementRequest> request;
@@ -313,6 +308,93 @@ RgnStatus refine(RgnRegionalRoute* route,
     }
 }
 } // namespace
+
+namespace {
+RgnStatus settleAttempt(RgnPlan& plan, const NavigationReport& report) noexcept {
+    if (report.phase == NavigationPhase::ready) {
+        plan.plan = plan.regionalAttempt->takePlan();
+        plan.regionalAttempt.reset();
+        plan.regionalRepair.reset();
+        if (!plan.plan)
+            return rgnStale;
+    }
+    return wire(report);
+}
+} // namespace
+
+RgnStatus rgn_java::updateRegionalAttempt(RgnPlan& plan, uint64_t expansions) {
+    return settleAttempt(plan, plan.regionalAttempt->advance(expansions));
+}
+
+RgnStatus rgnRegionalRepairRefine(RgnRegionalRoute* route,
+                                  uint64_t index,
+                                  const RgnRevision* window,
+                                  RgnRegionalLoad load,
+                                  RgnRegionalNativeLoad loadGeometry,
+                                  void* user,
+                                  RgnPlan** output,
+                                  RgnRegionalPlanReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output || !report)
+        return rgnInvalid;
+    *output = nullptr;
+    *report = {};
+    if (bool(load) == bool(loadGeometry))
+        return report->plan.status = rgnInvalid;
+    std::optional<RegionalRepairGuide> guide;
+    const auto status = regionalRepairGuide(route, index, window, guide, report->route);
+    if (!guide)
+        return report->plan.status = status;
+    const CallGuard call;
+    try {
+        auto physical = regionalPlanInput(guide->physical);
+        physical.request = *window;
+        physical.body = guide->body.value;
+        auto plan = std::make_unique<RgnPlan>(guide->world, physical);
+        plan->regionalWork = guide->work;
+        plan->regionalRepair = guide->repair;
+        plan->regionalDestination =
+            RegionalDestination{report->route.topology.identity, guide->path.back().state.value};
+        const SearchRegistry search;
+        NavigationBuilder builder;
+        builder.body(guide->body, plan->world()).configuration(guide->configuration).search(search);
+        RegionalMovementStatistics statistics{};
+        LocalProvider provider(load, user, guide->physical.maximumTransferBytes, guide->body);
+        auto attempt =
+            loadGeometry
+                ? refineNativeRegionalAttempt(
+                      builder, *guide, index, revision(*window), loadGeometry, user, statistics)
+                : builder.refineRegional(
+                      *guide->repair,
+                      guide->search,
+                      guide->path,
+                      index,
+                      provider,
+                      revision(*window),
+                      {guide->physical.maximumLookupBytes, guide->physical.maximumLoadBytes},
+                      *std::pmr::new_delete_resource(),
+                      nullptr,
+                      nullptr,
+                      &statistics);
+        plan->regionalAttempt.emplace(std::move(attempt));
+        const auto refined = settleAttempt(*plan, plan->regionalAttempt->report());
+        report->route.work = guide->work->used();
+        report->detailResidentBytes = statistics.residentBytes;
+        report->detailPeakBytes = statistics.peakBytes;
+        report->finalStep = guide->path.size() <= 1 || index == guide->path.size() - 2;
+        planReport(report->plan, *plan, refined);
+        if (refined == rgnReady || refined == rgnPlanning || refined == rgnNoPath)
+            *output = plan.release();
+        return refined;
+    } catch (const std::bad_alloc&) {
+        report->route.work = guide->work->used();
+        return report->plan.status = rgnAllocationFailure;
+    } catch (...) {
+        report->route.work = guide->work->used();
+        return report->plan.status = rgnNativeFailure;
+    }
+}
 
 RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
                                  uint64_t index,

@@ -1,0 +1,200 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.util.List;
+import java.util.Optional;
+import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Phase;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Contact;
+import rgn.GroundRequest.EndpointSupport;
+import rgn.GroundRequest.Metric;
+import rgn.GroundRequest.Move;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Strategy;
+import rgn.RegionalRoute.AnchorLookup;
+import rgn.RegionalRoute.Evaluation;
+import rgn.RegionalRoute.Expansion;
+import rgn.RegionalRoute.Input;
+import rgn.RegionalRoute.Limits;
+import rgn.RegionalRoute.Port;
+import rgn.RegionalRoute.PortLookup;
+import rgn.RegionalRoute.RepairSettings;
+import rgn.RegionalRouteContract.DetailKind;
+import rgn.RegionalRouteContract.Host;
+
+import static rgn.RegionalRouteContract.FIRST_ACTION;
+import static rgn.RegionalRouteContract.REGIONS;
+import static rgn.RegionalRouteContract.REST;
+import static rgn.RegionalRouteContract.WORLD;
+import static rgn.RegionalRouteContract.finish;
+import static rgn.RegionalRouteContract.geometryInput;
+import static rgn.RegionalRouteContract.nativeRegion;
+import static rgn.RegionalRouteContract.prepare;
+import static rgn.RegionalRouteContract.tileState;
+
+final class RegionalRepairContract {
+    private static final int START = REGIONS - 3;
+    private static final int FAILED_STEP = START + 1;
+    private static final int GOAL = REGIONS - 1;
+    private static final long BODY = 4;
+    private static final long WORK = 4_000_000;
+    private static final long WINDOW_BYTES = 1 << 21;
+    private static final Revision FIRST_WINDOW = new Revision(50, 1);
+    private static final Revision NEXT_WINDOW = new Revision(50, 2);
+    private static final Revision EXECUTION = new Revision(54, 1);
+    private static final Revision PERMIT = new Revision(60, 1);
+
+    private RegionalRepairContract() {}
+
+    private static final class Topology implements RegionalRoute.Host {
+        private final Host guide = new Host(false, false, 0L);
+
+        @Override
+        public Evaluation evaluate(long state, long availableWork) {
+            return guide.evaluate(state, availableWork);
+        }
+
+        @Override
+        public Expansion expand(long state, long capacity, long availableWork) {
+            return guide.expand(state, capacity, availableWork);
+        }
+
+        @Override
+        public AnchorLookup anchor(long state, long availableWork) {
+            return guide.anchor(state, availableWork);
+        }
+
+        @Override
+        public PortLookup port(long from, long target, long action, long availableWork) {
+            long parallel = FIRST_ACTION + 2 * from;
+            require(target == from + 1 && (action == parallel || action == parallel + 1), "exact directed arc identity");
+            double range = from == FAILED_STEP && action == parallel + 1 ? .125 : 4;
+            var movement = new Move(new Revision(action, 1), 2, 4, range, 2, 0, 2, 0, 0, 0,
+                Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
+            return new PortLookup(Status.READY, Optional.of(new Port(1, 0, movement)), 1);
+        }
+    }
+
+    private static void require(boolean condition, String detail) {
+        if (!condition) {
+            throw new AssertionError(detail);
+        }
+    }
+
+    private static RegionalRoute open(RegionalWorld world, long maximumExclusions) {
+        var common = RegionalRouteContract.input(Strategy.DIJKSTRA, true, 2);
+        var limits = common.limits();
+        var input = new Input(common.topology(), START, GOAL, BODY, common.strategy(), common.complete(),
+            new Limits(WORK, limits.maximumStates(), limits.maximumQueuedEntries(), limits.maximumSearchBytes(),
+                limits.maximumEdgesPerExpansion(), limits.maximumEdgeBytes(), limits.maximumPathBytes()));
+        var base = geometryInput(FIRST_WINDOW, WINDOW_BYTES);
+        var p = base.limits();
+        var physical = new RegionalRefinement(base.world(), base.window(), base.gravity(), base.settings(),
+            new RegionalRefinement.Limits(WORK, p.maximumLookupBytes(), p.maximumTransferBytes(), p.maximumLoadBytes(),
+                p.searchStates(), p.queueEntries(), p.searchBytes(), p.pathBytes(), p.checkBytes(), p.sequencePhases(),
+                p.sequenceScratchBytes(), p.sequenceBytes(), p.samplingBytes()));
+        var route = RegionalRoute.openRepair(input, new Topology(),
+            new RepairSettings(new Revision(70, 1), new Revision(71, 1), physical, maximumExclusions, 4096), world);
+        if (finish(route).status() != Status.READY) {
+            route.close();
+            throw new AssertionError("open the repair guide");
+        }
+        return route;
+    }
+
+    private static void expectRefusal(RegionalRoute route, RegionalGeometry.Provider provider, Status expected) {
+        try (var ignored = route.refineRepairGeometry(1, NEXT_WINDOW, provider)) {
+            throw new AssertionError("refinement should have returned " + expected);
+        } catch (PlanningException failure) {
+            require(failure.report().status() == expected, "refinement refusal: " + failure.report());
+        }
+    }
+
+    private static void selectParallel(RegionalRoute route, RegionalGeometry.Provider provider) {
+        var preferred = route.copyPath().path();
+        long before = route.report().work();
+        try (var blocked = route.refineRepairGeometry(1, NEXT_WINDOW, provider)) {
+            require(blocked.detailPeakBytes() <= WINDOW_BYTES && route.report().work() > before,
+                "refinement loads one bounded window under the route grant");
+            if (blocked.plan().report().status() == Status.PLANNING) {
+                require(route.exclude(blocked.plan()).status() == Status.INVALID, "unfinished search is no proof");
+            }
+            require(prepare(blocked.plan()).status() == Status.NO_PATH, "preferred port fails physical search");
+            expectRefusal(route, provider, Status.AUTHORITY_UNRESOLVED);
+            var excluded = route.exclude(blocked.plan());
+            require(excluded.status() == Status.READY && excluded.guide().status() == Status.STALE
+                && excluded.guide().work() >= blocked.plan().report().work(), "exclude with the same grant and stale old guide");
+            require(route.exclude(blocked.plan()).status() == Status.STALE, "exclude consumes the proof revision");
+        }
+        long spent = route.report().work();
+        require(route.restartRepair(START).status() == Status.PLANNING && finish(route).status() == Status.READY,
+            "restart the revised guide explicitly");
+        var alternative = route.copyPath().path();
+        require(route.report().work() > spent && alternative.get(1).equals(preferred.get(1))
+            && alternative.getLast().state() == GOAL
+            && alternative.getLast().action().orElseThrow() + 1 == preferred.getLast().action().orElseThrow(),
+            "only the physically exhausted directed action is excluded");
+    }
+
+    private static void run(RegionalWorld world, DetailKind kind) {
+        RegionalGeometry.Provider provider = (region, bytes, work) -> nativeRegion(region, kind);
+        try (var route = open(world, 1);
+             var first = route.refineRepairGeometry(0, FIRST_WINDOW, provider)) {
+            require(prepare(first.plan()).status() == Status.READY, "prepare the preceding window");
+            var execution = first.plan().admit(EXECUTION);
+            var host = new ExecutionDriver(BODY, WORLD, tileState(2 * START + .5, kind));
+            var begin = execution.propose(host.current, .25).command().orElseThrow();
+            execution.acknowledge(host.apply(begin, null));
+            selectParallel(route, provider);
+            try (var next = route.refineRepairGeometry(1, NEXT_WINDOW, provider)) {
+                require(prepare(next.plan()).status() == Status.READY && next.finalStep(), "prepare the parallel port");
+                require(execution.stageRegional(next.plan(), PERMIT, WINDOW_BYTES) == Status.READY,
+                    "retain the authority while adopting the parallel port");
+            }
+            route.close();
+            for (int tick = 0; tick < 64 && execution.report().phase() != Phase.COMPLETED; tick++) {
+                var command = execution.propose(host.current, .25).command().orElseThrow();
+                require(command.execution().equals(EXECUTION), "the repaired guide does not replace the authority");
+                execution.acknowledge(host.apply(command, ExecutionDriver.references(execution, command)));
+            }
+            var report = execution.report();
+            require(report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
+                && report.arrival().orElseThrow().equals(host.current) && report.work() <= WORK
+                && Math.abs(host.current.state().position().x() - (2 * GOAL + .5)) < .001,
+                "observe arrival through the parallel port after releasing the repair guide");
+        }
+    }
+
+    private static void refusals(RegionalWorld world) {
+        RegionalGeometry.Provider provider = (region, bytes, work) -> nativeRegion(region, DetailKind.VOLUME);
+        try (var route = open(world, 0); var foreign = open(world, 1)) {
+            for (var status : List.of(Status.MISSING_DATA, Status.WORK_LIMIT)) {
+                expectRefusal(route, (region, bytes, work) -> new RegionalGeometry.Load(status, null, 1), status);
+                require(route.report().status() == Status.READY, "non-probative refusal preserves the guide");
+            }
+            try (var failed = route.refineRepairGeometry(1, NEXT_WINDOW, provider)) {
+                require(prepare(failed.plan()).status() == Status.NO_PATH, "complete failed attempt under zero exclusion capacity");
+                require(route.exclude(failed.plan()).status() == Status.MEMORY_LIMIT
+                    && route.report().status() == Status.READY, "zero exclusion capacity preserves the guide");
+                require(foreign.exclude(failed.plan()).status() == Status.INVALID
+                    && foreign.report().status() == Status.READY, "a different view cannot adopt this proof");
+                var original = route.report().topology();
+                require(route.publishRevision(new Revision(original.identity(), original.revision() + 1)) == Status.READY
+                    && route.exclude(failed.plan()).status() == Status.STALE, "a new topology stales old physical proof");
+            }
+            require(route.restartRepair(START).status() == Status.PLANNING && finish(route).status() == Status.READY,
+                "explicit restart adopts the new topology");
+        }
+    }
+
+    static void run() {
+        GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
+        try (var world = RegionalWorld.open(WORLD, REST, validator)) {
+            run(world, DetailKind.GROUND);
+            run(world, DetailKind.VOLUME);
+            refusals(world);
+        }
+    }
+}

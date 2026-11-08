@@ -325,7 +325,10 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                   RegionalRefinementLimits limits,
                                   std::pmr::memory_resource& memory,
                                   const RegionalStoppedDeparture* departure,
-                                  std::pmr::memory_resource* windowMemory) const {
+                                  std::pmr::memory_resource* windowMemory,
+                                  RegionalMovementStatistics* windowStatistics) const {
+    if (windowStatistics)
+        *windowStatistics = {};
     const auto failure = [&](NavigationProblem problem) {
         return RegionalRouteRefinement(repair, search.revision, {}, {problem, {}});
     };
@@ -376,6 +379,10 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                                     limits.maximumLoadBytes,
                                                     repair.work_,
                                                     windowMemory ? *windowMemory : memory);
+        if (windowStatistics) {
+            *windowStatistics = loaded.statistics;
+            windowStatistics->residentBytes = 0;
+        }
         if (fault_)
             return failure({NavigationIssue::invalidInput});
         if (repair.revision() != search.revision)
@@ -397,6 +404,8 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                              acceptedDeparture ? &*acceptedDeparture : nullptr);
     if (repair.revision() != search.revision)
         return failure(sourceProblem(Status::stale));
+    if (windowStatistics && build.plan)
+        windowStatistics->residentBytes = build.plan->regionalResidentBytes();
     return RegionalRouteRefinement(repair, search.revision, edge, std::move(build));
 }
 } // namespace rgn

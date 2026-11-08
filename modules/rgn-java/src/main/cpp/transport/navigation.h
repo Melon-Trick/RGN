@@ -559,6 +559,33 @@ typedef RgnStatus (*RgnRegionalNativeLoad)(void* user,
                                            uint64_t transferBytes,
                                            uint64_t availableWork,
                                            uint64_t* work);
+typedef struct RgnRegionalRepairInput {
+    RgnRevision query, configuration;
+    RgnRegionalPlanInput physical; // Window is selected per attempt. Work equals the route grant.
+    uint64_t maximumExclusions, maximumExclusionBytes;
+} RgnRegionalRepairInput;
+RGN_JAVA_API RgnStatus rgnRegionalRepairOpen(const RgnRegionalRouteInput* route,
+                                             const RgnRegionalRouteHost* host,
+                                             const RgnRegionalRepairInput* input,
+                                             RgnRegionalWorld* world,
+                                             RgnRegionalRoute** output,
+                                             RgnRegionalRouteReport* report);
+RGN_JAVA_API RgnStatus rgnRegionalRepairRestart(RgnRegionalRoute* route,
+                                                uint64_t start,
+                                                RgnRegionalRouteReport* report);
+RGN_JAVA_API RgnStatus rgnRegionalRepairExclude(RgnRegionalRoute* route,
+                                                const RgnPlan* attempt,
+                                                RgnRegionalRouteReport* report);
+// Exactly one load callback. A retained noPath attempt is eligible for
+// exclusion only if the native refinement proves complete search exhaustion.
+RGN_JAVA_API RgnStatus rgnRegionalRepairRefine(RgnRegionalRoute* route,
+                                               uint64_t index,
+                                               const RgnRevision* window,
+                                               RgnRegionalLoad load,
+                                               RgnRegionalNativeLoad loadGeometry,
+                                               void* user,
+                                               RgnPlan** attempt,
+                                               RgnRegionalPlanReport* report);
 RGN_JAVA_API RgnStatus rgnRegionalRouteRefineGeometry(RgnRegionalRoute* route,
                                                       uint64_t index,
                                                       const RgnRegionalPlanInput* input,

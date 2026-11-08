@@ -39,7 +39,7 @@ import rgn.RegionalRoute.PortLookup;
 
 public final class RegionalRouteContract {
     static final int REGIONS = 12;
-    private static final long FIRST_ACTION = 90;
+    static final long FIRST_ACTION = 90;
     private static final Revision TOPOLOGY = new Revision(3, 1);
     private static final Revision WINDOW = new Revision(50, 1);
     static final Revision WORLD = new Revision(49, 1);
@@ -580,6 +580,7 @@ public final class RegionalRouteContract {
         regionalRenewal(library, DetailKind.GROUND, RenewalCase.STALE);
         regionalRenewal(library, DetailKind.VOLUME, RenewalCase.REVOKED);
         RegionalRestartContract.run(library);
+        RegionalRepairContract.run();
         System.out.println("Regional Java: rolling transfers, renewal, observed stops and departures toward the original goal");
     }
 }

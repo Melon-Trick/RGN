@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
+#include "regional_input.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <algorithm>
@@ -363,7 +364,8 @@ const MovementSequence* RgnPlan::prepared() const noexcept {
 }
 
 RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
-    const auto work = plan.incremental && plan.incremental->repairWork
+    const auto work = plan.regionalWork ? plan.regionalWork->used()
+                      : plan.incremental && plan.incremental->repairWork
                           ? plan.incremental->repairWork->used()
                           : plan.work.used();
     out = {work, 0, 0, 0, status, 0};
@@ -679,10 +681,13 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
-    if (!output || plan->execution || (!plan->plan && !plan->incremental && !plan->declared))
+    if (!output || plan->execution
+        || (!plan->plan && !plan->incremental && !plan->declared && !plan->regionalAttempt))
         return rgnInvalid;
     const CallGuard call;
     try {
+        if (plan->regionalAttempt)
+            return planReport(*output, *plan, updateRegionalAttempt(*plan, expansions));
         if (plan->incremental)
             return planReport(
                 *output, *plan, wire(plan->incremental->session->advance(expansions)));

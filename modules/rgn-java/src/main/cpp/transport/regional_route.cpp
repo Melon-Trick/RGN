@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "regional_input.h"
+#include "declared_input.h"
 #include <rgn/planning/regional_route.h>
 #include <algorithm>
 #include <limits>
@@ -142,15 +143,35 @@ private:
 
 struct RgnRegionalRoute {
     explicit RgnRegionalRoute(const RgnRegionalRouteInput& input, RgnRegionalRouteHost host)
-        : topology(input, host), work(input.work), initialRevision(revision(input.topology)),
-          body{input.body}, maximumPathBytes(input.maximumPathBytes) {}
+        : topology(input, host), work(input.work), searchTopology(revision(input.topology)),
+          body{input.body}, maximumPathBytes(input.maximumPathBytes),
+          limits{input.maximumStates, input.maximumQueuedEntries, input.maximumSearchBytes},
+          strategy(input.strategy) {}
+
+    WorkBudget& budget() noexcept {
+        return repairWork ? *repairWork : work;
+    }
+    const WorkBudget& budget() const noexcept {
+        return repairWork ? *repairWork : work;
+    }
+    RegionalRouteTopology& source() noexcept {
+        return repair ? static_cast<RegionalRouteTopology&>(*repair) : topology;
+    }
 
     const std::thread::id owner = std::this_thread::get_id();
     HostTopology topology;
     WorkBudget work;
-    const SourceRevision initialRevision;
+    SourceRevision searchTopology;
     const MovementBody body;
     const std::size_t maximumPathBytes;
+    const SearchLimits limits;
+    const uint32_t strategy;
+    std::shared_ptr<HostWorld> world;
+    std::shared_ptr<WorkBudget> repairWork;
+    std::optional<NavigationConfiguration> physicalConfiguration;
+    RgnRegionalPlanInput physical{};
+    std::vector<RegionalRouteEdge> exclusions;
+    std::shared_ptr<RegionalRouteRepair> repair;
     std::unique_ptr<SearchQuery> query;
     std::vector<SearchPathStep> path;
 };
@@ -165,15 +186,22 @@ RgnStatus accessRoute(const RgnRegionalRoute* route) noexcept {
 }
 
 RgnStatus report(const RgnRegionalRoute& route, RgnRegionalRouteReport& output) noexcept {
+    if (!route.query) {
+        output = {};
+        output.topology = wireRevision(route.searchTopology);
+        output.work = route.budget().used();
+        return output.status = route.budget().exhausted() ? rgnWorkLimit : rgnAbsent;
+    }
     const auto value = route.query->report();
     auto status = value.status == SearchStatus::found        ? RgnStatus{rgnReady}
                   : value.status == SearchStatus::inProgress ? RgnStatus{rgnPlanning}
                                                              : wire(value.status);
-    if (route.topology.revision() != route.initialRevision)
+    if (route.topology.revision() != route.searchTopology
+        || (route.repair && route.repair->revision() != value.revision))
         status = rgnStale;
-    output = {wireRevision(route.initialRevision),
+    output = {wireRevision(route.searchTopology),
               status == rgnReady ? value.pathSize : 0,
-              route.work.used(),
+              route.budget().used(),
               value.statistics.sourceCalls,
               value.statistics.expansions,
               value.statistics.peakBytes,
@@ -181,6 +209,68 @@ RgnStatus report(const RgnRegionalRoute& route, RgnRegionalRouteReport& output) 
               status,
               0};
     return status;
+}
+
+RgnStatus beginSearch(RgnRegionalRoute& route, uint64_t start, RgnRegionalRouteReport& output) {
+    route.query.reset();
+    std::vector<SearchPathStep>{}.swap(route.path);
+    route.searchTopology = route.topology.revision();
+    const SearchRegistry registry;
+    auto created = registry.create(strategyKey(route.strategy),
+                                   route.source(),
+                                   {start},
+                                   route.budget(),
+                                   route.limits,
+                                   *std::pmr::new_delete_resource());
+    route.query = std::move(created.query);
+    if (route.query)
+        return report(route, output);
+    report(route, output);
+    return output.status = created.status == SearchCreationStatus::allocationFailure
+                               ? rgnAllocationFailure
+                               : rgnNativeFailure;
+}
+
+RgnStatus configureRepair(RgnRegionalRoute& route,
+                          const RgnRegionalRepairInput& input,
+                          RgnRegionalWorld& world) {
+    if (world.owner != std::this_thread::get_id())
+        return rgnWrongThread;
+    if (!validRevision(input.query) || !validRevision(input.configuration)
+        || input.query.identity == route.searchTopology.identity || input.physical.reserved
+        || input.physical.work != route.work.limit())
+        return rgnInvalid;
+    if (world.adapter->revision() != revision(input.physical.world))
+        return rgnStale;
+    if (world.adapter->gravity() != vector(input.physical.gravity))
+        return rgnInvalid;
+    auto physical = regionalPlanInput(input.physical);
+    physical.request = input.configuration;
+    physical.body = route.body.value;
+    const auto strategy = strategyKey(input.physical.strategy);
+    if (strategy.empty() || !validSequenceInput(physical))
+        return rgnInvalid;
+    if (input.maximumExclusions > input.maximumExclusionBytes / sizeof(RegionalRouteEdge)
+        || input.maximumExclusions > route.exclusions.max_size())
+        return rgnMemoryLimit;
+    RgnPlan settingsOwner(world.adapter, physical);
+    auto resolved =
+        configuration(groundSettings(settingsOwner, physical, strategy), input.configuration);
+    if (!resolved.configuration)
+        return rgnInvalid;
+    route.world = world.adapter;
+    route.physicalConfiguration = std::move(resolved.configuration);
+    route.physical = input.physical;
+    route.exclusions.resize(input.maximumExclusions);
+    route.repairWork = std::make_shared<WorkBudget>(route.work.limit());
+    route.repair = std::make_shared<RegionalRouteRepair>(route.topology,
+                                                         *route.world,
+                                                         route.body,
+                                                         *route.physicalConfiguration,
+                                                         revision(input.query),
+                                                         route.exclusions,
+                                                         *route.repairWork);
+    return rgnReady;
 }
 
 RgnStatus cachePath(RgnRegionalRoute& route, std::size_t count) {
@@ -206,12 +296,12 @@ RgnStatus cachePath(RgnRegionalRoute& route, std::size_t count) {
     }
     return rgnNativeFailure;
 }
-} // namespace
-
-RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
-                               const RgnRegionalRouteHost* host,
-                               RgnRegionalRoute** handle,
-                               RgnRegionalRouteReport* output) {
+RgnStatus openRoute(const RgnRegionalRouteInput* input,
+                    const RgnRegionalRouteHost* host,
+                    const RgnRegionalRepairInput* repair,
+                    RgnRegionalWorld* world,
+                    RgnRegionalRoute** handle,
+                    RgnRegionalRouteReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -220,7 +310,7 @@ RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
     *output = {};
     if (!input || !host || !host->evaluate || !host->expand || !host->anchor || !host->port
         || !validRevision(input->topology) || !input->body || input->complete > 1
-        || strategyKey(input->strategy).empty())
+        || strategyKey(input->strategy).empty() || bool(repair) != bool(world))
         return output->status = rgnInvalid;
     if (input->maximumEdgesPerExpansion > input->maximumEdgeBytes / sizeof(RgnRegionalRouteEdge)
         || input->maximumEdgesPerExpansion > std::vector<RgnRegionalRouteEdge>{}.max_size())
@@ -228,22 +318,13 @@ RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
     const CallGuard call;
     try {
         auto route = std::make_unique<RgnRegionalRoute>(*input, *host);
-        const SearchRegistry registry;
-        auto created = registry.create(
-            strategyKey(input->strategy),
-            route->topology,
-            {input->start},
-            route->work,
-            {input->maximumStates, input->maximumQueuedEntries, input->maximumSearchBytes},
-            *std::pmr::new_delete_resource());
-        if (!created.query) {
-            return output->status = created.status == SearchCreationStatus::allocationFailure
-                                        ? rgnAllocationFailure
-                                        : rgnNativeFailure;
+        if (repair) {
+            const auto status = configureRepair(*route, *repair, *world);
+            if (status != rgnReady)
+                return output->status = status;
         }
-        route->query = std::move(created.query);
-        const auto status = report(*route, *output);
-        if (status == rgnPlanning || status == rgnReady)
+        const auto status = beginSearch(*route, input->start, *output);
+        if (status == rgnPlanning || status == rgnReady || (repair && status == rgnNoPath))
             *handle = route.release();
         return status;
     } catch (const std::bad_alloc&) {
@@ -251,6 +332,68 @@ RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
     } catch (...) {
         return output->status = rgnNativeFailure;
     }
+}
+} // namespace
+
+RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
+                               const RgnRegionalRouteHost* host,
+                               RgnRegionalRoute** handle,
+                               RgnRegionalRouteReport* output) {
+    return openRoute(input, host, nullptr, nullptr, handle, output);
+}
+
+RgnStatus rgnRegionalRepairOpen(const RgnRegionalRouteInput* input,
+                                const RgnRegionalRouteHost* host,
+                                const RgnRegionalRepairInput* repair,
+                                RgnRegionalWorld* world,
+                                RgnRegionalRoute** handle,
+                                RgnRegionalRouteReport* output) {
+    if (!repair || !world)
+        return rgnInvalid;
+    return openRoute(input, host, repair, world, handle, output);
+}
+
+RgnStatus
+rgnRegionalRepairRestart(RgnRegionalRoute* route, uint64_t start, RgnRegionalRouteReport* output) {
+    if (const auto status = accessRoute(route); status != rgnReady)
+        return status;
+    if (!route->repair || !output)
+        return rgnInvalid;
+    const CallGuard call;
+    if (!route->repair->revision().identity) {
+        const auto status = route->repair->refreshTopology(route->topology.revision());
+        if (status != Status::ready) {
+            report(*route, *output);
+            return wire(status);
+        }
+    }
+    try {
+        return beginSearch(*route, start, *output);
+    } catch (const std::bad_alloc&) {
+        report(*route, *output);
+        return output->status = rgnAllocationFailure;
+    } catch (...) {
+        report(*route, *output);
+        return output->status = rgnNativeFailure;
+    }
+}
+
+RgnStatus rgnRegionalRepairExclude(RgnRegionalRoute* route,
+                                   const RgnPlan* attempt,
+                                   RgnRegionalRouteReport* output) {
+    if (const auto status = accessRoute(route); status != rgnReady)
+        return status;
+    if (const auto status = access(attempt); status != rgnReady)
+        return status;
+    if (!route->repair || !output)
+        return rgnInvalid;
+    const CallGuard call;
+    const auto status = attempt->regionalAttempt ? route->repair->exclude(*attempt->regionalAttempt)
+                                                 : Status::invalid;
+    if (status == Status::ready)
+        std::vector<SearchPathStep>{}.swap(route->path);
+    report(*route, *output);
+    return wire(status);
 }
 
 RgnStatus rgnRegionalRouteAdvance(RgnRegionalRoute* route,
@@ -262,7 +405,7 @@ RgnStatus rgnRegionalRouteAdvance(RgnRegionalRoute* route,
         return rgnInvalid;
     const CallGuard call;
     try {
-        if (route->topology.revision() == route->initialRevision)
+        if (report(*route, *output) == rgnPlanning)
             static_cast<void>(route->query->advance(expansions));
         return report(*route, *output);
     } catch (const std::bad_alloc&) {
@@ -294,7 +437,7 @@ RgnStatus rgnRegionalRouteCopy(RgnRegionalRoute* route,
             report(*route, *output);
             return status;
         }
-        if (!route->work.consume(count)) {
+        if (!route->budget().consume(count)) {
             report(*route, *output);
             return rgnWorkLimit;
         }
@@ -321,6 +464,8 @@ RgnStatus rgn_java::regionalRequest(RgnRegionalRoute* route,
                                     RegionalDestination* destination) {
     if (const auto status = accessRoute(route); status != rgnReady)
         return status;
+    if (route->repair && destination)
+        return rgnUnsupported;
     if (const auto status = report(*route, output); status != rgnReady)
         return status == rgnPlanning ? rgnAbsent : status;
     if (!window || !validRevision(*window) || !output.pathSteps
@@ -332,20 +477,56 @@ RgnStatus rgn_java::regionalRequest(RgnRegionalRoute* route,
             report(*route, output);
             return status;
         }
-        auto resolved = resolveRegionalStep(route->topology,
+        auto resolved = resolveRegionalStep(route->source(),
                                             route->query->report(),
                                             route->path,
                                             index,
                                             route->body,
                                             revision(*window),
                                             maximumLookupBytes,
-                                            route->work,
+                                            route->budget(),
                                             *std::pmr::new_delete_resource());
         report(*route, output);
         request = std::move(resolved.request);
         if (request && destination)
-            *destination = {route->initialRevision.identity, route->path.back().state.value};
+            *destination = {route->searchTopology.identity, route->path.back().state.value};
         return wire(resolved.status);
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+RgnStatus rgn_java::regionalRepairGuide(RgnRegionalRoute* route,
+                                        uint64_t index,
+                                        const RgnRevision* window,
+                                        std::optional<RegionalRepairGuide>& guide,
+                                        RgnRegionalRouteReport& output) {
+    if (const auto status = accessRoute(route); status != rgnReady)
+        return status;
+    if (const auto status = report(*route, output); status != rgnReady)
+        return status == rgnPlanning ? rgnAbsent : status;
+    if (!route->repair || !window || !validRevision(*window) || !output.pathSteps
+        || index >= (output.pathSteps == 1 ? 1 : output.pathSteps - 1))
+        return rgnInvalid;
+    if (route->repair.use_count() != 1)
+        return rgnAuthorityUnresolved;
+    const CallGuard call;
+    try {
+        const auto status = cachePath(*route, output.pathSteps);
+        report(*route, output);
+        if (status != rgnReady)
+            return status;
+        guide.emplace(route->world,
+                      route->repairWork,
+                      route->repair,
+                      *route->physicalConfiguration,
+                      route->physical,
+                      route->query->report(),
+                      std::span<const SearchPathStep>(route->path),
+                      route->body);
+        return rgnReady;
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
@@ -400,6 +581,8 @@ RgnStatus rgnRegionalRouteDestroy(RgnRegionalRoute* route) {
     if (const auto status = accessRoute(route); status != rgnReady)
         return status;
     const CallGuard call;
+    if (route->repair && route->repair.use_count() != 1)
+        return rgnAuthorityUnresolved;
     delete route;
     return rgnReady;
 }

@@ -335,11 +335,11 @@ public final class GroundPlanner {
         });
     }
 
-    static Plan openNative(boolean session, OpenNative prepare) {
-        return openNative(session, new HostCallbacks(), prepare);
+    static Plan openNative(boolean retainNoPath, OpenNative prepare) {
+        return openNative(retainNoPath, new HostCallbacks(), prepare);
     }
 
-    static Plan openNative(boolean session, HostCallbacks callback, OpenNative prepare) {
+    static Plan openNative(boolean retainNoPath, HostCallbacks callback, OpenNative prepare) {
         callback.failure = null;
         var lifetime = Arena.ofConfined();
         var handle = MemorySegment.NULL;
@@ -356,7 +356,7 @@ public final class GroundPlanner {
             var code = Status.fromWire(status);
             var report = readReport(code, reportBuffer);
             if (code != Status.READY && code != Status.PLANNING
-                && !(session && code == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
+                && !(retainNoPath && code == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
                 throw new PlanningException(report, callback.failure);
             }
             if (handle.equals(MemorySegment.NULL)) {

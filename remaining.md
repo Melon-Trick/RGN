@@ -133,6 +133,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Ground et Volume après un écart, et vérifie le reçu d'arrêt en cas de refus.
   [T117](docs/build.md#java-regional-restart) qualifie le départ régional depuis
   un arrêt observé et conserve le but initial après l'édition du monde.
+  [T118](docs/build.md#java-regional-repair) qualifie l'exclusion d'un port après
+  preuve physique et le passage par un port parallèle sous la même autorité.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
