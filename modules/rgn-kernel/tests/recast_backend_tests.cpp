@@ -54,9 +54,10 @@ MeshSummary pipeline(RecastMemory& memory) {
         "rasterization");
     backend::rcFilterLowHangingWalkableObstacles(&context, 1, *field);
     backend::rcFilterLedgeSpans(&context, 8, 1, *field);
-    backend::rcFilterWalkableLowHeightSpans(&context, 8, *field);
+    const auto spanCount = backend::rcFilterAndCountWalkableSpans(&context, 8, *field);
     auto compact = owned(backend::rcAllocCompactHeightfield(), backend::rcFreeCompactHeightfield);
-    require(backend::rcBuildCompactHeightfield(&context, 8, 1, *field, *compact), "compact field");
+    require(backend::rcBuildCompactHeightfield(&context, 8, 1, *field, spanCount, *compact),
+            "compact field");
     field.reset();
     require(backend::rcErodeWalkableArea(&context, 1, *compact), "erosion");
     require(backend::rcBuildDistanceField(&context, *compact), "distance field");
@@ -452,6 +453,53 @@ void contracts() {
         require(refused && upstream.live == 0, "allocation size overflow");
     }
 }
+
+void compactRange() {
+    TrackingResource upstream;
+    rgn::WorkBudget work(workLimit);
+    {
+        RecastMemory memory(memoryLimit, work, upstream);
+        RecastScope scope(memory);
+        backend::rcContext context(false);
+        constexpr float minimum[]{0, 0, 0}, maximum[]{2, 256, 1};
+        const auto stacked = [&](int layers) {
+            auto field = owned(backend::rcAllocHeightfield(), backend::rcFreeHeightField);
+            require(backend::rcCreateHeightfield(&context, *field, 2, 1, minimum, maximum, 1, 1),
+                    "layered heightfield");
+            for (int layer = 0; layer < layers; ++layer) {
+                const auto lower = static_cast<unsigned short>(3 * layer);
+                require(backend::rcAddSpan(
+                            &context, *field, 0, 0, lower, lower + 1, backend::RC_WALKABLE_AREA, 0),
+                        "layered span");
+            }
+            require(backend::rcAddSpan(&context, *field, 1, 0, 0, 1, backend::RC_WALKABLE_AREA, 0),
+                    "neighbor span");
+            return field;
+        };
+        constexpr int capacity = backend::RC_NOT_CONNECTED;
+        auto field = stacked(capacity);
+        const auto count = backend::rcFilterAndCountWalkableSpans(&context, 2, *field);
+        auto compact =
+            owned(backend::rcAllocCompactHeightfield(), backend::rcFreeCompactHeightfield);
+        require(count == capacity + 1
+                    && backend::rcBuildCompactHeightfield(&context, 2, 1, *field, count, *compact)
+                    && compact->spanCount == count && compact->cells[0].count == capacity
+                    && compact->cells[1].count == 1,
+                "allocation count matches the compact columns at the limit");
+        field = stacked(capacity + 1);
+        require(backend::rcFilterAndCountWalkableSpans(&context, 3, *field) == 2,
+                "filtered low spans do not count against the compact limit");
+        field = stacked(capacity + 1);
+        bool refused{};
+        try {
+            static_cast<void>(backend::rcFilterAndCountWalkableSpans(&context, 2, *field));
+        } catch (BackendStop reason) {
+            refused = reason == BackendStop::numericRange;
+        }
+        require(refused, "too many surviving layers must refuse before compaction");
+    }
+    require(!upstream.live, "compact range refusal releases every allocation");
+}
 } // namespace
 int main(int argc, char** argv) {
     if (argc != 2)
@@ -460,7 +508,8 @@ int main(int argc, char** argv) {
                            std::pair{"ownership", &ownership},
                            std::pair{"aborts", &aborts},
                            std::pair{"isolation", &isolation},
-                           std::pair{"contracts", &contracts}};
+                           std::pair{"contracts", &contracts},
+                           std::pair{"compact-range", &compactRange}};
     try {
         for (const auto& [name, test] : cases)
             if (std::string_view(argv[1]) == name) {

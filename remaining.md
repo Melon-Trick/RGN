@@ -647,6 +647,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T131](docs/studio.md#studio-long-regional-group) qualifie huit corps
   sur 32 passages Ground et Volume, avec pics de détail et de fenêtres
   stables, reçu différé et arrêt au repos sur plafond de travail Ground.
+  [T133](docs/kernel.md#ground-compact-span-count) retire deux parcours
+  du détail Ground et économise 616 869 crédits sur les 32 passages.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)

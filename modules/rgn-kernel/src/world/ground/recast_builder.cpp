@@ -178,27 +178,6 @@ configure(const GroundBuildInput& input, const GroundSettings& s, GroundBuildLim
             Status::numericRange); // compact field expands this bound.
     return c;
 }
-void checkCompactRange(const backend::rcHeightfield& field, RecastMemory& memory) {
-    // rcCompactCell indexes 24 bits; neighbor connections use 6 bits with
-    // RC_NOT_CONNECTED reserved. Check ACTUAL spans before bitfield truncation,
-    // not a limit derived from scene names, floor count or available RAM.
-    constexpr std::uint64_t maximumSpanIndex = (std::uint64_t{1} << 24) - 1;
-    std::uint64_t spans{};
-    const auto cells = static_cast<std::size_t>(field.width) * field.height;
-    // O(C+S) time for C cells/S raw spans, O(1) scratch; all inspections charge
-    // work. This validates a representation invariant, not an optimization.
-    for (std::size_t index = 0; index < cells; ++index) {
-        memory.charge(1);
-        unsigned column{};
-        for (auto* span = field.spans[index]; span; span = span->next) {
-            memory.charge(1);
-            if (span->area != backend::RC_NULL_AREA) {
-                require(++column <= backend::RC_NOT_CONNECTED && ++spans <= maximumSpanIndex,
-                        Status::numericRange);
-            }
-        }
-    }
-}
 void exportMesh(const backend::rcPolyMesh& source, Mesh& target, RecastMemory& memory) {
     require(source.nverts >= 0 && source.nverts < backend::RC_MESH_NULL_IDX && source.npolys > 0
                 && source.npolys < backend::RC_BORDER_REG && source.nvp >= 3,
@@ -342,11 +321,11 @@ GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input,
               context);
         backend::rcFilterLowHangingWalkableObstacles(&context, c.climb, *field);
         backend::rcFilterLedgeSpans(&context, c.height, c.climb, *field);
-        backend::rcFilterWalkableLowHeightSpans(&context, c.height, *field);
-        checkCompactRange(*field, memory);
+        const auto spanCount = backend::rcFilterAndCountWalkableSpans(&context, c.height, *field);
         auto compact =
             owned(backend::rcAllocCompactHeightfield(), backend::rcFreeCompactHeightfield);
-        check(backend::rcBuildCompactHeightfield(&context, c.height, c.climb, *field, *compact),
+        check(backend::rcBuildCompactHeightfield(
+                  &context, c.height, c.climb, *field, spanCount, *compact),
               context);
         field.reset();
         require(compact->spanCount > 0, Status::empty);

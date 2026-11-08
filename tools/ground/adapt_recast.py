@@ -61,6 +61,59 @@ def checkpoints(text):
 
 def adapt(name, text):
     count = 0
+    if name == "RecastFilter.cpp":
+        start = text.index("void rcFilterWalkableLowHeightSpans(")
+        body = text.index("{", start)
+        end = close(mask(text), body, "{", "}")
+        function = text[start:end + 1]
+        function = function.replace("void rcFilterWalkableLowHeightSpans(",
+                                    "int rcFilterAndCountWalkableSpans(")
+        old = "\tconst int MAX_HEIGHT = 0xffff;"
+        assert function.count(old) == 1
+        function = function.replace(old, old + """
+	// RGN: reuse this pass to validate the compact representation and count
+	// allocation inputs. For C columns and S raw spans this retains O(C+S)
+	// traversal and O(1) scratch, eliminating two more full scans.
+	constexpr int maximumSpanIndex = (1 << 24) - 1;
+	int spanCount = 0;""")
+        old = "\t\t\tfor (rcSpan* span ="
+        assert function.count(old) == 1
+        function = function.replace(old, "\t\t\tint columnSpans = 0;\n" + old)
+        old = "\t\t\t\t\tspan->area = RC_NULL_AREA;\n\t\t\t\t}"
+        assert function.count(old) == 1
+        function = function.replace(old, old + """
+				else if (span->area != RC_NULL_AREA)
+				{
+					if (++columnSpans > RC_NOT_CONNECTED || ++spanCount > maximumSpanIndex)
+						throw ::rgn::ground_detail::BackendStop::numericRange;
+				}""")
+        text = text[:start] + function[:-1] + "\treturn spanCount;\n}" + text[end + 1:]
+    if name == "Recast.cpp":
+        start = text.index("int rcGetHeightFieldSpanCount(")
+        end = text.index("bool rcBuildCompactHeightfield(", start)
+        text = text[:start] + text[end:]
+        old = "const rcHeightfield& heightfield, rcCompactHeightfield& compactHeightfield)"
+        assert text.count(old) == 1
+        text = text.replace(old, "const rcHeightfield& heightfield, const int spanCount,\n"
+                                 "                               rcCompactHeightfield& compactHeightfield)")
+        old = "\tconst int spanCount = rcGetHeightFieldSpanCount(context, heightfield);\n"
+        assert text.count(old) == 1
+        text = text.replace(old, "")
+    if name == "Recast.h":
+        start = text.index("/// Returns the number of spans contained in the specified heightfield.")
+        end = text.index("/// @}", start)
+        text = text[:start] + text[end:]
+        old = "void rcFilterWalkableLowHeightSpans("
+        assert text.count(old) == 1
+        text = text.replace(old, "/// @returns Checked count of surviving walkable spans for compaction.\n"
+                                 "int rcFilterAndCountWalkableSpans(")
+        old = "const rcHeightfield& heightfield, rcCompactHeightfield& compactHeightfield);"
+        assert text.count(old) == 1
+        text = text.replace(old, "const rcHeightfield& heightfield, int spanCount,\n"
+                                 "                               rcCompactHeightfield& compactHeightfield);")
+        old = "/// @param[out]\t\tcompactHeightfield\tThe resulting compact heightfield."
+        assert text.count(old) == 1
+        text = text.replace(old, "/// @param[in]      spanCount           Count from rcFilterAndCountWalkableSpans on this unchanged field.\n" + old)
     if name in {"RecastContour.cpp", "RecastRegion.cpp"}:
         entry = "tracePolygonContour" if name == "RecastContour.cpp" else "traceRegionContour"
         text, declarations = re.subn(r"static void walkContour\(", f"void {entry}(", text)
@@ -175,7 +228,8 @@ def main():
                     "Successful contour capacity growth is progress; incomplete geometry diagnostics still refuse",
                     "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
                     "No global allocator/assert override APIs", "Loop credits in cpp, cleanup excluded",
-                    "Initialize contour ownership before publishing its count, including interrupted builds"],
+                    "Initialize contour ownership before publishing its count, including interrupted builds",
+                    "Validate and count compact spans in the last height filter; compaction reuses that count"],
         "boundary": "Only the owning Ground adapter uses this private subset; no upstream public SDK API"}
     manifest_path = destination / "manifest.json"
     data = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")

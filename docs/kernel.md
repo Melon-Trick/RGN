@@ -207,7 +207,7 @@ remboursement de travail. Les ressources natives sélectionnées ne portent pas
 d'autres handles à fermer dans ces blocs. Comptabilité O(1) par bloc, O(A)
 headers retenus et O(A) nettoyage pour A blocs ; coût de l'amont exclu.
 
-Les 282 conditions de boucle des `.cpp` consomment des crédits, ainsi que les
+Les 280 conditions de boucle des `.cpp` consomment des crédits, ainsi que les
 octets alloués. Destruction/libération restent inconditionnelles. Les helpers
 inline et opérations de bibliothèque ne sont pas des cycles CPU comptés ; ce
 n'est pas une garantie de délai temps réel. Fondements S21/S18/S03 et S18/S07/S03
@@ -243,6 +243,70 @@ Les arbres/SDK existants sont réutilisés. L'instrumentation est une cible opt�
 du même arbre Linux, hors build produit. L'audit amont sélectionné est conservé
 comme entrée de comparaison T08 ; l'archive contient logs et identités, pas de
 SDK, binaire ou clone complet.
+
+<a id="ground-compact-span-count"></a>
+
+### Comptage des spans dans le filtre de hauteur — T133
+
+Le dernier filtre Recast compte les spans praticables au moment où il
+connaît leur état final. Il vérifie l'index compact sur 24 bits et le
+plafond de 63 spans praticables par colonne. Le constructeur du champ
+compact reçoit ce compte avant d'allouer ses tableaux. La validation
+séparée et le recomptage étaient deux lectures du même champ filtré.
+La fusion enlève ces deux lectures O(C+S), pour C colonnes et S spans
+bruts, avec O(1) état temporaire et sans allocation ajoutée. La
+compaction conserve son remplissage et son calcul des connexions.
+Le filtre est régénéré depuis les sources Recast épinglées et son
+changement figure au manifeste de l'adaptation.
+[Recast, contrat du champ compact](https://recastnav.com/group__recast.html) ·
+[Kalibera et Jones, comparaison de mesures](https://kar.kent.ac.uk/33611/) ·
+[Gregg, attribution des coûts CPU](https://www.brendangregg.com/flamegraphs.html).
+
+La sonde temporaire mesure le détail Ground du banc T131. Le temps
+CPU est celui du processus Linux WSL Debug dans chaque étape, hors
+recherche et simulation. Les crédits d'allocation sont les octets
+demandés et facturés par le backend Recast. Les temps d'une
+capture servent à attribuer le coût.
+
+| Étape de référence | Crédits à 8 passages | Allocation comprise | CPU (ms) | Crédits à 32 passages | Allocation comprise | CPU (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Découpe Studio | 9 | 0 | 0,104 | 33 | 0 | 0,317 |
+| Préparation Recast | 5 409 | 5 292 | 0,449 | 19 833 | 19 404 | 1,367 |
+| Raster | 2 192 517 | 1 081 368 | 14,704 | 8 039 229 | 3 965 016 | 44,766 |
+| Filtres, contrôle et compaction | 1 526 760 | 294 156 | 13,805 | 5 598 120 | 1 078 572 | 45,355 |
+| Érosion, distances et régions | 2 608 461 | 1 166 760 | 23,697 | 9 564 357 | 4 278 120 | 72,595 |
+| Contours, mesh et export | 2 169 099 | 410 679 | 22,354 | 7 953 363 | 1 505 823 | 64,644 |
+| Table d'offres Ground | 15 453 | 0 | 3,508 | 56 661 | 0 | 10,656 |
+
+Le lot filtres et compaction économise 168 237 crédits à huit passages
+et 616 869 à 32, soit 18 693 par tuile. Les deux scans supprimés
+coûtaient C+S et 2C+S+1 crédits. Le banc utilise C = 2 720 et S = 5 266.
+Le relief natif économise 12 228 crédits sur quatre compactions et
+retrouve la rampe, la marche et leurs refus de capacité. Les crédits
+d'allocation de la compaction sont identiques. Le temps CPU observé
+pour les filtres et la compaction passe de 45,355 à 38,948 ms sur
+32 passages, avec une seule capture par version. Le relief passe de
+0,674 à 0,691 ms. Ces relevés localisent les étapes et la réduction
+déterministe de parcours, sans estimation robuste du gain CPU.
+
+Sur 32 passages, la navigation passe de 34 921 064 à 34 304 195 crédits.
+Le pic de détail est de 198 600 octets et le pic PMR hôte de 433 264
+octets. Les huit corps terminent les 256 transferts sous le grant de
+comparaison de 40 millions. Avec les 30 millions du plafond standard,
+ils s'arrêtent encore au repos après 27 passages et 216 transferts,
+avec les fenêtres libérées.
+[Sondes et relevés](evidence/t133-ground-detail.zip) ·
+[Corpus régional T131](studio.md#studio-long-regional-group).
+
+Les 22 cas ciblés passent sur Windows et Linux, dont les trois
+fixtures OBJ, les éditions régionales, le quota et le contrôle des
+colonnes de 63 et 64 spans. Après l'expiration de la régénération
+CMake sous WSL, le rejeu Linux a réutilisé le plan Ninja local et
+lancé directement le nouveau contrat de compaction. Les cas
+`compact-range` et `aborts` passent sous ASan et UBSan Linux.
+Les sondes ont été retirées des exécutables normaux. Le formatage
+épinglé et le nommage des fichiers C++ possédés modifiés passent.
+[Portée de validation](../tools/test/DEVELOPMENT.md).
 
 ## Ground public T08
 

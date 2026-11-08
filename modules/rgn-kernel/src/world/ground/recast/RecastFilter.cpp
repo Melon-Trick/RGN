@@ -159,7 +159,7 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 	}
 }
 
-void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight, rcHeightfield& heightfield)
+int rcFilterAndCountWalkableSpans(rcContext* context, const int walkableHeight, rcHeightfield& heightfield)
 {
 	rcAssert(context);
 	
@@ -168,6 +168,11 @@ void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight
 	const int xSize = heightfield.width;
 	const int zSize = heightfield.height;
 	const int MAX_HEIGHT = 0xffff;
+	// RGN: reuse this pass to validate the compact representation and count
+	// allocation inputs. For C columns and S raw spans this retains O(C+S)
+	// traversal and O(1) scratch, eliminating two more full scans.
+	constexpr int maximumSpanIndex = (1 << 24) - 1;
+	int spanCount = 0;
 	
 	// Remove walkable flag from spans which do not have enough
 	// space above them for the agent to stand there.
@@ -175,6 +180,7 @@ void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight
 	{
 		for (int x = 0;(::rgn::ground_detail::recastCheckpoint(), ( x < xSize)); ++x)
 		{
+			int columnSpans = 0;
 			for (rcSpan* span = heightfield.spans[x + z*xSize];(::rgn::ground_detail::recastCheckpoint(), ( span)); span = span->next)
 			{
 				const int bot = (int)(span->smax);
@@ -183,9 +189,15 @@ void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight
 				{
 					span->area = RC_NULL_AREA;
 				}
+				else if (span->area != RC_NULL_AREA)
+				{
+					if (++columnSpans > RC_NOT_CONNECTED || ++spanCount > maximumSpanIndex)
+						throw ::rgn::ground_detail::BackendStop::numericRange;
+				}
 			}
 		}
 	}
+	return spanCount;
 }
 
 } // namespace rgn::ground_backend

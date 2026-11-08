@@ -8,7 +8,7 @@
       "path": "Recast.h",
       "upstream_blob": "9def8fd2ae460b1b3eed2e69d2dd23fc9f4931b1",
       "upstream_sha256": "dea734c3ae3b0f436c7734ea2c911e2f5d9e333243d541204b9181d054cf90d2",
-      "sha256": "02050e5716ec953120831be9eee937dbc222f9d5a78889e72bae87a7b7b67240",
+      "sha256": "6087886a7a91841d988bc9cd52147fe79fe6e31ffe83e2f737ac965c87d7c153",
       "loop_checkpoints": 0
     },
     {
@@ -29,8 +29,8 @@
       "path": "Recast.cpp",
       "upstream_blob": "d75a9f59f6ae27bcf1dd8429ccccc6eb770bd8bb",
       "upstream_sha256": "865595763451cde0aad5b99088bfab48d4ea35050fefd67f3d4f95885ba38d66",
-      "sha256": "138ff5f1787268b03642a5a12b3f6f7264138fdba165044940e827e1d73959b6",
-      "loop_checkpoints": 12
+      "sha256": "8125eb196bda8afa53dd0c94005b7e9285664297153febf705f66a3d8e0808f4",
+      "loop_checkpoints": 10
     },
     {
       "path": "RecastArea.cpp",
@@ -50,7 +50,7 @@
       "path": "RecastFilter.cpp",
       "upstream_blob": "b5adba43eaf8cb7b4bb99719bea4cffdac151c12",
       "upstream_sha256": "c75ef35233dbd5d7db768f9375e9f648c51c3832c14f97bf47cb3cb4905cc51e",
-      "sha256": "ddeec6efdc0c6e4694a0c6959deac4e23ab6e1e10fe402d965f50b2fb9bbdf18",
+      "sha256": "8ece08a32b1e48a8e2ee5f0af4208584c40811b74e3d919b4c79a5fa2ff95baf",
       "loop_checkpoints": 11
     },
     {
@@ -97,7 +97,8 @@
     "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
     "No global allocator/assert override APIs",
     "Loop credits in cpp, cleanup excluded",
-    "Initialize contour ownership before publishing its count, including interrupted builds"
+    "Initialize contour ownership before publishing its count, including interrupted builds",
+    "Validate and count compact spans in the last height filter; compaction reuses that count"
   ],
   "boundary": "Only the owning Ground adapter uses this private subset; no upstream public SDK API"
 }

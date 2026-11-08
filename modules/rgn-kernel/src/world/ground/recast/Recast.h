@@ -1052,14 +1052,8 @@ void rcFilterLedgeSpans(rcContext* context, int walkableHeight, int walkableClim
 /// @param[in]		walkableHeight	Minimum floor to 'ceiling' height that will still allow the floor area to 
 /// 								be considered walkable. [Limit: >= 3] [Units: vx]
 /// @param[in,out]	heightfield		A fully built heightfield.  (All spans have been added.)
-void rcFilterWalkableLowHeightSpans(rcContext* context, int walkableHeight, rcHeightfield& heightfield);
-
-/// Returns the number of spans contained in the specified heightfield.
-///  @ingroup recast
-///  @param[in,out]	context		The build context to use during the operation.
-///  @param[in]		heightfield	An initialized heightfield.
-///  @returns The number of spans in the heightfield.
-int rcGetHeightFieldSpanCount(rcContext* context, const rcHeightfield& heightfield);
+/// @returns Checked count of surviving walkable spans for compaction.
+int rcFilterAndCountWalkableSpans(rcContext* context, int walkableHeight, rcHeightfield& heightfield);
 
 /// @}
 /// @name Compact Heightfield Functions
@@ -1083,10 +1077,12 @@ int rcGetHeightFieldSpanCount(rcContext* context, const rcHeightfield& heightfie
 /// @param[in]		walkableClimb		Maximum ledge height that is considered to still be traversable. 
 /// 									[Limit: >=0] [Units: vx]
 /// @param[in]		heightfield			The heightfield to be compacted.
+/// @param[in]      spanCount           Count from rcFilterAndCountWalkableSpans on this unchanged field.
 /// @param[out]		compactHeightfield	The resulting compact heightfield. (Must be pre-allocated.)
 /// @returns True if the operation completed successfully.
 bool rcBuildCompactHeightfield(rcContext* context, int walkableHeight, int walkableClimb,
-							   const rcHeightfield& heightfield, rcCompactHeightfield& compactHeightfield);
+							   const rcHeightfield& heightfield, int spanCount,
+                               rcCompactHeightfield& compactHeightfield);
 
 /// Erodes the walkable area within the heightfield by the specified radius. 
 /// @ingroup recast

@@ -390,27 +390,9 @@ void rcClearUnwalkableTriangles(rcContext* context, const float walkableSlopeAng
 	}
 }
 
-int rcGetHeightFieldSpanCount(rcContext* context, const rcHeightfield& heightfield)
-{
-	rcIgnoreUnused(context);
-
-	const int numCols = heightfield.width * heightfield.height;
-	int spanCount = 0;
-	for (int columnIndex = 0;(::rgn::ground_detail::recastCheckpoint(), ( columnIndex < numCols)); ++columnIndex)
-	{
-		for (rcSpan* span = heightfield.spans[columnIndex];(::rgn::ground_detail::recastCheckpoint(), ( span != NULL)); span = span->next)
-		{
-			if (span->area != RC_NULL_AREA)
-			{
-				spanCount++;
-			}
-		}
-	}
-	return spanCount;
-}
-
 bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, const int walkableClimb,
-                               const rcHeightfield& heightfield, rcCompactHeightfield& compactHeightfield)
+                               const rcHeightfield& heightfield, const int spanCount,
+                               rcCompactHeightfield& compactHeightfield)
 {
 	rcAssert(context);
 
@@ -418,7 +400,6 @@ bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, con
 
 	const int xSize = heightfield.width;
 	const int zSize = heightfield.height;
-	const int spanCount = rcGetHeightFieldSpanCount(context, heightfield);
 
 	// Fill in header.
 	compactHeightfield.width = xSize;

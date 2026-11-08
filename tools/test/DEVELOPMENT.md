@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour le comptage des spans Ground T133, cibler
+`^rgn[.](backend-|ground-(generation|parameters|precision|resources|consumption($|-)|levels-relief$|proposal-shared$))`
+dans le noyau et `^rgn[.]studio-force-regional-(joint-course-(long-ground(-work-limit)?|scale-ground)|rolling-detail-ground|joint-edit-(ground|collision)|ground-course-unknown)$` dans Studio
+sous Windows et Linux. Rejouer `compact-range` et `aborts` avec
+`rgn.backend-sanitized` sous Linux. Les trois fixtures OBJ, les niveaux,
+le relief et la table partagée exercent le mesh et les refus de
+ressources. Le banc régional vérifie les reçus, la limite standard et
+les révisions d'édition. Attribuer crédits et CPU avec la sonde
+temporaire de T133 sur les cas longs et le relief, puis restaurer les
+sources et reconstruire les exécutables normaux.
+
 Pour le parcours des propositions Ground T132, cibler
 `^rgn[.](ground-proposal-|ground-levels-|movement-graph-(ground|repair|resources|validity)$|long-distance-ground$)` dans le noyau,
 et `^rgn[.]studio-force-regional-joint-course-(long-(ground(-work-limit)?|volume)|scale-ground)$` dans Studio sous Windows et Linux.

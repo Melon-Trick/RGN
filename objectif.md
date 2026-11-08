@@ -43,6 +43,27 @@ clé d'identité, son coût résidant et son comportement lors d'une édition.
 Si une piste est rejetée, mesurer son compromis avant de passer à la
 suivante. Voir P01 pour les sources et leurs périmètres.
 
+### P03 — Compter les spans pendant le dernier filtre
+
+Le filtre de hauteur connaît déjà l'état final de chaque span. Lui
+faire vérifier les limites du champ compact et transmettre son compte
+à l'allocateur retire les deux lectures suivantes du même champ. Les
+limites de 24 bits pour l'index et de 63 spans praticables par colonne
+sont vérifiées avant allocation compacte. Pour C colonnes et S spans,
+la fusion supprime deux parcours O(C+S) et ajoute O(1) espace
+temporaire. La construction des connexions et les diagnostics de
+topologie restent ceux du backend.
+
+Abaisser les crédits aurait gardé les deux lectures. Réutiliser des
+tuiles sur la base de leur seul emplacement aurait exigé une preuve
+supplémentaire sur la géométrie et les révisions. La fusion réutilise
+uniquement le champ filtré qui appartient au même build. La sonde de
+mesure est temporaire et les fichiers Recast sont régénérés depuis
+les blobs épinglés avec les mentions de provenance.
+[Recast, contrats du heightfield et de sa compaction](https://recastnav.com/group__recast.html) ·
+[Kalibera et Jones, comparaison expérimentale](https://kar.kent.ac.uk/33611/) ·
+[Gregg, attribution des coûts](https://www.brendangregg.com/flamegraphs.html).
+
 ### Critères de fin
 
 1. Attribuer les crédits et le temps des 8 et 32 passages aux étapes du
@@ -57,5 +78,8 @@ suivante. Voir P01 pour les sources et leurs périmètres.
 
 ### Prochaine action
 
-Instrumenter les frontières déjà possédées du build et du sampler,
-puis établir la répartition avant de choisir la passe à modifier.
+La fusion économise 616 869 crédits sur 32 passages. Le plafond
+standard règle encore 27 passages avant arrêt. Les 22 cas ciblés
+passent sur les deux systèmes et deux cas passent avec instrumentation
+Linux. Publier [la qualification](docs/kernel.md#ground-compact-span-count)
+puis examiner le coût des allocations du découpage en régions.
