@@ -682,6 +682,7 @@ static RgnStatus externalBounds(
 
 static void verifyExternal(const RgnGroupStartInput* input,
                            const RgnGroupStartActor* actors,
+                           const RgnAvoidanceSnapshot* snapshot,
                            const RgnAvoidanceTrace* trace,
                            RgnStatus expected) {
     RgnGroupStartReport report;
@@ -691,6 +692,11 @@ static void verifyExternal(const RgnGroupStartInput* input,
     require(status == expected && report.status == status && report.work <= input->work
                 && report.peakBytes <= input->maximumBytes,
             "external trace preserves proof status and limits");
+    const RgnGroupProofInput limits = proofInput(*input);
+    require(rgnVerifyAvoidanceTraceWithSnapshot(&limits, snapshot, trace, &report) == expected
+                && report.status == expected && report.work <= limits.work
+                && report.peakBytes <= limits.maximumBytes,
+            "borrowed external trace preserves proof status and limits");
 }
 
 static void externalTrace(void) {
@@ -706,6 +712,7 @@ static void externalTrace(void) {
     const RgnObservation peer = {
         .source = world, .state = {.position = {2.2, 2, 0}}, .body = 2, .version = 1};
     const RgnGroupStartActor actors[] = {actor(self), actor(peer)};
+    RgnAvoidanceSnapshot* shared = buildShared(input, actors, 2);
     TraceMotion motion = {.boundsStatus = rgnReady};
     RgnAvoidanceTrace trace = {.observation = self,
                                .frame = input.frame,
@@ -715,37 +722,41 @@ static void externalTrace(void) {
                                .bounds = externalBounds,
                                .user = &motion};
     trace.terminal = (RgnState){.position = tracePoint(&motion, 2), .velocity = {2, 0, 0}};
-    verifyExternal(&input, actors, &trace, rgnUnsupported);
+    verifyExternal(&input, actors, shared, &trace, rgnUnsupported);
 
     motion.accelerationZ = 4;
     trace.terminal = (RgnState){.position = tracePoint(&motion, 2), .velocity = {2, 0, 8}};
-    verifyExternal(&input, actors, &trace, rgnReady);
+    verifyExternal(&input, actors, shared, &trace, rgnReady);
 
     motion = (TraceMotion){.accelerationX = -2, .boundsStatus = rgnReady};
     trace.duration = 1;
     trace.terminal = (RgnState){.position = tracePoint(&motion, 1)};
-    verifyExternal(&input, actors, &trace, rgnReady);
+    verifyExternal(&input, actors, shared, &trace, rgnReady);
     ++trace.observation.version;
-    verifyExternal(&input, actors, &trace, rgnStale);
+    verifyExternal(&input, actors, shared, &trace, rgnStale);
     trace.observation = self;
     ++trace.frame.revision;
-    verifyExternal(&input, actors, &trace, rgnInvalid);
+    verifyExternal(&input, actors, shared, &trace, rgnInvalid);
     trace.frame = input.frame;
 
     RgnGroupStartInput narrow = input;
     narrow.coverage = (RgnBounds){{-1, 1, -1}, {3, 3, 1}};
-    verifyExternal(&narrow, actors, &trace, rgnUnsupported);
+    RgnAvoidanceSnapshot* narrowSnapshot = buildShared(narrow, actors, 2);
+    verifyExternal(&narrow, actors, narrowSnapshot, &trace, rgnUnsupported);
+    require(rgnAvoidanceSnapshotDestroy(narrowSnapshot) == rgnReady,
+            "release narrow trace snapshot");
     motion.boundsStatus = rgnMissingData;
-    verifyExternal(&input, actors, &trace, rgnMissingData);
+    verifyExternal(&input, actors, shared, &trace, rgnMissingData);
     motion.boundsStatus = rgnReady;
     trace.terminal.position.x = 2;
-    verifyExternal(&input, actors, &trace, rgnCallbackFailure);
+    verifyExternal(&input, actors, shared, &trace, rgnCallbackFailure);
     trace.terminal.position = tracePoint(&motion, 1);
     input.work = 1;
-    verifyExternal(&input, actors, &trace, rgnWorkLimit);
+    verifyExternal(&input, actors, shared, &trace, rgnWorkLimit);
     input.work = settings.work;
     input.maximumBytes = 1;
-    verifyExternal(&input, actors, &trace, rgnMemoryLimit);
+    verifyExternal(&input, actors, shared, &trace, rgnMemoryLimit);
+    require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release shared trace snapshot");
 }
 
 int main(void) {

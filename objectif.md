@@ -73,6 +73,8 @@ celle du banc isolé.
 
 ### Prochaine action
 
-Extraire le raccord unique des traces et partager les contrôles
-d'emprunt de T129. Adapter ensuite les deux preuves de
-`PaperGroupProbe.proveExternalStep` au handle du pas courant.
+Les contrats C et Java, le paquet Windows et le lanceur passent.
+Le serveur confirme 240 constructions pour 480 preuves sur les deux
+plateformes avec le pilote final. Publier
+[la qualification](docs/build.md#minecraft-shared-trace-population)
+puis vérifier la résidence physique sur un parcours régional groupé long.

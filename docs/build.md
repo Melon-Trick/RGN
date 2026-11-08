@@ -2472,6 +2472,48 @@ croisement, de voisin dans la voie, de fraîcheur et de quota.
 Les huit tests Python du lanceur et les contrats Paper hors serveur
 passent aussi.
 
+<a id="minecraft-shared-trace-population"></a>
+
+### Un voisinage par pas pour les traces Paper — T130
+
+`rgnVerifyAvoidanceTraceWithSnapshot` et la surcharge Java
+`AvoidanceTrace.verify` empruntent le voisinage immuable sous les
+révisions attendues du monde, de la population et du repère.
+Les deux entrées partagent la vérification de l'observation, des
+bornes du callback et de la séparation continue. Le chemin brut
+garde son contrat et ses quotas. L'emprunt et le transport d'une
+trace utilisent O(1) temps et stockage temporaire hors balayage et
+callback. La construction, l'index et les observations restent
+comptés séparément dans le quota du snapshot.
+
+Sur Paper, les deux traces empruntent l'instantané du pas courant.
+Le handle est fermé après les preuves et les relevés sont comparés
+avant la publication. Un refus décline les deux commandes en
+attente. Le premier pas vérifie aussi qu'une révision de population
+décalée est refusée sans consommer de crédit de preuve. Un cache
+entre pas aurait nécessité une autre borne de fraîcheur. Le voisin
+du scénario conserve son rôle indépendant, immobile dans la zone
+chargée. Les reçus restent réglés par les deux autorités.
+[Paper, inventaire et chunks chargés](https://jd.papermc.io/paper/26.1.2/org/bukkit/World.html#getNearbyEntities(org.bukkit.util.BoundingBox)) ·
+[Herlihy et Wing, validation avant effet](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Redon et al., vérification continue](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, durées de vie FFM](https://openjdk.org/jeps/454).
+
+Le banc groupé Paper 26.1.2 build 74 donne les mêmes résultats sous
+Windows et Linux. Les 240 pas réussis construisent 240 index pour
+480 preuves, contre deux constructions par pas dans la forme brute
+précédente. La construction des index consomme 7 200 crédits au total,
+soit 30 par pas, avec un pic natif de 2 060 octets par construction.
+Ce pic mesure la construction de l'index, hors autres allocations de
+Paper, du binding et des preuves. Les deux arrivées libèrent leurs
+autorités au tick 240 et le dégagement minimal reste de 3,08964 blocs.
+Les huit autres scénarios groupés passent. Les trois contrats C ciblés,
+le banc Java, le paquet Windows, les contrats Paper hors serveur et
+les huit tests du lanceur passent. Le formatage épinglé passe.
+L'audit de nommage du binding analyse 84 fichiers via 33 unités sans
+diagnostic, avec 327 fichiers du dépôt hors de sa base de compilation.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="java-plan-smoothing"></a>
 
 ## Lissage composé des plans Ground et Volume en C et Java — T109

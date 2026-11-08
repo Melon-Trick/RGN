@@ -79,7 +79,7 @@ public final class GroupStart {
                                 ProofLimits limits) {
         var handle = snapshot.handle();
         int memberCount = members.size();
-        var preflight = GroupWire.preflightProof(memberCount, RgnGroupStartMember.sizeof(), limits);
+        var preflight = GroupWire.preflightProof(memberCount, 2, RgnGroupStartMember.sizeof(), limits);
         if (preflight != Status.READY) {
             return new Report(preflight, 0, 0);
         }

@@ -113,9 +113,13 @@ public final class GroupContract {
     }
 
     private static AvoidanceSnapshot.Build buildShared(Snapshot snapshot, List<Actor> actors) {
+        return buildShared(snapshot, actors, SEPARATION);
+    }
+
+    private static AvoidanceSnapshot.Build buildShared(Snapshot snapshot, List<Actor> actors, Separation separation) {
         var limits = new AvoidanceSnapshot.Limits(COMPARISON_LIMITS.work(), COMPARISON_LIMITS.maximumBytes(),
             COMPARISON_LIMITS.maximumActors(), COMPARISON_LIMITS.maximumLeafActors(), COMPARISON_LIMITS.maximumBytes());
-        var build = AvoidanceSnapshot.build(snapshot, actors, SEPARATION, PROJECTION, limits);
+        var build = AvoidanceSnapshot.build(snapshot, actors, separation, PROJECTION, limits);
         require(build.status() == Status.READY && build.residentBytes() <= build.peakBytes(),
             "bounded native snapshot " + build.status());
         return build;
@@ -202,34 +206,49 @@ public final class GroupContract {
         var self = observe(1, new State(new Vec3(0, 2, 0), new Vec3(2, 0, 0), OptionalLong.empty(), 0));
         var peer = observe(2, new State(new Vec3(2.2, 2, 0), ZERO, OptionalLong.empty(), 0));
         var actors = List.of(actor(self, true), actor(peer, false));
+        var separation = new Separation(2, .25, .25, .04);
+        try (var handle = buildShared(SNAPSHOT, actors, separation).snapshot().orElseThrow()) {
+            externalTrace(actors, handle, self, separation);
+        }
+    }
+
+    private static void externalTrace(List<Actor> actors, AvoidanceSnapshot handle, Observation self,
+                                      Separation separation) {
         var frame = SNAPSHOT.frame();
         var brake = new TraceMotion(-2, 0);
         var stop = brake.trace(self, frame, 1);
-        verifyExternal(SNAPSHOT, actors, new TraceMotion(0, 0).trace(self, frame, 2), LIMITS, Status.UNSUPPORTED);
-        verifyExternal(SNAPSHOT, actors, new TraceMotion(0, 4).trace(self, frame, 2), LIMITS, Status.READY);
-        verifyExternal(SNAPSHOT, actors, stop, LIMITS, Status.READY);
+        verifyExternal(SNAPSHOT, actors, handle, separation, new TraceMotion(0, 0).trace(self, frame, 2), LIMITS, Status.UNSUPPORTED);
+        verifyExternal(SNAPSHOT, actors, handle, separation, new TraceMotion(0, 4).trace(self, frame, 2), LIMITS, Status.READY);
+        verifyExternal(SNAPSHOT, actors, handle, separation, stop, LIMITS, Status.READY);
 
         var changed = new Observation(self.body(), self.source(), self.version() + 1, self.time(),
             self.state(), self.owner());
-        verifyExternal(SNAPSHOT, actors, brake.trace(changed, frame, 1), LIMITS, Status.STALE);
-        verifyExternal(SNAPSHOT, actors, brake.trace(self, new Revision(3, 2), 1), LIMITS, Status.INVALID);
+        verifyExternal(SNAPSHOT, actors, handle, separation, brake.trace(changed, frame, 1), LIMITS, Status.STALE);
+        verifyExternal(SNAPSHOT, actors, handle, separation, brake.trace(self, new Revision(3, 2), 1), LIMITS, Status.INVALID);
         var narrow = new Snapshot(WORLD, SNAPSHOT.population(), frame,
             new Bounds(new Vec3(-1, 1, -1), new Vec3(3, 3, 1)), 0, 0);
-        verifyExternal(narrow, actors, stop, LIMITS, Status.UNSUPPORTED);
+        try (var narrowHandle = buildShared(narrow, actors, separation).snapshot().orElseThrow()) {
+            verifyExternal(narrow, actors, narrowHandle, separation, stop, LIMITS, Status.UNSUPPORTED);
+        }
         var missing = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
             (begin, end, available) -> new GroupStop.BoundsResult(Status.MISSING_DATA, null, 1));
-        verifyExternal(SNAPSHOT, actors, missing, LIMITS, Status.MISSING_DATA);
+        verifyExternal(SNAPSHOT, actors, handle, separation, missing, LIMITS, Status.MISSING_DATA);
         var malformed = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
             (begin, end, available) -> new GroupStop.BoundsResult(Status.READY,
                 new Bounds(new Vec3(0, 2, 0), new Vec3(0, 2, 0)), 1));
-        verifyExternal(SNAPSHOT, actors, malformed, LIMITS, Status.CALLBACK_FAILURE);
-        verifyExternal(SNAPSHOT, actors, stop, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
-        verifyExternal(SNAPSHOT, actors, stop, limits(LIMITS.work(), 1), Status.MEMORY_LIMIT);
+        verifyExternal(SNAPSHOT, actors, handle, separation, malformed, LIMITS, Status.CALLBACK_FAILURE);
+        verifyExternal(SNAPSHOT, actors, handle, separation, stop, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
+        verifyExternal(SNAPSHOT, actors, handle, separation, stop, limits(LIMITS.work(), 1), Status.MEMORY_LIMIT);
     }
 
-    private static void verifyExternal(Snapshot snapshot, List<Actor> actors, AvoidanceTrace.Trace trace,
-                                       Limits limits, Status expected) {
-        var result = AvoidanceTrace.verify(snapshot, actors, trace, new Separation(2, .25, .25, .04), limits);
+    private static void verifyExternal(Snapshot snapshot, List<Actor> actors, AvoidanceSnapshot handle,
+                                       Separation separation, AvoidanceTrace.Trace trace, Limits limits, Status expected) {
+        var result = AvoidanceTrace.verify(snapshot, actors, trace, separation, limits);
+        var grant = new ProofLimits(limits.work(), limits.maximumBytes(), 1, limits.maximumNeighbors(),
+            limits.maximumSubdivision());
+        var borrowed = AvoidanceTrace.verify(handle, epoch(snapshot), trace, grant);
+        require(borrowed.status() == expected && borrowed.work() <= grant.work()
+            && borrowed.peakBytes() <= grant.maximumBytes(), "expected borrowed independent actor proof " + expected);
         require(result.status() == expected && result.work() <= limits.work()
             && result.peakBytes() <= limits.maximumBytes(), "expected independent actor proof " + expected + " got " + result);
     }

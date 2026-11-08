@@ -112,7 +112,7 @@ RgnStatus verifyPopulationProof(const RgnGroupStartInput* input,
                             });
 }
 
-template <class Member>
+template <std::size_t minimumMembers = 2, class Member>
 RgnStatus verifySnapshotProof(const RgnGroupProofInput* input,
                               const RgnAvoidanceSnapshot* snapshot,
                               const Member* members,
@@ -126,8 +126,9 @@ RgnStatus verifySnapshotProof(const RgnGroupProofInput* input,
         return rgnInvalid;
     *output = {};
     const auto validRevision = [](RgnRevision value) { return value.identity && value.revision; };
-    if (!input || input->reserved || !members || memberCount < 2 || !validRevision(input->world)
-        || !validRevision(input->population) || !validRevision(input->frame))
+    if (!input || input->reserved || !members || memberCount < minimumMembers
+        || !validRevision(input->world) || !validRevision(input->population)
+        || !validRevision(input->frame))
         return output->status = rgnInvalid;
 
     // Fixed metadata and an indexed observation view cost O(1). The

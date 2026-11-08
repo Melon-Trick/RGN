@@ -17,6 +17,7 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.util.BoundingBox;
+import rgn.AvoidanceSnapshot;
 import rgn.AvoidanceTrace;
 import rgn.AvoidanceTrace.Trace;
 import rgn.GroundExecution.Authority;
@@ -34,6 +35,8 @@ import rgn.GroupStart;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.Member;
+import rgn.GroupStart.ProofEpoch;
+import rgn.GroupStart.ProofLimits;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
 import rgn.GroupStop.BoundsResult;
@@ -70,6 +73,12 @@ final class PaperGroupProbe implements Listener {
         Fixture.motion(DURATION).speed() + 2 * POSITION_ERROR, SEPARATION.maximumActorRadius(), SEPARATION.clearance());
     private static final Limits PROOF = new Limits(65536, 1 << 18, 3, 2, 2, 3, 16);
     private static final Limits EXHAUSTED = new Limits(1, 1 << 18, 3, 2, 2, 3, 16);
+    private static final AvoidanceSnapshot.Projection TRACE_PROJECTION =
+        new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0);
+    private static final AvoidanceSnapshot.Limits TRACE_SNAPSHOT = new AvoidanceSnapshot.Limits(
+        PROOF.work(), PROOF.maximumBytes(), PROOF.maximumActors(), PROOF.maximumLeafActors(), PROOF.maximumBytes());
+    private static final ProofLimits TRACE_PROOF =
+        new ProofLimits(PROOF.work(), PROOF.maximumBytes(), 1, PROOF.maximumNeighbors(), PROOF.maximumSubdivision());
     private static final int SETTLE_TICKS = 20;
     private static final int BRAKE_AT = 100, BRAKE_TICKS = 8, HOLD_TICKS = 2;
     private static final int REFUSAL_AT = 160, OBSTRUCTED_BRAKE_TICKS = 160;
@@ -88,6 +97,7 @@ final class PaperGroupProbe implements Listener {
     private int setupTick;
     private double minimumGap;
     private long externalProofs;
+    private long externalSnapshots, externalBuildWork, externalBuildPeak;
     private boolean done;
 
     private record Chunk(int x, int z) {}
@@ -170,7 +180,8 @@ final class PaperGroupProbe implements Listener {
             if (first.phase() == Phase.COMPLETED && second.phase() == Phase.COMPLETED) {
                 require(currentCase() == Scenario.GROUP_ARRIVAL
                     || currentCase() == Scenario.GROUP_BRAKE_REFUSALS && refusalEvidence != null
-                    || currentCase() == Scenario.GROUP_EXTERNAL_PASS && externalProofs == 2L * DURATION,
+                    || currentCase() == Scenario.GROUP_EXTERNAL_PASS && externalSnapshots == DURATION
+                        && externalProofs == 2L * externalSnapshots,
                     "unexpected nominal arrival without braking evidence");
                 require(first.authority() == Authority.FREE && second.authority() == Authority.FREE
                     && first.arrival().orElseThrow().equals(left) && second.arrival().orElseThrow().equals(right)
@@ -180,7 +191,9 @@ final class PaperGroupProbe implements Listener {
                     "both physical arrivals release their native owners");
                 finish(left.time(), left.state().position(), " peer=" + right.state().position()
                     + " min_gap=" + minimumGap + " advances=" + journeys.getFirst().advances()
-                    + (externalProofs == 0 ? "" : " external_proofs=" + externalProofs)
+                    + (externalProofs == 0 ? "" : " external_proofs=" + externalProofs
+                        + " external_snapshots=" + externalSnapshots + " external_build_work=" + externalBuildWork
+                        + " external_build_peak=" + externalBuildPeak)
                     + (refusalEvidence == null ? "" : refusalEvidence));
             } else {
                 require(first.phase() == Phase.ACTIVE && second.phase() == Phase.ACTIVE,
@@ -399,15 +412,35 @@ final class PaperGroupProbe implements Listener {
             first.time(), first.time());
         var actors = List.of(actor(readings.get(0), first, true), actor(readings.get(1), second, true),
             actor(other, external, false));
-        var firstProof = AvoidanceTrace.verify(snapshot, actors, externalTrace(left, snapshot.frame(), 0),
-            EXTERNAL_STEP, PROOF);
-        var secondProof = AvoidanceTrace.verify(snapshot, actors, externalTrace(right, snapshot.frame(), 1),
-            EXTERNAL_STEP, PROOF);
-        require(firstProof.status() == Status.READY && secondProof.status() == Status.READY,
-            "external Paper step refused: " + firstProof + ", " + secondProof);
+        var epoch = new ProofEpoch(snapshot.world(), snapshot.population(), snapshot.frame());
+        var build = AvoidanceSnapshot.build(snapshot, actors, EXTERNAL_STEP, TRACE_PROJECTION, TRACE_SNAPSHOT);
+        if (build.status() != Status.READY) {
+            throw new IllegalStateException("external Paper snapshot refused: " + build.status());
+        }
+        // A observations are copied and indexed once per tick. Both attempts
+        // borrow the index in O(1) and charge their own sweeps and callbacks.
+        try (var population = build.snapshot().orElseThrow()) {
+            var leftTrace = externalTrace(left, snapshot.frame(), 0);
+            if (externalSnapshots == 0) {
+                var nextEpoch = new ProofEpoch(epoch.world(), new Revision(epoch.population().identity(), tick + 1L),
+                    epoch.frame());
+                var stale = AvoidanceTrace.verify(population, nextEpoch, leftTrace, TRACE_PROOF);
+                require(stale.status() == Status.STALE && stale.work() == 0,
+                    "a snapshot from another epoch cannot authorize either step");
+            }
+            var firstProof = AvoidanceTrace.verify(population, epoch, leftTrace, TRACE_PROOF);
+            var secondProof = AvoidanceTrace.verify(population, epoch, externalTrace(right, snapshot.frame(), 1),
+                TRACE_PROOF);
+            if (firstProof.status() != Status.READY || secondProof.status() != Status.READY) {
+                throw new IllegalStateException("external Paper step refused: " + firstProof + ", " + secondProof);
+            }
+        }
         require(settledReadings().equals(readings) && externalReading().equals(other),
             "external proof inputs changed before publication");
         externalProofs += 2;
+        ++externalSnapshots;
+        externalBuildWork += build.work();
+        externalBuildPeak = Math.max(externalBuildPeak, build.peakBytes());
     }
 
     private static Trace externalTrace(Prepared prepared, Revision frame, int actorIndex) {
@@ -514,6 +547,9 @@ final class PaperGroupProbe implements Listener {
         brake = null;
         refusalEvidence = null;
         externalProofs = 0;
+        externalSnapshots = 0;
+        externalBuildWork = 0;
+        externalBuildPeak = 0;
         if (++scenario == CASES.length) {
             done = true;
             releaseChunks();

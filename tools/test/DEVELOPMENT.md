@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour les traces à voisinage partagé T130, cibler `:rgn-java:testGroupJava`,
+le paquet Windows et les contrats C `^rgn[.]java-(group|steering|steering-phase)-contract$`
+sous Windows et Linux. Comparer les formes brute et empruntée sur le
+détour, l'interception, le freinage, l'observation et le repère périmés,
+les bornes manquantes ou mal formées, la couverture et les quotas.
+Lancer les tests Python du lanceur puis le banc Paper groupé sous les
+deux OS en série. Exiger un index par pas, deux preuves réussies par
+index, les deux arrivées observées et le refus de l'époque divergente.
+
 Pour le partage du voisinage T129, cibler `:rgn-java:testGroupJava`,
 les cinq contrats C Ground, Volume, groupe, steering et phase steering,
 ainsi que `^rgn[.]coordination-(crossing|geometry|receipts|epochs|resources|group-)`

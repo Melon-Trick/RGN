@@ -200,43 +200,49 @@ RgnStatus rgnVerifyGroupStopWithSnapshot(const RgnGroupProofInput* input,
         });
 }
 
+namespace {
+RgnStatus checkTrace(const RgnAvoidanceTrace& candidate, SourceRevision world, double) noexcept {
+    if (!candidate.bounds || !valid(candidate.observation) || !valid(candidate.terminal)
+        || !std::isfinite(candidate.duration) || candidate.duration <= 0)
+        return rgnInvalid;
+    return revision(candidate.observation.source) == world ? rgnReady : rgnStale;
+}
+
+RgnStatus proveTrace(const CoordinationLimits& settings,
+                     std::span<const RgnAvoidanceTrace> candidates,
+                     const AvoidancePopulation& population,
+                     WorkContext& context) {
+    const auto& candidate = candidates.front();
+    const auto observed = observation(candidate.observation);
+    BorrowedTrajectory trajectory(candidate.bounds,
+                                  candidate.user,
+                                  observed.state,
+                                  state(candidate.terminal),
+                                  candidate.duration,
+                                  context.work);
+    const AvoidanceTraceLimits limits{revision(candidate.frame),
+                                      candidate.trackingError,
+                                      settings.maximumNeighbors,
+                                      settings.maximumScratchBytes,
+                                      settings.maximumSubdivision};
+    return wire(verifyAvoidanceTrace(
+                    population, candidate.actorIndex, observed, trajectory, limits, context)
+                    .status);
+}
+} // namespace
+
 RgnStatus rgnVerifyAvoidanceTrace(const RgnGroupStartInput* input,
                                   const RgnGroupStartActor* actors,
                                   uint64_t actorCount,
                                   const RgnAvoidanceTrace* trace,
                                   RgnGroupStartReport* output) {
     return verifyPopulationProof<1>(
-        input,
-        actors,
-        actorCount,
-        trace,
-        1,
-        output,
-        [](const RgnAvoidanceTrace& candidate, SourceRevision world, double) -> RgnStatus {
-            if (!candidate.bounds || !valid(candidate.observation) || !valid(candidate.terminal)
-                || !std::isfinite(candidate.duration) || candidate.duration <= 0)
-                return rgnInvalid;
-            return revision(candidate.observation.source) == world ? rgnReady : rgnStale;
-        },
-        [](const CoordinationLimits& settings,
-           auto candidates,
-           const AvoidancePopulation& population,
-           WorkContext& context) {
-            const auto& candidate = candidates.front();
-            const auto observed = observation(candidate.observation);
-            BorrowedTrajectory trajectory(candidate.bounds,
-                                          candidate.user,
-                                          observed.state,
-                                          state(candidate.terminal),
-                                          candidate.duration,
-                                          context.work);
-            const AvoidanceTraceLimits limits{revision(candidate.frame),
-                                              candidate.trackingError,
-                                              settings.maximumNeighbors,
-                                              settings.maximumScratchBytes,
-                                              settings.maximumSubdivision};
-            return wire(verifyAvoidanceTrace(
-                            population, candidate.actorIndex, observed, trajectory, limits, context)
-                            .status);
-        });
+        input, actors, actorCount, trace, 1, output, checkTrace, proveTrace);
+}
+
+RgnStatus rgnVerifyAvoidanceTraceWithSnapshot(const RgnGroupProofInput* input,
+                                              const RgnAvoidanceSnapshot* snapshot,
+                                              const RgnAvoidanceTrace* trace,
+                                              RgnGroupStartReport* output) {
+    return verifySnapshotProof<1>(input, snapshot, trace, 1, output, checkTrace, proveTrace);
 }

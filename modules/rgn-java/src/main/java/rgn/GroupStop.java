@@ -58,7 +58,7 @@ public final class GroupStop {
         var handle = snapshot.handle();
         int memberCount = members.size();
         long bytesPerMember = RgnGroupStopMember.sizeof() + JAVA_INT.byteSize();
-        var preflight = GroupWire.preflightProof(memberCount, bytesPerMember, limits);
+        var preflight = GroupWire.preflightProof(memberCount, 2, bytesPerMember, limits);
         if (preflight != Status.READY) {
             return new Report(preflight, 0, 0);
         }

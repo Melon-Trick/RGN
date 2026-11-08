@@ -29,8 +29,8 @@ final class GroupWire {
         int verify(Arena call, MemorySegment members, MemorySegment report);
     }
 
-    static Status preflightProof(int memberCount, long memberBytes, ProofLimits limits) {
-        if (memberCount < 2) {
+    static Status preflightProof(int memberCount, int minimumMembers, long memberBytes, ProofLimits limits) {
+        if (memberCount < minimumMembers) {
             return Status.INVALID;
         }
         long fixed = RgnGroupProofInput.sizeof() + RgnGroupStartReport.sizeof();

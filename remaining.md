@@ -159,6 +159,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T129](docs/build.md#java-shared-group-population) partage l'index immuable
   entre tentatives de départ ou de freinage en C et Java, avec parité physique
   et mesure des crédits, du résident et des octets temporaires.
+  [T130](docs/build.md#minecraft-shared-trace-population) partage aussi un index
+  par pas pour les deux preuves de trace sur Paper, avec refus d'époque
+  divergente et arrivées observées sous les deux autorités.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

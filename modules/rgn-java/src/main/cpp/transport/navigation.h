@@ -1779,6 +1779,11 @@ RGN_JAVA_API RgnStatus rgnVerifyAvoidanceTrace(const RgnGroupStartInput* input,
                                                uint64_t actorCount,
                                                const RgnAvoidanceTrace* trace,
                                                RgnGroupStartReport* report);
+// Borrow the same immutable population for multiple independent traces of one epoch.
+RGN_JAVA_API RgnStatus rgnVerifyAvoidanceTraceWithSnapshot(const RgnGroupProofInput* input,
+                                                           const RgnAvoidanceSnapshot* snapshot,
+                                                           const RgnAvoidanceTrace* trace,
+                                                           RgnGroupStartReport* report);
 
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.

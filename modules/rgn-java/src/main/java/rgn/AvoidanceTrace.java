@@ -10,6 +10,8 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
+import rgn.GroupStart.ProofEpoch;
+import rgn.GroupStart.ProofLimits;
 import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
@@ -45,11 +47,28 @@ public final class AvoidanceTrace {
         if (preflight != Status.READY) {
             return new Report(preflight, 0, 0);
         }
+        return verifyTrace(trace, (call, candidate, result) ->
+            RgnNative.rgnVerifyAvoidanceTrace(GroupWire.input(call, snapshot, separation, limits),
+                GroupWire.actors(call, actors, actorCount), actorCount, candidate, result));
+    }
+
+    /** Borrows one observed population on its owner thread, under the same host publication contract. */
+    public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, Trace trace, ProofLimits limits) {
+        var handle = snapshot.handle();
+        var preflight = GroupWire.preflightProof(1, 1, RgnAvoidanceTrace.sizeof(), limits);
+        if (preflight != Status.READY) {
+            return new Report(preflight, 0, 0);
+        }
+        return verifyTrace(trace, (call, candidate, result) ->
+            RgnNative.rgnVerifyAvoidanceTraceWithSnapshot(GroupWire.proofInput(call, epoch, limits),
+                handle, candidate, result));
+    }
+
+    private static Report verifyTrace(Trace trace, GroupWire.ProofCall invoke) {
         // The single trace uses O(1) wire storage and one upcall stub.
-        // Population conversion and proof use the existing actor and native quotas.
+        // An existing population is borrowed in O(1). The raw call also
+        // charges O(A) conversion bytes for its A observations.
         try (var call = Arena.ofConfined()) {
-            var nativeActors = GroupWire.actors(call, actors, actorCount);
-            var input = GroupWire.input(call, snapshot, separation, limits);
             var candidate = RgnAvoidanceTrace.allocate(call);
             ExecutionWire.write(RgnAvoidanceTrace.observation(candidate), trace.observation());
             GroundWire.write(RgnAvoidanceTrace.frame(candidate), trace.frame());
@@ -60,8 +79,7 @@ public final class AvoidanceTrace {
             var callback = new GroupWire.BoundsCallback(user -> trace.bounds());
             RgnAvoidanceTrace.bounds(candidate, RgnGroupStopBounds.allocate(callback::bounds, call));
             var result = RgnGroupStartReport.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnVerifyAvoidanceTrace(input, nativeActors, actorCount,
-                candidate, result));
+            var status = Status.fromWire(invoke.verify(call, candidate, result));
             callback.rethrow("RGN avoidance trace bounds callback failed");
             return GroupWire.report(status, result);
         }

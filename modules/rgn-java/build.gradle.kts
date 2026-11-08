@@ -71,7 +71,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPermitProtectionComplete", "rgnPermitProtectionCompleteVerifiedStop",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
             "rgnVerifyGroupStop", "rgnVerifyGroupStartWithSnapshot", "rgnVerifyGroupStopWithSnapshot",
-            "rgnVerifyAvoidanceTrace",
+            "rgnVerifyAvoidanceTrace", "rgnVerifyAvoidanceTraceWithSnapshot",
             "rgnMixedPlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth",
             "rgnSessionSmoothingRevision", "rgnSessionSmooth",
             "rgnPlanSmoothWithHost", "rgnSessionSmoothWithHost", "rgnSmoothingPassRead",
