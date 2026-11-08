@@ -185,7 +185,7 @@ public:
                 return !fence && allowed(phases[index].model.get())
                        && allowed(phases[index + 1].model.get());
             };
-            if (oriented_ && !avoidance_)
+            if (!avoidance_)
                 require(!c.avoidance, MovementStatus::unsupported);
             const bool adaptive = !key_.empty();
             const bool poseEditable =

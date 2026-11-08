@@ -766,6 +766,8 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     }
     if (!validSettings())
         return {fail({ExecutionIssue::invalidSettings}), {}};
+    if (avoidance && !policy_)
+        return {fail(movement(MovementStatus::unsupported)), {}};
     if (const auto problem = coherent(); problem.issue != ExecutionIssue::none)
         return {fail(problem), {}};
     const auto body = movements_ ? movements_->request().body : candidate_->request().body;

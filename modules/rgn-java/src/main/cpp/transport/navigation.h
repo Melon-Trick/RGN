@@ -20,6 +20,8 @@ typedef struct RgnPlan RgnPlan;
 typedef struct RgnRegionalRoute RgnRegionalRoute;
 typedef struct RgnRegionalWorld RgnRegionalWorld;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
+typedef struct RgnAvoidingFollowingOptions RgnAvoidingFollowingOptions;
+typedef struct RgnAvoidanceSnapshot RgnAvoidanceSnapshot;
 typedef uint32_t RgnStatus;
 enum {
     rgnReady = 0,
@@ -1017,6 +1019,17 @@ rgnGroundPlanWithOrientedFollowing(const RgnGroundInput* input,
                                    const RgnOrientedFollowingOptions* options,
                                    RgnPlan** plan,
                                    RgnPlanReport* report);
+RGN_JAVA_API RgnStatus
+rgnGroundPlanWithAvoidingFollowing(const RgnGroundInput* input,
+                                   const RgnTriangle* triangles,
+                                   uint64_t triangleCount,
+                                   const RgnMove* moves,
+                                   uint64_t moveCount,
+                                   const RgnGroundHost* host,
+                                   RgnValidateGroundAnchor anchor,
+                                   const RgnAvoidingFollowingOptions* options,
+                                   RgnPlan** plan,
+                                   RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                                   const RgnVolumeVariant* variants,
                                                   uint64_t variantCount,
@@ -1043,6 +1056,16 @@ rgnVolumePlanWithOrientedFollowing(const RgnVolumeInput* input,
                                    uint64_t moveCount,
                                    const RgnVolumeHost* host,
                                    const RgnOrientedFollowingOptions* options,
+                                   RgnPlan** plan,
+                                   RgnPlanReport* report);
+RGN_JAVA_API RgnStatus
+rgnVolumePlanWithAvoidingFollowing(const RgnVolumeInput* input,
+                                   const RgnVolumeVariant* variants,
+                                   uint64_t variantCount,
+                                   const RgnVolumeMove* moves,
+                                   uint64_t moveCount,
+                                   const RgnVolumeHost* host,
+                                   const RgnAvoidingFollowingOptions* options,
                                    RgnPlan** plan,
                                    RgnPlanReport* report);
 // Only a prepared and untransferred configured plan has a smoothing revision.
@@ -1168,6 +1191,17 @@ rgnGroundSessionWithOrientedFollowing(const RgnGroundSessionInput* input,
                                       const RgnOrientedFollowingOptions* options,
                                       RgnPlan** plan,
                                       RgnSessionReport* report);
+RGN_JAVA_API RgnStatus
+rgnGroundSessionWithAvoidingFollowing(const RgnGroundSessionInput* input,
+                                      const RgnTriangle* triangles,
+                                      uint64_t triangleCount,
+                                      const RgnMove* moves,
+                                      uint64_t moveCount,
+                                      const RgnGroundHost* snapshot,
+                                      const RgnGroundHost* live,
+                                      const RgnAvoidingFollowingOptions* options,
+                                      RgnPlan** plan,
+                                      RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
                                                      const RgnVolumeVariant* variants,
                                                      uint64_t variantCount,
@@ -1200,6 +1234,18 @@ rgnVolumeSessionWithOrientedFollowing(const RgnVolumeSessionInput* input,
                                       RgnValidatePhase live,
                                       void* liveUser,
                                       const RgnOrientedFollowingOptions* options,
+                                      RgnPlan** plan,
+                                      RgnSessionReport* report);
+RGN_JAVA_API RgnStatus
+rgnVolumeSessionWithAvoidingFollowing(const RgnVolumeSessionInput* input,
+                                      const RgnVolumeVariant* variants,
+                                      uint64_t variantCount,
+                                      const RgnVolumeMove* moves,
+                                      uint64_t moveCount,
+                                      const RgnVolumeHost* snapshot,
+                                      RgnValidatePhase live,
+                                      void* liveUser,
+                                      const RgnAvoidingFollowingOptions* options,
                                       RgnPlan** plan,
                                       RgnSessionReport* report);
 // Read both the proposal revision and the current search episode. Both must
@@ -1570,6 +1616,15 @@ struct RgnOrientedFollowingOptions {
     RgnOrientedFollowingAxes axes;
     RgnOrientedFollowingHost live;
 };
+typedef struct RgnFollowingAvoidanceSettings {
+    double trackingError;
+    uint64_t maximumNeighbors;
+    uint32_t maximumSubdivision, reserved;
+} RgnFollowingAvoidanceSettings;
+struct RgnAvoidingFollowingOptions {
+    RgnOrientedFollowingOptions oriented;
+    RgnFollowingAvoidanceSettings avoidance;
+};
 typedef struct RgnSteeringPhaseReport {
     RgnSteeringExtendedReport preference;
     RgnExecutionReport execution;
@@ -1601,6 +1656,29 @@ typedef struct RgnGroupStartActor {
     RgnBounds envelope;
     uint32_t hasVelocity, reserved;
 } RgnGroupStartActor;
+// Complete sampled observations in one revision and frame. Throughout the
+// horizon all actors stay inside the stated speed and radius bounds.
+typedef struct RgnAvoidanceSnapshotInput {
+    RgnRevision world, population, frame;
+    RgnBounds coverage;
+    double sampledAt, validUntil, horizon, maximumActorSpeed, maximumActorRadius, clearance;
+    RgnVec3 sideAxis;
+    double perpendicularTolerance, normalInset, maximumViolation;
+    uint64_t work, maximumBytes, maximumActors, maximumLeafActors;
+} RgnAvoidanceSnapshotInput;
+typedef struct RgnAvoidanceSnapshotReport {
+    uint64_t work, residentBytes, peakBytes;
+    RgnStatus status;
+    uint32_t reserved;
+} RgnAvoidanceSnapshotReport;
+// Inputs are borrowed through construction. The immutable handle belongs to
+// the calling thread and can be reused by multiple execution owners there.
+RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput* input,
+                                                 const RgnGroupStartActor* actors,
+                                                 uint64_t actorCount,
+                                                 RgnAvoidanceSnapshot** snapshot,
+                                                 RgnAvoidanceSnapshotReport* report);
+RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
 typedef struct RgnGroupStartMember {
     RgnPlan* plan;
     RgnRevision execution;
@@ -1701,6 +1779,21 @@ RGN_JAVA_API RgnStatus rgnExecutionPropose(RgnPlan* plan,
                                            double step,
                                            RgnExecutionCommand* command,
                                            RgnExecutionReport* report);
+typedef struct RgnAvoidanceVelocityPlane {
+    RgnVec3 normal;
+    double offset, maximumResidual;
+} RgnAvoidanceVelocityPlane;
+// The population is borrowed for this call. The attestation covers the self
+// envelope throughout any phase prepared from this observation, including rotation.
+RGN_JAVA_API RgnStatus rgnExecutionProposeAvoiding(RgnPlan* plan,
+                                                   const RgnObservation* observation,
+                                                   double step,
+                                                   const RgnAvoidanceSnapshot* snapshot,
+                                                   uint64_t selfIndex,
+                                                   uint32_t selfHullCoversPhase,
+                                                   const RgnAvoidanceVelocityPlane* velocityPlane,
+                                                   RgnExecutionCommand* command,
+                                                   RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                                const RgnExecutionReceipt* receipt,
                                                RgnExecutionReport* report);

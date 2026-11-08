@@ -181,13 +181,19 @@ public final class GroundContract {
 
     static final class Host implements GroundHost {
         private final double bodyTop;
+        private final long bodyId;
         private int samples;
         private int validations;
         private Status sampleStatus = Status.READY;
         private Runnable onValidate = () -> {};
 
         Host(double bodyTop) {
+            this(bodyTop, 42);
+        }
+
+        Host(double bodyTop, long bodyId) {
             this.bodyTop = bodyTop;
+            this.bodyId = bodyId;
         }
 
         @Override
@@ -200,7 +206,7 @@ public final class GroundContract {
         @Override
         public Validation validate(long body, Phase phase, Bounds bounds, long availableWork) {
             ++validations;
-            require(body == 42 && phase.model().identity() == 3
+            require(body == bodyId && phase.model().identity() == 3
                 && phase.contact() == Contact.CONTINUOUS_SUPPORT, "body/model round trip");
             require(bounds.minimum().y() >= .49 && bounds.maximum().y() <= .51, "support coverage");
             onValidate.run();

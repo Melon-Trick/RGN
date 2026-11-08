@@ -82,6 +82,12 @@ public final class GroundSession extends NavigationSession {
                 RgnGroundHost.sample(snapshotHost, callbacks.sampler(initial, call));
                 var liveHost = callbacks.groundHost(call, live, lifetime);
                 if (oriented != null) {
+                    if (oriented.avoidance() != null) {
+                        return RgnNative.rgnGroundSessionWithAvoidingFollowing(SessionWire.input(call, input, strategy),
+                            geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
+                            geometry.moveCount(), snapshotHost, liveHost,
+                            OrientedFollowing.write(call, lifetime, callbacks, oriented), handle, report);
+                    }
                     return RgnNative.rgnGroundSessionWithOrientedFollowing(SessionWire.input(call, input, strategy),
                         geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
                         geometry.moveCount(), snapshotHost, liveHost,

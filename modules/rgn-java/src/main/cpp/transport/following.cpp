@@ -198,6 +198,15 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
             axes.facingTarget == rgnFollowingFaceIndependent ? PathFacingTarget::independent
                                                              : PathFacingTarget::translation};
     }
+    if (const auto* avoidance = opening.avoidance) {
+        if (avoidance->reserved || !input.strategy.bytes)
+            return rgnInvalid;
+        values.following->selection.avoidance =
+            AvoidancePhaseSettings{revision(opening.oriented->live.frame),
+                                   avoidance->trackingError,
+                                   avoidance->maximumNeighbors,
+                                   avoidance->maximumSubdivision};
+    }
     return validSteeringSettings(*values.steering)
                    && (opening.oriented || validPathFollowingSettings(values.following->selection))
                ? rgnReady

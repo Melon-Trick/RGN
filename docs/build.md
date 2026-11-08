@@ -3286,6 +3286,57 @@ récursive de pose ni après la sortie du validateur. Le formatage
 diagnostic. Les 66 autres sont hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-shared-avoidance"></a>
+
+## Voisinage partagé du suivi orienté en C et Java — T125
+
+`rgnAvoidanceSnapshotBuild` et `AvoidanceSnapshot.build` construisent
+une population immuable avec couverture, repère, horizon, fenêtre de
+fraîcheur et bornes physiques explicites. Les indices sont ceux de
+cet instantané. Les preuves de groupe et le nouvel instantané
+utilisent la même conversion native et le même constructeur d'index.
+Pour A acteurs, la conversion ajoute O(A) temps et mémoire temporaire
+aux coûts du constructeur natif. Le rapport compte le propriétaire,
+les allocations résidentes et le pic sous un seul quota natif. Le
+binding Java borne séparément son encodage.
+
+Les ouvertures C `WithAvoidingFollowing` et l'option Java d'évitement
+fixent les limites propres au suivi. `rgnExecutionProposeAvoiding`
+et `proposeAvoiding` empruntent le même instantané depuis plusieurs
+autorités sur le thread propriétaire. Le coût de transport est O(1)
+par proposition, sans recopie d'index. Le noyau facture à chaque
+autorité ses requêtes, essais et balayages. Un plan de vitesse
+optionnel exprime une contrainte de l'hôte, par exemple l'absence
+de vitesse verticale pour un appui Ground horizontal.
+
+Le noyau vérifie l'observation exacte et l'attestation d'enveloppe
+sur le corps orienté. Les voisins sans permis restent indépendants.
+La préférence projetée est soumise à la faisabilité et au balayage
+physique avant le départ ou la transition. Une fois la phase admise,
+les pas rejouent sa référence. L'hôte reste responsable de signaler
+une rupture des garanties de la phase et de traiter le reçu d'arrêt.
+Les échanges de permis réciproques et la résolution de congestion
+restent des lots distincts.
+[Fiorini et Shiller, vitesses admissibles](https://www.ariel.ac.il/sites/shiller/papers/fiorini98motion.pdf) ·
+[Van den Berg et al., projection ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Redon et al., preuve continue](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les cinq contrats C, le banc Java et les 76 régressions natives
+ciblées passent sous Windows et Linux. Le paquet installé Windows
+rejoue le banc Java. Un Plan Ground et une Session Volume empruntent
+le même instantané pour préparer deux commandes sous des autorités
+distinctes avec un voisin dont seule la position est connue.
+Les deux hôtes valident les phases orientées et observent les reçus
+de départ et d'avance. Après fermeture de l'instantané, la phase
+déjà admise peut s'exécuter. Une observation périmée et une attestation
+d'enveloppe manquante à la jonction imposent l'arrêt jusqu'au reçu.
+Les contrats C exercent aussi le refus faute de couverture et
+les plafonds. Le formatage épinglé passe. L'audit de nommage couvre
+342 fichiers sans diagnostic.
+Les 66 autres sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

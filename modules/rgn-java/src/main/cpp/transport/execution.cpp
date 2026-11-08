@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
+#include "avoidance_snapshot.h"
 #include <algorithm>
 #include <array>
 
@@ -351,11 +352,13 @@ RgnStatus rgnRegionalExecutionProposeContinuation(RgnPlan* plan,
     }
 }
 
-RgnStatus rgnExecutionPropose(RgnPlan* plan,
-                              const RgnObservation* observed,
-                              double step,
-                              RgnExecutionCommand* command,
-                              RgnExecutionReport* output) {
+namespace {
+RgnStatus propose(RgnPlan* plan,
+                  const RgnObservation* observed,
+                  double step,
+                  const AvoidancePhaseInput* avoidance,
+                  RgnExecutionCommand* command,
+                  RgnExecutionReport* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
     const auto owner = session(*plan);
@@ -365,8 +368,8 @@ RgnStatus rgnExecutionPropose(RgnPlan* plan,
     *command = {};
     try {
         const auto state = observation(*observed);
-        const auto result = owner ? owner->propose(state, step)
-                                  : std::optional{plan->execution->propose(state, step)};
+        const auto result = owner ? owner->propose(state, step, avoidance)
+                                  : std::optional{plan->execution->propose(state, step, avoidance)};
         if (!result)
             return rgnInvalid;
         return writeProposal(*plan, *result, *command, *output);
@@ -376,6 +379,44 @@ RgnStatus rgnExecutionPropose(RgnPlan* plan,
         return rgnNativeFailure;
     }
 }
+} // namespace
+
+RgnStatus rgnExecutionPropose(RgnPlan* plan,
+                              const RgnObservation* observed,
+                              double step,
+                              RgnExecutionCommand* command,
+                              RgnExecutionReport* output) {
+    return propose(plan, observed, step, nullptr, command, output);
+}
+
+RgnStatus rgnExecutionProposeAvoiding(RgnPlan* plan,
+                                      const RgnObservation* observed,
+                                      double step,
+                                      const RgnAvoidanceSnapshot* snapshot,
+                                      uint64_t selfIndex,
+                                      uint32_t selfHullCoversPhase,
+                                      const RgnAvoidanceVelocityPlane* plane,
+                                      RgnExecutionCommand* command,
+                                      RgnExecutionReport* output) {
+    if (selfHullCoversPhase > 1 || selfIndex > SIZE_MAX)
+        return rgnInvalid;
+    const AvoidancePopulation* population{};
+    if (const auto status = borrowPopulation(snapshot, population); status != rgnReady)
+        return status;
+    // One synchronous borrow, O(1) transport, no per-agent index allocation.
+    // The owner charges neighbor queries and physics to its current grant.
+    const AvoidancePhaseInput avoidance{
+        *population,
+        selfIndex,
+        {},
+        nullptr,
+        selfHullCoversPhase != 0,
+        plane ? std::optional{AvoidanceVelocityPlane{
+                    vector(plane->normal), plane->offset, plane->maximumResidual}}
+              : std::nullopt};
+    return propose(plan, observed, step, &avoidance, command, output);
+}
+
 RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                   const RgnExecutionReceipt* receipt,
                                   RgnExecutionReport* output) {

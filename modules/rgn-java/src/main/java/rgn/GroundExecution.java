@@ -10,6 +10,7 @@ import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.internal.ffm.RgnAvoidanceVelocityPlane;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnExecutionReport;
@@ -252,10 +253,49 @@ public final class GroundExecution {
     }
 
     public Proposal propose(Observation current, double step) {
+        return propose(current, step, MemorySegment.NULL, 0, false, MemorySegment.NULL);
+    }
+
+    /**
+     * Borrow a population for phase preparation. The self envelope must cover the
+     * whole oriented phase relative to the body's reference point.
+     */
+    public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
+                                    long selfIndex, boolean selfHullCoversPhase) {
+        return proposeAvoiding(current, step, snapshot, selfIndex, selfHullCoversPhase, null);
+    }
+
+    public record AvoidancePlane(Vec3 normal, double offset, double maximumResidual) {}
+
+    /** Restrict the proposed terminal velocity to an optional host capability plane. */
+    public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
+                                    long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane) {
+        if (selfIndex < 0) {
+            throw new IllegalArgumentException("Avoidance actor index must be nonnegative");
+        }
+        var population = snapshot.handle();
+        if (plane == null) {
+            return propose(current, step, population, selfIndex, selfHullCoversPhase, MemorySegment.NULL);
+        }
+        try (var call = Arena.ofConfined()) {
+            var wire = RgnAvoidanceVelocityPlane.allocate(call);
+            GroundWire.write(RgnAvoidanceVelocityPlane.normal(wire), plane.normal());
+            RgnAvoidanceVelocityPlane.offset(wire, plane.offset());
+            RgnAvoidanceVelocityPlane.maximumResidual(wire, plane.maximumResidual());
+            return propose(current, step, population, selfIndex, selfHullCoversPhase, wire);
+        }
+    }
+
+    private Proposal propose(Observation current, double step, MemorySegment snapshot,
+                             long selfIndex, boolean selfHullCoversPhase, MemorySegment plane) {
         plan.enterNative();
         try {
             ExecutionWire.write(observation, current);
-            return finishProposal(RgnNative.rgnExecutionPropose(handle, observation, step, command, output));
+            int status = snapshot.equals(MemorySegment.NULL)
+                ? RgnNative.rgnExecutionPropose(handle, observation, step, command, output)
+                : RgnNative.rgnExecutionProposeAvoiding(handle, observation, step, snapshot, selfIndex,
+                    selfHullCoversPhase ? 1 : 0, plane, command, output);
+            return finishProposal(status);
         } finally {
             plan.leaveNative();
         }

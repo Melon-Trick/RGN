@@ -53,6 +53,11 @@ public final class VolumePlanner {
         return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
             var hostData = volumeHost(call, lifetime, callback, host);
             if (oriented != null) {
+                if (oriented.avoidance() != null) {
+                    return RgnNative.rgnVolumePlanWithAvoidingFollowing(VolumeWire.input(call, request), data.variants(call),
+                        data.variantCount(), data.moves(call), data.moveCount(), hostData,
+                        OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+                }
                 return RgnNative.rgnVolumePlanWithOrientedFollowing(VolumeWire.input(call, request), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), hostData,
                     OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
@@ -112,6 +117,11 @@ public final class VolumePlanner {
                 var host = volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
                 if (oriented != null) {
+                    if (oriented.avoidance() != null) {
+                        return RgnNative.rgnVolumeSessionWithAvoidingFollowing(SessionWire.input(call, input, strategy),
+                            data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
+                            MemorySegment.NULL, OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+                    }
                     return RgnNative.rgnVolumeSessionWithOrientedFollowing(SessionWire.input(call, input, strategy),
                         data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
                         MemorySegment.NULL, OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);

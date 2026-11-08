@@ -171,6 +171,11 @@ public final class GroundPlanner {
             var triangles = geometry.triangles(call);
             var moves = geometry.moves(call);
             if (oriented != null) {
+                if (oriented.avoidance() != null) {
+                    return RgnNative.rgnGroundPlanWithAvoidingFollowing(input, triangles, geometry.triangleCount(), moves,
+                        geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
+                        OrientedFollowing.write(call, lifetime, callback, oriented), result, report);
+                }
                 return RgnNative.rgnGroundPlanWithOrientedFollowing(input, triangles, geometry.triangleCount(), moves,
                     geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
                     OrientedFollowing.write(call, lifetime, callback, oriented), result, report);

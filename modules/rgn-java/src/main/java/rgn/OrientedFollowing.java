@@ -25,7 +25,9 @@ import rgn.SteeringPhase.Locomotion;
 import rgn.SteeringPhase.Proof;
 import rgn.SteeringPhase.Trajectory;
 import rgn.internal.ffm.RgnFollowingObservation;
+import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
 import rgn.internal.ffm.RgnFollowingPoseRequest;
+import rgn.internal.ffm.RgnAvoidingFollowingOptions;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationOptions;
 import rgn.internal.ffm.RgnObservation;
@@ -52,8 +54,21 @@ public final class OrientedFollowing {
                        PredictionSettings prediction, RangeSettings range,
                        OptionalDouble tangentialSpeed, FacingSettings angular) {}
 
-    /** A null linear strategy and empty weights select the guide's original translation. */
-    public record Options(NavigationOptions common, Axes axes, Revision frame, Host host, PoseSampler pose) {
+    public record Avoidance(double trackingError, long maximumNeighbors, int maximumSubdivision) {
+        public Avoidance {
+            if (maximumNeighbors < 0 || maximumSubdivision < 0) {
+                throw new IllegalArgumentException("Following avoidance limits must be nonnegative");
+            }
+        }
+    }
+
+    /** A null linear strategy and empty weights select the guide's original translation without avoidance. */
+    public record Options(NavigationOptions common, Axes axes, Revision frame, Host host, PoseSampler pose,
+                          Avoidance avoidance) {
+        public Options(NavigationOptions common, Axes axes, Revision frame, Host host, PoseSampler pose) {
+            this(common, axes, frame, host, pose, null);
+        }
+
         public Options {
             Objects.requireNonNull(common.following());
             Objects.requireNonNull(axes);
@@ -92,13 +107,25 @@ public final class OrientedFollowing {
         var limits = settings.limits();
         var wire = new SteeringWire(call, limits.maximumWireBytes(), limits.maximumKeyBytes());
         try {
-            var output = RgnOrientedFollowingOptions.allocate(wire);
-            var common = RgnOrientedFollowingOptions.common(output);
+            MemorySegment output;
+            MemorySegment oriented;
+            if (options.avoidance() == null) {
+                output = RgnOrientedFollowingOptions.allocate(wire);
+                oriented = output;
+            } else {
+                output = RgnAvoidingFollowingOptions.allocate(wire);
+                oriented = RgnAvoidingFollowingOptions.oriented(output);
+                var avoidance = RgnAvoidingFollowingOptions.avoidance(output);
+                RgnFollowingAvoidanceSettings.trackingError(avoidance, options.avoidance().trackingError());
+                RgnFollowingAvoidanceSettings.maximumNeighbors(avoidance, options.avoidance().maximumNeighbors());
+                RgnFollowingAvoidanceSettings.maximumSubdivision(avoidance, options.avoidance().maximumSubdivision());
+            }
+            var common = RgnOrientedFollowingOptions.common(oriented);
             NavigationOptions.writeSmoothing(common, call, options.common());
             RgnNavigationOptions.following(common, PathFollowing.write(wire, settings, true));
-            writeAxes(RgnOrientedFollowingOptions.axes(output), wire, options.axes());
+            writeAxes(RgnOrientedFollowingOptions.axes(oriented), wire, options.axes());
             var scratch = new SteeringWire(lifetime, limits.maximumWireBytes() - wire.used(), 0);
-            writeHost(RgnOrientedFollowingOptions.live(output), lifetime, scratch, callbacks, options);
+            writeHost(RgnOrientedFollowingOptions.live(oriented), lifetime, scratch, callbacks, options);
             return output;
         } catch (SteeringWire.Failure failure) {
             throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);

@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour l'évitement partagé T125, cibler les contrats C Ground, Volume,
+groupe et steering, `:rgn-java:testSteeringJava` et les contrats natifs
+`^rgn[.](oriented-following|navigation-following|path-following|neighbor|orca|velocity-projection|coordination-permits|execution)-`
+sous Windows et Linux. Rejouer le paquet Windows. Exercer la population
+partagée sous deux autorités, les quotas et la fermeture, le voisin
+indépendant, le plan de vitesse Ground et le balayage orienté, les
+refus de couverture ou de fraîcheur et l'arrêt avec reçu.
+
 Pour le suivi orienté T124, cibler les contrats C Ground, Volume et
 steering, `:rgn-java:testSteeringJava` et les contrats natifs
 `^rgn[.](oriented-following|navigation-following|path-following)-` sous

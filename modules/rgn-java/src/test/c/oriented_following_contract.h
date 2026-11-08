@@ -2,10 +2,17 @@
 #pragma once
 #include "following_contract.h"
 
+typedef enum FollowingCase {
+    linearFollowing,
+    orientedFollowing,
+    avoidingFollowing,
+    uncoveredFollowing
+} FollowingCase;
+
 typedef struct OrientedFixture {
     uint64_t token;
     unsigned turns, interior, recursionRefused;
-    int predict, samplingSweep;
+    int predict, samplingSweep, adaptive;
 } OrientedFixture;
 
 static const RgnRevision orientationFrame = {191, 1};
@@ -60,13 +67,15 @@ static RgnStatus resolveOrientation(void* user,
     if (!available)
         return rgnWorkLimit;
     OrientedFixture* fixture = user;
-    if (!input->angularVelocity || input->velocity
+    if (!input->angularVelocity || (input->velocity != NULL) != fixture->adaptive
         || (!fixture->turns
             && (input->angularVelocity->y <= 0
                 || input->angularVelocity->y > input->maximumAngularSpeed)))
         return rgnInvalid;
     ++fixture->turns;
     *endpoint = *guide;
+    if (input->velocity)
+        endpoint->velocity = *input->velocity;
     const double angle = followingAngle(input->observed.state.hostState)
                          + input->angularVelocity->y * input->duration / 2;
     endpoint->hostState = poseOffset + llround(angle * poseScale);
@@ -160,4 +169,127 @@ orientedDrive(RgnPlan* plan, RgnObservation start, RgnState goal, OrientedFixtur
            && followingCheck(host->turns && host->interior && host->recursionRefused && host->token
                                  && rgnSteeringTrajectorySample(host->token, 0, &stale) != rgnReady,
                              "oriented sweep sampled intermediate pose and closed its token");
+}
+
+static RgnAvoidingFollowingOptions avoidingOptions(RgnFollowingSettings* settings,
+                                                   OrientedFixture* fixture) {
+    fixture->adaptive = 1;
+    const RgnOrientedFollowingOptions oriented = orientedOptions(settings, fixture);
+    *settings = followingSettings();
+    settings->maximumRecoveryPhases = 0;
+    settings->maximumSteeringTerms = 2;
+    settings->maximumSpeed = 2;
+    return (RgnAvoidingFollowingOptions){oriented,
+                                         {.maximumNeighbors = 4, .maximumSubdivision = 6}};
+}
+
+static RgnBounds around(RgnVec3 point, double radius) {
+    return (RgnBounds){{point.x - radius, point.y - radius, point.z - radius},
+                       {point.x + radius, point.y + radius, point.z + radius}};
+}
+
+static int avoidAtStart(RgnPlan* plan, RgnObservation self, int ground, int uncovered) {
+    const RgnVec3 position = self.state.position;
+    const RgnVec3 neighbor = {position.x + 4, position.y, position.z - 4.5};
+    const RgnGroupStartActor actors[] = {
+        {.observation = self, .envelope = around(position, .08), .hasVelocity = 1},
+        {.observation = {.state = {.position = neighbor},
+                         .source = self.source,
+                         .body = 99,
+                         .version = self.version,
+                         .time = self.time},
+         .envelope = around(neighbor, .08)}};
+    const uint64_t actorCount = uncovered ? 1 : 2;
+    RgnAvoidanceSnapshotInput input = {.world = self.source,
+                                       .population = {199, 1},
+                                       .frame = orientationFrame,
+                                       .coverage = around(position, uncovered ? .25 : 32),
+                                       .sampledAt = self.time,
+                                       .validUntil = self.time,
+                                       .horizon = 2,
+                                       .maximumActorSpeed = 2,
+                                       .maximumActorRadius = .5,
+                                       .clearance = .01,
+                                       .sideAxis = {1, 0, 0},
+                                       .perpendicularTolerance = 1e-8,
+                                       .normalInset = 1e-8,
+                                       .maximumViolation = 1e-9,
+                                       .work = 1000,
+                                       .maximumBytes = 1,
+                                       .maximumActors = 4,
+                                       .maximumLeafActors = 2};
+    RgnAvoidanceSnapshotReport snapshotReport;
+    RgnAvoidanceSnapshot* snapshot = NULL;
+    if (!followingCheck(
+            rgnAvoidanceSnapshotBuild(&input, actors, actorCount, &snapshot, &snapshotReport)
+                    == rgnMemoryLimit
+                && !snapshot,
+            "avoidance snapshot rejects a fixed owner above its quota"))
+        return 0;
+    input.maximumBytes = 65536;
+    if (!followingCheck(
+            rgnAvoidanceSnapshotBuild(&input, actors, actorCount, &snapshot, &snapshotReport)
+                    == rgnReady
+                && snapshot && snapshotReport.work > actorCount
+                && snapshotReport.residentBytes <= snapshotReport.peakBytes
+                && snapshotReport.peakBytes <= input.maximumBytes,
+            "bounded immutable avoidance snapshot"))
+        return 0;
+
+    RgnFollowingGuide guide;
+    if (rgnFollowingGuide(plan, &guide) != rgnReady)
+        return 0;
+    const uint64_t model = 0;
+    const RgnRevision execution = {192, 1};
+    const RgnFollowingAdmissionInput admission = {.guide = guide.revision,
+                                                  .episode = guide.episode,
+                                                  .permissions = {193, 1},
+                                                  .policy = {194, 1},
+                                                  .execution = execution,
+                                                  .modelPhases = &model,
+                                                  .modelCount = 1,
+                                                  .maximumPermissionBytes = 4096,
+                                                  .work = 65536};
+    RgnFollowingAdmissionReport admitted;
+    RgnExecutionCommand command;
+    RgnExecutionReport report;
+    const RgnAvoidanceVelocityPlane support = {{0, 1, 0}, 0, 0};
+    const int proposed =
+        rgnFollowingAdmit(plan, &admission, &admitted) == rgnReady
+        && rgnExecutionProposeAvoiding(
+               plan, &self, .125, snapshot, 0, 1, ground ? &support : NULL, &command, &report)
+               == rgnReady;
+    if (rgnAvoidanceSnapshotDestroy(snapshot) != rgnReady || !proposed)
+        return followingCheck(0, "avoidance proposal borrows the snapshot");
+    if (uncovered)
+        return followingCheck(!command.sequence && report.movement == rgnUnsupported
+                                  && report.authority == rgnAuthorityFree,
+                              "uncovered neighboring space refuses the first effect");
+    if (!followingCheck(command.sequence && command.kind == rgnCommandBegin
+                            && command.phase.initial.hostState != command.phase.terminal.hostState,
+                        "avoidance and independent facing prepare the first phase"))
+        return 0;
+    self.owner = execution;
+    self.hasOwner = 1;
+    ++self.version;
+    RgnExecutionReceipt receipt = {.observation = self,
+                                   .execution = execution,
+                                   .sequence = command.sequence,
+                                   .disposition = rgnReceiptApplied,
+                                   .hasObservation = 1};
+    if (!followingCheck(rgnExecutionAcknowledge(plan, &receipt, &report) == rgnReady
+                            && report.authority == rgnAuthorityOwned
+                            && rgnExecutionInterrupt(plan, &report) == rgnReady
+                            && rgnExecutionPropose(plan, &self, .125, &command, &report) == rgnReady
+                            && command.kind == rgnCommandInterrupt,
+                        "observed begin and stop use the existing authority"))
+        return 0;
+    receipt.observation.hasOwner = 0;
+    receipt.observation.state.velocity = (RgnVec3){0};
+    ++receipt.observation.version;
+    receipt.sequence = command.sequence;
+    return followingCheck(rgnExecutionAcknowledge(plan, &receipt, &report) == rgnReady
+                              && report.phase == rgnExecInterrupted
+                              && report.authority == rgnAuthorityFree,
+                          "observed stop releases authority after snapshot destruction");
 }

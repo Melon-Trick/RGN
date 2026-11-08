@@ -1159,7 +1159,7 @@ static void smoothingAcrossRepair(void) {
         "new smoothed authority settles the observed arrival");
 }
 
-static void followingVolume(int blocked, int oriented) {
+static void followingVolume(int blocked, FollowingCase mode) {
     Host initial = {.solid = 1}, live = {.solid = 1};
     const RgnVolumeHost snapshot = {classify, validate, &initial};
     RgnVolumeSessionInput input = {.volume = fixture,
@@ -1168,47 +1168,52 @@ static void followingVolume(int blocked, int oriented) {
                                    .searchScratchBytes = 1 << 20,
                                    .changedStates = 512};
     input.volume.strategy = rgnLpaStar;
+    const int avoiding = mode == avoidingFollowing || mode == uncoveredFollowing;
     RgnFollowingSettings settings = followingSettings();
-    OrientedFixture steering = {.predict = 1};
+    OrientedFixture steering = {.predict = mode == orientedFollowing};
     const RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &steering);
-    if (!oriented)
+    if (mode == linearFollowing)
         settings = followingSettings();
+    const RgnAvoidingFollowingOptions avoidance =
+        avoiding ? avoidingOptions(&settings, &steering) : (RgnAvoidingFollowingOptions){0};
     const RgnNavigationOptions options = {.following = &settings};
     RgnPlan* plan = NULL;
     RgnSessionReport report;
-    const RgnStatus status = oriented ? rgnVolumeSessionWithOrientedFollowing(&input,
-                                                                              &variant,
-                                                                              1,
-                                                                              &move,
-                                                                              1,
-                                                                              &snapshot,
-                                                                              validate,
-                                                                              &live,
-                                                                              &orientation,
-                                                                              &plan,
-                                                                              &report)
-                                      : rgnVolumeSessionWithOptions(&input,
-                                                                    &variant,
-                                                                    1,
-                                                                    &move,
-                                                                    1,
-                                                                    &snapshot,
-                                                                    validate,
-                                                                    &live,
-                                                                    &options,
-                                                                    &plan,
-                                                                    &report);
+    RgnStatus status;
+    if (avoiding)
+        status = rgnVolumeSessionWithAvoidingFollowing(
+            &input, &variant, 1, &move, 1, &snapshot, validate, &live, &avoidance, &plan, &report);
+    else if (mode == orientedFollowing)
+        status = rgnVolumeSessionWithOrientedFollowing(&input,
+                                                       &variant,
+                                                       1,
+                                                       &move,
+                                                       1,
+                                                       &snapshot,
+                                                       validate,
+                                                       &live,
+                                                       &orientation,
+                                                       &plan,
+                                                       &report);
+    else
+        status = rgnVolumeSessionWithOptions(
+            &input, &variant, 1, &move, 1, &snapshot, validate, &live, &options, &plan, &report);
     require(status == rgnPlanning && plan, "Volume following session opens");
     settleSession(plan, rgnReady, &report);
     const RgnObservation observed = {
         .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
-    require(oriented ? orientedDrive(plan, observed, fixture.terminal, &steering)
-                     : followingDrive(plan,
-                                      observed,
-                                      fixture.terminal.position,
-                                      0,
-                                      blocked ? &live.validateStatus : NULL,
-                                      NULL),
+    if (avoiding) {
+        require(avoidAtStart(plan, observed, 0, 0), "Volume avoidance prepares an observed phase");
+        require(rgnPlanDestroy(plan) == rgnReady, "closed stopped Volume avoidance session");
+        return;
+    }
+    require(mode == orientedFollowing ? orientedDrive(plan, observed, fixture.terminal, &steering)
+                                      : followingDrive(plan,
+                                                       observed,
+                                                       fixture.terminal.position,
+                                                       0,
+                                                       blocked ? &live.validateStatus : NULL,
+                                                       NULL),
             "Volume following session settles its observed recovery or stop");
     require(rgnPlanDestroy(plan) == rgnReady, "closed settled Volume following session");
 }
@@ -1216,9 +1221,10 @@ static void followingVolume(int blocked, int oriented) {
 int main(void) {
     journey(0);
     journey(1);
-    followingVolume(0, 0);
-    followingVolume(1, 0);
-    followingVolume(0, 1);
+    followingVolume(0, linearFollowing);
+    followingVolume(1, linearFollowing);
+    followingVolume(0, orientedFollowing);
+    followingVolume(0, avoidingFollowing);
     rejected(fixture, (Host){.unknown = 1}, rgnMissingData);
     rejected(fixture, (Host){.classifyStatus = rgnStale}, rgnStale);
     rejected(fixture, (Host){.validateStatus = rgnStale}, rgnStale);

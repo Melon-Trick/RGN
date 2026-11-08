@@ -61,6 +61,30 @@ sources. Le périmètre couvre le voisinage local et les bornes
 fournies par l'hôte. La congestion et l'admission réciproque avec
 permis restent à traiter par leurs propriétaires.
 
+### P03 — Exposer les capacités avec des entrées additives
+
+Les ouvertures orientées avec évitement résolvent les bornes de
+suivi dans le profil dès l'ouverture. La proposition peut porter
+un plan de vitesse terminale donné par l'hôte. Ground peut ainsi
+fixer la composante verticale sans déduire le support de la
+gravité ou du nom du provider. Volume peut proposer en trois
+dimensions. Le noyau vérifie la contrainte avec le mouvement
+réalisable et la preuve du corps. Les ouvertures et propositions
+existantes gardent leurs signatures.
+
+La preuve porte sur la phase préparée au départ ou à la
+transition. Les pas suivants consomment le mouvement déjà
+admis sous les garanties de cette phase. En cas d'invalidation
+des garanties entre deux observations, l'hôte peut demander
+l'arrêt sous l'autorité existante. Une proposition d'évitement
+présentée à une exécution sans politique est refusée.
+Faire une projection côté binding contournerait les essais
+physiques natifs. Déduire une contrainte plane pour tout Ground
+interdirait des supports et mouvements valides.
+[Fiorini et Shiller, intersection des vitesses admissibles](https://www.ariel.ac.il/sites/shiller/papers/fiorini98motion.pdf) ·
+[Van den Berg et al., projection sur les contraintes](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Redon et al., preuve continue pendant le mouvement](https://gamma-web.iacs.umd.edu/ARTICULATE/).
+
 ### Critères de fin
 
 1. Construire et partager un snapshot en C et Java sous les quotas
@@ -77,7 +101,7 @@ permis restent à traiter par leurs propriétaires.
 
 ### Prochaine action
 
-Extraire l'entrée commune de construction de population autour de
-`buildGroupPopulation`. Conserver le chemin temporaire de preuve
-de groupe et donner au snapshot partageable un allocateur possédé
-dans l'ordre de destruction requis par `AvoidancePopulation`.
+Les cinq contrats C, le banc Java et les 76 régressions natives
+ciblées passent sous Windows et Linux. Le paquet Windows rejoue
+le banc. Publier le [lot qualifié](docs/build.md#java-shared-avoidance)
+puis ouvrir la tâche des permis liés aux reçus.
