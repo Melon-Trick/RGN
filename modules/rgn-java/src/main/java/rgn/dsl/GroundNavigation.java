@@ -19,6 +19,7 @@ import rgn.GroundSession;
 import rgn.NavigationProfile;
 import rgn.NavigationProfile.GroundSource;
 import rgn.NavigationProfile.SessionRevisions;
+import rgn.OrientedFollowing.Binding;
 
 /** Assemble one request while keeping the native plan and its full control surface. */
 public final class GroundNavigation {
@@ -135,6 +136,13 @@ public final class GroundNavigation {
             }
             return shared.openGroundSession(attempt(revision), source, Objects.requireNonNull(limits),
                 revisions, snapshot, live);
+        }
+
+        public Plan openOriented(Revision revision, GroundHost host, AttemptLimits limits, Binding following) {
+            if (shared == null) {
+                throw new IllegalStateException("Oriented opening requires a shared navigation profile");
+            }
+            return shared.openGroundWithOrientation(attempt(revision), source, limits, host, anchors, following);
         }
 
         private Attempt attempt(Revision revision) {

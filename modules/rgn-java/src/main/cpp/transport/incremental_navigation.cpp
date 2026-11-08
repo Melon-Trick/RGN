@@ -311,6 +311,8 @@ RgnStatus rgnNavigationProfileOpenGroundSession(const RgnNavigationProfile* prof
                                                 RgnSessionReport* output) {
     if (const auto status = access(profile); status != rgnReady)
         return refuseSessionOpen(status, handle, output);
+    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+        return refuseSessionOpen(bound, handle, output);
     if (!profile->repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);
     if (!request || request->reserved || !source || !revisions

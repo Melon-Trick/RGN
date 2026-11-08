@@ -437,6 +437,10 @@ typedef struct RgnNamedNavigationMove {
     double maximumControlAcceleration;
     uint32_t hasMaximumControlAcceleration, reserved;
 } RgnNamedNavigationMove;
+typedef struct RgnNamedProfileMove {
+    RgnNamedNavigationMove entry;
+    uint32_t poseFromWorld, reserved;
+} RgnNamedProfileMove;
 typedef struct RgnNavigationProfileInput {
     RgnRevision profile, catalogue;
     uint32_t strategy, reserved;
@@ -1800,6 +1804,45 @@ struct RgnAvoidingFollowingOptions {
     RgnOrientedFollowingOptions oriented;
     RgnFollowingAvoidanceSettings avoidance;
 };
+/* Profile data is borrowed through resolution. The frame binds the axes and
+   avoidance policy to an explicit host coordinate system. */
+typedef struct RgnProfileOrientation {
+    RgnRevision frame;
+    RgnOrientedFollowingAxes axes;
+    const RgnFollowingAvoidanceSettings* avoidance;
+} RgnProfileOrientation;
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input,
+                                          const RgnNamedProfileMove* catalogue,
+                                          uint64_t catalogueCount,
+                                          const RgnSteeringKey* selection,
+                                          uint64_t selectionCount,
+                                          const RgnNavigationOptions* options,
+                                          const RgnNavigationRepairSettings* repair,
+                                          const RgnProfileOrientation* orientation,
+                                          RgnNavigationProfile** profile,
+                                          uint64_t* workUsed);
+/* Each static plan borrows a separate callback context until destruction. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfile* profile,
+                                              const RgnGroundProfileSource* source,
+                                              const RgnGroundProfileRequest* input,
+                                              const RgnTriangle* triangles,
+                                              uint64_t triangleCount,
+                                              const RgnGroundHost* host,
+                                              RgnValidateGroundAnchor anchor,
+                                              const RgnOrientedFollowingHost* following,
+                                              RgnPlan** plan,
+                                              RgnPlanReport* report);
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfile* profile,
+                                              const RgnVolumeProfileRequest* input,
+                                              const RgnVolumeVariant* variants,
+                                              uint64_t variantCount,
+                                              const RgnVolumeHost* host,
+                                              const RgnOrientedFollowingHost* following,
+                                              RgnPlan** plan,
+                                              RgnPlanReport* report);
 typedef struct RgnSteeringPhaseReport {
     RgnSteeringExtendedReport preference;
     RgnExecutionReport execution;

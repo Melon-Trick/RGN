@@ -22,6 +22,7 @@ import rgn.MixedRequest.Frame;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNamedNavigationMove;
+import rgn.internal.ffm.RgnNamedProfileMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 
@@ -31,7 +32,12 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 /** Resolved, owner-thread-confined native profile shared by Ground, Volume and mixed attempts. */
 public final class NavigationProfile implements AutoCloseable {
     /** An empty acceleration limit leaves that bound to the host validator. */
-    public record NamedMove(String key, Move movement, OptionalDouble maximumControlAcceleration) {
+    public record NamedMove(String key, Move movement, OptionalDouble maximumControlAcceleration,
+                            boolean poseFromWorld) {
+        public NamedMove(String key, Move movement, OptionalDouble maximumControlAcceleration) {
+            this(key, movement, maximumControlAcceleration, false);
+        }
+
         public NamedMove {
             Objects.requireNonNull(key);
             Objects.requireNonNull(movement);
@@ -109,6 +115,7 @@ public final class NavigationProfile implements AutoCloseable {
         private Limits limits;
         private PlanSmoothing.Settings smoothing;
         private PathFollowing.Settings following;
+        private OrientedFollowing.Policy orientation;
         private RepairSettings repair;
 
         private Builder() {}
@@ -143,6 +150,13 @@ public final class NavigationProfile implements AutoCloseable {
 
         public Builder following(PathFollowing.Settings value) {
             following = Objects.requireNonNull(value);
+            orientation = null;
+            return this;
+        }
+
+        public Builder orientedFollowing(OrientedFollowing.Policy value) {
+            orientation = Objects.requireNonNull(value);
+            following = null;
             return this;
         }
 
@@ -169,11 +183,23 @@ public final class NavigationProfile implements AutoCloseable {
         }
         try (var call = Arena.ofConfined()) {
             var wire = new SteeringWire(call, setup.inputBytes(), Long.MAX_VALUE);
-            var entries = RgnNamedNavigationMove.allocateArray(entryCount, wire);
+            boolean oriented = builder.orientation != null;
+            var entries = oriented ? RgnNamedProfileMove.allocateArray(entryCount, wire)
+                : RgnNamedNavigationMove.allocateArray(entryCount, wire);
             var keys = RgnSteeringKey.allocateArray(selectedCount, wire);
             for (int index = 0; index < entryCount; ++index) {
                 var entry = builder.catalogue.get(index);
-                var target = RgnNamedNavigationMove.asSlice(entries, index);
+                MemorySegment target;
+                if (oriented) {
+                    var named = RgnNamedProfileMove.asSlice(entries, index);
+                    RgnNamedProfileMove.poseFromWorld(named, entry.poseFromWorld() ? 1 : 0);
+                    target = RgnNamedProfileMove.entry(named);
+                } else {
+                    if (entry.poseFromWorld()) {
+                        throw failure(Status.UNSUPPORTED, 0);
+                    }
+                    target = RgnNamedNavigationMove.asSlice(entries, index);
+                }
                 wire.writeProfileKey(RgnNamedNavigationMove.key(target), entry.key());
                 GroundWire.write(RgnNamedNavigationMove.movement(target), entry.movement());
                 if (entry.maximumControlAcceleration().isPresent()) {
@@ -188,12 +214,21 @@ public final class NavigationProfile implements AutoCloseable {
                 builder.execution, builder.limits, setup);
             var result = call.allocate(ADDRESS);
             var work = call.allocate(JAVA_LONG);
-            var options = NavigationOptions.write(call, new NavigationOptions(builder.smoothing, builder.following));
             var repair = builder.repair;
-            int code = repair == null
-                ? RgnNative.rgnNavigationProfileCreate(input, entries, entryCount, keys, selectedCount, options, result, work)
-                : RgnNative.rgnNavigationProfileCreateWithRepair(input, entries, entryCount, keys, selectedCount,
-                    options, NavigationProfileWire.repair(call, repair), result, work);
+            int code;
+            if (oriented) {
+                var policy = OrientedFollowing.writeProfile(call, builder.orientation, builder.smoothing);
+                code = RgnNative.rgnNavigationProfileCreateWithOrientation(input, entries, entryCount, keys,
+                    selectedCount, policy.common(),
+                    repair == null ? MemorySegment.NULL : NavigationProfileWire.repair(call, repair),
+                    policy.orientation(), result, work);
+            } else {
+                var options = NavigationOptions.write(call, new NavigationOptions(builder.smoothing, builder.following));
+                code = repair == null
+                    ? RgnNative.rgnNavigationProfileCreate(input, entries, entryCount, keys, selectedCount, options, result, work)
+                    : RgnNative.rgnNavigationProfileCreateWithRepair(input, entries, entryCount, keys, selectedCount,
+                        options, NavigationProfileWire.repair(call, repair), result, work);
+            }
             var status = Status.fromWire(code);
             if (status != Status.READY) {
                 throw failure(status, work.get(JAVA_LONG, 0));
@@ -232,20 +267,44 @@ public final class NavigationProfile implements AutoCloseable {
     }
 
     public Plan openVolume(VolumeRequest.Attempt attempt, VolumeHost host) {
+        return openVolume(attempt, host, null);
+    }
+
+    public Plan openVolumeWithOrientation(VolumeRequest.Attempt attempt, VolumeHost host,
+                                           OrientedFollowing.Binding following) {
+        return openVolume(attempt, host, Objects.requireNonNull(following));
+    }
+
+    private Plan openVolume(VolumeRequest.Attempt attempt, VolumeHost host, OrientedFollowing.Binding following) {
         requireOpen();
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(attempt.variants(), List.of());
         if (data.wireBytes() > attempt.limits().inputBytes()) {
             throw GroundPlanner.inputLimit();
         }
-        return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) ->
-            RgnNative.rgnNavigationProfileOpenVolume(handle, NavigationProfileWire.volume(call, attempt),
-                data.variants(call), data.variantCount(), VolumePlanner.volumeHost(call, lifetime, callbacks, host),
-                result, report));
+        return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
+            var input = NavigationProfileWire.volume(call, attempt);
+            var variants = data.variants(call);
+            var volume = VolumePlanner.volumeHost(call, lifetime, callbacks, host);
+            return following == null
+                ? RgnNative.rgnNavigationProfileOpenVolume(handle, input, variants, data.variantCount(), volume, result, report)
+                : RgnNative.rgnNavigationProfileOpenVolumeWithOrientation(handle, input, variants, data.variantCount(),
+                    volume, OrientedFollowing.writeBinding(call, lifetime, callbacks, following), result, report);
+        });
     }
 
     public Plan openGround(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
                            AnchorValidator anchors) {
+        return openGround(attempt, source, limits, host, anchors, null);
+    }
+
+    public Plan openGroundWithOrientation(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
+                                          AnchorValidator anchors, OrientedFollowing.Binding following) {
+        return openGround(attempt, source, limits, host, anchors, Objects.requireNonNull(following));
+    }
+
+    private Plan openGround(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
+                            AnchorValidator anchors, OrientedFollowing.Binding following) {
         requireOpen();
         Objects.requireNonNull(host);
         var triangles = attempt.mesh().triangles();
@@ -256,10 +315,16 @@ public final class NavigationProfile implements AutoCloseable {
         return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
             var routing = RgnGroundProfileSource.allocate(call);
             GroundProfileWire.writeSource(routing, source);
-            return RgnNative.rgnNavigationProfileOpenGround(handle, routing,
-                GroundProfileWire.request(call, attempt, limits), geometry.triangles(call), geometry.triangleCount(),
-                callbacks.groundHost(call, host, lifetime), anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call),
-                result, report);
+            var input = GroundProfileWire.request(call, attempt, limits);
+            var surfaces = geometry.triangles(call);
+            var ground = callbacks.groundHost(call, host, lifetime);
+            var anchor = anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call);
+            return following == null
+                ? RgnNative.rgnNavigationProfileOpenGround(handle, routing, input, surfaces, geometry.triangleCount(),
+                    ground, anchor, result, report)
+                : RgnNative.rgnNavigationProfileOpenGroundWithOrientation(handle, routing, input, surfaces,
+                    geometry.triangleCount(), ground, anchor,
+                    OrientedFollowing.writeBinding(call, lifetime, callbacks, following), result, report);
         });
     }
 

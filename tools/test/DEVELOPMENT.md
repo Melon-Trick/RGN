@@ -75,6 +75,12 @@ rejouent les quotas et la rétention des modèles avec la déclaration étendue.
 Rejouer `^rgn[.]java-(ground|volume|steering(-phase)?)-contract$` et
 `:rgn-java:testSteeringJava` après recompilation du transport pour
 qualifier les entrées directes de pose et d'évitement existantes.
+Pour le profil orienté statique, reprendre ces suites avec
+`rgn.java-mixed-contract`, `:rgn-java:testGroundSessionJava` et
+`:rgn-java:testVolumeJava` après régénération FFM.
+`OrientedFollowingContract` couvre la fermeture du profil, deux
+bindings isolés, les refus de repère, quota et collision,
+le suivi prédictif Volume et l'évitement du plan Ground résolu.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

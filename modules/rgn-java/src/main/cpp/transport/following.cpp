@@ -107,15 +107,32 @@ RgnStatus rgn_java::configurationStatus(ConfigurationStatus status) noexcept {
 RgnStatus rgn_java::configureOptions(NavigationSettings& values,
                                      NavigationOpenOptions opening,
                                      WorkBudget& work) {
-    const auto* options = opening.common;
-    if (opening.requiresOrientation) {
-        if (!opening.oriented || !options->following)
-            return rgnInvalid;
-        const auto& live = opening.oriented->live;
-        if (!validRevision(live.frame) || !live.observe || !live.resolve || !live.validate
-            || !live.samplePose)
-            return rgnInvalid;
-    }
+    if (opening.requiresOrientation
+        && (!opening.oriented || !validFollowingHost(opening.oriented->live)))
+        return rgnInvalid;
+    const auto* oriented = opening.oriented;
+    return configureProfileOptions(values,
+                                   opening.common,
+                                   oriented ? &oriented->axes : nullptr,
+                                   opening.avoidance,
+                                   oriented ? oriented->live.frame : RgnRevision{},
+                                   work);
+}
+
+bool rgn_java::validFollowingHost(const RgnOrientedFollowingHost& host) noexcept {
+    return validRevision(host.frame) && host.observe && host.resolve && host.validate
+           && host.samplePose;
+}
+
+RgnStatus rgn_java::configureProfileOptions(NavigationSettings& values,
+                                            const RgnNavigationOptions* options,
+                                            const RgnOrientedFollowingAxes* orientation,
+                                            const RgnFollowingAvoidanceSettings* avoidance,
+                                            RgnRevision frame,
+                                            WorkBudget& work) {
+    if ((orientation && (!options || !options->following || !validRevision(frame)))
+        || (avoidance && !orientation))
+        return rgnInvalid;
     if (!options)
         return rgnReady;
     if (options->smoothing) {
@@ -131,7 +148,7 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
         return (key.data != nullptr) == (key.bytes != 0);
     };
     if (!wellFormed(input.strategy) || (input.weights != nullptr) != (input.weightCount != 0)
-        || (!opening.oriented && (!input.strategy.bytes || !input.weightCount)))
+        || (!orientation && (!input.strategy.bytes || !input.weightCount)))
         return rgnInvalid;
 
     // Only the linear key is copied here. Axis keys and weights are borrowed
@@ -153,8 +170,8 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
     steering.maximumTerms = input.maximumSteeringTerms;
     steering.maximumScratchBytes = input.maximumSteeringScratchBytes;
     steering.fleeDistance = input.fleeDistance;
-    if (opening.oriented) {
-        const auto& axes = opening.oriented->axes;
+    if (orientation) {
+        const auto& axes = *orientation;
         if (axes.reserved || axes.facingTarget > rgnFollowingFaceIndependent || !axes.facing.bytes
             || !wellFormed(axes.facing) || !wellFormed(axes.radial) || !wellFormed(axes.tangential))
             return rgnInvalid;
@@ -183,8 +200,8 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
          input.maximumRecoveryPhases},
         input.weightCount ? std::span{input.weights, input.weightCount} : std::span<const double>{},
         input.maximumPolicyBytes};
-    if (opening.oriented) {
-        const auto& axes = opening.oriented->axes;
+    if (orientation) {
+        const auto& axes = *orientation;
         const auto view = [](RgnSteeringKey key) {
             return key.bytes ? std::string_view(key.data, key.bytes) : std::string_view{};
         };
@@ -198,17 +215,17 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
             axes.facingTarget == rgnFollowingFaceIndependent ? PathFacingTarget::independent
                                                              : PathFacingTarget::translation};
     }
-    if (const auto* avoidance = opening.avoidance) {
+    if (avoidance) {
         if (avoidance->reserved || !input.strategy.bytes)
             return rgnInvalid;
         values.following->selection.avoidance =
-            AvoidancePhaseSettings{revision(opening.oriented->live.frame),
+            AvoidancePhaseSettings{revision(frame),
                                    avoidance->trackingError,
                                    avoidance->maximumNeighbors,
                                    avoidance->maximumSubdivision};
     }
     return validSteeringSettings(*values.steering)
-                   && (opening.oriented || validPathFollowingSettings(values.following->selection))
+                   && (orientation || validPathFollowingSettings(values.following->selection))
                ? rgnReady
                : rgnInvalid;
 }

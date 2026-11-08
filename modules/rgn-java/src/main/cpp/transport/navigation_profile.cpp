@@ -62,12 +62,30 @@ std::optional<MovementDescription> declaration(const RgnNamedNavigationMove& ent
         .description();
 }
 
+std::optional<MovementDescription> declaration(const RgnNamedProfileMove& entry) noexcept {
+    if (entry.reserved || entry.poseFromWorld > 1)
+        return {};
+    auto model = declaration(entry.entry);
+    if (model)
+        model->poseFromWorld = entry.poseFromWorld != 0;
+    return model;
+}
+
+const auto& namedMove(const auto& entry) noexcept {
+    return entry;
+}
+
+const RgnNamedNavigationMove& namedMove(const RgnNamedProfileMove& entry) noexcept {
+    return entry.entry;
+}
+
 template <class Entry>
 RgnStatus resolve(const RgnNavigationProfileInput& input,
                   std::span<const Entry> catalogue,
                   std::span<const RgnSteeringKey> selection,
                   const RgnNavigationOptions* options,
                   const RgnNavigationRepairSettings* repair,
+                  const RgnProfileOrientation* orientation,
                   std::optional<NavigationConfiguration>& result,
                   std::optional<NavigationConfiguration>& repairResult,
                   WorkBudget& work,
@@ -89,16 +107,18 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     std::pmr::vector<MovementCatalogueInput> entries(&scratch);
     entries.reserve(catalogue.size());
     for (const auto& entry : catalogue) {
+        const auto& fields = namedMove(entry);
         std::string_view key;
-        if (const auto status = viewKey(entry.key, input.movementKeyBytes, key); status != rgnReady)
+        if (const auto status = viewKey(fields.key, input.movementKeyBytes, key);
+            status != rgnReady)
             return status;
         const auto model = declaration(entry);
         if (!model)
             return rgnInvalid;
         entries.push_back({key,
-                           revision(entry.movement.model),
+                           revision(fields.movement.model),
                            *model,
-                           {entry.movement.generationDistance, {&entry.movement.duration, 1}}});
+                           {fields.movement.generationDistance, {&fields.movement.duration, 1}}});
     }
     std::pmr::vector<std::string_view> keys(&scratch);
     keys.resize(selection.size());
@@ -127,7 +147,14 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
          input.maximumStep,
          input.samplingBytes},
         input.pathBytes};
-    if (const auto status = configureOptions(values, options, work); status != rgnReady)
+    if (const auto status =
+            configureProfileOptions(values,
+                                    options,
+                                    orientation ? &orientation->axes : nullptr,
+                                    orientation ? orientation->avoidance : nullptr,
+                                    orientation ? orientation->frame : RgnRevision{},
+                                    work);
+        status != rgnReady)
         return status;
     auto maximumKeyBytes = std::max(strategy.size(), repairStrategy.size());
     if (values.smoothing) {
@@ -187,7 +214,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         Handle** profile,
                         uint64_t* workUsed,
                         Factory publish,
-                        const RgnNavigationRepairSettings* repair = nullptr) {
+                        const RgnNavigationRepairSettings* repair = nullptr,
+                        const RgnProfileOrientation* orientation = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -215,6 +243,7 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          {selection, selectionCount},
                          options,
                          repair,
+                         orientation,
                          configuration,
                          repairConfiguration,
                          work,
@@ -255,6 +284,17 @@ rgn_java::refuseSessionOpen(RgnStatus status, RgnPlan** handle, RgnSessionReport
     if (report)
         *report = {};
     return refuseProfileOpen(status, handle, report ? &report->plan : nullptr);
+}
+
+RgnStatus rgn_java::profileFollowingStatus(const RgnNavigationProfile& profile,
+                                           const RgnOrientedFollowingHost* host) noexcept {
+    if (!profile.orientationFrame.identity)
+        return host ? rgnInvalid : rgnReady;
+    if (!host)
+        return rgnUnsupported;
+    if (!validFollowingHost(*host))
+        return rgnInvalid;
+    return revision(host->frame) == profile.orientationFrame ? rgnReady : rgnStale;
 }
 
 RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInput* input,
@@ -332,6 +372,39 @@ RgnStatus rgnGroundProfileCreate(const RgnGroundProfileInput* input,
                                          input->sourceBytes},
                                         {.configuration = std::move(config)}};
         });
+}
+
+RgnStatus rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input,
+                                                    const RgnNamedProfileMove* catalogue,
+                                                    uint64_t catalogueCount,
+                                                    const RgnSteeringKey* selection,
+                                                    uint64_t selectionCount,
+                                                    const RgnNavigationOptions* options,
+                                                    const RgnNavigationRepairSettings* repair,
+                                                    const RgnProfileOrientation* orientation,
+                                                    RgnNavigationProfile** profile,
+                                                    uint64_t* workUsed) {
+    return createProfile(
+        orientation ? input : nullptr,
+        catalogue,
+        catalogueCount,
+        selection,
+        selectionCount,
+        options,
+        profile,
+        workUsed,
+        [orientation](NavigationConfiguration config,
+                      std::optional<NavigationConfiguration> incremental) {
+            auto repairConfig =
+                incremental
+                    ? std::make_unique<const NavigationConfiguration>(std::move(*incremental))
+                    : nullptr;
+            return new RgnNavigationProfile{.configuration = std::move(config),
+                                            .repair = std::move(repairConfig),
+                                            .orientationFrame = revision(orientation->frame)};
+        },
+        repair,
+        orientation);
 }
 
 RgnStatus rgnGroundProfileDestroy(RgnGroundProfile* profile) {

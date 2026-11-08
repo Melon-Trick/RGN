@@ -11,6 +11,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.NavigationProfile;
 import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationSession;
+import rgn.OrientedFollowing.Binding;
 import rgn.VolumeHost;
 import rgn.VolumeRequest.Attempt;
 import rgn.VolumeRequest.AttemptLimits;
@@ -71,6 +72,11 @@ public final class VolumeNavigation {
         public Plan open(Revision revision, VolumeHost host, AttemptLimits limits) {
             var attempt = attempt(revision, limits);
             return profile.openVolume(attempt, host);
+        }
+
+        public Plan openOriented(Revision revision, VolumeHost host, AttemptLimits limits, Binding following) {
+            var attempt = attempt(revision, limits);
+            return profile.openVolumeWithOrientation(attempt, host, following);
         }
 
         public NavigationSession openSession(Revision revision, SessionRevisions revisions, VolumeHost snapshot,

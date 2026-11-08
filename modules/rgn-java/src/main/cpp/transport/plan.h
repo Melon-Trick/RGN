@@ -20,6 +20,10 @@ public:
     bool publish(rgn::SourceRevision) noexcept;
     rgn::SourceRevision revision() const noexcept override;
     rgn::Vec3 gravity() const noexcept override;
+    rgn::MovementPoseSample samplePose(rgn::SourceRevision,
+                                       const rgn::MovementRequest&,
+                                       double,
+                                       rgn::WorkContext&) override;
     rgn::SearchSourceStatus sample(const rgn::GroundMesh&,
                                    uint32_t,
                                    rgn::Vec3,
@@ -102,6 +106,13 @@ rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&,
                                                  const RgnNavigationOptions*);
 RgnStatus configurationStatus(rgn::ConfigurationStatus) noexcept;
 RgnStatus configureOptions(rgn::NavigationSettings&, NavigationOpenOptions, rgn::WorkBudget&);
+bool validFollowingHost(const RgnOrientedFollowingHost&) noexcept;
+RgnStatus configureProfileOptions(rgn::NavigationSettings&,
+                                  const RgnNavigationOptions*,
+                                  const RgnOrientedFollowingAxes*,
+                                  const RgnFollowingAvoidanceSettings*,
+                                  RgnRevision frame,
+                                  rgn::WorkBudget&);
 bool groundInputWithinLimits(const RgnGroundInput&,
                              uint64_t triangleCount,
                              uint64_t moveCount) noexcept;

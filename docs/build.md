@@ -4146,3 +4146,61 @@ qualifiée pour les sessions Ground et Volume de ce corpus.
 [Gradle, suites JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
 [Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="resolved-oriented-following"></a>
+### Suivi orienté résolu pour les plans Ground et Volume
+
+Le profil possède le repère, les réglages de translation et de regard,
+les axes et l'éventuelle politique d'évitement. Le catalogue peut
+déclarer la [pose fournie par le monde](kernel.md#world-pose-program)
+sur chaque mouvement. La résolution réutilise le stockage borné des
+clés et poids. Le modèle garde ses données déclarées et sa révision.
+
+Chaque ouverture fournit un `OrientedFollowing.Binding` et son
+quota de conversion. Les callbacks appartiennent au plan, dont le
+monde et la révision sont fixés à l'ouverture. Les buffers de
+validation sont réutilisés dans la même arène. Le binding copie un
+descripteur de taille fixe par plan. Pour un échantillon de pose, le
+transport fait un appel hôte et utilise O(1) stockage temporaire,
+hors travail de l'hôte. Le repère du binding doit correspondre au
+repère du profil. L'évitement conserve son admission et ses preuves
+liées aux observations. La fermeture du profil laisse les plans
+et leurs callbacks utilisables.
+
+```java
+var policy = new OrientedFollowing.Policy(following, axes, frame, avoidance);
+try (var profile = builder.orientedFollowing(policy)
+        .resolve(profileRevision, catalogueRevision, setupLimits);
+     var plan = new VolumeNavigation().agent(body).usingProfile(profile).in(world)
+        .variants(variants).from(observedStart).goal(goal)
+        .openOriented(requestRevision, geometry, attemptLimits,
+            new OrientedFollowing.Binding(frame, steeringHost, poseSampler, wireBytes))) {
+    var report = plan.advance(maximumExpansions);
+}
+```
+
+`GroundNavigation.openOriented` expose la même composition avec la
+source Ground et son éventuel contrôle d'ancre. Les ouvertures
+directes `NavigationProfile.openGroundWithOrientation` et
+`openVolumeWithOrientation` donnent accès aux mêmes opérations.
+Les symboles correspondants et
+`rgnNavigationProfileCreateWithOrientation` étendent l'ABI 3.
+
+Les plans mixtes et les sessions avec un profil orienté renvoient
+`UNSUPPORTED` à ce stade. Les sessions des planners directs
+gardent leurs entrées orientées et d'évitement. Le prochain raccord
+devra distinguer la pose de chaque instantané adopté de la pose
+servie par le monde courant.
+[Reynolds, séparation du steering et de la locomotion](https://www.red3d.com/cwr/steer/) ·
+[Van den Berg et al., hypothèses de l'évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Oracle, confinement et propriété FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+La suite `SteeringContract` exerce deux plans Ground du même profil.
+Le premier arrive avec une pose observée et le second refuse une
+collision, chacun via son propre binding après fermeture du profil.
+Le repère incompatible, l'absence de binding et le quota de conversion
+insuffisant sont refusés avant les callbacks de géométrie. Le corpus
+exerce aussi le regard prédictif et l'arrivée Volume, puis une preuve
+d'évitement sur Ground. Ces scénarios et les régressions C ciblées
+passent sous Windows et Linux avec FFM régénéré.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

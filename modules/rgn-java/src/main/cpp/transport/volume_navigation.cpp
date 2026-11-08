@@ -259,7 +259,8 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          NavigationOpenOptions options,
                          RgnPlan** handle,
                          RgnPlanReport* output,
-                         const NavigationConfiguration* profile = nullptr) {
+                         const NavigationConfiguration* profile = nullptr,
+                         const RgnOrientedFollowingHost* following = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -278,6 +279,8 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
         auto plan = std::make_unique<RgnPlan>(*host, *input);
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
+        if (following)
+            plan->world().configureFollowing(*following);
         const auto status = build(
             *plan, *input, *host, {variants, variantCount}, {moves, moveCount}, options, profile);
         planReport(*output, *plan, status);
@@ -325,9 +328,23 @@ RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
                                          const RgnVolumeHost* host,
                                          RgnPlan** handle,
                                          RgnPlanReport* report) {
+    return rgnNavigationProfileOpenVolumeWithOrientation(
+        profile, request, variants, variantCount, host, nullptr, handle, report);
+}
+
+RgnStatus rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfile* profile,
+                                                        const RgnVolumeProfileRequest* request,
+                                                        const RgnVolumeVariant* variants,
+                                                        uint64_t variantCount,
+                                                        const RgnVolumeHost* host,
+                                                        const RgnOrientedFollowingHost* following,
+                                                        RgnPlan** handle,
+                                                        RgnPlanReport* report) {
     const auto status = access(profile);
     if (status != rgnReady)
         return refuseProfileOpen(status, handle, report);
+    if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
+        return refuseProfileOpen(bound, handle, report);
     if (!request || request->reserved)
         return refuseProfileOpen(rgnInvalid, handle, report);
     const auto input = profileVolumeInput(*request, profile->configuration);
@@ -340,7 +357,8 @@ RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
                           nullptr,
                           handle,
                           report,
-                          &profile->configuration);
+                          &profile->configuration,
+                          following);
 }
 
 RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
@@ -510,6 +528,8 @@ RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* prof
                                                 RgnSessionReport* output) {
     if (const auto status = access(profile); status != rgnReady)
         return refuseSessionOpen(status, handle, output);
+    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+        return refuseSessionOpen(bound, handle, output);
     if (!profile->repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);
     if (!request || request->reserved || !revisions)

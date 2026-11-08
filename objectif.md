@@ -44,6 +44,14 @@ l'instantané de planning et celle du validateur du monde courant.
 Une permission d'évitement ne vaut que pour l'observation et le repère
 qui ont été contrôlés.
 
+Le raccord statique Ground et Volume résout les axes, les poids, les
+limites d'évitement et la révision du repère à la création du profil.
+Chaque déclaration sélectionne explicitement le service de pose du
+monde. L'ouverture lie les callbacks au monde physique fixe du plan et
+contrôle leur repère avant les requêtes de géométrie. Le propriétaire
+d'exécution et les permissions restent ceux du suivi existant.
+L'API directe et la chaîne Java partagent cette ouverture native.
+
 Comparer à une reconstruction de toutes les options par tentative.
 Elle conserverait l'API directe mais multiplierait les validations et
 ferait dépendre la politique de la durée de vie des callbacks.
@@ -64,11 +72,15 @@ Ils passent sous Windows et Linux, ainsi que les régressions
 des ouvertures directes C et Java.
 [Contrat de pose du noyau](docs/kernel.md#world-pose-program).
 
-Au transport, dissocier `RgnOrientedFollowingAxes` et la politique
-d'évitement des callbacks de `RgnOrientedFollowingHost`. Le résolveur
-peut partager les axes et les poids au même titre que les réglages
-linéaires. Examiner la création et le remplacement des instantanés
-de session avant de lier les requêtes de pose à l'arène de tentative.
+Le transport statique sépare la politique et la liaison des callbacks.
+La suite Java exerce deux ouvertures d'un profil Ground, la fermeture
+du profil avant l'admission, l'arrivée, le refus physique et trois
+refus à l'ouverture. Elle couvre aussi le suivi prédictif Volume et
+une preuve d'évitement pour un plan Ground issu du profil.
+[Transport statique et résultats](docs/build.md#resolved-oriented-following).
+
+Examiner la création et le remplacement des instantanés de session
+avant de lier les requêtes de pose à leur arène.
 Le descripteur C de pose directe ne porte pas la révision du monde.
 L'entrée du profil doit identifier la vue qui répond, ou lier un
 sampler distinct à chaque instantané adopté. Ne pas utiliser le

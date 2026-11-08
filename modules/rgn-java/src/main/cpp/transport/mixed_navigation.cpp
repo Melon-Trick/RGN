@@ -381,6 +381,8 @@ RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
     const auto accessStatus = access(profile);
     if (accessStatus != rgnReady)
         return refuseProfileOpen(accessStatus, handle, output);
+    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+        return refuseProfileOpen(bound, handle, output);
     if (!handle || !output || !request || !triangles || !triangleCount || !variants || !variantCount
         || !host || !host->sample || !host->classify || !host->validate || request->ground.reserved
         || request->volume.reserved || !request->ground.initial.hasSupport

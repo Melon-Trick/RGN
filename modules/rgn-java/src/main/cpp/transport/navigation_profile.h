@@ -7,6 +7,7 @@ struct RgnNavigationProfile {
     const std::thread::id owner = std::this_thread::get_id();
     const rgn::NavigationConfiguration configuration;
     const std::unique_ptr<const rgn::NavigationConfiguration> repair{};
+    const rgn::SourceRevision orientationFrame{};
 };
 
 struct RgnGroundProfile {
@@ -18,6 +19,8 @@ namespace rgn_java {
 RgnStatus access(const RgnNavigationProfile*) noexcept;
 RgnStatus refuseProfileOpen(RgnStatus, RgnPlan**, RgnPlanReport*) noexcept;
 RgnStatus refuseSessionOpen(RgnStatus, RgnPlan**, RgnSessionReport*) noexcept;
+RgnStatus profileFollowingStatus(const RgnNavigationProfile&,
+                                 const RgnOrientedFollowingHost*) noexcept;
 RgnGroundInput profileGroundInput(const RgnGroundProfileRequest&,
                                   const RgnGroundProfileSource&,
                                   const rgn::NavigationConfiguration&) noexcept;

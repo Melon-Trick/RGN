@@ -19,6 +19,25 @@ SteeringTargetObservation ownedTarget(const RgnSteeringOwnedTarget& value) noexc
     return {target.position, motion};
 }
 
+MovementPoseSample queryPose(RgnSampleFollowingPose sample,
+                             void* user,
+                             SourceRevision model,
+                             const MovementRequest& request,
+                             double time,
+                             WorkContext& context) {
+    const RgnFollowingPoseRequest query{{model.identity, model.revision},
+                                        wire(request.initial),
+                                        wire(request.terminal),
+                                        request.body.value,
+                                        request.duration};
+    uint64_t hostState{}, spent{};
+    const auto result =
+        sample(user, &query, time, &hostState, context.work.limit() - context.work.used(), &spent);
+    if (!context.work.consume(spent))
+        return {MovementStatus::workLimit, {}};
+    return {steeringHostStatus(result), hostState};
+}
+
 class HostPoseSampler final : public MovementPoseSampler {
 public:
     HostPoseSampler(RgnSampleFollowingPose sample, void* user) noexcept
@@ -28,17 +47,7 @@ public:
                               const MovementRequest& request,
                               double time,
                               WorkContext& context) const override {
-        const RgnFollowingPoseRequest query{{model.identity, model.revision},
-                                            wire(request.initial),
-                                            wire(request.terminal),
-                                            request.body.value,
-                                            request.duration};
-        uint64_t hostState{}, spent{};
-        const auto result = sample_(
-            user_, &query, time, &hostState, context.work.limit() - context.work.used(), &spent);
-        if (!context.work.consume(spent))
-            return {MovementStatus::workLimit, {}};
-        return {steeringHostStatus(result), hostState};
+        return queryPose(sample_, user_, model, request, time, context);
     }
 
 private:
@@ -57,6 +66,16 @@ followingPoseSampler(NavigationOpenOptions options) {
 
 void HostWorld::configureFollowing(const RgnOrientedFollowingHost& host) {
     following_ = std::make_unique<const RgnOrientedFollowingHost>(host);
+}
+
+MovementPoseSample HostWorld::samplePose(SourceRevision model,
+                                         const MovementRequest& request,
+                                         double time,
+                                         WorkContext& context) {
+    return following_ && following_->samplePose
+               ? queryPose(
+                     following_->samplePose, following_->poseUser, model, request, time, context)
+               : MovementPoseSample{MovementStatus::unsupported, {}};
 }
 
 rgn::SourceRevision HostWorld::steeringFrame() const noexcept {

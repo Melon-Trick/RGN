@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
+import java.util.function.Supplier;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
@@ -17,6 +18,9 @@ import rgn.GroundExecution.Proposal;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundPlanner.Status;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
@@ -25,11 +29,13 @@ import rgn.GroupStart.Actor;
 import rgn.GroupStart.Separation;
 import rgn.OrientedFollowing.Avoidance;
 import rgn.OrientedFollowing.Axes;
+import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.FacingTarget;
 import rgn.OrientedFollowing.Observed;
 import rgn.OrientedFollowing.Options;
 import rgn.OrientedFollowing.PoseRequest;
 import rgn.OrientedFollowing.PoseSample;
+import rgn.OrientedFollowing.Policy;
 import rgn.OrientedFollowing.Snapshot;
 import rgn.PhaseCoordination.Peer;
 import rgn.PhaseCoordination.Permit;
@@ -51,6 +57,8 @@ import rgn.SteeringPhase.Endpoint;
 import rgn.SteeringPhase.Locomotion;
 import rgn.SteeringPhase.Proof;
 import rgn.SteeringPhase.Trajectory;
+import rgn.dsl.GroundNavigation;
+import rgn.dsl.VolumeNavigation;
 
 final class OrientedFollowingContract {
     private static final Revision FRAME = new Revision(191, 1);
@@ -67,16 +75,121 @@ final class OrientedFollowingContract {
         ground(ground, false, false);
         ground(ground, true, false);
         ground(ground, false, true);
+        resolvedGround(ground);
         var volume = VolumePlanner.load(library);
         volume(volume);
+        resolvedVolume();
         sharedAvoidance(ground, volume, -1);
         sharedAvoidance(ground, volume, 0);
         sharedAvoidance(ground, volume, 1);
         sharedAvoidance(ground, volume, 2);
+        sharedAvoidance(ground, volume, -1, true);
         System.out.println("Oriented following Java: independent Ground cap, Volume forecast, receipts, stale and sweep");
         System.out.println("Avoidance snapshot Java: shared Ground/Volume proposals, quotas, closure and observed stops");
         System.out.println("Phase permit Java: receipt-backed Ground/Volume peers, stale and echo reconciliation");
         System.out.println("Permit protection Java: revoke, observed endpoints, validated braking and release");
+    }
+
+    private static NavigationProfile.Builder profile(Options options, GroundRequest.Strategy strategy,
+                                                       GroundSequenceRequest.Settings execution,
+                                                       NavigationProfile.Limits caps, GroundRequest.Move move,
+                                                       OptionalDouble control) {
+        return NavigationProfile.profile().routing(strategy).execution(execution).limits(caps)
+            .movements(List.of(new NavigationProfile.NamedMove("host-motion", move, control, true)), List.of("host-motion"))
+            .orientedFollowing(new Policy(options.common().following(), options.axes(), options.frame(), options.avoidance()));
+    }
+
+    private static NavigationProfile groundProfile(GroundRequest request, Options options) {
+        var caps = request.limits();
+        var settings = request.settings();
+        return profile(options, settings.strategy(),
+            new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+                settings.timeError(), settings.maximumStep()),
+            new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(), caps.pathBytes(),
+                caps.checkBytes(), caps.sequencePhases(), caps.sequenceScratchBytes(), caps.sequenceBytes(), caps.samplingBytes()),
+            request.moves().getFirst(), OptionalDouble.empty())
+            .resolve(new Revision(199, 1), new Revision(200, 1), new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
+    }
+
+    private static GroundNavigation.Request groundChain(GroundPlanner planner, NavigationProfile profile,
+                                                         GroundRequest request) {
+        var settings = request.settings();
+        var caps = request.limits();
+        return new GroundNavigation(planner).agent(request.body()).usingProfile(profile,
+            new NavigationProfile.GroundSource(settings.edgeSpacing(), settings.projectionDistance(),
+                caps.sourceStates(), caps.sourceBytes()))
+            .in(new GroundNavigation.World(request.world(), request.mesh(), request.gravity()))
+            .from(request.start()).goal(request.goal());
+    }
+
+    private static void resolvedGround(GroundPlanner planner) {
+        var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
+        var geometry = new GroundContract.Host(.5);
+        var otherGeometry = new GroundContract.Host(.5);
+        var first = new Host(false, false, false);
+        var second = new Host(false, false, true);
+        var caps = AttemptLimits.from(request.limits());
+        try (var profile = groundProfile(request, options(first, 4096))) {
+            var chain = groundChain(planner, profile, request);
+            refusedOpen(() -> chain.open(request.request(), geometry, caps), Status.UNSUPPORTED);
+            refusedOpen(() -> chain.openOriented(request.request(), geometry, caps,
+                new Binding(new Revision(FRAME.identity(), FRAME.revision() + 1), first, first::sample, 4096)), Status.STALE);
+            refusedOpen(() -> chain.openOriented(request.request(), geometry, caps,
+                new Binding(FRAME, first, first::sample, 1)), Status.MEMORY_LIMIT);
+            require(geometry.samples() == 0 && geometry.validations() == 0, "binding refusals precede geometry callbacks");
+            try (var valid = chain.openOriented(request.request(), geometry, caps, new Binding(FRAME, first, first::sample, 4096));
+                 var blocked = chain.openOriented(request.request(), otherGeometry, caps, new Binding(FRAME, second, second::sample, 4096))) {
+                profile.close();
+                drive(prepare(valid), first, request.body(), request.world(), request.start(), request.goal());
+                require(second.observations == 0 && second.sweep == null, "first plan cannot call the second binding");
+                drive(prepare(blocked), second, request.body(), request.world(), request.start(), request.goal());
+            }
+        }
+    }
+
+    private static void refusedOpen(Supplier<Plan> open, Status status) {
+        try (var unexpected = open.get()) {
+            throw new AssertionError("Unexpected oriented plan " + unexpected.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == status, "Expected " + status + ", got " + error.report());
+        }
+    }
+
+    private static Admission prepare(Plan plan) {
+        var report = plan.report();
+        for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
+            report = plan.advance(8);
+        }
+        require(report.status() == Status.READY && report.phases() >= 2, "profile-oriented guide " + report);
+        var admitted = plan.follow(admission(plan.followingGuide().orElseThrow()));
+        require(admitted.policy().orElseThrow().configuration().equals(new Revision(199, 1)),
+            "admission retains the resolved profile revision");
+        return admitted;
+    }
+
+    private static void resolvedVolume() {
+        var request = VolumeContract.fixture(1024, 1 << 20, VolumeContract.GOAL);
+        var geometry = new VolumeContract.Host();
+        geometry.solid = true;
+        var host = new Host(true, false, false);
+        var caps = request.limits();
+        var prep = caps.preparation();
+        var motion = request.moves().getFirst();
+        try (var profile = profile(options(host, 4096), request.settings().strategy(), request.settings().execution(),
+                new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(), caps.pathBytes(),
+                    prep.checkBytes(), prep.sequencePhases(), prep.sequenceScratchBytes(), prep.sequenceBytes(), prep.samplingBytes()),
+                motion.movement(), OptionalDouble.of(motion.maximumControlAcceleration()))
+                .resolve(new Revision(199, 1), new Revision(200, 1), new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
+             var plan = new VolumeNavigation().agent(request.body()).usingProfile(profile)
+                .in(new VolumeNavigation.World(request.world(), request.domain(), request.gravity()))
+                .variants(request.variants()).from(request.start()).goal(request.goal())
+                .openOriented(request.request(), geometry,
+                    new VolumeRequest.AttemptLimits(prep.work(), prep.inputBytes(), caps.volumeTemporaryBytes(),
+                        caps.volumeRetainedBytes(), caps.volumeCells(), caps.sourceBytes(), caps.sourceScratchBytes(), caps.proposalsPerState()),
+                    new Binding(FRAME, host, host::sample, 4096))) {
+            profile.close();
+            drive(prepare(plan), host, request.body(), request.world(), request.start(), request.goal());
+        }
     }
 
     private static Options options(Host host, long bytes) {
@@ -139,6 +252,11 @@ final class OrientedFollowingContract {
     }
 
     private static void sharedAvoidance(GroundPlanner ground, VolumePlanner volume, int coordinatedIndex) {
+        sharedAvoidance(ground, volume, coordinatedIndex, false);
+    }
+
+    private static void sharedAvoidance(GroundPlanner ground, VolumePlanner volume, int coordinatedIndex,
+                                        boolean resolved) {
         var base = GroundContract.request(12, 1024, 4_000_000, 3.25);
         var request = new GroundRequest(base.world(), base.request(), 43, base.mesh(), base.gravity(),
             base.start(), base.goal(), base.moves(), base.settings(), base.limits());
@@ -152,7 +270,8 @@ final class OrientedFollowingContract {
             new Revision(198, 1), 1 << 20, 512);
         var groundDriver = new ExecutionDriver(request.body(), request.world(), request.start());
         var volumeDriver = new ExecutionDriver(volumeRequest.body(), volumeRequest.world(), volumeRequest.start());
-        try (var plan = ground.openWithOrientedFollowing(request, groundGeometry, options(groundHost, 4096));
+        try (var plan = resolved ? openAvoidingProfile(ground, request, groundGeometry, groundHost)
+                : ground.openWithOrientedFollowing(request, groundGeometry, options(groundHost, 4096));
              var session = volume.openSessionWithOrientedFollowing(setup, NavigationSession.Strategy.LPA_STAR,
                  volumeGeometry, volumeGeometry::validate, options(volumeHost, 4096))) {
             var groundReport = plan.report();
@@ -223,6 +342,14 @@ final class OrientedFollowingContract {
             stopAtJunction(volumeExecution, volumeDriver, separation, projection, coverage, Status.UNSUPPORTED);
             require(groundHost.interior && volumeHost.interior && groundHost.turns > 0 && volumeHost.turns > 0,
                 "both physical validators saw an oriented phase");
+        }
+    }
+
+    private static Plan openAvoidingProfile(GroundPlanner planner, GroundRequest request,
+                                            GroundHost geometry, Host host) {
+        try (var profile = groundProfile(request, options(host, 4096))) {
+            return groundChain(planner, profile, request).openOriented(request.request(), geometry,
+                AttemptLimits.from(request.limits()), new Binding(FRAME, host, host::sample, 4096));
         }
     }
 

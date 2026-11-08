@@ -35,6 +35,7 @@ import rgn.internal.ffm.RgnObserveFollowing;
 import rgn.internal.ffm.RgnOrientedFollowingAxes;
 import rgn.internal.ffm.RgnOrientedFollowingHost;
 import rgn.internal.ffm.RgnOrientedFollowingOptions;
+import rgn.internal.ffm.RgnProfileOrientation;
 import rgn.internal.ffm.RgnResolveFollowingPhase;
 import rgn.internal.ffm.RgnSampleFollowingPose;
 import rgn.internal.ffm.RgnState;
@@ -78,6 +79,27 @@ public final class OrientedFollowing {
         }
     }
 
+    /** Shareable steering settings. The frame identifies their coordinate system. */
+    public record Policy(PathFollowing.Settings following, Axes axes, Revision frame, Avoidance avoidance) {
+        public Policy {
+            Objects.requireNonNull(following);
+            Objects.requireNonNull(axes);
+            Objects.requireNonNull(frame);
+        }
+    }
+
+    /** Callbacks belong to one static world's revision and one open plan. */
+    public record Binding(Revision frame, Host host, PoseSampler pose, long maximumWireBytes) {
+        public Binding {
+            Objects.requireNonNull(frame);
+            Objects.requireNonNull(host);
+            Objects.requireNonNull(pose);
+            if (maximumWireBytes < 0) {
+                throw new IllegalArgumentException("Following callback budget must be nonnegative");
+            }
+        }
+    }
+
     /** All fields describe a single observed body, source, version and frame. */
     public record Snapshot(long body, Revision source, long version, FacingObservation facing,
                            Target translationTarget, Target facingTarget, Displacement prediction) {}
@@ -116,20 +138,59 @@ public final class OrientedFollowing {
                 output = RgnAvoidingFollowingOptions.allocate(wire);
                 oriented = RgnAvoidingFollowingOptions.oriented(output);
                 var avoidance = RgnAvoidingFollowingOptions.avoidance(output);
-                RgnFollowingAvoidanceSettings.trackingError(avoidance, options.avoidance().trackingError());
-                RgnFollowingAvoidanceSettings.maximumNeighbors(avoidance, options.avoidance().maximumNeighbors());
-                RgnFollowingAvoidanceSettings.maximumSubdivision(avoidance, options.avoidance().maximumSubdivision());
+                writeAvoidance(avoidance, options.avoidance());
             }
             var common = RgnOrientedFollowingOptions.common(oriented);
             NavigationOptions.writeSmoothing(common, call, options.common());
             RgnNavigationOptions.following(common, PathFollowing.write(wire, settings, true));
             writeAxes(RgnOrientedFollowingOptions.axes(oriented), wire, options.axes());
             var scratch = new SteeringWire(lifetime, limits.maximumWireBytes() - wire.used(), 0);
-            writeHost(RgnOrientedFollowingOptions.live(oriented), lifetime, scratch, callbacks, options);
+            writeHost(RgnOrientedFollowingOptions.live(oriented), lifetime, scratch, callbacks,
+                options.frame(), options.host(), options.pose());
             return output;
         } catch (SteeringWire.Failure failure) {
             throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
         }
+    }
+
+    record ProfileWire(MemorySegment common, MemorySegment orientation) {}
+
+    static ProfileWire writeProfile(Arena call, Policy policy, PlanSmoothing.Settings smoothing) {
+        var limits = policy.following().limits();
+        var wire = new SteeringWire(call, limits.maximumWireBytes(), limits.maximumKeyBytes());
+        var common = RgnNavigationOptions.allocate(wire);
+        NavigationOptions.writeSmoothing(common, call, new NavigationOptions(smoothing, null));
+        RgnNavigationOptions.following(common, PathFollowing.write(wire, policy.following(), true));
+        var output = RgnProfileOrientation.allocate(wire);
+        GroundWire.write(RgnProfileOrientation.frame(output), policy.frame());
+        writeAxes(RgnProfileOrientation.axes(output), wire, policy.axes());
+        if (policy.avoidance() != null) {
+            var avoidance = RgnFollowingAvoidanceSettings.allocate(wire);
+            writeAvoidance(avoidance, policy.avoidance());
+            RgnProfileOrientation.avoidance(output, avoidance);
+        }
+        return new ProfileWire(common, output);
+    }
+
+    static MemorySegment writeBinding(Arena call, Arena lifetime, HostCallbacks callbacks, Binding binding) {
+        if (binding == null) {
+            return MemorySegment.NULL;
+        }
+        try {
+            var wire = new SteeringWire(call, binding.maximumWireBytes(), 0);
+            var output = RgnOrientedFollowingHost.allocate(wire);
+            var scratch = new SteeringWire(lifetime, binding.maximumWireBytes() - wire.used(), 0);
+            writeHost(output, lifetime, scratch, callbacks, binding.frame(), binding.host(), binding.pose());
+            return output;
+        } catch (SteeringWire.Failure failure) {
+            throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
+        }
+    }
+
+    private static void writeAvoidance(MemorySegment output, Avoidance value) {
+        RgnFollowingAvoidanceSettings.trackingError(output, value.trackingError());
+        RgnFollowingAvoidanceSettings.maximumNeighbors(output, value.maximumNeighbors());
+        RgnFollowingAvoidanceSettings.maximumSubdivision(output, value.maximumSubdivision());
     }
 
     private static void writeAxes(MemorySegment output, SteeringWire wire, Axes value) {
@@ -168,10 +229,8 @@ public final class OrientedFollowing {
     }
 
     private static void writeHost(MemorySegment output, Arena lifetime, SteeringWire scratch,
-                                  HostCallbacks callbacks, Options options) {
-        var host = options.host();
-        var poseSampler = options.pose();
-        GroundWire.write(RgnOrientedFollowingHost.frame(output), options.frame());
+                                  HostCallbacks callbacks, Revision frame, Host host, PoseSampler poseSampler) {
+        GroundWire.write(RgnOrientedFollowingHost.frame(output), frame);
         RgnOrientedFollowingHost.observe(output, RgnObserveFollowing.allocate((user, body, target, available, work) -> {
             try {
                 var result = host.observe(ExecutionWire.observation(body.reinterpret(RgnObservation.sizeof())), available);
