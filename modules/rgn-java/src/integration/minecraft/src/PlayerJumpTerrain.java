@@ -65,7 +65,14 @@ final class PlayerJumpTerrain {
         }
         if (scene.obstructed() && scene.receptionHeight() == 0) {
             var landing = envelope.steps().get(envelope.landingTick() - 1).terminal().position();
-            var block = world.getBlockAt((int) Math.floor(landing.x()), floor + 1, z);
+            // Leave the top face of the receiving floor exposed. Placing
+            // the obstruction at foot height can remove the support label
+            // before the native body sweep has a chance to test collision.
+            int obstructionY = floor + 2;
+            if (obstructionY >= region.ceiling() || landing.y() + shape.maximum().y() <= obstructionY) {
+                throw new IllegalStateException("The coplanar jump obstruction must intersect the landing body");
+            }
+            var block = world.getBlockAt((int) Math.floor(landing.x()), obstructionY, z);
             if (!block.getType().isAir()) {
                 throw new IllegalStateException("Jump obstruction requires air at reception");
             }

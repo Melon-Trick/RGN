@@ -1249,21 +1249,37 @@ suivants en blocs.
 | Avance et montée | +4,42352 | +5,10041 |
 | Retour au neutre | +3,86991 | +0,33168 |
 
-Le pas tridimensionnel maximal apparié atteint 0,56597 bloc par
-tick dans la fenêtre composée. Les limites de qualification du
+Le rejeu mesure un pas maximal apparié de 0,56598 bloc par tick
+dans la fenêtre composée et de 0,37489 sur l'axe vertical.
+Les quinze paires de montée sont corroborées. Deux paires de
+descente sont écartées. Les limites de qualification du
 profil sont 1 bloc par tick et 0,45 bloc par tick carré entre pas
 appariés consécutifs. Pour l'axe vertical en espace libre, le
 bytecode épinglé donne une impulsion de 0,15 et une rétention de
 0,6 pour une vitesse Paper configurée à 0,1. Depuis le repos,
 `0,15 / (1 - 0,6)` borne le pas vertical à 0,375 bloc hors marge
-numérique. Les mesures du banc distinguent la phase neutre et la
+numérique. La fenêtre composée dure 16 ticks client et 17 ticks
+Paper dans ce rejeu. Les mesures distinguent la phase neutre et la
 fin physique du mouvement après la décélération.
 
 La révocation pendant la descente attend la confirmation du
 client puis huit observations consécutives au repos sur trois axes.
 L'ordre périmé et l'ordre Ground envoyé en vol laissent le corps
-au repos, la caméra stable et le port sans application. Ce lot
-calibre le contrôle Créatif du joueur connecté. La primitive
+au repos, la caméra stable et le port sans application.
+
+Le rejeu ciblé sous Linux x64 et Xvfb confirme les deux scénarios
+de vol, le transport directionnel, l'avance et le freinage natifs
+au sol ainsi que le saut avec réception au repos. Les deux
+réceptions obstruées, avec et sans vide, sont refusées pour
+collision avant toute commande. Dans ces deux scènes, le bloc
+obstrue le volume du corps tout en laissant la face supérieure
+de l'appui exposée. Chaque refus est observé sur 24 ticks client
+et serveur. Les contrats Java passent hors serveur sur Windows
+et Linux x64. Les 13 tests Python passent sous Linux. Le rejeu
+utilise les ressources déjà présentes, vérifie 69 JARs et laisse
+16,55 Mo dans le cache du banc.
+
+Ce lot calibre le contrôle Créatif du joueur connecté. La primitive
 Volume du noyau et sa validation dans un trajet avec obstacles
 restent des étapes distinctes.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
