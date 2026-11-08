@@ -1,10 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
+#include <rgn/motion/formation.h>
 #include "simulation/force_group.h"
 #include "simulation/movement_descriptions.h"
 #include "simulation/scene_world.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <limits>
 #include <string_view>
@@ -63,10 +65,11 @@ struct Triangle {
 
     explicit Triangle(bool ground = true,
                       CoordinationLimits grant = limits,
-                      double firstBraking = 20)
-        : vertices{state({0, ground ? 0. : 2., 0}, ground),
-                   state({2, ground ? 0. : 2., 0}, ground),
-                   state({1, ground ? 0. : 2., 2}, ground)},
+                      double firstBraking = 20,
+                      std::optional<std::array<Vec3, 3>> positions = {})
+        : vertices{state(positions ? (*positions)[0] : Vec3{0, ground ? 0. : 2., 0}, ground),
+                   state(positions ? (*positions)[1] : Vec3{2, ground ? 0. : 2., 0}, ground),
+                   state(positions ? (*positions)[2] : Vec3{1, ground ? 0. : 2., 2}, ground)},
           worlds{world({1}, ground), world({2}, ground), world({3}, ground)}, group(grant),
           actors{
               ForceHost(worlds[0],
@@ -213,6 +216,113 @@ struct Triangle {
         return true;
     }
 };
+
+void formationRing(bool ground) {
+    constexpr double radius = 1.5, turn = .125;
+    const auto lateral = std::sqrt(3.) * radius / 2;
+    const double height = ground ? 0 : 1;
+    const std::array slots{FormationSlot{1, {radius, 0, 0}},
+                           FormationSlot{2, {-radius / 2, lateral, 0}},
+                           FormationSlot{3, {-radius / 2, -lateral, 0}}};
+    auto assignments = slots;
+    assignments.front() = {};
+    Triangle ring(ground,
+                  limits,
+                  20,
+                  std::array{Vec3{radius, height, 0},
+                             Vec3{-radius / 2, height, -lateral},
+                             Vec3{-radius / 2, height, lateral}});
+    std::array<MovementState, 3> goals;
+    double minimumGap = std::numeric_limits<double>::max();
+    const double gapBound = 2 * lateral * std::cos(turn / 2);
+    constexpr unsigned phases = 4;
+    for (unsigned phase = 1; phase <= phases; ++phase) {
+        const auto peers = ring.population();
+        const auto& source = *peers.source();
+        const auto& description = source.description();
+        FormationEpoch epoch{{description.frame, description.sampledAt}, {13, 2 * phase - 1}};
+        const auto angle = turn * phase;
+        const Vec3 center{.25 * phase, height + (ground ? 0 : .125 * phase), -.125 * phase};
+        const Vec3 previousCenter = center - Vec3{.25, ground ? 0. : .125, -.125};
+        SteeringFrameObservation frame{center,
+                                       {std::cos(angle), 0, -std::sin(angle)},
+                                       {0, 1, 0},
+                                       {},
+                                       {},
+                                       epoch.steering,
+                                       epoch.formation};
+        FormationAssignments current{epoch.formation, description.revision, assignments};
+        if (phase == 1) {
+            const auto observed = ring.actors.front().snapshot();
+            const auto proposed = selectFreeFormationSlot(
+                source, frame, {epoch, current, slots, 0, observed, .04}, ring.work);
+            require(proposed.placement && proposed.placement->slot == slots.front().identity
+                        && proposed.placement->matches(epoch, description.revision, observed),
+                    "unassigned body proposes the remaining angular slot");
+            assignments.front() = slots.front();
+            ++epoch.formation.revision;
+            frame.revision = current.formation = epoch.formation;
+            require(
+                !proposed.placement->matches(epoch, description.revision, observed),
+                "assignment publication retires the earlier proposal before physical admission");
+        }
+        for (std::size_t i = 0; i < goals.size(); ++i) {
+            const auto observed = ring.actors[i].snapshot();
+            const auto target = resolveAssignedFormationSlot(
+                source, frame, current, i, observed.body, epoch, ring.work);
+            require(target.target && target.target->motion
+                        && target.target->motion->velocity == Vec3{},
+                    "a current assigned slot resolves a rest endpoint");
+            goals[i] = state(target.target->position, ground);
+        }
+        ring.nominateStates(goals);
+        require(ring.apply(&peers).issue == ExecutionIssue::none, "ring phases admit jointly");
+        ring.acknowledgeAll();
+        for (unsigned tick = 0; tick < steps; ++tick) {
+            ring.advance();
+            const auto a = ring.actors[0].snapshot(), b = ring.actors[1].snapshot(),
+                       c = ring.actors[2].snapshot();
+            const auto ab = (a.state.position - b.state.position).length();
+            const auto bc = (b.state.position - c.state.position).length();
+            const auto ca = (c.state.position - a.state.position).length();
+            const auto centroid = (a.state.position + b.state.position + c.state.position) / 3;
+            const double fraction = double(tick + 1) / steps;
+            const double blend = fraction * fraction * (3 - 2 * fraction);
+            require(a.time == b.time && b.time == c.time && std::abs(ab - bc) < 1e-6
+                        && std::abs(bc - ca) < 1e-6
+                        && (centroid - previousCenter - (center - previousCenter) * blend).length()
+                               < 1e-6
+                        && ab >= gapBound - 1e-6,
+                    "every receipt preserves the moving center and angular distribution");
+            minimumGap = std::min({minimumGap, ab, bc, ca});
+        }
+        for (std::size_t i = 0; i < goals.size(); ++i) {
+            const auto arrived = ring.actors[i].snapshot();
+            require(!arrived.owner && arrived.state.support == goals[i].support
+                        && (arrived.state.position - goals[i].position).length() < 1e-6
+                        && ring.executions[i]->report().phase == ExecutionPhase::completed,
+                    "each member observes its assigned endpoint and releases authority");
+        }
+    }
+    std::array<MovementObservation, 3> before;
+    for (std::size_t i = 0; i < before.size(); ++i)
+        before[i] = ring.actors[i].snapshot();
+    std::swap(goals[0], goals[1]);
+    ring.nominateStates(goals);
+    const auto conflict = ring.population();
+    require(ring.apply(&conflict).refusal == MovementRefusal::coverage,
+            "distinct ring slots cannot authorize an intersecting swap");
+    for (std::size_t i = 0; i < before.size(); ++i) {
+        const auto after = ring.actors[i].snapshot();
+        require(!after.owner && after.version == before[i].version
+                    && after.state == before[i].state,
+                "ring conflict leaves every body unchanged");
+    }
+    std::printf("formation ring %s minimum_gap=%.6f phases=%u\n",
+                ground ? "ground" : "volume",
+                minimumGap,
+                phases);
+}
 
 void rotation() {
     for (const bool ground : {true, false}) {
@@ -1019,9 +1129,11 @@ void mixedResources() {
 int main(int argc, char** argv) {
     const std::string_view mode = argc == 2 ? argv[1] : "";
     try {
-        if (mode == "rotation")
+        if (mode == "rotation") {
             rotation();
-        else if (mode == "conflicts")
+            formationRing(true);
+            formationRing(false);
+        } else if (mode == "conflicts")
             conflicts();
         else if (mode == "epochs")
             epochs();

@@ -61,6 +61,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/s
     src/motion/steering/algorithms/separate.cpp src/motion/steering/algorithms/cohere.cpp
     src/motion/steering/algorithms/align.cpp src/motion/steering/algorithms/flock.cpp
     src/motion/steering/algorithms/formation_center.cpp src/motion/steering/algorithms/formation_slot.cpp
+    src/motion/steering/algorithms/select_formation_slot.cpp
     src/motion/steering/algorithms/slot_follow.cpp
     src/motion/steering/algorithms/queue.cpp
     src/motion/steering/algorithms/yield.cpp

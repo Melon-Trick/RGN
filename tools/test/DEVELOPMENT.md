@@ -834,6 +834,14 @@ et `steering-range-*`. Rejouer `testSteeringJava` ou son entrée Java
 avec le binding généré. Vérifier le repos dans le rayon, la dérive
 au centre et au bord, le retour depuis l'extérieur et les refus.
 
+Pour les emplacements et l'anneau T154, reconstruire
+`rgn.steering-target-contracts`, `rgn.neighbor-contracts` et
+`rgn.coordination-group-contracts`. Cibler le voisinage,
+les cas formation, flock et offset, puis les cas `rotation`,
+`conflicts`, `epochs`, `early-brake` et `brake-refusals`.
+Vérifier l'occupation fermée, la contention puis la révision,
+la saturation et l'anneau Ground et Volume avec reçus.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

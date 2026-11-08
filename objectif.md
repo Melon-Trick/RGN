@@ -37,6 +37,24 @@ dynamique différentes. Une répartition géométrique ne garantit
 pas la séparabilité des mouvements. Distinguer les preuves de
 géométrie, d'occupation et de séparation continue.
 
+Premier lot. Le sélecteur lit une liste de places ordonnée
+par identifiant et la table d'affectations de la même révision.
+Il vérifie le volume d'arrivée en traduisant l'enveloppe observée
+du corps avec une marge explicite et une arithmétique extérieure.
+La requête de comptage du voisinage suffit à détecter une
+occupation, sans tableau temporaire. Une couverture manquante
+interrompt la sélection. Une proposition peut être invalidée
+par une nouvelle observation ou affectation. L'hôte sérialise
+la publication des affectations. Le sélecteur ne réserve ni
+trajet ni volume et ne délivre pas d'autorité.
+
+Pour l'anneau, l'hôte fournit trois décalages équidistants
+dans le repère et publie leurs affectations. Le banc déplace
+le centre et tourne le repère par phases coordonnées de repos
+à repos. Le contrôle de groupe balaie les trois trajectoires
+avant effet. L'oracle des reçus vérifie le centre interpolé,
+les distances égales et le refus d'un échange qui se croise.
+
 [Franchi, Stegagno et Oriolo, encerclement d'une cible 3D](https://arxiv.org/abs/1307.7170) ·
 [Sepulchre, Paley et Leonard, phases relatives et anneaux](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
 [Marshall, Broucke et Francis, poursuite cyclique](https://www.control.utoronto.ca/~broucke/Webpapers/MarBroFra-TAC49-11-2004.pdf).

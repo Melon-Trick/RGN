@@ -503,6 +503,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   par décalage observé devant la cible ou du côté demandé, en Ground et Volume.
   [T153](docs/kernel.md#anchor-and-guard-steering) qualifie ANCHOR et GUARD
   dans les deux domaines, avec maintien au repos, dérive et retour dans le rayon.
+  [T154](docs/kernel.md#formation-ring-placement) qualifie SURROUND et ENCIRCLE
+  en C++ avec occupation observée, affectations révisées et anneau coordonné.
+  Leur transport de formation en C et Java reste à qualifier.
   [T25r](docs/kernel.md#observed-target-trail) qualifie la cible à distance
   curviligne dans la trace hôte bornée et son suivi au virage en Ground et
   Volume, avec refus physique et repli après expiration.

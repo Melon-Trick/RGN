@@ -11901,3 +11901,62 @@ Le formatage passe. L'audit du nommage couvre 33 fichiers
 via l'unité modifiée, sans diagnostic. Les 389 autres
 fichiers sont hors de sa base ciblée.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="formation-ring-placement"></a>
+
+### Place libre et anneau coordonné — T154
+
+SURROUND compose `selectFreeFormationSlot` avec les places
+angulaires déclarées par l'hôte. Le sélecteur lit le repère de
+formation, les affectations et le voisinage du même instant.
+Il écarte les identifiants déjà attribués à un autre corps,
+puis translate la boîte observée du demandeur au point proposé.
+La marge configurée élargit chaque axe. Les arrondis extérieurs
+et la requête fermée traitent un contact de boîtes comme occupé.
+Le résultat distingue une liste saturée, une couverture
+manquante et un plafond de travail atteint.
+
+L'ordre stable des identifiants fixe le choix. Pour S places
+et A entrées d'affectation, le balayage utilise O(S × A + S)
+crédits locaux, plus au plus S requêtes spatiales de comptage.
+Le sélecteur utilise O(1) mémoire temporaire et retenue, sans
+allocation. Un index supplémentaire des affectations réduirait
+la recherche au prix d'un index à maintenir sous révision.
+Les deux demandeurs peuvent proposer la même place. L'hôte
+sérialise la publication et vérifie la révision de formation,
+le voisinage et l'observation avant de publier. La preuve
+d'occupation porte sur le volume d'arrivée à l'instant observé,
+avec l'orientation actuelle du corps.
+
+ENCIRCLE réutilise les emplacements de formation et l'admission
+groupée. Le banc déclare trois bras à 120 degrés, résout leur
+position dans un repère dont le centre translate et tourne,
+puis prépare chaque phase de repos à repos. La vérification
+de groupe balaie la trajectoire de chaque membre avant effet.
+L'oracle compare le centre interpolé, les trois distances
+entre corps, les reçus et les libérations à chaque endpoint.
+Une permutation qui croise deux trajectoires reste refusée
+alors que les deux emplacements sont distincts. Le banc
+utilise un centre de référence. Une cible physique demande
+sa propre couverture dans la preuve de séparation.
+
+Une poursuite cyclique distribuée demanderait un modèle
+de communication et de locomotion différent. Le présent
+contrat couvre un anneau d'emplacements répartis et un
+hôte synchronisé. La stabilisation autonome, les changements
+d'effectif en mouvement et le transport Java restent ouverts.
+[Franchi, Stegagno et Oriolo](https://arxiv.org/abs/1307.7170) ·
+[Sepulchre, Paley et Leonard](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
+[Marshall, Broucke et Francis](https://www.control.utoronto.ca/~broucke/Webpapers/MarBroFra-TAC49-11-2004.pdf).
+
+Les 17 contrats ciblés passent sous Windows et Linux x64.
+Sur les deux plateformes, quatre phases de deux unités
+de temps maintiennent un écart minimal observé de 2,593003
+entre centres en Ground comme en Volume. Le sélecteur
+refuse une boîte tangente, puis la révision écarte une
+proposition concurrente après attribution. La saturation,
+la couverture absente et le quota épuisé sont distincts.
+Les régressions de freinage groupé passent. Le formatage
+est conforme. L'audit couvre 65 fichiers via trois unités
+sans diagnostic, avec 358 fichiers hors de sa base ciblée.
+[Portée des tests](../tools/test/DEVELOPMENT.md).

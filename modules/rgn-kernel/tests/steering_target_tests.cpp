@@ -873,6 +873,78 @@ void formationRevisions() {
             "only a current snapshot, frame and assignment resolve the body slot");
     std::printf("formation assignment work=%llu\n", static_cast<unsigned long long>(work.used()));
 }
+void freeFormationSlots() {
+    NeighborhoodFixture f;
+    const std::array actors{f.actor(1, {}), f.actor(2, {0, 0, 2}), f.actor(3, {2.5, 0, 0})};
+    const auto snapshot = f.make(actors);
+    const auto& source = *snapshot.source();
+    const auto population = source.description().revision;
+    const FormationEpoch epoch{{f.frame, 2}, {137, 1}};
+    SteeringFrameObservation frame{
+        {}, {1, 0, 0}, {0, 1, 0}, {.5, 0, 0}, {}, epoch.steering, epoch.formation};
+    const std::array slots{
+        FormationSlot{10, {2, 0, 0}}, FormationSlot{20, {4, 0, 0}}, FormationSlot{30, {6, 0, 0}}};
+    std::array<FormationSlot, actors.size()> assignments{};
+    FormationPlacementRequest request{
+        epoch, {epoch.formation, population, assignments}, slots, 0, actors[0].observation, .25};
+    const auto allocations = f.memory.allocations;
+    const auto first = selectFreeFormationSlot(source, frame, request, f.work);
+    require(first.status == NeighborStatus::ready && first.placement && first.placement->slot == 20
+                && first.placement->target.position == Vec3{4, 0, 0}
+                && first.placement->target.motion
+                && first.placement->target.motion->velocity == frame.linearVelocity
+                && first.placement->matches(epoch, population, request.observed)
+                && f.memory.allocations == allocations,
+            "a touching envelope is occupied and the next free slot carries the frame motion");
+
+    request.bodyIndex = 1;
+    request.observed = actors[1].observation;
+    const auto contender = selectFreeFormationSlot(source, frame, request, f.work);
+    require(contender.placement && contender.placement->slot == 20,
+            "read-only choices can contend before serialized assignment");
+    assignments[0] = slots[1];
+    ++request.epoch.formation.revision;
+    request.assignments.formation = request.epoch.formation;
+    require(!contender.placement->matches(request.epoch, population, request.observed)
+                && selectFreeFormationSlot(source, frame, request, f.work).status
+                       == NeighborStatus::stale,
+            "the previous offer and old formation frame are stale after an assignment");
+    frame.revision = request.epoch.formation;
+    const auto next = selectFreeFormationSlot(source, frame, request, f.work);
+    require(next.placement && next.placement->slot == 30,
+            "selection skips the newly assigned slot after refresh");
+
+    assignments[2] = slots[2];
+    ++request.epoch.formation.revision;
+    frame.revision = request.assignments.formation = request.epoch.formation;
+    const auto full = selectFreeFormationSlot(source, frame, request, f.work);
+    require(full.status == NeighborStatus::ready && !full.placement,
+            "complete evidence distinguishes saturation from a proof failure");
+    const auto narrow = f.make(actors, {2, 2, 2});
+    request.assignments.population = narrow.source()->description().revision;
+    require(selectFreeFormationSlot(*narrow.source(), frame, request, f.work).status
+                    == NeighborStatus::missingCoverage
+                && !next.placement->matches(
+                    request.epoch, request.assignments.population, request.observed),
+            "missing coverage cannot certify saturation");
+
+    request.assignments.population = population;
+    ++request.observed.version;
+    require(selectFreeFormationSlot(source, frame, request, f.work).status == NeighborStatus::stale,
+            "a newer body observation cannot use the previous snapshot");
+    request.observed = actors[1].observation;
+    const std::array unordered{slots[1], slots[0]};
+    request.candidates = unordered;
+    require(selectFreeFormationSlot(source, frame, request, f.work).status
+                == NeighborStatus::invalidInput,
+            "candidate identities must be strictly ordered");
+    request.candidates = slots;
+    WorkBudget shortWork(3);
+    const auto exhausted = selectFreeFormationSlot(source, frame, request, shortWork);
+    require(exhausted.status == NeighborStatus::workLimit && !exhausted.placement,
+            "work exhaustion cannot certify an unexamined placement");
+}
+
 void queueOrder() {
     NeighborhoodFixture f;
     const std::array actors{f.actor(1, {}, {1, 0, 0}),
@@ -1435,9 +1507,10 @@ int main(int argc, char** argv) {
             formationCenter();
         else if (name == "formation-slots")
             formationSlots();
-        else if (name == "formation-revisions")
+        else if (name == "formation-revisions") {
             formationRevisions();
-        else if (name == "queue-order")
+            freeFormationSlots();
+        } else if (name == "queue-order")
             queueOrder();
         else if (name == "queue-braking")
             queueBraking();
