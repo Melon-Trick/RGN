@@ -120,6 +120,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   en C et Java. [T110](docs/build.md#java-session-smoothing) qualifie
   le lissage après réparation et nouveau départ, avec permission
   liée à l'épisode et reçu de l'ancienne autorité préservé.
+  [T111](docs/build.md#java-mixed-smoothing) raccorde le lissage
+  mixte en conservant les transferts et leurs frontières.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

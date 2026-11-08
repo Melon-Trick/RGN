@@ -13,7 +13,9 @@ import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
 import rgn.GroundPlanner.Phase;
+import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Report;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
@@ -59,6 +61,9 @@ public final class MixedContract {
         journey(planner, false, FrameCase.CARDINAL);
         journey(planner, false, FrameCase.NONCARDINAL);
         journey(planner, true, FrameCase.NONCARDINAL);
+        for (var mode : FrameCase.values()) {
+            journey(planner, false, mode, true);
+        }
         frameFailures(planner);
         failures(planner);
         System.out.println("mixed Java: arrival, airborne receipt reconciliation, callbacks, ports, quotas");
@@ -144,11 +149,77 @@ public final class MixedContract {
     }
 
     private static void journey(MixedPlanner planner, boolean stop, FrameCase mode) {
+        journey(planner, stop, mode, false);
+    }
+
+    private static MixedRequest smoothingFixture(MixedRequest request) {
+        var air = request.volume();
+        var original = air.moves().getFirst();
+        var move = original.movement();
+        // The two generated legs may merge into one four-second phase.
+        var boundedLeg = new Move(request.departure().transfer().model(), move.speed(), move.acceleration(), move.range(),
+            4, 6, move.duration(), move.costPerSecond(), move.fixedCost(), move.priority(),
+            move.metric(), move.contact(), move.endpoints());
+        var volume = new Volume(air.domain(), air.variants(),
+            List.of(new VolumeRequest.Move(boundedLeg, original.maximumControlAcceleration())),
+            air.temporaryBytes(), air.retainedBytes(), air.cells(), air.sourceBytes(), air.sourceScratchBytes(),
+            air.proposalsPerState());
+        return new MixedRequest(request.ground(), volume, request.departure(), request.arrival());
+    }
+
+    private static Plan openSmoothed(MixedPlanner planner, MixedRequest request, Host world, FrameCase mode) {
+        var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT,
+            PlanSmoothing.Strategy.CATMULL_ROM), new PlanSmoothing.Limits(2, 1024, 32, 8, 1, 4, 1 << 18, 1 << 18),
+            Optional.empty());
+        return switch (mode) {
+            case TRANSLATED -> planner.openWithSmoothing(request, world, world::classify, settings);
+            case CARDINAL -> planner.openWithSmoothing(request, world, world::classify, CARDINAL, settings);
+            case NONCARDINAL -> planner.openWithSmoothing(request, world, world::classify, NONCARDINAL, settings);
+        };
+    }
+
+    private static void smoothMixed(Plan plan, Host world, Report planning) {
+        require(planning.phases() == 6 && planning.duration() == 12, "two eligible air legs before smoothing");
+        var takeoff = plan.phase(1).orElseThrow();
+        var landing = plan.phase(4).orElseThrow();
+        require(plan.phase(2).orElseThrow().model().equals(takeoff.model()),
+            "Volume and takeoff share a revision but use distinct model objects");
+        var sequence = plan.smoothingRevision().orElseThrow();
+        var output = new Revision(sequence.identity(), sequence.revision() + 1);
+        var permission = new Revision(8, 1);
+        var transfer = new PlanSmoothing.Input(sequence, permission, output, List.of(1L), List.of(2L), true, 1 << 20, 1024);
+        require(plan.smooth(transfer).status() == Status.REFUSED && plan.report().equals(planning),
+            "a transfer model is outside the host smoothing permission");
+        var extra = new PlanSmoothing.Input(sequence, permission, output, List.of(2L), List.of(3L), true, 1 << 20, 1024);
+        require(plan.smooth(extra).status() == Status.MEMORY_LIMIT && plan.report().equals(planning),
+            "explicit and automatic junctions share a boundary count");
+        var limited = new PlanSmoothing.Input(sequence, permission, output, List.of(2L), List.of(2L), true, 1 << 20, 24);
+        require(plan.smooth(limited).status() == Status.MEMORY_LIMIT && plan.report().equals(planning),
+            "mandatory boundaries are charged to the conversion quota");
+        var valid = new PlanSmoothing.Input(sequence, permission, output, List.of(2L), List.of(2L), true, 1 << 20, 1024);
+        world.refuseTransfer = true;
+        var collision = plan.smooth(valid);
+        require(collision.status() == Status.REFUSED && !collision.committed() && plan.report().equals(planning),
+            "transfer validation protects the old proposal");
+        world.refuseTransfer = false;
+        var smooth = plan.smooth(valid);
+        require(smooth.status() == Status.READY && smooth.committed() && smooth.changed()
+            && smooth.completedPasses() == 2 && smooth.work() <= valid.work()
+            && plan.report().phases() == 5 && plan.report().duration() == planning.duration(),
+            "only the eligible air legs are shortened");
+        require(plan.phase(1).orElseThrow().equals(takeoff) && plan.phase(3).orElseThrow().equals(landing)
+            && plan.phase(2).orElseThrow().duration() == 4, "the port phases and their times survive the chain");
+    }
+
+    private static void journey(MixedPlanner planner, boolean stop, FrameCase mode, boolean smoothing) {
         var request = orient(fixture(4096, 4_000_000, 4), mode);
+        if (smoothing) {
+            request = smoothingFixture(request);
+        }
         var ground = request.ground();
         var world = new Host();
         world.localBounds = request.volume().domain().localBounds();
-        try (var plan = switch (mode) {
+        try (var plan = smoothing ? openSmoothed(planner, request, world, mode) : switch (mode) {
             case TRANSLATED -> planner.open(request, world, world::classify);
             case CARDINAL -> planner.open(request, world, world::classify, CARDINAL);
             case NONCARDINAL -> planner.open(request, world, world::classify, NONCARDINAL);
@@ -159,12 +230,19 @@ public final class MixedContract {
             for (int i = 0; report.status() == Status.PLANNING && i < 128; ++i) {
                 report = plan.advance(32);
             }
-            require(report.status() == Status.READY && report.phases() == MODELS.size()
-                && report.duration() == 10 && report.cost() == 10, "same five mixed phases as C");
+            require(report.status() == Status.READY, "mixed proposal is prepared");
+            if (smoothing) {
+                smoothMixed(plan, world, report);
+                report = plan.report();
+            }
+            double duration = smoothing ? 12 : 10;
+            require(report.phases() == MODELS.size() && report.duration() == duration && report.cost() == duration,
+                "same five mixed phases as C");
             var previous = ground.start();
             for (int i = 0; i < MODELS.size(); ++i) {
                 var phase = plan.phase(i).orElseThrow();
-                require(phase.model().identity() == MODELS.get(i) && phase.initial().equals(previous),
+                long expectedModel = i == 2 && smoothing ? request.departure().transfer().model().identity() : MODELS.get(i);
+                require(phase.model().identity() == expectedModel && phase.initial().equals(previous),
                     "exact world-space phase continuity and model identity");
                 if (i == 2 && mode != FrameCase.TRANSLATED) {
                     // Independent world-space oracles for the two declared frames.
@@ -323,11 +401,12 @@ public final class MixedContract {
         public Validation validate(long body, Phase phase, Bounds bounds, long availableWork) {
             ++validations;
             require(body == 42, "shared body");
-            if (phase.model().identity() == 5) {
+            boolean transfer = phase.initial().support().isPresent() != phase.terminal().support().isPresent();
+            if (phase.initial().support().isEmpty() && phase.terminal().support().isEmpty()) {
                 require(bounds.minimum().x() >= 3 && bounds.minimum().y() >= 2, "world-space sweep");
             }
             var collision = phase.model().identity() == 3 && !phase.initial().support().equals(phase.terminal().support())
-                || refuseTransfer && (phase.model().identity() == 4 || phase.model().identity() == 6);
+                || refuseTransfer && transfer;
             return new Validation(collision ? Status.COLLISION : Status.READY, 1);
         }
     }

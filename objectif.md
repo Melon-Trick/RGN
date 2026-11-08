@@ -34,6 +34,26 @@ déjà supportés, avec travail et mémoire bornés.
 [OMPL, simplification et validation du mouvement](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
 [OpenJDK, transport jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+### P02 — Protéger les frontières par identité du modèle préparé
+
+Le plan mixte conserve deux références aux modèles des
+liens déclarés quand le lissage est activé. Les transitions
+du graphe transmettent les mêmes objets aux phases préparées.
+Le transport refuse une permission qui désigne l'un de ces
+objets. Il fusionne les frontières internes autour des deux
+transferts avec les jonctions demandées par l'hôte. Les
+doublons issus de cette fusion occupent une seule entrée.
+Le balayage consomme le grant de lissage et ses sorties
+partagent les quotas d'entrée et de jonctions.
+
+Le lissage natif conserve ainsi l'état et l'horloge de
+chaque côté d'un transfert. Il reconstruit la proposition
+avec le validateur du plan mixte. Retenir de simples indices
+au premier lissage donnerait une protection périmée après
+la réduction de la traversée. Les références de modèle
+restent utilisables après retrait du graphe. La composition,
+la validation et l'emprunt suivent les sources de P01.
+
 ### Critères de fin
 
 1. Les consommateurs C et Java configurent le lissage du
@@ -51,7 +71,7 @@ déjà supportés, avec travail et mémoire bornés.
 
 ### Prochaine action
 
-Tracer la durée de vie des modèles de transfert depuis
-`JoinedMovementSource` jusqu'à la séquence préparée. Établir
-où les protéger avec le quota de jonctions existant, puis
-raccorder l'ouverture mixte à la sélection ordonnée.
+T111 est validée sur Windows et Linux x64. Les
+[résultats](docs/build.md#java-mixed-smoothing) décrivent le
+raccourci, les protections et les reçus dans les trois repères.
+Après le commit, remplacer ce bloc par la prochaine tâche.

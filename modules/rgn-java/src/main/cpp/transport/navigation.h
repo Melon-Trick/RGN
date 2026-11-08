@@ -433,6 +433,23 @@ RGN_JAVA_API RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
                                            const RgnMixedHost* host,
                                            RgnPlan** plan,
                                            RgnPlanReport* report);
+// A null frame selects the translated contract. Transfer phases cannot be
+// selected as smoothing models. Their boundaries count towards the fixed
+// junction and input memory limits, even if omitted from the caller's list.
+RGN_JAVA_API RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
+                                                 const RgnMixedFrame* frame,
+                                                 const RgnTriangle* triangles,
+                                                 uint64_t triangleCount,
+                                                 const RgnMove* groundMoves,
+                                                 uint64_t groundMoveCount,
+                                                 const RgnVolumeVariant* variants,
+                                                 uint64_t variantCount,
+                                                 const RgnVolumeMove* volumeMoves,
+                                                 uint64_t volumeMoveCount,
+                                                 const RgnMixedHost* host,
+                                                 const RgnSmoothingSettings* smoothing,
+                                                 RgnPlan** plan,
+                                                 RgnPlanReport* report);
 // Fixed canonical Ground source. The nested strategy field uses the
 // incremental strategy catalogue for this entry point.
 // The initial planning snapshot supplies both callbacks; the live world only

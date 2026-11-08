@@ -63,13 +63,20 @@ RgnStatus build(RgnPlan& plan,
                 std::span<const RgnTriangle> triangles,
                 std::span<const RgnMove> groundMoves,
                 std::span<const RgnVolumeVariant> variants,
-                std::span<const RgnVolumeMove> volumeMoves) {
+                std::span<const RgnVolumeMove> volumeMoves,
+                const RgnSmoothingSettings* smoothing) {
     const auto& ground = input.ground;
     const auto& volume = input.volume;
     const auto strategy = strategyKey(ground.strategy);
     if (strategy.empty() || !validPort(input.departure) || !validPort(input.arrival)
         || !ground.initial.hasSupport || !ground.terminal.hasSupport || volume.reserved)
         return rgnInvalid;
+    auto settings = groundSettings(plan, ground, strategy);
+    if (smoothing) {
+        if (const auto status = configureSmoothing(settings, *smoothing, plan.work);
+            status != rgnReady)
+            return status;
+    }
 
     const auto takeoff = makeModel(input.departure.transfer);
     if (!takeoff.model)
@@ -153,16 +160,13 @@ RgnStatus build(RgnPlan& plan,
         return wire(joined.status);
     source->joined.emplace(std::move(*joined.source));
     std::shared_ptr<MovementSource> graph(source, &*source->joined);
+    if (smoothing)
+        plan.smoothingTransfers = {takeoff.model, landing.model};
 
     const SearchState goal{anchors.front() == anchors.back() ? initial : terminal};
     NavigationBuilder builder;
     builder.body(body, plan.world).source(std::move(graph), {initial}, goal);
-    return finishPlanning(plan,
-                          builder,
-                          groundSettings(plan, ground, strategy),
-                          ground.request,
-                          ground.initial,
-                          ground.terminal);
+    return finishPlanning(plan, builder, settings, ground.request, ground.initial, ground.terminal);
 }
 } // namespace
 
@@ -206,6 +210,36 @@ RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
                               const RgnMixedHost* host,
                               RgnPlan** handle,
                               RgnPlanReport* output) {
+    return rgnMixedPlanWithSmoothing(input,
+                                     frame,
+                                     triangles,
+                                     triangleCount,
+                                     groundMoves,
+                                     groundMoveCount,
+                                     variants,
+                                     variantCount,
+                                     volumeMoves,
+                                     volumeMoveCount,
+                                     host,
+                                     nullptr,
+                                     handle,
+                                     output);
+}
+
+RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
+                                    const RgnMixedFrame* frame,
+                                    const RgnTriangle* triangles,
+                                    uint64_t triangleCount,
+                                    const RgnMove* groundMoves,
+                                    uint64_t groundMoveCount,
+                                    const RgnVolumeVariant* variants,
+                                    uint64_t variantCount,
+                                    const RgnVolumeMove* volumeMoves,
+                                    uint64_t volumeMoveCount,
+                                    const RgnMixedHost* host,
+                                    const RgnSmoothingSettings* smoothing,
+                                    RgnPlan** handle,
+                                    RgnPlanReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -253,7 +287,8 @@ RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
                                   {triangles, triangleCount},
                                   {groundMoves, groundMoveCount},
                                   {variants, variantCount},
-                                  {volumeMoves, volumeMoveCount});
+                                  {volumeMoves, volumeMoveCount},
+                                  smoothing);
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();

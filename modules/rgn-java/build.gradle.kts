@@ -56,7 +56,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
             "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace", "rgnGroundPlanWithSmoothing",
-            "rgnVolumePlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth",
+            "rgnVolumePlanWithSmoothing", "rgnMixedPlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth",
             "rgnGroundSessionWithSmoothing", "rgnVolumeSessionWithSmoothing",
             "rgnSessionSmoothingRevision", "rgnSessionSmooth"))
             arguments.addAll(listOf("--include-function", name))

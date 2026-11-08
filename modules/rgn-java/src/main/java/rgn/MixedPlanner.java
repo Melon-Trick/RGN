@@ -30,15 +30,26 @@ public final class MixedPlanner {
 
     /** The host validates every phase in world coordinates. Only classification is Volume-local. */
     public Plan open(MixedRequest request, GroundHost host, Classifier classifier) {
-        return openMixed(request, host, classifier, null);
+        return openMixed(request, host, classifier, null, null);
     }
 
     /** Rotate Volume-local axes into the world frame while preserving the region's origin. */
     public Plan open(MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
-        return openMixed(request, host, classifier, Objects.requireNonNull(frame));
+        return openMixed(request, host, classifier, Objects.requireNonNull(frame), null);
     }
 
-    private Plan openMixed(MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
+    public Plan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier,
+                                  PlanSmoothing.Settings smoothing) {
+        return openMixed(request, host, classifier, null, Objects.requireNonNull(smoothing));
+    }
+
+    public Plan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
+                                  PlanSmoothing.Settings smoothing) {
+        return openMixed(request, host, classifier, Objects.requireNonNull(frame), Objects.requireNonNull(smoothing));
+    }
+
+    private Plan openMixed(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
+                           PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
         var ground = GroundWire.geometry(request.ground());
@@ -74,15 +85,23 @@ public final class MixedPlanner {
             var groundMoves = ground.moves(call);
             var variants = air.variants(call);
             var volumeMoves = air.moves(call);
+            var orientation = MemorySegment.NULL;
+            if (frame != null) {
+                orientation = RgnMixedFrame.allocate(call);
+                RgnMixedFrame.scalar(orientation, frame.scalar());
+                GroundWire.write(RgnMixedFrame.vector(orientation), frame.vector());
+                RgnMixedFrame.maximumPositionError(orientation, frame.maximumPositionError());
+                RgnMixedFrame.maximumVelocityError(orientation, frame.maximumVelocityError());
+            }
+            if (smoothing != null) {
+                return RgnNative.rgnMixedPlanWithSmoothing(input, orientation, triangles, ground.triangleCount(), groundMoves,
+                    ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks,
+                    PlanSmoothing.write(call, smoothing), handle, report);
+            }
             if (frame == null) {
                 return RgnNative.rgnMixedPlan(input, triangles, ground.triangleCount(), groundMoves,
                     ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
             }
-            var orientation = RgnMixedFrame.allocate(call);
-            RgnMixedFrame.scalar(orientation, frame.scalar());
-            GroundWire.write(RgnMixedFrame.vector(orientation), frame.vector());
-            RgnMixedFrame.maximumPositionError(orientation, frame.maximumPositionError());
-            RgnMixedFrame.maximumVelocityError(orientation, frame.maximumVelocityError());
             return RgnNative.rgnMixedPlanInFrame(input, orientation, triangles, ground.triangleCount(), groundMoves,
                 ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
         });

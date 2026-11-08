@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+Pour le lissage mixte T111, cibler `:rgn-java:testNative`,
+`:rgn-java:testMixedJava` et `:rgn-java:testVolumeJava`
+sous Windows et Linux x64 avec jextract 25. Exercer les repères
+translaté, cardinal et non cardinal. Vérifier une traversée
+raccourcie, l'identité des transferts, les frontières imposées
+sous quota, les refus et l'arrivée observée.
+
 Pour le lissage de session T110, cibler `:rgn-java:testNative`,
 `:rgn-java:testVolumeJava` et `:rgn-java:testGroundSessionJava`
 sous Windows et Linux x64 avec jextract 25. Le contrat Volume

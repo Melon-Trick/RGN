@@ -2577,6 +2577,55 @@ le lissage des plans mixtes restent à qualifier. Les contrats
 exercent un connecteur Volume déjà exposé par la reprise après arrêt.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-mixed-smoothing"></a>
+
+## Lissage autour des ports du plan mixte en C et Java — T111
+
+`rgnMixedPlanWithSmoothing` et `MixedPlanner.openWithSmoothing`
+acceptent la sélection et les limites de lissage du plan statique.
+Le contrat couvre le repère translaté et les repères tournés.
+Le plan conserve deux références aux modèles des ports déclarés.
+La sélection des modèles et les frontières sont résolues dans la
+séquence courante par identité d'objet. Un transfert reste protégé
+même si sa révision coïncide avec celle d'un modèle de traversée.
+
+Le transport refuse l'autorisation explicite d'un transfert et
+fusionne les jonctions imposées avec celles demandées par l'hôte.
+Un chevauchement ne compte qu'une fois. Le balayage consomme
+O(P + F) travail pour P phases et F jonctions demandées. Le
+curseur utilise une mémoire constante. Le vecteur des frontières,
+y compris sa croissance, relève du quota de conversion et du
+plafond de jonctions. La transaction native revalide ensuite
+toutes les phases avec le validateur mixte.
+
+Des indices conservés à l'ouverture deviendraient périmés après
+un raccourci. Une comparaison des seules révisions de modèle
+confondrait deux objets distincts. Le lissage par domaine dans
+des plans séparés dissocierait la traversée de ses transferts.
+Ce raccord couvre les deux ports déclarés du plan mixte. Les
+callbacks de stratégie hôtes restent à qualifier depuis C et Java.
+[MoveIt 2](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les contrats utilisent une traversée de deux phases avec une
+borne de génération plus courte que la portée physique du
+modèle. Le raccourci puis Catmull–Rom ramènent la proposition
+de six à cinq phases et gardent sa durée de douze unités de temps.
+Les deux transferts conservent leurs états et durées. Le même
+propriétaire règle les reçus et confirme l'arrivée. Les tests
+refusent une permission de transfert, les quotas de frontières
+et de mémoire insuffisants, et une collision pendant la
+reconstruction. La proposition précédente reste disponible.
+Les trois repères passent dans les contrats mixtes C et Java sous
+Windows et Linux x64, ainsi que les régressions Volume. Les huit
+contrats C passent sur les deux systèmes. Linux utilise le noyau
+existant et la sélection jextract de Gradle dans un répertoire
+temporaire nettoyé après les tests. clang-format 22.1.8 passe.
+L'audit clang-tidy 22 couvre les 57 fichiers atteints depuis la
+base du binding. Les 330 autres fichiers sont hors de cette base.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97
