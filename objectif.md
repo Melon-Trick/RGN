@@ -5,70 +5,52 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T144 — Conditions de composition du steering
+## Tâche courante — T145 — Enchaînement local de steering depuis Java
 
 ### Contexte et exigences
 
-U19, U22 et U25 demandent un chaînage qui combine les services natifs
-et sélectionne leurs comportements selon les observations. Le registre
-de steering compose déjà translation, orientation et autres axes.
-L'exécution applique ses preuves et l'admission conserve l'autorité.
-Le premier opérateur conditionnel doit se raccorder à cette composition
-et être observable depuis C++ et Java.
+U19, U22 et U25 demandent la composition de mouvements hôte et des
+opérateurs dans le DSL, avec le même contrôle depuis C++ et Java.
+Le noyau sait déjà enchaîner deux phases locales sous le même
+propriétaire avec un [permis de frontière](docs/kernel.md#local-steering-continuation).
+Le binding local actuel ouvre une phase et reçoit ses effets jusqu'à
+la libération. T144 fournit la sélection conditionnelle d'une phase.
+Il reste à rendre l'enchaînement natif utilisable et observable
+depuis le binding, y compris après une sélection.
 
 ### Décisions à éprouver
 
-Commencer par une sélection ordonnée de branches typées sur l'état
-observé. Étudier d'abord le support et la vitesse, déjà portés par
-`MovementState`, puis une branche finale explicite. La sélection évalue
-une seule observation et choisit une composition existante. Examiner le
-quota de conditions avant l'évaluation et conserver les diagnostics
-et limites de la composition choisie. Un échec de cette composition
-remonte au propriétaire, avec ses règles habituelles de préparation
-et d'arrêt. Java construit et transporte le contrat natif.
+Raccorder le permis de frontière et la continuation au transport
+existant. Le permis lie le candidat et le repli physique validé par
+l'hôte. La continuation relit l'observation confirmée et le monde
+courant, puis prépare sous le budget restant. Une commande en attente
+garde son identité jusqu'au règlement du reçu. Le rapport Java doit
+exposer la frontière, la transition et l'interruption sans créer une
+deuxième autorité ni simuler des effets.
 
-Séparer les descripteurs de stratégies réutilisables des cibles et
-données de l'hôte empruntées par l'évaluation. Comparer des clauses
-linéaires bornées à un arbre de décision générique et à des fermetures
-hôte arbitraires. Les clauses permettent de borner l'ordre, le travail
-et la profondeur de cette première tranche. Un arbre plus général
-demanderait aussi de définir la portée, la réévaluation et l'état des
-nœuds. Les prédicats d'hôte arbitraires demanderaient un contrat de
-réentrance, de durée de vie et de coûts. Les opérateurs de séquence
-et de reprise physique restent dans le backlog.
+Comparer une séquence de demandes isolées à une continuation sous le
+permis existant. L'ouverture répétée convient à des actions séparées
+qui libèrent le corps. Elle introduirait une fenêtre de réacquisition
+entre deux phases d'un même mouvement. Un séquenceur Java avec son
+propre budget ou sa propre interprétation des reçus dupliquerait le
+propriétaire natif. Le permis et le repli borné restent à la charge
+de l'hôte. L'enchaînement conditionnel ne remplace pas un arbitre
+global ni une garantie de naturalité.
 
-[Colledanchise et Ögren, décisions réactives et composition robotique](https://arxiv.org/abs/1709.00084) ·
-[OMG DMN, règles ordonnées et politiques de sélection](https://www.omg.org/spec/DMN/1.5/About-DMN) ·
-[Reynolds, séparation entre sélection du comportement et locomotion](https://www.red3d.com/cwr/steer/).
+[ROS 2 Actions, progression et fin observables](https://design.ros2.org/articles/actions.html) ·
+[Colledanchise et Ögren, composition réactive](https://arxiv.org/abs/1709.00084) ·
+[LaValle, trajectoires sous contraintes de mouvement](https://lavalle.pl/planning/ch14.pdf).
 
 ### Validation et prochaine action
 
-Les compositions contiennent des vues sur les cibles, l'observation
-d'orientation et les clés. La sélection emprunte donc les conditions
-et les compositions pendant l'appel. Elle renvoie l'index choisi sans
-retenir les cibles. La dernière composition est le repli explicite.
-Les conditions de support et de vitesse se combinent par conjonction.
-La vitesse maximale de sélection est inclusive. Elle ne change pas
-les limites de steering ou de mouvement.
-
-Le sélecteur natif contrôle tous les descripteurs sous un quota
-de conditions et charge une unité par condition au budget cumulatif.
-Le registre évalue seulement la composition choisie avec ce même
-budget. Le transport pourra décoder la branche choisie après la
-sélection, sans convertir toutes les cibles dans le noyau.
-Les branches non choisies restent des données de la demande.
-
-Les [contrats de préférence](docs/build.md#conditional-steering-preference)
-couvrent l'ordre et le repli, le seuil et le support, les entrées
-invalides, les quotas et le refus de la branche sélectionnée. Le cas
-C++ de réentrance vérifie qu'une tentative imbriquée invalide l'appel
-extérieur avant une préférence exploitable.
-
-La [préparation physique](docs/build.md#conditional-steering-phase)
-réutilise la conversion C et le propriétaire de phase existants.
-L'observation et le budget sont communs à la sélection et à la
-préparation. Le rapport conserve l'index d'une branche physiquement
-refusée. Les contrats C++, C et Java passent sous Windows pour
-l'arrivée sous reçu, le refus sur obstacle, le budget et l'arrêt.
-Terminer le même périmètre sous Linux avant de passer à l'enchaînement
-de phases sous une autorité conservée.
+Auditer la commande et le reçu C ABI, la durée de vie des callbacks
+de frontière et le raccord FFM. Documenter le choix d'extension avant
+de l'implémenter. Les commandes et reçus ABI 3 portent déjà les
+révisions régionales, tandis que le chemin coordonné passe sa preuve
+séparément. Examiner une extension additive pour la frontière locale.
+Le monde de phase retire ses callbacks après préparation. Déterminer
+comment emprunter ceux de la prochaine phase pendant le seul appel
+de continuation, puis exercer une continuation Ground et une en
+Volume, le reçu inconnu sans rejeu, le refus sous quota et le
+freinage sous la même autorité. Comparer les observations C++ et Java
+avant tout adaptateur de plateforme.

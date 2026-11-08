@@ -4351,7 +4351,7 @@ conditionnelles sous un permis conservé reste un périmètre distinct.
 [Sources et choix de sélection](#conditional-steering-preference) ·
 [Contrat de continuation native](kernel.md#local-steering-continuation).
 
-Sous Windows, les huit contrats C++ ciblés et les deux contrats C
+Sous Windows et Linux, les huit contrats C++ ciblés et les deux contrats C
 passent. La suite Java vérifie l'arrivée Ground, le repli Volume,
 le budget cumulé, le refus sur obstacle avec index conservé, puis
 le freinage après un reçu d'avancement. Le propriétaire est libéré
