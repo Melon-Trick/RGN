@@ -4228,7 +4228,7 @@ Une arène partagée entre les deux mondes rendrait leur retrait
 indépendant impossible. Les limites et sources du suivi orienté restent
 celles du profil ci-dessus.
 
-Sous Windows, les contrats Java de steering et de session passent
+Sous Windows et Linux, les contrats Java de steering et de session passent
 avec FFM régénéré, ainsi que les douze contrats C++ du noyau et
 les quatre contrats C ciblés du transport. Les deux sessions testent
 le refus sans sampler, un quota de réparation insuffisant, la
@@ -4257,7 +4257,7 @@ de la composition existante.
 [ROS REP-103, repères et conventions](https://www.ros.org/reps/rep-0103.html) ·
 [Van den Berg et al., évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/).
 
-Sous Windows, les cas avec translation, rotation de 90° et rotation non cardinale
+Sous Windows et Linux, les cas avec translation, rotation de 90° et rotation non cardinale
 vérifient la pose des deux transferts pendant la préparation et après
 admission, jusqu'à l'arrivée observée. Ils exercent le refus avant la
 géométrie pour une liaison absente ou un repère périmé, et la fermeture

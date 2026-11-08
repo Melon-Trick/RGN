@@ -93,12 +93,12 @@ révision. La séparation conserve l'autorité existante et demande à
 l'hôte un sampler pour chaque instantané. Les sources et limites de
 ce choix figurent ci-dessus.
 
-Les deux sessions sont raccordées et qualifiées sous Windows avec les
+Les deux sessions sont raccordées et qualifiées sous Windows et Linux avec les
 [contrats Java et natifs ciblés](docs/build.md#resolved-oriented-session).
 L'adoption, les refus, le nouveau sampler et la publication du monde
-courant précèdent l'arrivée observée. Rejouer le même périmètre sous
-Linux et compléter la comparaison C++ et Java du regard avec
-translation et du retrait de preuve sous une autorité engagée.
+courant précèdent l'arrivée observée. La comparaison C++ et Java du
+regard avec translation et du retrait de preuve sous une autorité
+engagée reste ouverte.
 Les opérateurs du DSL et les sessions mixtes restent suivis séparément
 dans le backlog.
 
@@ -115,8 +115,12 @@ et l'évitement conserve les permissions et les preuves existantes.
 [Van den Berg et al., évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/).
 
 Le [plan mixte orienté](docs/build.md#resolved-oriented-mixed) passe
-sous Windows dans trois repères, jusqu'à l'arrivée avec les poses
+sous Windows et Linux dans trois repères, jusqu'à l'arrivée avec les poses
 prescrites des deux transferts. Les régressions C, de steering et de
-parité mixte non orientée passent. Poursuivre la validation Linux et
-ajouter une trace de parité orientée qui observe la commande et le
-reçu de regard avec translation, puis le retrait de la preuve.
+parité mixte non orientée passent.
+
+Pour la parité orientée, étendre le corpus Ground déjà commun à C++
+et Java. Les deux hôtes doivent produire indépendamment les mêmes
+observations, comparer la pose et la vitesse proposées puis appliquées,
+et vérifier l'arrêt et la libération après perte de la preuve. Garder
+les identifiants, les unités et la quantification du corpus existant.
