@@ -36,6 +36,9 @@ SteeringStatus validatePrediction(const SteeringInput&, const SteeringSettings&,
 SteeringStatus validateInterception(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateLeadTarget(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity rendezvous(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringStatus validateSpring(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity spring(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity elasticFollow(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateRendezvous(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateEvasion(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateRange(const SteeringInput&, const SteeringSettings&, WorkContext&);

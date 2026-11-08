@@ -41,6 +41,16 @@ Les gains, la distance et le domaine de validité doivent être
 configurables. Qualifier le sens de l'amortissement et le
 comportement observé avant d'exposer des garanties plus générales.
 
+Évaluer le retour proportionnel et dérivé en fin de pas en
+supposant une rampe de vitesse linéaire. L'erreur de position
+se propage avec la vitesse moyenne du pas. La loi scalaire
+résultante est commune au point 3D et à la distance radiale
+sur un axe gelé pendant le calcul. La composante de dérive de
+la cible reste additive et la recette radiale peut recevoir un
+terme tangent indépendant. La période maximale est explicite.
+La date limite de l'observation contrôle son utilisation au
+début du pas. Elle ne certifie pas le mouvement futur de la cible.
+
 [Reynolds, séparation du steering et de la locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
 [Tan, Liu et Turk, contrôle proportionnel-dérivé](https://faculty.cc.gatech.edu/~turk/my_papers/stable_pd.pdf) ·
 [Baraff et Witkin, intégration implicite et amortissement](https://publications.ri.cmu.edu/large-steps-in-cloth-simulation).

@@ -1824,6 +1824,99 @@ void rendezvousValidity() {
     ++f.epoch.frame.revision;
     rejected(f.compose(), SteeringStatus::incompatibleFrame);
 }
+
+void springDynamics() {
+    for (double step : {.125, .5}) {
+        Fixture f;
+        f.intent = {};
+        f.intent.linear = steeringAlgorithms::spring;
+        f.settings.spring = SteeringSpringSettings{4, 4, .5};
+        f.settings.maximumSpeed = 100;
+        f.settings.maximumAcceleration = 1000;
+        const Vec3 axis{.6, .8, 0};
+        f.intent.target = {axis * 3, &f.motion};
+        f.motion.velocity = axis * .5;
+        for (unsigned index = 0; index < 120; ++index) {
+            f.motion.sampledAt = f.epoch.time;
+            f.motion.validUntil = f.epoch.time;
+            const auto result = f.compose(step);
+            require(result.status == SteeringStatus::ready && result.velocity
+                        && result.statistics.peakBytes == 0,
+                    "damped response takes no scratch");
+            const auto next = *result.velocity;
+            const auto nextPosition = f.body.position + (f.body.velocity + next) * (.5 * step);
+            const auto nextTarget = f.intent.target.position + f.motion.velocity * step;
+            // Verify the implicit force balance directly at the observed endpoint.
+            const auto residual =
+                (next - f.body.velocity) / step
+                - ((nextTarget - nextPosition) * 4 - (next - f.motion.velocity) * 4);
+            require(residual.length() < 1e-11, "the endpoint satisfies spring and damping forces");
+            f.body.position = nextPosition;
+            f.body.velocity = next;
+            f.intent.target.position = nextTarget;
+            f.epoch.time += step;
+        }
+        require((f.intent.target.position - f.body.position).length() < 1e-5
+                    && (f.body.velocity - f.motion.velocity).length() < 1e-5,
+                "the observed ramps converge to co-motion at both intervals");
+    }
+    Fixture f;
+    f.intent = {};
+    f.intent.radial = steeringAlgorithms::elasticFollow;
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    f.intent.target = {{3, 0, 0}, &f.motion};
+    f.motion.velocity = {.5, 0, .25};
+    f.body.velocity = {.5, 0, 2};
+    f.settings.spring = SteeringSpringSettings{4, 4, .5, 2};
+    const double preferred = .5 + 1 / 2.125;
+    require(near(f.compose().velocity, {preferred, 0, -2.25}),
+            "radial response leaves the requested tangent and target drift intact");
+    f.intent.tangential.reset();
+    f.intent.target.position = {1, 0, 0};
+    require(near(f.compose().velocity, {.5 - 1 / 2.125, 0, .25}),
+            "the preferred distance also repels from inside");
+    f.intent.target.position = {2, 0, 0};
+    f.body.velocity = {2, 0, 0};
+    require(near(f.compose().velocity, {.5 + 1.5 * .875 / 2.125, 0, .25}),
+            "damping brakes relative velocity even at the preferred distance");
+}
+
+void springValidity() {
+    Fixture f;
+    f.intent = {};
+    f.intent.linear = steeringAlgorithms::spring;
+    f.intent.target = {{1, 0, 0}, &f.motion};
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.spring = SteeringSpringSettings{4, 4, .5};
+    rejected(f.compose(1), SteeringStatus::incompatibleInterval);
+    f.intent.target.motion = nullptr;
+    rejected(f.compose(), SteeringStatus::missingTargetMotion);
+    f.intent.target.motion = &f.motion;
+    f.epoch.time = 4;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.epoch.time = 2;
+    f.settings.spring->stiffness = std::numeric_limits<double>::infinity();
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.spring->stiffness = 4;
+    f.settings.maximumAcceleration = .5;
+    const auto bounded = f.compose();
+    require(bounded.velocity && std::abs(bounded.velocity->length() - .125) < 1e-11,
+            "spring remains inside the common acceleration cap");
+    f.settings.maximumAcceleration = 100;
+    f.intent.target.position = {};
+    f.body.velocity = f.motion.velocity;
+    require(near(f.compose().velocity, f.motion.velocity),
+            "point spring has a coincident equilibrium");
+    f.intent.linear.reset();
+    f.intent.radial = steeringAlgorithms::elasticFollow;
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.spring->preferredDistance = 1;
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.settings.spring->preferredDistance = 0;
+    require(near(f.compose().velocity, f.motion.velocity),
+            "zero radius preserves target drift at coincidence");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1899,6 +1992,10 @@ int main(int argc, char** argv) {
             rendezvousGeometry();
         else if (mode == "rendezvous-validity")
             rendezvousValidity();
+        else if (mode == "spring-dynamics")
+            springDynamics();
+        else if (mode == "spring-validity")
+            springValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

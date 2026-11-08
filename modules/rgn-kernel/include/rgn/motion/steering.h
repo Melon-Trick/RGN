@@ -15,6 +15,7 @@ inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-
 inline constexpr std::string_view intercept = "rgn.intercept";
 inline constexpr std::string_view leadTarget = "rgn.lead-target";
 inline constexpr std::string_view rendezvous = "rgn.rendezvous";
+inline constexpr std::string_view spring = "rgn.spring", elasticFollow = "rgn.elastic-follow";
 inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
@@ -62,6 +63,12 @@ struct SteeringPlaneSettings {
     // ramps, responseTime must exceed half the evaluation interval.
     double responseTime;
 };
+struct SteeringSpringSettings {
+    // Gains per host time squared and per host time, respectively.
+    double stiffness, damping, maximumInterval;
+    // Host length. Required by elasticFollow; spring tracks the target point.
+    std::optional<double> preferredDistance{};
+};
 // Motion service: isotropic translation, in the observed world's length/time units.
 // No defaults: zero speed/acceleration/quotas retain their literal meaning.
 // maximumSpeed bounds the blended cruise preference. Acceleration regulation
@@ -78,6 +85,7 @@ struct SteeringSettings {
     // Positive host time, greater than half the evaluation interval and
     // strictly greater than the optional rendezvous anticipation.
     std::optional<double> rendezvousResponseTime{};
+    std::optional<SteeringSpringSettings> spring{};
 };
 bool validSteeringSettings(const SteeringSettings&) noexcept;
 struct SteeringEpoch {

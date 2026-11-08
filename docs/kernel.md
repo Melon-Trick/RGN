@@ -11742,3 +11742,55 @@ Les trois cas et quatorze régressions directes passent sous
 Windows et Linux. Les trois cas passent sous ASan/UBSan Linux.
 Le format et le nommage des deux unités modifiées passent.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="damped-elastic-steering"></a>
+
+### Ressort amorti et suivi élastique — T150
+
+`rgn.spring` fournit une préférence linéaire vers un point daté.
+`rgn.elastic-follow` fournit la correction radiale autour d'une
+distance préférée. Sa dérive de base est la vitesse de la cible,
+à laquelle la composition peut ajouter un terme tangent.
+`SteeringSpringSettings` fixe la raideur en temps⁻², l'amortissement
+en temps⁻¹, l'intervalle maximal et la distance en unités de
+longueur pour le suivi radial. Le profil doit les fournir.
+
+Le calcul suppose une cible à vitesse constante et une rampe
+linéaire de vitesse sur le pas. Pour le pas `h`, l'erreur
+`e = positionCible − positionCorps` et la vitesse relative
+`w = vitesseCorps − vitesseCible`, la nouvelle erreur vaut
+`e′ = e − h(w+w′)/2`. Évaluer le ressort et l'amortisseur
+à cette extrémité donne
+`w′ = ((1 − kh²/2)w + khe)/(1 + dh + kh²/2)`.
+Le calcul radial projette la vitesse relative sur l'axe de
+la cible et substitue l'écart de distance à l'erreur vectorielle.
+À coïncidence, une distance positive exige un axe et est refusée.
+Une distance nulle conserve la dérive. Le ressort ponctuel peut
+encore corriger un écart de vitesse à position égale.
+
+Le retour explicite aurait utilisé l'erreur avant le pas.
+Le retour en fin de rampe résout le même système en **O(1)** temps
+et mémoire temporaire, sans allocation ni historique. Il sépare
+le calcul du retour du modèle de locomotion. La saturation de
+vitesse et d'accélération, les quotas du registre, le balayage du
+corps et les reçus restent au pipeline commun. L'expiration porte
+sur l'epoch courant. Un pas accepté ne certifie pas le mouvement
+futur de la cible ni la convergence sous saturation ou contact.
+[Reynolds](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[Tan, Liu et Turk](https://faculty.cc.gatech.edu/~turk/my_papers/stable_pd.pdf) ·
+[Baraff et Witkin](https://publications.ri.cmu.edu/large-steps-in-cloth-simulation).
+
+Le banc natif contrôle le bilan à l'extrémité des rampes de
+0,125 et 0,5 unité de temps. Sur support et en Volume, 16
+phases observées du ressort réduisent les écarts de position
+et de vitesse à moins de 0,01 dans leurs unités respectives.
+Les cas radiaux conservent le terme tangent demandé après
+application et reçu. Les tests couvrent aussi la coïncidence,
+le plafond d'accélération, le refus sur obstacle avant
+publication et la continuation refusée sur cible expirée.
+Les 28 contrats ciblés passent sous Windows et Linux x64.
+Le formatage épinglé passe. L'audit de nommage couvre 49
+fichiers via huit unités sans diagnostic. Les 373 autres
+fichiers sont hors de sa base ciblée.
+Le transport C et Java des nouveaux réglages reste ouvert.
+[Portée des tests](../tools/test/DEVELOPMENT.md).

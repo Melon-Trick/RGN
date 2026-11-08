@@ -499,6 +499,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25r](docs/kernel.md#observed-target-trail) qualifie la cible à distance
   curviligne dans la trace hôte bornée et son suivi au virage en Ground et
   Volume, avec refus physique et repli après expiration.
+  [T150](docs/kernel.md#damped-elastic-steering) qualifie en C++ le
+  ressort amorti et le suivi radial élastique, avec terme tangent,
+  observations Ground et Volume et refus avant publication.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

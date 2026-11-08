@@ -501,7 +501,8 @@ struct Fixture {
                    double linearAcceleration = 16,
                    std::optional<FleeSettings> flee = {},
                    std::optional<SteeringPredictionSettings> prediction = {},
-                   std::optional<double> rendezvousResponse = {}) {
+                   std::optional<double> rendezvousResponse = {},
+                   std::optional<SteeringSpringSettings> spring = {}) {
         NavigationSettings settings{
             "rgn.astar",
             {1, 1, 1},
@@ -522,7 +523,8 @@ struct Fixture {
                              SteeringTangentialSettings{1},
                              SteeringFacingSettings{angularResponse, angularSpeed, 8},
                              SteeringPlaneSettings{1},
-                             rendezvousResponse},
+                             rendezvousResponse,
+                             spring},
             {},
             {}};
         settings.steeringAvoidance = avoidance;
@@ -2547,6 +2549,93 @@ void rendezvousRefusals() {
     checkBoundaryStop(expired);
 }
 
+void configureSpring(Fixture& f) {
+    f.composition = {};
+    f.composition.linear = steeringAlgorithms::spring;
+    f.configure(
+        4096, 2, {4, 6, 8, 1}, .75, {}, 16, {}, {}, {}, SteeringSpringSettings{4, 4, .5, 2});
+}
+
+void springMotion(bool ground) {
+    Fixture f(ground);
+    configureSpring(f);
+    const auto axis = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
+    const auto speed = axis * .5;
+    auto target = f.host.current.state.position + axis * 3;
+    SteeringTargetMotion motion{
+        speed, f.host.steeringFrame(), {8, 1}, f.host.current.time, f.host.current.time};
+    f.composition.target = {target, &motion};
+    retainLocalPhase(f);
+    constexpr unsigned phases = 16;
+    for (unsigned phase = 1; phase < phases; ++phase) {
+        target = target + speed * .5;
+        motion.sampledAt = f.host.current.time;
+        motion.validUntil = motion.sampledAt;
+        ++motion.observation.revision;
+        f.composition.target.position = target;
+        advanceLocalPhase(f);
+        require(f.host.current.owner == grant && bool(f.host.current.state.support) == ground,
+                "spring continues with the same owner and contact mode");
+    }
+    target = target + speed * .5;
+    require((f.host.current.state.position - target).length() < .01
+                && (f.host.current.state.velocity - speed).length() < .01
+                && f.host.sweeps >= phases,
+            "observed spring closes the moving-target gap");
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "spring remains interruptible");
+    checkBoundaryStop(f);
+
+    Fixture radial(ground);
+    configureSpring(radial);
+    const auto normal = ground ? Vec3{0, 1, 0} : Vec3{0, 0, 1};
+    const auto tangent = cross(normal, axis);
+    const auto origin = radial.host.current.state.position;
+    const auto now = radial.host.current.time;
+    const SteeringTargetMotion fixed{{}, radial.host.steeringFrame(), {8, 1}, now, now};
+    radial.composition.linear.reset();
+    radial.composition.radial = steeringAlgorithms::elasticFollow;
+    radial.composition.tangential = steeringAlgorithms::strafe;
+    radial.composition.tangentNormal = normal;
+    radial.composition.target = {origin + axis * 3, &fixed};
+    retainLocalPhase(radial);
+    const auto& observed = radial.host.current;
+    require(dot(observed.state.position - origin, axis) > 0
+                && std::abs(dot(observed.state.velocity, tangent) - 1) < .01
+                && observed.owner == grant && radial.host.sweeps == 1,
+            "elastic correction and tangent both reach the physical receipt");
+    require(radial.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "elastic following remains interruptible");
+    checkBoundaryStop(radial);
+}
+
+void springRefusals() {
+    Fixture blocked;
+    configureSpring(blocked);
+    blocked.host.wall = .125;
+    const auto now = blocked.host.current.time;
+    const SteeringTargetMotion motion{{}, blocked.host.steeringFrame(), {8, 1}, now, now};
+    blocked.composition.target = {blocked.host.current.state.position + Vec3{3, 0, 0}, &motion};
+    const auto refusal = blocked.build();
+    require(refusal.status == MovementStatus::refused
+                && refusal.refusal == MovementRefusal::collision && blocked.host.sweeps == 1
+                && !blocked.execution && !blocked.host.current.owner,
+            "a spring cannot authorize travel through an obstacle");
+
+    Fixture expired(false);
+    configureSpring(expired);
+    const auto start = expired.host.current.time;
+    const SteeringTargetMotion target{{}, expired.host.steeringFrame(), {8, 1}, start, start};
+    expired.composition.target = {expired.host.current.state.position + Vec3{3, 0, 0}, &target};
+    retainLocalPhase(expired);
+    const auto resolutions = expired.host.resolutions;
+    const auto stale = continueLocal(expired, expired.host.current);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                && expired.host.resolutions == resolutions,
+            "expired spring data cannot publish another phase");
+    checkBoundaryStop(expired);
+}
+
 void followOffsetMotion(bool ground) {
     Fixture f(ground);
     configureRendezvous(f);
@@ -3502,6 +3591,12 @@ int main(int argc, char** argv) {
             rendezvousMotion(false);
         else if (category == "rendezvous-refusals")
             rendezvousRefusals();
+        else if (category == "spring-ground")
+            springMotion(true);
+        else if (category == "spring-volume")
+            springMotion(false);
+        else if (category == "spring-refusals")
+            springRefusals();
         else if (category == "follow-offset-ground")
             followOffsetMotion(true);
         else if (category == "follow-offset-volume")

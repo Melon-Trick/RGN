@@ -83,7 +83,12 @@ bool validSteeringSettings(const SteeringSettings& v) noexcept {
                    && nonnegative(v.facing->maximumAngularAcceleration)))
            && (!v.plane || (std::isfinite(v.plane->responseTime) && v.plane->responseTime > 0))
            && (!v.rendezvousResponseTime
-               || (std::isfinite(*v.rendezvousResponseTime) && *v.rendezvousResponseTime > 0));
+               || (std::isfinite(*v.rendezvousResponseTime) && *v.rendezvousResponseTime > 0))
+           && (!v.spring
+               || (std::isfinite(v.spring->stiffness) && v.spring->stiffness > 0
+                   && nonnegative(v.spring->damping) && std::isfinite(v.spring->maximumInterval)
+                   && v.spring->maximumInterval > 0
+                   && (!v.spring->preferredDistance || nonnegative(*v.spring->preferredDistance))));
 }
 SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::stop), steering_detail::stop);
@@ -107,6 +112,13 @@ SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::rendezvous),
         steering_detail::rendezvous,
         steering_detail::validateRendezvous);
+    add(std::string(steeringAlgorithms::spring),
+        steering_detail::spring,
+        steering_detail::validateSpring);
+    add(std::string(steeringAlgorithms::elasticFollow),
+        steering_detail::elasticFollow,
+        steering_detail::validateSpring,
+        SteeringAxis::radial);
     add(std::string(steeringAlgorithms::evade),
         steering_detail::evade,
         steering_detail::validateEvasion);

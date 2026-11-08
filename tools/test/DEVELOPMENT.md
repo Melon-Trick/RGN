@@ -797,6 +797,14 @@ Sous ASan/UBSan, exécuter `trail-geometry` et `trail-contracts`
 dans `rgn.steering-target-sanitized`, puis `trail-ground`,
 `trail-volume` et `trail-refusals` dans `rgn.steering-execution-sanitized`.
 
+Pour le suivi élastique T150, reconstruire `rgn.steering-axes-contracts`,
+`rgn.steering-execution-contracts` et `rgn.steering-range-contracts`.
+Cibler les catégories `spring-*`, les régressions `rendezvous-*`,
+`continuation-*`, `guard-*`, `axes`, `composition`, `validity`,
+`sweep`, `authority` et les contrats de portée. Vérifier le bilan
+implicite à deux intervalles, la correction radiale avec terme tangent,
+la configuration, les deux domaines d'exécution et les refus.
+
 T25q reconstruit `rgn.steering-execution-contracts` et réutilise les
 cibles de composition, de géométrie et de réalisation de T25p.
 Filtre noyau
