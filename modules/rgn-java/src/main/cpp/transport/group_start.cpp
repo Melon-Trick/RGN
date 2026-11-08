@@ -52,7 +52,8 @@ RgnStatus checkMember(const RgnGroupStartMember& member, SourceRevision world) n
         return rgnAbsent;
     const auto& command = *owner->pending();
     if (command.sequence() != member.sequence || command.execution() != revision(member.execution)
-        || command.candidate().sourceRevision() != world || member.plan->world.revision() != world)
+        || command.candidate().sourceRevision() != world
+        || member.plan->world().revision() != world)
         return rgnStale;
     const auto report = owner->report();
     if (report.phase != ExecutionPhase::awaitingReceipt || report.interruptionRequested

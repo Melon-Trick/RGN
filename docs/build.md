@@ -2762,8 +2762,59 @@ Le contrat de paquet Windows rejoue le scénario régional depuis le JAR
 et la DLL installés. L'audit de nommage couvre 64 fichiers depuis la base
 du binding. Les 329 autres fichiers sont hors de cette base.
 La fenêtre accepte des graphes locaux déclaratifs.
-La génération directe du détail par les providers Ground/Volume et le
-passage sous une autorité continue entre deux fenêtres restent à raccorder.
+La génération directe du détail par les providers Ground/Volume reste à raccorder.
+
+<a id="java-regional-continuation"></a>
+
+## Transfert entre fenêtres dans les bindings C et Java — T114
+
+`RgnRegionalWorld` et `RegionalWorld` partagent le même adaptateur de
+validation entre les plans créés par `rgnRegionalRouteRefineInWorld`
+et `RegionalRoute.refineInWorld`. La fermeture du monde est refusée
+tant qu'un plan le retient. Les callbacks de géométrie du chargement
+restent empruntés pour un seul appel. Le validateur régional reste
+emprunté jusqu'à la fermeture du monde. Une même valeur de révision
+ne suffit pas à identifier deux propriétaires de monde distincts.
+
+`rgnRegionalExecutionStage` et `GroundExecution.stageRegional` délèguent
+le transfert au propriétaire natif. Le noyau vérifie l'ancre et l'état
+complet de la jonction, le monde et la résidence combinée. Sur succès,
+le plan successeur perd sa fenêtre et sa séquence. En C, le handle vidé
+reste à détruire. En Java, `stageRegional` le ferme après le succès.
+`regionalResidentBytes` lit en O(1) les compteurs de deux fenêtres au
+plus, sans allocation native. L'hôte peut déduire cette résidence du
+plafond partagé avant de charger la fenêtre suivante. La limite du
+transfert couvre le détail retenu. Les tableaux de passage et la recherche
+gardent leurs plafonds propres. La validation et le transfert débitent
+le grant de l'exécution existante.
+
+L'ABI 3 ajoute le permis de continuation à la commande et au reçu. La
+dernière commande d'avance d'une fenêtre prête à transférer conserve
+l'autorité et porte le permis. La transition suivante porte le même permis et la
+révision de la fenêtre entrante. L'hôte vérifie ces valeurs et les renvoie
+dans le reçu appliqué. Le noyau ne retire l'ancienne fenêtre qu'en
+réglant ce reçu. Une version de bibliothèque incompatible est refusée
+par le JAR. Ce raccord couvre le transfert sous permis inchangé. Le
+renouvellement après déviation et la coordination de groupe restent
+à exposer par leurs propres contrats.
+[HPA*, raffinement régional](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[Detour, corridor et passages explicites](https://recastnav.com/classdtPathCorridor.html) ·
+[OpenJDK, mémoire étrangère](https://openjdk.org/jeps/454).
+
+Le contrat C vérifie deux mondes distincts de même révision, un quota
+court d'un octet, la conservation du plan refusé et sa consommation
+sur transfert. Le contrat Java prépare trois fenêtres sous 8 192 octets
+de détail commun, refuse une jonction incompatible et traverse deux
+jonctions avec la même identité d'exécution. Le reçu au mauvais permis
+laisse les deux fenêtres résidentes. Le reçu correct réduit la résidence
+à celle de la fenêtre entrante. Le guide est fermé avant le deuxième
+transfert. L'hôte libère l'autorité et rapporte l'arrivée finale après
+la dernière fenêtre. Les neuf contrats C, le contrat Java régional et
+les trois contrats natifs de transfert Ground, Volume et permis révoqué
+passent sur Windows et Linux. Le contrat de paquet rejoue le trajet sous
+Windows. L'audit de nommage couvre 64 fichiers depuis la base du binding.
+Les 329 autres fichiers sont hors de cette base.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="minecraft-volume-server"></a>
 

@@ -3,6 +3,11 @@
 #include "declared_input.h"
 #include <cmath>
 
+struct RgnRegionalWorld {
+    const std::thread::id owner = std::this_thread::get_id();
+    std::shared_ptr<rgn_java::HostWorld> adapter;
+};
+
 namespace {
 using namespace rgn;
 using namespace rgn_java;
@@ -180,22 +185,34 @@ RgnGroundInput planInput(const RgnRegionalPlanInput& input) noexcept {
 }
 } // namespace
 
-RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
-                                 uint64_t index,
-                                 const RgnRegionalPlanInput* input,
-                                 RgnRegionalLoad load,
-                                 void* loadUser,
-                                 const RgnGroundHost* host,
-                                 RgnPlan** output,
-                                 RgnRegionalPlanReport* report) {
+namespace {
+RgnStatus refine(RgnRegionalRoute* route,
+                 uint64_t index,
+                 const RgnRegionalPlanInput* input,
+                 RgnRegionalLoad load,
+                 void* loadUser,
+                 const RgnGroundHost* host,
+                 RgnRegionalWorld* world,
+                 RgnPlan** output,
+                 RgnRegionalPlanReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
         return rgnInvalid;
     *output = nullptr;
     *report = {};
-    if (!input || !load || !host || !host->validate || input->reserved)
+    if (!input || !load || (!world && (!host || !host->validate)) || input->reserved)
         return report->plan.status = rgnInvalid;
+    if (world) {
+        if (world->owner != std::this_thread::get_id())
+            return report->plan.status = rgnWrongThread;
+        if (world->adapter->revision() != revision(input->world))
+            return report->plan.status = rgnStale;
+        const auto gravity = world->adapter->gravity();
+        if (gravity.x != input->gravity.x || gravity.y != input->gravity.y
+            || gravity.z != input->gravity.z)
+            return report->plan.status = rgnInvalid;
+    }
     const auto strategy = strategyKey(input->strategy);
     auto physical = planInput(*input);
     if (strategy.empty())
@@ -211,7 +228,8 @@ RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
     report->finalStep = report->route.pathSteps <= 1 || index == report->route.pathSteps - 2;
     const CallGuard call;
     try {
-        auto plan = std::make_unique<RgnPlan>(*host, physical);
+        auto plan = world ? std::make_unique<RgnPlan>(world->adapter, physical)
+                          : std::make_unique<RgnPlan>(*host, physical);
         auto& memory = *std::pmr::new_delete_resource();
         const SearchRegistry search;
         const auto settings = groundSettings(*plan, physical, strategy);
@@ -226,7 +244,7 @@ RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
         if (!loaded.window)
             return planReport(report->plan, *plan, wire(loaded.status));
         auto built = NavigationBuilder()
-                         .body(request->body, plan->world)
+                         .body(request->body, plan->world())
                          .configuration(*resolvedConfig.configuration)
                          .search(search)
                          .buildRegional(std::move(*loaded.window), plan->work, memory);
@@ -242,4 +260,64 @@ RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
     } catch (...) {
         return report->plan.status = rgnNativeFailure;
     }
+}
+} // namespace
+
+RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
+                                 uint64_t index,
+                                 const RgnRegionalPlanInput* input,
+                                 RgnRegionalLoad load,
+                                 void* loadUser,
+                                 const RgnGroundHost* host,
+                                 RgnPlan** output,
+                                 RgnRegionalPlanReport* report) {
+    return refine(route, index, input, load, loadUser, host, nullptr, output, report);
+}
+
+RgnStatus rgnRegionalRouteRefineInWorld(RgnRegionalRoute* route,
+                                        uint64_t index,
+                                        const RgnRegionalPlanInput* input,
+                                        RgnRegionalLoad load,
+                                        void* loadUser,
+                                        RgnRegionalWorld* world,
+                                        RgnPlan** output,
+                                        RgnRegionalPlanReport* report) {
+    return refine(route, index, input, load, loadUser, nullptr, world, output, report);
+}
+
+RgnStatus rgnRegionalWorldCreate(const RgnRevision* source,
+                                 const RgnVec3* gravity,
+                                 const RgnGroundHost* host,
+                                 RgnRegionalWorld** output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = nullptr;
+    if (!source || !source->identity || !source->revision || !gravity || !vector(*gravity).finite()
+        || !host || !host->validate)
+        return rgnInvalid;
+    try {
+        auto world = std::make_unique<RgnRegionalWorld>();
+        world->adapter = std::make_shared<HostWorld>(*host, *source, *gravity);
+        *output = world.release();
+        return rgnReady;
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+RgnStatus rgnRegionalWorldDestroy(RgnRegionalWorld* world) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!world)
+        return rgnInvalid;
+    if (world->owner != std::this_thread::get_id())
+        return rgnWrongThread;
+    if (world->adapter.use_count() != 1)
+        return rgnAuthorityUnresolved;
+    delete world;
+    return rgnReady;
 }

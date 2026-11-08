@@ -3,6 +3,7 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.Objects;
 import java.util.Optional;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
@@ -16,6 +17,8 @@ import rgn.internal.ffm.RgnExecutionSamples;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnRevision;
+
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** The plan's single authority. Commands describe effects for the host to apply. */
 public final class GroundExecution {
@@ -149,7 +152,15 @@ public final class GroundExecution {
                               State state, Optional<Revision> owner) {}
     public record Command(Revision execution, long sequence, CommandKind kind,
                           Observation before, GroundPlanner.Phase phase, double begin, double end,
-                          boolean phaseFinal, boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision) {
+                          boolean phaseFinal, boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
+                          Optional<Revision> regionalContinuation) {
+        public Command(Revision execution, long sequence, CommandKind kind, Observation before,
+                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision) {
+            this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd,
+                regionalRevision, Optional.empty());
+        }
+
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
                        GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
                        boolean releasesAtPhaseEnd) {
@@ -162,7 +173,12 @@ public final class GroundExecution {
     }
     public record Receipt(Revision execution, long sequence, Disposition disposition,
                           Issue issue, Status movement, Optional<Observation> observation,
-                          Optional<Revision> regionalRevision) {
+                          Optional<Revision> regionalRevision, Optional<Revision> regionalContinuation) {
+        public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
+                       Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision) {
+            this(execution, sequence, disposition, issue, movement, observation, regionalRevision, Optional.empty());
+        }
+
         public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
                        Status movement, Optional<Observation> observation) {
             this(execution, sequence, disposition, issue, movement, observation, Optional.empty());
@@ -239,6 +255,54 @@ public final class GroundExecution {
             var issued = RgnExecutionCommand.sequence(command) == 0 ? Optional.<Command>empty()
                 : Optional.of(ExecutionWire.command(command));
             return new Proposal(update, issued);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** Stage one successor. READY transfers its window and closes the consumed plan. */
+    public Status stageRegional(Plan successor, Revision permit, long maximumRegionalBytes) {
+        Objects.requireNonNull(successor);
+        Objects.requireNonNull(permit);
+        if (maximumRegionalBytes < 0) {
+            throw new IllegalArgumentException("Negative regional memory limit");
+        }
+        if (successor == plan) {
+            return Status.INVALID;
+        }
+        Status status;
+        plan.enterNative();
+        try {
+            successor.enterNative();
+            try {
+                GroundWire.write(revision, permit);
+                status = Status.fromWire(RgnNative.rgnRegionalExecutionStage(handle, successor.handle(),
+                    revision, maximumRegionalBytes));
+                if (plan.callbackFailure() != null) {
+                    throw new ExecutionException(status, plan.callbackFailure());
+                }
+            } finally {
+                successor.leaveNative();
+            }
+        } finally {
+            plan.leaveNative();
+        }
+        if (status == Status.READY) {
+            successor.close();
+        }
+        return status;
+    }
+
+    /** Payload retained by the current and staged windows under this authority. */
+    public long regionalResidentBytes() {
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var bytes = call.allocate(JAVA_LONG);
+            var status = Status.fromWire(RgnNative.rgnRegionalExecutionResidentBytes(handle, bytes));
+            if (status != Status.READY) {
+                throw new ExecutionException(status, plan.callbackFailure());
+            }
+            return bytes.get(JAVA_LONG, 0);
         } finally {
             plan.leaveNative();
         }

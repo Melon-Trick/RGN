@@ -34,6 +34,19 @@ leurs contrats natifs distincts.
 [Detour, corridor et passages explicites](https://recastnav.com/classdtPathCorridor.html) ·
 [OpenJDK, durée de vie FFM](https://openjdk.org/jeps/454).
 
+### P02 — Rendre le monde régional partageable et observable
+
+Un handle régional possède le validateur et sa révision. Les plans issus
+de ce handle partagent l'adaptateur natif, et sa fermeture est refusée
+tant qu'un plan l'utilise. Java ferme l'arène du callback après le succès
+de cette fermeture. Le raffinage indépendant reste disponible pour un
+seul pas. Le transfert réutilise le noyau, qui contrôle l'identité réelle
+du monde et les deux fenêtres sous le plafond donné. Le handle du plan
+successeur reste destructible après transfert. Le propriétaire rapporte
+la résidence des fenêtres pour préparer le prochain chargement sous
+la marge disponible. L'ABI transporte le permis, avec la révision de
+fenêtre déjà exigée. Voir les trois sources de P01.
+
 ### Critères de fin
 
 1. C et Java peuvent préparer et transférer la prochaine fenêtre depuis
@@ -50,6 +63,6 @@ leurs contrats natifs distincts.
 
 ### Prochaine action
 
-Tracer la durée de vie de la séquence, du monde et des callbacks depuis
-`NavigationPlan::stageRegional`. Définir comment le binding partage ce
-monde entre la préparation et l'exécution sans prolonger la vie du guide.
+Les quatre critères sont qualifiés dans le
+[contrat de transfert](docs/build.md#java-regional-continuation).
+Commiter et passer au chargement du détail depuis les providers natifs.

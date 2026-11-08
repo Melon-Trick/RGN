@@ -206,7 +206,7 @@ RgnStatus rgnOpenSampledSearch(const RgnGroundInput* input,
             throw;
         }
         auto builder = NavigationBuilder()
-                           .body({input->body}, plan->world)
+                           .body({input->body}, plan->world())
                            .source(std::move(source), {start}, {goal});
         const auto status = finishPlanning(*plan,
                                            builder,

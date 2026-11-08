@@ -95,7 +95,7 @@ checkMember(const RgnGroupStopMember& member, SourceRevision world, double durat
     if (!owner)
         return rgnAbsent;
     if (owner->executionRevision() != revision(member.execution)
-        || member.plan->world.revision() != world)
+        || member.plan->world().revision() != world)
         return rgnStale;
     const auto engagement = owner->engagement();
     if (!engagement)

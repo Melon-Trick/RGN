@@ -7,10 +7,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.Status;
+import rgn.GroundPlanner.Plan;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
@@ -154,10 +156,21 @@ public final class RegionalRouteContract {
     }
 
     private static RegionalRefinement physicalInput(long transferBytes) {
-        return new RegionalRefinement(WORLD, WINDOW, REST,
+        return physicalInput(WINDOW, transferBytes, 4096);
+    }
+
+    private static RegionalRefinement physicalInput(Revision window, long transferBytes, long loadBytes) {
+        return new RegionalRefinement(WORLD, window, REST,
             new RegionalRefinement.Settings(Strategy.A_STAR, .001, .001, .001, .25),
-            new RegionalRefinement.Limits(100000, 0, transferBytes, 4096, 32, 32, 65536,
+            new RegionalRefinement.Limits(100000, 0, transferBytes, loadBytes, 32, 32, 65536,
                 4096, 4096, 8, 65536, 65536, 4096));
+    }
+
+    private static GroundPlanner.Report prepare(Plan plan) {
+        for (int i = 0; i < 32 && plan.report().status() == Status.PLANNING; ++i) {
+            plan.advance(1);
+        }
+        return plan.report();
     }
 
     private static RegionalRefinement.Result refine(Path library) throws Exception {
@@ -198,10 +211,7 @@ public final class RegionalRouteContract {
     private static void observedStep(Path library) throws Exception {
         try (var refined = refine(library)) {
             var plan = refined.plan();
-            for (int i = 0; i < 32 && plan.report().status() == Status.PLANNING; ++i) {
-                plan.advance(1);
-            }
-            var prepared = plan.report();
+            var prepared = prepare(plan);
             require(prepared.status() == Status.READY && prepared.phases() == 3,
                 "the plan owns the two local edges and the cross-region port");
             var driver = new ExecutionDriver(4, WORLD, stateAt(104));
@@ -234,6 +244,123 @@ public final class RegionalRouteContract {
         }
     }
 
+    private static Revision windowFor(int index) {
+        return new Revision(WINDOW.identity(), index + 1);
+    }
+
+    private static Revision permitFor(int index) {
+        return new Revision(60, index + 1);
+    }
+
+    private static RegionalRefinement.Result loadStep(RegionalRoute route, RegionalWorld world, int index,
+                                                       long loadBytes) {
+        var result = route.refineInWorld(index, physicalInput(windowFor(index), 4096, loadBytes),
+            (revision, bytes, work) -> region(revision), world);
+        if (prepare(result.plan()).status() != Status.READY) {
+            result.close();
+            throw new AssertionError("regional continuation plan failed to prepare");
+        }
+        return result;
+    }
+
+    private static long stage(RegionalRoute route, RegionalWorld world, GroundExecution execution, int index,
+                              long sharedLimit, boolean verifyQuota) {
+        long current = execution.regionalResidentBytes();
+        try (var next = loadStep(route, world, index, sharedLimit - current)) {
+            long combined = current + next.detailResidentBytes();
+            require(current + next.detailPeakBytes() <= sharedLimit && next.finalStep() == (index == REGIONS - 2),
+                "prepare only the next window under remaining allowance");
+            if (verifyQuota) {
+                require(execution.stageRegional(next.plan(), permitFor(index), combined - 1) == Status.MEMORY_LIMIT
+                    && next.plan().report().status() == Status.READY && execution.regionalResidentBytes() == current,
+                    "one byte short preserves both plans and the current window");
+            }
+            require(execution.stageRegional(next.plan(), permitFor(index), sharedLimit) == Status.READY
+                && execution.regionalResidentBytes() == combined, "adopt one successor under the shared quota");
+            try {
+                next.plan().report();
+                throw new AssertionError("staged successor still usable as an independent plan");
+            } catch (IllegalStateException expected) {
+                require(execution.regionalResidentBytes() == combined, "consumed handle closes without losing its window");
+            }
+            return next.detailResidentBytes();
+        }
+    }
+
+    private static void observedContinuation(Path library) throws Exception {
+        int first = REGIONS - 4;
+        int last = REGIONS - 2;
+        long sharedLimit = 8192;
+        GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
+        try (var world = RegionalWorld.open(library, WORLD, REST, validator);
+             var route = RegionalRoute.open(library, input(Strategy.A_STAR, true, 2), new Host(false, false, true))) {
+            require(finish(route).status() == Status.READY, "guide for rolling execution");
+            try (var initial = loadStep(route, world, first, sharedLimit)) {
+                try {
+                    world.close();
+                    throw new AssertionError("closed world with a live plan");
+                } catch (GroundPlanner.PlanningException failure) {
+                    require(failure.report().status() == Status.AUTHORITY_UNRESOLVED, "plan retains the shared validator");
+                }
+                var identity = new Revision(53, 1);
+                var execution = initial.plan().admit(identity);
+                var driver = new ExecutionDriver(4, WORLD, stateAt(100 + first));
+                int current = first;
+                long nextBytes = 0;
+                int transfers = 0;
+                for (int tick = 0; tick < 128 && execution.report().phase() != Phase.COMPLETED; ++tick) {
+                    var proposal = execution.propose(driver.current, .25);
+                    require(proposal.report().arrival().isEmpty(), "no intermediate arrival");
+                    var command = proposal.command().orElseThrow();
+                    boolean transfer = command.kind() == CommandKind.TRANSITION && command.regionalContinuation().isPresent();
+                    require(command.execution().equals(identity)
+                        && command.regionalRevision().orElseThrow().equals(windowFor(transfer ? current + 1 : current)),
+                        "all windows use the original authority and exact revisions");
+                    if (command.regionalContinuation().isPresent()) {
+                        require(command.regionalContinuation().orElseThrow().equals(permitFor(current + 1)),
+                            "both frontier and transfer carry the successor permit");
+                    }
+                    var receipt = driver.apply(command, ExecutionDriver.references(execution, command));
+                    if (transfer && transfers == 0) {
+                        long occupied = execution.regionalResidentBytes();
+                        var wrong = new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(),
+                            receipt.issue(), receipt.movement(), receipt.observation(), receipt.regionalRevision(),
+                            Optional.of(permitFor(current + 2)));
+                        var rejected = execution.acknowledge(wrong);
+                        require(rejected.phase() == Phase.AWAITING_RECEIPT && rejected.issue() == Issue.INVALID_RECEIPT
+                            && execution.regionalResidentBytes() == occupied, "wrong permit leaves both windows in place");
+                    }
+                    var accepted = execution.acknowledge(receipt);
+                    require(accepted.phase() == Phase.ACTIVE || accepted.phase() == Phase.COMPLETED,
+                        "each effect is settled once by the original authority");
+                    if (tick == 0) {
+                        try (var disconnected = loadStep(route, world, last, sharedLimit - initial.detailResidentBytes())) {
+                            require(execution.stageRegional(disconnected.plan(), permitFor(last), sharedLimit) == Status.INVALID
+                                && disconnected.plan().report().status() == Status.READY,
+                                "an incompatible anchor leaves its successor unconsumed");
+                        }
+                        nextBytes = stage(route, world, execution, current + 1, sharedLimit, true);
+                    }
+                    if (transfer) {
+                        current++;
+                        transfers++;
+                        require(execution.regionalResidentBytes() == nextBytes
+                            && driver.current.owner().orElseThrow().equals(identity), "receipt retires the old window without releasing authority");
+                        if (current < last) {
+                            nextBytes = stage(route, world, execution, current + 1, sharedLimit, false);
+                            route.close();
+                        }
+                    }
+                }
+                var report = execution.report();
+                require(transfers == 2 && report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
+                    && report.arrival().orElseThrow().equals(driver.current)
+                    && Math.abs(driver.current.state().position().x() - 111) < .001,
+                    "two transfers and one final arrival observed after closing the guide");
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var library = Path.of(args[0]);
         journey(library, Strategy.A_STAR);
@@ -246,6 +373,7 @@ public final class RegionalRouteContract {
                 "a missing port is an explicit detail refusal");
         }
         observedStep(library);
-        System.out.println("Regional Java: exact ports, bounded windows and observed regional receipt");
+        observedContinuation(library);
+        System.out.println("Regional Java: exact ports, bounded windows, observed arrival and two transfers");
     }
 }

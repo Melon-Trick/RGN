@@ -39,7 +39,7 @@ MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
             return {MovementStatus::invalidInput, {}};
         decoded.push_back({state(item.terminal), *bounds});
     }
-    return makeSampledMovement({plan.world.revision(),
+    return makeSampledMovement({plan.world().revision(),
                                 revision(move.model),
                                 body,
                                 state(move.initial),
@@ -115,7 +115,7 @@ RgnStatus prepareSequence(RgnPlan& plan,
             .checks(plan.checks)
             .limits({input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes})
             .prepare({state(input.initial), state(input.terminal), {input.body}},
-                     plan.world,
+                     plan.world(),
                      nullptr,
                      revision(input.request),
                      plan.work,

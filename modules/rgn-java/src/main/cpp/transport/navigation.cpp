@@ -340,12 +340,20 @@ using namespace rgn;
 using namespace rgn_java;
 
 RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
-    : world(host, input.world, input.gravity), work(input.work),
-      executionSettings(input.positionError,
-                        input.velocityError,
-                        input.timeError,
-                        input.maximumStep,
-                        input.samplingBytes),
+    : worldStorage(std::in_place_type<rgn_java::HostWorld>, host, input.world, input.gravity),
+      work(input.work), executionSettings(input.positionError,
+                                          input.velocityError,
+                                          input.timeError,
+                                          input.maximumStep,
+                                          input.samplingBytes),
+      checks(input.checkBytes, input.positionError, input.velocityError) {}
+
+RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world, const RgnGroundInput& input)
+    : worldStorage(std::move(world)), work(input.work), executionSettings(input.positionError,
+                                                                          input.velocityError,
+                                                                          input.timeError,
+                                                                          input.maximumStep,
+                                                                          input.samplingBytes),
       checks(input.checkBytes, input.positionError, input.velocityError) {}
 
 const MovementSequence* RgnPlan::prepared() const noexcept {
@@ -433,7 +441,7 @@ RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
     if (!bounds || input.up >= upAxes.size() || !valid(input.initial) || !valid(input.terminal)
-        || !plan.world.gravity().finite())
+        || !plan.world().gravity().finite())
         return rgnInvalid;
     const auto meshSettings = GroundSettings{input.cellSize,
                                              input.cellHeight,
@@ -519,10 +527,10 @@ RgnStatus build(RgnPlan& plan,
         status != rgnReady)
         return status;
     NavigationBuilder builder;
-    builder.body({input.body}, plan.world)
+    builder.body({input.body}, plan.world())
         .movements(choices)
         .ground(*plan.mesh,
-                plan.world,
+                plan.world(),
                 {input.edgeSpacing, input.projectionDistance},
                 {input.sourceStates, input.sourceBytes});
     return finishPlanning(plan, builder, settings, input.request, input.initial, input.terminal);
@@ -607,7 +615,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
 } // namespace
 
 uint32_t rgnAbiVersion(void) {
-    return 2;
+    return 3;
 }
 RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                         const RgnTriangle* triangles,
@@ -665,7 +673,7 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
-    if (!output || plan->execution)
+    if (!output || plan->execution || (!plan->plan && !plan->incremental && !plan->declared))
         return rgnInvalid;
     const CallGuard call;
     try {

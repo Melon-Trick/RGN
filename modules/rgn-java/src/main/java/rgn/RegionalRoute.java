@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundPlanner.Status;
+import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundHost.Validator;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
@@ -189,19 +190,36 @@ public final class RegionalRoute implements AutoCloseable {
     /** Prepare a physical plan for one guide step, with a separately granted work budget. */
     public RegionalRefinement.Result refine(long index, RegionalRefinement input,
                                            RegionalRefinement.Provider provider, Validator world) {
+        return refine(index, input, provider, Objects.requireNonNull(world), null);
+    }
+
+    /** Windows prepared in the same world may transfer under a single execution authority. */
+    public RegionalRefinement.Result refineInWorld(long index, RegionalRefinement input,
+                                                  RegionalRefinement.Provider provider, RegionalWorld world) {
+        return refine(index, input, provider, null, Objects.requireNonNull(world));
+    }
+
+    private RegionalRefinement.Result refine(long index, RegionalRefinement input,
+                                            RegionalRefinement.Provider provider, Validator validator,
+                                            RegionalWorld world) {
         if (index < 0) {
             throw new IllegalArgumentException("Negative regional step index");
         }
         Objects.requireNonNull(provider);
-        Objects.requireNonNull(world);
+        var worldHandle = world == null ? MemorySegment.NULL : world.handle();
+        var validationCallbacks = world == null ? new HostCallbacks() : world.callbacks();
         enter();
         try (var output = Arena.ofConfined()) {
             var result = RgnRegionalPlanReport.allocate(output);
-            var plan = GroundPlanner.openNative(false, (call, lifetime, validation, planHandle, planReport) -> {
+            var plan = GroundPlanner.openNative(false, validationCallbacks, (call, lifetime, validation, planHandle, planReport) -> {
                 try (var transfer = new RegionalRefinementWire(provider, validation)) {
-                    int status = RgnNative.rgnRegionalRouteRefine(handle, index,
-                        RegionalRefinementWire.input(call, input), transfer.stub(call), MemorySegment.NULL,
-                        validation.groundHost(call, world, lifetime), planHandle, result);
+                    var nativeInput = RegionalRefinementWire.input(call, input);
+                    var load = transfer.stub(call);
+                    int status = world == null
+                        ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load, MemorySegment.NULL,
+                            validation.groundHost(call, validator, lifetime), planHandle, result)
+                        : RgnNative.rgnRegionalRouteRefineInWorld(handle, index, nativeInput, load, MemorySegment.NULL,
+                            worldHandle, planHandle, result);
                     var routeReport = RgnRegionalPlanReport.route(result);
                     if (RgnRevision.identity(RgnRegionalRouteReport.topology(routeReport)) != 0) {
                         report = RegionalRouteWire.report(routeReport);

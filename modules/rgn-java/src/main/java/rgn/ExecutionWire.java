@@ -57,9 +57,17 @@ final class ExecutionWire {
         if (value.observation().isPresent()) {
             write(RgnExecutionReceipt.observation(output), value.observation().get());
         }
-        var regional = RgnExecutionReceipt.regionalRevision(output);
-        regional.fill((byte) 0);
-        value.regionalRevision().ifPresent(revision -> GroundWire.write(regional, revision));
+        writeRevision(RgnExecutionReceipt.regionalRevision(output), value.regionalRevision());
+        writeRevision(RgnExecutionReceipt.regionalContinuation(output), value.regionalContinuation());
+    }
+
+    private static void writeRevision(MemorySegment output, Optional<Revision> revision) {
+        output.fill((byte) 0);
+        revision.ifPresent(value -> GroundWire.write(output, value));
+    }
+
+    private static Optional<Revision> readRevision(MemorySegment value) {
+        return RgnRevision.identity(value) == 0 ? Optional.empty() : Optional.of(GroundWire.revision(value));
     }
 
     private static Observation observation(MemorySegment value) {
@@ -71,15 +79,14 @@ final class ExecutionWire {
     }
 
     static Command command(MemorySegment value) {
-        var regional = RgnExecutionCommand.regionalRevision(value);
-        var revision = RgnRevision.identity(regional) == 0 ? Optional.<Revision>empty()
-            : Optional.of(GroundWire.revision(regional));
         return new Command(GroundWire.revision(RgnExecutionCommand.execution(value)),
             RgnExecutionCommand.sequence(value), decode(RgnExecutionCommand.kind(value), KINDS),
             observation(RgnExecutionCommand.before(value)),
             GroundWire.phase(RgnExecutionCommand.phase(value)), RgnExecutionCommand.begin(value),
             RgnExecutionCommand.end(value), RgnExecutionCommand.phaseFinal(value) != 0,
-            RgnExecutionCommand.releasesAtPhaseEnd(value) != 0, revision);
+            RgnExecutionCommand.releasesAtPhaseEnd(value) != 0,
+            readRevision(RgnExecutionCommand.regionalRevision(value)),
+            readRevision(RgnExecutionCommand.regionalContinuation(value)));
     }
 
     static Report report(MemorySegment value) {

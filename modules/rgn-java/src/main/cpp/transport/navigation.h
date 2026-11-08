@@ -18,6 +18,7 @@ extern "C" {
 
 typedef struct RgnPlan RgnPlan;
 typedef struct RgnRegionalRoute RgnRegionalRoute;
+typedef struct RgnRegionalWorld RgnRegionalWorld;
 typedef uint32_t RgnStatus;
 enum {
     rgnReady = 0,
@@ -471,6 +472,21 @@ RGN_JAVA_API RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
                                               const RgnGroundHost* host,
                                               RgnPlan** plan,
                                               RgnRegionalPlanReport* report);
+// The world borrows the validator until destruction. Destruction returns
+// rgnAuthorityUnresolved while any plan still holds this exact world.
+RGN_JAVA_API RgnStatus rgnRegionalWorldCreate(const RgnRevision* revision,
+                                              const RgnVec3* gravity,
+                                              const RgnGroundHost* host,
+                                              RgnRegionalWorld** world);
+RGN_JAVA_API RgnStatus rgnRegionalWorldDestroy(RgnRegionalWorld* world);
+RGN_JAVA_API RgnStatus rgnRegionalRouteRefineInWorld(RgnRegionalRoute* route,
+                                                     uint64_t index,
+                                                     const RgnRegionalPlanInput* input,
+                                                     RgnRegionalLoad load,
+                                                     void* loadUser,
+                                                     RgnRegionalWorld* world,
+                                                     RgnPlan** plan,
+                                                     RgnRegionalPlanReport* report);
 typedef RgnStatus (*RgnValidateGroundAnchor)(
     void* user, uint64_t body, const RgnState* state, uint64_t available, uint64_t* work);
 enum {
@@ -880,7 +896,8 @@ typedef struct RgnExecutionCommand {
     uint64_t sequence;
     double begin, end;
     uint32_t kind, phaseFinal, releasesAtPhaseEnd, reserved;
-    RgnRevision regionalRevision; // {0, 0} for a nonregional command.
+    RgnRevision regionalRevision;     // {0, 0} for a nonregional command.
+    RgnRevision regionalContinuation; // {0, 0} outside a transfer.
 } RgnExecutionCommand;
 typedef struct RgnExecutionReceipt {
     RgnObservation observation;
@@ -888,7 +905,8 @@ typedef struct RgnExecutionReceipt {
     uint64_t sequence;
     uint32_t disposition, hasObservation, issue;
     RgnStatus movement;
-    RgnRevision regionalRevision; // Applied effects echo the checked window revision.
+    RgnRevision regionalRevision;     // Applied effects echo the checked window revision.
+    RgnRevision regionalContinuation; // Applied transfers echo the checked permit.
 } RgnExecutionReceipt;
 typedef struct RgnExecutionReport {
     RgnObservation arrival;
@@ -1020,6 +1038,13 @@ RGN_JAVA_API RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                                const RgnExecutionReceipt* receipt,
                                                RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionInterrupt(RgnPlan* plan, RgnExecutionReport* report);
+// Transfers the prepared successor under a single authority and a combined
+// window quota. On success the successor retains only a destructible handle.
+RGN_JAVA_API RgnStatus rgnRegionalExecutionStage(RgnPlan* current,
+                                                 RgnPlan* successor,
+                                                 const RgnRevision* permit,
+                                                 uint64_t maximumRegionalBytes);
+RGN_JAVA_API RgnStatus rgnRegionalExecutionResidentBytes(RgnPlan* plan, uint64_t* bytes);
 // References for the pending advance only. Charges the explicit host grant,
 // with the configured sampling byte ceiling. No effect or receipt is produced.
 RGN_JAVA_API RgnStatus rgnExecutionSample(RgnPlan* plan,

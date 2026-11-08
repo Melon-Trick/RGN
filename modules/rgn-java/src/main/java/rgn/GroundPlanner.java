@@ -57,7 +57,7 @@ public final class GroundPlanner {
         } else if (!library.equals(resolved)) {
             throw new IllegalStateException("Another RGN native library is already loaded");
         }
-        if (RgnNative.rgnAbiVersion() != 2) {
+        if (RgnNative.rgnAbiVersion() != 3) {
             throw new LinkageError("Unsupported RGN native ABI");
         }
     }
@@ -336,7 +336,11 @@ public final class GroundPlanner {
     }
 
     static Plan openNative(boolean session, OpenNative prepare) {
-        var callback = new HostCallbacks();
+        return openNative(session, new HostCallbacks(), prepare);
+    }
+
+    static Plan openNative(boolean session, HostCallbacks callback, OpenNative prepare) {
+        callback.failure = null;
         var lifetime = Arena.ofConfined();
         var handle = MemorySegment.NULL;
         boolean transferred = false;

@@ -109,7 +109,7 @@ RgnStatus build(RgnPlan& plan,
     const auto sourceRevision = revision(ground.request);
     auto& memory = *std::pmr::new_delete_resource();
     auto groundSource = buildGroundMovementSource(*plan.mesh,
-                                                  plan.world,
+                                                  plan.world(),
                                                   groundChoices,
                                                   body,
                                                   {ground.edgeSpacing, ground.projectionDistance},
@@ -165,7 +165,7 @@ RgnStatus build(RgnPlan& plan,
 
     const SearchState goal{anchors.front() == anchors.back() ? initial : terminal};
     NavigationBuilder builder;
-    builder.body(body, plan.world).source(std::move(graph), {initial}, goal);
+    builder.body(body, plan.world()).source(std::move(graph), {initial}, goal);
     return finishPlanning(plan, builder, settings, ground.request, ground.initial, ground.terminal);
 }
 } // namespace

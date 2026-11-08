@@ -223,6 +223,28 @@ static RgnStatus validate(void* user,
     return rgnReady;
 }
 
+static RgnRegionalPlanInput physicalSettings(void) {
+    return (RgnRegionalPlanInput){.world = {49, 1},
+                                  .window = {50, 1},
+                                  .maximumStep = .25,
+                                  .positionError = .001,
+                                  .velocityError = .001,
+                                  .timeError = .001,
+                                  .work = 100000,
+                                  .maximumTransferBytes = 4096,
+                                  .maximumLoadBytes = 4096,
+                                  .searchStates = 32,
+                                  .queueEntries = 32,
+                                  .searchBytes = 65536,
+                                  .pathBytes = 4096,
+                                  .checkBytes = 4096,
+                                  .sequencePhases = 8,
+                                  .sequenceScratchBytes = 65536,
+                                  .sequenceBytes = 65536,
+                                  .samplingBytes = 4096,
+                                  .strategy = rgnAStar};
+}
+
 static void physical(void) {
     Topology topology = {.physical = 1};
     const RgnRegionalRouteHost host = {evaluate, expand, anchor, port, &topology};
@@ -231,25 +253,7 @@ static void physical(void) {
     RgnRegionalRoute* route = NULL;
     const RgnStatus opened = rgnRegionalRouteOpen(&input, &host, &route, &guide);
     require(route && finish(route, opened, &guide) == rgnReady, "guide for physical step");
-    RgnRegionalPlanInput physical = {.world = {49, 1},
-                                     .window = {50, 1},
-                                     .maximumStep = .25,
-                                     .positionError = .001,
-                                     .velocityError = .001,
-                                     .timeError = .001,
-                                     .work = 100000,
-                                     .maximumTransferBytes = 4096,
-                                     .maximumLoadBytes = 4096,
-                                     .searchStates = 32,
-                                     .queueEntries = 32,
-                                     .searchBytes = 65536,
-                                     .pathBytes = 4096,
-                                     .checkBytes = 4096,
-                                     .sequencePhases = 8,
-                                     .sequenceScratchBytes = 65536,
-                                     .sequenceBytes = 65536,
-                                     .samplingBytes = 4096,
-                                     .strategy = rgnAStar};
+    RgnRegionalPlanInput physical = physicalSettings();
     const RgnGroundHost world = {.validate = validate};
     Detail detail = {.first = 104};
     RgnRegionalPlanReport result;
@@ -296,6 +300,73 @@ static void physical(void) {
     require(rgnPlanDestroy(plan) == rgnReady, "destroy the physical plan");
 }
 
+static RgnPlan* prepareInWorld(RgnRegionalRoute* route,
+                               RgnRegionalWorld* world,
+                               uint64_t index,
+                               uint64_t* detailBytes) {
+    RgnRegionalPlanInput input = physicalSettings();
+    input.window.revision = index + 1;
+    Detail detail = {.first = 100 + index};
+    RgnRegionalPlanReport report;
+    RgnPlan* plan = NULL;
+    RgnStatus status =
+        rgnRegionalRouteRefineInWorld(route, index, &input, load, &detail, world, &plan, &report);
+    require(plan && detail.calls == 2, "shared world plan owns one window");
+    for (unsigned step = 0; status == rgnPlanning && step < 32; ++step)
+        status = rgnPlanAdvance(plan, 1, &report.plan);
+    require(status == rgnReady, "prepare shared world plan");
+    *detailBytes = report.detailResidentBytes;
+    return plan;
+}
+
+static void continuation(void) {
+    Topology topology = {.physical = 1};
+    const RgnRegionalRouteHost host = {evaluate, expand, anchor, port, &topology};
+    const RgnGroundHost validator = {.validate = validate};
+    const RgnRegionalRouteInput input = settings(rgnDijkstra);
+    RgnRegionalRoute* route = NULL;
+    RgnRegionalRouteReport guide;
+    const RgnStatus opened = rgnRegionalRouteOpen(&input, &host, &route, &guide);
+    require(route && finish(route, opened, &guide) == rgnReady, "guide for continuation");
+    const RgnRegionalPlanInput physical = physicalSettings();
+    RgnRegionalWorld* world = NULL;
+    RgnRegionalWorld* distinct = NULL;
+    require(rgnRegionalWorldCreate(&physical.world, &physical.gravity, &validator, &world)
+                    == rgnReady
+                && rgnRegionalWorldCreate(&physical.world, &physical.gravity, &validator, &distinct)
+                       == rgnReady,
+            "two worlds with the same revision remain distinct owners");
+    uint64_t currentBytes, nextBytes;
+    RgnPlan* current = prepareInWorld(route, world, 4, &currentBytes);
+    RgnPlan* other = prepareInWorld(route, distinct, 5, &nextBytes);
+    RgnPlan* next = prepareInWorld(route, world, 5, &nextBytes);
+    require(rgnRegionalRouteDestroy(route) == rgnReady
+                && rgnRegionalWorldDestroy(world) == rgnAuthorityUnresolved,
+            "world stays borrowed after guide destruction");
+    const RgnRevision execution = {52, 1}, permit = {53, 1};
+    RgnExecutionReport active;
+    require(rgnExecutionAdmit(current, &execution, &active) == rgnReady,
+            "admit original authority");
+    const uint64_t limit = currentBytes + nextBytes;
+    require(rgnRegionalExecutionStage(current, other, &permit, limit) == rgnInvalid
+                && rgnPlanDestroy(other) == rgnReady
+                && rgnRegionalWorldDestroy(distinct) == rgnReady,
+            "equal revision cannot substitute for shared world identity");
+    RgnPlanReport stillPrepared;
+    require(rgnRegionalExecutionStage(current, next, &permit, limit - 1) == rgnMemoryLimit
+                && rgnPlanAdvance(next, 0, &stillPrepared) == rgnReady,
+            "short shared quota does not consume successor");
+    uint64_t retained;
+    require(rgnRegionalExecutionStage(current, next, &permit, limit) == rgnReady
+                && rgnPlanAdvance(next, 0, &stillPrepared) == rgnInvalid
+                && rgnPlanDestroy(next) == rgnReady
+                && rgnRegionalExecutionResidentBytes(current, &retained) == rgnReady
+                && retained == limit,
+            "successful transfer leaves only a destructible handle and retains both windows");
+    require(rgnPlanDestroy(current) == rgnReady && rgnRegionalWorldDestroy(world) == rgnReady,
+            "world releases after all plans and their windows");
+}
+
 int main(void) {
     journey(rgnAStar);
     journey(rgnDijkstra);
@@ -307,5 +378,6 @@ int main(void) {
     refusal(input, (Topology){0}, rgnMemoryLimit);
     refusal(input, (Topology){.overspend = 1}, rgnWorkLimit);
     physical();
-    puts("regional C: two strategies, parallel ports, copy, lookup and revision refusals");
+    continuation();
+    puts("regional C: exact ports, bounded windows, shared world and staged successor");
 }

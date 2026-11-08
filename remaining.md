@@ -125,8 +125,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T112](docs/build.md#java-host-smoothing) raccorde une passe hôte
   seule ou composée, avec emprunt et essais bornés.
   [T113](docs/build.md#java-regional-route) raccorde le guide, le raffinement
-  borné d'un pas et son reçu observé dans l'ABI 2. La continuation régionale
-  sous une même autorité et les providers Ground/Volume restent à raccorder.
+  borné d'un pas et son reçu observé. [T114](docs/build.md#java-regional-continuation)
+  enchaîne deux transferts sous la même autorité dans l'ABI 3.
+  Le renouvellement du permis et les providers Ground/Volume restent à raccorder.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

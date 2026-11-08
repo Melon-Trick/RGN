@@ -175,7 +175,7 @@ RgnStatus rgn_java::finishSession(RgnPlan& plan,
     owner->changedStates = input.changedStates;
     owner->snapshotRevision = input.world;
     owner->live = std::make_shared<HostWorld>(
-        RgnGroundHost{nullptr, live, liveUser}, input.world, wire(plan.world.gravity()));
+        RgnGroundHost{nullptr, live, liveUser}, input.world, wire(plan.world().gravity()));
     const IncrementalSearchRegistry registry;
     auto built =
         builder.body({input.body}, owner->live)

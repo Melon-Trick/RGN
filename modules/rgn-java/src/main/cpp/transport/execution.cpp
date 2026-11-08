@@ -68,6 +68,15 @@ namespace {
 RgnRevision wire(SourceRevision value) noexcept {
     return {value.identity, value.revision};
 }
+RgnRevision wire(std::optional<SourceRevision> value) noexcept {
+    return value ? wire(*value) : RgnRevision{};
+}
+std::optional<SourceRevision> optionalRevision(RgnRevision value) noexcept {
+    return value.identity ? std::optional{revision(value)} : std::nullopt;
+}
+bool validOptionalRevision(RgnRevision value) noexcept {
+    return bool(value.identity) == bool(value.revision);
+}
 RgnObservation wire(const MovementObservation& value) noexcept {
     return {wire(value.source),
             value.owner ? wire(*value.owner) : RgnRevision{},
@@ -89,7 +98,8 @@ RgnExecutionCommand wire(const MovementCommand& value) noexcept {
             value.phaseFinal() ? 1U : 0U,
             value.releasesAtPhaseEnd() ? 1U : 0U,
             0,
-            value.regionalRevision() ? wire(*value.regionalRevision()) : RgnRevision{}};
+            wire(value.regionalRevision()),
+            wire(value.regionalContinuation())};
 }
 RgnReferenceSample wire(const MovementSample& value) noexcept {
     return {wire(value.position), wire(value.velocity), wire(value.acceleration), value.hostState};
@@ -185,7 +195,7 @@ rgnExecutionAdmit(RgnPlan* plan, const RgnRevision* execution, RgnExecutionRepor
             if (!revision(*execution).identity || !revision(*execution).revision)
                 return rgnRefused;
             plan->execution.emplace(std::move(plan->declared),
-                                    plan->world,
+                                    plan->world(),
                                     nullptr,
                                     plan->executionSettings,
                                     plan->checks,
@@ -236,6 +246,42 @@ RgnStatus rgnSessionAdmit(RgnPlan* plan,
     }
 }
 
+RgnStatus rgnRegionalExecutionStage(RgnPlan* current,
+                                    RgnPlan* successor,
+                                    const RgnRevision* permit,
+                                    uint64_t maximumRegionalBytes) {
+    if (const auto status = access(current); status != rgnReady)
+        return status;
+    if (const auto status = access(successor); status != rgnReady)
+        return status;
+    if (current == successor || !permit || !permit->identity || !permit->revision
+        || !current->execution || !successor->plan || successor->execution)
+        return rgnInvalid;
+    const CallGuard call;
+    try {
+        const auto status = successor->plan->stageRegional(
+            *current->execution, revision(*permit), maximumRegionalBytes);
+        if (status == MovementStatus::ready)
+            successor->plan.reset();
+        return wire(status);
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+RgnStatus rgnRegionalExecutionResidentBytes(RgnPlan* plan, uint64_t* bytes) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    if (!plan->execution || !bytes)
+        return rgnInvalid;
+    // O(1) read of at most two window counters. No scan of either local
+    // graph and no allocation. Search and transfer scratch are separate.
+    *bytes = plan->execution->regionalResidentBytes();
+    return rgnReady;
+}
+
 RgnStatus rgnExecutionPropose(RgnPlan* plan,
                               const RgnObservation* observed,
                               double step,
@@ -272,24 +318,25 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
     const auto owner = session(*plan);
     if ((!owner && !plan->execution) || !receipt || !output || receipt->hasObservation > 1
         || (receipt->hasObservation && !valid(receipt->observation))
-        || bool(receipt->regionalRevision.identity) != bool(receipt->regionalRevision.revision)
-        || receipt->issue >= issues.size() || receipt->disposition >= dispositions.size())
+        || !validOptionalRevision(receipt->regionalRevision)
+        || !validOptionalRevision(receipt->regionalContinuation) || receipt->issue >= issues.size()
+        || receipt->disposition >= dispositions.size())
         return rgnInvalid;
     const auto movement = receiptMovement(receipt->movement);
     if (!movement)
         return rgnInvalid;
     const CallGuard call;
     try {
-        const ExecutionReceipt received{
-            revision(receipt->execution),
-            receipt->sequence,
-            dispositions[receipt->disposition],
-            {issues[receipt->issue], *movement},
-            receipt->hasObservation ? std::optional{observation(receipt->observation)}
-                                    : std::nullopt,
-            {},
-            receipt->regionalRevision.identity ? std::optional{revision(receipt->regionalRevision)}
-                                               : std::nullopt};
+        const ExecutionReceipt received{revision(receipt->execution),
+                                        receipt->sequence,
+                                        dispositions[receipt->disposition],
+                                        {issues[receipt->issue], *movement},
+                                        receipt->hasObservation
+                                            ? std::optional{observation(receipt->observation)}
+                                            : std::nullopt,
+                                        {},
+                                        optionalRevision(receipt->regionalRevision),
+                                        optionalRevision(receipt->regionalContinuation)};
         const auto update = owner ? owner->acknowledge(received)
                                   : std::optional{plan->execution->acknowledge(received)};
         if (!update)
@@ -331,7 +378,7 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     if (!command || command->sequence() != sequence
         || command->kind() != MovementCommandKind::advance)
         return rgnAbsent;
-    auto& world = owner ? *plan->incremental->live : plan->world;
+    auto& world = owner ? *plan->incremental->live : plan->world();
     if (revision(*currentSource) != command->candidate().sourceRevision()
         || revision(*currentSource) != world.revision())
         return rgnStale;

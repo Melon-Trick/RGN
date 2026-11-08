@@ -7,12 +7,15 @@ using namespace rgn;
 using namespace rgn_java;
 
 RgnPlan::RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input)
-    : world({nullptr, host.validate, host.user}, input.world, input.gravity), work(input.work),
-      executionSettings(input.positionError,
-                        input.velocityError,
-                        input.timeError,
-                        input.maximumStep,
-                        input.samplingBytes),
+    : worldStorage(std::in_place_type<rgn_java::HostWorld>,
+                   RgnGroundHost{nullptr, host.validate, host.user},
+                   input.world,
+                   input.gravity),
+      work(input.work), executionSettings(input.positionError,
+                                          input.velocityError,
+                                          input.timeError,
+                                          input.maximumStep,
+                                          input.samplingBytes),
       checks(input.checkBytes, input.positionError, input.velocityError) {}
 
 namespace {
@@ -119,7 +122,7 @@ RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
                                       VolumeInputs& data) {
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
-    if (!bounds || input.reserved || !plan.world.gravity().finite())
+    if (!bounds || input.reserved || !plan.world().gravity().finite())
         return rgnInvalid;
 
     // O(V + M) time and temporary conversion payload for V variants and M
@@ -139,7 +142,7 @@ RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
         data.choices.push_back({model.model, move.generationDistance, {&move.duration, 1}});
     }
 
-    const auto source = plan.world.revision();
+    const auto source = plan.world().revision();
     HostVolumeGeometry geometry(classify, user, source);
     auto volume =
         SparseVolumeBuilder().build(geometry,
@@ -207,7 +210,7 @@ RgnStatus build(RgnPlan& plan,
         status != rgnReady)
         return status;
     NavigationBuilder builder;
-    builder.body({input.body}, plan.world)
+    builder.body({input.body}, plan.world())
         .movements(data.choices)
         .volume(*plan.volume,
                 data.variants,

@@ -5,6 +5,7 @@
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <thread>
+#include <variant>
 #include <vector>
 
 namespace rgn_java {
@@ -116,9 +117,10 @@ struct IncrementalPlan {
 struct RgnPlan {
     RgnPlan(RgnGroundHost host, const RgnGroundInput& input);
     RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input);
+    RgnPlan(std::shared_ptr<rgn_java::HostWorld> world, const RgnGroundInput& input);
 
     const std::thread::id owner = std::this_thread::get_id();
-    rgn_java::HostWorld world;
+    std::variant<rgn_java::HostWorld, std::shared_ptr<rgn_java::HostWorld>> worldStorage;
     rgn::WorkBudget work;
     const rgn::MovementExecutionSettings executionSettings;
     const rgn::MovementChecks checks;
@@ -131,4 +133,14 @@ struct RgnPlan {
     std::unique_ptr<rgn_java::IncrementalPlan> incremental;
 
     const rgn::MovementSequence* prepared() const noexcept;
+    rgn_java::HostWorld& world() noexcept {
+        if (auto* shared = std::get_if<std::shared_ptr<rgn_java::HostWorld>>(&worldStorage))
+            return **shared;
+        return std::get<rgn_java::HostWorld>(worldStorage);
+    }
+    const rgn_java::HostWorld& world() const noexcept {
+        if (const auto* shared = std::get_if<std::shared_ptr<rgn_java::HostWorld>>(&worldStorage))
+            return **shared;
+        return std::get<rgn_java::HostWorld>(worldStorage);
+    }
 };

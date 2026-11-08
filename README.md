@@ -159,8 +159,9 @@ groupe restent ouverts.
 
 Le [banc régional natif](docs/kernel.md#regional-route-scale) exécute jusqu'à
 128 fenêtres Ground ou Volume sous quotas. Le [binding régional C et Java](docs/build.md#java-regional-route)
-recherche le guide et raffine un pas déclaratif à la demande jusqu'à son
-arrivée observée. Le [parcours coordonné Studio](docs/studio.md#studio-regional-native-course)
+recherche le guide et raffine un pas déclaratif à la demande. Il
+[enchaîne plusieurs fenêtres](docs/build.md#java-regional-continuation)
+sous la même autorité jusqu'à l'arrivée observée. Le [parcours coordonné Studio](docs/studio.md#studio-regional-native-course)
 enchaîne deux à huit passages Volume avec un détail partagé entre deux corps.
 Le [parcours Ground](docs/studio.md#studio-regional-ground-course) exerce
 les mêmes longueurs avec des appuis continus et des rasters chargés à la demande.

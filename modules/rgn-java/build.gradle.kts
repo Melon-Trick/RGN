@@ -62,6 +62,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPlanSmoothWithHost", "rgnSessionSmoothWithHost", "rgnSmoothingPassRead",
             "rgnRegionalRouteOpen", "rgnRegionalRouteAdvance", "rgnRegionalRouteCopy",
             "rgnRegionalRouteResolve", "rgnRegionalRouteRefine", "rgnRegionalRoutePublishRevision", "rgnRegionalRouteDestroy",
+            "rgnRegionalWorldCreate", "rgnRegionalWorldDestroy", "rgnRegionalRouteRefineInWorld",
+            "rgnRegionalExecutionStage", "rgnRegionalExecutionResidentBytes",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",

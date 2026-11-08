@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour le transfert régional T114, cibler `:rgn-java:testNative`,
+`:rgn-java:testRegionalRouteJava` et les trois contrats natifs
+`^rgn[.]native-regional-moving-(ground|volume|revoked)$`.
+Vérifier l'identité du monde, le refus sous quota et à une jonction
+incompatible, deux transferts sous la même autorité, le permis au reçu
+et la libération du détail précédent après règlement. Tester le scénario
+régional depuis le paquet Windows après changement de version ABI.
+
 Pour le guide régional T113, cibler `:rgn-java:testNative` et
 `:rgn-java:testRegionalRouteJava` sous Windows et Linux x64 avec jextract 25.
 Exercer A* et Dijkstra, les actions parallèles, la copie sous quota,
