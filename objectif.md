@@ -5,41 +5,41 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T162 — Cession de passage observée en C et Java
+## Tâche courante — T163 — Préférences latérales sur guide daté en C et Java
 
 ### Contexte et exigences
 
-[T25b](docs/kernel.md#observed-yield) qualifie les décisions de
-cession, refuge et reprise en C++. [T161](docs/build.md#local-queue-binding)
-rend déjà composable le guidage de file depuis Java. U02, U06 et U25
-demandent le même accès au contrat de cession. Un voisin extérieur
-à l'interaction peut encore retenir la reprise.
+[T25c](docs/kernel.md#passing-side) qualifie KEEP_SIDE, PASS_LEFT et
+PASS_RIGHT dans le noyau. Les bindings savent déjà composer une
+correction normale. U02, U06 et U25 demandent que l'hôte puisse
+obtenir cette correction à partir du même guide et des mêmes
+observations qu'en C++.
 
 ### Décisions à éprouver
 
-Exposer le calcul natif sur le snapshot existant. L'hôte transmet les
-corps, la zone, le mode, la révision d'interaction, l'observation
-courante et ses limites. Renvoyer l'action et les données de guidage
-par valeur, avec les compteurs de décision. Réutiliser le comptage
-borné de voisinage à la libération et conserver les modes et actions
-comme ensembles fermés. Rejouer l'admission physique avec les
-services existants et l'autorité de l'hôte.
+Exposer les deux résolveurs natifs. L'hôte choisit le côté et fournit
+le repère orienté, ses bornes et les révisions et instants attendus.
+Pour le passage, il transmet l'observation courante et l'échantillon
+des enveloppes conservatrices du corps et de l'obstacle. Renvoyer la
+correction normale existante et le travail consommé. Réutiliser
+`Steering.PlaneCorrection` pour composer le résultat avec le
+guidage longitudinal.
 
-Un score de distance ne prouverait pas la couverture de la zone.
-Une réservation de créneau demanderait un autre contrat
-d'admission. L'approche et le refuge restent des préférences
-de mouvement. La reprise autorise le retour au guidage après
-la frontière de phase et sa vérification, sous l'horizon promis
-par le snapshot. Elle ne publie aucun effet.
-[SUMO](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html) ·
-[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
-[van den Berg et al.](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
+Un décalage constant perdrait l'effet du gabarit. Une sélection
+réciproque du côté ou un créneau réservé changerait la responsabilité
+de la décision. La correction est une préférence à recalculer aux
+frontières. Le préparateur valide ensuite le balayage et les capacités
+physiques avant toute prise d'autorité.
+[Moussaïd et al.](https://arxiv.org/abs/0908.3131) ·
+[Snape et al.](https://gamma.cs.unc.edu/HRVO/HRVO-T-RO.pdf) ·
+[SUMO](https://sumo.dlr.de/docs/Simulation/Safety.html#lane-changing-model).
 
 ### Validation et prochaine action
 
-Comparer approche, refuge, maintien et reprise avec le noyau.
-Vérifier le refuge invalide, la couverture, la fraîcheur et
-le travail restant. Tester un voisin indépendant qui retarde
-la reprise, puis raccorder le guidage retourné à une phase
-physique. Rejouer les contrats natifs, C et Java ciblés et
-le paquet installé sous Windows et Linux x64.
+Comparer les côtés et le maintien au noyau, y compris le signe,
+les enveloppes dissymétriques et le décalage impossible. Vérifier
+les refus du guide ou du corps périmé et les quotas de travail
+et de conversion. Composer la correction retournée avec le
+guidage d'une phase et vérifier le refus physique du côté obstrué.
+Rejouer les contrats ciblés C++, C et Java et le paquet installé
+sous Windows et Linux x64.
