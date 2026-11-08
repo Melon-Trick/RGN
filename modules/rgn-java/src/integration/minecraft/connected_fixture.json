@@ -32,6 +32,7 @@
   },
   "nativeStep": {
     "step-edge-fraction": 0.5,
+    "step-limited-height": 0.49,
     "step-observation-lag": 2,
     "step-shape-boxes": 2
   },

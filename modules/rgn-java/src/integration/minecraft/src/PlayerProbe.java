@@ -24,6 +24,7 @@ import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.minecraft.probe.NativePlayerFlight.Refusal;
+import rgn.minecraft.probe.NativePlayerStep.StepScenario;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;
@@ -86,7 +87,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final JavaPlugin plugin;
     private final Settings settings;
     private final NativeCase nativeCase;
-    private final boolean nativeStepCase;
+    private final StepScenario stepScenario;
     private final PlayerJump.Settings jumpSettings;
     private final boolean nativeJumpCase;
     private final int jumpGapColumns;
@@ -128,7 +129,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         settings = Settings.load();
         var selectedCase = System.getProperty("rgn.minecraft.player.native-case");
         nativeCase = selectedCase == null ? null : NativeCase.valueOf(selectedCase);
-        nativeStepCase = Boolean.getBoolean("rgn.minecraft.player.native-step");
+        var stepCase = System.getProperty("rgn.minecraft.player.native-step");
+        stepScenario = stepCase == null ? null : StepScenario.valueOf(stepCase);
         jumpSettings = Boolean.getBoolean("rgn.minecraft.player.jump") ? PlayerJump.Settings.load(settings.distance) : null;
         nativeJumpCase = Boolean.getBoolean("rgn.minecraft.player.native-jump");
         jumpGapColumns = Integer.getInteger("rgn.minecraft.player.jump-gap-columns", 0);
@@ -154,7 +156,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         flight = flightCase == null ? null : new PlayerFlight(flightCase.equals("wrong-mode"));
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         require(flight == null || nativeCase == null && jumpSettings == null, "Conflicting flight probe case");
-        require(!nativeStepCase || nativeCase == null && jumpSettings == null && flight == null,
+        require(stepScenario == null || nativeCase == null && jumpSettings == null && flight == null,
             "Conflicting rising step case");
         require((!nativeJumpCase || jumpSettings != null) && (!obstructedJump || nativeJumpCase), "Invalid jump probe case");
         require(jumpGapColumns >= 0 && (jumpGapColumns == 0 || nativeJumpCase)
@@ -242,7 +244,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         var sample = observe(tick);
         var velocity = player.getVelocity();
         return new Reading(sample, new Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
-            player.isOnGround(), jump != null || flight != null || nativeStepCase ? OptionalDouble.empty()
+            player.isOnGround(), jump != null || flight != null || stepScenario != null ? OptionalDouble.empty()
                 : PlayerGroundSurface.slipperiness(player, settings.motion.maximumStep(),
                 settings.surfaceCells));
     }
@@ -328,8 +330,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 if (flight == null ? !supported(candidate) : !flight.arm(candidate, tick)) {
                     return;
                 }
-                if (nativeStepCase) {
-                    NativePlayerStep.place(candidate, PlayerGroundMotion.Drive.load(),
+                if (stepScenario != null) {
+                    NativePlayerStep.place(candidate, stepScenario, PlayerGroundMotion.Drive.load(),
                         Double.parseDouble(System.getProperty("rgn.minecraft.player.step-edge-fraction")));
                 }
                 player = candidate;
@@ -356,7 +358,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 observeNative(sample);
                 return;
             }
-            if (nativeStepCase) {
+            if (stepScenario != null) {
                 observeStep(sample);
                 return;
             }
@@ -571,10 +573,12 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void observeBlocked(Sample sample) {
         require(window == null && sample.position().equals(blockedAt.position()) && neutral(),
-            "Player moved after native collision refusal");
+            "Player moved after native refusal");
+        require(stepScenario == null || supported(player), "Player lost the departure support after step refusal");
         require(sample.tick() - blockedAt.tick() <= settings.timeoutTicks, "No live client after native refusal");
         if (blockedClientTicks >= settings.stopSteps && sample.tick() - blockedAt.tick() >= settings.stopSteps) {
-            String event = jumpReceptionHeight != 0 ? "RGN_PLAYER_NATIVE_HEIGHT_BLOCKED"
+            String event = stepScenario != null ? "RGN_PLAYER_NATIVE_STEP_BLOCKED status=" + stepScenario.status
+                : jumpReceptionHeight != 0 ? "RGN_PLAYER_NATIVE_HEIGHT_BLOCKED"
                 : jumpGapColumns > 0
                     ? "RGN_PLAYER_NATIVE_GAP_BLOCKED reason=" + (unreachableJump ? "unreachable" : "collision")
                 : obstructedJump ? "RGN_PLAYER_NATIVE_JUMP_BLOCKED" : "RGN_PLAYER_NATIVE_BLOCKED";
@@ -616,15 +620,24 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void observeStep(Sample sample) {
         if (window == null) {
-            nativeStep = new NativePlayerStep(player, owner, sample, settings.motion,
-                PlayerGroundMotion.Drive.load(), settings.stopSteps);
+            try {
+                nativeStep = new NativePlayerStep(player, owner, sample, settings.motion,
+                    PlayerGroundMotion.Drive.load(), settings.stopSteps);
+                require(stepScenario.status == Status.READY, "Native step unexpectedly passed " + stepScenario);
+            } catch (PlanningException error) {
+                if (stepScenario.status == Status.READY || stepScenario.status != error.report().status()) {
+                    throw error;
+                }
+                blockedAt = sample;
+                return;
+            }
             send(nativeStep.begin(settings.stopSteps), 0, sample);
             return;
         }
         if (stop != null) {
             if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
                 long work = nativeStep.complete(sample);
-                plugin.getLogger().info("RGN_PLAYER_NATIVE_STEP rise=" + nativeStep.rise()
+                plugin.getLogger().info("RGN_PLAYER_NATIVE_STEP surface=" + stepScenario + " rise=" + nativeStep.rise()
                     + " limit=" + nativeStep.maximumRise() + " compared=" + nativeStep.compared()
                     + " deferred=" + nativeStep.deferred()
                     + " quiet=" + stop.quietTicks() + " work=" + work);
@@ -800,7 +813,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private Sample observe(long tick) {
         require(Bukkit.getOnlinePlayers().size() == 1 && player.isOnline() && player.isValid()
             && world.equals(player.getWorld()) && !player.isInsideVehicle()
-            && (flight == null ? !player.isFlying() && (jump != null || nativeStepCase || supported(player))
+            && (flight == null ? !player.isFlying() && (jump != null || stepScenario != null || supported(player))
                 : flight.active(player)),
             "Player lost its physical observation");
         var location = player.getLocation();

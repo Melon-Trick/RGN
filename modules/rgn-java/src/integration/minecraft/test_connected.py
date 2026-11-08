@@ -156,10 +156,18 @@ class ConnectedContract(unittest.TestCase):
         slab_refusal = probe("FLIGHT_REFUSED reason=slab clientTicks=8 serverTicks=8")
         self.assertEqual(evidence([*ready, slab_flight, probe("DONE")]), (True, SCENARIOS["slab-pass"]))
         self.assertEqual(evidence([*ready, slab_refusal, probe("DONE")]), (True, SCENARIOS["slab-hit"]))
-        rising_step = probe("NATIVE_STEP rise=0.5 limit=0.6000000238418579 compared=24 deferred=1 quiet=24 work=360")
-        self.assertEqual(evidence([*ready, rising_step, probe("DONE")]), (True, SCENARIOS["step-slab"]))
+        rising_step = probe("NATIVE_STEP surface=SLAB rise=0.5 limit=0.6000000238418579"
+                            " compared=24 deferred=1 quiet=24 work=480")
+        for case, result in {
+            "step-slab": rising_step,
+            "step-stair": rising_step.replace("SLAB", "STAIR"),
+            "step-ceiling": probe("NATIVE_STEP_BLOCKED status=COLLISION clientTicks=24 serverTicks=25"),
+            "step-limited": probe("NATIVE_STEP_BLOCKED status=REFUSED clientTicks=24 serverTicks=25"),
+        }.items():
+            self.assertEqual(evidence([*ready, result, probe("DONE")]), (True, SCENARIOS[case]))
         over_limit = rising_step.replace("rise=0.5", "rise=0.75")
         self.assertNotEqual(evidence([*ready, over_limit, probe("DONE")])[1], SCENARIOS["step-slab"])
+        self.assertNotEqual(evidence([*ready, rising_step, probe("DONE")])[1], SCENARIOS["step-stair"])
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

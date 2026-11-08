@@ -209,6 +209,8 @@ final class TerrainContract {
             "one rising impulse retains coast before neutral rest");
         var ceiling = BlockSnapshot.captureVolume(stepWorld(true, false), region, Material.STONE, 64, 4);
         preparePartialStep(planner, new Terrain(ceiling, hitbox, BODY), move, .6, Status.COLLISION);
+        require(terrain.current(world) && !terrain.current(stepWorld(true, false))
+            && !terrain.current(stepWorld(false, true)), "a change to ceiling or tread geometry invalidates the capture");
         var separateSlabs = BlockSnapshot.captureVolume(stepWorld(false, true), region, Material.STONE, 64, 4);
         var ambiguous = new Terrain(separateSlabs, hitbox, BODY);
         require(ambiguous.supportAt(new Vec3(22, 80.5, -1.25), 16).status() == Status.REFUSED,

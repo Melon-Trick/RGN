@@ -92,6 +92,20 @@ confirmation de libération avant le reçu de fin.
 [Fabric, événements du client](https://github.com/FabricMC/fabric-docs/blob/main/versions/26.1.2/develop/events.md) ·
 [IETF, ordre du flux TCP](https://www.rfc-editor.org/rfc/rfc9293.html).
 
+### P05 — Composante basse et refus avant ordre
+
+La même transition échantillonnée vise le dessus de la
+composante basse d'un escalier droit. Déduire la hauteur des
+boîtes Paper et soumettre toute la trajectoire au validateur.
+Le banc contrôle séparément le plafond qui laisse le départ
+libre et le profil dont l'attribut STEP_HEIGHT est réduit.
+Ces deux refus doivent précéder l'ordre de début et préserver
+l'appui et les entrées neutres du joueur connecté. Une forme
+réduite à sa boîte englobante ne permettrait pas cette preuve.
+[Paper, formes d'escalier](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/data/type/Stairs.html) ·
+[Recast, hauteur et dégagement](https://recastnav.com/structrcConfig.html) ·
+[PhysX, marche du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
+
 ### Critères de fin
 
 1. Résoudre l'appui et la hauteur sur les composantes réelles
@@ -119,6 +133,9 @@ reçu d'arrivée, pour 480 crédits natifs.
 Le rejeu du saut natif valide l'autorité partagée sur
 48 applications avec des résidus de position et de vitesse nuls.
 
-Rejouer le pas sur la composante inférieure d'un escalier
-réel. Ajouter les refus sans effet pour un dégagement
-insuffisant et une hauteur de marche trop faible.
+Les quatre scénarios connectés passent. L'escalier confirme
+la marche basse en 551 crédits natifs. Les deux refus
+conservent l'appui de départ et les entrées neutres pendant
+24 ticks client et serveur. Après les derniers rejeux ciblés,
+archiver les preuves dans docs et préparer le changement de
+mode du joueur sous la même autorité.

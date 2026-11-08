@@ -740,9 +740,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les composantes de dalle et d'escalier en Volume ainsi que le
   passage et le refus avant effet sur une dalle réelle.
   Le [contrat Ground T105](docs/build.md#minecraft-partial-ground)
-  qualifie la montée et l'arrêt d'un joueur connecté sur une
-  dalle. Le rejeu sur escalier, les refus physiques, les transitions
-  entre modes du joueur et les autres gabarits restent ouverts.
+  qualifie la montée et l'arrêt d'un joueur connecté sur une dalle
+  et sur la marche basse d'un escalier droit, ainsi que le refus
+  sans effet sous plafond ou avec une hauteur de marche réduite.
+  Les transitions entre modes du joueur et les autres gabarits
+  restent ouverts.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec

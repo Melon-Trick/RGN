@@ -5,7 +5,11 @@ import java.util.List;
 import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.type.Slab;
+import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Player;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Contact;
@@ -23,6 +27,21 @@ import rgn.minecraft.transport.PlayerWire.Revoke;
 
 /** Qualifies a rising input and neutral tail against the pinned connected player. */
 final class NativePlayerStep {
+    enum StepScenario {
+        SLAB(Material.STONE_SLAB, Status.READY),
+        STAIR(Material.STONE_STAIRS, Status.READY),
+        CEILING(Material.STONE_SLAB, Status.COLLISION),
+        LIMITED(Material.STONE_SLAB, Status.REFUSED);
+
+        final Material material;
+        final Status status;
+
+        StepScenario(Material material, Status status) {
+            this.material = material;
+            this.status = status;
+        }
+    }
+
     private static final Vec3 FORWARD = new Vec3(1, 0, 0);
     private static final float YAW = -90;
     private final Player player;
@@ -37,7 +56,7 @@ final class NativePlayerStep {
     private int observedStep;
     private int deferred;
 
-    static void place(Player player, PlayerGroundMotion.Drive drive, double edgeFraction) {
+    static void place(Player player, StepScenario scenario, PlayerGroundMotion.Drive drive, double edgeFraction) {
         var box = player.getBoundingBox();
         var world = player.getWorld();
         int x = (int) Math.ceil(box.getMaxX());
@@ -46,17 +65,42 @@ final class NativePlayerStep {
         var floor = world.getBlockAt(x - 1, y - 1, z).getType();
         var obstacle = world.getBlockAt(x, y, z);
         require(obstacle.getType().isAir() && edgeFraction > 0 && edgeFraction < 1
-            && floor.getSlipperiness() == Material.STONE_SLAB.getSlipperiness(), "Invalid rising step fixture");
-        obstacle.setType(Material.STONE_SLAB, false);
-        var slab = (Slab) obstacle.getBlockData();
-        slab.setType(Slab.Type.BOTTOM);
-        obstacle.setBlockData(slab, false);
+            && floor.getSlipperiness() == scenario.material.getSlipperiness(), "Invalid rising step fixture");
+        placeTread(obstacle, scenario.material);
+        if (scenario == StepScenario.CEILING) {
+            var ceiling = world.getBlockAt(x - 1, (int) Math.ceil(box.getMaxY()), z);
+            require(ceiling.getType().isAir(), "The step ceiling requires an empty cell");
+            ceiling.setType(floor, false);
+        } else if (scenario == StepScenario.LIMITED) {
+            double limit = Double.parseDouble(System.getProperty("rgn.minecraft.player.step-limited-height"));
+            var capability = player.getAttribute(Attribute.STEP_HEIGHT);
+            require(capability != null && Double.isFinite(limit) && limit >= 0 && limit < capability.getValue(),
+                "Invalid reduced step height");
+            capability.setBaseValue(limit);
+            require(capability.getValue() == limit, "The effective step height did not change");
+        }
         var position = player.getLocation();
         double acceleration = drive.acceleration((float) attribute(player, Attribute.MOVEMENT_SPEED),
             floor.getSlipperiness());
         position.setX(x - (box.getMaxX() - position.getX()) - edgeFraction * acceleration);
         position.setYaw(YAW);
         require(player.teleport(position), "Cannot place player before the rising step probe");
+        require(!world.hasCollisionsIn(player.getBoundingBox()), "The step departure intersects a block");
+    }
+
+    private static void placeTread(Block block, Material material) {
+        block.setType(material, false);
+        var data = block.getBlockData();
+        if (data instanceof Slab slab) {
+            slab.setType(Slab.Type.BOTTOM);
+        } else if (data instanceof Stairs stairs) {
+            stairs.setFacing(BlockFace.EAST);
+            stairs.setHalf(Bisected.Half.BOTTOM);
+            stairs.setShape(Stairs.Shape.STRAIGHT);
+        } else {
+            throw new IllegalStateException("Unexpected step block data");
+        }
+        block.setBlockData(data, false);
     }
 
     NativePlayerStep(Player player, Revision owner, Sample start, PlayerGroundMotion motion,
@@ -88,9 +132,12 @@ final class NativePlayerStep {
             Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0),
             Integer.getInteger("rgn.minecraft.player.step-shape-boxes", 0));
         var boxes = snapshot.partial(x, y, z);
-        require(boxes.size() == 1, "Expected one slab component in the step fixture");
+        // The declared manoeuvre targets the lower exposed tread. Derive
+        // its height from the bounded shape and let the shared proof check
+        // the footprint and the higher components over the entire trace.
+        double top = boxes.stream().mapToDouble(part -> part.maximum().y()).min().orElseThrow();
         terrain = new Terrain(snapshot, Terrain.relative(box, position), player.getEntityId());
-        trace = PlayerStepPrediction.trace(terrain, position, y + boxes.getFirst().maximum().y(),
+        trace = PlayerStepPrediction.trace(terrain, position, y + top,
             acceleration, retention, drive.deadZone(), ticks);
         var initial = trace.initial();
         var last = trace.steps().getLast().terminal();

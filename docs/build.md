@@ -1488,16 +1488,37 @@ Fabric 26.1.2) lit une hauteur de marche effective de
 0,6000000238418579 bloc. Une pression avant franchit une dalle
 de 0,5 bloc. Les entrées neutres suivantes gardent le nouvel
 appui. Les 24 applications sont corroborées, dont une pose Paper
-appariée avec un tick de retard. L'autorité native confirme
+appariée avec un tick de retard. Comme pour le
+[vol connecté](#minecraft-connected-native-flight), le banc
+associe seulement des poses déjà appliquées dans une fenêtre
+monotone de deux ticks. Le support doit correspondre et les
+diagnostics client restent vérifiés au tick exact.
+L'autorité native confirme
 l'arrivée après la libération du port et 24 ticks Paper au repos,
 pour 480 crédits de travail. Ce cas qualifie une dalle sèche
 sur une surface uniforme, avec une trajectoire alignée sur X.
 Le saut connecté `jump-native` rejoue 48 applications
 avec la même gestion d'autorité, sans écart de pose appariée
 ni de vitesse diagnostiquée.
-Le pas connecté sur escalier et les refus sur le corps réel
-restent à qualifier.
+
+Le scénario `step-stair` monte aussi de 0,5 bloc sur la marche
+basse d'un escalier droit. L'appui et le freinage sont contrôlés
+contre les boîtes capturées. Les 24 applications, une pose Paper
+différée et les 24 ticks au repos aboutissent à l'arrivée
+observée, en 551 crédits natifs.
+`step-ceiling` laisse le départ libre mais bloque la levée
+du même corps. Le préparateur renvoie `COLLISION` et le joueur
+reste immobile sur l'appui de départ durant les 24 ticks
+clients et les 24 ticks serveur contrôlés, sans ordre envoyé.
+`step-limited` abaisse l'attribut du joueur à 0,49 bloc sur
+la dalle. Le préparateur renvoie `REFUSED` avant le premier
+ordre, avec le même contrôle de 24 ticks de chaque côté.
+Hors serveur, un changement du plafond ou de la forme de
+l'appui invalide la capture. Une boîte englobante de l'escalier
+effacerait la marche basse. Les deux formes conservent leurs
+composantes et le validateur vérifie l'intégralité du balayage.
 [Paper, VoxelShape](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
+[Paper, formes d'escalier](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/data/type/Stairs.html) ·
 [Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
 [PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
 
