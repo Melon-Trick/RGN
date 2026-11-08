@@ -679,6 +679,27 @@ RGN_JAVA_API RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
                                           double duration,
                                           RgnGroupStartReport* report);
 
+typedef struct RgnAvoidanceTrace {
+    RgnObservation observation;
+    RgnRevision frame;
+    RgnState terminal;
+    uint64_t actorIndex;
+    double duration, trackingError;
+    RgnGroupStopBounds bounds;
+    void* user;
+} RgnAvoidanceTrace;
+// Verify one host trace against a complete snapshot. Every peer is independent.
+// maximumActorSpeed bounds displacement throughout the horizon, including for
+// peers outside coverage. Hull radii remain bounded and new peers cannot appear
+// within the queried region. Bounds use closed intervals relative to observation.
+// The host validates world physics and compares the exact snapshot, observation
+// and clock before publishing the proved trace under its existing authority.
+RGN_JAVA_API RgnStatus rgnVerifyAvoidanceTrace(const RgnGroupStartInput* input,
+                                               const RgnGroupStartActor* actors,
+                                               uint64_t actorCount,
+                                               const RgnAvoidanceTrace* trace,
+                                               RgnGroupStartReport* report);
+
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,

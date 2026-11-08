@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour la preuve de séparation externe T108, cibler
+`:rgn-java:testNative` et `:rgn-java:testGroupJava` sous Windows et Linux
+x64 avec jextract 25 local. Les contrats exercent un détour, une
+interception entre deux extrémités dégagées, un freinage, les refus
+de fraîcheur/couverture et les limites du callback et des quotas.
+Rejouer les scénarios groupés dans ces mêmes contrats, car ils
+partagent l'adaptateur de bornes et la préparation du snapshot.
+
 Pour les transitions Paper T98, cibler le protocole du lanceur et
 `run.py --check-contract --run-mixed-server`. Rejouer les modes
 Ground, groupe et Volume sur les deux systèmes, dans la même fixture

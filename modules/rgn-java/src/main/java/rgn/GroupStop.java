@@ -2,10 +2,8 @@
 package rgn;
 
 import java.lang.foreign.Arena;
-import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
 import java.util.List;
-import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Revision;
@@ -15,7 +13,6 @@ import rgn.GroupStart.Limits;
 import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
-import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnGroupStopBounds;
 import rgn.internal.ffm.RgnGroupStopMember;
@@ -44,7 +41,7 @@ public final class GroupStop {
         int actorCount = actors.size();
         int memberCount = members.size();
         long bytesPerMember = RgnGroupStopMember.sizeof() + JAVA_INT.byteSize();
-        var preflight = GroupWire.preflight(actorCount, memberCount, bytesPerMember, limits);
+        var preflight = GroupWire.preflight(actorCount, memberCount, 2, bytesPerMember, limits);
         if (preflight != Status.READY) {
             return new Report(preflight, 0, 0);
         }
@@ -56,7 +53,8 @@ public final class GroupStop {
             var nativeMembers = RgnGroupStopMember.allocateArray(memberCount, call);
             var indices = call.allocate(JAVA_INT, memberCount);
             var queries = new ArrayList<BoundsQuery>(memberCount);
-            var callbacks = new StopCallbacks(queries);
+            var callbacks = new GroupWire.BoundsCallback(user ->
+                queries.get(user.reinterpret(JAVA_INT.byteSize()).get(JAVA_INT, 0)));
             var stub = RgnGroupStopBounds.allocate(callbacks::bounds, call);
             int index = 0;
             for (var member : members) {
@@ -78,34 +76,8 @@ public final class GroupStop {
             var result = RgnGroupStartReport.allocate(call);
             var status = Status.fromWire(RgnNative.rgnVerifyGroupStop(input, nativeActors, actorCount,
                 nativeMembers, memberCount, duration, result));
-            if (callbacks.failure != null) {
-                throw new IllegalStateException("RGN group stop bounds callback failed", callbacks.failure);
-            }
+            callbacks.rethrow("RGN group stop bounds callback failed");
             return GroupWire.report(status, result);
-        }
-    }
-
-    private static final class StopCallbacks {
-        private final List<BoundsQuery> queries;
-        private Throwable failure;
-
-        StopCallbacks(List<BoundsQuery> queries) {
-            this.queries = queries;
-        }
-
-        int bounds(MemorySegment user, double begin, double end, MemorySegment bounds,
-                   long available, MemorySegment work) {
-            try {
-                int index = user.reinterpret(JAVA_INT.byteSize()).get(JAVA_INT, 0);
-                var result = queries.get(index).bounds(begin, end, available);
-                if (result.status() == Status.READY) {
-                    GroundWire.write(bounds.reinterpret(RgnBounds.sizeof()), result.bounds());
-                }
-                return HostCallbacks.outcome(result.status(), result.work(), available, work);
-            } catch (Throwable error) {
-                failure = error;
-                return Status.CALLBACK_FAILURE.wire;
-            }
         }
     }
 }

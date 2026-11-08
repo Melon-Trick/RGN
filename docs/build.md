@@ -2399,6 +2399,39 @@ Java hors serveur, les huit scénarios groupés et les six régressions
 Ground passent sous Windows et Linux x64.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-external-avoidance"></a>
+
+## Preuve de séparation externe dans les bindings — T108
+
+`rgnVerifyAvoidanceTrace` et `AvoidanceTrace.verify` transmettent
+une trajectoire hôte à la [preuve continue native](kernel.md#external-avoidance-trace).
+L'observation exacte et le repère de la trajectoire sont confrontés
+au snapshot. La couverture doit inclure le volume de recherche,
+et les bornes de déplacement et de rayon s'appliquent aussi
+aux voisins hors de cette couverture. Les pairs sont indépendants.
+L'apparition de corps dans le volume pendant la preuve invalide
+les hypothèses de l'hôte.
+
+Les deux transports empruntent les bornes de l'hôte pendant l'appel.
+Le callback donne une boîte sur chaque intervalle fermé relatif à
+l'observation. L'adaptateur commun au freinage groupé vérifie les
+extrémités et facture le callback sur le même quota que la preuve.
+Un simple contrôle des extrémités manquerait une interception.
+Un solveur Java dupliquerait les contrôles de ressources et les
+conditions de refus. La preuve couvre la séparation sous les
+hypothèses déclarées. La validation de la physique, la publication
+et les reçus relèvent de l'hôte et de son autorité existante.
+[Van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Fox, Burgard et Thrun](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sous Windows x64, les huit contrats C et le contrat Java de groupe
+passent avec jextract 25. Ils exercent un détour, une interception entre
+extrémités libres, un freinage, des refus d'observation, de repère
+et de couverture, ainsi que les callbacks mal formés et les quotas.
+L'intégration de cette entrée au pilote Paper reste à qualifier.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

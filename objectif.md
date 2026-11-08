@@ -37,6 +37,16 @@ preuve et sa gestion des limites.
 [Fox, Burgard et Thrun, trajectoires avec arrêt admissible](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
 [OpenJDK, génération et appels natifs jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+Le transport reçoit séparément l'observation exacte et le repère
+du candidat. Le snapshot peut ainsi être confronté à l'observation
+de l'autorité. Un simple index dans le snapshot accepterait
+implicitement une observation périmée. Le callback de bornes et
+son contexte vivent dans l'arène confinée de l'appel Java. C et
+Java réutilisent le même adaptateur que le freinage groupé pour
+contrôler les extrémités et facturer les requêtes sur le quota
+existant. L'hôte reste responsable des bornes intermédiaires et
+de la faisabilité physique.
+
 ### Critères de fin
 
 1. Préserver la même preuve native et les mêmes statuts
@@ -54,7 +64,8 @@ preuve et sa gestion des limites.
 
 ### Prochaine action
 
-Lire l'entrée native de vérification continue et les
-contrats de snapshots des groupes C/Java. Définir la
-frontière d'emprunt de la trajectoire et les quotas
-avant de raccorder le premier consommateur.
+Raccorder le banc Paper à la preuve disponible dans
+[le binding](docs/build.md#java-external-avoidance). Éprouver
+la publication sous le propriétaire existant avec un
+voisin réellement observé, puis vérifier les reçus et
+les refus avant effet sur le serveur isolé.

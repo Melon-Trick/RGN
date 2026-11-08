@@ -408,10 +408,101 @@ static void journey(enum Scenario scenario) {
     require(host.published == 17, "one group publication per command interval");
 }
 
+typedef struct TraceMotion {
+    double accelerationX, accelerationZ;
+    RgnStatus boundsStatus;
+} TraceMotion;
+
+static RgnVec3 tracePoint(const TraceMotion* motion, double t) {
+    return (RgnVec3){
+        2 * t + .5 * motion->accelerationX * t * t, 2, .5 * motion->accelerationZ * t * t};
+}
+
+static RgnStatus externalBounds(
+    void* user, double begin, double end, RgnBounds* bounds, uint64_t available, uint64_t* work) {
+    const TraceMotion* motion = user;
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    // The fixture only uses motions monotone on their complete intervals.
+    *bounds = (RgnBounds){tracePoint(motion, begin), tracePoint(motion, end)};
+    return motion->boundsStatus;
+}
+
+static void verifyExternal(const RgnGroupStartInput* input,
+                           const RgnGroupStartActor* actors,
+                           const RgnAvoidanceTrace* trace,
+                           RgnStatus expected) {
+    RgnGroupStartReport report;
+    const RgnStatus status = rgnVerifyAvoidanceTrace(input, actors, 2, trace, &report);
+    if (status != expected)
+        fprintf(stderr, "external trace status %u, expected %u\n", status, expected);
+    require(status == expected && report.status == status && report.work <= input->work
+                && report.peakBytes <= input->maximumBytes,
+            "external trace preserves proof status and limits");
+}
+
+static void externalTrace(void) {
+    RgnGroupStartInput input = settings;
+    input.maximumActorSpeed = .25;
+    input.maximumActorRadius = .25;
+    input.clearance = .04;
+    input.maximumMembers = 1;
+    const RgnObservation self = {.source = world,
+                                 .state = {.position = {0, 2, 0}, .velocity = {2, 0, 0}},
+                                 .body = 1,
+                                 .version = 4};
+    const RgnObservation peer = {
+        .source = world, .state = {.position = {2.2, 2, 0}}, .body = 2, .version = 1};
+    const RgnGroupStartActor actors[] = {actor(self), actor(peer)};
+    TraceMotion motion = {.boundsStatus = rgnReady};
+    RgnAvoidanceTrace trace = {.observation = self,
+                               .frame = input.frame,
+                               .actorIndex = 0,
+                               .duration = 2,
+                               .trackingError = 1e-6,
+                               .bounds = externalBounds,
+                               .user = &motion};
+    trace.terminal = (RgnState){.position = tracePoint(&motion, 2), .velocity = {2, 0, 0}};
+    verifyExternal(&input, actors, &trace, rgnUnsupported);
+
+    motion.accelerationZ = 4;
+    trace.terminal = (RgnState){.position = tracePoint(&motion, 2), .velocity = {2, 0, 8}};
+    verifyExternal(&input, actors, &trace, rgnReady);
+
+    motion = (TraceMotion){.accelerationX = -2, .boundsStatus = rgnReady};
+    trace.duration = 1;
+    trace.terminal = (RgnState){.position = tracePoint(&motion, 1)};
+    verifyExternal(&input, actors, &trace, rgnReady);
+    ++trace.observation.version;
+    verifyExternal(&input, actors, &trace, rgnStale);
+    trace.observation = self;
+    ++trace.frame.revision;
+    verifyExternal(&input, actors, &trace, rgnInvalid);
+    trace.frame = input.frame;
+
+    RgnGroupStartInput narrow = input;
+    narrow.coverage = (RgnBounds){{-1, 1, -1}, {3, 3, 1}};
+    verifyExternal(&narrow, actors, &trace, rgnUnsupported);
+    motion.boundsStatus = rgnMissingData;
+    verifyExternal(&input, actors, &trace, rgnMissingData);
+    motion.boundsStatus = rgnReady;
+    trace.terminal.position.x = 2;
+    verifyExternal(&input, actors, &trace, rgnCallbackFailure);
+    trace.terminal.position = tracePoint(&motion, 1);
+    input.work = 1;
+    verifyExternal(&input, actors, &trace, rgnWorkLimit);
+    input.work = settings.work;
+    input.maximumBytes = 1;
+    verifyExternal(&input, actors, &trace, rgnMemoryLimit);
+}
+
 int main(void) {
     journey(arrival);
     journey(conflict);
     journey(braking);
     journey(holding);
-    puts("group C: continuous proof, arrivals, braking, holds, receipts and quotas");
+    externalTrace();
+    puts(
+        "group C: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");
 }

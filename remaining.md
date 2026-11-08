@@ -556,6 +556,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
+  [transport C et Java T108](docs/build.md#java-external-avoidance)
+  expose cette preuve et les refus de fraîcheur, de couverture et de quota.
+  Le raccord Paper reste ouvert. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
   exerce le détour, le freinage et le refus avant effet dans le banc
   Studio. Le [voisin régional T59](docs/studio.md#studio-regional-external-actor)

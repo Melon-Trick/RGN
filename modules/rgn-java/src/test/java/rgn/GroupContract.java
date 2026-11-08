@@ -54,7 +54,8 @@ public final class GroupContract {
         for (var scenario : Scenario.values()) {
             journey(planner, scenario);
         }
-        System.out.println("group Java: continuous proof, arrivals, braking, holds, receipts and quotas");
+        externalTrace();
+        System.out.println("group Java: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");
     }
 
     private static GroundSequenceRequest request(long body, double start, double goal, double lane) {
@@ -91,6 +92,58 @@ public final class GroupContract {
         var result = GroupStart.verify(SNAPSHOT, actors, members, SEPARATION, limits);
         require(result.status() == expected && result.work() <= limits.work()
             && result.peakBytes() <= limits.maximumBytes(), "expected group proof " + expected + " got " + result);
+    }
+
+    private record TraceMotion(double accelerationX, double accelerationZ) {
+        Vec3 point(double elapsed) {
+            return new Vec3(2 * elapsed + .5 * accelerationX * elapsed * elapsed, 2,
+                .5 * accelerationZ * elapsed * elapsed);
+        }
+
+        AvoidanceTrace.Trace trace(Observation self, Revision frame, double duration) {
+            var terminal = new State(point(duration),
+                new Vec3(2 + accelerationX * duration, 0, accelerationZ * duration), OptionalLong.empty(), 0);
+            // All fixture trajectories are monotone over their complete interval.
+            return new AvoidanceTrace.Trace(self, frame, terminal, 0, duration, ERROR,
+                (begin, end, available) -> new GroupStop.BoundsResult(Status.READY,
+                    new Bounds(point(begin), point(end)), 1));
+        }
+    }
+
+    private static void externalTrace() {
+        var self = observe(1, new State(new Vec3(0, 2, 0), new Vec3(2, 0, 0), OptionalLong.empty(), 0));
+        var peer = observe(2, new State(new Vec3(2.2, 2, 0), ZERO, OptionalLong.empty(), 0));
+        var actors = List.of(actor(self, true), actor(peer, false));
+        var frame = SNAPSHOT.frame();
+        var brake = new TraceMotion(-2, 0);
+        var stop = brake.trace(self, frame, 1);
+        verifyExternal(SNAPSHOT, actors, new TraceMotion(0, 0).trace(self, frame, 2), LIMITS, Status.UNSUPPORTED);
+        verifyExternal(SNAPSHOT, actors, new TraceMotion(0, 4).trace(self, frame, 2), LIMITS, Status.READY);
+        verifyExternal(SNAPSHOT, actors, stop, LIMITS, Status.READY);
+
+        var changed = new Observation(self.body(), self.source(), self.version() + 1, self.time(),
+            self.state(), self.owner());
+        verifyExternal(SNAPSHOT, actors, brake.trace(changed, frame, 1), LIMITS, Status.STALE);
+        verifyExternal(SNAPSHOT, actors, brake.trace(self, new Revision(3, 2), 1), LIMITS, Status.INVALID);
+        var narrow = new Snapshot(WORLD, SNAPSHOT.population(), frame,
+            new Bounds(new Vec3(-1, 1, -1), new Vec3(3, 3, 1)), 0, 0);
+        verifyExternal(narrow, actors, stop, LIMITS, Status.UNSUPPORTED);
+        var missing = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
+            (begin, end, available) -> new GroupStop.BoundsResult(Status.MISSING_DATA, null, 1));
+        verifyExternal(SNAPSHOT, actors, missing, LIMITS, Status.MISSING_DATA);
+        var malformed = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
+            (begin, end, available) -> new GroupStop.BoundsResult(Status.READY,
+                new Bounds(new Vec3(0, 2, 0), new Vec3(0, 2, 0)), 1));
+        verifyExternal(SNAPSHOT, actors, malformed, LIMITS, Status.CALLBACK_FAILURE);
+        verifyExternal(SNAPSHOT, actors, stop, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
+        verifyExternal(SNAPSHOT, actors, stop, limits(LIMITS.work(), 1), Status.MEMORY_LIMIT);
+    }
+
+    private static void verifyExternal(Snapshot snapshot, List<Actor> actors, AvoidanceTrace.Trace trace,
+                                       Limits limits, Status expected) {
+        var result = AvoidanceTrace.verify(snapshot, actors, trace, new Separation(2, .25, .25, .04), limits);
+        require(result.status() == expected && result.work() <= limits.work()
+            && result.peakBytes() <= limits.maximumBytes(), "expected independent actor proof " + expected + " got " + result);
     }
 
     private static void journey(GroundPlanner planner, Scenario scenario) {

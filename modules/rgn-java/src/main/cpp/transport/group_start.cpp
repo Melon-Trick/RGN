@@ -100,6 +100,6 @@ RgnStatus rgnVerifyGroupStart(const RgnGroupStartInput* input,
                               const RgnGroupStartMember* members,
                               uint64_t memberCount,
                               RgnGroupStartReport* output) {
-    return verifyGroupProof(
+    return verifyPopulationProof(
         input, actors, actorCount, members, memberCount, output, checkMember, prove);
 }

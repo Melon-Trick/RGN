@@ -4,12 +4,16 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
+import java.util.function.Function;
+import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Status;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
+import rgn.GroupStop.BoundsQuery;
+import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnGroupStartActor;
 import rgn.internal.ffm.RgnGroupStartInput;
 import rgn.internal.ffm.RgnGroupStartReport;
@@ -17,8 +21,8 @@ import rgn.internal.ffm.RgnGroupStartReport;
 final class GroupWire {
     private GroupWire() {}
 
-    static Status preflight(int actorCount, int memberCount, long memberBytes, Limits limits) {
-        if (memberCount < 2 || actorCount < memberCount) {
+    static Status preflight(int actorCount, int memberCount, int minimumMembers, long memberBytes, Limits limits) {
+        if (memberCount < minimumMembers || actorCount < memberCount) {
             return Status.INVALID;
         }
         long bytes = RgnGroupStartActor.sizeof() * actorCount + memberBytes * memberCount;
@@ -46,6 +50,35 @@ final class GroupWire {
 
     static Report report(Status status, MemorySegment result) {
         return new Report(status, RgnGroupStartReport.work(result), RgnGroupStartReport.peakBytes(result));
+    }
+
+    static final class BoundsCallback {
+        private final Function<MemorySegment, BoundsQuery> query;
+        private Throwable failure;
+
+        BoundsCallback(Function<MemorySegment, BoundsQuery> query) {
+            this.query = query;
+        }
+
+        int bounds(MemorySegment user, double begin, double end, MemorySegment bounds,
+                   long available, MemorySegment work) {
+            try {
+                var result = query.apply(user).bounds(begin, end, available);
+                if (result.status() == Status.READY) {
+                    GroundWire.write(bounds.reinterpret(RgnBounds.sizeof()), result.bounds());
+                }
+                return HostCallbacks.outcome(result.status(), result.work(), available, work);
+            } catch (Throwable error) {
+                failure = error;
+                return Status.CALLBACK_FAILURE.wire;
+            }
+        }
+
+        void rethrow(String message) {
+            if (failure != null) {
+                throw new IllegalStateException(message, failure);
+            }
+        }
     }
 
     static void requireSize(int actual, int expected) {

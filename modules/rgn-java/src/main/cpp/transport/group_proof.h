@@ -17,21 +17,21 @@ inline rgn::CoordinationLimits groupLimits(const RgnGroupStartInput& input) noex
         input.maximumMembers, input.maximumNeighbors, input.maximumBytes, input.maximumSubdivision};
 }
 
-template <class Member>
-RgnStatus verifyGroupProof(const RgnGroupStartInput* input,
-                           const RgnGroupStartActor* actors,
-                           uint64_t actorCount,
-                           const Member* members,
-                           uint64_t memberCount,
-                           RgnGroupStartReport* output,
-                           auto checkMember,
-                           auto prove) {
+template <std::size_t minimumMembers = 2, class Member>
+RgnStatus verifyPopulationProof(const RgnGroupStartInput* input,
+                                const RgnGroupStartActor* actors,
+                                uint64_t actorCount,
+                                const Member* members,
+                                uint64_t memberCount,
+                                RgnGroupStartReport* output,
+                                auto checkMember,
+                                auto prove) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output)
         return rgnInvalid;
     *output = {};
-    if (!input || input->reserved || !actors || !members || memberCount < 2
+    if (!input || input->reserved || !actors || !members || memberCount < minimumMembers
         || actorCount < memberCount || !input->world.identity || !input->world.revision)
         return output->status = rgnInvalid;
     if (actorCount > input->maximumActors || memberCount > input->maximumMembers

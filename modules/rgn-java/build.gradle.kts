@@ -55,7 +55,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPrepareGroundSequenceWithSamples", "rgnOpenSampledSearch", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
-            "rgnVerifyGroupStop"))
+            "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
@@ -69,7 +69,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
-            "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember")) {
+            "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",

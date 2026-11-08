@@ -25,14 +25,16 @@ MovementStatus boundsStatus(RgnStatus status) noexcept {
     }
 }
 
-class StopTrajectory final : public MovementTrajectory {
+class BorrowedTrajectory final : public MovementTrajectory {
 public:
-    StopTrajectory(const RgnGroupStopMember& member,
-                   const MovementState& initial,
-                   double duration,
-                   WorkBudget& work) noexcept
-        : member_(member), initial_(initial), terminal_(state(member.terminal)),
-          duration_(duration), work_(work) {}
+    BorrowedTrajectory(RgnGroupStopBounds bounds,
+                       void* user,
+                       const MovementState& initial,
+                       MovementState terminal,
+                       double duration,
+                       WorkBudget& work) noexcept
+        : bounds_(bounds), user_(user), initial_(initial), terminal_(terminal), duration_(duration),
+          work_(work) {}
 
     double duration() const noexcept override {
         return duration_;
@@ -56,8 +58,8 @@ public:
         const auto unset = std::numeric_limits<double>::quiet_NaN();
         RgnBounds output{{unset, unset, unset}, {unset, unset, unset}};
         uint64_t work{};
-        const auto status = boundsStatus(
-            member_.bounds(member_.user, begin, end, &output, work_.limit() - work_.used(), &work));
+        const auto status =
+            boundsStatus(bounds_(user_, begin, end, &output, work_.limit() - work_.used(), &work));
         if (!work_.consume(work))
             return {MovementStatus::workLimit, {}};
         if (status != MovementStatus::ready)
@@ -73,7 +75,8 @@ public:
     }
 
 private:
-    const RgnGroupStopMember& member_;
+    const RgnGroupStopBounds bounds_;
+    void* const user_;
     const MovementState& initial_;
     const MovementState terminal_;
     const double duration_;
@@ -115,7 +118,7 @@ RgnStatus prove(const RgnGroupStartInput& input,
     // Members borrow their bounds callbacks. Their interval work and the
     // continuous separation proof charge the same grant independently.
     std::pmr::vector<MovementEngagement> engagements(&context.memory);
-    std::pmr::vector<StopTrajectory> trajectories(&context.memory);
+    std::pmr::vector<BorrowedTrajectory> trajectories(&context.memory);
     std::pmr::vector<CoordinatedContinuation> continuations(&context.memory);
     engagements.reserve(members.size());
     trajectories.reserve(members.size());
@@ -125,8 +128,12 @@ RgnStatus prove(const RgnGroupStartInput& input,
         if (!current || current->receiptSequence() != member.receiptSequence)
             return rgnStale;
         const auto& engagement = engagements.emplace_back(*current);
-        auto& trace = trajectories.emplace_back(
-            member, engagement.observation().state, duration, context.work);
+        auto& trace = trajectories.emplace_back(member.bounds,
+                                                member.user,
+                                                engagement.observation().state,
+                                                state(member.terminal),
+                                                duration,
+                                                context.work);
         continuations.push_back({member.actorIndex, engagement, trace, member.trackingError});
     }
     return wire(
@@ -142,7 +149,7 @@ RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
                              uint64_t memberCount,
                              double duration,
                              RgnGroupStartReport* output) {
-    return verifyGroupProof(
+    return verifyPopulationProof(
         input,
         actors,
         actorCount,
@@ -162,5 +169,46 @@ RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
             const AvoidancePopulation& population,
             WorkContext& context) {
             return prove(settings, group, population, duration, context);
+        });
+}
+
+RgnStatus rgnVerifyAvoidanceTrace(const RgnGroupStartInput* input,
+                                  const RgnGroupStartActor* actors,
+                                  uint64_t actorCount,
+                                  const RgnAvoidanceTrace* trace,
+                                  RgnGroupStartReport* output) {
+    return verifyPopulationProof<1>(
+        input,
+        actors,
+        actorCount,
+        trace,
+        1,
+        output,
+        [](const RgnAvoidanceTrace& candidate, SourceRevision world) -> RgnStatus {
+            if (!candidate.bounds || !valid(candidate.observation) || !valid(candidate.terminal)
+                || !std::isfinite(candidate.duration) || candidate.duration <= 0)
+                return rgnInvalid;
+            return revision(candidate.observation.source) == world ? rgnReady : rgnStale;
+        },
+        [](const RgnGroupStartInput& settings,
+           auto candidates,
+           const AvoidancePopulation& population,
+           WorkContext& context) {
+            const auto& candidate = candidates.front();
+            const auto observed = observation(candidate.observation);
+            BorrowedTrajectory trajectory(candidate.bounds,
+                                          candidate.user,
+                                          observed.state,
+                                          state(candidate.terminal),
+                                          candidate.duration,
+                                          context.work);
+            const AvoidanceTraceLimits limits{revision(candidate.frame),
+                                              candidate.trackingError,
+                                              settings.maximumNeighbors,
+                                              settings.maximumBytes,
+                                              settings.maximumSubdivision};
+            return wire(verifyAvoidanceTrace(
+                            population, candidate.actorIndex, observed, trajectory, limits, context)
+                            .status);
         });
 }

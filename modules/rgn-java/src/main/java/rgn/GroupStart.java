@@ -49,7 +49,7 @@ public final class GroupStart {
                                 Separation separation, Limits limits) {
         int actorCount = actors.size();
         int memberCount = members.size();
-        var preflight = GroupWire.preflight(actorCount, memberCount, RgnGroupStartMember.sizeof(), limits);
+        var preflight = GroupWire.preflight(actorCount, memberCount, 2, RgnGroupStartMember.sizeof(), limits);
         if (preflight != Status.READY) {
             return new Report(preflight, 0, 0);
         }
