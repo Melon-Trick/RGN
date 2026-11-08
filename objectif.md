@@ -5,62 +5,55 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T142 — Profil résolu des sessions Ground et Volume
+## Tâche courante — T143 — Suivi orienté et évitement dans le profil commun
 
 ### Contexte et exigences
 
-U18–U25 demandent une composition native commune, un choix explicite
-de la stratégie de réparation et la même maîtrise du pilotage en Java.
-[T141](docs/build.md#mixed-navigation-profile) qualifie l'ouverture
-statique mixte. Ground et Volume proposent déjà des sessions
-incrémentales via les entrées directes. Elles assemblent leurs
-mouvements et résolvent leur configuration à chaque ouverture.
-Le contrat T15 impose des instantanés de planning et de monde courant
-distincts, des quotas explicites et une seule autorité d'exécution.
+U19, U22, U23 et U25 demandent une composition de steering paramétrable,
+le pilotage du regard et le même contrôle côté Java.
+[T142](docs/build.md#incremental-navigation-profile) raccorde les sessions
+Ground et Volume au profil natif, qui possède déjà le suivi linéaire.
+Les ouvertures directes des planners portent les axes orientés, les
+requêtes hôte de pose et les réglages d'évitement dans un même objet.
+La chaîne résolue doit conserver la maîtrise de ces capacités.
 
 ### Décisions à éprouver
 
-Raccorder les sessions Ground et Volume au profil résolu et réutiliser
-l'ouverture de session, le propriétaire du mouvement, les réparations
-et les reçus existants. Le profil doit pouvoir déclarer explicitement
-la stratégie statique et la stratégie incrémentale, avec leurs quotas.
-Les états, sources, révisions, géométries, callbacks de planning et
-d'exécution et budgets de tentative restent propres à l'ouverture.
-Préserver les appels directs déjà utilisés par les intégrations.
+Séparer les réglages immuables de suivi orienté et d'évitement des
+observations et callbacks liés à un corps et à une ouverture.
+Auditer comment la preuve de pose et la révision de modèle restent
+cohérentes depuis le catalogue jusqu'à l'admission et à l'exécution.
+Évaluer le partage des axes et poids déjà détenus par la configuration.
+Le transport direct crée aujourd'hui un `PoseInterpreter` par modèle,
+qui possède un `HostPoseSampler` contenant des pointeurs hôte.
+Le catalogue résolu crée ses modèles avant l'ouverture. Comparer un
+service de pose fourni par le monde à une liaison de programmes
+immuables au niveau des entrées du catalogue. Une arène de tentative
+ne peut pas devenir la durée de vie d'un modèle partagé.
+L'installation des callbacks doit respecter la durée de vie de
+l'instantané de planning et celle du validateur du monde courant.
+Une permission d'évitement ne vaut que pour l'observation et le repère
+qui ont été contrôlés.
 
-Retenir la résolution à la création du profil. Le résolveur dérive
-une configuration immuable avec une révision distincte, via les deux
-seules surcharges internes de stratégie et ressources incrémentales.
-La dérivation réutilise les tables de mouvements et de suivi après
-validation sous le même budget de création. Elle ne reconstitue pas le
-catalogue et ne copie pas ses modèles. Le coût supplémentaire comprend
-une configuration et les clés qu'elle possède. Une surcharge à chaque
-tentative réexaminerait la politique et ses droits dans le chemin
-d'ouverture. La reconstruction à partir des tableaux historiques
-perdrait la sélection et sa provenance.
-
-Les deux transports de session continuent d'employer le même
-`openResolvedSession`, qui installe les propriétaires T15. La
-configuration détermine le plafond de changements à la fois pour le
-transport et le noyau. La géométrie, la source, le graphe, le budget
-de recherche et les callbacks de chaque tentative restent explicites.
-Un profil statique seul refuse l'ouverture incrémentale avant tout
-callback. Ground conserve son contrôle d'ancre statique, avec une
-entrée de session dédiée.
-[Koenig, Likhachev et Furcy, LPA* et changements de graphe](https://idm-lab.org/bib/abstracts/Koen04a.html) ·
-[C++ Core Guidelines, propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) ·
-[Oracle, durées de vie des arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+Comparer à une reconstruction de toutes les options par tentative.
+Elle conserverait l'API directe mais multiplierait les validations et
+ferait dépendre la politique de la durée de vie des callbacks.
+Étudier un transport additif autour du contrat de suivi existant,
+avec refus explicite des combinaisons de corps, pose ou repère non
+prises en charge. Écarter l'instanciation d'une deuxième autorité.
+[Reynolds, séparation entre steering et locomotion](https://www.red3d.com/cwr/steer/) ·
+[Van den Berg et al., hypothèses de l'évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Oracle, propriété et confinement FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
 
 ### Validation et prochaine action
 
-Les contrats JVM passent sous Windows et Linux et exercent l'entrée
-directe et le profil résolu pour les trois stratégies sur Ground
-et Volume. Ils réutilisent les
-scénarios de changement stable, incompatibilité de source, quotas,
-reçus en cours et arrivée observée. Ground vérifie aussi le lissage
-avec un callback hôte et le refus d'un profil statique seul.
-
-Comparer ensuite des traces natives et Java sur Windows et Linux et
-documenter les capacités avancées encore exposées seulement via les
-entrées directes. Les sessions mixtes et les opérateurs du DSL restent
-au backlog.
+Tracer les propriétaires de `NavigationProfile`, `OrientedFollowing`,
+du modèle de mouvement échantillonné et du rapport d'admission.
+Identifier quels paramètres peuvent être résolus et partagés, et
+lesquels doivent rester sous un quota de tentative.
+Qualifier un changement de regard avec translation, un obstacle
+ou voisin, un refus sur observation de pose ou révision invalide,
+un quota insuffisant et un arrêt après perte de la preuve.
+Rejouer uniquement les contrats de suivi et sessions concernés et
+comparer l'observation des clients C++ et Java. Suivre séparément
+les opérateurs du DSL et les sessions mixtes dans le backlog.
