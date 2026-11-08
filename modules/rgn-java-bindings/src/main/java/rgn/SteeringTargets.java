@@ -10,6 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
@@ -23,7 +24,11 @@ import rgn.Steering.PredictionSettings;
 import rgn.Steering.Target;
 import rgn.Steering.TargetMotion;
 import rgn.Steering.TimeModel;
+import rgn.internal.ffm.RgnFormationInput;
+import rgn.internal.ffm.RgnFormationPlacementReport;
+import rgn.internal.ffm.RgnFormationSlot;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnSteeringDestinationInput;
 import rgn.internal.ffm.RgnSteeringDirection;
 import rgn.internal.ffm.RgnSteeringExplorationSample;
@@ -80,6 +85,27 @@ public final class SteeringTargets {
     public record WanderSettings(double speed, double maximumTurn) {}
     public record RandomPoint(long index, Target observation) {}
 
+    /** Zero means unassigned in the assignment table. The offset is frame-local. */
+    public record FormationSlot(long identity, Vec3 offset) {}
+
+    /** Borrowed assignments in snapshot actor order, stable for the duration of an invocation. */
+    public record FormationAssignments(Revision formation, Revision population, List<FormationSlot> slots) {}
+
+    public record FormationFrame(Frame frame, Epoch epoch, Revision formation) {}
+
+    public record FormationPlacement(long slot, Target observation, Epoch epoch, Revision formation,
+                                     Revision population, Revision world, long body, long observationVersion) {
+        /** Check freshness under the host's serialized assignment publication. */
+        public boolean matches(Epoch currentEpoch, Revision currentFormation, Revision currentPopulation,
+                               Observation observed) {
+            return epoch.frame().equals(currentEpoch.frame()) && epoch.time() == currentEpoch.time()
+                && formation.equals(currentFormation)
+                && population.equals(currentPopulation) && world.equals(observed.source())
+                && body == observed.body() && observationVersion == observed.version()
+                && epoch.time() == observed.time();
+        }
+    }
+
     /** Seed and offset are unsigned 64-bit bit patterns. The host owns progression. */
     public record Sample(long seed, long offset) {}
 
@@ -119,6 +145,69 @@ public final class SteeringTargets {
             int status = RgnNative.rgnSteeringResolveOffset(wire.frame(frame), wire.vector(localOffset),
                 wire.epoch(expected), limits.work(), output);
             return targetOutcome(status, output, wire);
+        });
+    }
+
+    /** Propose a sampled free endpoint from candidates in strictly increasing unsigned identity order. */
+    public Outcome<FormationPlacement> selectFormationSlot(AvoidanceSnapshot snapshot, FormationFrame frame,
+            FormationAssignments assignments, int bodyIndex, Observation observed, List<FormationSlot> candidates,
+            double clearance, CollectionLimits limits) {
+        return resolve(limits.maximumWireBytes(), wire -> {
+            var handle = snapshot.handle();
+            int assignmentCount = assignments.slots().size();
+            int candidateCount = candidates.size();
+            checkCollectionLimits((long) assignmentCount + candidateCount, limits, Issue.TERM_LIMIT);
+            var input = formationInput(wire, frame, assignments, bodyIndex, limits);
+            var body = RgnObservation.allocate(wire);
+            ExecutionWire.write(body, observed);
+            var output = RgnFormationPlacementReport.allocate(wire);
+            var table = formationSlots(wire, limits, assignments.slots(), assignmentCount);
+            var choices = formationSlots(wire, limits, candidates, candidateCount);
+            int status = RgnNative.rgnSteeringSelectFormationSlot(handle, input, body, table, assignmentCount,
+                choices, candidateCount, clearance, output);
+            return outcome(status, RgnFormationPlacementReport.diagnostics(output), wire,
+                () -> new FormationPlacement(RgnFormationPlacementReport.slot(output),
+                    readTarget(RgnFormationPlacementReport.target(output)),
+                    SteeringWire.readEpoch(RgnFormationPlacementReport.epoch(output)),
+                    GroundWire.revision(RgnFormationPlacementReport.formation(output)),
+                    GroundWire.revision(RgnFormationPlacementReport.population(output)),
+                    GroundWire.revision(RgnFormationPlacementReport.world(output)),
+                    RgnFormationPlacementReport.body(output), RgnFormationPlacementReport.observationVersion(output)));
+        });
+    }
+
+    /** Resolve the published assignment to a target preference. ABSENT means unassigned. */
+    public Outcome<Target> assignedFormationSlot(AvoidanceSnapshot snapshot, FormationFrame frame,
+            FormationAssignments assignments, int bodyIndex, long body, CollectionLimits limits) {
+        return resolve(limits.maximumWireBytes(), wire -> {
+            var handle = snapshot.handle();
+            var input = formationInput(wire, frame, assignments, bodyIndex, limits);
+            var output = RgnSteeringTargetReport.allocate(wire);
+            int count = assignments.slots().size();
+            var table = formationSlots(wire, limits, assignments.slots(), count);
+            return targetOutcome(RgnNative.rgnSteeringResolveAssignedFormationSlot(handle, input, body,
+                table, count, output), output, wire);
+        });
+    }
+
+    private static MemorySegment formationInput(SteeringWire wire, FormationFrame frame,
+            FormationAssignments assignments, int bodyIndex, CollectionLimits limits) {
+        var input = RgnFormationInput.allocate(wire);
+        SteeringWire.writeFrame(RgnFormationInput.frame(input), frame.frame());
+        SteeringWire.writeEpoch(RgnFormationInput.epoch(input), frame.epoch());
+        GroundWire.write(RgnFormationInput.formation(input), frame.formation());
+        GroundWire.write(RgnFormationInput.assignmentFormation(input), assignments.formation());
+        GroundWire.write(RgnFormationInput.population(input), assignments.population());
+        RgnFormationInput.bodyIndex(input, bodyIndex);
+        writeLimits(RgnFormationInput.limits(input), limits);
+        return input;
+    }
+
+    private static MemorySegment formationSlots(SteeringWire wire, CollectionLimits limits,
+            List<FormationSlot> slots, int count) {
+        return collection(wire, limits, slots, count, RgnFormationSlot.layout(), Issue.TERM_LIMIT, (output, slot) -> {
+            RgnFormationSlot.identity(output, slot.identity());
+            GroundWire.write(RgnFormationSlot.offset(output), slot.offset());
         });
     }
 
@@ -246,12 +335,7 @@ public final class SteeringTargets {
     private static <T> MemorySegment collection(SteeringWire wire, CollectionLimits limits,
                                                 List<T> values, int count, MemoryLayout layout,
                                                 Issue limitIssue, BiConsumer<MemorySegment, T> write) {
-        if (count > limits.maximumEntries()) {
-            throw new SteeringWire.Failure(Status.MEMORY_LIMIT, limitIssue);
-        }
-        if (count > limits.work()) {
-            throw new SteeringWire.Failure(Status.WORK_LIMIT, Issue.NONE);
-        }
+        checkCollectionLimits(count, limits, limitIssue);
         if (count == 0) {
             return MemorySegment.NULL;
         }
@@ -268,6 +352,15 @@ public final class SteeringTargets {
             throw new SteeringWire.Failure(Status.INVALID, Issue.INVALID_INPUT);
         }
         return output;
+    }
+
+    private static void checkCollectionLimits(long count, CollectionLimits limits, Issue limitIssue) {
+        if (count > limits.maximumEntries()) {
+            throw new SteeringWire.Failure(Status.MEMORY_LIMIT, limitIssue);
+        }
+        if (count > limits.work()) {
+            throw new SteeringWire.Failure(Status.WORK_LIMIT, Issue.NONE);
+        }
     }
 
     private static Target readTarget(MemorySegment target) {

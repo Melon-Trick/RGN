@@ -4672,3 +4672,44 @@ même propriétaire, avec règlement du reçu et arrêt sur refus.
 Le formatage épinglé passe. L'audit de nommage couvre 45 fichiers
 via quatre unités sans diagnostic. Les 377 autres fichiers sont
 hors de sa base ciblée.
+
+<a id="formation-slot-binding"></a>
+
+## Emplacements de formation dans le binding — T155
+
+Le transport expose la sélection d'une place et la lecture d'une
+affectation publiée. Il emprunte le snapshot de voisinage du thread
+appelant. Les entrées C sont additives, et jextract génère leurs
+layouts FFM. Les cibles et les révisions du résultat sont des valeurs
+indépendantes du snapshot et de l'arène Java. L'hôte vérifie la révision
+de formation et l'observation avant de publier sous son propre verrou
+ou dans sa boucle séquentielle. Une cible sélectionnée atteste que
+l'enveloppe d'arrivée est libre à l'instant échantillonné. Le mouvement
+et la séparation dans le temps passent par les services d'admission.
+
+Une seconde géométrie en Java aurait deux sources de vérité. Retenir
+les tableaux de l'appelant imposerait une autre durée de vie et modifier
+les structures existantes changerait leur layout. Le transport borne
+les deux tableaux ensemble, puis les convertit en un buffer temporaire
+O(A + C) pour A affectations et C candidats. Le sélecteur dépense le
+solde du même budget. La résolution individuelle conserve pour l'instant
+une copie temporaire O(A) dans le binding pour le lookup O(1) du noyau.
+La construction du snapshot et ses octets résidents sont comptés
+séparément. [Java 25, MemoryLayout](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemoryLayout.html) ·
+[Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
+[AOSP, compatibilité ABI](https://source.android.com/docs/core/architecture/vndk/abi-stability).
+
+Le banc C distingue la tangence, une place prise, la saturation après
+attribution, une observation périmée et une couverture absente. Les plafonds
+d'octets et de travail refusent sans produire de cible. En Java, la cible
+attribuée alimente une préférence de rendez-vous et le préparateur existant.
+Un obstacle à mi-parcours refuse la phase malgré l'arrivée libre. Lorsque
+la preuve est valide, la phase est prête et son autorité reste libre.
+L'horodatage compare aussi `0.0` et `-0.0` comme le noyau.
+
+La vérification ciblée couvre les 17 contrats natifs de formation,
+de voisinage et de coordination, les trois contrats C, le steering
+Java et le paquet installé sur Windows et Linux x64. Le formatage
+épinglé est conforme. L'audit de nommage cible trois unités sous Linux
+sans diagnostic, avec 41 fichiers atteints et 382 hors de sa base.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

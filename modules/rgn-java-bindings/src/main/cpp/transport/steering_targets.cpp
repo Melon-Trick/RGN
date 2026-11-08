@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "avoidance_snapshot.h"
 #include "plan.h"
 #include "steering_wire.h"
+#include <rgn/motion/formation.h>
 #include <rgn/support/quota_resource.h>
 #include <limits>
 
@@ -46,6 +48,8 @@ RgnStatus targetStatus(SteeringStatus status, RgnSteeringIssue& issue) noexcept 
         case SteeringStatus::missingRegionCandidate:
             issue = rgnSteeringMissingRegionCandidate;
             return rgnMissingData;
+        case SteeringStatus::missingFormationTarget:
+            return rgnAbsent;
         default:
             return reportStatus(status, issue);
     }
@@ -63,19 +67,21 @@ RgnStatus resolveTarget(Report* output, uint64_t maximumWork, Resolve&& resolve)
     return targetStatus(status, output->diagnostics.issue);
 }
 
-template <class Value, class Wire, class Convert, class Resolve>
-SteeringStatus withCollection(const Wire* data,
-                              std::size_t count,
-                              const RgnSteeringTargetLimits& limits,
-                              RgnSteeringTargetDiagnostics& diagnostics,
-                              WorkBudget& work,
-                              SteeringStatus entryLimit,
-                              Convert&& convert,
-                              Resolve&& resolve) noexcept {
-    if ((count && !data)
-        || count > static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max())
-                       / sizeof(Wire))
-        return SteeringStatus::invalidInput;
+template <class Wire>
+bool validCollection(const Wire* data, uint64_t count) noexcept {
+    return (!count || data)
+           && count <= static_cast<uint64_t>(std::numeric_limits<std::ptrdiff_t>::max())
+                           / sizeof(Wire);
+}
+
+template <class Value, class Convert, class Resolve>
+SteeringStatus withConverted(std::size_t count,
+                             const RgnSteeringTargetLimits& limits,
+                             RgnSteeringTargetDiagnostics& diagnostics,
+                             WorkBudget& work,
+                             SteeringStatus entryLimit,
+                             Convert&& convert,
+                             Resolve&& resolve) noexcept {
     if (count > limits.maximumEntries)
         return entryLimit;
     if (count > limits.maximumConversionBytes / sizeof(Value))
@@ -91,7 +97,7 @@ SteeringStatus withCollection(const Wire* data,
         std::pmr::vector<Value> values(&quota);
         values.reserve(count);
         for (std::size_t index = 0; index < count; ++index)
-            values.push_back(convert(data[index]));
+            values.push_back(convert(index));
         diagnostics.conversionPeakBytes = quota.peak();
         return resolve(std::span<const Value>{values});
     } catch (const std::bad_alloc&) {
@@ -99,6 +105,37 @@ SteeringStatus withCollection(const Wire* data,
     } catch (...) {
         return SteeringStatus::invalidInput;
     }
+}
+
+template <class Value, class Wire, class Convert, class Resolve>
+SteeringStatus withCollection(const Wire* data,
+                              uint64_t count,
+                              const RgnSteeringTargetLimits& limits,
+                              RgnSteeringTargetDiagnostics& diagnostics,
+                              WorkBudget& work,
+                              SteeringStatus entryLimit,
+                              Convert&& convert,
+                              Resolve&& resolve) noexcept {
+    if (!validCollection(data, count))
+        return SteeringStatus::invalidInput;
+    return withConverted<Value>(
+        count,
+        limits,
+        diagnostics,
+        work,
+        entryLimit,
+        [&](std::size_t index) { return convert(data[index]); },
+        std::forward<Resolve>(resolve));
+}
+
+FormationSlot formationSlot(const RgnFormationSlot& slot) noexcept {
+    return {slot.identity, vector(slot.offset)};
+}
+
+bool validFormationInput(const RgnFormationInput* input,
+                         const NeighborSource& source,
+                         uint64_t count) noexcept {
+    return input && count == source.observations().size() && input->bodyIndex < count;
 }
 
 SteeringStatus storeTarget(RgnSteeringTargetReport& report,
@@ -109,6 +146,116 @@ SteeringStatus storeTarget(RgnSteeringTargetReport& report,
     return status;
 }
 } // namespace
+
+extern "C" RgnStatus rgnSteeringSelectFormationSlot(const RgnAvoidanceSnapshot* snapshot,
+                                                    const RgnFormationInput* input,
+                                                    const RgnObservation* observed,
+                                                    const RgnFormationSlot* assignments,
+                                                    uint64_t assignmentCount,
+                                                    const RgnFormationSlot* candidates,
+                                                    uint64_t candidateCount,
+                                                    double clearance,
+                                                    RgnFormationPlacementReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const AvoidancePopulation* population{};
+    if (const auto status = borrowPopulation(snapshot, population); status != rgnReady)
+        return status;
+    const auto& source = *population->source();
+    if (!validFormationInput(input, source, assignmentCount) || !observed || !valid(*observed)
+        || !validCollection(assignments, assignmentCount)
+        || !validCollection(candidates, candidateCount)
+        || candidateCount > std::numeric_limits<std::size_t>::max() - assignmentCount)
+        return targetStatus(SteeringStatus::invalidInput, output->diagnostics.issue);
+
+    WorkBudget work(input->limits.work);
+    FormationPlacementResult result{NeighborStatus::invalidInput, {}};
+    // A assignments and C candidates share one allocation and one conversion
+    // grant. Copy in O(A+C) time and temporary slots. Snapshot bytes are owned
+    // separately, and neither converted array survives the call.
+    const auto conversion = withConverted<FormationSlot>(
+        assignmentCount + candidateCount,
+        input->limits,
+        output->diagnostics,
+        work,
+        SteeringStatus::termLimit,
+        [&](std::size_t index) {
+            return formationSlot(index < assignmentCount ? assignments[index]
+                                                         : candidates[index - assignmentCount]);
+        },
+        [&](std::span<const FormationSlot> slots) {
+            result = selectFreeFormationSlot(source,
+                                             frameObservation(input->frame),
+                                             {{epoch(input->epoch), revision(input->formation)},
+                                              {revision(input->assignmentFormation),
+                                               revision(input->population),
+                                               slots.first(assignmentCount)},
+                                              slots.subspan(assignmentCount),
+                                              input->bodyIndex,
+                                              observation(*observed),
+                                              clearance},
+                                             work);
+            return SteeringStatus::ready;
+        });
+    output->diagnostics.work = work.used();
+    if (conversion != SteeringStatus::ready)
+        return targetStatus(conversion, output->diagnostics.issue);
+    if (result.status != NeighborStatus::ready)
+        return neighborStatus(result.status);
+    if (!result.placement)
+        return rgnAbsent;
+
+    const auto& value = *result.placement;
+    output->diagnostics.hasTarget = 1;
+    output->target = wireTarget(value.target);
+    output->epoch = wireEpoch(value.epoch.steering);
+    output->formation = wireRevision(value.epoch.formation);
+    output->population = wireRevision(value.population);
+    output->world = wireRevision(value.world);
+    output->slot = value.slot;
+    output->body = value.body.value;
+    output->observationVersion = value.observationVersion;
+    return rgnReady;
+}
+
+extern "C" RgnStatus rgnSteeringResolveAssignedFormationSlot(const RgnAvoidanceSnapshot* snapshot,
+                                                             const RgnFormationInput* input,
+                                                             uint64_t body,
+                                                             const RgnFormationSlot* assignments,
+                                                             uint64_t assignmentCount,
+                                                             RgnSteeringTargetReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const AvoidancePopulation* population{};
+    if (const auto status = borrowPopulation(snapshot, population); status != rgnReady)
+        return status;
+    const auto& source = *population->source();
+    return resolveTarget(output, input ? input->limits.work : 0, [&](auto& report, auto& work) {
+        if (!validFormationInput(input, source, assignmentCount))
+            return SteeringStatus::invalidInput;
+        return withCollection<FormationSlot>(
+            assignments,
+            assignmentCount,
+            input->limits,
+            report.diagnostics,
+            work,
+            SteeringStatus::termLimit,
+            formationSlot,
+            [&](std::span<const FormationSlot> slots) {
+                const auto result = resolveAssignedFormationSlot(
+                    source,
+                    frameObservation(input->frame),
+                    {revision(input->assignmentFormation), revision(input->population), slots},
+                    input->bodyIndex,
+                    MovementBody{body},
+                    {epoch(input->epoch), revision(input->formation)},
+                    work);
+                return storeTarget(report, result.status, result.target);
+            });
+    });
+}
 
 extern "C" RgnStatus rgnSteeringPredictLead(const RgnSteeringTarget* observed,
                                             const RgnSteeringEpoch* when,

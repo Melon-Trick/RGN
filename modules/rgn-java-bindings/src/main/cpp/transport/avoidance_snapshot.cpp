@@ -4,7 +4,6 @@
 #include <rgn/support/quota_resource.h>
 
 namespace rgn_java {
-namespace {
 using namespace rgn;
 
 RgnStatus neighborStatus(NeighborStatus status) noexcept {
@@ -36,8 +35,6 @@ RgnStatus neighborStatus(NeighborStatus status) noexcept {
     }
     return rgnNativeFailure;
 }
-
-} // namespace
 
 RgnStatus buildPopulation(const PopulationBuildInput& input,
                           std::span<const RgnGroupStartActor> actors,

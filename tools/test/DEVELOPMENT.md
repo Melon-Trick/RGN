@@ -842,6 +842,14 @@ les cas formation, flock et offset, puis les cas `rotation`,
 Vérifier l'occupation fermée, la contention puis la révision,
 la saturation et l'anneau Ground et Volume avec reçus.
 
+Pour le binding de formation T155, cibler `rgn.java-group-contract`,
+`rgn.java-steering-contract`, `rgn.java-steering-phase-contract`,
+`testSteeringJava` et `testBindingPackage` sur Windows et Linux x64.
+Le test C distingue contact, saturation après révision, couverture absente,
+observation périmée et refus sous quotas. Le test Java raccorde la cible
+attribuée à la préparation physique et vérifie le refus d'un balayage
+obstrué. Rejouer les 17 contrats natifs du périmètre T154.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

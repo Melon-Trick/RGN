@@ -2127,6 +2127,44 @@ RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput
                                                  RgnAvoidanceSnapshot** snapshot,
                                                  RgnAvoidanceSnapshotReport* report);
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
+typedef struct RgnFormationSlot {
+    uint64_t identity;
+    RgnVec3 offset;
+} RgnFormationSlot;
+typedef struct RgnFormationInput {
+    RgnSteeringFrame frame;
+    RgnSteeringEpoch epoch;
+    RgnRevision formation, assignmentFormation, population;
+    uint64_t bodyIndex;
+    RgnSteeringTargetLimits limits;
+} RgnFormationInput;
+typedef struct RgnFormationPlacementReport {
+    RgnSteeringTargetDiagnostics diagnostics;
+    RgnSteeringOwnedTarget target;
+    RgnSteeringEpoch epoch;
+    RgnRevision formation, population, world;
+    uint64_t slot, body, observationVersion;
+} RgnFormationPlacementReport;
+// Slots follow snapshot order for assignments, and strictly increasing nonzero
+// identity order for candidates. The shared conversion limits cover both arrays.
+// rgnAbsent means every candidate was unavailable. A result certifies sampled
+// endpoint occupancy only. The host owns assignment publication and admission.
+RGN_JAVA_API RgnStatus rgnSteeringSelectFormationSlot(const RgnAvoidanceSnapshot* snapshot,
+                                                      const RgnFormationInput* input,
+                                                      const RgnObservation* observed,
+                                                      const RgnFormationSlot* assignments,
+                                                      uint64_t assignmentCount,
+                                                      const RgnFormationSlot* candidates,
+                                                      uint64_t candidateCount,
+                                                      double clearance,
+                                                      RgnFormationPlacementReport* output);
+// rgnAbsent means the current body is unassigned. No input is retained.
+RGN_JAVA_API RgnStatus rgnSteeringResolveAssignedFormationSlot(const RgnAvoidanceSnapshot* snapshot,
+                                                               const RgnFormationInput* input,
+                                                               uint64_t body,
+                                                               const RgnFormationSlot* assignments,
+                                                               uint64_t assignmentCount,
+                                                               RgnSteeringTargetReport* output);
 typedef struct RgnGroupStartMember {
     RgnPlan* plan;
     RgnRevision execution;

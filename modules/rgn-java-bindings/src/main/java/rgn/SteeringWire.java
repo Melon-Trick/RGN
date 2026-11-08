@@ -229,6 +229,11 @@ final class SteeringWire implements SegmentAllocator {
 
     MemorySegment frame(Frame value) {
         var output = RgnSteeringFrame.allocate(this);
+        writeFrame(output, value);
+        return output;
+    }
+
+    static void writeFrame(MemorySegment output, Frame value) {
         GroundWire.write(RgnSteeringFrame.origin(output), value.origin());
         GroundWire.write(RgnSteeringFrame.forward(output), value.forward());
         GroundWire.write(RgnSteeringFrame.upHint(output), value.upHint());
@@ -236,7 +241,6 @@ final class SteeringWire implements SegmentAllocator {
         GroundWire.write(RgnSteeringFrame.angularVelocity(output), value.angularVelocity());
         writeEpoch(RgnSteeringFrame.epoch(output), value.epoch());
         GroundWire.write(RgnSteeringFrame.observation(output), value.observation());
-        return output;
     }
 
     MemorySegment target(Target value) {

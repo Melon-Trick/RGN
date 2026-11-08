@@ -11943,8 +11943,9 @@ sa propre couverture dans la preuve de séparation.
 Une poursuite cyclique distribuée demanderait un modèle
 de communication et de locomotion différent. Le présent
 contrat couvre un anneau d'emplacements répartis et un
-hôte synchronisé. La stabilisation autonome, les changements
-d'effectif en mouvement et le transport Java restent ouverts.
+hôte synchronisé. La stabilisation autonome et les changements
+d'effectif en mouvement restent ouverts. Le [binding C et Java](build.md#formation-slot-binding)
+expose la sélection et la résolution d'une affectation publiée.
 [Franchi, Stegagno et Oriolo](https://arxiv.org/abs/1307.7170) ·
 [Sepulchre, Paley et Leonard](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
 [Marshall, Broucke et Francis](https://www.control.utoronto.ca/~broucke/Webpapers/MarBroFra-TAC49-11-2004.pdf).

@@ -48,6 +48,10 @@ import rgn.SteeringPhase.Request;
 import rgn.SteeringPhase.SampledModel;
 import rgn.SteeringPhase.Trajectory;
 import rgn.SteeringPhase.World;
+import rgn.SteeringTargets.CollectionLimits;
+import rgn.SteeringTargets.FormationAssignments;
+import rgn.SteeringTargets.FormationFrame;
+import rgn.SteeringTargets.FormationSlot;
 
 final class SteeringPhaseContract {
     private static final Revision WORLD = new Revision(21, 1);
@@ -126,6 +130,7 @@ final class SteeringPhaseContract {
     }
 
     static void run(Steering steering) {
+        formationPlacement(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -147,6 +152,91 @@ final class SteeringPhaseContract {
         continuation(steering, false, Status.READY, true, true);
         continuation(steering, true, Status.COLLISION, true, true);
         System.out.println("Steering Java phase: retained Ground/Volume continuation, refusals and observed release");
+    }
+
+    private static GroupStart.Actor formationActor(Observation observed) {
+        var half = new Vec3(.125, .125, .125);
+        var point = observed.state().position();
+        return new GroupStart.Actor(observed, new Bounds(
+            new Vec3(point.x() - half.x(), point.y() - half.y(), point.z() - half.z()),
+            new Vec3(point.x() + half.x(), point.y() + half.y(), point.z() + half.z())), true);
+    }
+
+    private static void formationPlacement(Steering steering) {
+        var fixture = new Fixture(false);
+        var self = fixture.initial();
+        var peer = new Observation(2, WORLD, 1, 0, new State(new Vec3(.5, 0, 0), ZERO,
+            OptionalLong.empty(), 0), Optional.empty());
+        var other = new Observation(3, WORLD, 1, 0, new State(new Vec3(-2, 0, 0), ZERO,
+            OptionalLong.empty(), 0), Optional.empty());
+        var population = new Revision(34, 1);
+        var formation = new Revision(35, 1);
+        var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
+        var built = AvoidanceSnapshot.build(new GroupStart.Snapshot(WORLD, population, FRAME, coverage, 0, 0),
+            List.of(formationActor(self), formationActor(peer), formationActor(other)),
+            new GroupStart.Separation(1, 2, .5, 0), new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+            new AvoidanceSnapshot.Limits(4096, 16_384, 3, 2, 4096));
+        var targets = steering.targets();
+        var empty = new FormationSlot(0, ZERO);
+        var touching = new FormationSlot(11, new Vec3(.25, 0, 0));
+        var claimed = new FormationSlot(12, new Vec3(1, 0, 0));
+        var free = new FormationSlot(13, new Vec3(2, 0, 0));
+        var candidates = List.of(touching, claimed, free);
+        var assignments = new FormationAssignments(formation, population, List.of(empty, empty, claimed));
+        var frame = formationFrame(formation);
+        var limits = new CollectionLimits(6, 4096, 1024, 1024);
+        require(built.status() == Status.READY, "formation neighbor snapshot " + built);
+        try (var snapshot = built.snapshot().orElseThrow()) {
+            var result = targets.selectFormationSlot(snapshot, frame, assignments, 0, self, candidates, 0, limits);
+            var placement = result.target().orElseThrow(() -> new AssertionError("formation selection " + result));
+            require(result.status() == Status.READY && placement.slot() == free.identity()
+                && placement.observation().position().equals(free.offset())
+                && placement.matches(EPOCH, formation, population, self)
+                && placement.matches(new Epoch(FRAME, -0.0), formation, population, self),
+                "sampled placement stamp and free target");
+
+            var next = new Revision(35, 2);
+            var nextFrame = formationFrame(next);
+            require(!placement.matches(EPOCH, next, population, self)
+                && targets.selectFormationSlot(snapshot, nextFrame, assignments, 0, self, candidates, 0, limits)
+                    .status() == Status.STALE, "stale selection cannot overwrite the current formation");
+            var contested = new FormationAssignments(next, population, List.of(empty, free, claimed));
+            var saturated = targets.selectFormationSlot(snapshot, nextFrame, contested, 0, self, candidates, 0, limits);
+            require(saturated.status() == Status.ABSENT && saturated.target().isEmpty(), "contested formation saturates");
+            var insufficient = targets.selectFormationSlot(snapshot, frame, assignments, 0, self, candidates, 0,
+                new CollectionLimits(6, 4096, 1, 1024));
+            require(insufficient.status() == Status.MEMORY_LIMIT && insufficient.conversionPeakBytes() == 0
+                && insufficient.target().isEmpty(), "combined native conversion quota");
+            require(targets.selectFormationSlot(snapshot, frame, assignments, 0, self, candidates, 0,
+                new CollectionLimits(5, 4096, 1024, 1024)).wireBytes() == 0, "combined Java entry preflight");
+
+            var published = new FormationAssignments(next, population, List.of(free, empty, claimed));
+            var resolved = targets.assignedFormationSlot(snapshot, nextFrame, published, 0, self.body(), limits);
+            require(resolved.status() == Status.READY && resolved.target().orElseThrow().position().equals(free.offset()),
+                "published assignment resolves the selected offset");
+            var request = fixture.request(self, EPOCH, 256);
+            var axes = new Composition(resolved.target().orElseThrow(), null, null, null,
+                request.composition().axes().facing());
+            var composition = new ExtendedComposition(axes, "rgn.rendezvous", null, null, OptionalDouble.empty(),
+                null, null, null, null, new CompositionSettings(OptionalDouble.empty(), OptionalDouble.of(2)));
+            var physical = new Request(request.world(), request.body(), request.execution(), request.configuration(),
+                request.observed(), request.duration(), request.steering(), request.limits(), request.physical(),
+                request.model(), composition);
+            fixture.collision = true;
+            var refused = steering.preparePhase(physical, fixture);
+            require(refused.diagnostics().status() == Status.COLLISION && refused.phase().isEmpty(),
+                "free endpoint cannot bypass physical sweep rejection " + refused.diagnostics());
+            fixture.collision = false;
+            try (var phase = ready(steering.preparePhase(physical, fixture))) {
+                require(fixture.validations == 2 && phase.execution().report().authority() == Authority.FREE,
+                    "resolved formation target uses normal physical preparation and grants no authority yet");
+            }
+        }
+    }
+
+    private static FormationFrame formationFrame(Revision formation) {
+        var forward = new Vec3(1, 0, 0);
+        return new FormationFrame(new Steering.Frame(ZERO, forward, UP, forward, ZERO, EPOCH, formation), EPOCH, formation);
     }
 
     private static void course(Steering steering, boolean ground) {

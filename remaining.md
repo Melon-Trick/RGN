@@ -505,7 +505,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   dans les deux domaines, avec maintien au repos, dérive et retour dans le rayon.
   [T154](docs/kernel.md#formation-ring-placement) qualifie SURROUND et ENCIRCLE
   en C++ avec occupation observée, affectations révisées et anneau coordonné.
-  Leur transport de formation en C et Java reste à qualifier.
+  [T155](docs/build.md#formation-slot-binding) expose la sélection et la
+  résolution des affectations en C et Java, avec quotas et préparation
+  physique d'une cible attribuée. Le parcours coordonné complet via le
+  binding et le coût de résolution pour un groupe restent ouverts.
   [T25r](docs/kernel.md#observed-target-trail) qualifie la cible à distance
   curviligne dans la trace hôte bornée et son suivi au virage en Ground et
   Volume, avec refus physique et repli après expiration.

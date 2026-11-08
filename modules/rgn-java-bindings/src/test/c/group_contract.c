@@ -759,6 +759,107 @@ static void externalTrace(void) {
     require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release shared trace snapshot");
 }
 
+static void formationPlacement(void) {
+    const RgnRevision frame = {21, 1}, formation = {22, 1}, population = {23, 1};
+    const RgnGroupStartInput snapshotSettings = {.world = world,
+                                                 .population = population,
+                                                 .frame = frame,
+                                                 .coverage = {{-8, -8, -8}, {8, 8, 8}},
+                                                 .horizon = 1,
+                                                 .maximumActorSpeed = 2,
+                                                 .maximumActorRadius = .5,
+                                                 .work = 4096,
+                                                 .maximumBytes = 16384,
+                                                 .maximumActors = 3,
+                                                 .maximumLeafActors = 2};
+    const RgnObservation self = {.source = world, .body = 1, .version = 1};
+    const RgnGroupStartActor actors[] = {
+        actor(self),
+        actor((RgnObservation){
+            .source = world, .state.position = {.5, 0, 0}, .body = 2, .version = 1}),
+        actor((RgnObservation){
+            .source = world, .state.position = {-2, 0, 0}, .body = 3, .version = 1})};
+    RgnAvoidanceSnapshot* snapshot = buildShared(snapshotSettings, actors, 3);
+    const RgnSteeringEpoch epoch = {frame, 0};
+    RgnFormationInput input = {.frame = {.forward = {1, 0, 0},
+                                         .upHint = {0, 1, 0},
+                                         .linearVelocity = {1, 0, 0},
+                                         .epoch = epoch,
+                                         .observation = formation},
+                               .epoch = epoch,
+                               .formation = formation,
+                               .assignmentFormation = formation,
+                               .population = population,
+                               .limits = {6, 1024, 1024}};
+    RgnFormationSlot assignments[] = {{0, {0}}, {0, {0}}, {12, {1, 0, 0}}};
+    const RgnFormationSlot candidates[] = {{11, {.25, 0, 0}}, {12, {1, 0, 0}}, {13, {2, 0, 0}}};
+    RgnFormationPlacementReport placement;
+    require(rgnSteeringSelectFormationSlot(
+                snapshot, &input, &self, assignments, 3, candidates, 3, 0, &placement)
+                    == rgnReady
+                && placement.diagnostics.hasTarget && placement.slot == 13
+                && placement.target.position.x == 2 && placement.target.motion.velocity.x == 1
+                && placement.population.identity == population.identity
+                && placement.world.identity == world.identity && placement.body == 1
+                && placement.observationVersion == 1,
+            "touching and assigned candidates are skipped and the stamped target is owned");
+    const RgnFormationPlacementReport proposed = placement;
+    RgnObservation revised = self;
+    ++revised.version;
+    require(rgnSteeringSelectFormationSlot(
+                snapshot, &input, &revised, assignments, 3, candidates, 3, 0, &placement)
+                    == rgnStale
+                && !placement.diagnostics.hasTarget,
+            "the selected actor must match the snapshot observation");
+    const RgnFormationSlot outside = {14, {9, 0, 0}};
+    require(rgnSteeringSelectFormationSlot(
+                snapshot, &input, &self, assignments, 3, &outside, 1, 0, &placement)
+                    == rgnMissingData
+                && !placement.diagnostics.hasTarget,
+            "missing spatial coverage is distinct from saturation");
+    RgnSteeringTargetReport resolved;
+    require(rgnSteeringResolveAssignedFormationSlot(snapshot, &input, 1, assignments, 3, &resolved)
+                    == rgnAbsent
+                && !resolved.diagnostics.hasTarget,
+            "unassigned body has no target");
+    ++input.formation.revision;
+    ++input.frame.observation.revision;
+    require(rgnSteeringSelectFormationSlot(
+                snapshot, &input, &self, assignments, 3, candidates, 3, 0, &placement)
+                    == rgnStale
+                && !placement.diagnostics.hasTarget,
+            "published revision rejects stale assignment view");
+    input.assignmentFormation = input.formation;
+    assignments[1] = candidates[2];
+    require(rgnSteeringSelectFormationSlot(
+                snapshot, &input, &self, assignments, 3, candidates, 3, 0, &placement)
+                    == rgnAbsent
+                && !placement.diagnostics.hasTarget && !placement.slot,
+            "contention saturates the revised formation without partial output");
+    input.bodyIndex = 1;
+    require(rgnSteeringResolveAssignedFormationSlot(snapshot, &input, 2, assignments, 3, &resolved)
+                    == rgnReady
+                && resolved.diagnostics.hasTarget
+                && resolved.target.position.x == proposed.target.position.x,
+            "published assignment resolves the same native point");
+    input.bodyIndex = 0;
+    input.limits.maximumConversionBytes = 1;
+    require(rgnSteeringSelectFormationSlot(
+                snapshot, &input, &self, assignments, 3, candidates, 3, 0, &placement)
+                    == rgnMemoryLimit
+                && !placement.diagnostics.conversionPeakBytes && !placement.diagnostics.hasTarget,
+            "combined array quota is applied before conversion");
+    input.limits.maximumConversionBytes = 1024;
+    input.limits.work = 6;
+    require(rgnSteeringSelectFormationSlot(
+                snapshot, &input, &self, assignments, 3, candidates, 3, 0, &placement)
+                    == rgnWorkLimit
+                && placement.diagnostics.work == 6 && !placement.diagnostics.hasTarget,
+            "selection spends the remaining shared grant");
+    require(rgnAvoidanceSnapshotDestroy(snapshot) == rgnReady,
+            "release shared formation population");
+}
+
 int main(void) {
     journey(arrival, 0);
     journey(conflict, 0);
@@ -768,6 +869,7 @@ int main(void) {
     journey(braking, 1);
     journey(staleWorld, 1);
     externalTrace();
+    formationPlacement();
     puts(
         "group C: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");
 }
