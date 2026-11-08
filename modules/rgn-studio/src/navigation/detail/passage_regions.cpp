@@ -170,6 +170,19 @@ PassageMap::borrowResident(SourceRevision revision) const noexcept {
     return slot.revision == revision ? slot.detail.lock() : nullptr;
 }
 
+std::shared_ptr<const PassageDetail> PassageMap::bindSharedDetail(
+    Slot& slot, SourceRevision revision, const std::shared_ptr<const PassageDetail>& physical) {
+    // O(1) lease and quota-charged control allocation per equivalent ticket.
+    // The physical detail stays alive while either lease exists. One lease
+    // cannot keep the other ticket's ring slot occupied.
+    using DetailOwner = std::shared_ptr<const PassageDetail>;
+    auto lease = std::allocate_shared<DetailOwner>(
+        std::pmr::polymorphic_allocator<DetailOwner>(&memory_), physical);
+    DetailOwner view(std::move(lease), physical.get());
+    slot = {revision, view, physical};
+    return view;
+}
+
 PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
     if (revision.identity < at(0).identity)
         return {Status::missingData, {}};
@@ -189,10 +202,25 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
         ++hits_;
         return {Status::ready, resident};
     }
-    slot.detail.reset();
+    slot = {};
     auto before = work.used();
     try {
         const auto tile = std::min<std::uint64_t>(region, settings_.passages - 1);
+        const bool sharedTile = tile == settings_.passages - 1;
+        if (sharedTile) {
+            const auto peerRegion = region == tile ? settings_.passages : tile;
+            // Same owner, physical epoch, tile index, frame and configuration.
+            // The peer must also have a current, available ticket and a live lease.
+            if (const auto peer = borrowResident(detailRevision(peerRegion))) {
+                auto resident = bindSharedDetail(
+                    slot, revision, slots_[peerRegion % slots_.size()].physical.lock());
+                ++hits_;
+                return {Status::ready, std::move(resident)};
+            }
+        }
+        // Availability changes the logical ticket. Only collision publication
+        // changes the physical epoch.
+        const SourceRevision physicalRevision{at(tile).identity, detailEpoch_};
         const auto offset = settings_.passageStride * static_cast<double>(tile);
         const auto bounds = Aabb::fromCorners(settings_.regionBounds.minimum() + offset,
                                               settings_.regionBounds.maximum() + offset);
@@ -202,8 +230,8 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
         PassageDetail detail{*bounds, {}, {}, {}};
         auto status = Status::ready;
         if (definition.domain == SceneDomain::ground) {
-            status =
-                buildGround(detail, definition, obstacleIndex_, offset, revision, work, memory_);
+            status = buildGround(
+                detail, definition, obstacleIndex_, offset, physicalRevision, work, memory_);
             if (status == Status::ready) {
                 // Same immutable state-offer policy as every actor built
                 // from this scene/profile. Build O(N) samples once per live
@@ -219,10 +247,10 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
             }
         } else if (definition.volume) {
             BoxVolumeGeometry geometry(
-                definition.platforms, definition.obstacles, revision, obstacleIndex_);
+                definition.platforms, definition.obstacles, physicalRevision, obstacleIndex_);
             const auto& configuration = *definition.volume;
             auto built = SparseVolumeBuilder().build(geometry,
-                                                     {*bounds, {}, revision},
+                                                     {*bounds, {}, physicalRevision},
                                                      configuration.settings,
                                                      configuration.limits,
                                                      work,
@@ -245,10 +273,12 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
         before = work.used();
         if (status != Status::ready)
             return {status, {}};
-        auto owner = std::allocate_shared<PassageDetail>(
+        std::shared_ptr<const PassageDetail> owner = std::allocate_shared<PassageDetail>(
             std::pmr::polymorphic_allocator<PassageDetail>(&memory_), std::move(detail));
-        slot.revision = revision;
-        slot.detail = owner;
+        if (sharedTile)
+            owner = bindSharedDetail(slot, revision, owner);
+        else
+            slot = {revision, owner, {}};
         ++builds_;
         return {Status::ready, std::move(owner)};
     } catch (const std::bad_alloc&) {
@@ -262,7 +292,7 @@ void PassageMap::retireExpired() noexcept {
     // released promptly, while a live window's strong lease stays intact.
     for (auto& slot : slots_)
         if (slot.detail.expired())
-            slot.detail.reset();
+            slot = {};
 }
 
 struct PassageRegions::Lease {

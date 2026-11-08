@@ -2006,9 +2006,9 @@ void compareTripleCourses() {
                 && pair.peakResidentBytes < shorter.peakResidentBytes
                 && shorter.peakResidentBytes == longer.peakResidentBytes
                 && shorter.peakDetailBytes == longer.peakDetailBytes
-                && shorter.peakRegionalBytes == longer.peakRegionalBytes
-                && shorter.routeBytes < longer.routeBytes && shorter.detailBuilds == 3
-                && longer.detailBuilds == 9,
+                && longer.peakRegionalBytes <= shorter.peakRegionalBytes
+                && shorter.routeBytes < longer.routeBytes && shorter.detailBuilds == 2
+                && longer.detailBuilds == 8,
             "detail and live windows stay bounded while the route summaries grow");
     // Three bodies over eight passages. Absolute fixture ceilings complement
     // the two-length comparison without gating on machine-dependent timings.
@@ -2275,7 +2275,7 @@ void compareLongCourses(rgn::studio::SceneDomain domain) {
             "live regional windows and detail are bounded independently of course length");
     require(shorter.routeBytes < longer.routeBytes && shorter.navigationWork < longer.navigationWork
                 && shorter.physicalWork < longer.physicalWork
-                && shorter.detailBuilds < longer.detailBuilds,
+                && shorter.detailBuilds == shortPassages && longer.detailBuilds == longPassages,
             "summaries and cumulative work account for the longer course");
 }
 
@@ -2300,8 +2300,8 @@ void comparePartialCourses() {
     const auto longer = tripleCourse(8, TripleCourse::partial);
     require(shorter.peakResidentBytes == longer.peakResidentBytes
                 && shorter.peakDetailBytes == longer.peakDetailBytes
-                && shorter.peakRegionalBytes == longer.peakRegionalBytes
-                && shorter.detailBuilds == 3 && longer.detailBuilds == 9
+                && longer.peakRegionalBytes <= shorter.peakRegionalBytes
+                && shorter.detailBuilds == 2 && longer.detailBuilds == 8
                 && shorter.routeBytes < longer.routeBytes,
             "a partial schedule keeps the same two-tile cap over the longer course");
     tripleCourse(2, TripleCourse::partial, {}, rgn::studio::SceneDomain::ground);
@@ -2312,8 +2312,8 @@ void compareJointCourses(rgn::studio::SceneDomain domain) {
     const auto longer = jointCourse(domain, 8, true);
     require(shorter.peakResidentBytes == longer.peakResidentBytes
                 && shorter.peakDetailBytes == longer.peakDetailBytes
-                && shorter.peakRegionalBytes == longer.peakRegionalBytes
-                && shorter.detailBuilds == 3 && longer.detailBuilds == 9
+                && longer.peakRegionalBytes <= shorter.peakRegionalBytes
+                && shorter.detailBuilds == 2 && longer.detailBuilds == 8
                 && shorter.routeBytes < longer.routeBytes
                 && shorter.navigationWork < longer.navigationWork,
             "shared regional detail and windows stay bounded across route lengths");
@@ -2967,7 +2967,7 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
         return report;
     }
     require(journey.finished() && report.simultaneousPassages == passages
-                && report.detailBuilds == passages + 2 && report.transfers == 2 * passages
+                && report.detailBuilds == passages + 1 && report.transfers == 2 * passages
                 && !report.regionalBytes
                 && report.observations[0].time == 2 * demo.phaseDuration * passages
                 && report.observations[0].time == report.observations[1].time,
@@ -3034,8 +3034,8 @@ void groundCourse(std::string_view category) {
         const auto longCourse = run(8, RegionalPassageDelivery::normal);
         require(shortCourse.windows == longCourse.windows && shortCourse.detail == longCourse.detail
                     && shortCourse.combined == longCourse.combined
-                    && shortCourse.summary < longCourse.summary && shortCourse.builds == 3
-                    && longCourse.builds == 9 && longCourse.hits == 39,
+                    && shortCourse.summary < longCourse.summary && shortCourse.builds == 2
+                    && longCourse.builds == 8 && longCourse.hits == 40,
                 "longer Ground courses stream the same detail and windows under bounded residency");
         std::printf("ground-course windows=%zu detail=%zu combined=%zu summaries=%zu/%zu\n",
                     longCourse.windows,
@@ -3180,7 +3180,7 @@ void compareCourses() {
                 && shortCourse.navigation < longCourse.navigation
                 && shortCourse.physical < longCourse.physical,
             "only summary storage and cumulative work grow with route length");
-    require(shortCourse.builds == 3 && longCourse.builds == 9
+    require(shortCourse.builds == 2 && longCourse.builds == 8
                 && shortCourse.hits > shortCourse.builds && longCourse.hits > longCourse.builds
                 && shortCourse.detailWork < longCourse.detailWork,
             "each native region is built once and shared across adjacent passages");
@@ -3305,11 +3305,81 @@ void editedRegionalDetail(rgn::studio::SceneDomain domain) {
             "another collision publication invalidates already restored detail without hiding it");
 }
 
+void equivalentRegionalDetail(rgn::studio::SceneDomain domain) {
+    using namespace rgn::studio;
+    using rgn::studio::navigation_detail::PassageMap;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings(domain, true);
+    demo.passages = 3;
+    const auto profile =
+        domain == SceneDomain::ground ? defaultJourneySettings() : defaultVolumeJourneySettings();
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    WorkBudget work(profile.navigationWork);
+    QuotaResource indexMemory(demo.maximumIndexBytes, memory);
+    QuotaResource aggregate(demo.maximumRegionalBytes, memory);
+    const auto index = BoxIndex::build(scene.definition().obstacles, work, indexMemory);
+    require(bool(index), "stage the next collision snapshot");
+    PassageMap map(scene, demo, profile, aggregate, demo.passages);
+    const auto lastTile = map.detailRevision(demo.passages - 1);
+    const auto missing = map.detailRevision(demo.passages);
+    auto first = map.load(lastTile, work);
+    require(first.detail && map.builds() == 1, "build the final physical tile once");
+    const auto beforeMissing = work.used();
+    require(map.load(missing, work).status == SearchSourceStatus::missingData
+                && !map.borrowResident(missing) && work.used() == beforeMissing,
+            "the resident physical tile cannot reveal an unavailable window");
+    require(map.publishDetail(missing) == SearchSourceStatus::ready
+                && map.load(missing, work).status == SearchSourceStatus::stale,
+            "publishing the window invalidates its old ticket");
+    const auto terminal = map.detailRevision(demo.passages);
+    WorkBudget empty(0);
+    require(map.load(terminal, empty).status == SearchSourceStatus::workLimit
+                && !map.borrowResident(terminal),
+            "an equivalent window needs its own successful acquisition");
+    auto second = map.load(terminal, work);
+    require(second.detail == first.detail && map.builds() == 1 && map.hits() == 1
+                && map.borrowResident(terminal) == second.detail,
+            "both tickets use one physical detail");
+    const auto physicalRevision = [](const auto& detail) {
+        return detail->ground ? detail->ground->revision() : detail->volume->revision();
+    };
+    require(physicalRevision(second.detail) == lastTile,
+            "publishing availability does not change the physical tile revision");
+    first.detail.reset();
+    require(!map.borrowResident(lastTile) && map.borrowResident(terminal) == second.detail,
+            "retiring the first logical lease frees its ring slot");
+    auto other = map.load(map.detailRevision(0), work);
+    require(other.detail && other.detail != second.detail && map.builds() == 2,
+            "a distinct tile can take the freed slot while the alias remains live");
+    const SourceRevision edited{scene.revision().identity, scene.revision().revision + 1};
+    other.detail.reset();
+    require(map.publishCollision(edited, *index) == SearchSourceStatus::memoryLimit,
+            "the alias independently holds the collision snapshot");
+    second.detail.reset();
+    require(map.publishCollision(edited, *index) == SearchSourceStatus::ready
+                && !aggregate.resident() && !map.borrowResident(terminal)
+                && map.load(lastTile, work).status == SearchSourceStatus::stale,
+            "publishing the replacement invalidates both former tickets");
+    second = map.load(map.detailRevision(demo.passages), work);
+    first = map.load(map.detailRevision(demo.passages - 1), work);
+    require(second.detail && second.detail == first.detail && map.builds() == 3
+                && physicalRevision(second.detail) == map.detailRevision(demo.passages - 1),
+            "acquiring the terminal first also shares one detail in the new epoch");
+}
+
 void nativeDetails() {
     using namespace rgn::studio;
     using rgn::studio::navigation_detail::PassageMap;
     editedRegionalDetail(SceneDomain::ground);
     editedRegionalDetail(SceneDomain::volume);
+    equivalentRegionalDetail(SceneDomain::ground);
+    equivalentRegionalDetail(SceneDomain::volume);
     auto& memory = *std::pmr::new_delete_resource();
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
@@ -3364,8 +3434,8 @@ void nativeDetails() {
     const auto published = deferred.detailRevision(1);
     auto restored = deferred.load(published, work);
     require(published != unpublished && restored.detail
-                && restored.detail->volume->revision() == published,
-            "the native detail is built and leased under the published revision");
+                && restored.detail->volume->revision() == unpublished,
+            "the published ticket leases the unchanged physical revision");
     restored.detail.reset();
     deferred.retireExpired();
     auto limited = demo;
@@ -3828,9 +3898,9 @@ int main(int argc, char** argv) {
                                                                 : rgn::studio::SceneDomain::volume;
             const auto shorter = rollingDetail(domain, 2, name);
             const auto longer = rollingDetail(domain, 8, name);
-            require(shorter.peakRegionalBytes == longer.peakRegionalBytes
+            require(longer.peakRegionalBytes <= shorter.peakRegionalBytes
                         && shorter.navigationWork < longer.navigationWork,
-                    "the deferred detail preserves the same regional peak across lengths");
+                    "the deferred detail does not grow the regional peak with course length");
         } else if (name == "rolling-detail-cancel" || name == "rolling-detail-budget")
             (void)rollingDetail(rgn::studio::SceneDomain::ground, 2, name);
         else if (name == "passage-fallback")

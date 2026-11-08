@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour le détail régional partagé T136, cibler
+`^rgn[.]studio-force-regional-(native-details|(ground-)?course-(residence|unknown|quota|fallback|locality|index-quota)|rolling-detail-(ground|volume|budget|cancel)|handoff-detail-quota|availability-(wait|early|cancel|budget)|joint-course-(ground|volume|partial|triple|quota|conflict|scale-(ground|volume|conflict)|long-(ground(-work-limit)?|volume))|joint-edit-(ground|volume|collision|quota|connector-refused))$`
+sous Windows et Linux. Rejouer `native-details`,
+`joint-course-long-ground`, `joint-course-long-volume`,
+`joint-course-long-ground-work-limit` et `rolling-detail-volume`
+avec `rgn.studio-force_regional-sanitized` sous Linux.
+La sonde compare les deux derniers chargements à 8 et 32 passages,
+les octets retenus et le quota standard. Le test direct vérifie
+les deux ordres d'acquisition, le remplacement d'une case libérée,
+l'indisponibilité, l'édition et le refus sous quota.
+
 Pour les pages de spans T135, reprendre les expressions CTest
 de T133 et les deux catégories instrumentées de T134. `aborts`
 vérifie aussi la dernière case, le réemploi après fusion et le

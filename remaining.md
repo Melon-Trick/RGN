@@ -654,6 +654,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T135](docs/kernel.md#ground-raster-span-pool) retire le chaînage
   anticipé des spans raster. Le quota standard atteint 29 passages
   et le parcours complet revient à 32 886 515 crédits.
+  [T136](docs/studio.md#studio-equivalent-regional-detail) partage le
+  détail des deux fenêtres finales. Le parcours Ground complet
+  revient à 32 001 756 crédits et les tickets restent indépendants.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)

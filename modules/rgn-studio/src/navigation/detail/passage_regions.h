@@ -70,7 +70,10 @@ private:
     struct Slot {
         SourceRevision revision{};
         std::weak_ptr<const PassageDetail> detail;
+        std::weak_ptr<const PassageDetail> physical;
     };
+    std::shared_ptr<const PassageDetail>
+    bindSharedDetail(Slot&, SourceRevision, const std::shared_ptr<const PassageDetail>&);
     const PreviewScene& scene_;
     const RegionalPassageSettings& settings_;
     const JourneySettings& profile_;

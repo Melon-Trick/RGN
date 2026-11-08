@@ -4917,6 +4917,67 @@ construction au temps CPU. L'archive compressée occupe 45 380 octets.
 [Herlihy et Wing, validation d'effets](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
 [Kalibera et Jones, mesure de performance](https://kar.kent.ac.uk/33611/).
 
+<a id="studio-equivalent-regional-detail"></a>
+
+### Détail physique partagé entre deux fenêtres — T136
+
+La fenêtre de destination et sa précédente ont des tickets distincts
+et désignent le même indice de tuile dans le parcours Studio. Cet
+indice fixe le repère et les bornes pour la scène et le profil du
+propriétaire. La révision du détail physique combine l'identité de
+tuile avec l'époque de collision. La disponibilité peut avancer le
+ticket de fenêtre indépendamment. Les sources de mouvement continuent
+de porter leur ticket régional et leurs ancres propres.
+
+La seconde fenêtre vérifie son ticket et consomme son crédit
+d'acquisition avant de prendre le détail déjà résident dans l'autre
+case. Deux baux distincts partagent un seul objet physique. La
+libération du premier rend sa case disponible, même quand l'autre
+bail conserve la tuile. Une édition refuse tant qu'un bail retient
+la scène précédente. Une publication de disponibilité conserve les
+tests de ticket courant, y compris quand la géométrie est déjà
+résidente. Le partage reste en O(1) avec au plus deux cases et un
+contrôle PMR par ticket équivalent. Le premier chargement doit
+toujours construire le détail s'il n'existe pas de bail compatible.
+Un cache global prolongerait sa rétention. Fusionner les tickets
+lierait la fermeture des fenêtres et modifierait les révisions
+des sources de mouvement.
+[Detour, tuiles et références](https://recastnav.com/classdtNavMesh.html) ·
+[WG21, alias et propriété partagée](https://eel.is/c++draft/util.smartptr.shared.const) ·
+[RFC 9111, identité et validité avant réemploi](https://www.rfc-editor.org/rfc/rfc9111.html#section-4).
+
+La sonde relève les deux acquisitions finales à 8 et 32 passages.
+La dernière acquisition Ground passe de 884 760 crédits et
+43 640 octets retenus à un crédit et 40 octets de contrôle.
+Les deux détails résident simultanément à hauteur de 87 280 octets
+avant et 43 720 après. En Volume, la dernière acquisition passe de
+deux crédits et 104 octets à un crédit et 40 octets. Le pic de
+détail Volume passe de 208 à 248 octets parce que le premier bail
+équivalent est créé alors que la tuile précédente est encore
+résidente. Les deux longueurs gardent le même pic dans chaque
+domaine. Le pic Ground reste de 198 608 octets.
+
+| Domaine | Passages | Builds avant → après | Crédits navigation avant → après |
+| --- | ---: | ---: | ---: |
+| Ground | 8 | 9 → 8 | 8 882 543 → 7 997 784 |
+| Ground | 32 | 33 → 32 | 32 886 515 → 32 001 756 |
+| Volume | 8 | 9 → 8 | 53 993 → 53 992 |
+| Volume | 32 | 33 → 32 | 215 849 → 215 848 |
+
+Les preuves, les reçus et les arrivées concordent. Sous 30 millions,
+Ground s'arrête encore au repos après 29 passages et 232 transferts.
+Le quota est atteint avant les deux acquisitions qui partagent
+le détail. Le gain concerne le parcours complet.
+[Captures et sonde T136](evidence/t136-equivalent-regional-detail.zip).
+
+Les 36 cas ciblés passent sur Windows et Linux. Cinq catégories
+directes passent sous ASan et UBSan Linux. Le test d'identité
+exerce les deux ordres d'acquisition, l'indisponibilité, le
+remplacement d'une case libre, le refus sous quota et la publication
+après la libération des deux baux. Le formatage épinglé et le
+contrôle de nommage sur les deux unités Studio modifiées passent.
+[Portée de validation](../tools/test/DEVELOPMENT.md).
+
 <a id="studio-regional-partial-course"></a>
 
 ### Traversées par sous-groupe avec maintien local — fin de T57

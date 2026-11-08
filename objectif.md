@@ -64,6 +64,13 @@ diffèrent ou qu'aucune lease n'est disponible.
 
 ### Prochaine action
 
-Mesurer les deux dernières acquisitions et vérifier les usages
-de `GroundMesh::revision()` et `Volume::revision()` avant
-de séparer le ticket de fenêtre et le propriétaire du détail.
+Deux baux indépendants partagent le détail physique en O(1) sous
+le quota existant. La révision de tuile est distincte du ticket
+régional. La dernière acquisition Ground économise 884 759 crédits.
+Le pic Ground reste identique et le contrôle du premier bail
+équivalent ajoute 40 octets au pic Volume. Le plafond standard
+s'arrête encore après 29 passages, avant ce partage. Les 36 cas
+ciblés passent par OS et cinq sous ASan/UBSan.
+[Résultats, alternatives et preuves](docs/studio.md#studio-equivalent-regional-detail).
+Après commit et push, mesurer si les tuiles de repères distincts
+peuvent partager leur topologie locale.
