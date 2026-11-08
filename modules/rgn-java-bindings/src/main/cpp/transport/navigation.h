@@ -1902,6 +1902,29 @@ rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile
                                              const RgnOrientedFollowingHost* following,
                                              RgnPlan** plan,
                                              RgnPlanReport* report);
+typedef struct RgnMixedSessionPorts {
+    RgnRevision source;
+    uint64_t departureFrom, departureTarget, arrivalFrom, arrivalTarget;
+} RgnMixedSessionPorts;
+/* Geometry callbacks are borrowed during opening. The snapshot validator
+   and pose are retained until replacement. Live callbacks last until close.
+   The returned IDs are qualified by source and keep directed order. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
+                                     const RgnMixedProfileRequest* input,
+                                     const RgnSessionRevisions* revisions,
+                                     const RgnMixedFrame* frame,
+                                     const RgnTriangle* triangles,
+                                     uint64_t triangleCount,
+                                     const RgnVolumeVariant* variants,
+                                     uint64_t variantCount,
+                                     const RgnMixedHost* snapshot,
+                                     RgnValidatePhase live,
+                                     void* liveUser,
+                                     const RgnProfileSessionOrientation* following,
+                                     RgnPlan** plan,
+                                     RgnSessionReport* report,
+                                     RgnMixedSessionPorts* ports);
 /* Snapshot pose and validation belong to request.world. Live callbacks remain
    callable until destruction and must track the published world revision. */
 RGN_JAVA_API RgnStatus

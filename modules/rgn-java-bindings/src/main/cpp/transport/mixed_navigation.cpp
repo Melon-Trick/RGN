@@ -16,6 +16,20 @@ struct MixedSource {
     std::optional<JoinedMovementSource> joined;
 };
 
+struct RevisableMixedSource : MixedSource {
+    // Arrival targets Ground (first tag), departure targets Volume.
+    const std::array<std::size_t, 2> incoming{1, 0};
+};
+
+struct MixedSessionOpening {
+    SessionInput input;
+    RgnValidatePhase live;
+    void* liveUser;
+    const RgnProfileSessionOrientation* orientation;
+    RgnSessionReport& report;
+    RgnMixedSessionPorts& ports;
+};
+
 struct VolumeFrame {
     RigidRotation rotation;
     double maximumPositionError, maximumVelocityError;
@@ -91,7 +105,8 @@ RgnStatus join(RgnPlan& plan,
                std::span<const MovementChoice> groundChoices,
                const VolumeInputs& volumeInputs,
                bool protectTransfers,
-               NavigationBuilder& builder) {
+               NavigationBuilder& builder,
+               const MixedSessionOpening* session = nullptr) {
     enum Anchor : std::size_t {
         initial,
         departure,
@@ -104,7 +119,7 @@ RgnStatus join(RgnPlan& plan,
                              state(entering.ground),
                              state(ground.terminal)};
     const MovementBody body{ground.body};
-    const auto sourceRevision = revision(ground.request);
+    const auto sourceRevision = revision(session ? session->input.source : ground.request);
     auto& memory = *std::pmr::new_delete_resource();
     auto groundSource = buildGroundMovementSource(*plan.mesh,
                                                   plan.world(),
@@ -138,22 +153,32 @@ RgnStatus join(RgnPlan& plan,
     if (!airStart || !airEnd)
         return rgnNumericRange;
 
-    auto source = std::make_shared<MixedSource>();
+    std::shared_ptr<RevisableMixedSource> revisable;
+    if (session)
+        revisable = std::make_shared<RevisableMixedSource>();
+    auto source =
+        revisable ? std::shared_ptr<MixedSource>{revisable} : std::make_shared<MixedSource>();
     source->ground = std::move(groundSource.source);
     source->volume = std::move(volumeSource.source);
     source->links = {{{{departure}, *airStart, leaving.model, leaving.duration},
                       {*airEnd, {arrival}, entering.model, entering.duration}}};
     WorkContext context{plan.work, memory};
-    auto joined = JoinedMovementSource::build({*source->ground, {}},
-                                              {*source->volume,
-                                               plan.volume->origin(),
-                                               frame.rotation,
-                                               frame.maximumPositionError,
-                                               frame.maximumVelocityError},
-                                              source->links,
-                                              body,
-                                              sourceRevision,
-                                              context);
+    const MovementSourceView groundView{*source->ground, {}};
+    const MovementSourceView volumeView{*source->volume,
+                                        plan.volume->origin(),
+                                        frame.rotation,
+                                        frame.maximumPositionError,
+                                        frame.maximumVelocityError};
+    auto joined = revisable
+                      ? JoinedMovementSource::buildRevisable(groundView,
+                                                             volumeView,
+                                                             source->links,
+                                                             revisable->incoming,
+                                                             body,
+                                                             sourceRevision,
+                                                             context)
+                      : JoinedMovementSource::build(
+                            groundView, volumeView, source->links, body, sourceRevision, context);
     if (!joined.source)
         return wire(joined.status);
     source->joined.emplace(std::move(*joined.source));
@@ -163,6 +188,9 @@ RgnStatus join(RgnPlan& plan,
 
     const SearchState goal{anchors.front() == anchors.back() ? initial : terminal};
     builder.body(body, plan.world()).source(std::move(graph), {initial}, goal);
+    if (session)
+        session->ports = {
+            session->input.source, departure, airStart->value, airEnd->value, arrival};
     return rgnReady;
 }
 
@@ -309,7 +337,8 @@ RgnStatus buildProfile(RgnPlan& plan,
                        const RgnMixedHost& host,
                        std::span<const RgnTriangle> triangles,
                        std::span<const RgnVolumeVariant> variants,
-                       uint64_t inputBytes) {
+                       uint64_t inputBytes,
+                       MixedSessionOpening* session) {
     std::vector<MovementChoice> groundChoices;
     VolumeInputs volumeInputs;
     const auto selected = profile.movements();
@@ -352,12 +381,27 @@ RgnStatus buildProfile(RgnPlan& plan,
                                  groundChoices,
                                  volumeInputs,
                                  profile.values().smoothing.has_value(),
-                                 builder);
+                                 builder,
+                                 session);
         status != rgnReady)
         return status;
     // The joined source owns the already-authorized models and its copied
     // durations. Keep the navigation profile revision in the plan configuration.
     const auto configuration = profile.withoutMovementSelection();
+    if (session) {
+        auto snapshot = std::make_shared<HostWorld>(
+            RgnGroundHost{nullptr, host.validate, host.user}, ground.world, ground.gravity);
+        const auto* orientation = session->orientation;
+        return openResolvedSession(plan,
+                                   builder,
+                                   configuration,
+                                   session->input,
+                                   std::move(snapshot),
+                                   session->live,
+                                   session->liveUser,
+                                   orientation ? &orientation->live : nullptr,
+                                   orientation ? &orientation->snapshot : nullptr);
+    }
     return openResolvedPlan(plan,
                             builder,
                             configuration,
@@ -391,22 +435,26 @@ RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
                                                         output);
 }
 
-RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
-                                                       const RgnMixedProfileRequest* request,
-                                                       const RgnMixedFrame* frame,
-                                                       const RgnTriangle* triangles,
-                                                       uint64_t triangleCount,
-                                                       const RgnVolumeVariant* variants,
-                                                       uint64_t variantCount,
-                                                       const RgnMixedHost* host,
-                                                       const RgnOrientedFollowingHost* following,
-                                                       RgnPlan** handle,
-                                                       RgnPlanReport* output) {
+namespace {
+RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
+                           const RgnMixedProfileRequest* request,
+                           const RgnMixedFrame* frame,
+                           const RgnTriangle* triangles,
+                           uint64_t triangleCount,
+                           const RgnVolumeVariant* variants,
+                           uint64_t variantCount,
+                           const RgnMixedHost* host,
+                           const RgnOrientedFollowingHost* following,
+                           RgnPlan** handle,
+                           RgnPlanReport* output,
+                           MixedSessionOpening* session) {
     const auto accessStatus = access(profile);
     if (accessStatus != rgnReady)
         return refuseProfileOpen(accessStatus, handle, output);
     if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
         return refuseProfileOpen(bound, handle, output);
+    if (session && !profile->repair)
+        return refuseProfileOpen(rgnUnsupported, handle, output);
     if (!handle || !output || !request || !triangles || !triangleCount || !variants || !variantCount
         || !host || !host->sample || !host->classify || !host->validate || request->ground.reserved
         || request->volume.reserved || !request->ground.initial.hasSupport
@@ -418,11 +466,13 @@ RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfil
         return refuseProfileOpen(rgnInvalid, handle, output);
     *handle = nullptr;
     *output = {};
+    const auto& configuration = session ? *profile->repair : profile->configuration;
     auto bytes = request->ground.inputBytes;
     constexpr auto roleBytes = std::max(sizeof(MovementChoice), sizeof(RgnSteeringKey));
-    const auto selected = profile->configuration.movements().size();
+    const auto selected = configuration.movements().size();
     if (request->groundMovementCount > selected || request->volumeMovementCount > selected
         || (frame && !reserveBytes(bytes, 1, sizeof(RgnMixedFrame)))
+        || (session && !reserveBytes(bytes, 1, sizeof(RevisableMixedSource::incoming)))
         || !reserveBytes(bytes, 2, sizeof(RgnMixedProfilePort))
         || !reserveBytes(bytes, triangleCount, std::max(sizeof(RgnTriangle), sizeof(Triangle)))
         || !reserveBytes(
@@ -434,10 +484,10 @@ RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfil
     const CallGuard call;
     try {
         const auto ground =
-            profileGroundInput(request->ground, request->groundSource, profile->configuration);
+            profileGroundInput(request->ground, request->groundSource, configuration);
         auto plan = std::make_unique<RgnPlan>(
-            RgnGroundHost{host->sample, host->validate, host->user}, ground);
-        if (following)
+            RgnGroundHost{host->sample, session ? nullptr : host->validate, host->user}, ground);
+        if (following && !session)
             plan->world().configureFollowing(*following);
         if (!plan->work.consume(triangleCount) || !plan->work.consume(variantCount))
             return planReport(*output, *plan, rgnWorkLimit);
@@ -445,14 +495,17 @@ RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfil
         if (const auto status = readFrame(frame, plan->work, volumeFrame); status != rgnReady)
             return planReport(*output, *plan, status);
         const auto status = buildProfile(*plan,
-                                         profile->configuration,
+                                         configuration,
                                          ground,
                                          *request,
                                          volumeFrame,
                                          *host,
                                          {triangles, triangleCount},
                                          {variants, variantCount},
-                                         bytes);
+                                         bytes,
+                                         session);
+        if (session)
+            return publishSession(plan, handle, session->report, status);
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
@@ -462,6 +515,84 @@ RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfil
     } catch (...) {
         return output->status = rgnNativeFailure;
     }
+}
+} // namespace
+
+RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
+                                                       const RgnMixedProfileRequest* request,
+                                                       const RgnMixedFrame* frame,
+                                                       const RgnTriangle* triangles,
+                                                       uint64_t triangleCount,
+                                                       const RgnVolumeVariant* variants,
+                                                       uint64_t variantCount,
+                                                       const RgnMixedHost* host,
+                                                       const RgnOrientedFollowingHost* following,
+                                                       RgnPlan** handle,
+                                                       RgnPlanReport* output) {
+    return openMixedProfile(profile,
+                            request,
+                            frame,
+                            triangles,
+                            triangleCount,
+                            variants,
+                            variantCount,
+                            host,
+                            following,
+                            handle,
+                            output,
+                            nullptr);
+}
+
+RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
+                                               const RgnMixedProfileRequest* request,
+                                               const RgnSessionRevisions* revisions,
+                                               const RgnMixedFrame* frame,
+                                               const RgnTriangle* triangles,
+                                               uint64_t triangleCount,
+                                               const RgnVolumeVariant* variants,
+                                               uint64_t variantCount,
+                                               const RgnMixedHost* snapshot,
+                                               RgnValidatePhase live,
+                                               void* liveUser,
+                                               const RgnProfileSessionOrientation* following,
+                                               RgnPlan** handle,
+                                               RgnSessionReport* output,
+                                               RgnMixedSessionPorts* ports) {
+    if (ports)
+        *ports = {};
+    if (!request || !revisions || !live || !output || !ports
+        || (following && !following->snapshot.sample))
+        return refuseSessionOpen(rgnInvalid, handle, output);
+    const auto& ground = request->ground;
+    const SessionInput input{revisions->source,
+                             revisions->graph,
+                             ground.request,
+                             ground.world,
+                             ground.initial,
+                             ground.terminal,
+                             ground.body,
+                             0,
+                             0};
+    if (!validSessionInput(input))
+        return refuseSessionOpen(rgnInvalid, handle, output);
+    *output = {};
+    RgnMixedSessionPorts opened{};
+    MixedSessionOpening session{input, live, liveUser, following, *output, opened};
+    const auto status = openMixedProfile(profile,
+                                         request,
+                                         frame,
+                                         triangles,
+                                         triangleCount,
+                                         variants,
+                                         variantCount,
+                                         snapshot,
+                                         following ? &following->live : nullptr,
+                                         handle,
+                                         &output->plan,
+                                         &session);
+    if (handle && *handle)
+        *ports = opened;
+    return status;
 }
 
 RgnStatus rgnMixedPlan(const RgnMixedInput* input,

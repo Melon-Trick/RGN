@@ -126,6 +126,12 @@ le transport statique. Les trois nouveaux cas vérifient
 l'identité des arcs entrants et sortants, l'index invalide ou sous quota,
 la fermeture et la réouverture avec LPA*, D* Lite et D*, ainsi que la
 conservation d'une commande en attente pendant la réparation.
+Pour l'ouverture mixte révisable depuis le profil, rejouer
+`^rgn[.]java-mixed-contract$`, `:rgn-java-bindings:testMixedJava`
+et `:rgn-java-bindings:testMixedParityJava`. Vérifier les IDs dirigés,
+les quotas, le refus de changement de source, la fermeture et la
+réouverture, le remplacement de la pose de planning et l'arrivée
+après règlement de l'ancien reçu.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

@@ -126,7 +126,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   budget d'ouverture. Les autres opérateurs restent ouverts.
   Le [join natif révisable T146](docs/kernel.md#mixed-revisable-source)
   répare une liaison Ground–Volume avec le propriétaire existant.
-  L'ouverture depuis le profil mixte et les bindings C/Java restent à traiter.
+  La [session mixte C et Java](docs/build.md#java-mixed-revisable-profile)
+  ouvre le profil résolu, renvoie les deux transferts et répare leur
+  validation sous les mêmes contrats de snapshot et de reçus.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis

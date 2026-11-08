@@ -4436,3 +4436,48 @@ reçus simulés.
 [ROS 2 Actions](https://design.ros2.org/articles/actions.html) ·
 [Colledanchise et Ögren](https://arxiv.org/abs/1709.00084) ·
 [LaValle](https://lavalle.pl/planning/ch14.pdf).
+
+<a id="java-mixed-revisable-profile"></a>
+
+### Ouvrir une session mixte depuis le profil — T146
+
+Le builder `MixedNavigation` ouvre une session avec `openSession`
+et les révisions de source et de graphe. La façade directe
+`NavigationProfile.openMixedSession` utilise la même entrée C.
+Le profil doit avoir une stratégie de réparation résolue. La
+construction réutilise les rôles, les modèles de passage, les
+limites et le repère de l'ouverture mixte statique. Le join
+révisable fournit l'adjacence entrante à la session existante.
+
+Le résultat d'ouverture renvoie les deux paires orientées
+d'IDs canoniques et leur révision de source. La conversion de
+ces deux paires coûte O(1) temps et espace, hors génération
+et vérification du mouvement. Le client publie les deux
+extrémités de chaque arc affecté. Les IDs du join sont
+clairsemés. Une modification du domaine canonique exige
+une nouvelle session.
+
+Les callbacks de géométrie expirent après ouverture. Le
+validateur et la pose de planning sont remplacés ensemble
+au commit de la réparation. Le propriétaire du monde courant
+et ses callbacks sont indépendants. Une commande en attente
+conserve son autorité et son identifiant pendant la réparation.
+Avec les deux transferts de cette façade, la fermeture du
+passage obligatoire donne une absence de route. Le [banc
+natif](kernel.md#mixed-revisable-source) compare aussi deux
+départs distincts.
+
+Le contrat C, la suite Java et les trois traces de parité
+statique C++/Java passent sous Windows et Linux x64. La session
+Java exerce LPA*, D* Lite et D* dans les repères translaté,
+cardinal et non cardinal. Le banc vérifie les IDs sur le chemin,
+le quota d'états affectés, le refus de changement de source,
+l'absence de route après fermeture et l'arrivée après
+réouverture. L'ancien reçu reste en attente pendant la
+réparation et le reçu d'arrêt libère le corps. Dans le cas
+orienté, la recherche invoque la pose du snapshot et la
+préparation invoque la pose du monde courant.
+
+[Koenig et Likhachev](https://www.cs.cmu.edu/~motionplanning/papers/sbp_papers/integrated3/koenig_dstarlite_aaai02b.pdf) ·
+[Detour](https://recastnav.com/structdtOffMeshConnection.html) ·
+[OpenJDK FFM](https://openjdk.org/jeps/454).

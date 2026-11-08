@@ -362,6 +362,21 @@ public final class NavigationProfile implements AutoCloseable {
         return MixedProfileWire.open(handle, attempt, host, classifier, frame, Objects.requireNonNull(following));
     }
 
+    /** Open a revisable mixed route with aligned Volume axes. */
+    public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
+                                         GroundHost snapshot, Classifier classifier, Validator live) {
+        return openMixedSession(attempt, revisions, snapshot, classifier, live, null, null);
+    }
+
+    /** A null frame aligns Volume axes. Snapshot and live pose callbacks have independent lifetimes. */
+    public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
+                                         GroundHost snapshot, Classifier classifier, Validator live, Frame frame,
+                                         OrientedFollowing.SessionBinding following) {
+        requireOpen();
+        return MixedProfileWire.openSession(handle, attempt, revisions, snapshot, classifier, live,
+            frame, following, changedStates);
+    }
+
     @Override
     public void close() {
         requireOwner();

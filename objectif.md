@@ -86,3 +86,12 @@ Qualifier l'ouverture C et Java, les changements de validation
 et la protection des reçus. Pour le banc à deux transferts,
 une fermeture sans autre liaison doit donner une absence de route.
 Le détour entre deux départs est couvert par le banc natif.
+
+L'ouverture renvoie les deux paires orientées avec la révision de
+source. Elle utilise le même transport de réparation que Ground
+et Volume et conserve la paire d'ancres existante du profil mixte.
+Le sampler et le classificateur sont empruntés à l'ouverture.
+Le validateur et la pose de planning vivent avec leur snapshot,
+tandis que les callbacks du monde courant vivent avec la session.
+Le binding Java conserve ces durées via les arènes du propriétaire
+de session. [OpenJDK FFM et durée de vie des arènes](https://openjdk.org/jeps/454).

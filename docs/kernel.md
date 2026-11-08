@@ -9776,8 +9776,8 @@ Le reçu inconnu empêche une nouvelle admission. Après le reçu
 d'arrêt, l'exécution du détour atteint l'autre plateforme et
 libère le corps à l'arrivée observée.
 
-La façade de session mixte du profil et le binding C/Java restent
-à raccorder.
+La [façade de session mixte du profil](build.md#java-mixed-revisable-profile)
+utilise ce join et publie les IDs des deux transferts en C et Java.
 
 <a id="planar-physical-navigation"></a>
 

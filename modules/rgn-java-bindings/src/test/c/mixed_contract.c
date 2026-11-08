@@ -515,7 +515,139 @@ static void frameFailures(void) {
     rejectInFrame(input, &frame, (Host){0}, 0, rgnMemoryLimit);
 }
 
+static void mixedSession(void) {
+    const RgnMixedInput scene = fixture();
+    const RgnGroundInput ground = scene.ground;
+    const RgnNavigationProfileInput settings = {.profile = {12, 1},
+                                                .catalogue = {11, 1},
+                                                .strategy = ground.strategy,
+                                                .positionError = ground.positionError,
+                                                .velocityError = ground.velocityError,
+                                                .timeError = ground.timeError,
+                                                .maximumStep = ground.maximumStep,
+                                                .searchStates = ground.searchStates,
+                                                .queueEntries = ground.queueEntries,
+                                                .searchBytes = ground.searchBytes,
+                                                .pathBytes = ground.pathBytes,
+                                                .checkBytes = ground.checkBytes,
+                                                .sequencePhases = ground.sequencePhases,
+                                                .sequenceScratchBytes = ground.sequenceScratchBytes,
+                                                .sequenceBytes = ground.sequenceBytes,
+                                                .samplingBytes = ground.samplingBytes,
+                                                .work = 2048,
+                                                .inputBytes = 4096,
+                                                .movementEntries = 4,
+                                                .movementKeyBytes = 64,
+                                                .catalogueBytes = 8192,
+                                                .selectionBytes = 8192};
+    const RgnSteeringKey keys[] = {{"ground", 6}, {"volume", 6}, {"out", 3}, {"in", 2}};
+    const RgnNamedNavigationMove catalogue[] = {
+        {keys[0], motion(3, rgnContinuousSupport, rgnSupportRequired, 4), 0, 0, 0},
+        {keys[1], motion(5, rgnEndpointSupport, rgnSupportForbidden, 10), 40, 1, 0},
+        {keys[2], scene.departure.transfer, 0, 0, 0},
+        {keys[3], scene.arrival.transfer, 0, 0, 0}};
+    const RgnNavigationRepairSettings repair = {{12, 2}, rgnDStarLite, 0, 1 << 20, 8};
+    RgnNavigationProfile* profile = NULL;
+    uint64_t setupWork = 0;
+    require(rgnNavigationProfileCreateWithRepair(
+                &settings, catalogue, 4, keys, 4, NULL, &repair, &profile, &setupWork)
+                == rgnReady,
+            "resolve mixed profile and repair selection");
+    const RgnMixedProfileRequest request = {
+        .ground = {.world = ground.world,
+                   .request = ground.request,
+                   .gravity = ground.gravity,
+                   .localBounds = ground.localBounds,
+                   .initial = ground.initial,
+                   .terminal = ground.terminal,
+                   .body = ground.body,
+                   .up = ground.up,
+                   .cellSize = ground.cellSize,
+                   .cellHeight = ground.cellHeight,
+                   .bodyHeight = ground.bodyHeight,
+                   .bodyRadius = ground.bodyRadius,
+                   .climb = ground.climb,
+                   .inputError = ground.inputError,
+                   .slopeDegrees = ground.slopeDegrees,
+                   .contourErrorCells = ground.contourErrorCells,
+                   .edgeLengthCells = ground.edgeLengthCells,
+                   .verticesPerPolygon = ground.verticesPerPolygon,
+                   .work = ground.work,
+                   .inputBytes = ground.inputBytes,
+                   .meshTemporaryBytes = ground.meshTemporaryBytes,
+                   .meshRetainedBytes = ground.meshRetainedBytes,
+                   .meshCells = ground.meshCells},
+        .groundSource = {ground.edgeSpacing,
+                         ground.projectionDistance,
+                         ground.sourceStates,
+                         ground.sourceBytes},
+        .volume = scene.volume,
+        .departure = {scene.departure.ground,
+                      scene.departure.volume,
+                      keys[2],
+                      scene.departure.transfer.duration},
+        .arrival = {scene.arrival.ground,
+                    scene.arrival.volume,
+                    keys[3],
+                    scene.arrival.transfer.duration},
+        .groundMovements = &keys[0],
+        .volumeMovements = &keys[1],
+        .groundMovementCount = 1,
+        .volumeMovementCount = 1};
+    Host initial = {.localBounds = scene.volume.localBounds}, live = {0},
+         blocked = {.refuseTransfer = 1};
+    const RgnMixedHost snapshot = {sample, classify, validate, &initial};
+    const RgnSessionRevisions revisions = {{70, 1}, {71, 1}};
+    RgnPlan* plan = NULL;
+    RgnSessionReport output;
+    RgnMixedSessionPorts ports;
+    const RgnStatus opened = rgnNavigationProfileOpenMixedSession(profile,
+                                                                  &request,
+                                                                  &revisions,
+                                                                  NULL,
+                                                                  platforms,
+                                                                  4,
+                                                                  &variant,
+                                                                  1,
+                                                                  &snapshot,
+                                                                  validate,
+                                                                  &live,
+                                                                  NULL,
+                                                                  &plan,
+                                                                  &output,
+                                                                  &ports);
+    require(opened == rgnPlanning && plan && ports.source.identity == revisions.source.identity
+                && ports.departureFrom < ports.departureTarget
+                && ports.arrivalFrom > ports.arrivalTarget,
+            "native mixed session exposes directed source-qualified crossing endpoints");
+    require(rgnNavigationProfileDestroy(profile) == rgnReady, "session owns the selected models");
+    require(finish(plan, &output.plan, opened) == rgnReady && output.plan.phases == 5,
+            "native mixed session prepares the initial route");
+    RgnSessionCanonicalRange range;
+    require(rgnSessionCanonicalRange(plan, &range) == rgnUnsupported,
+            "mixed canonical IDs are sparse");
+    const uint64_t affected[] = {
+        ports.departureFrom, ports.departureTarget, ports.arrivalFrom, ports.arrivalTarget};
+    RgnSessionChange change = {.source = ports.source,
+                               .world = {1, 2},
+                               .fromGraph = revisions.graph,
+                               .toGraph = {71, 2},
+                               .request = {2, 2},
+                               .work = ground.work,
+                               .inputBytes = 4096};
+    RgnRepairReport revised;
+    require(rgnSessionRepair(plan, &change, affected, 4, validate, &blocked, &revised) == rgnReady
+                && revised.committed && revised.session.liveWorld.revision == 1,
+            "repair changes only the planning validator");
+    live.refuseTransfer = 1;
+    require(rgnSessionPublishWorld(plan, change.world) == rgnReady
+                && finish(plan, &output.plan, rgnPlanning) == rgnNoPath,
+            "closure of the only crossings has no route");
+    require(rgnPlanDestroy(plan) == rgnReady, "mixed session destroys after no-path");
+}
+
 int main(void) {
+    mixedSession();
     journey(0, translated, 0);
     journey(1, translated, 0);
     journey(0, cardinal, 0);

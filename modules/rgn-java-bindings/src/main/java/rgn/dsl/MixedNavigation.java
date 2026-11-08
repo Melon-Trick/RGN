@@ -4,6 +4,7 @@ package rgn.dsl;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost;
+import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
@@ -15,9 +16,12 @@ import rgn.MixedRequest;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
+import rgn.MixedSession;
 import rgn.NavigationProfile;
 import rgn.NavigationProfile.GroundSource;
+import rgn.NavigationProfile.SessionRevisions;
 import rgn.OrientedFollowing.Binding;
+import rgn.OrientedFollowing.SessionBinding;
 import rgn.VolumeHost.Classifier;
 
 /** Compose a Ground–Volume–Ground attempt around a shared native profile. */
@@ -109,6 +113,18 @@ public final class MixedNavigation {
                                  Binding following) {
             var attempt = attempt(revision, limits);
             return profile.openMixedWithOrientation(attempt, host, classifier, frame, following);
+        }
+
+        public MixedSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
+                                        Classifier classifier, Validator live, AttemptLimits limits) {
+            return openSession(revision, revisions, snapshot, classifier, live, limits, null);
+        }
+
+        public MixedSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
+                                        Classifier classifier, Validator live, AttemptLimits limits,
+                                        SessionBinding following) {
+            var attempt = attempt(revision, limits);
+            return profile.openMixedSession(attempt, revisions, snapshot, classifier, live, frame, following);
         }
 
         private MixedRequest.Attempt attempt(Revision revision, AttemptLimits limits) {

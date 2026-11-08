@@ -32,16 +32,20 @@ import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Up;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSession.Change;
 import rgn.MixedRequest.Port;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.Volume;
 import rgn.MixedRequest.VolumeGeometry;
 import rgn.NavigationProfile.NamedMove;
+import rgn.NavigationProfile.RepairSettings;
+import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationProfile.SetupLimits;
 import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.Policy;
 import rgn.OrientedFollowing.PoseSample;
+import rgn.OrientedFollowing.SessionBinding;
 import rgn.VolumeHost.Classification;
 import rgn.VolumeHost.Region;
 import rgn.VolumeRequest.Domain;
@@ -77,6 +81,9 @@ public final class MixedContract {
             journey(planner, false, mode, true, true);
         }
         profileFailures();
+        revisable(FrameCase.TRANSLATED, NavigationSession.Strategy.D_STAR_LITE);
+        revisable(FrameCase.NONCARDINAL, NavigationSession.Strategy.LPA_STAR);
+        revisable(FrameCase.CARDINAL, NavigationSession.Strategy.D_STAR);
         for (var mode : FrameCase.values()) {
             oriented(mode);
         }
@@ -356,6 +363,11 @@ public final class MixedContract {
     }
 
     private static NavigationProfile resolve(MixedRequest request, boolean smoothing, Policy orientation) {
+        return resolve(request, smoothing, orientation, null);
+    }
+
+    private static NavigationProfile resolve(MixedRequest request, boolean smoothing, Policy orientation,
+                                             RepairSettings repair) {
         var ground = request.ground();
         var caps = ground.limits();
         var settings = ground.settings();
@@ -379,11 +391,118 @@ public final class MixedContract {
         if (orientation != null) {
             builder.orientedFollowing(orientation);
         }
+        if (repair != null) {
+            builder.repair(repair);
+        }
         return builder.resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(2048, 4096, 5, 64, 8192, 8192));
     }
 
     private static ProfilePort select(Port port, String key, double duration) {
         return new ProfilePort(port.ground(), port.volume(), key, duration);
+    }
+
+    private static void revisable(FrameCase frame, NavigationSession.Strategy strategy) {
+        var request = orient(fixture(4096, 4_000_000, 4), frame);
+        var ground = request.ground();
+        var source = new Revision(70, 1);
+        var graph = new Revision(71, 1);
+        var revisions = new SessionRevisions(source, graph);
+        var snapshot = new Host();
+        snapshot.localBounds = request.volume().domain().localBounds();
+        var live = new Host();
+        var blocked = new Host();
+        blocked.refuseTransfer = true;
+        var reopened = new Host();
+        var limits = AttemptLimits.from(ground.limits());
+        var repair = new RepairSettings(new Revision(12, 2), strategy, 1 << 20, 4);
+        try (var profile = resolve(request, false, null, repair);
+             var session = chain(profile, request, frame).openSession(ground.request(), revisions,
+                 snapshot, snapshot::classify, live::validate, limits)) {
+            profile.close();
+            var original = settle(session);
+            var ports = session.ports();
+            require(original.plan().status() == Status.READY && original.plan().phases() == MODELS.size()
+                && ports.source().equals(source) && original.source().equals(source)
+                && session.canonicalRange().isEmpty(), "mixed session and sparse source " + original);
+            var ids = new long[]{ports.departure().from(), ports.departure().target(),
+                ports.arrival().from(), ports.arrival().target()};
+            var path = new long[Math.toIntExact(original.plan().phases() + 1)];
+            require(session.copyPath(path, 4096).status() == Status.READY
+                && path[1] == ids[0] && path[2] == ids[1] && path[3] == ids[2] && path[4] == ids[3],
+                "published crossing endpoints match the canonical path order");
+            int initialValidations = snapshot.validations;
+            var world2 = new Revision(ground.world().identity(), 2);
+            var graph2 = new Revision(graph.identity(), 2);
+            var request2 = new Revision(ground.request().identity(), 2);
+            var closure = new Change(source, graph, graph2, request2, world2, 4_000_000, 4096);
+            var foreign = new Change(new Revision(source.identity(), 2), graph, graph2, request2,
+                world2, 4_000_000, 4096);
+            var restart = session.repair(foreign, ids, blocked::validate);
+            require(!restart.committed() && restart.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+                && blocked.validations == 0, "changed canonical source requires a restart");
+            var capped = session.repair(closure, new long[5], blocked::validate);
+            require(!capped.committed() && capped.status() == Status.MEMORY_LIMIT, "profile change quota");
+            var driver = new ExecutionDriver(ground.body(), ground.world(), ground.start());
+            require(session.admit(EXECUTION, 4096).committed(), "first execution admitted");
+            var begin = session.propose(driver.current, STEP).command().orElseThrow();
+            var applied = driver.apply(begin, null);
+            session.acknowledge(new Receipt(EXECUTION, begin.sequence(), Disposition.UNKNOWN,
+                Issue.NONE, Status.READY, Optional.empty()));
+            var adopted = session.repair(closure, ids, blocked::validate);
+            require(adopted.committed() && adopted.session().snapshotWorld().equals(world2)
+                && adopted.session().liveWorld().equals(ground.world()), "snapshot changes independently");
+            live.refuseTransfer = true;
+            require(session.publishWorld(world2) == Status.READY && settle(session).plan().status() == Status.NO_PATH
+                && blocked.validations > 0 && snapshot.validations == initialValidations,
+                "closed crossings produce no path and retire the previous snapshot");
+            var waiting = session.propose(driver.current, STEP);
+            require(waiting.command().isEmpty() && waiting.report().pendingSequence() == begin.sequence(),
+                "repair neither replaces nor reissues the uncertain command");
+            session.acknowledge(applied);
+            driver.revise();
+            session.requestInterruption();
+            var stop = session.propose(driver.current, STEP).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT && stop.execution().equals(EXECUTION), "original owner stops");
+            require(session.acknowledge(driver.apply(stop, null)).authority() == Authority.FREE,
+                "only the stop receipt releases the body");
+            var world3 = new Revision(world2.identity(), 3);
+            var opening = new Change(source, graph2, new Revision(graph.identity(), 3),
+                new Revision(ground.request().identity(), 3), world3, 4_000_000, 4096);
+            live.refuseTransfer = false;
+            require(session.publishWorld(world3) == Status.READY
+                && session.repair(opening, ids, reopened::validate).committed(), "reopen the same ports");
+            var restored = settle(session);
+            require(restored.plan().status() == Status.READY && restored.plan().cost() == original.plan().cost()
+                && restored.episode() == 3 && session.ports().equals(ports), "reopened route and stable ports");
+            driver.revise();
+            var successor = new Revision(EXECUTION.identity(), 2);
+            require(session.admit(successor, 4096).committed(), "reopened route admits a fresh explicit grant");
+            for (int tick = 0; tick < 128; ++tick) {
+                var proposal = session.propose(driver.current, STEP);
+                var command = proposal.command().orElseThrow(() -> new AssertionError(proposal));
+                var sample = command.kind() == CommandKind.ADVANCE
+                    ? session.samplePending(command.sequence(), command.before().source(), 4096).references().orElseThrow()
+                    : null;
+                var receipt = driver.apply(command, sample, MixedContract::observeContact);
+                var report = session.acknowledge(receipt);
+                if (report.phase() == GroundExecution.Phase.COMPLETED) {
+                    var arrival = report.arrival().orElseThrow();
+                    require(near(arrival.state().position(), ground.goal().position())
+                        && arrival.state().support().equals(ground.goal().support()) && arrival.owner().isEmpty(),
+                        "reopened mixed arrival observed");
+                    return;
+                }
+            }
+            throw new AssertionError("Reopened mixed route did not settle");
+        }
+    }
+
+    private static GroundSession.Report settle(NavigationSession session) {
+        var report = session.report();
+        for (int slice = 0; report.plan().status() == Status.PLANNING && slice < 128; ++slice) {
+            report = session.advance(32);
+        }
+        return report;
     }
 
     private static MixedNavigation.Request chain(NavigationProfile profile, MixedRequest request) {
@@ -493,6 +612,53 @@ public final class MixedContract {
                     "execution replays both port poses through observed arrival");
             }
         }
+        if (mode == FrameCase.TRANSLATED) {
+            orientedSession(request, policy);
+        }
+    }
+
+    private static void orientedSession(MixedRequest request, Policy policy) {
+        var snapshot = new Host();
+        var live = new Host();
+        var revised = new Host();
+        var calls = new int[3];
+        var binding = OrientedFollowingContract.fixedPoseBinding((pose, time, available) -> {
+            ++calls[2];
+            return new PoseSample(Status.READY, portPose(pose.initial(), pose.terminal(), pose.duration(), time), 1);
+        });
+        var source = new Revision(70, 1);
+        var graph = new Revision(71, 1);
+        var repair = new RepairSettings(new Revision(12, 2), NavigationSession.Strategy.D_STAR_LITE, 1 << 20, 4);
+        var limits = AttemptLimits.from(request.ground().limits());
+        try (var profile = resolve(request, false, policy, repair);
+             var session = chain(profile, request).openSession(request.ground().request(),
+                 new SessionRevisions(source, graph), snapshot, snapshot::classify, live::validate, limits,
+                 new SessionBinding(binding, (pose, time, available) -> {
+                     ++calls[0];
+                     return new PoseSample(Status.READY, portPose(pose.initial(), pose.terminal(), pose.duration(), time), 1);
+                 }))) {
+            var initial = settle(session);
+            require(initial.plan().status() == Status.READY && calls[0] > 0 && calls[2] > 0,
+                "search uses the snapshot pose and preparation uses the live pose " + initial);
+            int previous = calls[0];
+            int previousLive = calls[2];
+            var ports = session.ports();
+            var ids = new long[]{ports.departure().from(), ports.departure().target(),
+                ports.arrival().from(), ports.arrival().target()};
+            var world = new Revision(request.ground().world().identity(), 2);
+            var change = new Change(source, graph, new Revision(graph.identity(), 2),
+                new Revision(request.ground().request().identity(), 2), world, 4_000_000, 4096);
+            var missingPose = session.repair(change, ids, revised::validate);
+            require(missingPose.status() == Status.UNSUPPORTED && !missingPose.committed(),
+                "pose-dependent profile requires a pose for every replacement snapshot");
+            require(session.publishWorld(world) == Status.READY
+                && session.repair(change, ids, revised::validate, (pose, time, available) -> {
+                    ++calls[1];
+                    return new PoseSample(Status.READY, portPose(pose.initial(), pose.terminal(), pose.duration(), time), 1);
+                }).committed(), "replacement validator and pose adopt together");
+            require(settle(session).plan().status() == Status.READY && calls[0] == previous && calls[1] > 0
+                && calls[2] > previousLive, "repair uses the replacement snapshot and prepares in the live world");
+        }
     }
 
     private static Port posePort(Port port) {
@@ -523,6 +689,14 @@ public final class MixedContract {
             rejectResolved(requestChain.through(select(request.departure(), "out", 1), arrival),
                 revision, host, limits, Status.INVALID);
             var valid = chain(profile, request);
+            int samples = host.samples;
+            try (var unexpected = valid.openSession(revision, new SessionRevisions(new Revision(70, 1),
+                    new Revision(71, 1)), host, host::classify, host::validate, limits)) {
+                throw new AssertionError("Expected missing repair profile refusal " + unexpected.report());
+            } catch (PlanningException failure) {
+                require(failure.report().status() == Status.UNSUPPORTED && host.samples == samples,
+                    "mixed session requires a resolved repair strategy before geometry");
+            }
             rejectResolved(valid, revision, host, new AttemptLimits(0, limits.inputBytes(),
                 limits.meshTemporaryBytes(), limits.meshRetainedBytes(), limits.meshCells()), Status.WORK_LIMIT);
             rejectResolved(valid, revision, host, new AttemptLimits(limits.work(), 1,
