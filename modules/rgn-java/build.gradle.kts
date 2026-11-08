@@ -47,6 +47,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
         for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnSteeringEvaluate", "rgnSteeringCompose",
+            "rgnSteeringComposeExtended",
             "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
@@ -76,6 +77,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
             "RgnSteeringInput", "RgnSteeringFacingObservation", "RgnSteeringDisplacement", "RgnSteeringFacing",
             "RgnSteeringComposition", "RgnSteeringReport",
+            "RgnSteeringDirection", "RgnSteeringDirectedAcceleration", "RgnSteeringDrive",
+            "RgnSteeringPlaneCorrection", "RgnSteeringNormalVelocity", "RgnSteeringAngularVelocity",
+            "RgnSteeringRadiusProgram", "RgnSteeringEllipse", "RgnSteeringFrame", "RgnSteeringLead",
+            "RgnSteeringExtendedComposition", "RgnSteeringExtendedReport",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnMixedFrame",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
@@ -108,6 +113,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "SteeringUndefinedDirection", "SteeringMissingPlane", "SteeringMissingFacingObservation",
             "SteeringStaleFacing", "SteeringIncompatibleAxis", "SteeringMissingDisplacement", "SteeringStaleDisplacement",
             "SteeringPredictionHorizonExceeded", "SteeringOtherIssue",
+            "SteeringDriveDirection", "SteeringDriveVelocity", "SteeringDriveDirectedAcceleration",
+            "SteeringDriveAcceleration", "SteeringDriveBrake", "SteeringDriveCoast",
             "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
             "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",
@@ -127,6 +134,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "EventCompleted", "EventInterruptionRequested", "EventInterrupted", "EventDeclined",
             "EventFailed", "EventIgnored"))
             arguments.addAll(listOf("--include-constant", "rgn$name"))
+        arguments.addAll(listOf("--include-union", "RgnSteeringDriveValue", "--include-typedef", "RgnSteeringDriveValue"))
         arguments.add(header.asFile.absolutePath)
         commandLine(arguments)
     }

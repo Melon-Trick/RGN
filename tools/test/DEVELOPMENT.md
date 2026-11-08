@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour la composition étendue T120, cibler `:rgn-java:testNative`,
+`:rgn-java:testSteeringJava` et les contrats natifs
+`^rgn[.]steering-axes-` sous Windows et Linux. Rejouer le paquet Windows.
+Exercer les six variantes de consigne, la roue libre et le plafond
+terminal nul, la correction normale et le cap indépendant, les orbites
+et le rendez-vous, ainsi que les refus de variante, d'époque et de quota.
+Le même banc rejoue les entrées de T119.
+
 Pour les préférences de steering T119, cibler `:rgn-java:testNative`,
 `:rgn-java:testSteeringJava` et les contrats natifs
 `^rgn[.]steering-(axes|range|target)-` sur Windows et Linux.

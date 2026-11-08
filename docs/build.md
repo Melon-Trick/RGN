@@ -3029,9 +3029,9 @@ sont hors de ces compteurs.
 
 Les refus distinguent une stratégie inconnue, un axe incompatible,
 une observation manquante ou périmée et les plafonds de ressources.
-Les axes de commande directe et de correction normale, les paramètres
-orbitaux et les extensions de registre restent à exposer. L'ABI 3
-reçoit des symboles et des records supplémentaires.
+La [composition étendue](#java-steering-extended) ajoute les axes de
+commande directe et de correction normale ainsi que les paramètres
+orbitaux. L'ABI 3 reçoit des symboles et des records supplémentaires.
 [Reynolds, composition et niveaux de contrôle](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
 [van den Berg et al., préférence et contraintes de vitesse](https://gamma-web.iacs.umd.edu/ORCA/) ·
 [OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
@@ -3044,6 +3044,52 @@ rejoue aussi le banc Java. Le formatage épinglé passe. L'audit de nommage
 couvre 329 fichiers sans échec, plus le nouveau contrat C vérifié avec
 la base réactualisée. Les 66 autres fichiers restent hors des bases
 utilisées. [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="java-steering-extended"></a>
+
+## Composition de steering étendue en C et Java — T120
+
+`rgnSteeringComposeExtended` et `Steering.composeExtended` donnent accès
+aux variantes de `SteeringComposition`. Une base linéaire peut suivre
+un objectif, une orbite ou une consigne de direction, vitesse,
+accélération ou freinage. Une consigne passive peut conserver un
+cap indépendant. La correction normale choisit une distance au plan
+ou une vitesse normale. L'orientation peut suivre l'attitude ou la
+vitesse angulaire observée. Les orbites utilisent le rayon programmé,
+l'ellipse et le repère mobile de l'hôte. Le rendez-vous accepte la
+prédiction accélérée et son horizon de validité.
+
+Le rapport conserve le plafond terminal effectif séparément de la
+vitesse atteignable. Un plafond nul est présent, et une translation
+passive est distincte d'un vecteur nul. Les refus effacent les vecteurs
+et les deux sorties étendues. Le noyau valide les combinaisons d'axes,
+les valeurs et les époques. L'hôte reste responsable des observations et
+de l'admission du mouvement.
+
+Le record étendu reprend les axes de T119 et le transport partage leur
+décodage. En C, un tag choisit le membre de la consigne. En Java, un
+type fermé par variante détermine ce tag et son payload généré. Les
+records de T119 et leurs signatures sont conservés dans l'ABI 3. Le
+binding emprunte les clés et les observations pendant un appel. Le
+nombre d'axes et d'observations est borné par le format, donc le
+décodage natif garde O(1) temps et espace temporaire hors comparaison
+des clés et calcul du registre. Java compte les octets d'arena et le
+grant natif comptabilise la longueur des clés avant évaluation.
+Le raccord concerne la composition de préférences. Le choix de
+cible avancé, les extensions du registre et l'exécution restent dans
+leurs propriétaires.
+[Reynolds, niveaux du steering](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[van den Berg et al., préférence et contraintes de vitesse](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les dix contrats C, le banc Java et les 46 régressions natives d'axes
+passent sous Windows et Linux x64. Le banc Java exerce les six
+variantes de consigne et le rendez-vous accéléré. Les deux bindings
+qualifient aussi la correction normale et les orbites avec rayon
+programmé et repère mobile. Le paquet Windows rejoue le banc Java.
+Le formatage épinglé passe. L'audit de nommage couvre 330 fichiers
+sans échec, et les 66 autres sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="minecraft-volume-server"></a>
 

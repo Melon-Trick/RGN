@@ -8,27 +8,52 @@ import java.lang.foreign.ValueLayout;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Vec3;
 import rgn.Steering.Composition;
 import rgn.Steering.Epoch;
+import rgn.Steering.ExtendedComposition;
 import rgn.Steering.Facing;
+import rgn.Steering.FacingObservation;
 import rgn.Steering.Input;
 import rgn.Steering.Issue;
 import rgn.Steering.Limits;
 import rgn.Steering.Report;
 import rgn.Steering.Target;
 import rgn.Steering.Term;
+import rgn.Steering.Drive;
+import rgn.Steering.Direction;
+import rgn.Steering.Velocity;
+import rgn.Steering.DirectedAcceleration;
+import rgn.Steering.Acceleration;
+import rgn.Steering.Brake;
+import rgn.Steering.Coast;
+import rgn.Steering.AttitudeTarget;
+import rgn.Steering.AngularVelocityTarget;
+import rgn.Steering.Orbit;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnSteeringAngularVelocity;
 import rgn.internal.ffm.RgnSteeringComposition;
 import rgn.internal.ffm.RgnSteeringDisplacement;
+import rgn.internal.ffm.RgnSteeringDirection;
+import rgn.internal.ffm.RgnSteeringDirectedAcceleration;
+import rgn.internal.ffm.RgnSteeringDrive;
+import rgn.internal.ffm.RgnSteeringDriveValue;
+import rgn.internal.ffm.RgnSteeringEllipse;
 import rgn.internal.ffm.RgnSteeringEpoch;
+import rgn.internal.ffm.RgnSteeringExtendedComposition;
 import rgn.internal.ffm.RgnSteeringFacing;
 import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringInput;
+import rgn.internal.ffm.RgnSteeringFrame;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.ffm.RgnSteeringLead;
+import rgn.internal.ffm.RgnSteeringNormalVelocity;
+import rgn.internal.ffm.RgnSteeringPlaneCorrection;
 import rgn.internal.ffm.RgnSteeringPredictionSettings;
+import rgn.internal.ffm.RgnSteeringRadiusProgram;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringTarget;
@@ -107,6 +132,10 @@ final class SteeringWire implements SegmentAllocator {
         var memory = allocate(ValueLayout.JAVA_DOUBLE);
         memory.set(ValueLayout.JAVA_DOUBLE, 0, value);
         return memory;
+    }
+
+    private MemorySegment optionalScalar(OptionalDouble value) {
+        return value.isPresent() ? scalar(value.getAsDouble()) : MemorySegment.NULL;
     }
 
     private MemorySegment vector(Vec3 value) {
@@ -204,6 +233,11 @@ final class SteeringWire implements SegmentAllocator {
 
     MemorySegment composition(Composition value) {
         var output = RgnSteeringComposition.allocate(this);
+        writeComposition(output, value);
+        return output;
+    }
+
+    private void writeComposition(MemorySegment output, Composition value) {
         writeTarget(RgnSteeringComposition.target(output), value.target());
         writeKey(RgnSteeringComposition.radial(output), value.radial(), false);
         writeKey(RgnSteeringComposition.tangential(output), value.tangential(), false);
@@ -213,6 +247,16 @@ final class SteeringWire implements SegmentAllocator {
         if (value.facing() != null) {
             RgnSteeringComposition.facing(output, facing(value.facing()));
         }
+    }
+
+    private MemorySegment facingObservation(FacingObservation value) {
+        var output = RgnSteeringFacingObservation.allocate(this);
+        GroundWire.write(RgnSteeringFacingObservation.forward(output), value.forward());
+        GroundWire.write(RgnSteeringFacingObservation.angularVelocity(output), value.angularVelocity());
+        writeEpoch(RgnSteeringFacingObservation.epoch(output), value.epoch());
+        if (value.upHint() != null) {
+            RgnSteeringFacingObservation.upHint(output, vector(value.upHint()));
+        }
         return output;
     }
 
@@ -220,14 +264,7 @@ final class SteeringWire implements SegmentAllocator {
         var output = RgnSteeringFacing.allocate(this);
         writeKey(RgnSteeringFacing.strategy(output), value.strategy(), true);
         if (value.observed() != null) {
-            var observed = RgnSteeringFacingObservation.allocate(this);
-            GroundWire.write(RgnSteeringFacingObservation.forward(observed), value.observed().forward());
-            GroundWire.write(RgnSteeringFacingObservation.angularVelocity(observed), value.observed().angularVelocity());
-            writeEpoch(RgnSteeringFacingObservation.epoch(observed), value.observed().epoch());
-            if (value.observed().upHint() != null) {
-                RgnSteeringFacingObservation.upHint(observed, vector(value.observed().upHint()));
-            }
-            RgnSteeringFacing.observed(output, observed);
+            RgnSteeringFacing.observed(output, facingObservation(value.observed()));
         }
         if (value.planeNormal() != null) {
             RgnSteeringFacing.planeNormal(output, vector(value.planeNormal()));
@@ -248,6 +285,128 @@ final class SteeringWire implements SegmentAllocator {
             RgnSteeringFacing.prediction(output, prediction);
         }
         return output;
+    }
+
+    MemorySegment extendedComposition(ExtendedComposition value) {
+        var output = RgnSteeringExtendedComposition.allocate(this);
+        writeComposition(RgnSteeringExtendedComposition.axes(output), value.axes());
+        writeKey(RgnSteeringExtendedComposition.linear(output), value.linear(), false);
+        if (value.normal() != null) {
+            var input = value.normal();
+            var normal = RgnSteeringPlaneCorrection.allocate(this);
+            writeKey(RgnSteeringPlaneCorrection.strategy(normal), input.strategy(), true);
+            GroundWire.write(RgnSteeringPlaneCorrection.origin(normal), input.origin());
+            GroundWire.write(RgnSteeringPlaneCorrection.normal(normal), input.normal());
+            RgnSteeringPlaneCorrection.signedDistance(normal, input.signedDistance());
+            writeEpoch(RgnSteeringPlaneCorrection.epoch(normal), input.epoch());
+            RgnSteeringExtendedComposition.normal(output, normal);
+        }
+        if (value.drive() != null) {
+            RgnSteeringExtendedComposition.drive(output, drive(value.drive()));
+        }
+        RgnSteeringExtendedComposition.terminalSpeedLimit(output, optionalScalar(value.terminalSpeedLimit()));
+        if (value.normalVelocity() != null) {
+            var input = value.normalVelocity();
+            var normal = RgnSteeringNormalVelocity.allocate(this);
+            GroundWire.write(RgnSteeringNormalVelocity.normal(normal), input.normal());
+            RgnSteeringNormalVelocity.signedSpeed(normal, input.signedSpeed());
+            writeEpoch(RgnSteeringNormalVelocity.epoch(normal), input.epoch());
+            RgnSteeringExtendedComposition.normalVelocity(output, normal);
+        }
+        if (value.orbit() != null) {
+            writeOrbit(output, value.orbit());
+        }
+        if (value.lead() != null) {
+            var input = value.lead();
+            var lead = RgnSteeringLead.allocate(this);
+            GroundWire.write(RgnSteeringLead.acceleration(lead), input.acceleration());
+            RgnSteeringLead.anticipation(lead, input.anticipation());
+            RgnSteeringLead.modelUntil(lead, input.modelUntil());
+            RgnSteeringExtendedComposition.lead(output, lead);
+        }
+        switch (value.facingTarget()) {
+            case AttitudeTarget attitude ->
+                RgnSteeringExtendedComposition.attitudeTarget(output, facingObservation(attitude.observation()));
+            case AngularVelocityTarget angular -> {
+                var rate = RgnSteeringAngularVelocity.allocate(this);
+                GroundWire.write(RgnSteeringAngularVelocity.velocity(rate), angular.velocity());
+                writeEpoch(RgnSteeringAngularVelocity.epoch(rate), angular.epoch());
+                RgnSteeringExtendedComposition.angularVelocityTarget(output, rate);
+            }
+            case null -> { }
+        }
+        RgnSteeringExtendedComposition.planeResponseTime(output, optionalScalar(value.settings().planeResponseTime()));
+        RgnSteeringExtendedComposition.rendezvousResponseTime(output,
+            optionalScalar(value.settings().rendezvousResponseTime()));
+        return output;
+    }
+
+    private MemorySegment drive(Drive value) {
+        var output = RgnSteeringDrive.allocate(this);
+        writeKey(RgnSteeringDrive.strategy(output), value.strategy(), true);
+        writeEpoch(RgnSteeringDrive.epoch(output), value.epoch());
+        var payload = RgnSteeringDrive.value(output);
+        RgnSteeringDrive.kind(output, switch (value.target()) {
+            case Direction direction -> {
+                var selected = RgnSteeringDriveValue.direction(payload);
+                GroundWire.write(RgnSteeringDirection.direction(selected), direction.direction());
+                RgnSteeringDirection.speed(selected, direction.speed());
+                yield RgnNative.rgnSteeringDriveDirection();
+            }
+            case Velocity velocity -> {
+                GroundWire.write(RgnSteeringDriveValue.velocity(payload), velocity.velocity());
+                yield RgnNative.rgnSteeringDriveVelocity();
+            }
+            case DirectedAcceleration acceleration -> {
+                var selected = RgnSteeringDriveValue.directedAcceleration(payload);
+                GroundWire.write(RgnSteeringDirectedAcceleration.direction(selected), acceleration.direction());
+                RgnSteeringDirectedAcceleration.magnitude(selected, acceleration.magnitude());
+                yield RgnNative.rgnSteeringDriveDirectedAcceleration();
+            }
+            case Acceleration acceleration -> {
+                GroundWire.write(RgnSteeringDriveValue.acceleration(payload), acceleration.acceleration());
+                yield RgnNative.rgnSteeringDriveAcceleration();
+            }
+            case Brake brake -> {
+                RgnSteeringDriveValue.deceleration(payload, brake.deceleration());
+                yield RgnNative.rgnSteeringDriveBrake();
+            }
+            case Coast coast -> RgnNative.rgnSteeringDriveCoast();
+        });
+        return output;
+    }
+
+    private void writeOrbit(MemorySegment output, Orbit value) {
+        if (value.planeNormal() != null) {
+            RgnSteeringExtendedComposition.linearPlaneNormal(output, vector(value.planeNormal()));
+        }
+        if (value.radius() != null) {
+            var radius = RgnSteeringRadiusProgram.allocate(this);
+            writeEpoch(RgnSteeringRadiusProgram.begin(radius), value.radius().begin());
+            RgnSteeringRadiusProgram.endTime(radius, value.radius().endTime());
+            RgnSteeringRadiusProgram.initialRadius(radius, value.radius().initialRadius());
+            RgnSteeringRadiusProgram.finalRadius(radius, value.radius().finalRadius());
+            RgnSteeringExtendedComposition.radiusProgram(output, radius);
+        }
+        if (value.ellipse() != null) {
+            var ellipse = RgnSteeringEllipse.allocate(this);
+            GroundWire.write(RgnSteeringEllipse.firstAxis(ellipse), value.ellipse().firstAxis());
+            RgnSteeringEllipse.firstRadius(ellipse, value.ellipse().firstRadius());
+            RgnSteeringEllipse.secondRadius(ellipse, value.ellipse().secondRadius());
+            RgnSteeringExtendedComposition.ellipse(output, ellipse);
+        }
+        if (value.frame() != null) {
+            var input = value.frame();
+            var frame = RgnSteeringFrame.allocate(this);
+            GroundWire.write(RgnSteeringFrame.origin(frame), input.origin());
+            GroundWire.write(RgnSteeringFrame.forward(frame), input.forward());
+            GroundWire.write(RgnSteeringFrame.upHint(frame), input.upHint());
+            GroundWire.write(RgnSteeringFrame.linearVelocity(frame), input.linearVelocity());
+            GroundWire.write(RgnSteeringFrame.angularVelocity(frame), input.angularVelocity());
+            writeEpoch(RgnSteeringFrame.epoch(frame), input.epoch());
+            GroundWire.write(RgnSteeringFrame.observation(frame), input.observation());
+            RgnSteeringExtendedComposition.orbitFrame(output, frame);
+        }
     }
 
     static Report report(Status status, MemorySegment report, long wireBytes) {

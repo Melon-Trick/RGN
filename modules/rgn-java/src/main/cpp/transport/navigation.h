@@ -199,6 +199,88 @@ typedef struct RgnSteeringReport {
     RgnSteeringIssue issue;
     uint32_t hasVelocity, hasAngularVelocity, hasEpoch;
 } RgnSteeringReport;
+typedef struct RgnSteeringDirection {
+    RgnVec3 direction;
+    double speed;
+} RgnSteeringDirection;
+typedef struct RgnSteeringDirectedAcceleration {
+    RgnVec3 direction;
+    double magnitude;
+} RgnSteeringDirectedAcceleration;
+typedef union RgnSteeringDriveValue {
+    RgnSteeringDirection direction;
+    RgnVec3 velocity;
+    RgnSteeringDirectedAcceleration directedAcceleration;
+    RgnVec3 acceleration;
+    double deceleration;
+} RgnSteeringDriveValue;
+enum {
+    rgnSteeringDriveDirection = 0,
+    rgnSteeringDriveVelocity = 1,
+    rgnSteeringDriveDirectedAcceleration = 2,
+    rgnSteeringDriveAcceleration = 3,
+    rgnSteeringDriveBrake = 4,
+    rgnSteeringDriveCoast = 5
+};
+typedef struct RgnSteeringDrive {
+    RgnSteeringKey strategy;
+    RgnSteeringEpoch epoch;
+    uint32_t kind, reserved;
+    RgnSteeringDriveValue value;
+} RgnSteeringDrive;
+typedef struct RgnSteeringPlaneCorrection {
+    RgnSteeringKey strategy;
+    RgnVec3 origin, normal;
+    double signedDistance;
+    RgnSteeringEpoch epoch;
+} RgnSteeringPlaneCorrection;
+typedef struct RgnSteeringNormalVelocity {
+    RgnVec3 normal;
+    double signedSpeed;
+    RgnSteeringEpoch epoch;
+} RgnSteeringNormalVelocity;
+typedef struct RgnSteeringAngularVelocity {
+    RgnVec3 velocity;
+    RgnSteeringEpoch epoch;
+} RgnSteeringAngularVelocity;
+typedef struct RgnSteeringRadiusProgram {
+    RgnSteeringEpoch begin;
+    double endTime, initialRadius, finalRadius;
+} RgnSteeringRadiusProgram;
+typedef struct RgnSteeringEllipse {
+    RgnVec3 firstAxis;
+    double firstRadius, secondRadius;
+} RgnSteeringEllipse;
+typedef struct RgnSteeringFrame {
+    RgnVec3 origin, forward, upHint, linearVelocity, angularVelocity;
+    RgnSteeringEpoch epoch;
+    RgnRevision observation;
+} RgnSteeringFrame;
+typedef struct RgnSteeringLead {
+    RgnVec3 acceleration;
+    double anticipation, modelUntil;
+} RgnSteeringLead;
+typedef struct RgnSteeringExtendedComposition {
+    RgnSteeringComposition axes;
+    RgnSteeringKey linear;
+    const RgnSteeringPlaneCorrection* normal;
+    const RgnSteeringDrive* drive;
+    const double* terminalSpeedLimit;
+    const RgnSteeringNormalVelocity* normalVelocity;
+    const RgnVec3* linearPlaneNormal;
+    const RgnSteeringRadiusProgram* radiusProgram;
+    const RgnSteeringEllipse* ellipse;
+    const RgnSteeringFrame* orbitFrame;
+    const RgnSteeringLead* lead;
+    const RgnSteeringFacingObservation* attitudeTarget;
+    const RgnSteeringAngularVelocity* angularVelocityTarget;
+    const double *planeResponseTime, *rendezvousResponseTime;
+} RgnSteeringExtendedComposition;
+typedef struct RgnSteeringExtendedReport {
+    RgnSteeringReport preference;
+    double terminalSpeedLimit;
+    uint32_t passiveTranslation, hasTerminalSpeedLimit;
+} RgnSteeringExtendedReport;
 typedef struct RgnMove {
     RgnRevision model;
     double speed, acceleration, range, maximumDuration, generationDistance, duration;
@@ -721,6 +803,11 @@ RGN_JAVA_API RgnStatus rgnSteeringEvaluate(const RgnSteeringInput* input,
 RGN_JAVA_API RgnStatus rgnSteeringCompose(const RgnSteeringInput* input,
                                           const RgnSteeringComposition* composition,
                                           RgnSteeringReport* output);
+// The drive tag selects one union member. Coast reads no payload.
+// Optional scalar pointers distinguish an absent value from a literal zero.
+RGN_JAVA_API RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
+                                                  const RgnSteeringExtendedComposition* composition,
+                                                  RgnSteeringExtendedReport* output);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,

@@ -49,6 +49,24 @@ au-delà de leurs données. Un chemin d'évaluation parallèle ferait
 diverger les résultats et leur comptabilité. Voir les trois sources de
 P01.
 
+### P03 — Partager le préfixe et les observations
+
+Le record C étendu contient le record d'axes de T119, auquel il
+ajoute les entrées et réglages propres aux nouvelles variantes.
+L'ancien et le nouveau point d'entrée passent par le même décodage
+d'axes et le même builder. Le rapport étendu réutilise le rapport
+commun et ajoute la translation passive et le plafond terminal avec
+sa présence. Java conserve le rapport et l'API initiaux.
+
+La consigne C utilise une union à membres typés et un tag explicite.
+Le tag invalide est refusé avant lecture du membre. En Java, le
+binding généré écrit le seul membre porté par le type de consigne.
+Le stockage natif temporaire est constant pour une composition.
+Les clés restent empruntées et comptées dans le grant. Étendre la
+structure existante en place ou laisser Java interpréter les axes
+fragiliserait respectivement l'ABI et la parité. Voir P01 pour les
+sources et P02 pour les limites de durée de vie.
+
 ### Critères de fin
 
 1. Qualifier les consignes directes et passives avec le cap, les limites
@@ -64,7 +82,6 @@ P01.
 
 ### Prochaine action
 
-Inventorier les champs encore absents par rapport à
-SteeringComposition, SteeringFacingRequest et SteeringEvaluation.
-Tracer leurs vérifications et leurs tests natifs avant de modifier
-le transport partagé.
+Les contrats étendus, leurs régressions et le paquet Windows passent.
+Publier le lot et remplacer le bloc par la tâche suivante.
+[Bilan de réalisation](docs/build.md#java-steering-extended).

@@ -17,6 +17,12 @@ SteeringEpoch epoch(const RgnSteeringEpoch& value) noexcept {
 std::optional<Vec3> optionalVector(const RgnVec3* value) noexcept {
     return value ? std::optional{vector(*value)} : std::nullopt;
 }
+std::optional<double> optionalScalar(const double* value) noexcept {
+    return value ? std::optional{*value} : std::nullopt;
+}
+std::optional<std::string_view> optionalKey(RgnSteeringKey value) noexcept {
+    return value.data ? std::optional{std::string_view(value.data, value.bytes)} : std::nullopt;
+}
 SteeringStatus checkKey(RgnSteeringKey key,
                         const RgnSteeringInput& input,
                         WorkBudget& work,
@@ -149,9 +155,16 @@ RgnStatus reportStatus(SteeringStatus value, RgnSteeringReport& report) noexcept
 SteeringEvaluation evaluate(const RgnSteeringInput& input,
                             std::span<const SteeringTerm> terms,
                             const SteeringComposition* composition,
-                            WorkBudget& work) {
+                            WorkBudget& work,
+                            const RgnSteeringExtendedComposition* extension = nullptr) {
     // Disable unused search/physical resources. The interval provides a valid
     // time unit for configuration validation; execution is never constructed.
+    auto profile = settings(input);
+    if (extension) {
+        if (extension->planeResponseTime)
+            profile.plane = SteeringPlaneSettings{*extension->planeResponseTime};
+        profile.rendezvousResponseTime = optionalScalar(extension->rendezvousResponseTime);
+    }
     const NavigationSettings values{std::string(searchAlgorithms::aStar),
                                     {0, 0, 0},
                                     {0, 0, 0},
@@ -159,7 +172,7 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                                     {0, 0, 0, input.interval, 0},
                                     0,
                                     {},
-                                    settings(input),
+                                    profile,
                                     {},
                                     {}};
     const auto resolved = configuration(values, input.configuration);
@@ -184,8 +197,10 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
 }
 
 template <class Evaluation>
-RgnStatus
-call(const RgnSteeringInput* input, RgnSteeringReport* output, Evaluation&& run) noexcept {
+RgnStatus call(const RgnSteeringInput* input,
+               RgnSteeringReport* output,
+               Evaluation&& run,
+               RgnSteeringExtendedReport* extended = nullptr) noexcept {
     if (!output)
         return rgnInvalid;
     *output = {};
@@ -215,6 +230,13 @@ call(const RgnSteeringInput* input, RgnSteeringReport* output, Evaluation&& run)
             output->hasEpoch = 1;
         }
         if (result.status == SteeringStatus::ready) {
+            if (extended) {
+                extended->passiveTranslation = result.passiveTranslation;
+                if (result.terminalSpeedLimit) {
+                    extended->terminalSpeedLimit = *result.terminalSpeedLimit;
+                    extended->hasTerminalSpeedLimit = 1;
+                }
+            }
             if (result.velocity) {
                 output->velocity = wire(*result.velocity);
                 output->hasVelocity = 1;
@@ -279,9 +301,120 @@ SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
     return evaluate(input, converted, nullptr, work);
 }
 
+SteeringFacingObservation facingObservation(const RgnSteeringFacingObservation& value) noexcept {
+    return {vector(value.forward),
+            vector(value.angularVelocity),
+            epoch(value.epoch),
+            optionalVector(value.upHint)};
+}
+
+std::optional<SteeringDriveTarget> driveTarget(const RgnSteeringDrive& drive) noexcept {
+    if (drive.reserved)
+        return {};
+    const auto& value = drive.value;
+    switch (drive.kind) {
+        case rgnSteeringDriveDirection:
+            return SteeringDirectionTarget{vector(value.direction.direction),
+                                           value.direction.speed};
+        case rgnSteeringDriveVelocity:
+            return SteeringVelocityTarget{vector(value.velocity)};
+        case rgnSteeringDriveDirectedAcceleration:
+            return SteeringDirectedAccelerationTarget{vector(value.directedAcceleration.direction),
+                                                      value.directedAcceleration.magnitude};
+        case rgnSteeringDriveAcceleration:
+            return SteeringAccelerationTarget{vector(value.acceleration)};
+        case rgnSteeringDriveBrake:
+            return SteeringBrakeTarget{value.deceleration};
+        case rgnSteeringDriveCoast:
+            return SteeringCoastTarget{};
+        default:
+            return {};
+    }
+}
+
+struct CompositionStorage {
+    std::optional<SteeringTargetMotion> targetMotion, facingMotion;
+    std::optional<SteeringFacingObservation> observed, attitude;
+    std::optional<SteeringDisplacementPrediction> prediction;
+    std::optional<SteeringAngularVelocityTarget> angularVelocity;
+    std::optional<SteeringFrameObservation> orbitFrame;
+};
+
+SteeringStatus extendComposition(SteeringComposition& composition,
+                                 CompositionStorage& storage,
+                                 const RgnSteeringExtendedComposition& extension,
+                                 const RgnSteeringInput& input,
+                                 WorkBudget& work) noexcept {
+    for (const auto key : {extension.linear,
+                           extension.normal ? extension.normal->strategy : RgnSteeringKey{},
+                           extension.drive ? extension.drive->strategy : RgnSteeringKey{}}) {
+        const auto status = checkKey(key, input, work, false);
+        if (status != SteeringStatus::ready)
+            return status;
+    }
+    if ((extension.normal && !extension.normal->strategy.data)
+        || (extension.drive && !extension.drive->strategy.data)
+        || ((extension.attitudeTarget || extension.angularVelocityTarget) && !composition.facing))
+        return SteeringStatus::invalidInput;
+    composition.linear = optionalKey(extension.linear);
+    if (const auto* normal = extension.normal) {
+        composition.normal = SteeringPlaneRequest{keyView(normal->strategy),
+                                                  {vector(normal->origin),
+                                                   vector(normal->normal),
+                                                   normal->signedDistance,
+                                                   epoch(normal->epoch)}};
+    }
+    if (const auto* drive = extension.drive) {
+        const auto requested = driveTarget(*drive);
+        if (!requested)
+            return SteeringStatus::invalidInput;
+        composition.drive =
+            SteeringDriveRequest{keyView(drive->strategy), *requested, epoch(drive->epoch)};
+    }
+    if (const auto* normal = extension.normalVelocity) {
+        composition.normalVelocity = SteeringNormalVelocityTarget{
+            vector(normal->normal), normal->signedSpeed, epoch(normal->epoch)};
+    }
+    composition.terminalSpeedLimit = optionalScalar(extension.terminalSpeedLimit);
+    composition.linearPlaneNormal = optionalVector(extension.linearPlaneNormal);
+    if (const auto* radius = extension.radiusProgram) {
+        composition.radiusProgram = SteeringRadiusProgram{
+            epoch(radius->begin), radius->endTime, radius->initialRadius, radius->finalRadius};
+    }
+    if (const auto* ellipse = extension.ellipse) {
+        composition.ellipse = SteeringEllipse{
+            vector(ellipse->firstAxis), ellipse->firstRadius, ellipse->secondRadius};
+    }
+    if (const auto* frame = extension.orbitFrame) {
+        storage.orbitFrame = SteeringFrameObservation{vector(frame->origin),
+                                                      vector(frame->forward),
+                                                      vector(frame->upHint),
+                                                      vector(frame->linearVelocity),
+                                                      vector(frame->angularVelocity),
+                                                      epoch(frame->epoch),
+                                                      revision(frame->observation)};
+        composition.orbitFrame = &*storage.orbitFrame;
+    }
+    if (const auto* lead = extension.lead) {
+        composition.lead = SteeringLeadPrediction{
+            vector(lead->acceleration), lead->anticipation, lead->modelUntil};
+    }
+    if (const auto* attitude = extension.attitudeTarget) {
+        storage.attitude = facingObservation(*attitude);
+        composition.facing->attitudeTarget = &*storage.attitude;
+    }
+    if (const auto* angular = extension.angularVelocityTarget) {
+        storage.angularVelocity =
+            SteeringAngularVelocityTarget{vector(angular->velocity), epoch(angular->epoch)};
+        composition.facing->angularVelocityTarget = &*storage.angularVelocity;
+    }
+    return SteeringStatus::ready;
+}
+
 SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
                                        const RgnSteeringComposition* value,
-                                       WorkBudget& work) {
+                                       WorkBudget& work,
+                                       const RgnSteeringExtendedComposition* extension = nullptr) {
     if (!value || !validMotion(value->target.motion)
         || (value->facing && value->facing->target && !validMotion(value->facing->target->motion)))
         return {SteeringStatus::invalidInput, {}};
@@ -291,37 +424,37 @@ SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
     const auto tangential = checkKey(value->tangential, input, work, false);
     if (tangential != SteeringStatus::ready)
         return {tangential, {}};
-    std::optional<SteeringTargetMotion> targetMotion, facingMotion;
-    std::optional<SteeringFacingObservation> facingObservation;
-    std::optional<SteeringDisplacementPrediction> prediction;
-    SteeringComposition composition{target(value->target, targetMotion)};
-    if (value->radial.data)
-        composition.radial = keyView(value->radial);
-    if (value->tangential.data)
-        composition.tangential = keyView(value->tangential);
+    // A bounded set of axes uses O(1) conversion time and stack storage.
+    // The key contents remain borrowed and charged under the same work grant.
+    CompositionStorage storage;
+    SteeringComposition composition{target(value->target, storage.targetMotion)};
+    composition.radial = optionalKey(value->radial);
+    composition.tangential = optionalKey(value->tangential);
     composition.tangentNormal = optionalVector(value->tangentNormal);
     if (const auto* facing = value->facing) {
         const auto status = checkKey(facing->strategy, input, work, true);
         if (status != SteeringStatus::ready)
             return {status, {}};
-        if (const auto* observed = facing->observed) {
-            facingObservation = {vector(observed->forward),
-                                 vector(observed->angularVelocity),
-                                 epoch(observed->epoch),
-                                 optionalVector(observed->upHint)};
-        }
+        if (const auto* observed = facing->observed)
+            storage.observed = facingObservation(*observed);
         if (const auto* forecast = facing->prediction)
-            prediction = {
+            storage.prediction = {
                 vector(forecast->displacement), forecast->horizon, epoch(forecast->epoch)};
         composition.facing = SteeringFacingRequest{
             keyView(facing->strategy),
-            facingObservation ? &*facingObservation : nullptr,
+            storage.observed ? &*storage.observed : nullptr,
             optionalVector(facing->planeNormal),
             optionalVector(facing->reversalAxis),
-            facing->target ? std::optional{target(*facing->target, facingMotion)} : std::nullopt,
-            prediction ? &*prediction : nullptr};
+            facing->target ? std::optional{target(*facing->target, storage.facingMotion)}
+                           : std::nullopt,
+            storage.prediction ? &*storage.prediction : nullptr};
     }
-    return evaluate(input, {}, &composition, work);
+    if (extension) {
+        const auto status = extendComposition(composition, storage, *extension, input, work);
+        if (status != SteeringStatus::ready)
+            return {status, {}};
+    }
+    return evaluate(input, {}, &composition, work, extension);
 }
 } // namespace
 
@@ -340,4 +473,20 @@ extern "C" RgnStatus rgnSteeringCompose(const RgnSteeringInput* input,
     return call(input, output, [&](const auto& value, auto& work, auto&) {
         return evaluateComposition(value, composition, work);
     });
+}
+
+extern "C" RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
+                                                const RgnSteeringExtendedComposition* composition,
+                                                RgnSteeringExtendedReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    return call(
+        input,
+        &output->preference,
+        [&](const auto& value, auto& work, auto&) {
+            return evaluateComposition(
+                value, composition ? &composition->axes : nullptr, work, composition);
+        },
+        output);
 }

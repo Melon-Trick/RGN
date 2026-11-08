@@ -9,12 +9,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.Function;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringReport;
+import rgn.internal.ffm.RgnSteeringExtendedReport;
 import rgn.internal.ffm.RgnSteeringTerm;
 
 /** Synchronous native velocity preferences for an observation supplied by the host. */
@@ -70,6 +72,48 @@ public final class Steering {
     /** Null axis keys and null facing mean that the corresponding axis is absent. */
     public record Composition(Target target, String radial, String tangential, Vec3 tangentNormal, Facing facing) {}
 
+    public sealed interface DriveTarget permits Direction, Velocity, DirectedAcceleration, Acceleration, Brake, Coast {}
+
+    public record Direction(Vec3 direction, double speed) implements DriveTarget {}
+    public record Velocity(Vec3 velocity) implements DriveTarget {}
+    public record DirectedAcceleration(Vec3 direction, double magnitude) implements DriveTarget {}
+    public record Acceleration(Vec3 acceleration) implements DriveTarget {}
+    public record Brake(double deceleration) implements DriveTarget {}
+    public record Coast() implements DriveTarget {}
+
+    public record Drive(String strategy, Epoch epoch, DriveTarget target) {}
+
+    public record PlaneCorrection(String strategy, Vec3 origin, Vec3 normal, double signedDistance, Epoch epoch) {}
+
+    public record NormalVelocity(Vec3 normal, double signedSpeed, Epoch epoch) {}
+
+    public sealed interface FacingTarget permits AttitudeTarget, AngularVelocityTarget {}
+
+    public record AttitudeTarget(FacingObservation observation) implements FacingTarget {}
+
+    /** World axes in radians per host time unit. */
+    public record AngularVelocityTarget(Vec3 velocity, Epoch epoch) implements FacingTarget {}
+
+    public record RadiusProgram(Epoch begin, double endTime, double initialRadius, double finalRadius) {}
+
+    public record Ellipse(Vec3 firstAxis, double firstRadius, double secondRadius) {}
+
+    /** Local axes are forward, left and up. Velocities use world axes. */
+    public record Frame(Vec3 origin, Vec3 forward, Vec3 upHint, Vec3 linearVelocity, Vec3 angularVelocity,
+                        Epoch epoch, Revision observation) {}
+
+    /** With a frame, the plane normal and ellipse axis are expressed in its local basis. */
+    public record Orbit(Vec3 planeNormal, RadiusProgram radius, Ellipse ellipse, Frame frame) {}
+
+    public record Lead(Vec3 acceleration, double anticipation, double modelUntil) {}
+
+    public record CompositionSettings(OptionalDouble planeResponseTime, OptionalDouble rendezvousResponseTime) {}
+
+    /** Nullable components are absent. The common axes and settings are required. */
+    public record ExtendedComposition(Composition axes, String linear, PlaneCorrection normal, Drive drive,
+                                      OptionalDouble terminalSpeedLimit, NormalVelocity normalVelocity, Orbit orbit,
+                                      Lead lead, FacingTarget facingTarget, CompositionSettings settings) {}
+
     public enum Issue {
         NONE(RgnNative.rgnSteeringNoIssue()),
         INVALID_INPUT(RgnNative.rgnSteeringInvalidInput()),
@@ -113,6 +157,9 @@ public final class Steering {
                          Optional<Revision> configuration, Optional<Epoch> epoch,
                          long work, long wireBytes, long conversionPeakBytes, long scratchPeakBytes) {}
 
+    /** Passive translation requests no driven linear preference. The optional bound uses world units. */
+    public record ExtendedReport(Report preference, boolean passiveTranslation, OptionalDouble terminalSpeedLimit) {}
+
     private Steering() {}
 
     public static Steering load(Path path) throws IOException {
@@ -149,20 +196,43 @@ public final class Steering {
             RgnNative.rgnSteeringCompose(request, wire.composition(composition), output));
     }
 
+    public ExtendedReport composeExtended(Input input, ExtendedComposition composition) {
+        Objects.requireNonNull(composition);
+        return withWire(input, (wire, request) -> {
+            var output = RgnSteeringExtendedReport.allocate(wire);
+            var status = Status.fromWire(RgnNative.rgnSteeringComposeExtended(request,
+                wire.extendedComposition(composition), output));
+            return new ExtendedReport(
+                SteeringWire.report(status, RgnSteeringExtendedReport.preference(output), wire.used()),
+                RgnSteeringExtendedReport.passiveTranslation(output) != 0,
+                RgnSteeringExtendedReport.hasTerminalSpeedLimit(output) == 0 ? OptionalDouble.empty()
+                    : OptionalDouble.of(RgnSteeringExtendedReport.terminalSpeedLimit(output)));
+        }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()));
+    }
+
     private interface NativeCall {
         int run(SteeringWire wire, MemorySegment input, MemorySegment output);
     }
 
     private static Report call(Input input, NativeCall operation) {
+        return withWire(input, (wire, request) -> {
+            var result = RgnSteeringReport.allocate(wire);
+            var status = Status.fromWire(operation.run(wire, request, result));
+            return SteeringWire.report(status, result, wire.used());
+        }, Function.identity());
+    }
+
+    private interface WireCall<T> {
+        T run(SteeringWire wire, MemorySegment input);
+    }
+
+    private static <T> T withWire(Input input, WireCall<T> operation, Function<Report, T> onFailure) {
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, input.limits());
             try {
-                var request = wire.input(input);
-                var result = RgnSteeringReport.allocate(wire);
-                var status = Status.fromWire(operation.run(wire, request, result));
-                return SteeringWire.report(status, result, wire.used());
+                return operation.run(wire, wire.input(input));
             } catch (SteeringWire.Failure failure) {
-                return refusal(failure.status, failure.issue, wire.used());
+                return onFailure.apply(refusal(failure.status, failure.issue, wire.used()));
             }
         }
     }

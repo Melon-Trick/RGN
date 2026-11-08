@@ -20,6 +20,127 @@ static int near(RgnVec3 value, double x, double y, double z) {
            && fabs(value.z - z) < tolerance;
 }
 
+static void extendedDrive(RgnSteeringInput input) {
+    const RgnVec3 up = {0, 1, 0};
+    const RgnSteeringFacingObservation observed = {
+        .forward = {0, 0, 1}, .epoch = *input.epoch, .upHint = &up};
+    RgnSteeringFacing facing = {.strategy = key("rgn.face-target"), .observed = &observed};
+    RgnSteeringDrive drive = {
+        .strategy = key("rgn.coast"), .epoch = *input.epoch, .kind = rgnSteeringDriveCoast};
+    RgnSteeringExtendedComposition request = {
+        .axes = {.target = {{4, 0, 0}, NULL}, .facing = &facing}, .drive = &drive};
+    RgnSteeringExtendedReport report;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnReady
+                && report.passiveTranslation && !report.preference.hasVelocity
+                && near(report.preference.angularVelocity, 0, atan(1.), 0),
+            "passive translation preserves independent facing");
+    const double rest = 0;
+    request.terminalSpeedLimit = &rest;
+    drive = (RgnSteeringDrive){.strategy = key("rgn.move-velocity"),
+                               .epoch = *input.epoch,
+                               .kind = rgnSteeringDriveVelocity,
+                               .value.velocity = {8, 0, 0}};
+    input.maximumAcceleration = 4;
+    input.observed.velocity.x = 4;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnReady
+                && !report.passiveTranslation && report.hasTerminalSpeedLimit
+                && report.terminalSpeedLimit == 0 && near(report.preference.velocity, 3, 0, 0),
+            "terminal limit remains distinct from the reachable preference");
+    drive.kind = UINT32_MAX;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnInvalid
+                && !report.preference.hasAngularVelocity && !report.hasTerminalSpeedLimit
+                && !report.passiveTranslation,
+            "unknown union discriminant clears the full output");
+    drive.kind = rgnSteeringDriveVelocity;
+    drive.epoch.time -= .25;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnStale
+                && report.preference.issue == rgnSteeringStaleTarget,
+            "drive epoch is checked by the kernel");
+    drive.epoch = *input.epoch;
+    input.work = request.axes.facing->strategy.bytes + drive.strategy.bytes;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnWorkLimit
+                && report.preference.work == input.work && !report.preference.hasVelocity,
+            "extended keys and native calculation share the work grant");
+}
+
+static void extendedNormalAndFacing(RgnSteeringInput input) {
+    const RgnVec3 up = {0, 1, 0};
+    const RgnSteeringFacingObservation observed = {
+        .forward = {0, 0, 1}, .epoch = *input.epoch, .upHint = &up};
+    const RgnSteeringFacingObservation attitude = {
+        .forward = {1, 0, 0}, .epoch = *input.epoch, .upHint = &up};
+    RgnSteeringFacing facing = {.strategy = key("rgn.align-orientation"), .observed = &observed};
+    const RgnSteeringNormalVelocity normal = {{0, -3, -4}, -5, *input.epoch};
+    RgnSteeringExtendedComposition request = {
+        .axes.facing = &facing, .normalVelocity = &normal, .attitudeTarget = &attitude};
+    RgnSteeringExtendedReport report;
+    input.observed.velocity.x = 2;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnReady
+                && near(report.preference.velocity, 2, 3, 4)
+                && near(report.preference.angularVelocity, 0, atan(1.), 0),
+            "normal rate preserves tangent and composes with full attitude");
+    const RgnSteeringPlaneCorrection plane = {.strategy = key("rgn.maintain-plane"),
+                                              .normal = {0, 1, 0},
+                                              .signedDistance = 2,
+                                              .epoch = *input.epoch};
+    const double response = 2;
+    request.normal = &plane;
+    request.planeResponseTime = &response;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnInvalid
+                && report.preference.issue == rgnSteeringIncompatibleAxis,
+            "normal distance and normal velocity cannot both own the axis");
+    const RgnSteeringAngularVelocity rate = {{0, 2, 0}, *input.epoch};
+    request.normalVelocity = NULL;
+    request.attitudeTarget = NULL;
+    request.angularVelocityTarget = &rate;
+    facing.strategy = key("rgn.match-angular-velocity");
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnReady
+                && near(report.preference.velocity, 2, 1, 0)
+                && near(report.preference.angularVelocity, 0, 2, 0),
+            "plane feedback and independent angular rate");
+}
+
+static void extendedOrbit(RgnSteeringInput input) {
+    const RgnVec3 up = {0, 1, 0};
+    const RgnSteeringRangeSettings range = {0, 4, 8, 2};
+    const double planeResponse = 1, tangentialSpeed = 3;
+    const RgnSteeringRadiusProgram radius = {*input.epoch, 4, 4, 6};
+    RgnSteeringExtendedComposition request = {.linear = key("rgn.orbit"),
+                                              .linearPlaneNormal = &up,
+                                              .radiusProgram = &radius,
+                                              .planeResponseTime = &planeResponse};
+    RgnSteeringExtendedReport report;
+    input.range = &range;
+    input.tangentialSpeed = &tangentialSpeed;
+    input.observed.position.x = 4;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnReady
+                && near(report.preference.velocity, 1, 0, 3)
+                && report.preference.conversionPeakBytes == 0,
+            "radius schedule adds radial feedforward with fixed conversion storage");
+    const RgnVec3 localUp = {0, 0, 1};
+    const RgnSteeringEllipse ellipse = {{1, 0, 0}, 8, 2};
+    RgnSteeringFrame frame = {.origin = {6, 4, 2},
+                              .forward = {0, 0, 1},
+                              .upHint = {0, 1, 0},
+                              .linearVelocity = {.25, .5, .75},
+                              .angularVelocity = {0, .25, 0},
+                              .epoch = *input.epoch,
+                              .observation = {7, 1}};
+    request.linear = key("rgn.elliptic-orbit");
+    request.radiusProgram = NULL;
+    request.linearPlaneNormal = &localUp;
+    request.ellipse = &ellipse;
+    request.orbitFrame = &frame;
+    input.observed.position = (RgnVec3){6, 4, 10};
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnReady
+                && near(report.preference.velocity, -.75, .5, .75),
+            "local ellipse uses rotating frame and linear drift");
+    frame.epoch.time -= .25;
+    require(rgnSteeringComposeExtended(&input, &request, &report) == rgnStale
+                && report.preference.issue == rgnSteeringStaleTarget,
+            "moving-frame orbit refuses a stale observation");
+}
+
 int main(void) {
     const RgnSteeringEpoch epoch = {{1, 1}, 2};
     const RgnSteeringRangeSettings range = {6, 7, 8, 2};
@@ -38,6 +159,9 @@ int main(void) {
                               .maximumKeyBytes = 32,
                               .maximumConversionBytes = 512,
                               .work = 256};
+    extendedDrive(input);
+    extendedNormalAndFacing(input);
+    extendedOrbit(input);
     RgnSteeringTerm terms[] = {
         {key("rgn.seek"), {{10, 0, 0}, NULL}, 1},
         {key("rgn.seek"), {{0, 0, 10}, NULL}, 3},
