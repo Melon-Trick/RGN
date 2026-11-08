@@ -332,6 +332,14 @@ public final class GroundContract {
             this.bodyId = bodyId;
         }
 
+        int samples() {
+            return samples;
+        }
+
+        int validations() {
+            return validations;
+        }
+
         @Override
         public Sample sample(int polygon, Vec3 worldPoint, long availableWork) {
             ++samples;

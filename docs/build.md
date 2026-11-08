@@ -3827,6 +3827,34 @@ aussi après l'ajout des profils, avec régénération FFM sur les deux OS.
 Le profil résolu est exercé sur le même sol et le
 même obstacle en C et Java. Les tests vérifient la sélection, les quotas
 indépendants, la fermeture du profil avant les plans, le lissage, le
-suivi et l'arrêt observé. Le corpus commun de parité C++/Java reste à
-étendre aux versions, phases, callbacks et reçus.
+suivi et l'arrêt observé.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+Le corpus Ground charge cinq scénarios dans les deux langages. La sonde
+C++ appelle directement `MovementCatalogueBuilder`,
+`NavigationConfigurationBuilder`, `NavigationBuilder` et
+`MovementExecution`. Le test Java ouvre la bibliothèque FFM avec la
+chaîne fluide et compare les traces produites sur la même plateforme.
+Le corpus vérifie le trajet, le refus de collision, le quota par demande,
+une sélection incompatible et l'annulation. Le trajet vérifie aussi le
+modèle et les extrémités de la phase, le nombre d'appels hôte, le rejet
+d'un reçu de mauvaise séquence, puis le déplacement et l'arrêt observé.
+Chaque côté vérifie son plafond de travail. Le total inclut les coûts
+propres à son interface. La trace compare les positions, durées et
+coûts arrondis au millionième pour les données de ce banc.
+
+Les cinq traces concordent sous Windows et Linux avec FFM régénéré
+depuis l'en-tête courant. `GroundContract` et `SteeringContract` passent
+sur les deux plateformes. La tâche Gradle a été vérifiée hors ligne
+en simulation. Les comparaisons ont été exécutées directement via CTest
+et Java 25.
+
+Le test compare les deux sorties en mémoire, avec un délai maximal pour
+la sonde native. Des traces de référence figées auraient enregistré les
+résultats propres à une plateforme. Des tests séparés avec le même
+statut attendu auraient laissé passer des divergences de callbacks ou
+de reçus. Le lissage et le suivi ont leur qualification Java existante.
+Leur comparaison directe C++/Java reste à ajouter au corpus.
+[CMake, exécution de sondes CTest](https://cmake.org/cmake/help/latest/command/add_test.html) ·
+[Gradle, tests JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
+[Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).

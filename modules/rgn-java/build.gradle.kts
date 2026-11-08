@@ -180,7 +180,7 @@ sourceSets.main {
     java.srcDir(generateFfm)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/SampledSearchContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
@@ -257,7 +257,7 @@ tasks.register<Delete>("cleanBindingPackage") {
 }
 
 fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null,
-                packaged: Boolean = false) =
+                packaged: Boolean = false, groundParity: Boolean = false) =
     tasks.register<JavaExec>(taskName) {
         dependsOn(bindingContract.classesTaskName, if (packaged) packageBinding else "buildNative", javaJar)
         group = "verification"
@@ -290,6 +290,12 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
             }
             require(library.isFile) { "Native library not found: $library" }
             if (!packaged) args(library.absolutePath)
+            if (groundParity) {
+                val executable = library.parentFile.resolve(if (windows) "rgn_java_ground_parity.exe"
+                    else "rgn_java_ground_parity")
+                require(executable.isFile) { "Ground native parity probe not found: $executable" }
+                args(executable.absolutePath, file("src/test/fixtures/ground_parity.tsv").absolutePath)
+            }
             if (measure?.orNull == "true") {
                 args("measure")
             }
@@ -297,6 +303,7 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
     }
 val testGroundJava = bindingTest("testGroundJava", "rgn.GroundContract",
     providers.gradleProperty("rgn.measureGround"))
+val testGroundParityJava = bindingTest("testGroundParityJava", "rgn.GroundParityContract", groundParity = true)
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
@@ -306,6 +313,6 @@ val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRo
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(testGroundJava, testVolumeJava, testMixedJava, testGroupJava, testDimensionJava,
+    dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testMixedJava, testGroupJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava)
 }

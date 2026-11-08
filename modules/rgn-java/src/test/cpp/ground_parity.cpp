@@ -1,0 +1,292 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/navigation/navigation.h>
+#include <rgn/planning/ground_movement.h>
+#include <rgn/world/ground.h>
+#include <array>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+using namespace rgn;
+constexpr SourceRevision worldRevision{1, 1}, requestRevision{2, 1}, modelRevision{3, 1},
+    executionRevision{5, 1}, profileRevision{110, 1}, catalogueRevision{111, 1};
+constexpr MovementBody body{42};
+constexpr double step = .125;
+
+struct Scenario {
+    std::string name, selected;
+    double bodyTop{}, goal{};
+    std::uint64_t setupWork{}, attemptWork{};
+    std::string expected;
+};
+
+void require(bool condition, const char* failure) {
+    if (!condition)
+        throw std::runtime_error(failure);
+}
+
+MovementState onFloor(double x, double z = 0) {
+    return {{x, .5, z}, {}, MovementSupport{1}, 0};
+}
+
+struct Host final : MovementWorld, GroundStateSampler {
+    explicit Host(double bodyTop) : bodyTop_(bodyTop) {}
+
+    SourceRevision revision() const noexcept override {
+        return worldRevision;
+    }
+    Vec3 gravity() const noexcept override {
+        return {0, -10, 0};
+    }
+    SearchSourceStatus sample(const GroundMesh& mesh,
+                              std::uint32_t,
+                              Vec3 local,
+                              GroundStateSink& sink,
+                              WorkContext& context) override {
+        const auto world = mesh.frame().toWorld(local);
+        require(bool(world), "sample frame");
+        if (!context.work.consume(1))
+            return SearchSourceStatus::workLimit;
+        ++samples;
+        if (!context.work.consume(1))
+            return SearchSourceStatus::workLimit;
+        return sink.offer(onFloor(world->x, world->z)) ? SearchSourceStatus::ready
+                                                       : SearchSourceStatus::invalid;
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& trajectory,
+                               WorkContext& context) override {
+        const auto result = [](MovementStatus status, MovementRefusal refusal = {}) {
+            return MovementBodyCheck{
+                status, refusal, MovementCoverage::wholeMovement, worldRevision};
+        };
+        if (!context.work.consume(1))
+            return result(MovementStatus::workLimit);
+        const auto enclosure = trajectory.bounds(0, trajectory.duration());
+        require(enclosure.status == MovementStatus::ready && enclosure.bounds, "enclosure");
+        const auto& bounds = *enclosure.bounds;
+        require(candidate.request().body.value == body.value
+                    && candidate.modelRevision() == modelRevision && bounds.minimum().y >= .49
+                    && bounds.maximum().y <= .51,
+                "whole-body callback");
+        ++validations;
+        if (!context.work.consume(1))
+            return result(MovementStatus::workLimit);
+        const bool blocked = bounds.minimum().x - .125 <= 4 && bounds.maximum().x + .125 >= 4
+                             && bounds.maximum().y + bodyTop_ >= 1.25;
+        return blocked ? result(MovementStatus::refused, MovementRefusal::collision)
+                       : result(MovementStatus::ready);
+    }
+
+    std::size_t samples{}, validations{};
+
+private:
+    double bodyTop_;
+};
+
+NavigationConfigurationResult profile(const Scenario& scenario, std::pmr::memory_resource& memory) {
+    WorkBudget work(scenario.setupWork);
+    const MovementDescription motion{{12, 32, 8, 2},
+                                     MovementMetric::spatial,
+                                     {1, 0, 0},
+                                     MovementContact::continuousSupport,
+                                     EndpointSupport::required,
+                                     {},
+                                     {}};
+    const double duration = 2;
+    const std::array entries{
+        MovementCatalogueInput{"surface", modelRevision, motion, {8, {&duration, 1}}}};
+    const MovementCatalogueLimits limits{4, 32, 4, 4096};
+    auto catalogue =
+        MovementCatalogueBuilder().entries(entries).build(catalogueRevision, limits, work, memory);
+    require(bool(catalogue.catalogue), "catalogue");
+    const std::array<std::string_view, 1> selected{scenario.selected};
+    const NavigationSettings settings{std::string(searchAlgorithms::aStar),
+                                      {1024, 2048, 1 << 22},
+                                      {1 << 18, 1e-6, 1e-6},
+                                      {64, 1 << 20, 1 << 20},
+                                      {1e-6, 1e-6, 1e-6, step, 1 << 18},
+                                      1 << 20};
+    return NavigationConfigurationBuilder()
+        .common(settings, profileRevision)
+        .requestPolicy({})
+        .movements(*catalogue.catalogue, selected, profileRevision)
+        .movementRequestPolicy({})
+        .resolve(profileRevision, {settings.strategy.size(), limits}, work, memory);
+}
+
+long long units(double value) {
+    return std::llround(value * 1'000'000);
+}
+
+void observeStop(NavigationPlan& plan,
+                 Host& host,
+                 std::ostringstream& out,
+                 std::pmr::memory_resource& memory) {
+    auto execution = plan.execution(executionRevision);
+    require(bool(execution), "execution admission");
+    MovementObservation observed{body, worldRevision, 1, 0, onFloor(1), {}};
+    const auto command = [&](MovementCommandKind kind) {
+        auto proposal = execution->propose(observed, step);
+        require(proposal.command && proposal.command->kind() == kind
+                    && proposal.command->execution() == executionRevision,
+                "command and grant");
+        out << ' ' << proposal.command->sequence() << ' ' << proposal.command->before().version;
+        return *proposal.command;
+    };
+    const auto acknowledge = [&](const MovementCommand& issued) {
+        ++observed.version;
+        return execution->acknowledge(
+            {issued.execution(), issued.sequence(), ExecutionReceiptStatus::applied, {}, observed});
+    };
+    const auto begin = command(MovementCommandKind::begin);
+    const auto stale = execution->acknowledge(
+        {begin.execution(), begin.sequence() + 1, ExecutionReceiptStatus::applied, {}, observed});
+    require(stale.event == ExecutionEvent::ignored && execution->pending()
+                && execution->pending()->sequence() == begin.sequence(),
+            "mismatched receipt preserves command");
+    out << " IGNORED " << execution->pending()->sequence();
+    observed.owner = executionRevision;
+    require(acknowledge(begin).report.authority == ExecutionAuthority::owned,
+            "confirmed ownership");
+    const auto advance = command(MovementCommandKind::advance);
+    WorkBudget sampleWork(16);
+    const auto a = sampleMovement(
+        *advance.model(), advance.candidate(), advance.begin(), host, 1 << 18, sampleWork, memory);
+    const auto b = sampleMovement(
+        *advance.model(), advance.candidate(), advance.end(), host, 1 << 18, sampleWork, memory);
+    require(a.status == MovementStatus::ready && b.status == MovementStatus::ready, "sampling");
+    const auto dt = advance.end() - advance.begin();
+    observed.state.position = observed.state.position + observed.state.velocity * dt
+                              + (a.sample.acceleration * 2 + b.sample.acceleration) * (dt * dt / 6);
+    observed.state.velocity =
+        observed.state.velocity + (a.sample.acceleration + b.sample.acceleration) * (dt / 2);
+    observed.time += dt;
+    require(acknowledge(advance).report.authority == ExecutionAuthority::owned,
+            "confirmed advance");
+    require(observed.state.velocity.x > 0, "interrupt during motion");
+    execution->requestInterruption();
+    const auto stop = command(MovementCommandKind::interrupt);
+    const auto duration =
+        std::hypot(std::hypot(observed.state.velocity.x, observed.state.velocity.y),
+                   observed.state.velocity.z)
+        / 6;
+    observed.state.position = observed.state.position + observed.state.velocity * (duration / 2);
+    observed.state.velocity = {};
+    observed.time += duration;
+    observed.owner.reset();
+    const auto settled = acknowledge(stop).report;
+    require(settled.phase == ExecutionPhase::interrupted
+                && settled.authority == ExecutionAuthority::notOwned && execution->stopped()
+                && execution->stopped()->version == observed.version,
+            "observed release");
+    out << " INTERRUPTED " << observed.version << ' ' << units(observed.state.position.x) << ' '
+        << units(observed.time);
+}
+
+std::string run(const Scenario& scenario) {
+    std::ostringstream out;
+    out << scenario.name;
+    auto& memory = *std::pmr::new_delete_resource();
+    auto resolved = profile(scenario, memory);
+    if (!resolved.configuration) {
+        require(resolved.movementIssue == MovementCatalogueStatus::unknownKey
+                    && scenario.expected == "INVALID",
+                "profile refusal");
+        return out.str() + " INVALID 0 0";
+    }
+    Host host(scenario.bodyTop);
+    WorkBudget work(scenario.attemptWork);
+    const std::array<Triangle, 2> triangles{
+        {{{0, 0, -3}, {0, 0, 3}, {8, 0, 3}}, {{0, 0, -3}, {8, 0, 3}, {8, 0, -3}}}};
+    const auto bounds = Aabb::fromCorners({-1, -1, -4}, {9, 4, 4});
+    require(bool(bounds), "mesh bounds");
+    auto mesh = RecastGroundBuilder().build(
+        {triangles, {{}, GroundUpAxis::positiveY}, *bounds, worldRevision},
+        {.25, .125, 1, .125, .25, 45, 1.3F, 12, 0, 0, 6, 1e-5},
+        {1 << 24, 1 << 22, 1 << 20},
+        work,
+        memory);
+    if (!mesh.mesh) {
+        require(mesh.status == GroundBuildStatus::workLimit && scenario.expected == "WORK_LIMIT",
+                "mesh work refusal");
+        return out.str() + " WORK_LIMIT 0 0";
+    }
+    const SearchRegistry registry;
+    auto result = NavigationBuilder()
+                      .body(body, host)
+                      .configuration(*resolved.configuration)
+                      .search(registry)
+                      .ground(*mesh.mesh, host, {1, 1}, {1024, 1 << 22})
+                      .open(agent(body).from(onFloor(1)).goal(onFloor(scenario.goal)),
+                            requestRevision,
+                            work,
+                            memory);
+    require(bool(result.plan), "open native plan");
+    resolved.configuration.reset();
+    auto& plan = *result.plan;
+    if (scenario.expected == "CANCELLED")
+        plan.cancel();
+    auto report = plan.report();
+    for (int slice = 0; report.phase == NavigationPhase::planning && slice < 1024; ++slice)
+        report = plan.advance(8);
+    require(work.used() <= scenario.attemptWork, "attempt work bound");
+    const auto* prepared = plan.prepared();
+    if (scenario.expected == "CANCELLED") {
+        require(report.phase == NavigationPhase::cancelled && !prepared, "cancelled plan");
+    } else if (scenario.expected == "NO_PATH") {
+        require(report.phase == NavigationPhase::failed
+                    && report.search.status == SearchStatus::noPath && !prepared
+                    && host.validations > 0,
+                "whole-body no-path");
+    } else {
+        require(report.phase == NavigationPhase::ready && prepared
+                    && prepared->phases().size() == 1,
+                "ready phase");
+    }
+    out << ' ' << scenario.expected << ' ' << host.samples << ' ' << host.validations;
+    if (prepared) {
+        const auto& candidate = prepared->phases().front().candidate;
+        require(candidate.request().initial == onFloor(1)
+                    && candidate.request().terminal == onFloor(scenario.goal),
+                "published phase endpoints");
+        out << ' ' << prepared->phases().size() << ' ' << candidate.modelRevision().identity << ' '
+            << candidate.modelRevision().revision << ' '
+            << units(candidate.request().terminal.position.x) << ' ' << units(prepared->cost())
+            << ' ' << units(prepared->duration());
+        observeStop(plan, host, out, memory);
+    }
+    return out.str();
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    try {
+        require(argc == 2, "expected fixture path");
+        std::ifstream fixture(argv[1]);
+        require(bool(fixture), "open fixture");
+        std::string line;
+        unsigned count{};
+        while (std::getline(fixture, line)) {
+            if (line.empty() || line.front() == '#')
+                continue;
+            Scenario scenario;
+            std::istringstream input(line);
+            require(bool(input >> scenario.name >> scenario.selected >> scenario.bodyTop
+                         >> scenario.goal >> scenario.setupWork >> scenario.attemptWork
+                         >> scenario.expected),
+                    "scenario fields");
+            std::cout << run(scenario) << '\n';
+            ++count;
+        }
+        require(count > 0 && fixture.eof(), "read fixture");
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

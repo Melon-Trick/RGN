@@ -18,6 +18,11 @@ sélectionnées, les quotas propres à la préparation et à chaque plan,
 la fermeture du profil pendant la vie des plans et leurs callbacks
 indépendants. `FollowingContract` ouvre le plan depuis le profil résolu,
 ferme le profil puis exerce le lissage, le suivi et l'arrêt observé.
+Pour la comparaison directe, exécuter `rgn.java-ground-parity-native`
+et `:rgn-java:testGroundParityJava` sur chaque plateforme. Les deux
+utilisent `modules/rgn-java/src/test/fixtures/ground_parity.tsv`.
+La tâche Java lance la sonde C++ du build courant et compare les traces
+par scénario, sans exporter de fichier de résultat.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

@@ -72,6 +72,13 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(rgn_java_ground_parity src/test/cpp/ground_parity.cpp)
+    target_link_libraries(rgn_java_ground_parity PRIVATE RGN::Kernel)
+    if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_link_options(rgn_java_ground_parity PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+    add_test(NAME rgn.java-ground-parity-native COMMAND rgn_java_ground_parity
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/test/fixtures/ground_parity.tsv")
     add_executable(rgn_java_contract src/test/c/ground_contract.c)
     target_compile_features(rgn_java_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_contract PRIVATE rgn_java)

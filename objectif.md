@@ -99,7 +99,14 @@ handle opaque permet de libérer les entrées FFM après l'appel et évite la
 reconstruction à chaque ouverture. Le chemin direct demeure pour les
 entrées anonymes et les options orientées. [Contrat, alternatives et sources](docs/build.md#java-robotics-dsl-control).
 
-Construire un corpus Ground partagé C++/Java pour vérifier les permissions,
-les profils incompatibles, les durées de vie, les phases, les callbacks et
-les reçus jusqu'à l'arrêt observé. Comparer les résultats des propriétaires
-publics et des bindings générés sur les mêmes entrées et budgets.
+Le corpus Ground compare directement cinq scénarios C++/Java, de la
+sélection des mouvements aux reçus d'arrêt. La sonde C++ utilise les
+propriétaires publics. Le test JVM passe par la bibliothèque FFM et
+compare les traces en mémoire. Les budgets restent vérifiés par interface.
+[Corpus, portée et sources](docs/build.md#java-robotics-dsl-control).
+
+Étendre la comparaison directe au lissage et au suivi du même trajet.
+Exercer une permission de guide valide et un refus sur révision ou
+permission incompatible, comparer la publication, l'admission et la
+preuve d'arrêt. Vérifier ensuite les critères de fin de T139 avant de
+remplacer ce bloc.
