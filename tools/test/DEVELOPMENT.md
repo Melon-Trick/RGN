@@ -7,6 +7,11 @@ interception entre deux extrémités dégagées, un freinage, les refus
 de fraîcheur/couverture et les limites du callback et des quotas.
 Rejouer les scénarios groupés dans ces mêmes contrats, car ils
 partagent l'adaptateur de bornes et la préparation du snapshot.
+Pour son raccord Paper, lancer les tests Python du lanceur et
+`run.py --check-contract --run-group-server` sur Windows et Linux
+x64, en série dans le serveur isolé. Exiger `GROUP_EXTERNAL_PASS`
+après les huit régressions groupées, avec 480 preuves et les deux
+arrivées observées.
 
 Pour les transitions Paper T98, cibler le protocole du lanceur et
 `run.py --check-contract --run-mixed-server`. Rejouer les modes

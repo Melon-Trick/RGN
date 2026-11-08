@@ -113,8 +113,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   départ d'un groupe synchrone et le règlement de ses reçus individuels.
   [T92](docs/build.md#group-stop-binding) qualifie le freinage et le
   maintien groupés depuis une frontière réglée en C et Java.
-  La parité des autres capacités du kernel et le raccord Minecraft restent
-  à faire.
+  [T108](docs/build.md#java-external-avoidance) vérifie les trajectoires
+  face aux voisins indépendants en C et Java et raccorde la preuve au
+  pilote Paper. La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.
@@ -558,7 +559,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   prépare l'évitement d'un voisin indépendant. Le
   [transport C et Java T108](docs/build.md#java-external-avoidance)
   expose cette preuve et les refus de fraîcheur, de couverture et de quota.
-  Le raccord Paper reste ouvert. Le
+  Le [banc Paper](docs/build.md#minecraft-external-avoidance) prouve
+  chaque pas avant publication avec le corps d'un voisin immobile
+  observé et règle les reçus des deux autorités. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
   exerce le détour, le freinage et le refus avant effet dans le banc
   Studio. Le [voisin régional T59](docs/studio.md#studio-regional-external-actor)

@@ -47,6 +47,26 @@ contrôler les extrémités et facturer les requêtes sur le quota
 existant. L'hôte reste responsable des bornes intermédiaires et
 de la faisabilité physique.
 
+### P02 — Vérifier le pas préparé sur Paper
+
+Le banc groupé réutilise son inventaire chargé et ses propriétaires
+existants. Il ajoute un voisin immobile et sans propriétaire natif,
+dont la boîte Paper est lue avec celles des deux corps pilotés.
+Pour chaque pas, les deux commandes déjà préparées sont contrôlées
+sur un instantané commun, avant toute application. L'autre corps
+piloté compte lui aussi comme indépendant dans la preuve individuelle,
+avec une borne de déplacement tirée de la vitesse du scénario et
+de sa marge de suivi. Les boîtes balayées complètes du pas
+permettent une preuve conservatrice sans supposer une interpolation
+exacte entre deux lectures. Une preuve au départ ne suffirait pas
+à valider la fraîcheur des pas suivants. Déduire la borne du seul
+vecteur de vitesse observé ignorerait les accélérations et les
+acteurs non observés. Cette première qualification suppose un
+serveur isolé, un terrain chargé et aucun acteur ni plugin tiers.
+[Paper, inventaire et chunks chargés](https://jd.papermc.io/paper/26.1.2/org/bukkit/World.html#getNearbyEntities(org.bukkit.util.BoundingBox)) ·
+[Van den Berg et al., hypothèse réciproque](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Fox, Burgard et Thrun, contrôle local sous contraintes physiques](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance).
+
 ### Critères de fin
 
 1. Préserver la même preuve native et les mêmes statuts
@@ -64,8 +84,7 @@ de la faisabilité physique.
 
 ### Prochaine action
 
-Raccorder le banc Paper à la preuve disponible dans
-[le binding](docs/build.md#java-external-avoidance). Éprouver
-la publication sous le propriétaire existant avec un
-voisin réellement observé, puis vérifier les reçus et
-les refus avant effet sur le serveur isolé.
+Les critères de T108 sont validés sur Windows et Linux x64.
+Les [résultats C, Java et Paper](docs/build.md#java-external-avoidance)
+et les hypothèses du banc sont conservés dans la documentation.
+Une fois ce lot commité, remplacer ce bloc par la prochaine tâche.

@@ -2425,12 +2425,52 @@ et les reçus relèvent de l'hôte et de son autorité existante.
 [Fox, Burgard et Thrun](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
-Sous Windows x64, les huit contrats C et le contrat Java de groupe
+Sous Windows et Linux x64, les huit contrats C et le contrat Java de groupe
 passent avec jextract 25. Ils exercent un détour, une interception entre
 extrémités libres, un freinage, des refus d'observation, de repère
 et de couverture, ainsi que les callbacks mal formés et les quotas.
-L'intégration de cette entrée au pilote Paper reste à qualifier.
+L'audit clang-tidy 22 a analysé les 56 fichiers atteints depuis la
+base Windows du binding, dont tous ses fichiers possédés. Les 330
+autres fichiers du dépôt sont hors de cette base.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="minecraft-external-avoidance"></a>
+
+### Séparation par pas sur le serveur Paper
+
+Le banc groupé Paper 26.1.2 build 74 ajoute un ArmorStand immobile
+dont le pilote RGN lit la hitbox et l'état sans lui envoyer de
+commande. Les deux propriétaires natifs préparent leurs commandes
+avant l'application. Le banc inventorie les acteurs de la zone
+chargée et vérifie chaque commande avec `AvoidanceTrace.verify`
+sur un instantané commun. Chaque autre corps compte comme
+indépendant dans cette preuve. La borne de déplacement du pas
+vient de la vitesse du scénario et de la marge de suivi. La boîte
+du segment complet borne chaque sous-intervalle, avec une
+estimation volontairement conservatrice. Le banc compare les
+observations de nouveau avant de publier sur le thread serveur.
+Un résultat de séparation défavorable est décliné avant effet.
+Les reçus sont issus des observations de fin de tick et réglés
+par les propriétaires existants.
+
+Une preuve au seul départ ne couvrirait pas la fraîcheur des pas
+suivants. Une borne déduite de la vitesse instantanée ne couvrirait
+pas un voisin qui accélère. L'essai repose sur une zone chargée et
+isolée, un support plat et un voisin immobile. Un acteur extérieur
+à la fixture demande une borne de déplacement et de gabarit
+valable sur tout le pas. Une couverture incomplète, une apparition
+ou un mouvement sans borne exploitable invalident l'admission.
+[Paper, inventaire et chunks chargés](https://jd.papermc.io/paper/26.1.2/org/bukkit/World.html#getNearbyEntities(org.bukkit.util.BoundingBox)) ·
+[Van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Fox, Burgard et Thrun](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance).
+
+Sur Windows et Linux x64, `GROUP_EXTERNAL_PASS` confirme 480 preuves avant
+publication, deux arrivées avec autorité libérée au tick 240 et
+3,08964 blocs de dégagement minimal observé. Les huit autres
+scénarios du banc groupé passent également, avec les refus de
+croisement, de voisin dans la voie, de fraîcheur et de quota.
+Les huit tests Python du lanceur et les contrats Paper hors serveur
+passent aussi.
 
 <a id="minecraft-volume-server"></a>
 
