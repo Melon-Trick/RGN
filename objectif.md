@@ -5,98 +5,76 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T126 — Raccorder les permis de phase et les reçus des pairs en C et Java
+## Tâche courante — T127 — Exposer la protection du permis chez l'hôte en C et Java
 
 ### Contexte et exigences
 
-[T125](docs/build.md#java-shared-avoidance) partage la population
-observée et traite les voisins indépendants. Les
-[permis natifs de phase](docs/kernel.md#coordination-permits) permettent
-de s'appuyer sur l'engagement physique d'un pair sous une preuve
-datée. Pour U03, U04, U06, U07 et U19, exposer cette capacité
-dans les bindings et conserver l'autorité et l'application physique
-chez leurs propriétaires. Un mob sans engagement reste traité
-comme voisin indépendant. Le calcul de fenêtres globales et
-les contingences de groupe gardent leurs propres lots.
+[T126](docs/build.md#java-phase-permit) transporte un permis
+lié aux engagements appliqués et vérifie son écho dans les
+reçus. La [registration native](docs/kernel.md#coordination-permits)
+distingue l'offre, le premier effet engagé, le retrait et la
+libération physique. Pour U03, U04, U06, U07 et U19, donner
+aux hôtes C et Java accès à ce cycle pour protéger la trajectoire
+d'un pair qui sert à préparer une phase dépendante. Les
+planificateurs de créneaux, contingences et preuves de groupe
+restent chez leurs propriétaires.
 
-### P01 — Résoudre les engagements depuis les reçus des propriétaires
+### P01 — Posséder une seule protection par registration hôte
 
-Emprunter la population partagée et des références aux exécutions
-des pairs pour la seule proposition. Résoudre les engagements
-via les propriétaires natifs. Vérifier ordre, index, version,
-séquence, durée et bornes de suivi sous des quotas explicites.
-La population reste immuable. Une preuve manquante ou périmée
-est refusée avant la publication d'une commande qui en dépend.
-Les copies temporaires d'engagements ne survivent pas à l'appel.
+Raccorder `CoordinationPermitRegistration` avec identité
+explicite et usage sur le thread propriétaire. L'hôte offre
+la version du permis et l'observation du corps dépendant.
+La vérification du premier effet emprunte la commande encore
+en attente dans le Plan ou la Session et compare l'observation
+à appliquer. Le résultat n'exécute aucun mouvement. L'hôte
+vérifie également les pairs et applique l'effet dans la même
+transaction physique après ses contrôles. Le rapport expose
+l'état de la protection et sa borne temporelle.
 
-Déclarer un voisin coopératif sur la seule base de sa vitesse
-ou de son identifiant ne prouverait aucune trajectoire future.
-Construire des trajectoires de pairs en Java dupliquerait le
-modèle et la durée de vie des reçus. Le noyau conserve la preuve
-de phase et la séparation continue. La sûreté reste bornée
-par les observations, le programme appliqué et son horizon.
-[Van den Berg et al., conditions de réciprocité](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
-[Phillips et Likhachev, occupations et intervalles sûrs](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
-[Redon et al., preuve continue entre poses](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+Une machine d'état recodée en Java dupliquerait la validation
+du premier effet. Un registre global mêlerait les autorités
+des différents mondes. Une registration par propriétaire de
+permis reprend le coût fixe de la primitive native et conserve
+la responsabilité des effets chez l'hôte.
+[Gray et Cheriton, droits et limites temporelles](https://web.stanford.edu/class/archive/cs/cs240/cs240.1056/readings/89-leases.pdf) ·
+[Phillips et Likhachev, occupation dans le temps](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
+[Redon et al., vérification du mouvement physique](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
 [OpenJDK, durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
-### P02 — Porter l'identité du permis jusqu'au reçu
+### P02 — Retirer une offre et libérer une protection avec preuve
 
-Exposer l'identité de coordination sur la commande et le reçu
-par des entrées additives. Réutiliser l'admission native et
-ses règles sur l'écho du permis. L'hôte valide et protège
-l'engagement dans la même transaction que son premier effet.
-La preuve de coordination conserve son identité distincte
-du permis régional. Un écho manquant ou divergent garde
-l'effet en réconciliation. La protection d'un pair ne se
-libère qu'après une fin physique ou un arrêt vérifié par
-l'hôte selon le protocole natif.
+Une révocation empêche d'appliquer une offre inutilisée.
+Une phase engagée garde sa protection en retrait jusqu'à une
+fin physique vérifiée. L'hôte peut terminer à la frontière
+nominale ou après un arrêt dont il a vérifié le repli et le reçu.
+La clôture du handle respecte cette distinction et refuse
+l'abandon d'une protection active. La commande et le reçu
+conservent l'identité du permis selon T126.
 
-Réutiliser le champ régional ferait perdre l'identité de
-l'une des deux preuves. Accepter un écho par défaut fabriquerait
-la confirmation de l'hôte. Le raccord suit le cycle natif sans
-introduire de deuxième propriétaire du mouvement. Voir P01
-pour les sources et les limites du modèle.
-
-### P03 — Partager le transport des effets et borner la conversion
-
-Une proposition détaillée retourne l'effet et son permis dans
-un même appel. Les avances et arrêts d'une exécution coordonnée
-utilisent cette entrée même lorsque le noyau rejoue une phase
-déjà préparée. Les structures C existantes gardent leur disposition.
-Les propriétaires Java réutilisent leurs tampons fixes. Un reçu
-appliqué transporte le permis confirmé par l'hôte.
-
-Pour P pairs, la conversion contrôle l'ordre et copie les engagements
-natifs dans trois tableaux temporaires sous quotas explicites.
-Le coût est O(P) en temps et en octets de conversion, hors vérification
-native et balayage. Le travail de phase relève du grant de l'exécution.
-Une erreur de transport peut être corrigée avant de reproposer.
-La décision de phase du noyau garde ses propres règles d'arrêt.
-Une lecture séparée du permis ajouterait une traversée de la frontière
-FFM par commande et une seconde opération à synchroniser avec l'effet.
-[Van den Berg et al., hypothèses des preuves de pairs](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
-[Phillips et Likhachev, bornes temporelles de l'occupation](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
-[OpenJDK, structures et appels FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+Libérer à la seule échéance de l'horloge pourrait exposer un
+pair alors que le mouvement dépendant n'a pas atteint sa
+frontière. Libérer à la réception d'une intention d'arrêt
+pourrait exposer le corps pendant son freinage. La borne
+temporelle reste une hypothèse de la preuve, avec observation
+de la fin ou repli validé pour libérer. Voir P01 pour les sources.
 
 ### Critères de fin
 
-1. Raccorder un permis ordonné et des engagements de pairs
-   obtenus de reçus sous limites de travail et de mémoire.
-   Exercer la révision, le pair et le reçu périmés.
-2. Exercer Ground et Volume avec un pair engagé et un voisin
-   indépendant. Vérifier le cap, le balayage et l'identité
-   portée par les commandes et les reçus.
-3. Exercer le reçu absent ou divergent et la réconciliation,
-   puis la fin physique ou l'arrêt observé sous la même
-   autorité. Vérifier qu'une tentative refusée n'émet aucun effet.
+1. Exposer offre, révocation et protection du premier effet
+   en C et Java, sous la même autorité de navigation. Exercer
+   la version, le corps, la commande et la séquence invalides.
+2. Sur Ground et Volume, conserver la protection d'un pair
+   quand le permis est retiré après application. Vérifier
+   la clôture après la fin nominale réellement observée.
+3. Exercer un arrêt avec repli validé par l'hôte et reçu
+   exact. Un reçu inconnu ou une échéance seule garde la
+   protection. Vérifier les quotas et la durée de vie.
 4. Rejouer les contrats C et Java et les régressions ciblées
-   sous Windows et Linux. Rejouer le paquet Windows et
-   documenter les hypothèses et limites.
+   sur Windows et Linux. Rejouer le paquet Windows et
+   documenter la transaction requise chez l'hôte.
 
 ### Prochaine action
 
-Les cinq contrats C, le banc Java et les 52 régressions natives
-passent sous Windows et Linux. Le paquet Windows rejoue le banc.
-Publier le [lot qualifié](docs/build.md#java-phase-permit) puis
-ouvrir le raccordement de la protection du permis chez l'hôte.
+Définir l'emprunt partagé de la commande en attente et la
+conversion commune du reçu. Raccorder la registration native
+aux commandes T126 avant de préparer les parcours hôtes.
