@@ -5249,3 +5249,72 @@ Linux x64. Le formatage est conforme. Le contrôle de nommage
 analyse les quatre unités touchées et leurs dépendances, avec
 47 fichiers sans diagnostic et 383 hors de la base ciblée.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+
+<a id="shared-destination-field-transport"></a>
+
+### Champ de destination partagé — transport C de T167
+
+Le transport expose maintenant le constructeur natif `buildDestinationField`
+sur les sources physiques Ground et Volume existantes. Il possède leur
+géométrie, leur sampler, les modèles, la source et `MovementSearchGraph` avec
+la table. Les tableaux de construction sont empruntés pendant l'appel seulement.
+Les données des callbacks restent à la charge de l'hôte jusqu'au dernier
+handle. `rgnDestinationFieldShare` crée un second handle en O(1), sans copier
+le graphe ni recalculer le champ ; les appels restent sur le thread propriétaire.
+Le dernier handle libère la table avant ses dépendances.
+
+La destination est l'ancre terminale canonique. La lecture expose l'état,
+l'identifiant de l'action originale et sa cible ; l'hôte fournit explicitement la localisation
+d'un corps compatible. `rgnDestinationFieldFollow` réutilise `followFlowField`
+et renvoie une préférence datée pour la composition existante. Le déplacement
+original fournit sa direction ; une préférence nulle à la racine ne vaut pas
+constat d'arrivée. Cette entrée ne prépare, n'admet et n'exécute aucun mouvement.
+Les révisions de monde et de graphe sont contrôlées lors du suivi.
+La lecture brute de la table reste une requête immuable sous révision attendue.
+
+Le partage réduit la répétition du calcul global, comme le motivent
+[Treuille et al.](https://grail.cs.washington.edu/projects/crowd-flows/78-treuille.pdf)
+et [Emerson](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter23_Crowd_Pathfinding_and_Steering_Using_Flow_Field_Tiles.pdf).
+Le parcours inverse natif conserve les coûts originaux non négatifs de
+[Dijkstra](https://doi.org/10.1007/BF01386390), y compris zéro avec le départage
+natif par transitions. Aucun code de ces publications n'est importé ici.
+Leur modèle continu ou leur grille ne remplace pas le graphe physique RGN.
+Une grille dense, un solveur dans le transport ou une recherche par lecteur
+ajouteraient respectivement une topologie, un doublon ou un calcul répété.
+
+Le rapport sépare table, source et géométrie, leurs pics de construction
+et leurs contrôles fixes. `states` compte les états de la table joignant la
+racine, pas tous les états canoniques. Les contrôles `shared_ptr`, les
+allocations des modèles et les données hôtes ne sont pas assimilés aux octets
+de table ; le nombre de modèles est borné par le quota de choix.
+Les quotas de géométrie/source/check/recherche/input/work de l'entrée sont
+réutilisés. Ses réglages de stratégie statique, de chemin, de séquence et
+d'exécution sont ignorés explicitement : il ne s'agit pas d'un plan exécutable.
+Les conversions utilisent O(T+M) au sol ou O(V+M) en volume pour les nombres
+de triangles, de variantes et de choix ; elles sont bornées avant allocation.
+Les budgets de lecture sont indépendants. Les refus de données, de révision
+ou de quota ne publient jamais une table partielle.
+
+La qualification C couvre les deux domaines avec des trajets dirigés à
+plusieurs actions de coût nul, leur suivi par deux corps compatibles, la
+racine et l'absence de route, la fermeture du premier handle avant lecture du
+second, les données manquantes et les quotas. Les résultats ne certifient
+ni une compatibilité arbitraire entre profils ni le corps courant : son
+mouvement doit encore passer par la préparation physique et l'autorité existantes.
+La façade JVM, ses callbacks partagés et son paquet installé restent à
+qualifier pour terminer T167. Le backlog global demeure ouvert.
+
+
+Validation de cette unité C : les cinq catégories destination-field et les
+deux contrats steering/steering-phase passent sur Windows et Linux x64.
+Le contrat natif movement-graph-flow-field passe sur les deux OS.
+Le parcours Ground à deux transitions retient une table de 1 000 octets,
+une source de 5 168 octets et une géométrie de 1 072 octets ; le parcours
+Volume à trois transitions retient respectivement 208, 80 et 12 octets
+(mesures Linux x64, hors contrôles et modèles décrits ci-dessus).
+Il ne s'agit pas d'une mesure de RSS ni d'une borne pour d'autres scènes.
+Le formatage 22.1.8 passe sur 432 fichiers possédés.
+L'audit de nommage ciblé parse les deux nouvelles unités et 42 fichiers
+avec leurs en-têtes, sans diagnostic ; 390 fichiers sont hors de cet audit.
+Aucun algorithme natif, Studio ou adaptateur de jeu n'est modifié par ce lot.

@@ -13,6 +13,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/steering_section.cpp
     src/main/cpp/transport/traffic_steering.cpp
     src/main/cpp/transport/field_steering.cpp
+    src/main/cpp/transport/destination_field.cpp
     src/main/cpp/transport/steering_phase.cpp
     src/main/cpp/transport/following.cpp
     src/main/cpp/transport/oriented_following.cpp
@@ -79,6 +80,16 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(rgn_java_destination_field_contract src/test/c/destination_field_contract.c)
+    target_compile_features(rgn_java_destination_field_contract PRIVATE c_std_11)
+    target_link_libraries(rgn_java_destination_field_contract PRIVATE rgn_java)
+    if(UNIX)
+        target_link_libraries(rgn_java_destination_field_contract PRIVATE m)
+    endif()
+    foreach(category ground volume lifetime validity resources)
+        add_test(NAME "rgn.java-destination-field-${category}"
+            COMMAND rgn_java_destination_field_contract "${category}")
+    endforeach()
     foreach(domain IN ITEMS ground volume mixed)
         add_executable(rgn_java_${domain}_parity src/test/cpp/${domain}_parity.cpp)
         target_link_libraries(rgn_java_${domain}_parity PRIVATE RGN::Kernel)

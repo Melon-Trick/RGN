@@ -3021,3 +3021,18 @@ Linux instrumente les 22 hors package.
 Les essais D* doivent ajouter actions parallèles, présence/suppression et lots
 locaux complets ; oracle exact indépendant, pas simple comparaison à D* Lite.
 Réutiliser arbres/SDK/consommateurs ; pas de campagne providers/Studio/statique.
+
+
+Pour le transport du champ de destination T167, construire
+`rgn_java_destination_field_contract`, `rgn_java_steering_contract` et
+`rgn_java_steering_phase_contract` dans les arbres Windows/Linux existants.
+Cibler `^rgn[.]java-(destination-field-|steering(-phase)?-contract)`.
+Les cinq catégories nouvelles sont Ground, Volume, durée de vie, validité
+et ressources. Les parcours imposent plusieurs actions dirigées à coût nul,
+comparent la préférence au déplacement de chaque action et font lire une
+seule table par deux corps compatibles. Les refus couvrent les observations
+et mondes périmés, les données manquantes, la déconnexion physique, les quotas
+de construction et les crédits propres aux lecteurs. Fermer le premier
+handle avant de lire le second. Rejouer `rgn.movement-graph-flow-field` pour
+le service natif consommé. Ce scope C ne qualifie pas encore la façade JVM
+ni son raccord à une admission physique depuis le champ.
