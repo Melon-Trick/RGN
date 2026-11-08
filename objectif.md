@@ -5,60 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T116 — Renouveler le permis d'une jonction régionale en C et Java
+## Tâche courante — T117 — Repartir d'un arrêt régional observé en C et Java
 
 ### Contexte et exigences
 
-Les [bindings régionaux](docs/build.md#java-regional-continuation) transfèrent
-des fenêtres sous la même autorité, avec [Ground et Volume](docs/build.md#java-regional-geometry).
-Après un écart à la frontière, le [noyau](docs/kernel.md#regional-frontier-recovery)
-peut déjà préparer un raccord depuis l'état réellement observé et garder le
-suffixe. Il demande un permis neuf que le binding ne sait pas encore transmettre
-à la proposition. U04, U07 et U08 exigent une reprise physique sous les limites
-de l'autorité et du parcours distant.
+Le [renouvellement T116](docs/build.md#java-regional-renewal) conserve
+l'autorité si le corps peut rejoindre la première phase entrante. Le refus
+peut demander un arrêt. Le [noyau de reprise régionale](docs/kernel.md#regional-stop-replanning)
+sait qualifier un nouveau guide vers le même but et le raccord depuis l'état
+arrêté. Le [cas d'un monde édité](docs/kernel.md#regional-resumption-after-world-edit)
+demande une observation fraîche et une validation dans le nouveau monde.
+Le binding doit relier ces opérations pour couvrir U04, U07 et U08.
 
-### P01 — Renouveler à partir de l'observation qualifiée
+### P01 — Lier le départ au reçu et au but abstrait
 
-Raccorder la proposition régionale du noyau à l'API d'exécution existante.
-L'hôte doit pouvoir identifier la frontière et soumettre l'observation et le
-nouveau permis sous le grant courant. La transition transporte ce permis
-jusqu'au reçu. Le raccord conserve les fenêtres, la destination et l'identité
-d'exécution. Le noyau décide si l'écart peut être raccordé sous le modèle et
-les limites courantes. Pour un écart hors de cette enveloppe ou un permis
-révoqué, observer le règlement de l'interruption avant la suite.
+Tracer l'identité de destination du guide jusque dans le plan régional.
+Utiliser le reçu d'arrêt de l'autorité précédente comme preuve de départ.
+Vérifier le nouvel ancrage et conserver le but d'origine. Après un arrêt hors
+ancre, l'hôte fournit la déclaration du raccord et le noyau valide le corps
+dans le monde courant. La nouvelle autorité est admise explicitement et
+confirme l'observation avant sa première commande. Les crédits de cette
+nouvelle recherche et de ce plan sont explicites. La preuve d'arrêt doit
+rester utilisable après restitution des fenêtres précédentes.
 
-Projeter la pose sur l'ancre masquerait l'écart physique. Relancer le guide à
-chaque écart ferait perdre le suffixe déjà disponible. La reprise par un autre
-guide après un arrêt observé reste une opération distincte.
-[Detour, suivi et ajustement de corridor](https://recastnav.com/classdtPathCorridor.html) ·
-[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
-[Birrell et Nelson, identification des effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf).
-
-### P02 — Exposer le signal et la proposition sans modifier l'ABI existante
-
-Une lecture séparée rapporte le permis de la frontière active et l'écart
-déjà observé. La même garde native détermine si la proposition de
-continuation peut être évaluée. L'état peut avoir changé depuis le reçu,
-donc le noyau vérifie à nouveau l'observation fournie. La commande et le
-reçu gardent leur format de l'ABI 3. Aucun budget supplémentaire et aucune
-nouvelle autorité ne sont créés. Une proposition en attente conserve son
-identité jusqu'au règlement. Voir les trois sources de P01.
+Projeter l'état arrêté effacerait l'écart physique. Retenir le guide entier
+dans le plan pour prouver la destination ferait croître sa résidence. Retenir
+un identifiant stable du but et l'observation réglée maintient une preuve
+locale. Une édition du monde demande une révision fraîche et un raccord
+physique déjà prévu par le noyau.
+[Botea et al., guide et raffinement local](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[Koenig et Likhachev, recalcul depuis le départ courant](https://publications.ri.cmu.edu/d-lite) ·
+[OMPL, validation du raccord](https://ompl.kavrakilab.org/stateValidation.html).
 
 ### Critères de fin
 
-1. C et Java peuvent proposer une continuation avec une observation et un
-   permis renouvelé sous le même propriétaire et le même grant.
-2. Un écart raccordable en Ground et Volume conserve le suffixe et mène
-   au reçu final. Un reçu à l'ancien permis reste en attente puis le bon
-   reçu règle le même effet.
-3. Les écarts hors enveloppe, les observations périmées et les refus de
-   permission gardent des issues explicites. Vérifier la frontière avec
-   l'interruption et le reçu d'arrêt.
-4. Rejouer les contrats directs C et Java et les bancs natifs ciblés.
-   Documenter ce qui relève du raccord et ce qui relève du recalcul.
+1. C et Java peuvent lire le reçu d'arrêt confirmé et raffiner un nouveau
+   guide vers le but initial. Le reçu incertain, un autre corps, un autre
+   but et une observation périmée sont refusés avant chargement.
+2. L'ancre exacte et le départ hors ancre empruntent le constructeur natif
+   avec leurs quotas. Le cas d'un monde édité valide le raccord dans sa
+   nouvelle révision. L'admission contrôle l'identité et la fraîcheur.
+3. Qualifier Ground et Volume avec arrêt observé, départ et arrivée au but.
+   Vérifier un refus physique du raccord et la restitution du détail.
+4. Rejouer les contrats directs et les bancs natifs de reprise ciblés.
+   Documenter les frontières de durée de vie et de grant.
 
 ### Prochaine action
 
-Les quatre critères sont vérifiés dans le
-[contrat de renouvellement](docs/build.md#java-regional-renewal).
-Commiter et passer au départ régional depuis l'arrêt observé.
+Tracer `RegionalStoppedDeparture`, le raffinement depuis l'arrêt et le
+propriétaire de destination actuel. Identifier comment partager cette
+préparation avec le binding régional sans dupliquer les contrôles du noyau.
