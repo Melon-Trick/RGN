@@ -476,6 +476,21 @@ typedef struct RgnSmoothingSettings {
     double gradientFidelity, gradientStep, maximumDisplacement, convergenceDistance;
     uint32_t hasGradient, reserved;
 } RgnSmoothingSettings;
+typedef struct RgnFollowingSettings {
+    RgnSteeringKey strategy;
+    const double* weights;
+    const double* fleeDistance;
+    double lookAheadDistance, maximumPhaseCost;
+    double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
+    uint64_t weightCount, maximumLookAheadPhases, maximumModels, maximumFixedJunctions;
+    uint64_t maximumCandidates, maximumKeyBytes, maximumScratchBytes, maximumRecoveryPhases;
+    uint64_t maximumPolicyBytes, maximumConfigurationBytes;
+    uint64_t maximumSteeringTerms, maximumSteeringScratchBytes;
+} RgnFollowingSettings;
+typedef struct RgnNavigationOptions {
+    const RgnSmoothingSettings* smoothing;
+    const RgnFollowingSettings* following;
+} RgnNavigationOptions;
 typedef struct RgnSmoothingInput {
     RgnRevision sequence, permissions, output;
     // A phase index selects its exact model object. Fixed junctions are
@@ -980,6 +995,16 @@ RGN_JAVA_API RgnStatus rgnGroundPlanWithSmoothing(const RgnGroundInput* input,
                                                   const RgnSmoothingSettings* smoothing,
                                                   RgnPlan** plan,
                                                   RgnPlanReport* report);
+RGN_JAVA_API RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
+                                                const RgnTriangle* triangles,
+                                                uint64_t triangleCount,
+                                                const RgnMove* moves,
+                                                uint64_t moveCount,
+                                                const RgnGroundHost* host,
+                                                RgnValidateGroundAnchor anchor,
+                                                const RgnNavigationOptions* options,
+                                                RgnPlan** plan,
+                                                RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                                   const RgnVolumeVariant* variants,
                                                   uint64_t variantCount,
@@ -989,6 +1014,15 @@ RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                                   const RgnSmoothingSettings* smoothing,
                                                   RgnPlan** plan,
                                                   RgnPlanReport* report);
+RGN_JAVA_API RgnStatus rgnVolumePlanWithOptions(const RgnVolumeInput* input,
+                                                const RgnVolumeVariant* variants,
+                                                uint64_t variantCount,
+                                                const RgnVolumeMove* moves,
+                                                uint64_t moveCount,
+                                                const RgnVolumeHost* host,
+                                                const RgnNavigationOptions* options,
+                                                RgnPlan** plan,
+                                                RgnPlanReport* report);
 // Only a prepared and untransferred configured plan has a smoothing revision.
 RGN_JAVA_API RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence);
 // Borrow permissions and input arrays synchronously. The output revision
@@ -1091,6 +1125,16 @@ RGN_JAVA_API RgnStatus rgnGroundSessionWithSmoothing(const RgnGroundSessionInput
                                                      const RgnSmoothingSettings* smoothing,
                                                      RgnPlan** plan,
                                                      RgnSessionReport* report);
+RGN_JAVA_API RgnStatus rgnGroundSessionWithOptions(const RgnGroundSessionInput* input,
+                                                   const RgnTriangle* triangles,
+                                                   uint64_t triangleCount,
+                                                   const RgnMove* moves,
+                                                   uint64_t moveCount,
+                                                   const RgnGroundHost* snapshot,
+                                                   const RgnGroundHost* live,
+                                                   const RgnNavigationOptions* options,
+                                                   RgnPlan** plan,
+                                                   RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
                                                      const RgnVolumeVariant* variants,
                                                      uint64_t variantCount,
@@ -1102,6 +1146,17 @@ RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput
                                                      const RgnSmoothingSettings* smoothing,
                                                      RgnPlan** plan,
                                                      RgnSessionReport* report);
+RGN_JAVA_API RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* input,
+                                                   const RgnVolumeVariant* variants,
+                                                   uint64_t variantCount,
+                                                   const RgnVolumeMove* moves,
+                                                   uint64_t moveCount,
+                                                   const RgnVolumeHost* snapshot,
+                                                   RgnValidatePhase live,
+                                                   void* liveUser,
+                                                   const RgnNavigationOptions* options,
+                                                   RgnPlan** plan,
+                                                   RgnSessionReport* report);
 // Read both the proposal revision and the current search episode. Both must
 // match at smoothing. Only the future proposal is eligible for replacement.
 RGN_JAVA_API RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan,
@@ -1329,6 +1384,30 @@ typedef struct RgnSessionAdmissionReport {
     RgnExecutionReport execution;
     uint32_t committed, hasExecution;
 } RgnSessionAdmissionReport;
+typedef struct RgnFollowingGuide {
+    RgnRevision revision;
+    uint64_t phaseCount, episode;
+} RgnFollowingGuide;
+typedef struct RgnFollowingAdmissionInput {
+    RgnRevision guide, permissions, policy, execution;
+    uint64_t episode;
+    const uint64_t *modelPhases, *fixedJunctions;
+    uint64_t modelCount, junctionCount, maximumPermissionBytes, work;
+} RgnFollowingAdmissionInput;
+typedef struct RgnFollowingAdmissionReport {
+    RgnSessionAdmissionReport admission;
+    RgnRevision guide, permissions, policy, configuration;
+    uint64_t work, policyWork, residentBytes, peakBytes, quotaControlBytes;
+    RgnStatus policyStatus;
+    uint32_t hasPolicyReport;
+} RgnFollowingAdmissionReport;
+// Model phases are zero-based representatives of distinct guide models.
+// Fixed junctions are strictly increasing boundary indices in [1, phaseCount).
+// Plans report episode 0. Sessions require the exact current search episode.
+RGN_JAVA_API RgnStatus rgnFollowingGuide(RgnPlan* plan, RgnFollowingGuide* output);
+RGN_JAVA_API RgnStatus rgnFollowingAdmit(RgnPlan* plan,
+                                         const RgnFollowingAdmissionInput* input,
+                                         RgnFollowingAdmissionReport* output);
 typedef struct RgnReferenceSample {
     RgnVec3 position, velocity, acceleration;
     uint64_t hostState;

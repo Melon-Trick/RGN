@@ -24,6 +24,7 @@ struct CompositionStorage {
 rgn::SteeringSettings settings(const RgnSteeringInput&,
                                const RgnSteeringExtendedComposition* = nullptr) noexcept;
 const rgn::SteeringRegistry& builtInSteeringRegistry();
+const std::shared_ptr<const rgn::SteeringRegistry>& sharedBuiltInSteeringRegistry();
 rgn::SteeringStatus decodeComposition(const RgnSteeringInput&,
                                       const RgnSteeringComposition*,
                                       const RgnSteeringExtendedComposition*,

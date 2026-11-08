@@ -64,6 +64,12 @@ rgn::MovementCreation makeModel(const RgnMove&,
 std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
 std::string_view strategyKey(uint32_t) noexcept;
 rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&, RgnRevision);
+rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&,
+                                                 RgnRevision,
+                                                 rgn::WorkBudget&,
+                                                 const RgnNavigationOptions*);
+RgnStatus configurationStatus(rgn::ConfigurationStatus) noexcept;
+RgnStatus configureOptions(rgn::NavigationSettings&, const RgnNavigationOptions*, rgn::WorkBudget&);
 bool groundInputWithinLimits(const RgnGroundInput&,
                              uint64_t triangleCount,
                              uint64_t moveCount) noexcept;
@@ -102,7 +108,8 @@ RgnStatus finishPlanning(RgnPlan&,
                          const rgn::NavigationSettings&,
                          RgnRevision request,
                          RgnState initial,
-                         RgnState terminal);
+                         RgnState terminal,
+                         const RgnNavigationOptions* = nullptr);
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 RgnStatus
 configureSmoothing(rgn::NavigationSettings&, const RgnSmoothingSettings&, rgn::WorkBudget&);
@@ -120,7 +127,8 @@ RgnStatus finishSession(RgnPlan&,
                         const SessionInput&,
                         std::shared_ptr<HostWorld> planning,
                         RgnValidatePhase live,
-                        void* liveUser);
+                        void* liveUser,
+                        const RgnNavigationOptions* = nullptr);
 RgnStatus
 publishSession(std::unique_ptr<RgnPlan>&, RgnPlan**, RgnSessionReport&, RgnStatus) noexcept;
 

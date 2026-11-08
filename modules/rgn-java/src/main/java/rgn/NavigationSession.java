@@ -366,6 +366,20 @@ public class NavigationSession implements AutoCloseable {
         }
     }
 
+    public Optional<PathFollowing.Guide> followingGuide() {
+        return PathFollowing.guide(plan);
+    }
+
+    public PathFollowing.Admission follow(PathFollowing.Request request) {
+        Objects.requireNonNull(request);
+        plan.enterNative();
+        try {
+            return PathFollowing.admit(plan, execution, request);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
     public Proposal propose(Observation observation, double step) {
         return execution.propose(observation, step);
     }

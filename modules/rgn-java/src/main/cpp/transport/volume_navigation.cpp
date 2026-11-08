@@ -212,16 +212,13 @@ RgnStatus build(RgnPlan& plan,
                 const RgnVolumeHost& host,
                 std::span<const RgnVolumeVariant> variants,
                 std::span<const RgnVolumeMove> moves,
-                const RgnSmoothingSettings* smoothing) {
+                const RgnNavigationOptions* options) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
     auto values = settings(plan, input, strategy);
-    if (smoothing) {
-        if (const auto status = configureSmoothing(values, *smoothing, plan.work);
-            status != rgnReady)
-            return status;
-    }
+    if (const auto status = configureOptions(values, options, plan.work); status != rgnReady)
+        return status;
     VolumeInputs data;
     if (const auto status = buildInputs(plan, input, host, variants, moves, data);
         status != rgnReady)
@@ -232,7 +229,8 @@ RgnStatus build(RgnPlan& plan,
         .volume(*plan.volume,
                 data.variants,
                 {input.sourceBytes, input.sourceScratchBytes, input.proposalsPerState});
-    return finishPlanning(plan, builder, values, input.request, input.initial, input.terminal);
+    return finishPlanning(
+        plan, builder, values, input.request, input.initial, input.terminal, options);
 }
 RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          const RgnVolumeVariant* variants,
@@ -240,7 +238,7 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          const RgnVolumeMove* moves,
                          uint64_t moveCount,
                          const RgnVolumeHost* host,
-                         const RgnSmoothingSettings* smoothing,
+                         const RgnNavigationOptions* options,
                          RgnPlan** handle,
                          RgnPlanReport* output) {
     if (CallGuard::busy())
@@ -262,7 +260,7 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
         const auto status =
-            build(*plan, *input, *host, {variants, variantCount}, {moves, moveCount}, smoothing);
+            build(*plan, *input, *host, {variants, variantCount}, {moves, moveCount}, options);
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
@@ -296,8 +294,22 @@ RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                      const RgnSmoothingSettings* smoothing,
                                      RgnPlan** handle,
                                      RgnPlanReport* output) {
+    const RgnNavigationOptions options{smoothing, nullptr};
     return openVolumePlan(
-        input, variants, variantCount, moves, moveCount, host, smoothing, handle, output);
+        input, variants, variantCount, moves, moveCount, host, &options, handle, output);
+}
+
+RgnStatus rgnVolumePlanWithOptions(const RgnVolumeInput* input,
+                                   const RgnVolumeVariant* variants,
+                                   uint64_t variantCount,
+                                   const RgnVolumeMove* moves,
+                                   uint64_t moveCount,
+                                   const RgnVolumeHost* host,
+                                   const RgnNavigationOptions* options,
+                                   RgnPlan** handle,
+                                   RgnPlanReport* output) {
+    return openVolumePlan(
+        input, variants, variantCount, moves, moveCount, host, options, handle, output);
 }
 
 namespace {
@@ -309,7 +321,7 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             const RgnVolumeHost* snapshot,
                             RgnValidatePhase live,
                             void* liveUser,
-                            const RgnSmoothingSettings* smoothing,
+                            const RgnNavigationOptions* options,
                             RgnPlan** handle,
                             RgnSessionReport* output) {
     if (CallGuard::busy())
@@ -342,11 +354,8 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(output->plan, *plan, rgnWorkLimit);
         auto values = settings(*plan, volume, incrementalStrategyKey(volume.strategy));
-        if (smoothing) {
-            if (const auto status = configureSmoothing(values, *smoothing, plan->work);
-                status != rgnReady)
-                return planReport(output->plan, *plan, status);
-        }
+        if (const auto status = configureOptions(values, options, plan->work); status != rgnReady)
+            return planReport(output->plan, *plan, status);
         VolumeInputs data;
         const auto prepared = buildInputs(
             *plan, volume, *snapshot, {variants, variantCount}, {moves, moveCount}, data);
@@ -361,8 +370,14 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
             .volume(std::shared_ptr<Volume>(std::move(plan->volume)),
                     data.variants,
                     {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
-        const auto status = finishSession(
-            *plan, builder, std::move(values), session, std::move(planning), live, liveUser);
+        const auto status = finishSession(*plan,
+                                          builder,
+                                          std::move(values),
+                                          session,
+                                          std::move(planning),
+                                          live,
+                                          liveUser,
+                                          options);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
@@ -406,6 +421,7 @@ RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
                                         const RgnSmoothingSettings* smoothing,
                                         RgnPlan** handle,
                                         RgnSessionReport* output) {
+    const RgnNavigationOptions options{smoothing, nullptr};
     return openVolumeSession(input,
                              variants,
                              variantCount,
@@ -414,7 +430,31 @@ RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
                              snapshot,
                              live,
                              liveUser,
-                             smoothing,
+                             &options,
+                             handle,
+                             output);
+}
+
+RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* input,
+                                      const RgnVolumeVariant* variants,
+                                      uint64_t variantCount,
+                                      const RgnVolumeMove* moves,
+                                      uint64_t moveCount,
+                                      const RgnVolumeHost* snapshot,
+                                      RgnValidatePhase live,
+                                      void* liveUser,
+                                      const RgnNavigationOptions* options,
+                                      RgnPlan** handle,
+                                      RgnSessionReport* output) {
+    return openVolumeSession(input,
+                             variants,
+                             variantCount,
+                             moves,
+                             moveCount,
+                             snapshot,
+                             live,
+                             liveUser,
+                             options,
                              handle,
                              output);
 }

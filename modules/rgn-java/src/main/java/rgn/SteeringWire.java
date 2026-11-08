@@ -106,7 +106,7 @@ final class SteeringWire implements SegmentAllocator {
 
     // O(K) UTF-8 length and encoding, O(K) arena bytes and O(1) codec state for
     // K UTF-16 units. Encode directly into bounded native storage.
-    private void writeKey(MemorySegment output, String key, boolean required) {
+    void writeKey(MemorySegment output, String key, boolean required) {
         if (key == null && !required) {
             return;
         }

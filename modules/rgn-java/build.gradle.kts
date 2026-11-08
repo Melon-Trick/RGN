@@ -51,6 +51,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringPredictLead", "rgnSteeringPredictInterception", "rgnSteeringResolveOffset", "rgnSteeringResolvePose",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
             "rgnSteeringPreparePhase", "rgnSteeringPublishWorld", "rgnSteeringTrajectorySample", "rgnSteeringTrajectoryBounds",
+            "rgnGroundPlanWithOptions", "rgnVolumePlanWithOptions", "rgnGroundSessionWithOptions", "rgnVolumeSessionWithOptions",
+            "rgnFollowingGuide", "rgnFollowingAdmit",
             "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
@@ -60,9 +62,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPrepareGroundSequenceWithSamples", "rgnOpenSampledSearch", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
-            "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace", "rgnGroundPlanWithSmoothing",
-            "rgnVolumePlanWithSmoothing", "rgnMixedPlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth",
-            "rgnGroundSessionWithSmoothing", "rgnVolumeSessionWithSmoothing",
+            "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace",
+            "rgnMixedPlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth",
             "rgnSessionSmoothingRevision", "rgnSessionSmooth",
             "rgnPlanSmoothWithHost", "rgnSessionSmoothWithHost", "rgnSmoothingPassRead",
             "rgnRegionalRouteOpen", "rgnRegionalRouteAdvance", "rgnRegionalRouteCopy",
@@ -90,6 +91,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringWanderInput", "RgnSteeringWanderReport", "RgnSteeringDestinationInput", "RgnSteeringRandomPointReport",
             "RgnSteeringPhaseInput", "RgnSteeringLocomotion", "RgnSteeringPhaseProof", "RgnSteeringPhaseHost",
             "RgnSteeringPhaseReport",
+            "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
+            "RgnFollowingAdmissionReport",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnMixedFrame",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
@@ -161,7 +164,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionCont
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
-    "rgn/SteeringPhaseContract.java",
+    "rgn/SteeringPhaseContract.java", "rgn/FollowingContract.java",
     "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)

@@ -3184,6 +3184,55 @@ l'arrêt confirmé. Le formatage épinglé passe. L'audit de nommage
 couvre 335 fichiers sans échec. Les 66 autres restent hors des
 bases utilisées. [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-path-following"></a>
+
+## Suivi de guide et raccord local en C et Java — T123
+
+Les ouvertures Ground et Volume acceptent des options de lissage et
+de suivi linéaire. Le résolveur natif valide puis possède les poids
+sous quota. Le suivi est admis sur un Plan ou une Session par une
+demande explicite. Les autres options de construction gardent leur
+chemin habituel.
+
+`rgnFollowingGuide` et `followingGuide()` exposent la révision du
+guide courant et l'épisode de recherche de la Session. Après un
+lissage publié, l'hôte demande les nouvelles permissions pour ce
+guide. Les indices de phases désignent des modèles déjà détenus
+par le guide. Les clôtures sont des indices de jonction. Le noyau
+valide les modèles distincts, les clôtures et le budget. Un guide ou
+épisode périmé est refusé avant conversion native des permissions.
+
+L'admission rapporte la politique installée et l'état d'exécution
+séparément. Sur Plan, le travail de préparation de la politique est
+distinct du grant d'exécution déjà détenu. Sur Session, le grant
+fourni suit l'autorité adoptée. Une déviation observée à une
+frontière peut déclencher un raccord sous la même autorité et sous
+le même budget. Une clôture ou un obstacle peut entraîner une demande
+d'arrêt. La libération est confirmée par le reçu. Une nouvelle
+recherche depuis l'arrêt passe par le propriétaire de planning.
+
+Pour M modèles autorisés et F clôtures, la conversion du binding
+consomme O(M + F) crédits et octets temporaires, sous limites.
+Les modèles et le registre sont partagés. Les K poids et la clé
+du profil ont leurs propres quotas à l'ouverture. La mémoire de
+la politique est rapportée par le noyau. Le raccord couvre le suivi
+linéaire. Les axes orientés et la coordination gardent leurs
+contrats propres.
+[Macenski et al., suivi régulé de trajectoire](https://arxiv.org/abs/2305.20026) ·
+[Detour, ajustement local du corridor](https://recastnav.com/classdtPathCorridor.html) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les onze contrats C, le banc Java et les 14 régressions natives
+ciblées passent sous Windows et Linux. Le paquet Windows rejoue
+le banc Java. Le Plan Ground et la Session Volume observent un
+raccord et une arrivée sous la même autorité. Les bancs vérifient
+également le refus sur clôture ou obstacle jusqu'au reçu d'arrêt.
+Java exerce les permissions périmées après lissage et l'épisode
+périmé. Le formatage épinglé passe. L'audit de nommage couvre
+337 fichiers sans échec. Les 66 autres sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

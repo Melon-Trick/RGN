@@ -143,6 +143,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   cibles avec observations possédées, fenêtres et tirages sous quotas.
   [T122](docs/build.md#java-steering-phase) qualifie la préparation physique
   et le reçu d'une phase locale orientée Ground et Volume.
+  [T123](docs/build.md#java-path-following) qualifie le suivi linéaire et
+  le raccord local après écart, avec arrêt observé si le raccord échoue.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

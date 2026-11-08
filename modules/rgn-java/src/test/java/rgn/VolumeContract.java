@@ -41,7 +41,7 @@ public final class VolumeContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final Vec3 VELOCITY = new Vec3(.25, 0, 0);
     private static final State START = new State(new Vec3(2, 4, 4), VELOCITY, OptionalLong.empty(), 11);
-    private static final State GOAL = new State(new Vec3(14, 4, 4), VELOCITY, OptionalLong.empty(), 11);
+    static final State GOAL = new State(new Vec3(14, 4, 4), VELOCITY, OptionalLong.empty(), 11);
     private static final State CENTER = new State(new Vec3(8, 8, 8), ZERO, OptionalLong.empty(), START.hostState());
     private static final Revision MODEL = new Revision(3, 1);
     private static final Revision EXECUTION = new Revision(5, 1);
@@ -68,7 +68,7 @@ public final class VolumeContract {
         smoothingAcrossRepair(planner);
     }
 
-    private static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
+    static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
         var motion = new GroundRequest.Move(MODEL, 100, 100, 100, 10, 100, 2, 1, 0, 0,
             Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
         var settings = new VolumeRequest.Settings(A_STAR,
@@ -846,14 +846,14 @@ public final class VolumeContract {
         }
     }
 
-    private static final class Host implements VolumeHost {
-        private boolean solid;
+    static final class Host implements VolumeHost {
+        boolean solid;
         private boolean unknown;
         private boolean overspend;
         private long classifications;
         private long validations;
         private Status classifyStatus = Status.READY;
-        private Status validateStatus = Status.READY;
+        Status validateStatus = Status.READY;
         private RuntimeException classifyFailure;
         private RuntimeException validateFailure;
         private SmoothingPass trialPass;

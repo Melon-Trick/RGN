@@ -35,18 +35,22 @@ public final class VolumePlanner {
     }
 
     public Plan openWithSmoothing(VolumeRequest request, VolumeHost host, PlanSmoothing.Settings smoothing) {
-        return openVolume(request, host, Objects.requireNonNull(smoothing));
+        return openVolume(request, host, new NavigationOptions(Objects.requireNonNull(smoothing), null));
     }
 
-    private Plan openVolume(VolumeRequest request, VolumeHost host, PlanSmoothing.Settings smoothing) {
+    public Plan openWithOptions(VolumeRequest request, VolumeHost host, NavigationOptions options) {
+        return openVolume(request, host, Objects.requireNonNull(options));
+    }
+
+    private Plan openVolume(VolumeRequest request, VolumeHost host, NavigationOptions options) {
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(request);
         return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
             var hostData = volumeHost(call, lifetime, callback, host);
-            if (smoothing != null) {
-                return RgnNative.rgnVolumePlanWithSmoothing(VolumeWire.input(call, request), data.variants(call),
+            if (options != null) {
+                return RgnNative.rgnVolumePlanWithOptions(VolumeWire.input(call, request), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), hostData,
-                    PlanSmoothing.write(call, smoothing), handle, report);
+                    NavigationOptions.write(call, options), handle, report);
             }
             return RgnNative.rgnVolumePlan(VolumeWire.input(call, request), data.variants(call),
                 data.variantCount(), data.moves(call), data.moveCount(), hostData, handle, report);
@@ -74,11 +78,16 @@ public final class VolumePlanner {
 
     public NavigationSession openSessionWithSmoothing(SessionInput input, Strategy strategy, VolumeHost initial,
                                                        Validator live, PlanSmoothing.Settings smoothing) {
-        return openSession(input, strategy, initial, live, Objects.requireNonNull(smoothing));
+        return openSession(input, strategy, initial, live, new NavigationOptions(Objects.requireNonNull(smoothing), null));
+    }
+
+    public NavigationSession openSessionWithOptions(SessionInput input, Strategy strategy, VolumeHost initial,
+                                                     Validator live, NavigationOptions options) {
+        return openSession(input, strategy, initial, live, Objects.requireNonNull(options));
     }
 
     private NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
-                                           Validator live, PlanSmoothing.Settings smoothing) {
+                                           Validator live, NavigationOptions options) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
@@ -87,10 +96,10 @@ public final class VolumePlanner {
             (call, lifetime, snapshot, callback, handle, report) -> {
                 var host = volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
-                if (smoothing != null) {
-                    return RgnNative.rgnVolumeSessionWithSmoothing(SessionWire.input(call, input, strategy),
+                if (options != null) {
+                    return RgnNative.rgnVolumeSessionWithOptions(SessionWire.input(call, input, strategy),
                         data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
-                        MemorySegment.NULL, PlanSmoothing.write(call, smoothing), handle, report);
+                        MemorySegment.NULL, NavigationOptions.write(call, options), handle, report);
                 }
                 return RgnNative.rgnVolumeSession(SessionWire.input(call, input, strategy), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,

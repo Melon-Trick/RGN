@@ -1,0 +1,29 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Report;
+import rgn.internal.ffm.RgnNavigationOptions;
+
+/** Input sections borrowed during opening and resolved by the Ground or Volume owner. */
+public record NavigationOptions(PlanSmoothing.Settings smoothing, PathFollowing.Settings following) {
+    static MemorySegment write(Arena call, NavigationOptions options) {
+        var output = RgnNavigationOptions.allocate(call);
+        if (options.smoothing() != null) {
+            RgnNavigationOptions.smoothing(output, PlanSmoothing.write(call, options.smoothing()));
+        }
+        if (options.following() != null) {
+            var settings = options.following();
+            var wire = new SteeringWire(call, settings.limits().maximumWireBytes(),
+                settings.limits().maximumKeyBytes());
+            try {
+                RgnNavigationOptions.following(output, PathFollowing.write(wire, settings));
+            } catch (SteeringWire.Failure failure) {
+                throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
+            }
+        }
+        return output;
+    }
+}

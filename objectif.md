@@ -48,6 +48,24 @@ au premier écart masquerait un changement de stratégie et de budget.
 Les limites et le comportement des reçus restent explicites.
 Voir les sources de P01.
 
+### P03 — Résoudre les options à l'ouverture et les permissions à l'admission
+
+Les ouvertures Ground et Volume partagent un record d'options avec
+le lissage. Le résolveur natif possède les poids sous quota avant de
+construire le Plan ou la Session. Les paramètres de suivi restent
+immuables pour cet owner. L'admission accepte des phases
+représentatives des modèles permis et des indices de clôture. Le
+binding vérifie le guide et l'épisode avant d'emprunter les modèles
+existants. Le registre intégré est partagé entre les owners du même
+thread et la politique en retient une référence.
+
+Un identifiant de modèle fourni seul pourrait désigner plusieurs
+instances. Les indices n'ont de sens qu'avec le guide exact.
+Résoudre les permissions par révision et indices conserve les
+objets natifs sans recopier le guide. L'admission prépare la policy
+sous un grant distinct sur Plan. Sur Session, le grant fourni
+continue avec l'exécution adoptée. Voir P01 pour les sources.
+
 ### Critères de fin
 
 1. Configurer le suivi depuis les entrées C et Java sous quotas,
@@ -61,7 +79,6 @@ Voir les sources de P01.
 
 ### Prochaine action
 
-Tracer les configurations et séquences utilisées à l'admission C/Java
-et les comparer aux entrées de NavigationPlan::follow et
-NavigationSession::follow. Identifier comment exposer la version du
-guide et ses permissions sans dupliquer le modèle ou l'autorité.
+Les contrats directs, le paquet Windows et les régressions natives
+de suivi passent. Publier le lot et remplacer ce bloc.
+[Bilan de réalisation](docs/build.md#java-path-following).

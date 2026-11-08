@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
+#include "following_contract.h"
 #include <stdio.h>
 
 typedef struct Host {
@@ -652,10 +653,31 @@ static int incrementalGround(uint32_t strategy) {
     return 1;
 }
 
+static int followingGround(int fenced) {
+    Host world = {.bodyTop = .5};
+    RgnGroundHost host = {sample, validate, &world};
+    RgnMove local = motion;
+    local.generationDistance = 3.25;
+    const RgnFollowingSettings settings = followingSettings();
+    const RgnNavigationOptions options = {.following = &settings};
+    RgnPlan* plan = NULL;
+    RgnPlanReport report;
+    RgnStatus status = rgnGroundPlanWithOptions(
+        &fixture, triangles, 2, &local, 1, &host, NULL, &options, &plan, &report);
+    for (unsigned slice = 0; status == rgnPlanning && slice < 1024; ++slice)
+        status = rgnPlanAdvance(plan, 8, &report);
+    const RgnObservation observed = {
+        .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
+    return followingCheck(status == rgnReady && plan, "Ground following plan is ready")
+           && followingDrive(plan, observed, fixture.terminal.position, fenced, NULL)
+           && rgnPlanDestroy(plan) == rgnReady;
+}
+
 int main(void) {
     Host world = {.bodyTop = .5};
     if (rgnAbiVersion() != 3 || !planarControls() || !declaredSequence() || !sampledSequence()
-        || !exercise(&world, fixture, motion, rgnReady))
+        || !exercise(&world, fixture, motion, rgnReady) || !followingGround(0)
+        || !followingGround(1))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

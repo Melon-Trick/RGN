@@ -103,11 +103,15 @@ SteeringSettings settings(const RgnSteeringInput& value,
     return result;
 }
 
-const SteeringRegistry& builtInSteeringRegistry() {
+const std::shared_ptr<const SteeringRegistry>& sharedBuiltInSteeringRegistry() {
     // Built-ins have fixed setup cost and mutable reentrancy state.
     // One registry per thread keeps all request data within its call.
-    thread_local const SteeringRegistry registry;
+    thread_local const auto registry = std::make_shared<const SteeringRegistry>();
     return registry;
+}
+
+const SteeringRegistry& builtInSteeringRegistry() {
+    return *sharedBuiltInSteeringRegistry();
 }
 
 RgnStatus reportStatus(SteeringStatus value, RgnSteeringIssue& issue) noexcept {

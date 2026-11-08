@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+Pour le suivi de guide T123, cibler `:rgn-java:testNative`,
+`:rgn-java:testSteeringJava` et les 14 contrats natifs
+`^rgn[.](navigation-following|path-following)-` sur Windows et Linux.
+Rejouer le paquet Windows. Exercer la révision après lissage,
+l'épisode de Session, les quotas, le raccord Ground et Volume sous
+la même autorité, la clôture et le raccord bloqué jusqu'au reçu d'arrêt.
+
 Pour la phase locale de steering T122, cibler `:rgn-java:testNative`,
 `:rgn-java:testSteeringJava` et les contrats natifs
 `^rgn[.]steering-execution-(ground|volume|sweep|authority|resources|relative-pose-ground|relative-pose-volume|relative-pose-refusals)$`

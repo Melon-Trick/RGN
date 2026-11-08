@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundRequest.Contact;
@@ -132,16 +133,26 @@ public final class GroundPlanner {
     }
 
     public Plan openWithSmoothing(GroundRequest request, GroundHost host, PlanSmoothing.Settings smoothing) {
-        return openGround(request, host, null, Objects.requireNonNull(smoothing));
+        return openGround(request, host, null, new NavigationOptions(Objects.requireNonNull(smoothing), null));
     }
 
     public Plan openWithSmoothing(GroundRequest request, GroundHost host, AnchorValidator anchors,
                                   PlanSmoothing.Settings smoothing) {
-        return openGround(request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(smoothing));
+        return openGround(request, host, Objects.requireNonNull(anchors),
+            new NavigationOptions(Objects.requireNonNull(smoothing), null));
+    }
+
+    public Plan openWithOptions(GroundRequest request, GroundHost host, NavigationOptions options) {
+        return openGround(request, host, null, Objects.requireNonNull(options));
+    }
+
+    public Plan openWithOptions(GroundRequest request, GroundHost host, AnchorValidator anchors,
+                                NavigationOptions options) {
+        return openGround(request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(options));
     }
 
     private Plan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors,
-                            PlanSmoothing.Settings smoothing) {
+                            NavigationOptions options) {
         Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
         return openNative(false, (call, lifetime, callback, result, report) -> {
@@ -149,10 +160,10 @@ public final class GroundPlanner {
             var input = GroundWire.input(call, request);
             var triangles = geometry.triangles(call);
             var moves = geometry.moves(call);
-            if (smoothing != null) {
-                return RgnNative.rgnGroundPlanWithSmoothing(input, triangles, geometry.triangleCount(), moves,
+            if (options != null) {
+                return RgnNative.rgnGroundPlanWithOptions(input, triangles, geometry.triangleCount(), moves,
                     geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                    PlanSmoothing.write(call, smoothing), result, report);
+                    NavigationOptions.write(call, options), result, report);
             }
             if (anchors != null) {
                 return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(), moves,
@@ -175,7 +186,13 @@ public final class GroundPlanner {
 
     public GroundSession openSessionWithSmoothing(GroundSession.Input input, NavigationSession.Strategy strategy,
                                                    GroundHost snapshot, Validator live, PlanSmoothing.Settings smoothing) {
-        return GroundSession.open(input, strategy, snapshot, live, Objects.requireNonNull(smoothing));
+        return GroundSession.open(input, strategy, snapshot, live,
+            new NavigationOptions(Objects.requireNonNull(smoothing), null));
+    }
+
+    public GroundSession openSessionWithOptions(GroundSession.Input input, NavigationSession.Strategy strategy,
+                                                 GroundHost snapshot, Validator live, NavigationOptions options) {
+        return GroundSession.open(input, strategy, snapshot, live, Objects.requireNonNull(options));
     }
 
     /** Search host-declared sampled actions without constructing or sampling a mesh. */
@@ -481,14 +498,30 @@ public final class GroundPlanner {
         /** Transfer this prepared plan to its single execution authority. */
         public GroundExecution admit(Revision execution) {
             Objects.requireNonNull(execution);
-            return installExecution(result -> result.admit(execution));
+            return installExecution(result -> {
+                result.admit(execution);
+                return result;
+            }, ignored -> true);
         }
 
         GroundExecution adoptExecution(MemorySegment admitted) {
-            return installExecution(result -> result.readAdmission(admitted));
+            return installExecution(result -> {
+                result.readAdmission(admitted);
+                return result;
+            }, ignored -> true);
         }
 
-        private GroundExecution installExecution(Consumer<GroundExecution> initialize) {
+        public Optional<PathFollowing.Guide> followingGuide() {
+            return PathFollowing.guide(this);
+        }
+
+        public PathFollowing.Admission follow(PathFollowing.Request request) {
+            Objects.requireNonNull(request);
+            return installExecution(execution -> PathFollowing.admit(this, execution, request),
+                PathFollowing.Admission::committed);
+        }
+
+        private <T> T installExecution(Function<GroundExecution, T> initialize, Predicate<T> committed) {
             requireOpen();
             if (report.status() != Status.READY || executionArena != null) {
                 throw new IllegalStateException("A prepared, untransferred RGN plan is required");
@@ -497,9 +530,10 @@ public final class GroundPlanner {
             Arena buffers = null;
             try {
                 buffers = Arena.ofConfined();
-                var result = new GroundExecution(this, handle, buffers);
-                initialize.accept(result);
-                executionArena = buffers;
+                var result = initialize.apply(new GroundExecution(this, handle, buffers));
+                if (committed.test(result)) {
+                    executionArena = buffers;
+                }
                 return result;
             } finally {
                 if (buffers != null && executionArena == null) {

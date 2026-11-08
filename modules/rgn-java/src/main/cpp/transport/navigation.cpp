@@ -417,10 +417,11 @@ RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
                                    const NavigationSettings& settings,
                                    RgnRevision request,
                                    RgnState initial,
-                                   RgnState terminal) {
-    auto resolved = configuration(settings, request);
+                                   RgnState terminal,
+                                   const RgnNavigationOptions* options) {
+    auto resolved = configuration(settings, request, plan.work, options);
     if (!resolved.configuration)
-        return rgnInvalid;
+        return options && options->following ? configurationStatus(resolved.status) : rgnInvalid;
     const SearchRegistry search;
     auto built = builder.configuration(*resolved.configuration)
                      .search(search)
@@ -520,16 +521,13 @@ RgnStatus build(RgnPlan& plan,
                 const RgnGroundInput& input,
                 std::span<const RgnTriangle> triangles,
                 std::span<const RgnMove> moves,
-                const RgnSmoothingSettings* smoothing) {
+                const RgnNavigationOptions* options) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
     auto settings = groundSettings(plan, input, strategy);
-    if (smoothing) {
-        if (const auto status = configureSmoothing(settings, *smoothing, plan.work);
-            status != rgnReady)
-            return status;
-    }
+    if (const auto status = configureOptions(settings, options, plan.work); status != rgnReady)
+        return status;
     std::vector<MovementChoice> choices;
     if (const auto status = buildGroundInputs(plan, input, triangles, moves, choices);
         status != rgnReady)
@@ -541,7 +539,8 @@ RgnStatus build(RgnPlan& plan,
                 plan.world(),
                 {input.edgeSpacing, input.projectionDistance},
                 {input.sourceStates, input.sourceBytes});
-    return finishPlanning(plan, builder, settings, input.request, input.initial, input.terminal);
+    return finishPlanning(
+        plan, builder, settings, input.request, input.initial, input.terminal, options);
 }
 RgnStatus checkAnchor(RgnPlan& plan,
                       RgnValidateGroundAnchor validate,
@@ -577,7 +576,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                          uint64_t moveCount,
                          const RgnGroundHost* host,
                          std::optional<RgnValidateGroundAnchor> anchor,
-                         const RgnSmoothingSettings* smoothing,
+                         const RgnNavigationOptions* options,
                          RgnPlan** handle,
                          RgnPlanReport* output) {
     if (CallGuard::busy())
@@ -609,7 +608,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                 return planReport(*output, *plan, checked);
         }
         const auto status =
-            build(*plan, *input, {triangles, triangleCount}, {moves, moveCount}, smoothing);
+            build(*plan, *input, {triangles, triangleCount}, {moves, moveCount}, options);
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
@@ -666,6 +665,7 @@ RgnStatus rgnGroundPlanWithSmoothing(const RgnGroundInput* input,
                                      const RgnSmoothingSettings* smoothing,
                                      RgnPlan** handle,
                                      RgnPlanReport* output) {
+    const RgnNavigationOptions options{smoothing, nullptr};
     return openGroundPlan(input,
                           triangles,
                           triangleCount,
@@ -673,7 +673,29 @@ RgnStatus rgnGroundPlanWithSmoothing(const RgnGroundInput* input,
                           moveCount,
                           host,
                           anchor ? std::optional{anchor} : std::nullopt,
-                          smoothing,
+                          &options,
+                          handle,
+                          output);
+}
+
+RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
+                                   const RgnTriangle* triangles,
+                                   uint64_t triangleCount,
+                                   const RgnMove* moves,
+                                   uint64_t moveCount,
+                                   const RgnGroundHost* host,
+                                   RgnValidateGroundAnchor anchor,
+                                   const RgnNavigationOptions* options,
+                                   RgnPlan** handle,
+                                   RgnPlanReport* output) {
+    return openGroundPlan(input,
+                          triangles,
+                          triangleCount,
+                          moves,
+                          moveCount,
+                          host,
+                          anchor ? std::optional{anchor} : std::nullopt,
+                          options,
                           handle,
                           output);
 }
