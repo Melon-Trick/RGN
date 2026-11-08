@@ -40,6 +40,11 @@ final class Terrain implements GroundHost {
         this.shape = horizontalEnvelope(region, shape);
         this.body = body;
         supports = snapshot.floorSupports();
+        if (snapshot.hasPartial()) {
+            triangles = List.of();
+            obstacles = List.of();
+            return;
+        }
         var triangles = new ArrayList<Triangle>();
         var obstacles = new ArrayList<Bounds>();
         for (int y = region.floor(); y < region.ceiling(); ++y) {
@@ -101,6 +106,10 @@ final class Terrain implements GroundHost {
         return snapshot.filled(x, y, z);
     }
 
+    List<Bounds> partial(int x, int y, int z) {
+        return snapshot.partial(x, y, z);
+    }
+
     boolean coversShape(Bounds actual) {
         return actual.minimum().x() >= shape.minimum().x()
             && actual.maximum().x() <= shape.maximum().x()
@@ -135,6 +144,9 @@ final class Terrain implements GroundHost {
 
     @Override
     public Sample sample(int polygon, Vec3 point, long availableWork) {
+        if (snapshot.hasPartial()) {
+            return new Sample(Status.UNSUPPORTED, null, 0);
+        }
         if (availableWork == 0) {
             return new Sample(Status.WORK_LIMIT, null, 0);
         }
@@ -175,7 +187,8 @@ final class Terrain implements GroundHost {
             return new Support(Status.MISSING_DATA, 0, 1);
         }
         int layer = block(Math.nextDown(low.y()));
-        if (low.y() != layer + 1.0) {
+        boolean fullHeight = low.y() == layer + 1.0;
+        if (!fullHeight && !snapshot.hasPartial()) {
             return new Support(Status.ABSENT, 0, 1);
         }
         if (layer < region.floor()) {
@@ -183,18 +196,40 @@ final class Terrain implements GroundHost {
         }
         long used = 0;
         long id = 0;
+        // The footprint reads C cells and B partial components at the foot
+        // layer. Expected O(C+B) work with sparse lookups and O(1) scratch.
+        // Full-cell labels remain disjoint from component IDs.
         for (int x = minX; x <= maxX; ++x) {
             for (int z = minZ; z <= maxZ; ++z) {
                 if (used == availableWork) {
                     return new Support(Status.WORK_LIMIT, 0, used);
                 }
                 ++used;
-                int label = supports.at(cellIndex(x, layer, z));
+                int label = fullHeight ? supports.at(cellIndex(x, layer, z)) : 0;
                 if (label != 0) {
                     if (id != 0 && id != label) {
                         return new Support(Status.REFUSED, 0, used);
                     }
                     id = label;
+                }
+                var partial = snapshot.partialCell(x, layer, z);
+                if (partial != null) {
+                    for (int index = 0; index < partial.boxes().size(); ++index) {
+                        if (used == availableWork) {
+                            return new Support(Status.WORK_LIMIT, 0, used);
+                        }
+                        ++used;
+                        var part = partial.boxes().get(index);
+                        if (layer + part.maximum().y() == low.y()
+                            && x + part.minimum().x() < high.x() && x + part.maximum().x() > low.x()
+                            && z + part.minimum().z() < high.z() && z + part.maximum().z() > low.z()) {
+                            long support = partial.firstSupport() + index;
+                            if (id != 0 && id != support) {
+                                return new Support(Status.REFUSED, 0, used);
+                            }
+                            id = support;
+                        }
+                    }
                 }
             }
         }
@@ -217,6 +252,9 @@ final class Terrain implements GroundHost {
     private Validation validateSurface(long body, Phase phase, Bounds reference, long availableWork,
                                        boolean checkLabels) {
         ++validationCalls;
+        if (snapshot.hasPartial()) {
+            return new Validation(Status.UNSUPPORTED, 0);
+        }
         var support = phase.initial().support();
         if (body != this.body || phase.contact() != Contact.CONTINUOUS_SUPPORT || support.isEmpty()
             || !support.equals(phase.terminal().support())
@@ -237,6 +275,9 @@ final class Terrain implements GroundHost {
     }
 
     private Validation swept(Bounds envelope, long availableWork, OptionalLong support) {
+        if (snapshot.hasPartial()) {
+            return new Validation(Status.UNSUPPORTED, 0);
+        }
         var low = envelope.minimum();
         var high = envelope.maximum();
         int minX = block(low.x());

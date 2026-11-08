@@ -17,6 +17,8 @@ import rgn.GroundRequest.Vec3;
 
 /** Bounded collision capture shared by the Ground and Volume Paper fixtures. */
 final class BlockSnapshot {
+    record PartialCell(long firstSupport, List<Bounds> boxes) {}
+
     static final class CaptureFailure extends IllegalStateException {
         final Status status;
 
@@ -56,9 +58,9 @@ final class BlockSnapshot {
     private final Region region;
     private final Material solid;
     private final boolean[] cells;
-    private final Map<Integer, List<Bounds>> partial;
+    private final Map<Integer, PartialCell> partial;
 
-    private BlockSnapshot(Region region, Material solid, boolean[] cells, Map<Integer, List<Bounds>> partial) {
+    private BlockSnapshot(Region region, Material solid, boolean[] cells, Map<Integer, PartialCell> partial) {
         this.region = region;
         this.solid = solid;
         this.cells = cells;
@@ -88,7 +90,8 @@ final class BlockSnapshot {
             throw new CaptureFailure(Status.MISSING_DATA, "Terrain coverage requires loaded chunks");
         }
         var cells = new boolean[count];
-        Map<Integer, List<Bounds>> partial = null;
+        Map<Integer, PartialCell> partial = null;
+        long nextSupport = (long) count + 1;
         int index = 0;
         for (int y = region.floor(); y < region.ceiling(); ++y) {
             for (int x = region.minX(); x < region.maxX(); ++x) {
@@ -122,7 +125,8 @@ final class BlockSnapshot {
                         if (partial == null) {
                             partial = new HashMap<>();
                         }
-                        partial.put(index, List.copyOf(local));
+                        partial.put(index, new PartialCell(nextSupport, List.copyOf(local)));
+                        nextSupport += local.size();
                         remainingBoxes -= local.size();
                     }
                     cells[index++] = filled;
@@ -162,7 +166,14 @@ final class BlockSnapshot {
     }
 
     List<Bounds> partial(int x, int y, int z) {
-        return partial.isEmpty() ? List.of() : partial.getOrDefault(index(x, y, z), List.of());
+        var cell = partialCell(x, y, z);
+        return cell == null ? List.of() : cell.boxes();
+    }
+
+    boolean hasPartial() { return !partial.isEmpty(); }
+
+    PartialCell partialCell(int x, int y, int z) {
+        return partial.isEmpty() ? null : partial.get(index(x, y, z));
     }
 
     private int index(int x, int y, int z) {
@@ -183,7 +194,7 @@ final class BlockSnapshot {
                     var block = world.getBlockAt(x, y, z);
                     var boxes = partial.isEmpty() ? null : partial.get(index);
                     var type = block.getType();
-                    if (boxes != null ? !samePartial(block, boxes) : cells[index] ? type != solid : !air(type)) {
+                    if (boxes != null ? !samePartial(block, boxes.boxes()) : cells[index] ? type != solid : !air(type)) {
                         return false;
                     }
                     ++index;

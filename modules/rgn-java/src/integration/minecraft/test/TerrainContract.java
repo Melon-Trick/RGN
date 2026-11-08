@@ -13,9 +13,15 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Stairs;
+import org.bukkit.block.data.type.Slab;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.VoxelShape;
 import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.CommandKind;
+import rgn.GroundExecution.Disposition;
+import rgn.GroundExecution.Event;
+import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.PlanningException;
@@ -52,6 +58,7 @@ final class TerrainContract {
         exerciseCapture();
         exerciseVolumeCapture();
         exercisePartialCapture();
+        exercisePartialStep(planner);
         FlightTraceContract.run(planner);
         var terrain = slab();
         var region = Fixture.REGION;
@@ -155,6 +162,122 @@ final class TerrainContract {
             throw new AssertionError("Unexpected partial capture");
         } catch (BlockSnapshot.CaptureFailure error) {
             require(error.status == expected, "expected " + expected + ", got " + error.status);
+        }
+    }
+
+    private static void exercisePartialStep(GroundPlanner planner) {
+        var region = new Region(20, 24, 79, 84, -3, 0);
+        var hitbox = new Bounds(new Vec3(-.125, 0, -.125), new Vec3(.125, 1, .125));
+        var start = new Vec3(20.75, 80, -1.25);
+        var end = new Vec3(21.125, 80.5, -1.25);
+        var world = stepWorld(false, false);
+        var snapshot = BlockSnapshot.captureVolume(world, region, Material.STONE, 64, 3);
+        var terrain = new Terrain(snapshot, hitbox, BODY);
+        long floor = terrain.supportAt(start);
+        long slab = terrain.supportAt(end);
+        var lowStair = new Vec3(22.5, 80.5, -1.25);
+        var highStair = new Vec3(22.5, 81, -1.75);
+        require(floor != 0 && slab > snapshot.cellCount() && terrain.supportAt(lowStair) > slab
+            && terrain.supportAt(highStair) > terrain.supportAt(lowStair), "fractional and full-height partial supports");
+        require(terrain.supportAt(end, 1).status() == Status.WORK_LIMIT
+            && terrain.supportAt(new Vec3(21.125, 80.25, -1.25), 16).status() == Status.ABSENT,
+            "partial contacts consume the grant and require exact height");
+        require(terrain.sample(0, end, 16).status() == Status.UNSUPPORTED,
+            "partial support never projects to the flat mesh floor");
+        var initial = new State(start, Fixture.ZERO, OptionalLong.of(floor), 0);
+        var terminal = new State(end, Fixture.ZERO, OptionalLong.of(slab), 0);
+        var move = new SampledMove(new Revision(3, 1), initial,
+            List.of(new SampledStep(terminal, new Bounds(start, end))), Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
+        preparePartialStep(planner, terrain, move, .6, Status.READY);
+        preparePartialStep(planner, terrain, move, .49, Status.REFUSED);
+        var ceiling = BlockSnapshot.captureVolume(stepWorld(true, false), region, Material.STONE, 64, 4);
+        preparePartialStep(planner, new Terrain(ceiling, hitbox, BODY), move, .6, Status.COLLISION);
+        var separateSlabs = BlockSnapshot.captureVolume(stepWorld(false, true), region, Material.STONE, 64, 4);
+        var ambiguous = new Terrain(separateSlabs, hitbox, BODY);
+        require(ambiguous.supportAt(new Vec3(22, 80.5, -1.25), 16).status() == Status.REFUSED,
+            "two independent coplanar components do not invent one support identity");
+        var outside = new Terrain(snapshot, new Bounds(hitbox.minimum(), new Vec3(3, 1, .125)), BODY);
+        preparePartialStep(planner, outside, move, .6, Status.MISSING_DATA);
+        System.out.println("PASS partial Ground support, staircase heights, native step, clearance and ambiguity");
+    }
+
+    private static World stepWorld(boolean ceiling, boolean separateSlabs) {
+        var slabData = stub(Slab.class, (self, method, args) -> switch (method.getName()) {
+            case "isWaterlogged" -> false;
+            default -> throw new AssertionError(method);
+        });
+        var stairsData = stub(Stairs.class, (self, method, args) -> switch (method.getName()) {
+            case "isWaterlogged" -> false;
+            default -> throw new AssertionError(method);
+        });
+        var bottom = new BoundingBox(0, 0, 0, 1, .5, 1);
+        var floor = mockBlock(Material.STONE, null, List.of(new BoundingBox(0, 0, 0, 1, 1, 1)));
+        var air = mockBlock(Material.AIR, null, List.of());
+        var slab = mockBlock(Material.STONE_SLAB, slabData, List.of(bottom));
+        var stair = mockBlock(Material.STONE_STAIRS, stairsData,
+            List.of(bottom, new BoundingBox(0, .5, 0, 1, 1, .5)));
+        return stub(World.class, (self, method, args) -> switch (method.getName()) {
+            case "getMinHeight" -> 0;
+            case "getMaxHeight" -> 256;
+            case "isChunkLoaded" -> true;
+            case "getBlockAt" -> {
+                int x = (int) args[0], y = (int) args[1], z = (int) args[2];
+                if (y == 79 || ceiling && y == 81 && x == 20 && z == -2) {
+                    yield floor;
+                }
+                if (y == 80 && z == -2) {
+                    if (x == 21 || separateSlabs && x == 22) {
+                        yield slab;
+                    }
+                    if (x == 22) {
+                        yield stair;
+                    }
+                }
+                yield air;
+            }
+            default -> throw new AssertionError(method);
+        });
+    }
+
+    private static Block mockBlock(Material material, Object data, List<BoundingBox> boxes) {
+        var shape = stub(VoxelShape.class, (self, method, args) -> switch (method.getName()) {
+            case "getBoundingBoxes" -> boxes;
+            default -> throw new AssertionError(method);
+        });
+        return stub(Block.class, (self, method, args) -> switch (method.getName()) {
+            case "getType" -> material;
+            case "getBlockData" -> data;
+            case "getCollisionShape" -> shape;
+            default -> throw new AssertionError(method);
+        });
+    }
+
+    private static void preparePartialStep(GroundPlanner planner, Terrain terrain, SampledMove move, double rise,
+                                           Status expected) {
+        var end = move.steps().getFirst().terminal();
+        var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, Fixture.ZERO,
+            move.initial(), end, List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, end, 1)),
+            new GroundSequenceRequest.Settings(0, 0, 0, 1),
+            new GroundSequenceRequest.Limits(256, 8192, 1, 1, 4096, 4096, 4096, 4096));
+        try (var plan = planner.prepare(request, new SampledGroundStep(terrain, move, rise))) {
+            require(expected == Status.READY && plan.phase(0).orElseThrow().terminal().equals(end),
+                "partial Ground step admission");
+            var owner = new Revision(4, 1);
+            var execution = plan.admit(owner);
+            var start = new Observation(BODY, request.world(), 1, 0, move.initial(), Optional.empty());
+            var begin = execution.propose(start, 1).command().orElseThrow();
+            var held = new Observation(BODY, request.world(), 2, 0, move.initial(), Optional.of(owner));
+            require(begin.kind() == CommandKind.BEGIN && execution.acknowledge(new Receipt(owner, begin.sequence(),
+                Disposition.APPLIED, Issue.NONE, Status.READY, Optional.of(held))).event() == Event.BEGAN,
+                "partial step begins from an observed support");
+            var advance = execution.propose(held, 1).command().orElseThrow();
+            var settled = new Observation(BODY, request.world(), 3, 1, end, Optional.empty());
+            require(advance.kind() == CommandKind.ADVANCE && advance.finalAdvance()
+                && execution.acknowledge(new Receipt(owner, advance.sequence(), Disposition.APPLIED,
+                    Issue.NONE, Status.READY, Optional.of(settled))).arrival().orElseThrow().equals(settled),
+                "partial step ends on its observed fractional support");
+        } catch (PlanningException error) {
+            require(error.report().status() == expected, "partial Ground step refusal: " + error.report());
         }
     }
     private static void exerciseOverhang(GroundPlanner planner) {

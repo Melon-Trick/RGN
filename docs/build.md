@@ -1452,6 +1452,37 @@ de quota, puis l'arrêt observé.
 [Ericson, intersection et balayage d'AABB](https://realtimecollisiondetection.net/books/rtcd/toc/index.html) ·
 [Box2D, requêtes de collision](https://box2d.org/documentation/md_collision.html).
 
+<a id="minecraft-partial-ground"></a>
+
+### Appuis et pas partiels Ground — T105
+
+La capture attribue des identifiants aux composantes de dalle
+et d'escalier après les labels des blocs pleins. Le résolveur
+utilise la hauteur de la face et le recouvrement réel de
+l'empreinte. Deux appuis indépendants à la même hauteur sont
+refusés comme ambigus. La voie de sol plat conserve ses
+labels, ses triangles et sa validation.
+
+Le contrat hors serveur prépare un pas déclaré d'un tick avec
+une levée de 0,5 bloc, suivie du balayage le long de X à Z fixe et de
+l'appui terminal. Le noyau règle les reçus du début et de
+l'avance sur les observations synthétiques du banc. Un plafond
+intersectant le corps, une montée au-delà du paramètre de pas,
+une capture trop courte ou deux appuis indépendants empêchent
+l'admission. Le test observe aussi deux hauteurs distinctes
+sur les composantes d'un escalier.
+
+Le bytecode Paper épinglé relie `maxUpStep` à l'attribut
+`STEP_HEIGHT` du corps à pied. Le contrat utilise 0,6 et
+0,49 comme plafonds de test. Le raccord réel devra lire
+l'attribut du corps et confirmer sa trajectoire et son appui.
+Les contrats ciblés passent sous Windows et Linux x64. Le
+serveur Paper Windows rejoue les six scénarios Ground sur blocs
+pleins, dont la fermeture et la reprise.
+[Paper, VoxelShape](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
+[Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
+[PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
+
 ## Préparation Volume depuis C
 
 `rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.

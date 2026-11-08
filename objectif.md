@@ -37,6 +37,26 @@ d'assemblage et de validation distincts.
 [Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
 [PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html)
 
+### P02 — Appui partiel et pas déclaré
+
+Les identifiants des composantes partielles suivent les labels
+des cellules pleines et restent stables pour une capture. Le
+résolveur vérifie la hauteur exacte de la face et le recouvrement
+de l'empreinte. Deux composantes coplanaires indépendantes
+donnent un refus explicite. Le sampler de sol plat ne projette
+pas cette géométrie sur une hauteur entière.
+
+Le validateur du premier pas déclaré vérifie le dégagement
+pendant la levée, puis le déplacement horizontal et l'appui
+terminal. Les balayages bornent chaque composante et utilisent
+le grant restant. La montée maximale est un paramètre.
+Le bytecode épinglé confirme que `LivingEntity.maxUpStep` lit
+`STEP_HEIGHT` pour un joueur à pied, et que le jeu considère
+des hauteurs candidates des formes de collision. La valeur
+par défaut de l'attribut est 0,6. Le banc réel devra lire
+l'attribut du corps et mesurer le résultat du mouvement.
+Les sources de P01 s'appliquent.
+
 ### Critères de fin
 
 1. Résoudre l'appui et la hauteur sur les composantes réelles
@@ -50,7 +70,13 @@ d'assemblage et de validation distincts.
 
 ### Prochaine action
 
-Auditer `Terrain`, `FloorSupports` et `BlockCollision`.
-Vérifier l'appui Paper et la hauteur de pas du profil épinglé,
-puis choisir la représentation des surfaces partielles sans
-dupliquer le propriétaire de capture.
+Les contrats hors serveur passent sur Windows et Linux x64.
+Le serveur Windows rejoue les six scénarios Ground sur blocs
+pleins. Le [contrat du pas déclaré](docs/build.md#minecraft-partial-ground)
+est qualifié sur observations synthétiques.
+
+Raccorder un pas montant au port Paper sur une dalle réelle.
+Capturer le corps et sa hauteur de marche, mesurer les états
+avant et après l'effet et régler les reçus par la séquence
+échantillonnée existante. Rejouer les appuis d'escalier et
+les refus physiques sur la même capture.

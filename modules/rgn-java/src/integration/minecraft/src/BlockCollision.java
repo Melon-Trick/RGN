@@ -5,7 +5,7 @@ import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Vec3;
 
-/** Axis-aligned motion against the full blocks in one captured terrain. */
+/** Axis-aligned motion against the captured full and partial blocks. */
 final class BlockCollision {
     enum Axis {
         VERTICAL,
@@ -38,8 +38,9 @@ final class BlockCollision {
         int maxX = cell(Math.nextDown(high.x()));
         int maxY = cell(Math.nextDown(high.y()));
         int maxZ = cell(Math.nextDown(high.z()));
-        // C cells in this single-axis sweep. O(C) work, one credit per
-        // cell and O(1) scratch. Exact face contact has no overlap volume.
+        // C cells and B partial boxes in this single-axis sweep. Expected
+        // O(C+B) work with sparse cell lookups, one credit per visited cell
+        // and box, and O(1) scratch. Exact face contact has no overlap volume.
         for (int x = cell(low.x()); x <= maxX; ++x) {
             for (int y = cell(low.y()); y <= maxY; ++y) {
                 for (int z = cell(low.z()); z <= maxZ; ++z) {
@@ -47,21 +48,45 @@ final class BlockCollision {
                         return new Travel(Status.WORK_LIMIT, 0, used);
                     }
                     ++used;
-                    if (!terrain.filled(x, y, z)) {
+                    int face = axis == Axis.VERTICAL ? y : x;
+                    if (terrain.filled(x, y, z)) {
+                        allowed = constrain(minimum, maximum, face, face + 1.0, allowed);
+                        if (Double.isNaN(allowed)) {
+                            return new Travel(Status.COLLISION, 0, used);
+                        }
                         continue;
                     }
-                    int face = axis == Axis.VERTICAL ? y : x;
-                    if (maximum <= face) {
-                        allowed = Math.min(allowed, face - maximum);
-                    } else if (minimum >= face + 1.0) {
-                        allowed = Math.max(allowed, face + 1.0 - minimum);
-                    } else {
-                        return new Travel(Status.COLLISION, 0, used);
+                    for (var part : terrain.partial(x, y, z)) {
+                        if (used == availableWork) {
+                            return new Travel(Status.WORK_LIMIT, 0, used);
+                        }
+                        ++used;
+                        if (transverseOverlap(axis, body, part, x, y, z)) {
+                            allowed = constrain(minimum, maximum, face + axis.at(part.minimum()),
+                                face + axis.at(part.maximum()), allowed);
+                            if (Double.isNaN(allowed)) {
+                                return new Travel(Status.COLLISION, 0, used);
+                            }
+                        }
                     }
                 }
             }
         }
         return new Travel(Status.READY, allowed, used);
+    }
+
+    private static double constrain(double minimum, double maximum, double low, double high, double allowed) {
+        if (maximum <= low) {
+            return Math.min(allowed, low - maximum);
+        }
+        return minimum >= high ? Math.max(allowed, high - minimum) : Double.NaN;
+    }
+
+    private static boolean transverseOverlap(Axis axis, Bounds body, Bounds part, int x, int y, int z) {
+        return body.minimum().z() < z + part.maximum().z() && body.maximum().z() > z + part.minimum().z()
+            && (axis == Axis.VERTICAL
+                ? body.minimum().x() < x + part.maximum().x() && body.maximum().x() > x + part.minimum().x()
+                : body.minimum().y() < y + part.maximum().y() && body.maximum().y() > y + part.minimum().y());
     }
 
     private static int cell(double coordinate) {

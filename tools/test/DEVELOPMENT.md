@@ -790,6 +790,10 @@ Xvfb avec les ressources locales existantes. Les deux scènes
 de dalle vérifient aussi la capture d'un escalier réel.
 Rejouer `run.py --run-volume-server` pour le classifieur et
 l'exécution Volume sur blocs pleins.
+Pour T105, `run.py --check-contract` cible les appuis partiels,
+le pas montant déclaré et les refus de hauteur, de dégagement,
+de couverture et d'appui ambigu. Rejouer `--run-server` pour
+les appuis pleins et l'exécution Ground du serveur existant.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,
