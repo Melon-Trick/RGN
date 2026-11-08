@@ -1,0 +1,343 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "plan.h"
+#include <rgn/support/quota_resource.h>
+#include <cmath>
+#include <limits>
+
+namespace {
+using namespace rgn;
+using namespace rgn_java;
+
+RgnSteeringEpoch wireEpoch(const SteeringEpoch& value) noexcept {
+    return {{value.frame.identity, value.frame.revision}, value.time};
+}
+SteeringEpoch epoch(const RgnSteeringEpoch& value) noexcept {
+    return {revision(value.frame), value.time};
+}
+std::optional<Vec3> optionalVector(const RgnVec3* value) noexcept {
+    return value ? std::optional{vector(*value)} : std::nullopt;
+}
+SteeringStatus checkKey(RgnSteeringKey key,
+                        const RgnSteeringInput& input,
+                        WorkBudget& work,
+                        bool required) noexcept {
+    if (!key.data || !key.bytes)
+        return !required && !key.data && !key.bytes ? SteeringStatus::ready
+                                                    : SteeringStatus::invalidInput;
+    if (key.bytes > input.maximumKeyBytes
+        || key.bytes > static_cast<uint64_t>(std::numeric_limits<std::ptrdiff_t>::max()))
+        return SteeringStatus::invalidInput;
+    return work.consume(key.bytes) ? SteeringStatus::ready : SteeringStatus::workLimit;
+}
+std::string_view keyView(RgnSteeringKey value) noexcept {
+    return {value.data, static_cast<std::size_t>(value.bytes)};
+}
+bool validMotion(const RgnSteeringTargetMotion* value) noexcept {
+    return !value || (value->reserved == 0 && value->timeModel <= rgnSteeringInstantaneousTarget);
+}
+SteeringTargetMotion motion(const RgnSteeringTargetMotion& value) noexcept {
+    return {vector(value.velocity),
+            revision(value.frame),
+            revision(value.observation),
+            value.sampledAt,
+            value.validUntil,
+            value.timeModel == rgnSteeringLinearTarget ? SteeringTargetTimeModel::linear
+                                                       : SteeringTargetTimeModel::instantaneous};
+}
+SteeringTarget target(const RgnSteeringTarget& value,
+                      std::optional<SteeringTargetMotion>& storage) noexcept {
+    if (value.motion)
+        storage = motion(*value.motion);
+    return {vector(value.position), storage ? &*storage : nullptr};
+}
+SteeringSettings settings(const RgnSteeringInput& value) noexcept {
+    SteeringSettings result{value.maximumSpeed,
+                            value.maximumAcceleration,
+                            value.arrivalRadius,
+                            value.slowingRadius,
+                            value.maximumTerms,
+                            value.maximumScratchBytes,
+                            {},
+                            {},
+                            {}};
+    if (value.fleeDistance)
+        result.flee = FleeSettings{*value.fleeDistance};
+    if (const auto* p = value.prediction) {
+        result.prediction = SteeringPredictionSettings{p->maximumTime, {}};
+        if (p->maximumAcceleration)
+            result.prediction->maximumTargetAcceleration = *p->maximumAcceleration;
+    }
+    if (const auto* r = value.range)
+        result.range = SteeringRangeSettings{
+            r->minimumDistance, r->preferredDistance, r->maximumDistance, r->responseTime};
+    if (value.tangentialSpeed)
+        result.tangential = SteeringTangentialSettings{*value.tangentialSpeed};
+    if (const auto* f = value.facing)
+        result.facing =
+            SteeringFacingSettings{f->responseTime, f->maximumSpeed, f->maximumAcceleration};
+    return result;
+}
+
+RgnStatus reportStatus(SteeringStatus value, RgnSteeringReport& report) noexcept {
+    switch (value) {
+        case SteeringStatus::ready:
+            return rgnReady;
+        case SteeringStatus::invalidInput:
+            report.issue = rgnSteeringInvalidInput;
+            return rgnInvalid;
+        case SteeringStatus::invalidSettings:
+            report.issue = rgnSteeringInvalidSettings;
+            return rgnInvalid;
+        case SteeringStatus::unknownStrategy:
+            report.issue = rgnSteeringUnknownStrategy;
+            return rgnUnsupported;
+        case SteeringStatus::termLimit:
+            report.issue = rgnSteeringTermLimit;
+            return rgnMemoryLimit;
+        case SteeringStatus::workLimit:
+            return rgnWorkLimit;
+        case SteeringStatus::memoryLimit:
+            return rgnMemoryLimit;
+        case SteeringStatus::allocationFailure:
+            return rgnAllocationFailure;
+        case SteeringStatus::callbackFailure:
+            return rgnCallbackFailure;
+        case SteeringStatus::numericRange:
+            return rgnNumericRange;
+        case SteeringStatus::missingTargetMotion:
+            report.issue = rgnSteeringMissingTargetMotion;
+            return rgnMissingData;
+        case SteeringStatus::staleTarget:
+            report.issue = rgnSteeringStaleTarget;
+            return rgnStale;
+        case SteeringStatus::incompatibleFrame:
+            report.issue = rgnSteeringIncompatibleFrame;
+            return rgnInvalid;
+        case SteeringStatus::incompatibleInterval:
+            report.issue = rgnSteeringIncompatibleInterval;
+            return rgnInvalid;
+        case SteeringStatus::undefinedDirection:
+            report.issue = rgnSteeringUndefinedDirection;
+            return rgnRefused;
+        case SteeringStatus::missingPlane:
+            report.issue = rgnSteeringMissingPlane;
+            return rgnMissingData;
+        case SteeringStatus::missingFacingObservation:
+            report.issue = rgnSteeringMissingFacingObservation;
+            return rgnMissingData;
+        case SteeringStatus::staleFacing:
+            report.issue = rgnSteeringStaleFacing;
+            return rgnStale;
+        case SteeringStatus::incompatibleAxis:
+            report.issue = rgnSteeringIncompatibleAxis;
+            return rgnInvalid;
+        case SteeringStatus::missingDisplacementPrediction:
+            report.issue = rgnSteeringMissingDisplacement;
+            return rgnMissingData;
+        case SteeringStatus::staleDisplacementPrediction:
+            report.issue = rgnSteeringStaleDisplacement;
+            return rgnStale;
+        case SteeringStatus::predictionHorizonExceeded:
+            report.issue = rgnSteeringPredictionHorizonExceeded;
+            return rgnRefused;
+        default:
+            report.issue = rgnSteeringOtherIssue;
+            return rgnUnsupported;
+    }
+}
+
+SteeringEvaluation evaluate(const RgnSteeringInput& input,
+                            std::span<const SteeringTerm> terms,
+                            const SteeringComposition* composition,
+                            WorkBudget& work) {
+    // Disable unused search/physical resources. The interval provides a valid
+    // time unit for configuration validation; execution is never constructed.
+    const NavigationSettings values{std::string(searchAlgorithms::aStar),
+                                    {0, 0, 0},
+                                    {0, 0, 0},
+                                    {0, 0, 0},
+                                    {0, 0, 0, input.interval, 0},
+                                    0,
+                                    {},
+                                    settings(input),
+                                    {},
+                                    {}};
+    const auto resolved = configuration(values, input.configuration);
+    if (!resolved.configuration) {
+        return {resolved.status == ConfigurationStatus::allocationFailure
+                    ? SteeringStatus::allocationFailure
+                    : SteeringStatus::invalidSettings,
+                {}};
+    }
+    // Built-ins have fixed setup cost and mutable reentrancy state. Keep one
+    // registry per thread and keep all request data within this call.
+    thread_local const SteeringRegistry registry;
+    auto builder = NavigationBuilder{};
+    builder.configuration(*resolved.configuration);
+    const auto when = input.epoch ? std::optional{epoch(*input.epoch)} : std::nullopt;
+    auto& memory = *std::pmr::new_delete_resource();
+    const auto observed = state(input.observed);
+    return composition
+               ? builder.composeSteering(
+                     registry, *composition, observed, input.interval, work, memory, when)
+               : builder.steer(registry, terms, observed, input.interval, work, memory, when);
+}
+
+template <class Evaluation>
+RgnStatus
+call(const RgnSteeringInput* input, RgnSteeringReport* output, Evaluation&& run) noexcept {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (!input || !valid(input->observed) || !input->configuration.identity
+        || !input->configuration.revision || !std::isfinite(input->interval)
+        || input->interval <= 0)
+        return reportStatus(SteeringStatus::invalidInput, *output);
+    WorkBudget work(input->work);
+    QuotaResource conversion(input->maximumConversionBytes, *std::pmr::new_delete_resource());
+    struct ReportResources {
+        RgnSteeringReport& output;
+        WorkBudget& work;
+        QuotaResource& conversion;
+        ~ReportResources() {
+            output.work = work.used();
+            output.conversionPeakBytes = conversion.peak();
+        }
+    } reportResources{*output, work, conversion};
+    try {
+        const auto result = run(*input, work, conversion);
+        output->scratchPeakBytes = result.statistics.peakBytes;
+        if (result.configuration)
+            output->configuration = {result.configuration->identity,
+                                     result.configuration->revision};
+        if (result.epoch) {
+            output->epoch = wireEpoch(*result.epoch);
+            output->hasEpoch = 1;
+        }
+        if (result.status == SteeringStatus::ready) {
+            if (result.velocity) {
+                output->velocity = wire(*result.velocity);
+                output->hasVelocity = 1;
+            }
+            if (result.angularVelocity) {
+                output->angularVelocity = wire(*result.angularVelocity);
+                output->hasAngularVelocity = 1;
+            }
+        }
+        return reportStatus(result.status, *output);
+    } catch (const std::bad_alloc&) {
+        return conversion.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
+                                 const RgnSteeringTerm* terms,
+                                 std::size_t count,
+                                 WorkBudget& work,
+                                 QuotaResource& conversion) {
+    if ((count && !terms)
+        || count > static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max())
+                       / sizeof(RgnSteeringTerm))
+        return {SteeringStatus::invalidInput, {}};
+    if (count > input.maximumTerms)
+        return {SteeringStatus::termLimit, {}};
+    if (count > input.maximumConversionBytes / sizeof(SteeringTerm))
+        return {SteeringStatus::memoryLimit, {}};
+    if (!work.consume(count))
+        return {SteeringStatus::workLimit, {}};
+    // O(N) preflight and conversion for N terms, O(N + M) live bytes for
+    // terms and M moving targets. Key bytes stay borrowed; charge their
+    // lengths before passing them to the registry. Kernel scratch is separate.
+    std::size_t motionCount = 0;
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto& term = terms[index];
+        const auto status = checkKey(term.strategy, input, work, true);
+        if (status != SteeringStatus::ready)
+            return {status, {}};
+        if (!validMotion(term.target.motion))
+            return {SteeringStatus::invalidInput, {}};
+        motionCount += term.target.motion != nullptr;
+    }
+    const auto available = input.maximumConversionBytes - count * sizeof(SteeringTerm);
+    if (motionCount > available / sizeof(SteeringTargetMotion))
+        return {SteeringStatus::memoryLimit, {}};
+    std::pmr::vector<SteeringTerm> converted(&conversion);
+    std::pmr::vector<SteeringTargetMotion> motions(&conversion);
+    converted.reserve(count);
+    motions.reserve(motionCount);
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto& term = terms[index];
+        if (term.target.motion)
+            motions.push_back(motion(*term.target.motion));
+        converted.push_back({keyView(term.strategy),
+                             vector(term.target.position),
+                             term.weight,
+                             term.target.motion ? &motions.back() : nullptr});
+    }
+    return evaluate(input, converted, nullptr, work);
+}
+
+SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
+                                       const RgnSteeringComposition* value,
+                                       WorkBudget& work) {
+    if (!value || !validMotion(value->target.motion)
+        || (value->facing && value->facing->target && !validMotion(value->facing->target->motion)))
+        return {SteeringStatus::invalidInput, {}};
+    const auto radial = checkKey(value->radial, input, work, false);
+    if (radial != SteeringStatus::ready)
+        return {radial, {}};
+    const auto tangential = checkKey(value->tangential, input, work, false);
+    if (tangential != SteeringStatus::ready)
+        return {tangential, {}};
+    std::optional<SteeringTargetMotion> targetMotion, facingMotion;
+    std::optional<SteeringFacingObservation> facingObservation;
+    std::optional<SteeringDisplacementPrediction> prediction;
+    SteeringComposition composition{target(value->target, targetMotion)};
+    if (value->radial.data)
+        composition.radial = keyView(value->radial);
+    if (value->tangential.data)
+        composition.tangential = keyView(value->tangential);
+    composition.tangentNormal = optionalVector(value->tangentNormal);
+    if (const auto* facing = value->facing) {
+        const auto status = checkKey(facing->strategy, input, work, true);
+        if (status != SteeringStatus::ready)
+            return {status, {}};
+        if (const auto* observed = facing->observed) {
+            facingObservation = {vector(observed->forward),
+                                 vector(observed->angularVelocity),
+                                 epoch(observed->epoch),
+                                 optionalVector(observed->upHint)};
+        }
+        if (const auto* forecast = facing->prediction)
+            prediction = {
+                vector(forecast->displacement), forecast->horizon, epoch(forecast->epoch)};
+        composition.facing = SteeringFacingRequest{
+            keyView(facing->strategy),
+            facingObservation ? &*facingObservation : nullptr,
+            optionalVector(facing->planeNormal),
+            optionalVector(facing->reversalAxis),
+            facing->target ? std::optional{target(*facing->target, facingMotion)} : std::nullopt,
+            prediction ? &*prediction : nullptr};
+    }
+    return evaluate(input, {}, &composition, work);
+}
+} // namespace
+
+extern "C" RgnStatus rgnSteeringEvaluate(const RgnSteeringInput* input,
+                                         const RgnSteeringTerm* terms,
+                                         uint64_t termCount,
+                                         RgnSteeringReport* output) {
+    return call(input, output, [&](const auto& value, auto& work, auto& conversion) {
+        return evaluateTerms(value, terms, termCount, work, conversion);
+    });
+}
+
+extern "C" RgnStatus rgnSteeringCompose(const RgnSteeringInput* input,
+                                        const RgnSteeringComposition* composition,
+                                        RgnSteeringReport* output) {
+    return call(input, output, [&](const auto& value, auto& work, auto&) {
+        return evaluateComposition(value, composition, work);
+    });
+}

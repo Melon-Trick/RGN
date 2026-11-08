@@ -135,6 +135,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   un arrêt observé et conserve le but initial après l'édition du monde.
   [T118](docs/build.md#java-regional-repair) qualifie l'exclusion d'un port après
   preuve physique et le passage par un port parallèle sous la même autorité.
+  [T119](docs/build.md#java-steering-preferences) raccorde les termes de
+  steering pondérés et la composition distance, tangente et cap.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

@@ -50,6 +50,26 @@ générique déplacerait validation et coûts vers un parseur. Le contrat
 typé peut évoluer par ajouts. La vue publique doit préciser les axes et
 les variantes exposés. Voir les trois sources de P01.
 
+### P03 — Séparer les durées de vie et les mesures
+
+Le registre de stratégies intégrées est initialisé une fois par thread
+natif. Il ne conserve aucun état agent ni aucun pointeur hôte. Un même
+appel utilise le builder et la configuration versionnée existants,
+avec les quotas des services de recherche et d'exécution désactivés.
+Chaque tranche de conversion du tableau est précontrôlée avant
+allocation, et les octets des clés empruntées sont débités du même
+grant que le calcul. La composition de trois axes convertit dans des
+records locaux de taille constante.
+
+Java encode les clés UTF-8 directement dans une arena par appel.
+Séparer les compteurs de l'arena Java, de la conversion C++ et du
+scratch natif rend leurs plafonds vérifiables. Ces compteurs ne
+couvrent ni les objets du demandeur ni le coût fixe du registre.
+Un registre reconstruit à chaque appel multiplierait les allocations.
+Un singleton partagé imposerait un verrou autour d'un propriétaire
+non réentrant. Les champs d'observation non exposés et les extensions
+du registre restent à raccorder. Voir les trois sources de P01.
+
 ### Critères de fin
 
 1. Évaluer en C et Java des termes pondérés avec paramètres explicites,
@@ -63,7 +83,6 @@ les variantes exposés. Voir les trois sources de P01.
 
 ### Prochaine action
 
-Tracer le transport des états, révisions et quotas déjà utilisé par le
-binding et le confronter à SteeringTerm, SteeringComposition et
-SteeringEvaluation. Définir ensuite les variants nécessaires à cette
-tranche avant de les implémenter dans le propriétaire existant.
+Les contrats directs et les régressions natives passent sur Windows
+et Linux. Le paquet Windows passe. Publier le lot et remplacer ce
+bloc. [Bilan de réalisation](docs/build.md#java-steering-preferences).

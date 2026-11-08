@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour les préférences de steering T119, cibler `:rgn-java:testNative`,
+`:rgn-java:testSteeringJava` et les contrats natifs
+`^rgn[.]steering-(axes|range|target)-` sur Windows et Linux.
+Rejouer le contrat Java depuis le paquet installé. Comparer les termes
+pondérés, les axes distance/tangente/cap et le cap sur prédiction hôte
+aux préférences natives. Exercer la cible périmée, l'axe incompatible
+et les plafonds de termes, d'octets et de travail.
+
 Pour la réparation de port régional T118, cibler `:rgn-java:testNative`,
 `:rgn-java:testRegionalRouteJava` et les six contrats natifs
 `^rgn[.]native-regional-(repair-|route-)` sous Windows et Linux.

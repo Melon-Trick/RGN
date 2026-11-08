@@ -98,6 +98,107 @@ typedef struct RgnState {
     uint64_t support, hostState;
     uint32_t hasSupport, reserved;
 } RgnState;
+typedef struct RgnSteeringKey {
+    const char* data;
+    uint64_t bytes;
+} RgnSteeringKey;
+typedef struct RgnSteeringEpoch {
+    RgnRevision frame;
+    double time;
+} RgnSteeringEpoch;
+enum {
+    rgnSteeringLinearTarget = 0,
+    rgnSteeringInstantaneousTarget = 1
+};
+typedef struct RgnSteeringTargetMotion {
+    RgnVec3 velocity;
+    RgnRevision frame, observation;
+    double sampledAt, validUntil;
+    uint32_t timeModel, reserved;
+} RgnSteeringTargetMotion;
+typedef struct RgnSteeringTarget {
+    RgnVec3 position;
+    const RgnSteeringTargetMotion* motion;
+} RgnSteeringTarget;
+typedef struct RgnSteeringTerm {
+    RgnSteeringKey strategy;
+    RgnSteeringTarget target;
+    double weight;
+} RgnSteeringTerm;
+typedef struct RgnSteeringPredictionSettings {
+    double maximumTime;
+    const double* maximumAcceleration;
+} RgnSteeringPredictionSettings;
+typedef struct RgnSteeringRangeSettings {
+    double minimumDistance, preferredDistance, maximumDistance, responseTime;
+} RgnSteeringRangeSettings;
+typedef struct RgnSteeringFacingSettings {
+    double responseTime, maximumSpeed, maximumAcceleration;
+} RgnSteeringFacingSettings;
+typedef struct RgnSteeringInput {
+    RgnState observed;
+    RgnRevision configuration;
+    const RgnSteeringEpoch* epoch;
+    double interval, maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
+    const double* fleeDistance;
+    const RgnSteeringPredictionSettings* prediction;
+    const RgnSteeringRangeSettings* range;
+    const double* tangentialSpeed;
+    const RgnSteeringFacingSettings* facing;
+    uint64_t maximumTerms, maximumKeyBytes, maximumConversionBytes, maximumScratchBytes, work;
+} RgnSteeringInput;
+typedef struct RgnSteeringFacingObservation {
+    RgnVec3 forward, angularVelocity;
+    RgnSteeringEpoch epoch;
+    const RgnVec3* upHint;
+} RgnSteeringFacingObservation;
+typedef struct RgnSteeringDisplacement {
+    RgnVec3 displacement;
+    double horizon;
+    RgnSteeringEpoch epoch;
+} RgnSteeringDisplacement;
+typedef struct RgnSteeringFacing {
+    RgnSteeringKey strategy;
+    const RgnSteeringFacingObservation* observed;
+    const RgnVec3 *planeNormal, *reversalAxis;
+    const RgnSteeringTarget* target;
+    const RgnSteeringDisplacement* prediction;
+} RgnSteeringFacing;
+typedef struct RgnSteeringComposition {
+    RgnSteeringTarget target;
+    RgnSteeringKey radial, tangential;
+    const RgnVec3* tangentNormal;
+    const RgnSteeringFacing* facing;
+} RgnSteeringComposition;
+typedef uint32_t RgnSteeringIssue;
+enum {
+    rgnSteeringNoIssue = 0,
+    rgnSteeringInvalidInput = 1,
+    rgnSteeringInvalidSettings = 2,
+    rgnSteeringUnknownStrategy = 3,
+    rgnSteeringTermLimit = 4,
+    rgnSteeringMissingTargetMotion = 5,
+    rgnSteeringStaleTarget = 6,
+    rgnSteeringIncompatibleFrame = 7,
+    rgnSteeringIncompatibleInterval = 8,
+    rgnSteeringUndefinedDirection = 9,
+    rgnSteeringMissingPlane = 10,
+    rgnSteeringMissingFacingObservation = 11,
+    rgnSteeringStaleFacing = 12,
+    rgnSteeringIncompatibleAxis = 13,
+    rgnSteeringMissingDisplacement = 14,
+    rgnSteeringStaleDisplacement = 15,
+    rgnSteeringPredictionHorizonExceeded = 16,
+    rgnSteeringOtherIssue = 17
+};
+typedef struct RgnSteeringReport {
+    RgnVec3 velocity, angularVelocity;
+    RgnRevision configuration;
+    RgnSteeringEpoch epoch;
+    uint64_t work, conversionPeakBytes, scratchPeakBytes;
+    RgnSteeringIssue issue;
+    uint32_t hasVelocity, hasAngularVelocity, hasEpoch;
+} RgnSteeringReport;
 typedef struct RgnMove {
     RgnRevision model;
     double speed, acceleration, range, maximumDuration, generationDistance, duration;
@@ -610,6 +711,16 @@ RGN_JAVA_API uint32_t rgnAbiVersion(void);
 // every refusal and on rgnAbsent (a valid direction with no planar intent).
 RGN_JAVA_API RgnStatus rgnSelectPlanarControls(const RgnPlanarControlInput* input,
                                                RgnPlanarControlAxes* axes);
+// Synchronous preferences only. Input records, keys and arrays are borrowed.
+// Absent optional keys use {NULL, 0}; all other keys are counted byte spans.
+// The output must not overlap inputs. A refusal never returns a vector.
+RGN_JAVA_API RgnStatus rgnSteeringEvaluate(const RgnSteeringInput* input,
+                                           const RgnSteeringTerm* terms,
+                                           uint64_t termCount,
+                                           RgnSteeringReport* output);
+RGN_JAVA_API RgnStatus rgnSteeringCompose(const RgnSteeringInput* input,
+                                          const RgnSteeringComposition* composition,
+                                          RgnSteeringReport* output);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,

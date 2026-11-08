@@ -46,7 +46,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
-        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnGroundPlanChecked",
+        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnSteeringEvaluate", "rgnSteeringCompose",
+            "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
             "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair", "rgnSessionRepairFrom",
@@ -71,6 +72,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
+            "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
+            "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
+            "RgnSteeringInput", "RgnSteeringFacingObservation", "RgnSteeringDisplacement", "RgnSteeringFacing",
+            "RgnSteeringComposition", "RgnSteeringReport",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnMixedFrame",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
@@ -97,6 +102,12 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad", "RgnRegionalNativeLoad"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
+            "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
+            "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
+            "SteeringStaleTarget", "SteeringIncompatibleFrame", "SteeringIncompatibleInterval",
+            "SteeringUndefinedDirection", "SteeringMissingPlane", "SteeringMissingFacingObservation",
+            "SteeringStaleFacing", "SteeringIncompatibleAxis", "SteeringMissingDisplacement", "SteeringStaleDisplacement",
+            "SteeringPredictionHorizonExceeded", "SteeringOtherIssue",
             "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
             "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",
@@ -128,7 +139,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionCont
     "rgn/SampledSearchContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
-    "rgn/RegionalRepairContract.java",
+    "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java",
     "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
@@ -246,8 +257,9 @@ val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
 val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract")
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
 val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRouteContract")
+val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(testGroundJava, testVolumeJava, testMixedJava, testGroupJava, testDimensionJava,
-        testGroundSessionJava, testRegionalRouteJava)
+        testGroundSessionJava, testRegionalRouteJava, testSteeringJava)
 }

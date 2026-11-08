@@ -2999,6 +2999,52 @@ régional. Le formatage est vérifié. L'audit de nommage couvre 328 fichiers
 sans échec. Les 66 autres sont hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-steering-preferences"></a>
+
+## Préférences de steering en C et Java — T119
+
+`rgnSteeringEvaluate` et `Steering.evaluate` passent au builder les
+termes pondérés du registre natif. Les termes à poids nul restent
+validés. `rgnSteeringCompose` et `Steering.compose` exposent la distance,
+la tangente et le cap dans le même appel. Le cap peut suivre une cible,
+la vitesse courante ou un déplacement prédit par l'hôte. Les options de
+profil restent explicites, de même que l'époque et les observations.
+Le rapport distingue une vitesse absente d'une vitesse nulle et donne
+la révision effective de la configuration fournie. Une préférence
+reste une entrée pour l'admission physique. Aucun mouvement n'est
+appliqué par ces appels.
+
+Le registre intégré est propre à chaque thread natif. Seules les
+stratégies et leur état de réentrance persistent entre appels. Les clés
+C sont des plages d'octets empruntées. Java encode ses chaînes UTF-8
+dans l'arena confinée à l'appel. Pour N termes, M observations mobiles
+et K octets de clés, Java convertit en O(N + K) et comptabilise les
+octets demandés à l'arena. C++ convertit en O(N) avec O(N + M) octets
+de tableaux et garde les clés empruntées. La composition convertit
+dans des records locaux de taille constante. Les plafonds d'octets de
+l'arena, de conversion et de scratch sont distincts. Le grant natif
+compte les termes et octets de clés avant les calculs du registre.
+Les coûts fixes, les objets hôtes et les métadonnées d'allocateur
+sont hors de ces compteurs.
+
+Les refus distinguent une stratégie inconnue, un axe incompatible,
+une observation manquante ou périmée et les plafonds de ressources.
+Les axes de commande directe et de correction normale, les paramètres
+orbitaux et les extensions de registre restent à exposer. L'ABI 3
+reçoit des symboles et des records supplémentaires.
+[Reynolds, composition et niveaux de contrôle](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[van den Berg et al., préférence et contraintes de vitesse](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les dix contrats C, le banc Java et les 82 cas natifs des familles axes,
+distance relative et cibles passent sur Windows et Linux x64. Les bancs
+directs couvrent les poids, la dérive cinématique, le cap, la prédiction,
+les refus et les plafonds de transport. Le paquet installé Windows
+rejoue aussi le banc Java. Le formatage épinglé passe. L'audit de nommage
+couvre 329 fichiers sans échec, plus le nouveau contrat C vérifié avec
+la base réactualisée. Les 66 autres fichiers restent hors des bases
+utilisées. [Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97
