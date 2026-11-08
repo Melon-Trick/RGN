@@ -60,6 +60,19 @@ rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&,
 bool groundInputWithinLimits(const RgnGroundInput&,
                              uint64_t triangleCount,
                              uint64_t moveCount) noexcept;
+rgn::GroundBuildResult buildGroundGeometry(const RgnGroundInput&,
+                                           rgn::SourceRevision,
+                                           std::span<const RgnTriangle>,
+                                           rgn::WorkBudget&,
+                                           std::pmr::memory_resource&);
+rgn::VolumeBuildResult buildVolumeGeometry(const RgnVolumeRegionInput&,
+                                           rgn::SourceRevision,
+                                           RgnVolumeClassify,
+                                           void*,
+                                           rgn::WorkBudget&,
+                                           std::pmr::memory_resource&);
+RgnStatus wire(rgn::GroundBuildStatus) noexcept;
+RgnStatus wire(rgn::VolumeStatus) noexcept;
 RgnStatus buildGroundInputs(RgnPlan&,
                             const RgnGroundInput&,
                             std::span<const RgnTriangle>,

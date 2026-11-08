@@ -190,6 +190,7 @@ RgnStatus refine(RgnRegionalRoute* route,
                  uint64_t index,
                  const RgnRegionalPlanInput* input,
                  RgnRegionalLoad load,
+                 RgnRegionalNativeLoad nativeLoad,
                  void* loadUser,
                  const RgnGroundHost* host,
                  RgnRegionalWorld* world,
@@ -201,7 +202,8 @@ RgnStatus refine(RgnRegionalRoute* route,
         return rgnInvalid;
     *output = nullptr;
     *report = {};
-    if (!input || !load || (!world && (!host || !host->validate)) || input->reserved)
+    if (!input || (!load && !nativeLoad) || (!world && (!host || !host->validate))
+        || input->reserved)
         return report->plan.status = rgnInvalid;
     if (world) {
         if (world->owner != std::this_thread::get_id())
@@ -237,8 +239,16 @@ RgnStatus refine(RgnRegionalRoute* route,
         if (!resolvedConfig.configuration)
             return planReport(report->plan, *plan, rgnInvalid);
         LocalProvider provider(load, loadUser, input->maximumTransferBytes, request->body);
-        auto loaded = RegionalMovementWindow::build(
-            provider, *request, input->maximumLoadBytes, plan->work, memory);
+        auto loaded = nativeLoad
+                          ? buildNativeRegionalWindow(nativeLoad,
+                                                      loadUser,
+                                                      *request,
+                                                      input->maximumTransferBytes,
+                                                      input->maximumLoadBytes,
+                                                      plan->work,
+                                                      memory)
+                          : RegionalMovementWindow::build(
+                                provider, *request, input->maximumLoadBytes, plan->work, memory);
         report->detailResidentBytes = loaded.statistics.residentBytes;
         report->detailPeakBytes = loaded.statistics.peakBytes;
         if (!loaded.window)
@@ -271,7 +281,7 @@ RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
                                  const RgnGroundHost* host,
                                  RgnPlan** output,
                                  RgnRegionalPlanReport* report) {
-    return refine(route, index, input, load, loadUser, host, nullptr, output, report);
+    return refine(route, index, input, load, nullptr, loadUser, host, nullptr, output, report);
 }
 
 RgnStatus rgnRegionalRouteRefineInWorld(RgnRegionalRoute* route,
@@ -282,7 +292,18 @@ RgnStatus rgnRegionalRouteRefineInWorld(RgnRegionalRoute* route,
                                         RgnRegionalWorld* world,
                                         RgnPlan** output,
                                         RgnRegionalPlanReport* report) {
-    return refine(route, index, input, load, loadUser, nullptr, world, output, report);
+    return refine(route, index, input, load, nullptr, loadUser, nullptr, world, output, report);
+}
+
+RgnStatus rgnRegionalRouteRefineGeometry(RgnRegionalRoute* route,
+                                         uint64_t index,
+                                         const RgnRegionalPlanInput* input,
+                                         RgnRegionalNativeLoad load,
+                                         void* loadUser,
+                                         RgnRegionalWorld* world,
+                                         RgnPlan** output,
+                                         RgnRegionalPlanReport* report) {
+    return refine(route, index, input, nullptr, load, loadUser, nullptr, world, output, report);
 }
 
 RgnStatus rgnRegionalWorldCreate(const RgnRevision* source,

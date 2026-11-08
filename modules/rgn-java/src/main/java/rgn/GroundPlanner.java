@@ -605,6 +605,10 @@ public final class GroundPlanner {
         }
 
         MemorySegment sampler(GroundHost host, Arena lifetime) {
+            return sampler(host::sample, lifetime);
+        }
+
+        MemorySegment sampler(GroundHost.Sampler host, Arena lifetime) {
             return RgnGroundSample.allocate(
                 (user, polygon, point, output, available, work) ->
                     sample(host, polygon, point, output, available, work), lifetime);
@@ -621,7 +625,7 @@ public final class GroundPlanner {
             return Status.CALLBACK_FAILURE.wire;
         }
 
-        private int sample(GroundHost host, int polygon, MemorySegment point,
+        private int sample(GroundHost.Sampler host, int polygon, MemorySegment point,
                            MemorySegment output, long available, MemorySegment work) {
             try {
                 var result = host.sample(polygon, GroundWire.point(point.reinterpret(RgnVec3.sizeof())),

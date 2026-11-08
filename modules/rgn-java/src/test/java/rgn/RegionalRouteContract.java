@@ -17,10 +17,13 @@ import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
+import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Strategy;
+import rgn.GroundRequest.Triangle;
+import rgn.GroundRequest.Up;
 import rgn.GroundRequest.Vec3;
 import rgn.RegionalRoute.Anchor;
 import rgn.RegionalRoute.AnchorLookup;
@@ -40,10 +43,12 @@ public final class RegionalRouteContract {
     private static final Revision WORLD = new Revision(49, 1);
     private static final Vec3 REST = new Vec3(0, 0, 0);
 
+    private enum DetailKind { DECLARED, GROUND, VOLUME }
+
     private static final class Host implements RegionalRoute.Host {
         private final boolean blocked;
         private final boolean missingPort;
-        private final boolean physical;
+        private final long arrival;
         private int anchorCalls;
         private int portCalls;
 
@@ -52,9 +57,13 @@ public final class RegionalRouteContract {
         }
 
         private Host(boolean blocked, boolean missingPort, boolean physical) {
+            this(blocked, missingPort, physical ? 1 : 2);
+        }
+
+        private Host(boolean blocked, boolean missingPort, long arrival) {
             this.blocked = blocked;
             this.missingPort = missingPort;
-            this.physical = physical;
+            this.arrival = arrival;
         }
 
         @Override
@@ -85,7 +94,7 @@ public final class RegionalRouteContract {
             }
             var movement = new Move(new Revision(action, 1), 2, 4, 4, 2, 0, 2, 0, 0, 0,
                 Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
-            return new PortLookup(Status.READY, Optional.of(new Port(1, physical ? 1 : 2, movement)), 1);
+            return new PortLookup(Status.READY, Optional.of(new Port(1, arrival, movement)), 1);
         }
     }
 
@@ -164,6 +173,51 @@ public final class RegionalRouteContract {
             new RegionalRefinement.Settings(Strategy.A_STAR, .001, .001, .001, .25),
             new RegionalRefinement.Limits(100000, 0, transferBytes, loadBytes, 32, 32, 65536,
                 4096, 4096, 8, 65536, 65536, 4096));
+    }
+
+    private static RegionalRefinement geometryInput(Revision window, long loadBytes) {
+        return new RegionalRefinement(WORLD, window, REST,
+            new RegionalRefinement.Settings(Strategy.A_STAR, .001, .001, .001, .25),
+            new RegionalRefinement.Limits(1000000, 0, 4096, loadBytes, 2048, 2048, 1 << 21,
+                4096, 4096, 8, 65536, 65536, 4096));
+    }
+
+    private static State tileState(double x, DetailKind kind) {
+        return new State(new Vec3(x, .5, .5), REST,
+            kind == DetailKind.GROUND ? OptionalLong.of(7) : OptionalLong.empty(), 0);
+    }
+
+    private static RegionalGeometry.Load nativeRegion(Revision revision, DetailKind kind) {
+        double x = 2 * (revision.identity() - 100);
+        boolean ground = kind == DetailKind.GROUND;
+        var move = new Move(new Revision(ground ? 80 : 81, 1), 2, 4, 4, 2, 2, 2, 1, 0, 0,
+            Metric.SPATIAL, ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
+            ground ? EndpointSupport.REQUIRED : EndpointSupport.ANY);
+        var entry = tileState(.5, kind);
+        var exit = tileState(1.5, kind);
+        RegionalGeometry.Source source;
+        if (ground) {
+            var a = REST;
+            var b = new Vec3(0, 0, 2);
+            var c = new Vec3(2, 0, 0);
+            var d = new Vec3(2, 0, 2);
+            var mesh = new Mesh(List.of(new Triangle(a, b, c), new Triangle(c, b, d)), REST, Up.POSITIVE_Y,
+                new Bounds(new Vec3(-.5, -1, -.5), new Vec3(2.5, 2, 2.5)), .25, .125, 1, .125,
+                .25, .00001, 45, 1.3f, 12, 0, 0, 6);
+            source = new RegionalGeometry.Ground(mesh, List.of(entry, exit), List.of(move), 1, 1,
+                new RegionalGeometry.GroundLimits(1 << 20, 1 << 20, 4096, 1024, 1 << 20, 1),
+                (polygon, point, available) -> new GroundHost.Sample(Status.READY,
+                    new State(new Vec3(point.x(), .5, point.z()), REST, OptionalLong.of(7), 0), 1));
+        } else {
+            var domain = new VolumeRequest.Domain(REST, new Bounds(REST, new Vec3(2, 2, 2)), 2);
+            source = new RegionalGeometry.Volume(domain, entry, exit, List.of(new VolumeRequest.Variant(REST, 0)),
+                List.of(new VolumeRequest.Move(move, 8)), new RegionalGeometry.VolumeLimits(1 << 20, 1 << 20,
+                    4096, 1 << 20, 1 << 16, 128), (bounds, available) ->
+                        new VolumeHost.Classification(Status.READY, VolumeHost.Region.FREE, 1));
+        }
+        var region = new RegionalGeometry.Region(revision, new Bounds(new Vec3(x, 0, 0), new Vec3(x + 2, 2, 2)),
+            new Vec3(x, 0, 0), Optional.empty(), source);
+        return new RegionalGeometry.Load(Status.READY, region, 1);
     }
 
     private static GroundPlanner.Report prepare(Plan plan) {
@@ -253,9 +307,13 @@ public final class RegionalRouteContract {
     }
 
     private static RegionalRefinement.Result loadStep(RegionalRoute route, RegionalWorld world, int index,
-                                                       long loadBytes) {
-        var result = route.refineInWorld(index, physicalInput(windowFor(index), 4096, loadBytes),
-            (revision, bytes, work) -> region(revision), world);
+                                                       long loadBytes, DetailKind kind) {
+        var window = windowFor(index);
+        var result = kind == DetailKind.DECLARED
+            ? route.refineInWorld(index, physicalInput(window, 4096, loadBytes),
+                (revision, bytes, work) -> region(revision), world)
+            : route.refineGeometry(index, geometryInput(window, loadBytes),
+                (revision, bytes, work) -> nativeRegion(revision, kind), world);
         if (prepare(result.plan()).status() != Status.READY) {
             result.close();
             throw new AssertionError("regional continuation plan failed to prepare");
@@ -264,11 +322,12 @@ public final class RegionalRouteContract {
     }
 
     private static long stage(RegionalRoute route, RegionalWorld world, GroundExecution execution, int index,
-                              long sharedLimit, boolean verifyQuota) {
+                              long sharedLimit, boolean verifyQuota, DetailKind kind) {
         long current = execution.regionalResidentBytes();
-        try (var next = loadStep(route, world, index, sharedLimit - current)) {
+        try (var next = loadStep(route, world, index, sharedLimit - current, kind)) {
             long combined = current + next.detailResidentBytes();
-            require(current + next.detailPeakBytes() <= sharedLimit && next.finalStep() == (index == REGIONS - 2),
+            require(next.detailResidentBytes() == current && current + next.detailPeakBytes() <= sharedLimit
+                && next.finalStep() == (index == REGIONS - 2),
                 "prepare only the next window under remaining allowance");
             if (verifyQuota) {
                 require(execution.stageRegional(next.plan(), permitFor(index), combined - 1) == Status.MEMORY_LIMIT
@@ -287,15 +346,15 @@ public final class RegionalRouteContract {
         }
     }
 
-    private static void observedContinuation(Path library) throws Exception {
-        int first = REGIONS - 4;
+    private static void observedContinuation(Path library, DetailKind kind, int first) throws Exception {
         int last = REGIONS - 2;
-        long sharedLimit = 8192;
+        boolean declared = kind == DetailKind.DECLARED;
+        long sharedLimit = declared ? 8192 : 1 << 21;
         GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(library, WORLD, REST, validator);
-             var route = RegionalRoute.open(library, input(Strategy.A_STAR, true, 2), new Host(false, false, true))) {
+             var route = RegionalRoute.open(library, input(Strategy.A_STAR, true, 2), new Host(false, false, declared ? 1L : 0L))) {
             require(finish(route).status() == Status.READY, "guide for rolling execution");
-            try (var initial = loadStep(route, world, first, sharedLimit)) {
+            try (var initial = loadStep(route, world, first, sharedLimit, kind)) {
                 try {
                     world.close();
                     throw new AssertionError("closed world with a live plan");
@@ -304,11 +363,12 @@ public final class RegionalRouteContract {
                 }
                 var identity = new Revision(53, 1);
                 var execution = initial.plan().admit(identity);
-                var driver = new ExecutionDriver(4, WORLD, stateAt(100 + first));
+                var start = declared ? stateAt(100 + first) : tileState(2 * first + .5, kind);
+                var driver = new ExecutionDriver(4, WORLD, start);
                 int current = first;
                 long nextBytes = 0;
                 int transfers = 0;
-                for (int tick = 0; tick < 128 && execution.report().phase() != Phase.COMPLETED; ++tick) {
+                for (int tick = 0; tick < 32 * (last - first + 1) && execution.report().phase() != Phase.COMPLETED; ++tick) {
                     var proposal = execution.propose(driver.current, .25);
                     require(proposal.report().arrival().isEmpty(), "no intermediate arrival");
                     var command = proposal.command().orElseThrow();
@@ -334,12 +394,12 @@ public final class RegionalRouteContract {
                     require(accepted.phase() == Phase.ACTIVE || accepted.phase() == Phase.COMPLETED,
                         "each effect is settled once by the original authority");
                     if (tick == 0) {
-                        try (var disconnected = loadStep(route, world, last, sharedLimit - initial.detailResidentBytes())) {
+                        try (var disconnected = loadStep(route, world, last, sharedLimit - initial.detailResidentBytes(), kind)) {
                             require(execution.stageRegional(disconnected.plan(), permitFor(last), sharedLimit) == Status.INVALID
                                 && disconnected.plan().report().status() == Status.READY,
                                 "an incompatible anchor leaves its successor unconsumed");
                         }
-                        nextBytes = stage(route, world, execution, current + 1, sharedLimit, true);
+                        nextBytes = stage(route, world, execution, current + 1, sharedLimit, true, kind);
                     }
                     if (transfer) {
                         current++;
@@ -347,16 +407,19 @@ public final class RegionalRouteContract {
                         require(execution.regionalResidentBytes() == nextBytes
                             && driver.current.owner().orElseThrow().equals(identity), "receipt retires the old window without releasing authority");
                         if (current < last) {
-                            nextBytes = stage(route, world, execution, current + 1, sharedLimit, false);
-                            route.close();
+                            nextBytes = stage(route, world, execution, current + 1, sharedLimit, false, kind);
+                            if (current + 1 == last) {
+                                route.close();
+                            }
                         }
                     }
                 }
                 var report = execution.report();
-                require(transfers == 2 && report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
+                double goal = declared ? 100 + last + 1 : 2 * (last + 1) + .5;
+                require(transfers == last - first && report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
                     && report.arrival().orElseThrow().equals(driver.current)
-                    && Math.abs(driver.current.state().position().x() - 111) < .001,
-                    "two transfers and one final arrival observed after closing the guide");
+                    && Math.abs(driver.current.state().position().x() - goal) < .001,
+                    "all transfers and one final arrival observed after closing the guide");
             }
         }
     }
@@ -373,7 +436,9 @@ public final class RegionalRouteContract {
                 "a missing port is an explicit detail refusal");
         }
         observedStep(library);
-        observedContinuation(library);
-        System.out.println("Regional Java: exact ports, bounded windows, observed arrival and two transfers");
+        observedContinuation(library, DetailKind.DECLARED, REGIONS - 4);
+        observedContinuation(library, DetailKind.GROUND, REGIONS - 4);
+        observedContinuation(library, DetailKind.VOLUME, 0);
+        System.out.println("Regional Java: declared, Ground and Volume windows with observed rolling transfers");
     }
 }

@@ -433,16 +433,15 @@ RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
     return wire(plan.plan->report());
 }
 
-RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
-                                      const RgnGroundInput& input,
-                                      std::span<const RgnTriangle> triangles,
-                                      std::span<const RgnMove> moves,
-                                      std::vector<MovementChoice>& choices) {
+GroundBuildResult rgn_java::buildGroundGeometry(const RgnGroundInput& input,
+                                                SourceRevision source,
+                                                std::span<const RgnTriangle> triangles,
+                                                WorkBudget& work,
+                                                std::pmr::memory_resource& memory) {
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
-    if (!bounds || input.up >= upAxes.size() || !valid(input.initial) || !valid(input.terminal)
-        || !plan.world().gravity().finite())
-        return rgnInvalid;
+    if (!bounds || input.up >= upAxes.size())
+        return {GroundBuildStatus::invalidInput, {}, {}};
     const auto meshSettings = GroundSettings{input.cellSize,
                                              input.cellHeight,
                                              input.bodyHeight,
@@ -455,25 +454,32 @@ RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
                                              input.mergeRegionCells,
                                              input.verticesPerPolygon,
                                              input.inputError};
-    auto& memory = *std::pmr::new_delete_resource();
-    {
-        // O(T) conversion and temporary native triangle payload, charged
-        // against inputBytes and work before construction. The Recast builder
-        // separately bounds all its own temporary/retained allocations.
-        std::vector<Triangle> geometry;
-        geometry.reserve(triangles.size());
-        for (const auto& item : triangles)
-            geometry.push_back({vector(item.a), vector(item.b), vector(item.c)});
-        auto mesh = RecastGroundBuilder().build(
-            {geometry, {vector(input.origin), upAxes[input.up]}, *bounds, revision(input.world)},
-            meshSettings,
-            {input.meshTemporaryBytes, input.meshRetainedBytes, input.meshCells},
-            plan.work,
-            memory);
-        if (!mesh.mesh)
-            return wire(mesh.status);
-        plan.mesh = std::move(mesh.mesh);
-    }
+    // O(T) time and temporary conversion payload for T triangles. The
+    // caller preflights input bytes/work and owns the encompassing resource.
+    std::pmr::vector<Triangle> geometry(&memory);
+    geometry.reserve(triangles.size());
+    for (const auto& item : triangles)
+        geometry.push_back({vector(item.a), vector(item.b), vector(item.c)});
+    return RecastGroundBuilder().build(
+        {geometry, {vector(input.origin), upAxes[input.up]}, *bounds, source},
+        meshSettings,
+        {input.meshTemporaryBytes, input.meshRetainedBytes, input.meshCells},
+        work,
+        memory);
+}
+
+RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
+                                      const RgnGroundInput& input,
+                                      std::span<const RgnTriangle> triangles,
+                                      std::span<const RgnMove> moves,
+                                      std::vector<MovementChoice>& choices) {
+    if (!valid(input.initial) || !valid(input.terminal) || !plan.world().gravity().finite())
+        return rgnInvalid;
+    auto mesh = buildGroundGeometry(
+        input, revision(input.world), triangles, plan.work, *std::pmr::new_delete_resource());
+    if (!mesh.mesh)
+        return wire(mesh.status);
+    plan.mesh = std::move(mesh.mesh);
     choices.reserve(moves.size());
     for (const auto& item : moves) {
         const auto model = makeModel(item);

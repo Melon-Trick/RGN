@@ -42,7 +42,9 @@ VolumeStatus classifyStatus(RgnStatus status) noexcept {
     }
 }
 
-RgnStatus buildStatus(VolumeStatus status) noexcept {
+} // namespace
+
+RgnStatus rgn_java::wire(VolumeStatus status) noexcept {
     using enum VolumeStatus;
     switch (status) {
         case ready:
@@ -76,6 +78,7 @@ RgnStatus buildStatus(VolumeStatus status) noexcept {
     return rgnNativeFailure;
 }
 
+namespace {
 class HostVolumeGeometry final : public VolumeGeometry {
 public:
     HostVolumeGeometry(RgnVolumeClassify classify, void* user, SourceRevision revision) noexcept
@@ -113,6 +116,25 @@ bool withinLimits(const RgnVolumeInput& input, uint64_t variants, uint64_t moves
 }
 } // namespace
 
+VolumeBuildResult rgn_java::buildVolumeGeometry(const RgnVolumeRegionInput& input,
+                                                SourceRevision source,
+                                                RgnVolumeClassify classify,
+                                                void* user,
+                                                WorkBudget& work,
+                                                std::pmr::memory_resource& memory) {
+    const auto bounds =
+        Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
+    if (!bounds || input.reserved || !classify)
+        return {VolumeStatus::invalidInput, {}, {}};
+    HostVolumeGeometry geometry(classify, user, source);
+    return SparseVolumeBuilder().build(geometry,
+                                       {*bounds, vector(input.origin), source},
+                                       VolumeSettings(input.maximumDepth),
+                                       {input.temporaryBytes, input.retainedBytes, input.cells},
+                                       work,
+                                       memory);
+}
+
 RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
                                       const RgnVolumeRegionInput& input,
                                       RgnVolumeClassify classify,
@@ -120,9 +142,7 @@ RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
                                       std::span<const RgnVolumeVariant> variants,
                                       std::span<const RgnVolumeMove> moves,
                                       VolumeInputs& data) {
-    const auto bounds =
-        Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
-    if (!bounds || input.reserved || !plan.world().gravity().finite())
+    if (!plan.world().gravity().finite())
         return rgnInvalid;
 
     // O(V + M) time and temporary conversion payload for V variants and M
@@ -142,17 +162,14 @@ RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
         data.choices.push_back({model.model, move.generationDistance, {&move.duration, 1}});
     }
 
-    const auto source = plan.world().revision();
-    HostVolumeGeometry geometry(classify, user, source);
-    auto volume =
-        SparseVolumeBuilder().build(geometry,
-                                    {*bounds, vector(input.origin), source},
-                                    VolumeSettings(input.maximumDepth),
-                                    {input.temporaryBytes, input.retainedBytes, input.cells},
-                                    plan.work,
-                                    *std::pmr::new_delete_resource());
+    auto volume = buildVolumeGeometry(input,
+                                      plan.world().revision(),
+                                      classify,
+                                      user,
+                                      plan.work,
+                                      *std::pmr::new_delete_resource());
     if (!volume.volume)
-        return buildStatus(volume.status);
+        return wire(volume.status);
     plan.volume = std::move(volume.volume);
     return rgnReady;
 }

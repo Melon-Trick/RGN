@@ -10,7 +10,8 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/group_proof.cpp src/main/cpp/transport/trace_proof.cpp
     src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp
     src/main/cpp/transport/regional_route.cpp
-    src/main/cpp/transport/regional_plan.cpp)
+    src/main/cpp/transport/regional_plan.cpp
+    src/main/cpp/transport/regional_geometry.cpp)
 target_link_libraries(rgn_java PRIVATE RGN::Kernel)
 target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java PUBLIC src/main/cpp/transport)

@@ -36,6 +36,20 @@ chargement des fenêtres et laisse le recalcul du guide à son propriétaire.
 [Museth, VDB et structure creuse](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
 [OpenJDK, frontières de mémoire étrangère](https://openjdk.org/jeps/454).
 
+### P02 — Emprunter les entrées et conserver les sources natives
+
+Le chargement reçoit exactement un descripteur Ground ou Volume pour la
+révision demandée. Les tableaux et callbacks de construction sont empruntés
+jusqu'au prochain chargement ou au retour. Ground conserve un adaptateur
+de révision après avoir échantillonné le maillage. Volume ne conserve pas
+le callback de classification. La fenêtre garde la géométrie et la source
+ensemble. Leurs données variables et les conversions utilisent la ressource
+de la fenêtre. Les modèles immuables peuvent survivre aux sources et gardent
+leur propriété indépendante. Le plafond de transfert borne leur nombre.
+Ce choix garde les ancres Ground dans l'ordre fourni et les deux ancres
+Volume sous les identités du builder. Les repères sont contrôlés par le
+raccord natif. Voir les trois sources de P01.
+
 ### Critères de fin
 
 1. Les bindings chargent à la demande une région Ground depuis sa géométrie
@@ -52,7 +66,6 @@ chargement des fenêtres et laisse le recalcul du guide à son propriétaire.
 
 ### Prochaine action
 
-Tracer les allocations et les emprunts de `buildGroundInputs`,
-`buildVolumeInputs` et des deux sources de mouvement. Définir les
-descripteurs régionaux qui réutilisent ces conversions tout en possédant
-leurs dépendances sous la ressource de la fenêtre.
+Les quatre critères sont vérifiés dans les
+[contrats des providers régionaux](docs/build.md#java-regional-geometry).
+Commiter et passer au renouvellement du permis de continuation.

@@ -2762,7 +2762,8 @@ Le contrat de paquet Windows rejoue le scénario régional depuis le JAR
 et la DLL installés. L'audit de nommage couvre 64 fichiers depuis la base
 du binding. Les 329 autres fichiers sont hors de cette base.
 La fenêtre accepte des graphes locaux déclaratifs.
-La génération directe du détail par les providers Ground/Volume reste à raccorder.
+Le [chargement par les builders Ground et Volume](#java-regional-geometry)
+réutilise ensuite la même fenêtre.
 
 <a id="java-regional-continuation"></a>
 
@@ -2815,6 +2816,57 @@ passent sur Windows et Linux. Le contrat de paquet rejoue le trajet sous
 Windows. L'audit de nommage couvre 64 fichiers depuis la base du binding.
 Les 329 autres fichiers sont hors de cette base.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="java-regional-geometry"></a>
+
+## Détail régional Ground et Volume dans les bindings — T115
+
+`rgnRegionalRouteRefineGeometry` et `RegionalRoute.refineGeometry` demandent
+un descripteur natif pour chaque région du pas. Ground fournit les triangles,
+les ancres et le sampler. Les ancres précèdent les états échantillonnés et
+gardent leur ordre. Volume fournit un domaine à classifier, les variantes
+et deux ancres distinctes aux IDs locaux 0 et 1. Le même monde régional
+valide les trajectoires entières et reste associé à l'autorité engagée.
+Les coordonnées du détail restent locales jusqu'au raccord. La rotation
+facultative est appliquée avant la translation. Les bornes des ancres sont
+exprimées dans le monde commun.
+
+Les deux types de régions réutilisent les conversions et builders du
+binding. Les tableaux de transfert sont bornés par consultation. Les
+conversions natives, la géométrie et les données variables de la source
+utilisent la ressource de la fenêtre. Les objets de contrôle fixes et les
+modèles immuables ont leur propre stockage. Le transfert borne le nombre
+de modèles et les séquences gardent leurs propres limites. Pour T triangles,
+A ancres, V variantes et M déclarations de mouvement, l'encodage et la
+conversion coûtent O(T + A + V + M) en travail et stockage temporaire,
+hors appels hôte et travail des builders. Chaque fenêtre conserve au plus
+deux régions et un port. Le détail du monde situé en dehors de ces régions
+reste chez l'hôte.
+
+Le chargement emprunte tableaux et callbacks jusqu'au prochain chargement
+ou au retour. Ground conserve uniquement un témoin de révision du sampler
+avec son maillage et sa source. Volume libère son classifieur après avoir
+construit l'arbre. Les arènes Java sont libérées avant le chargement suivant.
+La version du descripteur est comparée avant construction. Un refus de
+couverture, de fraîcheur ou de mémoire arrête la fenêtre et rend les
+acquisitions partielles. Le guide global reste distinct de la préparation
+physique et de l'arrivée observée.
+[Detour, références des tuiles](https://recastnav.com/DetourNavMesh_8h_source.html) ·
+[Museth, VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
+[OpenJDK, mémoire étrangère](https://openjdk.org/jeps/454).
+
+Le contrat C prépare et résout des sources Ground et Volume translatées,
+puis vérifie les ancres après la fin de l'emprunt des callbacks. Il couvre
+les refus de révision, de donnée Volume et de plafond de fenêtre. Le banc
+Java exécute trois fenêtres Ground et onze fenêtres Volume jusqu'au reçu
+final. Les mesures suivent une fenêtre résidente après chaque transfert
+et deux pendant l'adoption du successeur, sous un plafond commun de
+2 097 152 octets de détail par parcours. Le plan déclaratif de T114 est
+rejoué dans le même contrat. Les neuf contrats C et les contrats Java
+régional, Ground, Volume et mixte passent sur Windows et Linux. Le paquet
+Windows rejoue la navigation régionale. L'audit de nommage atteint 65
+fichiers via la base du binding. Les 329 autres fichiers sont hors de
+cette base. [Portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="minecraft-volume-server"></a>
 

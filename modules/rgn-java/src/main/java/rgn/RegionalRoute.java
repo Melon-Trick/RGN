@@ -202,32 +202,58 @@ public final class RegionalRoute implements AutoCloseable {
     private RegionalRefinement.Result refine(long index, RegionalRefinement input,
                                             RegionalRefinement.Provider provider, Validator validator,
                                             RegionalWorld world) {
-        if (index < 0) {
-            throw new IllegalArgumentException("Negative regional step index");
-        }
         Objects.requireNonNull(provider);
         var worldHandle = world == null ? MemorySegment.NULL : world.handle();
         var validationCallbacks = world == null ? new HostCallbacks() : world.callbacks();
+        return refinePlan(index, input, validationCallbacks, (call, lifetime, validation, nativeInput, plan, result) -> {
+            try (var transfer = new RegionalRefinementWire(provider, validation)) {
+                var load = transfer.stub(call);
+                return world == null
+                    ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load, MemorySegment.NULL,
+                        validation.groundHost(call, validator, lifetime), plan, result)
+                    : RgnNative.rgnRegionalRouteRefineInWorld(handle, index, nativeInput, load, MemorySegment.NULL,
+                        worldHandle, plan, result);
+            }
+        });
+    }
+
+    /** Build local Ground and Volume sources directly from the provider's geometry. */
+    public RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
+                                                   RegionalGeometry.Provider provider, RegionalWorld world) {
+        Objects.requireNonNull(provider);
+        var worldHandle = world.handle();
+        return refinePlan(index, input, world.callbacks(), (call, lifetime, validation, nativeInput, plan, result) -> {
+            try (var transfer = new RegionalGeometryWire(provider, validation)) {
+                return RgnNative.rgnRegionalRouteRefineGeometry(handle, index, nativeInput, transfer.stub(call),
+                    MemorySegment.NULL, worldHandle, plan, result);
+            }
+        });
+    }
+
+    @FunctionalInterface
+    private interface OpenRefinement {
+        int open(Arena call, Arena lifetime, HostCallbacks validation, MemorySegment input,
+                 MemorySegment plan, MemorySegment report);
+    }
+
+    private RegionalRefinement.Result refinePlan(long index, RegionalRefinement input,
+                                                 HostCallbacks validationCallbacks, OpenRefinement open) {
+        if (index < 0) {
+            throw new IllegalArgumentException("Negative regional step index");
+        }
         enter();
         try (var output = Arena.ofConfined()) {
             var result = RgnRegionalPlanReport.allocate(output);
             var plan = GroundPlanner.openNative(false, validationCallbacks, (call, lifetime, validation, planHandle, planReport) -> {
-                try (var transfer = new RegionalRefinementWire(provider, validation)) {
-                    var nativeInput = RegionalRefinementWire.input(call, input);
-                    var load = transfer.stub(call);
-                    int status = world == null
-                        ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load, MemorySegment.NULL,
-                            validation.groundHost(call, validator, lifetime), planHandle, result)
-                        : RgnNative.rgnRegionalRouteRefineInWorld(handle, index, nativeInput, load, MemorySegment.NULL,
-                            worldHandle, planHandle, result);
-                    var routeReport = RgnRegionalPlanReport.route(result);
-                    if (RgnRevision.identity(RgnRegionalRouteReport.topology(routeReport)) != 0) {
-                        report = RegionalRouteWire.report(routeReport);
-                    }
-                    planReport.copyFrom(RgnRegionalPlanReport.plan(result));
-                    callbacks.forwardFailure(validation);
-                    return status;
+                int status = open.open(call, lifetime, validation, RegionalRefinementWire.input(call, input),
+                    planHandle, result);
+                var routeReport = RgnRegionalPlanReport.route(result);
+                if (RgnRevision.identity(RgnRegionalRouteReport.topology(routeReport)) != 0) {
+                    report = RegionalRouteWire.report(routeReport);
                 }
+                planReport.copyFrom(RgnRegionalPlanReport.plan(result));
+                callbacks.forwardFailure(validation);
+                return status;
             });
             return new RegionalRefinement.Result(plan, RgnRegionalPlanReport.finalStep(result) != 0,
                 RgnRegionalPlanReport.detailResidentBytes(result), RgnRegionalPlanReport.detailPeakBytes(result));

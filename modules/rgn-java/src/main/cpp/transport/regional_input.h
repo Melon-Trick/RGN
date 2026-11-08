@@ -11,4 +11,11 @@ RgnStatus regionalRequest(RgnRegionalRoute*,
                           uint64_t maximumLookupBytes,
                           std::optional<rgn::RegionalMovementRequest>&,
                           RgnRegionalRouteReport&);
+rgn::RegionalMovementBuild buildNativeRegionalWindow(RgnRegionalNativeLoad,
+                                                     void*,
+                                                     const rgn::RegionalMovementRequest&,
+                                                     uint64_t transferBytes,
+                                                     uint64_t loadBytes,
+                                                     rgn::WorkBudget&,
+                                                     std::pmr::memory_resource&);
 } // namespace rgn_java

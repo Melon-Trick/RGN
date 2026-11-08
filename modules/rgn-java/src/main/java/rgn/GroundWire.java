@@ -210,26 +210,12 @@ final class GroundWire {
         var limits = request.limits();
         write(RgnGroundInput.world(output), request.world());
         write(RgnGroundInput.request(output), request.request());
-        write(RgnGroundInput.origin(output), mesh.origin());
+        writeMesh(output, mesh);
         write(RgnGroundInput.gravity(output), request.gravity());
-        write(RgnGroundInput.localBounds(output), mesh.localBounds());
         write(RgnGroundInput.initial(output), request.start());
         write(RgnGroundInput.terminal(output), request.goal());
         RgnGroundInput.body(output, request.body());
-        RgnGroundInput.up(output, mesh.up().wire);
         RgnGroundInput.strategy(output, settings.strategy().wire);
-        RgnGroundInput.cellSize(output, mesh.cellSize());
-        RgnGroundInput.cellHeight(output, mesh.cellHeight());
-        RgnGroundInput.bodyHeight(output, mesh.bodyHeight());
-        RgnGroundInput.bodyRadius(output, mesh.bodyRadius());
-        RgnGroundInput.climb(output, mesh.climb());
-        RgnGroundInput.inputError(output, mesh.inputError());
-        RgnGroundInput.slopeDegrees(output, mesh.slopeDegrees());
-        RgnGroundInput.contourErrorCells(output, mesh.contourErrorCells());
-        RgnGroundInput.edgeLengthCells(output, mesh.edgeLengthCells());
-        RgnGroundInput.minimumRegionCells(output, mesh.minimumRegionCells());
-        RgnGroundInput.mergeRegionCells(output, mesh.mergeRegionCells());
-        RgnGroundInput.verticesPerPolygon(output, mesh.verticesPerPolygon());
         RgnGroundInput.edgeSpacing(output, settings.edgeSpacing());
         RgnGroundInput.projectionDistance(output, settings.projectionDistance());
         RgnGroundInput.positionError(output, settings.positionError());
@@ -253,6 +239,24 @@ final class GroundWire {
         RgnGroundInput.sequenceBytes(output, limits.sequenceBytes());
         RgnGroundInput.samplingBytes(output, limits.samplingBytes());
         RgnGroundInput.movementChoices(output, limits.movementChoices());
+    }
+
+    static void writeMesh(MemorySegment output, GroundRequest.Mesh mesh) {
+        write(RgnGroundInput.origin(output), mesh.origin());
+        write(RgnGroundInput.localBounds(output), mesh.localBounds());
+        RgnGroundInput.up(output, mesh.up().wire);
+        RgnGroundInput.cellSize(output, mesh.cellSize());
+        RgnGroundInput.cellHeight(output, mesh.cellHeight());
+        RgnGroundInput.bodyHeight(output, mesh.bodyHeight());
+        RgnGroundInput.bodyRadius(output, mesh.bodyRadius());
+        RgnGroundInput.climb(output, mesh.climb());
+        RgnGroundInput.inputError(output, mesh.inputError());
+        RgnGroundInput.slopeDegrees(output, mesh.slopeDegrees());
+        RgnGroundInput.contourErrorCells(output, mesh.contourErrorCells());
+        RgnGroundInput.edgeLengthCells(output, mesh.edgeLengthCells());
+        RgnGroundInput.minimumRegionCells(output, mesh.minimumRegionCells());
+        RgnGroundInput.mergeRegionCells(output, mesh.mergeRegionCells());
+        RgnGroundInput.verticesPerPolygon(output, mesh.verticesPerPolygon());
     }
 
     static Vec3 point(MemorySegment value) {

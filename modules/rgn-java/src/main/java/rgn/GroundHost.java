@@ -16,6 +16,11 @@ public interface GroundHost {
     Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
 
     @FunctionalInterface
+    interface Sampler {
+        Sample sample(int polygon, Vec3 point, long availableWork);
+    }
+
+    @FunctionalInterface
     interface Validator {
         Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
     }

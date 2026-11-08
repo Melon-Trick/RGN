@@ -10,7 +10,7 @@ enum {
 
 typedef struct Topology {
     uint64_t anchorCalls, portCalls;
-    uint32_t blocked, missingPort, overspend, physical;
+    uint32_t blocked, missingPort, overspend, physical, nativeEntry;
 } Topology;
 
 static void require(int condition, const char* detail) {
@@ -89,6 +89,8 @@ static RgnStatus port(void* user,
                                          .metric = rgnSpatial,
                                          .contact = rgnEndpointSupport,
                                          .endpoints = rgnSupportAny}};
+    if (topology->nativeEntry)
+        output->arrival = 0;
     return rgnReady;
 }
 
@@ -367,6 +369,201 @@ static void continuation(void) {
             "world releases after all plans and their windows");
 }
 
+typedef struct NativeDetail {
+    uint64_t first, loads, samples;
+    uint32_t ground;
+    RgnStatus failure;
+    RgnRegionalGroundView groundView;
+    RgnRegionalVolumeView volumeView;
+} NativeDetail;
+
+static RgnStatus sampleGround(void* user,
+                              uint32_t polygon,
+                              const RgnVec3* point,
+                              RgnState* state,
+                              uint64_t available,
+                              uint64_t* work) {
+    NativeDetail* detail = user;
+    (void)polygon;
+    (void)available;
+    ++detail->samples;
+    *work = 1;
+    *state = (RgnState){.position = {point->x, .5, point->z}, .support = 7, .hasSupport = 1};
+    return rgnReady;
+}
+
+static RgnStatus classifyVolume(
+    void* user, const RgnBounds* bounds, uint32_t* kind, uint64_t available, uint64_t* work) {
+    NativeDetail* detail = user;
+    (void)bounds;
+    (void)available;
+    ++detail->samples;
+    *work = 1;
+    *kind = rgnVolumeFree;
+    return detail->failure == rgnMissingData ? rgnMissingData : rgnReady;
+}
+
+static RgnStatus loadGeometry(void* user,
+                              const RgnRevision* region,
+                              RgnRegionalNativeView* output,
+                              uint64_t bytes,
+                              uint64_t available,
+                              uint64_t* work) {
+    NativeDetail* detail = user;
+    (void)bytes;
+    (void)available;
+    require(region->identity == detail->first + detail->loads++,
+            "only the two selected native regions load");
+    *work = 1;
+    const double x = 2 * (double)(region->identity - 100);
+    *output = (RgnRegionalNativeView){
+        .region = *region, .bounds = {{x, 0, 0}, {x + 2, 2, 2}}, .translation = {x, 0, 0}};
+    if (detail->failure == rgnStale)
+        ++output->region.revision;
+    static const RgnTriangle floor[] = {{{0, 0, 0}, {0, 0, 2}, {2, 0, 0}},
+                                        {{2, 0, 0}, {0, 0, 2}, {2, 0, 2}}};
+    static const RgnGroundInput mesh = {.localBounds = {{-.5, -1, -.5}, {2.5, 2, 2.5}},
+                                        .up = rgnPositiveY,
+                                        .cellSize = .25,
+                                        .cellHeight = .125,
+                                        .bodyHeight = 1,
+                                        .bodyRadius = .125,
+                                        .climb = .25,
+                                        .inputError = .00001,
+                                        .slopeDegrees = 45,
+                                        .contourErrorCells = 1.3F,
+                                        .edgeLengthCells = 12,
+                                        .verticesPerPolygon = 6,
+                                        .edgeSpacing = 1,
+                                        .projectionDistance = 1,
+                                        .meshTemporaryBytes = 1 << 20,
+                                        .meshRetainedBytes = 1 << 20,
+                                        .meshCells = 4096,
+                                        .sourceStates = 1024,
+                                        .sourceBytes = 1 << 20,
+                                        .movementChoices = 1};
+    static const RgnState anchors[] = {{.position = {.5, .5, .5}, .support = 7, .hasSupport = 1},
+                                       {.position = {1.5, .5, .5}, .support = 7, .hasSupport = 1}};
+    static const RgnMove groundMove = {.model = {80, 1},
+                                       .speed = 2,
+                                       .acceleration = 4,
+                                       .range = 4,
+                                       .maximumDuration = 2,
+                                       .generationDistance = 2,
+                                       .duration = 2,
+                                       .costPerSecond = 1,
+                                       .metric = rgnSpatial,
+                                       .contact = rgnContinuousSupport,
+                                       .endpoints = rgnSupportRequired};
+    static const RgnVolumeVariant variant = {0};
+    static const RgnVolumeMove volumeMove = {.movement = {.model = {81, 1},
+                                                          .speed = 2,
+                                                          .acceleration = 4,
+                                                          .range = 4,
+                                                          .maximumDuration = 2,
+                                                          .generationDistance = 2,
+                                                          .duration = 2,
+                                                          .costPerSecond = 1,
+                                                          .metric = rgnSpatial,
+                                                          .contact = rgnEndpointSupport},
+                                             .maximumControlAcceleration = 8};
+    if (detail->ground) {
+        detail->groundView = (RgnRegionalGroundView){
+            &mesh, floor, anchors, &groundMove, 2, 2, 1, sampleGround, detail};
+        output->ground = &detail->groundView;
+    } else {
+        detail->volumeView =
+            (RgnRegionalVolumeView){.geometry = {.localBounds = {{0, 0, 0}, {2, 2, 2}},
+                                                 .maximumDepth = 2,
+                                                 .temporaryBytes = 1 << 20,
+                                                 .retainedBytes = 1 << 20,
+                                                 .cells = 4096,
+                                                 .sourceBytes = 1 << 20,
+                                                 .sourceScratchBytes = 1 << 16,
+                                                 .proposalsPerState = 128},
+                                    .entry.position = {.5, .5, .5},
+                                    .exit.position = {1.5, .5, .5},
+                                    .variants = &variant,
+                                    .moves = &volumeMove,
+                                    .variantCount = 1,
+                                    .moveCount = 1,
+                                    .classify = classifyVolume,
+                                    .user = detail};
+        output->volume = &detail->volumeView;
+    }
+    return rgnReady;
+}
+
+static void nativeGeometry(uint32_t ground) {
+    Topology topology = {.nativeEntry = 1};
+    const RgnRegionalRouteHost host = {evaluate, expand, anchor, port, &topology};
+    const RgnRegionalRouteInput input = settings(rgnDijkstra);
+    RgnRegionalRoute* route = NULL;
+    RgnRegionalRouteReport guide;
+    const RgnStatus opened = rgnRegionalRouteOpen(&input, &host, &route, &guide);
+    require(route && finish(route, opened, &guide) == rgnReady, "guide for native detail");
+    RgnRegionalPlanInput physical = physicalSettings();
+    physical.maximumLoadBytes = 1 << 21;
+    physical.work = 1000000;
+    physical.searchStates = 2048;
+    physical.queueEntries = 2048;
+    physical.searchBytes = 1 << 21;
+    const RgnGroundHost validator = {.validate = validate};
+    RgnRegionalWorld* world = NULL;
+    require(rgnRegionalWorldCreate(&physical.world, &physical.gravity, &validator, &world)
+                == rgnReady,
+            "open native detail world");
+    NativeDetail detail = {.first = 104, .ground = ground};
+    RgnRegionalPlanReport result;
+    RgnPlan* plan = NULL;
+    RgnStatus status = rgnRegionalRouteRefineGeometry(
+        route, 4, &physical, loadGeometry, &detail, world, &plan, &result);
+    if (!plan)
+        fprintf(stderr,
+                "native detail open %u status=%u work=%llu bytes=%llu\n",
+                ground,
+                status,
+                (unsigned long long)result.plan.work,
+                (unsigned long long)result.detailPeakBytes);
+    require(plan && detail.loads == 2 && detail.samples > 0 && result.detailResidentBytes > 0
+                && result.detailPeakBytes <= physical.maximumLoadBytes,
+            "prepare native geometry under window quota");
+    const uint64_t samples = detail.samples;
+    for (unsigned i = 0; status == rgnPlanning && i < 2048; ++i)
+        status = rgnPlanAdvance(plan, 1, &result.plan);
+    if (status != rgnReady)
+        fprintf(stderr, "native detail search %u status=%u\n", ground, status);
+    RgnPhase first;
+    require(status == rgnReady && detail.samples == samples
+                && rgnPlanPhase(plan, 0, &first) == rgnReady && first.initial.position.x == 8.5,
+            "native plan uses transformed anchors without borrowed callbacks");
+    require(rgnPlanDestroy(plan) == rgnReady, "close native geometry plan");
+    detail = (NativeDetail){.first = 104, .ground = ground, .failure = rgnStale};
+    require(rgnRegionalRouteRefineGeometry(
+                route, 4, &physical, loadGeometry, &detail, world, &plan, &result)
+                    == rgnStale
+                && !plan && detail.samples == 0,
+            "reject stale descriptor before building");
+    if (!ground) {
+        detail = (NativeDetail){.first = 104, .failure = rgnMissingData};
+        require(rgnRegionalRouteRefineGeometry(
+                    route, 4, &physical, loadGeometry, &detail, world, &plan, &result)
+                        == rgnMissingData
+                    && !plan && detail.loads == 1,
+                "missing volume data stops the window load");
+    }
+    detail = (NativeDetail){.first = 104, .ground = ground};
+    physical.maximumLoadBytes = 1;
+    require(rgnRegionalRouteRefineGeometry(
+                route, 4, &physical, loadGeometry, &detail, world, &plan, &result)
+                    == rgnMemoryLimit
+                && !plan && detail.loads == 1,
+            "shared window memory refusal stops after one load");
+    require(rgnRegionalRouteDestroy(route) == rgnReady
+                && rgnRegionalWorldDestroy(world) == rgnReady,
+            "native detail failures release partial geometry");
+}
+
 int main(void) {
     journey(rgnAStar);
     journey(rgnDijkstra);
@@ -379,5 +576,7 @@ int main(void) {
     refusal(input, (Topology){.overspend = 1}, rgnWorkLimit);
     physical();
     continuation();
+    nativeGeometry(1);
+    nativeGeometry(0);
     puts("regional C: exact ports, bounded windows, shared world and staged successor");
 }

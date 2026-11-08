@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour les providers régionaux T115, cibler `:rgn-java:testNative`,
+`:rgn-java:testRegionalRouteJava`, `:rgn-java:testMixedJava` et le paquet
+Windows. Sous Linux, rejouer aussi les contrats Java Ground et Volume.
+Exercer le maillage Ground et l'arbre Volume dans des fenêtres placées,
+la libération des callbacks de construction, les refus de révision,
+de couverture et de mémoire, et l'arrivée observée après plusieurs
+transferts sous le même plafond de détail.
+
 Pour le transfert régional T114, cibler `:rgn-java:testNative`,
 `:rgn-java:testRegionalRouteJava` et les trois contrats natifs
 `^rgn[.]native-regional-moving-(ground|volume|revoked)$`.

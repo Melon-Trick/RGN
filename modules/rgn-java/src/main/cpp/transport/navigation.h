@@ -524,6 +524,49 @@ typedef struct RgnMixedFrame {
     RgnVec3 vector;
     double maximumPositionError, maximumVelocityError;
 } RgnMixedFrame;
+typedef struct RgnRegionalGroundView {
+    // Only mesh, frame, sampling settings and their limits are read.
+    const RgnGroundInput* geometry;
+    const RgnTriangle* triangles;
+    const RgnState* anchors;
+    const RgnMove* moves;
+    uint64_t triangleCount, anchorCount, moveCount;
+    RgnGroundSample sample;
+    void* user;
+} RgnRegionalGroundView;
+typedef struct RgnRegionalVolumeView {
+    RgnVolumeRegionInput geometry;
+    RgnState entry, exit;
+    const RgnVolumeVariant* variants;
+    const RgnVolumeMove* moves;
+    uint64_t variantCount, moveCount;
+    RgnVolumeClassify classify;
+    void* user;
+} RgnRegionalVolumeView;
+typedef struct RgnRegionalNativeView {
+    RgnRevision region;
+    RgnBounds bounds; // Anchor bounds in the common world frame.
+    RgnVec3 translation;
+    const RgnMixedFrame* frame;
+    const RgnRegionalGroundView* ground;
+    const RgnRegionalVolumeView* volume;
+} RgnRegionalNativeView;
+// READY lends exactly one source descriptor and its inputs until the next
+// load or return from refine. Geometry callbacks are used during build only.
+typedef RgnStatus (*RgnRegionalNativeLoad)(void* user,
+                                           const RgnRevision* region,
+                                           RgnRegionalNativeView* view,
+                                           uint64_t transferBytes,
+                                           uint64_t availableWork,
+                                           uint64_t* work);
+RGN_JAVA_API RgnStatus rgnRegionalRouteRefineGeometry(RgnRegionalRoute* route,
+                                                      uint64_t index,
+                                                      const RgnRegionalPlanInput* input,
+                                                      RgnRegionalNativeLoad load,
+                                                      void* loadUser,
+                                                      RgnRegionalWorld* world,
+                                                      RgnPlan** plan,
+                                                      RgnRegionalPlanReport* report);
 typedef struct RgnMixedHost {
     RgnGroundSample sample;
     RgnVolumeClassify classify;
