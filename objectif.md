@@ -5,76 +5,71 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T130 — Partager le voisinage des preuves par pas sur Paper
+## Tâche courante — T131 — Vérifier la résidence d'un groupe sur un parcours régional long
 
 ### Contexte et exigences
 
-[T108](docs/build.md#java-external-avoidance) qualifie la vérification d'une
-trace physique fournie par l'hôte. Le [banc Paper](docs/build.md#minecraft-external-avoidance)
-vérifie deux traces à chaque pas, face aux mêmes acteurs indépendants. Il
-construit deux fois le même voisinage natif. [T129](docs/build.md#java-shared-group-population)
-permet déjà aux preuves de groupe d'emprunter la population immuable.
-Pour U03, U04, U06, U07 et U19, appliquer cette propriété à la trace hôte
-et la vérifier au point de publication du banc réel.
+[T64](docs/studio.md#studio-regional-population-scale) et
+[T65](docs/studio.md#studio-ground-shared-samples) qualifient le
+détail régional partagé jusqu'à 16 corps. [T88](docs/kernel.md#measured-navigation-envelope)
+mesure des parcours allant jusqu'à huit passages en groupe. Les mesures
+de portée native plus longue concernent d'autres configurations. U07, U08 et U09 demandent une preuve où la
+longueur du parcours augmente sous le même plafond physique et avec des
+reçus de groupe réels.
 
-### P01 — Emprunter l'instantané dans le transport de la trace
+### P01 — Allonger le parcours à géométrie locale et quotas comparables
 
-Ajouter une entrée C et une surcharge Java qui empruntent le handle et
-le comparent au monde, à la population et au repère attendus. Réutiliser
-le contrôle de provenance et de ressources des preuves de groupe, avec
-un seul candidat. La trace garde ses champs et son callback de bornes
-existants. Réutiliser le même balayage, la comparaison de l'observation
-exacte et les mêmes refus. Garder l'entrée brute pour les consommateurs
-ponctuels et l'ABI existante.
+Prolonger le banc régional Studio existant à huit et 32 passages pour
+huit corps, en Ground puis en Volume. Garder la taille et la résolution
+d'une région, les enveloppes des agents et les plafonds de détail et
+de préparation comparables. Mesurer séparément les résumés de route,
+les fenêtres et le détail actifs, la mémoire totale de l'hôte,
+ainsi que le travail de navigation et de validation physique.
+Le nombre de passages peut augmenter le nombre de résumés. Les données
+physiques doivent suivre le nombre de régions effectivement empruntées
+en même temps. La consommation CPU totale n'est pas une cible constante.
 
-Le transport de la trace et l'emprunt demandent O(1) travail et stockage
-temporaire hors callback et balayage. Les A observations et l'index
-restent imputés à leur propriétaire. Un index Java ou une vérification
-d'extrémités dupliquerait ou affaiblirait la preuve native. Un accès
-global implicite perdrait la maîtrise du thread, de la révision et
-de la durée de vie.
-[Karras, construction d'index spatial](https://research.nvidia.com/publication/2012-06_maximizing-parallelism-construction-bvhs-octrees-and-k-d-trees) ·
-[Redon et al., vérification continue](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
-[OpenJDK, durées de vie FFM](https://openjdk.org/jeps/454) ·
-[Van den Berg et al., hypothèses d'évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/).
+Agrandir chaque tuile modifierait la géométrie et le coût local.
+Mesurer seulement un corps ou seulement une recherche abstraite
+laisserait de côté la résidence et les reçus du groupe. Réutiliser le
+banc sous forces permet de comparer la longueur au périmètre T88.
+[Botea, Müller et Schaeffer, abstraction hiérarchique](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[Hönig et al., exécution physique multi-agent](https://www2.cs.sfu.ca/~hangma/pub/icaps16.pdf) ·
+[Kalibera et Jones, mesure de performance](https://kar.kent.ac.uk/33611/).
 
-### P02 — Borner l'instantané au pas observé de Paper
+### P02 — Vérifier le règlement et la libération en cours de trajet
 
-Construire un handle pour les observations des deux mouvements et du
-voisin indépendant du pas courant. Le fermer après les deux preuves.
-Garder la comparaison des relevés avant publication et décliner les
-commandes sur erreur, comme dans le pilote actuel. Compter les
-constructions et les preuves exécutées. Le scénario utilise la zone
-chargée, la physique et les bornes déjà qualifiées. Deux traces de la
-même révision peuvent partager l'index. Les poses d'un pas précédent
-pourraient rendre la preuve suivante périmée.
+Exercer un reçu de transfert inconnu après plusieurs passages observés,
+puis le régler et rejoindre chaque destination initiale sous la même
+autorité. Comparer les fenêtres et les baux autour de cette frontière.
+Rejouer un refus sous plafond et vérifier qu'il ne publie pas l'effet
+refusé. Préserver les budgets et la sécurité existants. Si le banc
+révèle une résidence croissante ou un coût inattendu, isoler le
+propriétaire et vérifier sa cause avant de modifier les seuils. Utiliser
+un FlameGraph ciblé si les mesures isolent une hausse de temps CPU.
 
-Étendre la validité à plusieurs ticks éviterait d'autres constructions
-au prix d'hypothèses différentes sur les mouvements et les apparitions.
-Le pilote de test conserve une nouvelle observation par pas et le quota
-de création séparé du quota de chaque preuve. La qualification reste
-celle du banc isolé.
-[Paper, inventaire et chunks chargés](https://jd.papermc.io/paper/26.1.2/org/bukkit/World.html#getNearbyEntities(org.bukkit.util.BoundingBox)) ·
-[Herlihy et Wing, validation et publication](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
-[Redon et al., vérification continue](https://gamma-web.iacs.umd.edu/ARTICULATE/).
+Une simulation qui remplace les reçus par une arrivée logique
+n'exercerait pas les baux. Augmenter uniformément la mémoire masquerait
+une rétention. Les résultats qualifient ce corridor et cette densité,
+avec les limites des géométries et hôtes déjà documentées.
+[Hönig et al., exécution physique multi-agent](https://www2.cs.sfu.ca/~hangma/pub/icaps16.pdf) ·
+[Herlihy et Wing, validation et effets](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Botea, Müller et Schaeffer, abstraction hiérarchique](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf).
 
 ### Critères de fin
 
-1. En C et Java, comparer les formes brute et empruntée sur le détour,
-   l'interception, le freinage et la couverture insuffisante. Exercer
-   l'observation, le repère, les bornes du callback et les quotas.
-2. Vérifier qu'une population sert les deux traces d'une même observation
-   et qu'une révision périmée refuse la publication. Vérifier la portée
-   de l'emprunt et les deux autorités sans modifier leurs commandes.
-3. Rejouer les contrats ciblés Windows et Linux, le paquet Windows,
-   le contrat du lanceur et le banc groupé sur le serveur Paper isolé.
-   Documenter le nombre de constructions et de preuves, les arrivées et
-   le dégagement minimal, ainsi que le coût de la construction.
+1. Huit corps terminent les parcours Ground et Volume de huit et
+   32 passages. Les reçus physiques libèrent les autorités et les
+   fenêtres. Le banc vérifie aussi la rétention temporaire au reçu
+   inconnu et la poursuite vers les buts.
+2. Rejouer le refus de mémoire et un conflit du banc existant.
+   Comparer les verdicts, les pics de résidence et les crédits sur
+   Windows et Linux, sous des limites physiques comparables.
+3. Documenter les écarts entre résumés, résidence physique et
+   travail cumulé. Rejouer les régressions régionales directement
+   liées et la catégorie instrumentée disponible sous Linux.
 
 ### Prochaine action
 
-Les contrats C et Java, le paquet Windows et le lanceur passent.
-Le serveur confirme 240 constructions pour 480 preuves sur les deux
-plateformes avec le pilote final. Publier
-[la qualification](docs/build.md#minecraft-shared-trace-population)
-puis vérifier la résidence physique sur un parcours régional groupé long.
+Examiner `scaledCourse` et ses quotas, puis étendre le banc existant
+pour comparer huit et 32 passages avec un reçu différé en milieu de trajet.
