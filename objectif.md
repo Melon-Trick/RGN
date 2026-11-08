@@ -5,81 +5,67 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T121 — Exposer la résolution des cibles de steering en C et Java
+## Tâche courante — T122 — Préparer et exécuter une phase locale de steering en C et Java
 
 ### Contexte et exigences
 
-[T120](docs/build.md#java-steering-extended) expose les variantes de
-composition. Les hôtes doivent aussi pouvoir produire les cibles du
-noyau qui alimentent ces variantes pour U04, U06, U07 et U19.
-Les contrats natifs séparent la [prédiction](docs/kernel.md#bounded-interception),
-le [choix régional](docs/kernel.md#steering-region-target) et le
-[suivi d'une trace](docs/kernel.md#observed-target-trail) de l'admission
-du mouvement. Leur raccord couvre les résolveurs stateless déclarés
-dans steering.h.
+[T120](docs/build.md#java-steering-extended) et
+[T121](docs/build.md#java-steering-targets) fournissent des préférences
+et des cibles aux hôtes. La [phase native orientée](docs/kernel.md#steering-oriented-execution)
+sait résoudre le mouvement avec le monde courant et l'admettre sous
+l'autorité observée. Raccorder cette phase à l'ABI et à Java pour U03,
+U04, U06, U07 et U19. La coordination multi-agent et les transitions
+de guide gardent leurs propriétaires et leurs preuves propres.
 
-### P01 — Produire des cibles possédées à partir d'observations hôtes
+### P01 — Réutiliser le builder, le modèle et l'autorité
 
-Raccorder la prédiction et l'interception, le point et la pose d'un
-repère, la trace, la région et les propositions d'exploration. Les
-résultats réutilisent les cibles et observations du binding steering,
-avec leurs repères, dates et modèles temporels. L'hôte garde l'état
-du tirage et choisit quand adopter son nouvel offset après exécution.
-Une proposition géométrique ne certifie ni l'accessibilité ni la
-réalisation physique.
+Le binding traduit le corps, le modèle et les observations hôtes
+pour le builder natif. Le monde hôte résout l'extrémité et valide le
+balayage continu du corps pour la phase réalisée. Il vérifie aussi
+l'orientation lorsqu'une vitesse angulaire est demandée. La réussite
+installe un seul MovementExecution et conserve le modèle, le monde
+et les informations requises jusqu'au règlement de ses reçus.
 
-Calculer les cibles en Java dupliquerait la validation et les résultats
-numériques. Cacher un cache de cibles ou un générateur aléatoire dans
-le binding déplacerait l'ownership des observations et de l'exécution.
-Utiliser les résolveurs existants conserve leurs résultats et leurs
-refus. Le raccord ne change aucun modèle natif.
-[Reynolds, séparation des cibles et du mouvement](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
-[OMPL, objectifs et régions fournis par l'hôte](https://ompl.kavrakilab.org/core/goalRepresentation.html) ·
+Une application directe de la vitesse court-circuiterait les limites
+du corps et les obstacles. Un propriétaire de mouvement dédié au
+steering doublerait les règles de commande et de règlement. Réutiliser
+le chemin d'admission native garde l'échantillonnage et les reçus
+dans le protocole d'exécution existant. Les modèles et capacités
+restent fournis par l'hôte.
+[Reynolds, séparation steering et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[Redon et al., collision entre poses échantillonnées](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
 [OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
-### P02 — Borner les fenêtres de l'hôte et leurs conversions
+### P02 — Lier le grant et les durées de vie à la phase admise
 
-Emprunter les entrées pour un appel, avec nombre de points ou
-d'échantillons, octets de conversion et travail sous limites
-explicites. Vérifier les plafonds avant conversion et conserver les
-statuts et diagnostics de chaque résolveur. Une entrée invalide,
-périmée ou hors quota ne produit pas de cible partielle. Une vue
-reinterpretée supposerait la disposition C++ du noyau côté ABI. Une
-copie bornée maintient cette séparation. Les appels à taille fixe
-utilisent des records locaux. Voir les trois sources de P01.
+Raccorder les observations synchrones, la résolution et la vérification
+physique à un grant explicite. Les callbacks empruntent la demande le
+temps de leur appel. Le transport C et les stubs Java conservés par
+l'autorité ont des durées de vie explicites. Une révision qui change
+avant le départ invalide l'admission. Un refus physique ou une limite
+de ressources rend les diagnostics et laisse l'hôte sans nouvelle
+autorité.
 
-### P03 — Rendre les résultats réutilisables après l'appel
-
-Les huit points d'entrée utilisent des rapports typés avec le même
-diagnostic de présence, statut, travail et octets. Une cible C
-contient son observation en ligne. Java restitue les records
-Target et FacingObservation déjà acceptés par le steering. Les
-statuts spécifiques de la trace et de l'interception sont exposés
-par les nouveaux résolveurs. Les rapports de composition T119 et
-T120 gardent leur comportement.
-
-Pour N points ou échantillons, l'arena Java et le tableau natif
-utilisent chacun O(N) octets temporaires sous leur quota. La copie
-native débite N crédits, avant allocation, puis le résolveur dépense
-le reste du même grant. Une région intérieure saute le tableau.
-Le tirage natif reste borné par les crédits de tirage, même si le
-transport prépare le tableau entier. Emprunter le résultat à
-l'arena ou conserver les tableaux entre appels compliquerait leur
-durée de vie et leur comptabilité. Voir les trois sources de P01.
+Conserver un pointeur de l'appel de préparation créerait un emprunt
+hors durée de vie. Réévaluer automatiquement après changement de
+source modifierait le grant et l'observation. Le propriétaire
+existant garde les règles de fraîcheur, d'issue incertaine et
+d'interruption. Voir les trois sources de P01.
 
 ### Critères de fin
 
-1. Qualifier la prédiction, l'interception, l'offset et la pose avec
-   des valeurs et époques comparables aux résolveurs natifs.
-2. Qualifier les traces et régions avec des entrées bornées, des
-   observations périmées et la conversion vers une cible de composition.
-3. Vérifier l'exploration déterministe à seed et offset identiques,
-   l'absence de cible en cas de refus et les budgets de tirage.
-4. Rejouer les contrats C, Java et natifs ciblés sur Windows et Linux
-   et le paquet applicable. Documenter la limite d'admission physique.
+1. Préparer une phase à partir d'une composition et d'un mouvement
+   fournis par l'hôte, sous limites explicites et avec preuve de corps.
+2. Exercer en C et Java un déplacement sur support et un en volume,
+   avec un cap demandé, un reçu observé et une fin sans autorité restante.
+3. Vérifier le refus d'une collision intermédiaire, d'un corps ou
+   repère incompatible, d'une révision périmée et d'un grant insuffisant.
+4. Exercer le règlement ou l'interruption et la durée de vie des
+   callbacks. Rejouer les contrats directs, les régressions natives
+   ciblées et le paquet applicable, puis documenter la portée.
 
 ### Prochaine action
 
-Les contrats directs, les 14 régressions natives et le paquet Windows
-passent. Publier le lot puis remplacer le bloc.
-[Bilan de réalisation](docs/build.md#java-steering-targets).
+Tracer le contrat SteeringMovementWorld et les chemins C/Java existants
+de modèle, préparation et reçus. Choisir les données à posséder avec
+l'exécution et vérifier les preuves physiques attendues avant le transport.
