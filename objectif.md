@@ -5,103 +5,78 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T125 — Partager le voisinage observé du suivi orienté en C et Java
+## Tâche courante — T126 — Raccorder les permis de phase et les reçus des pairs en C et Java
 
 ### Contexte et exigences
 
-Le [suivi orienté T124](docs/build.md#java-oriented-following) admet
-la pose et le balayage hôtes. Le [noyau T24c](docs/kernel.md#oriented-following-avoidance)
-peut projeter les préférences et vérifier une phase orientée contre
-une population observée. Le binding [vérifie déjà une trace externe](docs/build.md#java-external-avoidance)
-en construisant une population temporaire. Raccorder le même service
-au suivi pour U03, U04, U06, U07 et U19 avec un snapshot partageable
-entre corps. Commencer par les voisins indépendants, notamment un
-mob géré par l'hôte dont RGN ne connaît que les observations et
-les bornes garanties. La réciprocité sur permis reste un lot distinct.
+[T125](docs/build.md#java-shared-avoidance) partage la population
+observée et traite les voisins indépendants. Les
+[permis natifs de phase](docs/kernel.md#coordination-permits) permettent
+de s'appuyer sur l'engagement physique d'un pair sous une preuve
+datée. Pour U03, U04, U06, U07 et U19, exposer cette capacité
+dans les bindings et conserver l'autorité et l'application physique
+chez leurs propriétaires. Un mob sans engagement reste traité
+comme voisin indépendant. Le calcul de fenêtres globales et
+les contingences de groupe gardent leurs propres lots.
 
-### P01 — Construire un snapshot commun sous quota
+### P01 — Résoudre les engagements depuis les reçus des propriétaires
 
-Réutiliser la conversion des observations de groupe et les
-propriétaires natifs `NeighborSource` et `AvoidancePopulation`.
-Le binding possède l'index, les observations et leur allocateur
-jusqu'à la fermeture du snapshot. Les limites de population, le
-repère, l'horizon, la couverture et la fenêtre de validité restent
-explicites. Vérifier avant conversion puis rapporter le travail
-et le pic de mémoire. Les valeurs de projection nécessaires au
-suivi sont fournies par l'hôte dans des réglages typés.
+Emprunter la population partagée et des références aux exécutions
+des pairs pour la seule proposition. Résoudre les engagements
+via les propriétaires natifs. Vérifier ordre, index, version,
+séquence, durée et bornes de suivi sous des quotas explicites.
+La population reste immuable. Une preuve manquante ou périmée
+est refusée avant la publication d'une commande qui en dépend.
+Les copies temporaires d'engagements ne survivent pas à l'appel.
 
-Rebâtir l'index pour chaque proposition dupliquerait les acteurs
-et le travail de préparation. Garder une population globale mutable
-lierait la durée de vie et les révisions de plusieurs mondes. Le
-snapshot immuable permet plusieurs propositions sous quotas
-individuels et une publication explicite d'une nouvelle observation.
-[Fiorini et Shiller, vitesses admissibles avec obstacles mobiles](https://www.ariel.ac.il/sites/shiller/papers/fiorini98motion.pdf) ·
-[Van den Berg et al., observations et projection ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
-[Redon et al., vérification du mouvement continu](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
-[OpenJDK, binding et durées de vie](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+Déclarer un voisin coopératif sur la seule base de sa vitesse
+ou de son identifiant ne prouverait aucune trajectoire future.
+Construire des trajectoires de pairs en Java dupliquerait le
+modèle et la durée de vie des reçus. Le noyau conserve la preuve
+de phase et la séparation continue. La sûreté reste bornée
+par les observations, le programme appliqué et son horizon.
+[Van den Berg et al., conditions de réciprocité](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Phillips et Likhachev, occupations et intervalles sûrs](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
+[Redon et al., preuve continue entre poses](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
-### P02 — Emprunter la population pendant la proposition
+### P02 — Porter l'identité du permis jusqu'au reçu
 
-Ajouter un chemin de proposition qui emprunte le snapshot, désigne
-le corps dedans et porte l'attestation d'enveloppe couvrant toute
-la phase. Le profil du suivi fixe les bornes propres au corps.
-L'autorité existante valide l'égalité de l'observation, les
-révisions, la couverture et la faisabilité du mouvement avant
-toute commande. Les références et les reçus gardent le même
-protocole. Un voisin indépendant reste borné par le modèle
-d'observation de l'hôte. La projection du noyau ne constitue
-qu'une préférence soumise à la preuve du mouvement complet.
+Exposer l'identité de coordination sur la commande et le reçu
+par des entrées additives. Réutiliser l'admission native et
+ses règles sur l'écho du permis. L'hôte valide et protège
+l'engagement dans la même transaction que son premier effet.
+La preuve de coordination conserve son identité distincte
+du permis régional. Un écho manquant ou divergent garde
+l'effet en réconciliation. La protection d'un pair ne se
+libère qu'après une fin physique ou un arrêt vérifié par
+l'hôte selon le protocole natif.
 
-Une correction de vitesse calculée en Java contournerait la
-préparation de la phase. Supposer que l'autre corps partage la
-correction appliquerait les garanties ORCA hors de leur hypothèse.
-L'emprunt synchronisé évite une copie par proposition et la
-conservation de l'index dans chaque exécution. Voir P01 pour les
-sources. Le périmètre couvre le voisinage local et les bornes
-fournies par l'hôte. La congestion et l'admission réciproque avec
-permis restent à traiter par leurs propriétaires.
-
-### P03 — Exposer les capacités avec des entrées additives
-
-Les ouvertures orientées avec évitement résolvent les bornes de
-suivi dans le profil dès l'ouverture. La proposition peut porter
-un plan de vitesse terminale donné par l'hôte. Ground peut ainsi
-fixer la composante verticale sans déduire le support de la
-gravité ou du nom du provider. Volume peut proposer en trois
-dimensions. Le noyau vérifie la contrainte avec le mouvement
-réalisable et la preuve du corps. Les ouvertures et propositions
-existantes gardent leurs signatures.
-
-La preuve porte sur la phase préparée au départ ou à la
-transition. Les pas suivants consomment le mouvement déjà
-admis sous les garanties de cette phase. En cas d'invalidation
-des garanties entre deux observations, l'hôte peut demander
-l'arrêt sous l'autorité existante. Une proposition d'évitement
-présentée à une exécution sans politique est refusée.
-Faire une projection côté binding contournerait les essais
-physiques natifs. Déduire une contrainte plane pour tout Ground
-interdirait des supports et mouvements valides.
-[Fiorini et Shiller, intersection des vitesses admissibles](https://www.ariel.ac.il/sites/shiller/papers/fiorini98motion.pdf) ·
-[Van den Berg et al., projection sur les contraintes](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
-[Redon et al., preuve continue pendant le mouvement](https://gamma-web.iacs.umd.edu/ARTICULATE/).
+Réutiliser le champ régional ferait perdre l'identité de
+l'une des deux preuves. Accepter un écho par défaut fabriquerait
+la confirmation de l'hôte. Le raccord suit le cycle natif sans
+introduire de deuxième propriétaire du mouvement. Voir P01
+pour les sources et les limites du modèle.
 
 ### Critères de fin
 
-1. Construire et partager un snapshot en C et Java sous les quotas
-   de travail et de mémoire. Exercer le refus et la fermeture.
-2. Utiliser un même snapshot pour des propositions sous autorités
-   distinctes. Exercer un voisin indépendant sur Ground et Volume,
-   avec cap indépendant, validation de la phase et reçu observé.
-3. Vérifier la source ou l'observation périmée, l'absence de
-   couverture, l'enveloppe de rotation insuffisante et l'arrêt
-   avec reçu lorsque l'autorité était déjà engagée.
-4. Rejouer les contrats C et Java directs et les régressions
-   ciblées de suivi et de voisinage sous Windows et Linux.
-   Rejouer le paquet Windows et documenter le périmètre.
+1. Raccorder un permis ordonné et des engagements de pairs
+   obtenus de reçus sous limites de travail et de mémoire.
+   Exercer la révision, le pair et le reçu périmés.
+2. Exercer Ground et Volume avec un pair engagé et un voisin
+   indépendant. Vérifier le cap, le balayage et l'identité
+   portée par les commandes et les reçus.
+3. Exercer le reçu absent ou divergent et la réconciliation,
+   puis la fin physique ou l'arrêt observé sous la même
+   autorité. Vérifier qu'une tentative refusée n'émet aucun effet.
+4. Rejouer les contrats C et Java et les régressions ciblées
+   sous Windows et Linux. Rejouer le paquet Windows et
+   documenter les hypothèses et limites.
 
 ### Prochaine action
 
-Les cinq contrats C, le banc Java et les 76 régressions natives
-ciblées passent sous Windows et Linux. Le paquet Windows rejoue
-le banc. Publier le [lot qualifié](docs/build.md#java-shared-avoidance)
-puis ouvrir la tâche des permis liés aux reçus.
+Tracer `MovementEngagement`, `MovementPhasePermit` et
+`CoordinationPermitRegistration` avec la conversion des
+propositions et reçus. Identifier les points d'emprunt
+communs au Plan et à la Session et les extensions additives
+nécessaires au binding.
