@@ -142,8 +142,8 @@ def prepare_runtime(java, paper):
 
 def artifact_paths():
     windows = os.name == "nt"
-    product = ROOT / "build/gradle/products/rgn-java"
-    jar = product / ("libs/rgn-java-windows-x64.jar" if windows else "libs/rgn-java-linux-x64.jar")
+    product = ROOT / "build/gradle/products/rgn-java-bindings"
+    jar = product / ("libs/rgn-java-bindings-windows-x64.jar" if windows else "libs/rgn-java-bindings-linux-x64.jar")
     native = product / ("native/Windows/rgn_java.dll" if windows else "native/Linux/librgn_java.so")
     return jar, native
 
@@ -435,7 +435,7 @@ def main():
             return
     rgn_jar, native = artifact_paths()
     if not rgn_jar.is_file() or not native.is_file():
-        parser.error("Build :rgn-java:assemble for this platform first")
+        parser.error("Build :rgn-java-bindings:assemble for this platform first")
     if args.check_client_input:
         check_client_input(java, javac, paper, rgn_jar, native)
         if not (args.check_contract or run_probe or args.build_player_adapters):

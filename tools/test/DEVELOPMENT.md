@@ -4,8 +4,8 @@ Pour la première demande fluide T139, cibler
 `^rgn[.]navigation-(configuration|selection|journeys|validity|resources)$` dans le noyau
 et `^rgn[.]java-(ground-contract|volume-contract|mixed-contract|sampled-search-|steering-contract|steering-phase-contract)` dans le transport.
 Rejouer `journeys` et `resources` avec `rgn.navigation-sanitized`
-sous Linux. Côté JVM, cibler `:rgn-java:testGroundJava` et
-`:rgn-java:testSteeringJava`, avec le transport recompilé et les
+sous Linux. Côté JVM, cibler `:rgn-java-bindings:testGroundJava` et
+`:rgn-java-bindings:testSteeringJava`, avec le transport recompilé et les
 liaisons générées du même en-tête. `GroundContract` couvre la demande
 incomplète, deux ouvertures et le callback hôte. `FollowingContract`
 exerce via la chaîne Ground la publication du guide, le suivi, le
@@ -19,8 +19,8 @@ la fermeture du profil pendant la vie des plans et leurs callbacks
 indépendants. `FollowingContract` ouvre le plan depuis le profil résolu,
 ferme le profil puis exerce le lissage, le suivi et l'arrêt observé.
 Pour la comparaison directe, exécuter `rgn.java-ground-parity-native`
-et `:rgn-java:testGroundParityJava` sur chaque plateforme. Les deux
-utilisent `modules/rgn-java/src/test/fixtures/ground_parity.tsv`.
+et `:rgn-java-bindings:testGroundParityJava` sur chaque plateforme. Les deux
+utilisent `modules/rgn-java-bindings/src/test/fixtures/ground_parity.tsv`.
 La tâche Java lance la sonde C++ du build courant et compare les traces
 par scénario, sans exporter de fichier de résultat.
 Le scénario `follow` compare la fusion de phases et la jonction protégée,
@@ -39,11 +39,11 @@ du profil dans trois repères, l'autorisation des clés et des durées, les
 quotas avant callback et le refus physique sur une liaison. Le lissage
 sur profil résolu protège les liaisons et fusionne les seules phases Volume
 autorisées. Pour comparer les deux clients jusqu'au reçu d'arrivée, cibler
-`rgn.java-mixed-parity-native` et `:rgn-java:testMixedParityJava` avec
+`rgn.java-mixed-parity-native` et `:rgn-java-bindings:testMixedParityJava` avec
 `mixed_parity.tsv`.
 Pour la comparaison directe, cibler `rgn.java-volume-parity-native`
-et `:rgn-java:testVolumeParityJava` avec le corpus `volume_parity.tsv`.
-Rejouer `rgn.java-ground-parity-native` et `:rgn-java:testGroundParityJava`
+et `:rgn-java-bindings:testVolumeParityJava` avec le corpus `volume_parity.tsv`.
+Rejouer `rgn.java-ground-parity-native` et `:rgn-java-bindings:testGroundParityJava`
 après toute modification du harnais partagé. Le corpus Volume vérifie
 le reçu inconnu suivi du reçu appliqué sur la même commande et les
 observations de jonction jusqu'à la libération finale.
@@ -51,14 +51,14 @@ observations de jonction jusqu'à la libération finale.
 Pour le profil incrémental T142, cibler
 `^rgn[.]navigation-(configuration-incremental-(resolution|permissions|snapshot)|session-native(-dstar|-original)?|session-authority)$`
 dans le noyau et `^rgn[.]java-(ground|volume|mixed)-contract$` dans le transport.
-Les suites JVM `:rgn-java:testGroundSessionJava` et `:rgn-java:testVolumeJava`
+Les suites JVM `:rgn-java-bindings:testGroundSessionJava` et `:rgn-java-bindings:testVolumeJava`
 exercent l'ouverture directe et via profil pour les trois stratégies,
 la fermeture du profil, les quotas, la réparation sans remesh et le refus
 d'une nouvelle source. Elles couvrent la conservation d'un reçu et
 l'arrivée observée, avec reprise après arrêt sur Volume.
 Pour la parité directe, reprendre `rgn.java-ground-parity-native`,
-`rgn.java-volume-parity-native`, `:rgn-java:testGroundParityJava` et
-`:rgn-java:testVolumeParityJava`. Dans chaque corpus, `repair-lpa`,
+`rgn.java-volume-parity-native`, `:rgn-java-bindings:testGroundParityJava` et
+`:rgn-java-bindings:testVolumeParityJava`. Dans chaque corpus, `repair-lpa`,
 `repair-lite` et `repair-dstar` couvrent trois épisodes sur la même
 source, un reçu inconnu suivi d'un refus et l'arrivée sous la
 nouvelle admission. Les régressions statiques partagent ces tâches.
@@ -73,11 +73,11 @@ un échantillonnage orienté au runtime sur le monde courant.
 Les tests `^rgn[.](catalogue|profile)-(lifetime|resources|integration)$`
 rejouent les quotas et la rétention des modèles avec la déclaration étendue.
 Rejouer `^rgn[.]java-(ground|volume|steering(-phase)?)-contract$` et
-`:rgn-java:testSteeringJava` après recompilation du transport pour
+`:rgn-java-bindings:testSteeringJava` après recompilation du transport pour
 qualifier les entrées directes de pose et d'évitement existantes.
 Pour le profil orienté statique, reprendre ces suites avec
-`rgn.java-mixed-contract`, `:rgn-java:testGroundSessionJava` et
-`:rgn-java:testVolumeJava` après régénération FFM.
+`rgn.java-mixed-contract`, `:rgn-java-bindings:testGroundSessionJava` et
+`:rgn-java-bindings:testVolumeJava` après régénération FFM.
 `OrientedFollowingContract` couvre la fermeture du profil, deux
 bindings isolés, les refus de repère, quota et collision,
 le suivi prédictif Volume et l'évitement du plan Ground résolu.
@@ -156,7 +156,7 @@ avec `rgn.studio-force_regional-sanitized`.
 Le refus au plafond Ground par défaut vérifie la dernière frontière
 physique et la restitution des fenêtres.
 
-Pour les traces à voisinage partagé T130, cibler `:rgn-java:testGroupJava`,
+Pour les traces à voisinage partagé T130, cibler `:rgn-java-bindings:testGroupJava`,
 le paquet Windows et les contrats C `^rgn[.]java-(group|steering|steering-phase)-contract$`
 sous Windows et Linux. Comparer les formes brute et empruntée sur le
 détour, l'interception, le freinage, l'observation et le repère périmés,
@@ -165,7 +165,7 @@ Lancer les tests Python du lanceur puis le banc Paper groupé sous les
 deux OS en série. Exiger un index par pas, deux preuves réussies par
 index, les deux arrivées observées et le refus de l'époque divergente.
 
-Pour le partage du voisinage T129, cibler `:rgn-java:testGroupJava`,
+Pour le partage du voisinage T129, cibler `:rgn-java-bindings:testGroupJava`,
 les cinq contrats C Ground, Volume, groupe, steering et phase steering,
 ainsi que `^rgn[.]coordination-(crossing|geometry|receipts|epochs|resources|group-)`
 sous Windows et Linux. Rejouer le paquet Windows. Comparer la forme brute et
@@ -174,7 +174,7 @@ Exercer les limites propres à la tentative, les révisions, la couverture,
 le refus physique, l'accès hors thread et le handle fermé. Mesurer quatre
 preuves identiques par forme et inclure le coût de la construction unique.
 
-Pour les preuves de groupe T128, cibler `:rgn-java:testGroupJava`,
+Pour les preuves de groupe T128, cibler `:rgn-java-bindings:testGroupJava`,
 le contrat C de groupe et les contrats C Ground, Volume et steering
 qui utilisent le même transport d'exécution. Rejouer les régressions
 natives `^rgn[.](coordination-(crossing|geometry|receipts|epochs|resources|group-)|execution-)`
@@ -185,7 +185,7 @@ la commande et le reçu périmés, la couverture, les quotas et le
 règlement des reçus inconnus sur la Session.
 
 Pour la protection du permis T127, cibler les contrats C Ground,
-Volume, groupe et steering et `:rgn-java:testSteeringJava`.
+Volume, groupe et steering et `:rgn-java-bindings:testSteeringJava`.
 Rejouer sous Windows et Linux les contrats natifs
 `^rgn[.](oriented-following-|navigation-following-|path-following-|coordination-(permit|protected-stop|revoke)|execution-)`.
 Rejouer le paquet Windows. Vérifier l'offre, la séquence en attente, la révocation
@@ -194,7 +194,7 @@ le freinage vérifié. Exercer les quotas, les reçus incertains,
 les échos incorrects et les refus à la seule échéance.
 
 Pour les permis de phase T126, cibler les contrats C Ground, Volume,
-groupe et steering, `:rgn-java:testSteeringJava` et les contrats natifs
+groupe et steering, `:rgn-java-bindings:testSteeringJava` et les contrats natifs
 `^rgn[.](oriented-following|navigation-following|path-following|coordination-permits|execution)-`
 sous Windows et Linux. Rejouer le paquet Windows. Exercer la population
 avec un pair engagé et un voisin indépendant, les quotas et la preuve
@@ -202,7 +202,7 @@ périmée, l'identité de coordination distincte des preuves régionales,
 la réconciliation du reçu, les avances et l'arrêt observé.
 
 Pour l'évitement partagé T125, cibler les contrats C Ground, Volume,
-groupe et steering, `:rgn-java:testSteeringJava` et les contrats natifs
+groupe et steering, `:rgn-java-bindings:testSteeringJava` et les contrats natifs
 `^rgn[.](oriented-following|navigation-following|path-following|neighbor|orca|velocity-projection|coordination-permits|execution)-`
 sous Windows et Linux. Rejouer le paquet Windows. Exercer la population
 partagée sous deux autorités, les quotas et la fermeture, le voisin
@@ -210,133 +210,133 @@ indépendant, le plan de vitesse Ground et le balayage orienté, les
 refus de couverture ou de fraîcheur et l'arrêt avec reçu.
 
 Pour le suivi orienté T124, cibler les contrats C Ground, Volume et
-steering, `:rgn-java:testSteeringJava` et les contrats natifs
+steering, `:rgn-java-bindings:testSteeringJava` et les contrats natifs
 `^rgn[.](oriented-following|navigation-following|path-following)-` sous
 Windows et Linux. Rejouer le paquet Windows. Exercer le cap indépendant,
 la prévision Volume, la référence et les reçus de pose, le refus sur
 observation périmée ou collision intermédiaire, le quota du binding et
 l'expiration et la non-réentrance du jeton de balayage.
 
-Pour le suivi de guide T123, cibler `:rgn-java:testNative`,
-`:rgn-java:testSteeringJava` et les 14 contrats natifs
+Pour le suivi de guide T123, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testSteeringJava` et les 14 contrats natifs
 `^rgn[.](navigation-following|path-following)-` sur Windows et Linux.
 Rejouer le paquet Windows. Exercer la révision après lissage,
 l'épisode de Session, les quotas, le raccord Ground et Volume sous
 la même autorité, la clôture et le raccord bloqué jusqu'au reçu d'arrêt.
 
-Pour la phase locale de steering T122, cibler `:rgn-java:testNative`,
-`:rgn-java:testSteeringJava` et les contrats natifs
+Pour la phase locale de steering T122, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testSteeringJava` et les contrats natifs
 `^rgn[.]steering-execution-(ground|volume|sweep|authority|resources|relative-pose-ground|relative-pose-volume|relative-pose-refusals)$`
 sous Windows et Linux. Rejouer le paquet Windows. Vérifier l'exécution
 avec et sans support, le changement de pose et le reçu terminal.
 Exercer la collision intermédiaire, la couverture partielle, les
 révisions, les quotas, l'emprunt de trajectoire et l'interruption.
 
-Pour les résolveurs de cibles T121, cibler `:rgn-java:testNative`,
-`:rgn-java:testSteeringJava` et les 14 contrats natifs
+Pour les résolveurs de cibles T121, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testSteeringJava` et les 14 contrats natifs
 `^rgn[.]steering-(target-(offset|trail|region|wander|random)|axes-(relative-pose|interception|lead))`
 sous Windows et Linux. Rejouer le paquet Windows. Exercer la prédiction
 et la pose, les traces et les régions sous quota, l'emploi d'une cible
 possédée dans la composition et la reprise du même offset après refus.
 
-Pour la composition étendue T120, cibler `:rgn-java:testNative`,
-`:rgn-java:testSteeringJava` et les contrats natifs
+Pour la composition étendue T120, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testSteeringJava` et les contrats natifs
 `^rgn[.]steering-axes-` sous Windows et Linux. Rejouer le paquet Windows.
 Exercer les six variantes de consigne, la roue libre et le plafond
 terminal nul, la correction normale et le cap indépendant, les orbites
 et le rendez-vous, ainsi que les refus de variante, d'époque et de quota.
 Le même banc rejoue les entrées de T119.
 
-Pour les préférences de steering T119, cibler `:rgn-java:testNative`,
-`:rgn-java:testSteeringJava` et les contrats natifs
+Pour les préférences de steering T119, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testSteeringJava` et les contrats natifs
 `^rgn[.]steering-(axes|range|target)-` sur Windows et Linux.
 Rejouer le contrat Java depuis le paquet installé. Comparer les termes
 pondérés, les axes distance/tangente/cap et le cap sur prédiction hôte
 aux préférences natives. Exercer la cible périmée, l'axe incompatible
 et les plafonds de termes, d'octets et de travail.
 
-Pour la réparation de port régional T118, cibler `:rgn-java:testNative`,
-`:rgn-java:testRegionalRouteJava` et les six contrats natifs
+Pour la réparation de port régional T118, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testRegionalRouteJava` et les six contrats natifs
 `^rgn[.]native-regional-(repair-|route-)` sous Windows et Linux.
 Rejouer le contrat régional depuis le paquet Windows. Exercer le port
 exact et les ports parallèles, le transfert Ground/Volume sous la même
 autorité, le reçu observé, les refus de preuve et de ressources, ainsi
 que la relance après révision avec le grant cumulé.
 
-Pour le départ régional après arrêt T117, cibler `:rgn-java:testNative`,
-`:rgn-java:testRegionalRouteJava` et les sept contrats natifs
+Pour le départ régional après arrêt T117, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testRegionalRouteJava` et les sept contrats natifs
 `^rgn[.]native-regional-(restart-|availability-)` sous Windows et Linux.
 Rejouer le contrat régional depuis le paquet Windows. Exercer le reçu
 incertain, le corps et le but incompatibles, le départ canonique et
 le raccord hors ancre dans un monde édité. Vérifier la collision du
 raccord, la fraîcheur de la première commande et le reçu final.
 
-Pour le renouvellement régional T116, cibler `:rgn-java:testNative`,
-`:rgn-java:testRegionalRouteJava` et les sept contrats natifs
+Pour le renouvellement régional T116, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testRegionalRouteJava` et les sept contrats natifs
 `^rgn[.]native-regional-(renew-|moving-)` sous Windows et Linux.
 Le banc régional exerce un écart dans le reçu Ground et une observation
 Volume plus récente, l'ancien permis, la révocation, l'écart hors de
 portée, l'observation périmée et le reçu d'arrêt. Rejouer le contrat
 régional depuis le paquet Windows.
 
-Pour les providers régionaux T115, cibler `:rgn-java:testNative`,
-`:rgn-java:testRegionalRouteJava`, `:rgn-java:testMixedJava` et le paquet
+Pour les providers régionaux T115, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testRegionalRouteJava`, `:rgn-java-bindings:testMixedJava` et le paquet
 Windows. Sous Linux, rejouer aussi les contrats Java Ground et Volume.
 Exercer le maillage Ground et l'arbre Volume dans des fenêtres placées,
 la libération des callbacks de construction, les refus de révision,
 de couverture et de mémoire, et l'arrivée observée après plusieurs
 transferts sous le même plafond de détail.
 
-Pour le transfert régional T114, cibler `:rgn-java:testNative`,
-`:rgn-java:testRegionalRouteJava` et les trois contrats natifs
+Pour le transfert régional T114, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testRegionalRouteJava` et les trois contrats natifs
 `^rgn[.]native-regional-moving-(ground|volume|revoked)$`.
 Vérifier l'identité du monde, le refus sous quota et à une jonction
 incompatible, deux transferts sous la même autorité, le permis au reçu
 et la libération du détail précédent après règlement. Tester le scénario
 régional depuis le paquet Windows après changement de version ABI.
 
-Pour le guide régional T113, cibler `:rgn-java:testNative` et
-`:rgn-java:testRegionalRouteJava` sous Windows et Linux x64 avec jextract 25.
+Pour le guide régional T113, cibler `:rgn-java-bindings:testNative` et
+`:rgn-java-bindings:testRegionalRouteJava` sous Windows et Linux x64 avec jextract 25.
 Exercer A* et Dijkstra, les actions parallèles, la copie sous quota,
 la résolution du seul pas demandé, la couverture et la révision périmée.
 Le raffinement vérifie les deux régions chargées, les plafonds de transfert
 et de fenêtre, l'usage du plan après fermeture du guide, le refus d'un reçu
 avec une mauvaise révision et l'arrivée observée au pas intermédiaire.
-Après le changement de version ABI, vérifier aussi `:rgn-java:testBindingPackage`
+Après le changement de version ABI, vérifier aussi `:rgn-java-bindings:testBindingPackage`
 sur le paquet Windows.
 
-Pour la passe hôte T112, cibler `:rgn-java:testNative`,
-`:rgn-java:testVolumeJava`, `:rgn-java:testMixedJava` et
-`:rgn-java:testGroundSessionJava` sous Windows et Linux x64.
+Pour la passe hôte T112, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testVolumeJava`, `:rgn-java-bindings:testMixedJava` et
+`:rgn-java-bindings:testGroundSessionJava` sous Windows et Linux x64.
 Exercer l'emprunt expiré, la réentrée depuis la validation,
 le quota du callback, le refus physique, la faute de callback,
 la composition et l'arrivée. Ground exerce la passe hôte seule
 dans une session.
 
-Pour le lissage mixte T111, cibler `:rgn-java:testNative`,
-`:rgn-java:testMixedJava` et `:rgn-java:testVolumeJava`
+Pour le lissage mixte T111, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testMixedJava` et `:rgn-java-bindings:testVolumeJava`
 sous Windows et Linux x64 avec jextract 25. Exercer les repères
 translaté, cardinal et non cardinal. Vérifier une traversée
 raccourcie, l'identité des transferts, les frontières imposées
 sous quota, les refus et l'arrivée observée.
 
-Pour le lissage de session T110, cibler `:rgn-java:testNative`,
-`:rgn-java:testVolumeJava` et `:rgn-java:testGroundSessionJava`
+Pour le lissage de session T110, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testVolumeJava` et `:rgn-java-bindings:testGroundSessionJava`
 sous Windows et Linux x64 avec jextract 25. Le contrat Volume
 réutilise une même révision sur deux épisodes, avant et après
 réparation puis nouveau départ. Il vérifie le grant séparé,
 le reçu conservé et l'arrivée après admission explicite.
 Ground exerce la passe unique via le même propriétaire.
 
-Pour le lissage C/Java T109, cibler `:rgn-java:testNative`,
-`:rgn-java:testVolumeJava` et `:rgn-java:testGroundJava` sous
+Pour le lissage C/Java T109, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testVolumeJava` et `:rgn-java-bindings:testGroundJava` sous
 Windows et Linux x64 avec jextract 25 local. Le contrat Volume
 exerce une chaîne sous quotas, une jonction protégée, les refus
 avant publication et l'arrivée confirmée. Ground exerce une
 passe de gradient seule et le refus de sa configuration incomplète.
 
 Pour la preuve de séparation externe T108, cibler
-`:rgn-java:testNative` et `:rgn-java:testGroupJava` sous Windows et Linux
+`:rgn-java-bindings:testNative` et `:rgn-java-bindings:testGroupJava` sous Windows et Linux
 x64 avec jextract 25 local. Les contrats exercent un détour, une
 interception entre deux extrémités dégagées, un freinage, les refus
 de fraîcheur/couverture et les limites du callback et des quotas.
@@ -369,17 +369,17 @@ verrou de la fixture et avec les JAR et runtimes épinglés déjà présents.
 Le mode groupé couvre aussi le freinage à deux, le maintien avec reçu
 retardé et le refus avant interruption pour observation, quota et terrain.
 
-Pour les repères mixtes T94, cibler `:rgn-java:testNative`,
-`:rgn-java:testMixedJava`, `:rgn-java:testGroundJava` et
-`:rgn-java:testVolumeJava` sur Windows et Linux x64. Rejouer
+Pour les repères mixtes T94, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testMixedJava`, `:rgn-java-bindings:testGroundJava` et
+`:rgn-java-bindings:testVolumeJava` sur Windows et Linux x64. Rejouer
 `rgn.joined-movement-` dans les arbres kernel existants. Vérifier
 les deux rotations, les vitesses observées aux ports, les limites
 distinctes de conversion, les refus et la translation historique.
 
-Pour les dimensions T93, cibler `:rgn-java:testNative`,
-`:rgn-java:testDimensionJava`, `:rgn-java:testGroundJava`,
-`:rgn-java:testGroundSessionJava`, `:rgn-java:testMixedJava` et
-`:rgn-java:testVolumeJava` sur Windows et Linux x64. Rejouer les
+Pour les dimensions T93, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testDimensionJava`, `:rgn-java-bindings:testGroundJava`,
+`:rgn-java-bindings:testGroundSessionJava`, `:rgn-java-bindings:testMixedJava` et
+`:rgn-java-bindings:testVolumeJava` sur Windows et Linux x64. Rejouer les
 catégories natives `rgn.planar-movement-`, `rgn.ground-levels-` et
 `rgn.joined-movement-`. Vérifier les ancres à trajet nul, la collision
 balayée, les supports superposés, la rampe et le repère translaté.
@@ -390,20 +390,20 @@ sur Windows et Linux x64. Le banc groupe couvre le freinage de deux
 corps, le maintien d'un corps déjà au repos, les refus avant effet,
 les limites des callbacks et le règlement des reçus inconnus.
 
-Pour l'admission groupée T91, cibler `:rgn-java:testNative`,
-`:rgn-java:testGroupJava`, `:rgn-java:testGroundJava`,
-`:rgn-java:testVolumeJava`, `:rgn-java:testMixedJava` et
-`:rgn-java:testGroundSessionJava` sur Windows et Linux x64 avec jextract 25
+Pour l'admission groupée T91, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testGroupJava`, `:rgn-java-bindings:testGroundJava`,
+`:rgn-java-bindings:testVolumeJava`, `:rgn-java-bindings:testMixedJava` et
+`:rgn-java-bindings:testGroundSessionJava` sur Windows et Linux x64 avec jextract 25
 local. Rejouer les catégories `rgn.coordination-group-` et
 `rgn.execution-` dans les arbres kernel existants. Les deux transports
 comparent la publication synchrone, les reçus individuels, le conflit
 continu, le voisin indépendant et les refus de fraîcheur ou de quota.
 
-Pour le binding mixte T90, cibler `:rgn-java:testNative`,
-`:rgn-java:testMixedJava`, `:rgn-java:testGroundJava`,
-`:rgn-java:testVolumeJava` et `:rgn-java:testGroundSessionJava` sur
+Pour le binding mixte T90, cibler `:rgn-java-bindings:testNative`,
+`:rgn-java-bindings:testMixedJava`, `:rgn-java-bindings:testGroundJava`,
+`:rgn-java-bindings:testVolumeJava` et `:rgn-java-bindings:testGroundSessionJava` sur
 Windows et Linux x64 avec jextract 25 local. Comparer une seconde
-génération `:rgn-java:generateFfm --rerun` dans chaque arbre existant.
+génération `:rgn-java-bindings:generateFfm --rerun` dans chaque arbre existant.
 Le contrat mixte couvre les ports et repères, l'arrivée observée,
 l'arrêt avec reçu incertain, les refus hôtes et les quotas d'entrée.
 
@@ -1120,7 +1120,7 @@ les arbres existants sous Windows et Linux x64. Les trois cas
 `search-*` vérifient le détour, les jonctions observées, les
 refus de données et d'état, et les quotas de la publication.
 Pour T102, cibler `^rgn[.]java-(sampled-search-|ground-contract$)`
-dans le build natif du binding et `:rgn-java:testGroundJava`
+dans le build natif du binding et `:rgn-java-bindings:testGroundJava`
 avec jextract local sous Windows et Linux x64. Lire les phases
 avant l'admission, puis régler les transitions et l'arrivée.
 Le contrat Java vide les listes après l'ouverture et vérifie
@@ -1157,7 +1157,7 @@ Pour T107, cibler `connected.py --case step-profile-low
 --case step-profile-tall --case step-profile-changed --case step-slab`
 sous Xvfb. `run.py --check-contract` exerce la même capture
 avec deux corps et vérifie le refus dû au plafond.
-Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
+Pour T27c/P12, `:rgn-java-bindings:testNative` et `:rgn-java-bindings:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,
 le refus pour collision, la copie retenue après fermeture de l'arène
@@ -1183,19 +1183,19 @@ coplanaire. Le contrat hors serveur vérifie aussi la couverture
 insuffisante et le balayage ordonné sous quota.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
-JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec
+JAR Java 25. Cibler `:rgn-java-bindings:check` sous Windows et Linux x64 avec
 jextract local. Vérifier arrivée observée, jonction, arrêt, reçu
 inconnu et révision périmée. `-Prgn.measureGround=true` mesure
 les appels du trajet simple après échauffement. Cibler aussi le
 format et le nommage du transport C.
 
 T27c/P07 couvre la [séquence déclarée](../../docs/build.md#ground-declared-sequence)
-avec `:rgn-java:testNative` et `:rgn-java:testGroundJava`. Contrôler
+avec `:rgn-java-bindings:testNative` et `:rgn-java-bindings:testGroundJava`. Contrôler
 l'absence de projection, la collision, les quotas, les durées de
 phases distinctes, la vitesse de jonction et l'arrivée observée.
 
-Pour T66, cibler `:rgn-java:testNative`, `:rgn-java:testGroundJava`
-et `:rgn-java:testVolumeJava` sous Windows et Linux x64 avec jextract
+Pour T66, cibler `:rgn-java-bindings:testNative`, `:rgn-java-bindings:testGroundJava`
+et `:rgn-java-bindings:testVolumeJava` sous Windows et Linux x64 avec jextract
 local et `-Prgn.testRegex=^rgn[.]java-`. Comparer les lignes
 `volume detour=` du banc Java et de `rgn_java_volume_contract`.
 Vérifier les ancres et phases, la couverture, les quotas, les révisions,
@@ -1203,28 +1203,28 @@ les exceptions d'hôte et la fermeture.
 Pour T67, réutiliser ces commandes et comparer aussi les lignes
 `volume observed`. Vérifier les jonctions, l'arrivée, le freinage,
 les références refusées et la fermeture avec un reçu incertain.
-Pour T68, cibler `:rgn-java:testNative` et
-`:rgn-java:testBindingPackage` sur Windows et Linux x64. Vérifier
+Pour T68, cibler `:rgn-java-bindings:testNative` et
+`:rgn-java-bindings:testBindingPackage` sur Windows et Linux x64. Vérifier
 les imports du paquet et les versions des symboles Linux. Rejouer
 `BindingPackageContract` en passant le binaire de l'autre plateforme
 en troisième argument. Comparer les empreintes de l'autre paquet et
-du build natif avant et après `:rgn-java:cleanBindingPackage`.
-Pour le premier lot de T69, cibler `:rgn-java:testNative` avec
+du build natif avant et après `:rgn-java-bindings:cleanBindingPackage`.
+Pour le premier lot de T69, cibler `:rgn-java-bindings:testNative` avec
 `-Prgn.testRegex=^rgn[.]java-` sur les deux plateformes, puis les
-régressions `:rgn-java:testGroundJava` et `:rgn-java:testVolumeJava`.
+régressions `:rgn-java-bindings:testGroundJava` et `:rgn-java-bindings:testVolumeJava`.
 Vérifier le blocage, la réouverture, les refus de révision et de
 budget, et la panne de callback après adoption du snapshot.
 Pour le raccord d'exécution T69, ajouter les cas
 `rgn.navigation-session-native` et `rgn.navigation-session-authority`
 du noyau. Dans le banc C, vérifier que la réparation conserve le
 reçu et le grant d'exécution, puis observer le freinage et l'arrivée.
-Pour T70, cibler `:rgn-java:testNative`, `:rgn-java:testGroundSessionJava`
-et `:rgn-java:testBindingPackage` sur Windows et Linux x64 avec jextract
+Pour T70, cibler `:rgn-java-bindings:testNative`, `:rgn-java-bindings:testGroundSessionJava`
+et `:rgn-java-bindings:testBindingPackage` sur Windows et Linux x64 avec jextract
 local. Le dernier rejoue aussi les régressions Ground et Volume depuis
 le paquet. Vérifier les révisions, les arènes de snapshots et le refus
 de fermeture lorsque le reçu d'une commande manque.
-Pour T71, cibler les deux contrats C, `:rgn-java:testGroundSessionJava`,
-`:rgn-java:testVolumeJava` et le paquet des deux plateformes. Vérifier
+Pour T71, cibler les deux contrats C, `:rgn-java-bindings:testGroundSessionJava`,
+`:rgn-java-bindings:testVolumeJava` et le paquet des deux plateformes. Vérifier
 le trajet local, le blocage/réouverture, les refus, le classificateur
 emprunté pendant la construction et le reçu en attente.
 Pour T72, rejouer ces mêmes contrats avec les trois stratégies.
@@ -1262,11 +1262,11 @@ Windows et Linux. Vérifier les refus inter-révisions, la première phase
 du connecteur, l'horloge monotone, les jonctions et le reçu d'arrivée.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
-depuis le JAR Java 25. Cibler `:rgn-java:testNative` et
-`:rgn-java:testGroundJava` sous Windows et Linux x64, avec
+depuis le JAR Java 25. Cibler `:rgn-java-bindings:testNative` et
+`:rgn-java-bindings:testGroundJava` sous Windows et Linux x64, avec
 `-Prgn.jextract=<installation locale>`. Les deux appels réutilisent
 l'export du kernel. Exercer le format et le nommage de
-`modules/rgn-java/src/main/cpp` et `src/test/c`.
+`modules/rgn-java-bindings/src/main/cpp` et `src/test/c`.
 
 T22a qualifie la frontière native Java dans le banc autonome
 `modules/rgn-kernel/tests/bindings`. Lier son CMake à l'export

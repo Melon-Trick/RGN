@@ -70,7 +70,7 @@ modules/
         avoidance/
       navigation/                composition et suivi des agents
     tests/
-  rgn-java/
+  rgn-java-bindings/
     build.gradle.kts
     src/main/java/               package Java à définir
     src/main/cpp/                seulement si le transport choisi l’exige

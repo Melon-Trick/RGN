@@ -2,7 +2,7 @@ RGN Java 25 — local development package
 
 Use the package built for the host OS and x64 architecture.
 The READY file marks a completed package.
-Put lib/rgn-java-<platform>-x64.jar on the application's classpath.
+Put lib/rgn-java-bindings-<platform>-x64.jar on the application's classpath.
 Launch with --enable-native-access=ALL-UNNAMED for a classpath consumer.
 Pass the explicit path to native/rgn_java.dll on Windows or
 native/librgn_java.so on Linux to GroundPlanner.load, VolumePlanner.load

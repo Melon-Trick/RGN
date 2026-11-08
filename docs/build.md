@@ -198,7 +198,7 @@ définir sa version, ses tailles, ses erreurs et les durées de vie
 
 ## Préparation Ground depuis Java — T22b/P02
 
-Le sous-projet `rgn-java` construit un JAR Java 25 et une
+Le sous-projet `rgn-java-bindings` construit un JAR Java 25 et une
 bibliothèque C par plateforme x64. CMake lie l'export existant de
 `RGN::Kernel`. Gradle génère les liaisons dans le répertoire de
 build de la plateforme avec jextract 25 fourni localement.
@@ -226,7 +226,7 @@ modèles a son propre plafond. Une exception Java conserve sa cause.
 La révision décrit un snapshot immuable pendant cette préparation.
 
 ```text
-./gradlew --offline :rgn-java:testNative :rgn-java:testGroundJava "-Prgn.jextract=<chemin-absolu>"
+./gradlew --offline :rgn-java-bindings:testNative :rgn-java-bindings:testGroundJava "-Prgn.jextract=<chemin-absolu>"
 ```
 
 Sous Windows, utiliser `gradlew.bat` et le `PATH` du runtime
@@ -287,7 +287,7 @@ La configuration hôte, la collision en production et les
 conditions d'application d'un autre modèle restent propres à
 l'intégration qui fournit les effets.
 
-`:rgn-java:check` passe sous Windows x64 et Linux x64 sous WSL.
+`:rgn-java-bindings:check` passe sous Windows x64 et Linux x64 sous WSL.
 Le consommateur C et celui du JAR observent la même arrivée à
 `x=7`, au repos, après 2 s. Le JAR vérifie aussi la jonction sous
 le même propriétaire, le cas où l'agent est déjà arrivé, le
@@ -327,7 +327,7 @@ Placer `paper-26.1.2-74.jar` dans
 `build/gradle/validation/minecraft-ground` et les trois JAR
 suivants dans son sous-répertoire `compile-api`. Le script vérifie
 leurs SHA-256. Le build du plugin réutilise les sorties de
-`:rgn-java:assemble`.
+`:rgn-java-bindings:assemble`.
 [Serveur Paper épinglé](https://fill-data.papermc.io/v1/objects/1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7/paper-26.1.2-74.jar) ·
 [Guava 33.5.0-jre](https://repo.maven.apache.org/maven2/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar) ·
 [Annotations 26.0.2](https://repo.maven.apache.org/maven2/org/jetbrains/annotations/26.0.2/annotations-26.0.2.jar) ·
@@ -1727,12 +1727,12 @@ classpath, autorise l'accès natif et fournit le chemin de la
 bibliothèque à `GroundPlanner.load` ou `VolumePlanner.load`.
 
 ```text
-./gradlew --offline :rgn-java:packageBinding "-Prgn.jextract=<chemin-absolu>"
-./gradlew --offline :rgn-java:testBindingPackage "-Prgn.jextract=<chemin-absolu>"
-./gradlew --offline :rgn-java:cleanBindingPackage
+./gradlew --offline :rgn-java-bindings:packageBinding "-Prgn.jextract=<chemin-absolu>"
+./gradlew --offline :rgn-java-bindings:testBindingPackage "-Prgn.jextract=<chemin-absolu>"
+./gradlew --offline :rgn-java-bindings:cleanBindingPackage
 ```
 
-La sortie est `build/gradle/products/rgn-java/package/<plateforme>-x64`.
+La sortie est `build/gradle/products/rgn-java-bindings/package/<plateforme>-x64`.
 `READY` marque la fin de l'installation du couple JAR/bibliothèque.
 Une nouvelle installation retire d'abord ce marqueur. CMake installe
 les fichiers natifs et Gradle copie le JAR au même emplacement fixe.
