@@ -4022,7 +4022,34 @@ avec les mêmes cinq phases que la voie mixte directe. Elle vérifie la
 continuité, les vitesses aux ports, quatre transitions, le reçu
 d'arrivée, le refus des clés inconnues ou non sélectionnées, la
 durée incompatible, l'obstacle sur un port et les quotas. La
-comparaison de traces avec un client C++ direct reste ouverte.
+sonde C++ ouvre le même parcours via le catalogue, les deux sources
+et le builder natif, puis libère le profil avant de reprendre le plan.
+Le harnais compare en mémoire les traces des trois repères. Il
+compare le coût, la durée, les modèles, les positions, les vitesses,
+les supports, le nombre de requêtes de construction, les transitions
+et le reçu d'arrivée. Les valeurs flottantes des traces sont arrondies
+au millionième. Les deux clients vérifient aussi la continuité exacte
+entre leurs propres phases avant l'exécution. Les trois traces
+concordent sur Windows et Linux x64. Le parcours compte cinq phases,
+quatre transitions et 85 commandes sur 10 s simulées.
+
+Le lissage du profil résolu a été vérifié côté Java dans les trois
+repères. Le modèle de liaison est refusé parmi les modèles autorisés,
+un obstacle sur une liaison préserve le plan précédent, puis les deux
+phases Volume admissibles sont fusionnées. Les deux phases de liaison
+gardent leurs états et durées avant l'admission et l'arrivée observée.
+La comparaison C++/Java porte sur le parcours mixte sans lissage.
+L'assemblage C++ utilise les primitives de source jointe et de
+configuration. La façade Java regroupe leur préparation. Le champ des
+ports demeure limité à deux liaisons dirigées par tentative.
+
 Les contrats C et les suites JVM Ground, Volume et mixte passent
-sous Windows et Linux x64 avec les liaisons FFM régénérées.
+sous Windows et Linux x64 avec les liaisons FFM régénérées. T141 est
+qualifiée dans ce périmètre statique. Les tâches Gradle `testMixedJava`
+et `testMixedParityJava` passent sous Windows en réutilisant le build
+natif CMake. Sous Linux, CTest et les classes Java ont été lancés
+directement.
+[CMake, sondes CTest](https://cmake.org/cmake/help/latest/command/add_test.html) ·
+[Gradle, suites JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
+[Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).

@@ -103,8 +103,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et Ground au même profil résolu dans le transport et les bindings.
   La parité C++/Java Volume est qualifiée jusqu'au reçu d'arrivée.
   [T141](docs/build.md#mixed-navigation-profile) ouvre aussi les demandes
-  mixtes depuis le profil résolu. Comparer les traces C++ et Java du
-  parcours mixte et raccorder les sessions incrémentales.
+  mixtes depuis le profil résolu. Les traces C++ et Java concordent
+  jusqu'à l'arrivée dans trois repères, et les liaisons restent fixes au
+  lissage du profil résolu. Les sessions incrémentales restent à raccorder.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis

@@ -185,7 +185,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/VolumeParityContract.java", "rgn/ParityTrace.java",
+    "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java",
     "rgn/SampledSearchContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
@@ -311,6 +311,7 @@ val testGroundParityJava = bindingTest("testGroundParityJava", "rgn.GroundParity
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
+val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")
 val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
 val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract")
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
@@ -318,6 +319,6 @@ val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRo
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testGroupJava, testDimensionJava,
+    dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava)
 }

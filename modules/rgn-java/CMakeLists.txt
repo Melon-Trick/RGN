@@ -72,7 +72,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    foreach(domain IN ITEMS ground volume)
+    foreach(domain IN ITEMS ground volume mixed)
         add_executable(rgn_java_${domain}_parity src/test/cpp/${domain}_parity.cpp)
         target_link_libraries(rgn_java_${domain}_parity PRIVATE RGN::Kernel)
         if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")

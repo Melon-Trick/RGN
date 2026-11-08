@@ -36,7 +36,11 @@ Pour l'ouverture mixte depuis le profil T141, cibler les mêmes contrats C
 et les suites JVM `testMixedJava`, `testGroundJava` et `testVolumeJava` avec FFM
 régénéré. Le corpus mixte vérifie les jonctions et l'arrivée après fermeture
 du profil dans trois repères, l'autorisation des clés et des durées, les
-quotas avant callback et le refus physique sur une liaison.
+quotas avant callback et le refus physique sur une liaison. Le lissage
+sur profil résolu protège les liaisons et fusionne les seules phases Volume
+autorisées. Pour comparer les deux clients jusqu'au reçu d'arrivée, cibler
+`rgn.java-mixed-parity-native` et `:rgn-java:testMixedParityJava` avec
+`mixed_parity.tsv`.
 Pour la comparaison directe, cibler `rgn.java-volume-parity-native`
 et `:rgn-java:testVolumeParityJava` avec le corpus `volume_parity.tsv`.
 Rejouer `rgn.java-ground-parity-native` et `:rgn-java:testGroundParityJava`

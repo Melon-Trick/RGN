@@ -71,6 +71,7 @@ public final class MixedContract {
         for (var mode : FrameCase.values()) {
             journey(planner, false, mode, true);
             journey(planner, false, mode, false, true);
+            journey(planner, false, mode, true, true);
         }
         profileFailures();
         frameFailures(planner);
@@ -161,12 +162,13 @@ public final class MixedContract {
         journey(planner, stop, mode, false);
     }
 
-    private static MixedRequest smoothingFixture(MixedRequest request) {
+    private static MixedRequest smoothingFixture(MixedRequest request, boolean resolved) {
         var air = request.volume();
         var original = air.moves().getFirst();
         var move = original.movement();
         // The two generated legs may merge into one four-second phase.
-        var boundedLeg = new Move(request.departure().transfer().model(), move.speed(), move.acceleration(), move.range(),
+        var model = resolved ? move.model() : request.departure().transfer().model();
+        var boundedLeg = new Move(model, move.speed(), move.acceleration(), move.range(),
             4, 6, move.duration(), move.costPerSecond(), move.fixedCost(), move.priority(),
             move.metric(), move.contact(), move.endpoints());
         var volume = new Volume(air.domain(), air.variants(),
@@ -176,10 +178,14 @@ public final class MixedContract {
         return new MixedRequest(request.ground(), volume, request.departure(), request.arrival());
     }
 
-    private static Plan openSmoothed(MixedPlanner planner, MixedRequest request, Host world, FrameCase mode) {
-        var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT,
+    private static PlanSmoothing.Settings smoothingSettings() {
+        return new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT,
             PlanSmoothing.Strategy.CATMULL_ROM), new PlanSmoothing.Limits(2, 1024, 32, 8, 1, 4, 1 << 18, 1 << 18),
             Optional.empty());
+    }
+
+    private static Plan openSmoothed(MixedPlanner planner, MixedRequest request, Host world, FrameCase mode) {
+        var settings = smoothingSettings();
         return switch (mode) {
             case TRANSLATED -> planner.openWithSmoothing(request, world, world::classify, settings);
             case CARDINAL -> planner.openWithSmoothing(request, world, world::classify, CARDINAL, settings);
@@ -187,12 +193,11 @@ public final class MixedContract {
         };
     }
 
-    private static void smoothMixed(Plan plan, Host world, Report planning) {
+    private static void smoothMixed(Plan plan, Host world, Report planning, Revision volumeModel) {
         require(planning.phases() == 6 && planning.duration() == 12, "two eligible air legs before smoothing");
         var takeoff = plan.phase(1).orElseThrow();
         var landing = plan.phase(4).orElseThrow();
-        require(plan.phase(2).orElseThrow().model().equals(takeoff.model()),
-            "Volume and takeoff share a revision but use distinct model objects");
+        require(plan.phase(2).orElseThrow().model().equals(volumeModel), "the eligible phase uses the Volume model");
         var sequence = plan.smoothingRevision().orElseThrow();
         var output = new Revision(sequence.identity(), sequence.revision() + 1);
         var permission = new Revision(8, 1);
@@ -224,16 +229,17 @@ public final class MixedContract {
         journey(planner, stop, mode, smoothing, false);
     }
 
-    private static void journey(MixedPlanner planner, boolean stop, FrameCase mode, boolean smoothing,
-                                boolean resolved) {
+    private static String journey(MixedPlanner planner, boolean stop, FrameCase mode, boolean smoothing,
+                                  boolean resolved) {
         var request = orient(fixture(4096, 4_000_000, 4), mode);
         if (smoothing) {
-            request = smoothingFixture(request);
+            request = smoothingFixture(request, resolved);
         }
         var ground = request.ground();
         var world = new Host();
         world.localBounds = request.volume().domain().localBounds();
-        try (var plan = resolved ? openResolved(request, world, mode)
+        var trace = new StringBuilder(mode.name());
+        try (var plan = resolved ? openResolved(request, world, mode, smoothing)
             : smoothing ? openSmoothed(planner, request, world, mode) : switch (mode) {
             case TRANSLATED -> planner.open(request, world, world::classify);
             case CARDINAL -> planner.open(request, world, world::classify, CARDINAL);
@@ -247,16 +253,18 @@ public final class MixedContract {
             }
             require(report.status() == Status.READY, "mixed proposal is prepared");
             if (smoothing) {
-                smoothMixed(plan, world, report);
+                smoothMixed(plan, world, report, request.volume().moves().getFirst().movement().model());
                 report = plan.report();
             }
             double duration = smoothing ? 12 : 10;
             require(report.phases() == MODELS.size() && report.duration() == duration && report.cost() == duration,
                 "same five mixed phases as C");
+            trace.append(' ').append(classified).append(' ').append(sampled).append(' ')
+                .append(ParityTrace.units(report.cost())).append(' ').append(ParityTrace.units(report.duration()));
             var previous = ground.start();
             for (int i = 0; i < MODELS.size(); ++i) {
                 var phase = plan.phase(i).orElseThrow();
-                long expectedModel = i == 2 && smoothing ? request.departure().transfer().model().identity() : MODELS.get(i);
+                long expectedModel = i == 2 ? request.volume().moves().getFirst().movement().model().identity() : MODELS.get(i);
                 require(phase.model().identity() == expectedModel && phase.initial().equals(previous),
                     "exact world-space phase continuity and model identity");
                 if (i == 2 && mode != FrameCase.TRANSLATED) {
@@ -269,6 +277,10 @@ public final class MixedContract {
                         && near(phase.terminal().velocity(), new Vec3(vx, -1, vz)),
                         "world positions and velocities agree with the rotation oracle");
                 }
+                trace.append(' ').append(phase.model().identity()).append(' ').append(ParityTrace.units(phase.duration()));
+                ParityTrace.vector(trace, phase.terminal().position());
+                ParityTrace.vector(trace, phase.terminal().velocity());
+                trace.append(' ').append(phase.terminal().support().orElse(0));
                 previous = phase.terminal();
             }
             require(previous.equals(ground.goal()), "exact terminal anchor");
@@ -277,9 +289,11 @@ public final class MixedContract {
             var execution = plan.admit(EXECUTION);
             int transitions = 0;
             boolean uncertain = false;
+            long commands = 0;
             for (int tick = 0; tick < 128; ++tick) {
                 var proposal = execution.propose(host.current, STEP);
                 var command = proposal.command().orElseThrow();
+                require(command.sequence() == ++commands, "ordered mixed command sequences");
                 require(command.execution().equals(EXECUTION) && proposal.report().authority() == Authority.UNKNOWN,
                     "same authority across the journey");
                 if (command.kind() == CommandKind.TRANSITION) {
@@ -317,16 +331,26 @@ public final class MixedContract {
                 require(transitions == 4 && arrival.equals(host.current) && arrival.time() == report.duration()
                     && Math.abs(arrival.state().position().x() - ground.goal().position().x()) < ERROR
                     && arrival.state().support().equals(ground.goal().support()), "observed landing and arrival");
+                trace.append(" ARRIVED ").append(transitions).append(' ').append(commands).append(' ')
+                    .append(ParityTrace.units(arrival.time()));
+                ParityTrace.vector(trace, arrival.state().position());
+                ParityTrace.vector(trace, arrival.state().velocity());
+                trace.append(' ').append(arrival.state().support().orElse(0));
             }
         }
+        return trace.toString();
     }
 
     private static NavigationProfile resolve(MixedRequest request) {
+        return resolve(request, false);
+    }
+
+    private static NavigationProfile resolve(MixedRequest request, boolean smoothing) {
         var ground = request.ground();
         var caps = ground.limits();
         var settings = ground.settings();
         var air = request.volume().moves().getFirst();
-        return NavigationProfile.profile().routing(settings.strategy())
+        var builder = NavigationProfile.profile().routing(settings.strategy())
             .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
                 settings.timeError(), settings.maximumStep()))
             .limits(new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(),
@@ -338,8 +362,11 @@ public final class MixedContract {
                 new NamedMove("out", request.departure().transfer(), OptionalDouble.empty()),
                 new NamedMove("in", request.arrival().transfer(), OptionalDouble.empty()),
                 new NamedMove("private", move(7, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY, 5),
-                    OptionalDouble.empty())), List.of("ground", "volume", "out", "in"))
-            .resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(2048, 4096, 5, 64, 8192, 8192));
+                    OptionalDouble.empty())), List.of("ground", "volume", "out", "in"));
+        if (smoothing) {
+            builder.smoothing(smoothingSettings());
+        }
+        return builder.resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(2048, 4096, 5, 64, 8192, 8192));
     }
 
     private static ProfilePort select(Port port, String key, double duration) {
@@ -363,8 +390,8 @@ public final class MixedContract {
             .from(ground.start()).goal(ground.goal());
     }
 
-    private static Plan openResolved(MixedRequest request, Host host, FrameCase mode) {
-        try (var profile = resolve(request)) {
+    private static Plan openResolved(MixedRequest request, Host host, FrameCase mode, boolean smoothing) {
+        try (var profile = resolve(request, smoothing)) {
             var chain = chain(profile, request);
             switch (mode) {
                 case CARDINAL -> chain.volumeFrame(CARDINAL);
@@ -374,6 +401,10 @@ public final class MixedContract {
             return chain.open(request.ground().request(), host, host::classify,
                 AttemptLimits.from(request.ground().limits()));
         }
+    }
+
+    static String parity(String scenario) {
+        return journey(null, false, FrameCase.valueOf(scenario), false, true);
     }
 
     private static void profileFailures() {
