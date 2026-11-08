@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour la protection du permis T127, cibler les contrats C Ground,
+Volume, groupe et steering et `:rgn-java:testSteeringJava`.
+Rejouer sous Windows et Linux les contrats natifs
+`^rgn[.](oriented-following-|navigation-following-|path-following-|coordination-(permit|protected-stop|revoke)|execution-)`.
+Rejouer le paquet Windows. Vérifier l'offre, la séquence en attente, la révocation
+après le premier effet et la clôture après l'avance terminale ou
+le freinage vérifié. Exercer les quotas, les reçus incertains,
+les échos incorrects et les refus à la seule échéance.
+
 Pour les permis de phase T126, cibler les contrats C Ground, Volume,
 groupe et steering, `:rgn-java:testSteeringJava` et les contrats natifs
 `^rgn[.](oriented-following|navigation-following|path-following|coordination-permits|execution)-`

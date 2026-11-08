@@ -115,8 +115,13 @@ bool CoordinationPermitRegistration::completeInterruption(
     if (command.kind() != MovementCommandKind::interrupt || !matches(command, before)
         || receipt.execution != execution_ || receipt.sequence != command.sequence()
         || receipt.coordination != command.coordination()
+        || receipt.regionalRevision != command.regionalRevision()
+        || receipt.regionalContinuation != command.regionalContinuation()
+        || receipt.steeringBoundary != command.steeringBoundary()
         || receipt.status != ExecutionReceiptStatus::applied
-        || receipt.problem.issue != ExecutionIssue::none || !receipt.observation)
+        || receipt.problem.issue != ExecutionIssue::none
+        || receipt.problem.movement != MovementStatus::ready
+        || receipt.problem.refusal != MovementRefusal::none || !receipt.observation)
         return false;
     const auto& stopped = *receipt.observation;
     if (stopped.source != source_ || stopped.body.value != body_.value || stopped.owner

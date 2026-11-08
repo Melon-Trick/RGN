@@ -58,6 +58,25 @@ pourrait exposer le corps pendant son freinage. La borne
 temporelle reste une hypothèse de la preuve, avec observation
 de la fin ou repli validé pour libérer. Voir P01 pour les sources.
 
+### P03 — Rattacher la preuve au dernier effet en attente
+
+L'identité d'exécution et la séquence sélectionnent la commande
+native dans le Plan ou la Session. Une copie de commande de l'hôte
+ne sert pas de preuve. La fin nominale exige l'avance terminale et
+une version d'observation plus récente que celle de cette avance.
+L'arrêt vérifié utilise le même décodage du reçu que l'exécution.
+La registration contrôle aussi les échos associés et le statut de
+mouvement, afin qu'un reçu incohérent ne libère pas le pair.
+
+L'emprunt et le rapport utilisent O(1) travail et espace de transport.
+Le propriétaire natif a un plafond d'octets explicite et la
+protection du premier effet consomme le crédit prévu par le noyau.
+Le propriétaire Java réutilise ses tampons fixes. La destruction
+exige l'état libre, après révocation explicite d'une offre inutilisée
+ou libération physique d'une protection. Conserver une copie de
+l'effet prolongerait artificiellement sa durée de vie et permettrait
+de présenter une ancienne preuve. Voir P01 pour les sources.
+
 ### Critères de fin
 
 1. Exposer offre, révocation et protection du premier effet
@@ -75,6 +94,7 @@ de la fin ou repli validé pour libérer. Voir P01 pour les sources.
 
 ### Prochaine action
 
-Définir l'emprunt partagé de la commande en attente et la
-conversion commune du reçu. Raccorder la registration native
-aux commandes T126 avant de préparer les parcours hôtes.
+Les cinq contrats C, le banc Java et les 60 régressions natives
+passent sous Windows et Linux. Le paquet Windows rejoue le banc.
+Publier le [lot qualifié](docs/build.md#java-permit-protection)
+puis ouvrir le raccordement des preuves de groupe aux Sessions.

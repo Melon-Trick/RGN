@@ -374,6 +374,7 @@ static int startPeer(RgnPlan** plan, RgnObservation* observation, RgnRevision ex
 static int coordinatedAdvance(RgnPlan* plan,
                               RgnObservation* current,
                               const RgnRevision* permit,
+                              RgnPermitProtection* protection,
                               int* finished) {
     RgnExecutionProposalDetails details;
     RgnExecutionReport report;
@@ -409,6 +410,18 @@ static int coordinatedAdvance(RgnPlan* plan,
         return 0;
     current->time += step;
     ++current->version;
+    if (protection) {
+        const RgnPermitEffectKey key = {command.execution, command.sequence};
+        RgnPermitProtectionReport state;
+        const RgnStatus complete =
+            rgnPermitProtectionComplete(protection, plan, &key, current, 1e-6, 1e-6, &state);
+        if (!followingCheck(command.phaseFinal
+                                ? complete == rgnReady && state.state == rgnPermitIdle
+                                : complete == rgnRefused && state.state == rgnPermitRetiring
+                                      && state.hasProtection,
+                            "only the observed final advance releases the permit"))
+            return 0;
+    }
     if (command.phaseFinal && command.releasesAtPhaseEnd)
         current->hasOwner = 0;
     const RgnExecutionReceipt receipt = {.observation = *current,
@@ -487,6 +500,14 @@ static int coordinateAtStart(RgnPlan* plan, RgnObservation self, int ground) {
                                          .velocityPlane = ground ? &support : NULL,
                                          .permit = &input,
                                          .selfHullCoversPhase = 1};
+    RgnPermitProtection* protection = NULL;
+    RgnPermitProtectionReport protectionReport;
+    if (rgnPermitProtectionCreate(permit.identity, 0, &protection) != rgnMemoryLimit || protection
+        || rgnPermitProtectionCreate(permit.identity, 4096, &protection) != rgnReady
+        || rgnPermitProtectionOffer(protection, &input, &self, &protectionReport) != rgnReady
+        || protectionReport.state != rgnPermitOffered
+        || rgnPermitProtectionDestroy(protection) != rgnRefused)
+        return followingCheck(0, "fixed owner and explicit offer");
     RgnExecutionProposalDetails details;
     RgnExecutionReport report;
     if (!followingCheck(rgnExecutionProposeDetailed(plan, &self, .125, &attempt, &details, &report)
@@ -504,6 +525,18 @@ static int coordinateAtStart(RgnPlan* plan, RgnObservation self, int ground) {
                 && details.conversionPeakBytes <= input.maximumBytes,
             "bounded coordinated proposal stamps the applied permit"))
         return 0;
+    RgnPermitEffectKey key = {execution, details.command.sequence + 1};
+    if (rgnPermitProtectionCommit(protection, plan, &key, &self, 1, &protectionReport) != rgnStale)
+        return followingCheck(0, "commit matches the exact pending sequence");
+    --key.sequence;
+    if (rgnPermitProtectionCommit(protection, plan, &key, &self, 0, &protectionReport)
+            != rgnWorkLimit
+        || rgnPermitProtectionCommit(protection, plan, &key, &self, 1, &protectionReport)
+               != rgnReady
+        || protectionReport.state != rgnPermitCommitted || !protectionReport.hasProtection
+        || protectionReport.protectedUntil != self.time + input.duration
+        || protectionReport.work != 1)
+        return followingCheck(0, "commit protects the peer before the first effect");
     self.owner = execution;
     self.hasOwner = 1;
     ++self.version;
@@ -520,14 +553,22 @@ static int coordinateAtStart(RgnPlan* plan, RgnObservation self, int ground) {
                             && !report.pendingSequence && report.authority == rgnAuthorityOwned,
                         "the applied effect waits for the explicit coordination echo"))
         return 0;
+    if (rgnPermitProtectionRevoke(protection, &permit, &protectionReport) != rgnReady
+        || protectionReport.state != rgnPermitRetiring || !protectionReport.hasProtection
+        || rgnPermitProtectionDestroy(protection) != rgnAuthorityUnresolved)
+        return followingCheck(0, "revoking a committed permit retains protection");
     for (unsigned tick = 0; tick < 128; ++tick) {
         int peerFinished = 0, selfFinished = 0;
-        if (!coordinatedAdvance(peerOwner, &peer, NULL, &peerFinished)
-            || !coordinatedAdvance(plan, &self, &permit, &selfFinished)
+        if (!coordinatedAdvance(peerOwner, &peer, NULL, NULL, &peerFinished)
+            || !coordinatedAdvance(plan, &self, &permit, protection, &selfFinished)
             || peerFinished != selfFinished)
             return followingCheck(
                 0, "both owners preserve the checked programs to the phase boundary");
         if (selfFinished) {
+            if (rgnPermitProtectionRead(protection, &protectionReport) != rgnReady
+                || protectionReport.state != rgnPermitIdle
+                || rgnPermitProtectionDestroy(protection) != rgnReady)
+                return followingCheck(0, "nominal completion allows closure");
             RgnExecutionCommand stop;
             if (rgnExecutionInterrupt(plan, &report) != rgnReady
                 || rgnExecutionProposeDetailed(plan, &self, .125, NULL, &details, &report)

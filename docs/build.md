@@ -3383,6 +3383,56 @@ Le formatage épinglé passe. L'audit de nommage couvre 344 fichiers
 sans diagnostic. Les 66 autres sont hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-permit-protection"></a>
+
+## Protection du permis chez l'hôte en C et Java — T127
+
+`rgnPermitProtectionCreate` et `PermitProtection.open` possèdent
+une registration native sur le thread appelant sous un plafond
+d'octets. Le handle contient l'état, l'identité et les données
+fixes du permis. Une offre emprunte uniquement les métadonnées
+de T126. Les preuves des pairs et leur vérification physique
+restent sous la responsabilité de l'hôte.
+
+Pour le premier effet, le binding sélectionne la commande
+native encore en attente par son identité d'exécution et sa
+séquence. L'hôte vérifie l'observation, les preuves des pairs
+et ses autres conditions, puis engage le permis dans la
+même transaction que l'application physique. Le transport
+utilise O(1) temps et espace par opération. La vérification
+du premier effet facture le crédit natif au quota fourni.
+Le rapport expose l'état et la borne de protection.
+
+Une révocation d'offre ramène la registration à l'état libre.
+Une révocation après le premier effet la place en retrait
+et conserve la protection. La libération nominale utilise
+l'avance terminale en attente et l'observation physique avant
+son acquittement, avec des tolérances fournies par l'hôte.
+Pour libérer après freinage, l'hôte certifie et applique le
+repli conjoint puis présente le reçu exact de l'arrêt en
+attente. L'arrêt vérifié et l'exécution partagent le décodage
+du reçu. L'échéance, un reçu incertain ou des métadonnées
+incohérentes ne libèrent pas la protection. La clôture exige
+l'état libre.
+[Gray et Cheriton, droits bornés dans le temps](https://web.stanford.edu/class/archive/cs/cs240/cs240.1056/readings/89-leases.pdf) ·
+[Phillips et Likhachev, occupations temporelles](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
+[Redon et al., balayage physique](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les cinq contrats C, le banc Java et les 60 régressions natives
+ciblées passent sous Windows et Linux. Le paquet installé Windows
+rejoue le banc. Ground et Volume vérifient la protection avant
+l'effet, la révocation après application et la clôture après la
+frontière réellement observée. Le banc Java vérifie les deux
+freinages dans le monde physique et contre le voisinage, puis
+confirme le reçu coordonné. Une séquence ou une observation
+divergente, un reçu incertain, un écho manquant et un état de
+mouvement incohérent sont refusés. Les quotas de création et
+de premier effet sont exercés. Le formatage épinglé passe.
+L'audit de nommage couvre 345 fichiers sans diagnostic.
+Les 66 autres sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

@@ -8,7 +8,9 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
+import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.ExecutionException;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.Proposal;
@@ -70,9 +72,11 @@ final class OrientedFollowingContract {
         sharedAvoidance(ground, volume, -1);
         sharedAvoidance(ground, volume, 0);
         sharedAvoidance(ground, volume, 1);
+        sharedAvoidance(ground, volume, 2);
         System.out.println("Oriented following Java: independent Ground cap, Volume forecast, receipts, stale and sweep");
         System.out.println("Avoidance snapshot Java: shared Ground/Volume proposals, quotas, closure and observed stops");
         System.out.println("Phase permit Java: receipt-backed Ground/Volume peers, stale and echo reconciliation");
+        System.out.println("Permit protection Java: revoke, observed endpoints, validated braking and release");
     }
 
     private static Options options(Host host, long bytes) {
@@ -178,10 +182,11 @@ final class OrientedFollowingContract {
             var projection = new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 1e-8, 1e-8, 1e-9);
             if (coordinatedIndex >= 0) {
                 var groundActor = new ActorExecution(groundExecution, groundDriver, 0,
-                    new GroundExecution.AvoidancePlane(UP, 0, 0));
-                var volumeActor = new ActorExecution(volumeExecution, volumeDriver, 1, null);
-                coordinate(coordinatedIndex == 0 ? groundActor : volumeActor,
-                    coordinatedIndex == 0 ? volumeActor : groundActor, snapshot, actors, separation, projection);
+                    new GroundExecution.AvoidancePlane(UP, 0, 0), groundGeometry::validate);
+                var volumeActor = new ActorExecution(volumeExecution, volumeDriver, 1, null, volumeGeometry::validate);
+                coordinate(coordinatedIndex == 1 ? volumeActor : groundActor,
+                    coordinatedIndex == 1 ? groundActor : volumeActor, snapshot, actors, separation, projection,
+                    coordinatedIndex == 2);
                 require(groundHost.interior && volumeHost.interior, "coordinated phases keep whole-body validation");
                 return;
             }
@@ -222,14 +227,15 @@ final class OrientedFollowingContract {
     }
 
     private record ActorExecution(GroundExecution execution, ExecutionDriver driver, int index,
-                                  GroundExecution.AvoidancePlane plane) {
+                                  GroundExecution.AvoidancePlane plane, GroundHost.Validator physics) {
         Proposal independent(AvoidanceSnapshot population) {
             return execution.proposeAvoiding(driver.current, .125, population, index, true, plane);
         }
     }
 
     private static void coordinate(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot snapshot,
-                                   List<Actor> actors, Separation separation, AvoidanceSnapshot.Projection projection) {
+                                   List<Actor> actors, Separation separation, AvoidanceSnapshot.Projection projection,
+                                   boolean earlyStop) {
         var budget = new AvoidanceSnapshot.Limits(1000, 65_536, 8, 2, 4096);
         try (var initial = AvoidanceSnapshot.build(snapshot, actors, separation, projection, budget)
                 .snapshot().orElseThrow()) {
@@ -243,22 +249,54 @@ final class OrientedFollowingContract {
             snapshot.frame(), snapshot.coverage(), snapshot.sampledAt(), snapshot.validUntil());
         var liveActors = new ArrayList<>(actors);
         liveActors.set(peer.index(), actor(applied));
-        var peerIdentity = applied.owner().orElseThrow();
-        var accepted = new Peer(peer.execution(), peerIdentity, peer.index(), applied.body(), applied.version(), 1, 0);
-        var permitId = new Revision(211, 1);
+        var accepted = new Peer(peer.execution(), applied.owner().orElseThrow(), peer.index(), applied.body(), applied.version(), 1, 0);
+        var permitId = new Revision(211 + dependent.index() + (earlyStop ? 2 : 0), 2);
+        if (!earlyStop && dependent.index() == 0) {
+            try (var unexpected = PermitProtection.open(permitId.identity(), 0)) {
+                throw new AssertionError(unexpected.read());
+            } catch (ExecutionException expected) {
+                require(expected.status() == Status.MEMORY_LIMIT, "fixed protection cap");
+            }
+        }
+        try (var protection = PermitProtection.open(permitId.identity(), 4096)) {
+            var offered = permit(self, permitId, current.population(), accepted, new PhaseCoordination.Limits(1, 4096, 4096));
+            protectBegin(dependent, peer, current, liveActors, separation, projection, offered, protection);
+            driveProtected(dependent, peer, current, liveActors, earlyStop, permitId, protection);
+        }
+    }
+
+    private static void protectBegin(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot current,
+                                     List<Actor> liveActors, Separation separation, AvoidanceSnapshot.Projection projection,
+                                     Permit offered, PermitProtection protection) {
+        var limits = offered.limits();
+        var permitId = offered.revision();
+        var accepted = offered.peers().getFirst();
+        var self = dependent.driver().current;
+        var applied = peer.driver().current;
+        var budget = new AvoidanceSnapshot.Limits(1000, 65_536, 8, 2, 4096);
+        var unused = new Revision(permitId.identity(), 1);
+        var first = permit(self, unused, current.population(), accepted, limits);
+        require(protection.offer(first, self).state() == PermitProtection.State.OFFERED, "offer without protection");
+        expectCloseRefusal(protection, Status.REFUSED);
+        require(protection.revoke(unused).state() == PermitProtection.State.IDLE
+            && protection.offer(first, self).status() == Status.STALE, "revoked offer cannot be reused");
+        var wrongVersion = new Observation(self.body(), self.source(), self.version() + 1, self.time(),
+            self.state(), self.owner());
+        require(protection.offer(offered, wrongVersion).status() == Status.INVALID, "offer observes exact version");
+        require(protection.offer(offered, self).state() == PermitProtection.State.OFFERED, "offer next revision");
         try (var population = AvoidanceSnapshot.build(current, liveActors, separation, projection, budget)
                 .snapshot().orElseThrow()) {
-            var limits = new PhaseCoordination.Limits(1, 4096, 4096);
-            expectPermitRefusal(dependent, population, permit(self, permitId, snapshot.population(), accepted, limits),
+            var olderPopulation = new Revision(current.population().identity(), 1);
+            expectPermitRefusal(dependent, population, permit(self, permitId, olderPopulation, accepted, limits),
                 Status.STALE);
-            var wrongReceipt = new Peer(peer.execution(), peerIdentity, peer.index(), applied.body(), applied.version(), 2, 0);
+            var wrongReceipt = new Peer(peer.execution(), applied.owner().orElseThrow(), peer.index(), applied.body(), applied.version(), 2, 0);
             expectPermitRefusal(dependent, population, permit(self, permitId, current.population(), wrongReceipt, limits),
                 Status.STALE);
-            var staleObservation = new Peer(peer.execution(), peerIdentity, peer.index(), applied.body(),
+            var staleObservation = new Peer(peer.execution(), applied.owner().orElseThrow(), peer.index(), applied.body(),
                 applied.version() - 1, 1, 0);
             expectPermitRefusal(dependent, population,
                 permit(self, permitId, current.population(), staleObservation, limits), Status.STALE);
-            var wrongBody = new Peer(peer.execution(), peerIdentity, peer.index(), self.body(), applied.version(), 1, 0);
+            var wrongBody = new Peer(peer.execution(), applied.owner().orElseThrow(), peer.index(), self.body(), applied.version(), 1, 0);
             expectPermitRefusal(dependent, population, permit(self, permitId, current.population(), wrongBody, limits),
                 Status.STALE);
             var duplicate = new Permit(permitId, current.population(), FRAME, self.body(), self.version(),
@@ -279,11 +317,26 @@ final class OrientedFollowingContract {
                 && begin.regionalContinuation().isEmpty(), "permit remains distinct from regional proofs");
             require(peer.driver().current.equals(applied) && begin.before().equals(self),
                 "host compares both observations before applying the permitted effect");
+            var keyMismatch = new Command(begin.execution(), begin.sequence() + 1, begin.kind(), begin.before(),
+                begin.phase(), begin.begin(), begin.end(), begin.phaseFinal(), begin.releasesAtPhaseEnd(),
+                begin.regionalRevision(), begin.regionalContinuation(), begin.coordination());
+            require(protection.commit(dependent.execution(), keyMismatch, self, 1).status() == Status.STALE,
+                "wrong pending sequence");
+            var wrongActor = new Observation(self.body() + 1, self.source(), self.version(), self.time(),
+                self.state(), self.owner());
+            require(protection.commit(dependent.execution(), begin, wrongActor, 1).status() == Status.STALE,
+                "wrong body at host commit");
+            require(protection.commit(dependent.execution(), begin, self, 0).status() == Status.WORK_LIMIT,
+                "first effect uses an explicit grant");
+            var committed = protection.commit(dependent.execution(), begin, self, 1);
+            require(committed.status() == Status.READY && committed.state() == PermitProtection.State.COMMITTED
+                && committed.work() == 1 && committed.protectedUntil().orElseThrow() == self.time() + begin.phase().duration(),
+                "physical transaction protects the peer before applying");
             var appliedBegin = dependent.driver().apply(begin, null);
             var unresolved = dependent.execution().acknowledge(appliedBegin);
             require(unresolved.pendingSequence() == begin.sequence() && unresolved.authority() == Authority.UNKNOWN,
                 "a missing echo leaves the applied effect in reconciliation");
-            unresolved = dependent.execution().acknowledge(echo(appliedBegin, Optional.of(new Revision(211, 2))));
+            unresolved = dependent.execution().acknowledge(echo(appliedBegin, Optional.of(unused)));
             require(unresolved.pendingSequence() == begin.sequence() && unresolved.authority() == Authority.UNKNOWN,
                 "an incorrect echo leaves the same effect in reconciliation");
             require(dependent.execution().propose(dependent.driver().current, .125).command().isEmpty(),
@@ -293,6 +346,15 @@ final class OrientedFollowingContract {
                 && dependent.driver().effects == 1, "the matching echo settles the single applied effect");
         }
 
+    }
+
+    private static void driveProtected(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot current,
+                                       List<Actor> liveActors, boolean earlyStop, Revision permitId,
+                                       PermitProtection protection) {
+        var retiring = protection.revoke(permitId);
+        require(retiring.state() == PermitProtection.State.RETIRING && retiring.protectedUntil().isPresent(),
+            "retiring still protects the applied pair");
+        expectCloseRefusal(protection, Status.AUTHORITY_UNRESOLVED);
         for (int step = 0; step < 128; ++step) {
             var proposal = dependent.execution().propose(dependent.driver().current, .125);
             var command = proposal.command().orElseThrow(() -> new AssertionError(proposal.toString()));
@@ -302,7 +364,24 @@ final class OrientedFollowingContract {
             require(peerCommand.kind() == CommandKind.ADVANCE && peerCommand.before().time() == command.before().time()
                 && peerCommand.phaseFinal() == command.phaseFinal(), "the host preserves the applied peer program");
             settle(peer.execution(), peer.driver(), peerStep);
-            settle(dependent.execution(), dependent.driver(), proposal, command.coordination());
+            var appliedAdvance = apply(dependent.execution(), dependent.driver(), command);
+            var endpoint = appliedAdvance.observation().orElseThrow();
+            if (step == 0) {
+                var deadline = new Observation(endpoint.body(), endpoint.source(), endpoint.version(),
+                    retiring.protectedUntil().orElseThrow(), command.phase().terminal(), endpoint.owner());
+                require(protection.complete(dependent.execution(), command, deadline, 1e-6, 1e-6)
+                    .state() == PermitProtection.State.RETIRING, "time alone cannot release a nonfinal effect");
+            }
+            if (command.phaseFinal()) {
+                var complete = protection.complete(dependent.execution(), command, endpoint, 1e-6, 1e-6);
+                require(complete.status() == Status.READY && complete.state() == PermitProtection.State.IDLE
+                    && complete.protectedUntil().isEmpty(), "observed endpoint releases the protected peer");
+            }
+            dependent.execution().acknowledge(echo(appliedAdvance, command.coordination()));
+            if (earlyStop) {
+                verifyAndStop(dependent, peer, current, liveActors, protection, command, peerCommand);
+                return;
+            }
             if (command.phaseFinal()) {
                 stop(dependent);
                 stop(peer);
@@ -310,6 +389,78 @@ final class OrientedFollowingContract {
             }
         }
         throw new AssertionError("Coordinated phase did not reach its physical boundary");
+    }
+
+    private static void expectCloseRefusal(PermitProtection protection, Status expected) {
+        try {
+            protection.close();
+            throw new AssertionError("closed an outstanding registration");
+        } catch (ExecutionException error) {
+            require(error.status() == expected, "protection close status " + error.status());
+        }
+    }
+
+    private static void verifyAndStop(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot original,
+                                      List<Actor> actors, PermitProtection protection, Command phase, Command peerPhase) {
+        var self = dependent.driver().current;
+        var other = peer.driver().current;
+        var sample = new GroupStart.Snapshot(original.world(), new Revision(original.population().identity(), 3),
+            FRAME, original.coverage(), self.time(), self.time());
+        var mob = actors.get(2).observation().state().position();
+        var live = new ArrayList<>(actors);
+        live.set(dependent.index(), actor(self));
+        live.set(peer.index(), actor(other));
+        live.set(2, independent(self, mob));
+        var first = new ExecutionDriver.Braking(self.state());
+        var second = new ExecutionDriver.Braking(other.state());
+        double horizon = Math.max(first.duration(), second.duration());
+        require(horizon > 0 && self.time() + horizon < protection.read().protectedUntil().orElseThrow(),
+            "host stops before the protected deadline");
+        verifyBrake(sample, live, dependent, phase, first, horizon);
+        verifyBrake(sample, live, peer, peerPhase, second, horizon);
+
+        dependent.execution().requestInterruption();
+        peer.execution().requestInterruption();
+        var stop = dependent.execution().propose(self, .125).command().orElseThrow();
+        var peerStop = peer.execution().propose(other, .125).command().orElseThrow();
+        require(stop.kind() == CommandKind.INTERRUPT && peerStop.kind() == CommandKind.INTERRUPT,
+            "publish the jointly validated fallback");
+        var uncertain = new Receipt(stop.execution(), stop.sequence(), Disposition.UNKNOWN,
+            GroundExecution.Issue.NONE, Status.READY, Optional.empty());
+        require(protection.completeVerifiedStop(dependent.execution(), uncertain).state()
+            == PermitProtection.State.RETIRING, "unknown stop cannot release the pair");
+        var observedPeer = peer.driver().apply(peerStop, null);
+        var observedSelf = dependent.driver().apply(stop, null);
+        require(observedPeer.observation().orElseThrow().state().equals(second.terminal())
+            && observedSelf.observation().orElseThrow().state().equals(first.terminal()), "host applies the proved brakes");
+        require(protection.completeVerifiedStop(dependent.execution(), observedSelf).status() == Status.REFUSED,
+            "the exact stop must echo the protected permit");
+        var confirmed = echo(observedSelf, phase.coordination());
+        var inconsistent = new Receipt(confirmed.execution(), confirmed.sequence(), confirmed.disposition(),
+            confirmed.issue(), Status.REFUSED, confirmed.observation(), confirmed.regionalRevision(),
+            confirmed.regionalContinuation(), confirmed.coordination());
+        require(protection.completeVerifiedStop(dependent.execution(), inconsistent).status() == Status.REFUSED,
+            "a receipt rejected by execution cannot release protection");
+        var complete = protection.completeVerifiedStop(dependent.execution(), confirmed);
+        require(complete.status() == Status.READY && complete.state() == PermitProtection.State.IDLE,
+            "verified fallback releases protection");
+        require(dependent.execution().acknowledge(confirmed).authority() == Authority.FREE
+            && peer.execution().acknowledge(observedPeer).authority() == Authority.FREE,
+            "both physical stop receipts release their authorities");
+    }
+
+    private static void verifyBrake(GroupStart.Snapshot snapshot, List<Actor> actors, ActorExecution actor,
+                                    Command command, ExecutionDriver.Braking brake, double horizon) {
+        var before = actor.driver().current;
+        var phase = new GroundPlanner.Phase(before.state(), brake.terminal(), command.phase().model(),
+            horizon, 0, command.phase().contact());
+        require(actor.physics().validate(before.body(), phase, brake.bounds(0, horizon), 4096).status() == Status.READY,
+            "host validates geometry and contacts for the brake");
+        var trace = new AvoidanceTrace.Trace(before, FRAME, brake.terminal(), actor.index(), horizon, 0,
+            (begin, end, available) -> new GroupStop.BoundsResult(Status.READY, brake.bounds(begin, end), 1));
+        var proof = AvoidanceTrace.verify(snapshot, actors, trace, new Separation(horizon, 2, .5, .01),
+            new GroupStart.Limits(4096, 65_536, 8, 2, 2, 8, 6));
+        require(proof.status() == Status.READY, "continuous separation for each conservative braking trace " + proof);
     }
 
     private static Permit permit(Observation self, Revision id, Revision population, Peer peer,
@@ -385,14 +536,17 @@ final class OrientedFollowingContract {
     private static GroundExecution.Report settle(GroundExecution execution, ExecutionDriver driver, Proposal proposal,
                                                   Optional<Revision> permit) {
         var command = proposal.command().orElseThrow();
+        return execution.acknowledge(echo(apply(execution, driver, command), permit));
+    }
+
+    private static Receipt apply(GroundExecution execution, ExecutionDriver driver, Command command) {
         var references = ExecutionDriver.references(execution, command);
-        var receipt = driver.apply(command, references, state -> {
+        return driver.apply(command, references, state -> {
             var phase = command.phase();
             var observed = poseAt(phase.initial(), phase.terminal(), phase.duration(), command.end());
             require(observed == references.end().hostState(), "host pose matches the planned reference");
             return withPose(state, observed);
         });
-        return execution.acknowledge(echo(receipt, permit));
     }
 
     private static Actor actor(Observation observation) {

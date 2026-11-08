@@ -13,6 +13,7 @@ import rgn.GroundExecution.References;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
@@ -81,12 +82,9 @@ final class ExecutionDriver {
             }
             case INTERRUPT -> {
                 check(current.owner().equals(owner), "braking uses same owner");
-                var velocity = state.velocity();
-                double speed = Math.hypot(Math.hypot(velocity.x(), velocity.y()), velocity.z());
-                double dt = speed / BRAKE_ACCELERATION;
-                var position = add(state.position(), scale(velocity, dt / 2));
-                state = new State(position, REST, state.support(), state.hostState());
-                time += dt;
+                var braking = new Braking(state);
+                state = braking.terminal();
+                time += braking.duration();
                 owner = Optional.empty();
             }
         }
@@ -96,6 +94,31 @@ final class ExecutionDriver {
             time, state, owner);
         return new Receipt(command.execution(), command.sequence(), Disposition.APPLIED,
             Issue.NONE, Status.READY, Optional.of(current), command.regionalRevision(), command.regionalContinuation());
+    }
+
+    record Braking(State start) {
+        double duration() {
+            var v = start.velocity();
+            return Math.hypot(Math.hypot(v.x(), v.y()), v.z()) / BRAKE_ACCELERATION;
+        }
+
+        State terminal() {
+            return new State(position(duration()), REST, start.support(), start.hostState());
+        }
+
+        Vec3 position(double time) {
+            double duration = duration();
+            double elapsed = Math.min(time, duration);
+            double fraction = duration == 0 ? 0 : elapsed * (1 - elapsed / (2 * duration));
+            return add(start.position(), scale(start.velocity(), fraction));
+        }
+
+        Bounds bounds(double begin, double end) {
+            var a = position(begin);
+            var b = position(end);
+            return new Bounds(new Vec3(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z())),
+                new Vec3(Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z())));
+        }
     }
 
     static References references(GroundExecution execution, Command command) {

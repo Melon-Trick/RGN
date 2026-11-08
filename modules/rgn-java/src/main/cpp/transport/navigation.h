@@ -22,6 +22,7 @@ typedef struct RgnRegionalWorld RgnRegionalWorld;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
 typedef struct RgnAvoidingFollowingOptions RgnAvoidingFollowingOptions;
 typedef struct RgnAvoidanceSnapshot RgnAvoidanceSnapshot;
+typedef struct RgnPermitProtection RgnPermitProtection;
 typedef uint32_t RgnStatus;
 enum {
     rgnReady = 0,
@@ -1837,6 +1838,62 @@ RGN_JAVA_API RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
                                                           const RgnExecutionReceipt* receipt,
                                                           const RgnRevision* coordination,
                                                           RgnExecutionReport* report);
+enum {
+    rgnPermitIdle = 0,
+    rgnPermitOffered = 1,
+    rgnPermitCommitted = 2,
+    rgnPermitRetiring = 3
+};
+typedef struct RgnPermitProtectionReport {
+    double protectedUntil;
+    uint64_t work;
+    uint32_t state, hasProtection;
+} RgnPermitProtectionReport;
+typedef struct RgnPermitEffectKey {
+    RgnRevision execution;
+    uint64_t sequence;
+} RgnPermitEffectKey;
+// The identity is unique for this registration's lifetime. The byte limit
+// bounds its fixed native object. The handle is confined to the calling thread.
+RGN_JAVA_API RgnStatus rgnPermitProtectionCreate(uint64_t identity,
+                                                 uint64_t maximumBytes,
+                                                 RgnPermitProtection** protection);
+// Close only while idle. Revoke an unused offer before closing it.
+RGN_JAVA_API RgnStatus rgnPermitProtectionDestroy(RgnPermitProtection* protection);
+RGN_JAVA_API RgnStatus rgnPermitProtectionRead(const RgnPermitProtection* protection,
+                                               RgnPermitProtectionReport* report);
+// Only the permit metadata is used here. The peer proofs remain with the host.
+RGN_JAVA_API RgnStatus rgnPermitProtectionOffer(RgnPermitProtection* protection,
+                                                const RgnPhasePermitInput* permit,
+                                                const RgnObservation* before,
+                                                RgnPermitProtectionReport* report);
+RGN_JAVA_API RgnStatus rgnPermitProtectionRevoke(RgnPermitProtection* protection,
+                                                 const RgnRevision* permit,
+                                                 RgnPermitProtectionReport* report);
+// After checking the peers and all other fallible host conditions, commit in
+// the same host transaction as applying the pending begin or transition.
+RGN_JAVA_API RgnStatus rgnPermitProtectionCommit(RgnPermitProtection* protection,
+                                                 RgnPlan* plan,
+                                                 const RgnPermitEffectKey* effect,
+                                                 const RgnObservation* before,
+                                                 uint64_t work,
+                                                 RgnPermitProtectionReport* report);
+// Use the pending final advance and the observed endpoint before releasing the
+// body or acknowledging the advance. Tolerances are explicit host settings.
+RGN_JAVA_API RgnStatus rgnPermitProtectionComplete(RgnPermitProtection* protection,
+                                                   RgnPlan* plan,
+                                                   const RgnPermitEffectKey* effect,
+                                                   const RgnObservation* endpoint,
+                                                   double positionTolerance,
+                                                   double velocityTolerance,
+                                                   RgnPermitProtectionReport* report);
+// The host must first certify and apply the joint fallback. Submit its exact
+// observed stop before acknowledging the pending interruption.
+RGN_JAVA_API RgnStatus rgnPermitProtectionCompleteVerifiedStop(RgnPermitProtection* protection,
+                                                               RgnPlan* plan,
+                                                               const RgnExecutionReceipt* receipt,
+                                                               const RgnRevision* coordination,
+                                                               RgnPermitProtectionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionInterrupt(RgnPlan* plan, RgnExecutionReport* report);
 // Transfers the prepared successor under a single authority and a combined
 // window quota. On success the successor retains only a destructible handle.

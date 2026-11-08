@@ -14,6 +14,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/mixed_navigation.cpp src/main/cpp/transport/group_start.cpp
     src/main/cpp/transport/avoidance_snapshot.cpp
     src/main/cpp/transport/coordination_phase.cpp
+    src/main/cpp/transport/permit_protection.cpp
     src/main/cpp/transport/group_proof.cpp src/main/cpp/transport/trace_proof.cpp
     src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp
     src/main/cpp/transport/regional_route.cpp

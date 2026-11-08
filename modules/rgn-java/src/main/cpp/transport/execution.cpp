@@ -140,13 +140,13 @@ NavigationSession* session(const RgnPlan& plan) noexcept {
     return plan.incremental ? plan.incremental->session.get() : nullptr;
 }
 
-const MovementCommand* pending(const RgnPlan& plan) noexcept {
+} // namespace
+
+const MovementCommand* rgn_java::pendingExecution(const RgnPlan& plan) noexcept {
     if (const auto* current = session(plan))
         return current->pending();
     return plan.execution && plan.execution->pending() ? &*plan.execution->pending() : nullptr;
 }
-
-} // namespace
 
 void rgn_java::executionReport(RgnExecutionReport& output,
                                const RgnPlan& plan,
@@ -154,7 +154,7 @@ void rgn_java::executionReport(RgnExecutionReport& output,
     const auto& current = update.report;
     const auto* owner = session(plan);
     const auto arrival = owner ? owner->arrival() : plan.execution->arrival();
-    const auto* command = pending(plan);
+    const auto* command = pendingExecution(plan);
     output = {arrival ? wireObservation(*arrival) : RgnObservation{},
               current.work,
               current.movementIndex,
@@ -401,6 +401,30 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
     return rgnExecutionAcknowledgeCoordinated(plan, receipt, nullptr, output);
 }
 
+std::optional<ExecutionReceipt>
+rgn_java::decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
+                                 const RgnRevision* coordination) noexcept {
+    if (!receipt || receipt->hasObservation > 1
+        || (receipt->hasObservation && !valid(receipt->observation))
+        || (coordination && !validOptionalRevision(*coordination))
+        || !validOptionalRevision(receipt->regionalRevision)
+        || !validOptionalRevision(receipt->regionalContinuation) || receipt->issue >= issues.size()
+        || receipt->disposition >= dispositions.size())
+        return std::nullopt;
+    const auto movement = receiptMovement(receipt->movement);
+    if (!movement)
+        return std::nullopt;
+    return ExecutionReceipt{
+        revision(receipt->execution),
+        receipt->sequence,
+        dispositions[receipt->disposition],
+        {issues[receipt->issue], *movement},
+        receipt->hasObservation ? std::optional{observation(receipt->observation)} : std::nullopt,
+        coordination ? optionalRevision(*coordination) : std::nullopt,
+        optionalRevision(receipt->regionalRevision),
+        optionalRevision(receipt->regionalContinuation)};
+}
+
 RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
                                              const RgnExecutionReceipt* receipt,
                                              const RgnRevision* coordination,
@@ -408,30 +432,15 @@ RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
     if (const auto status = access(plan); status != rgnReady)
         return status;
     const auto owner = session(*plan);
-    if ((!owner && !plan->execution) || !receipt || !output || receipt->hasObservation > 1
-        || (receipt->hasObservation && !valid(receipt->observation))
-        || (coordination && !validOptionalRevision(*coordination))
-        || !validOptionalRevision(receipt->regionalRevision)
-        || !validOptionalRevision(receipt->regionalContinuation) || receipt->issue >= issues.size()
-        || receipt->disposition >= dispositions.size())
+    if ((!owner && !plan->execution) || !output)
         return rgnInvalid;
-    const auto movement = receiptMovement(receipt->movement);
-    if (!movement)
+    const auto received = decodeExecutionReceipt(receipt, coordination);
+    if (!received)
         return rgnInvalid;
     const CallGuard call;
     try {
-        const ExecutionReceipt received{
-            revision(receipt->execution),
-            receipt->sequence,
-            dispositions[receipt->disposition],
-            {issues[receipt->issue], *movement},
-            receipt->hasObservation ? std::optional{observation(receipt->observation)}
-                                    : std::nullopt,
-            coordination ? optionalRevision(*coordination) : std::nullopt,
-            optionalRevision(receipt->regionalRevision),
-            optionalRevision(receipt->regionalContinuation)};
-        const auto update = owner ? owner->acknowledge(received)
-                                  : std::optional{plan->execution->acknowledge(received)};
+        const auto update = owner ? owner->acknowledge(*received)
+                                  : std::optional{plan->execution->acknowledge(*received)};
         if (!update)
             return rgnInvalid;
         executionReport(*output, *plan, *update);
@@ -467,7 +476,7 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     if ((!plan->execution && (!owner || !owner->execution())) || !currentSource || !output)
         return rgnInvalid;
     *output = {};
-    const auto* command = pending(*plan);
+    const auto* command = pendingExecution(*plan);
     if (!command || command->sequence() != sequence
         || command->kind() != MovementCommandKind::advance)
         return rgnAbsent;

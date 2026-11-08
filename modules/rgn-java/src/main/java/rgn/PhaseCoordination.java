@@ -65,6 +65,15 @@ public final class PhaseCoordination {
             throw new ExecutionException(Status.INVALID, null);
         }
         var output = RgnPhasePermitInput.allocate(call);
+        writeMetadata(output, permit);
+        RgnPhasePermitInput.peers(output, peers);
+        RgnPhasePermitInput.peerCount(output, count);
+        RgnPhasePermitInput.work(output, limits.work());
+        RgnPhasePermitInput.maximumBytes(output, limits.maximumBytes());
+        return output;
+    }
+
+    static void writeMetadata(MemorySegment output, Permit permit) {
         GroundWire.write(RgnPhasePermitInput.revision(output), permit.revision());
         GroundWire.write(RgnPhasePermitInput.population(output), permit.population());
         GroundWire.write(RgnPhasePermitInput.frame(output), permit.frame());
@@ -72,10 +81,5 @@ public final class PhaseCoordination {
         RgnPhasePermitInput.observationVersion(output, permit.observationVersion());
         RgnPhasePermitInput.sampledAt(output, permit.sampledAt());
         RgnPhasePermitInput.duration(output, permit.duration());
-        RgnPhasePermitInput.peers(output, peers);
-        RgnPhasePermitInput.peerCount(output, count);
-        RgnPhasePermitInput.work(output, limits.work());
-        RgnPhasePermitInput.maximumBytes(output, limits.maximumBytes());
-        return output;
     }
 }

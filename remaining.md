@@ -151,6 +151,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   partagé entre deux autorités et les arrêts sur preuve périmée ou insuffisante.
   [T126](docs/build.md#java-phase-permit) qualifie l'emprunt des engagements
   confirmés et l'écho distinct du permis de phase dans les reçus.
+  [T127](docs/build.md#java-permit-protection) qualifie la protection hôte,
+  la révocation et la libération sur avance terminale ou freinage vérifié.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

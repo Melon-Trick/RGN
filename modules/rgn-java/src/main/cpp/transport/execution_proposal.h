@@ -2,6 +2,7 @@
 #pragma once
 #include "navigation.h"
 #include <rgn/movement/engagement.h>
+#include <rgn/navigation/execution.h>
 #include <optional>
 
 namespace rgn {
@@ -10,6 +11,9 @@ struct AvoidancePhaseInput;
 
 namespace rgn_java {
 std::optional<rgn::MovementEngagement> executionEngagement(const RgnPlan&) noexcept;
+const rgn::MovementCommand* pendingExecution(const RgnPlan&) noexcept;
+std::optional<rgn::ExecutionReceipt>
+decodeExecutionReceipt(const RgnExecutionReceipt*, const RgnRevision* coordination) noexcept;
 RgnStatus proposeExecution(RgnPlan*,
                            const RgnObservation*,
                            double,
