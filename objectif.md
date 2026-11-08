@@ -5,46 +5,44 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T155 — Sélection d'emplacements et affectations en C et Java
+## Tâche courante — T156 — Anneau coordonné via le binding Java
 
 ### Contexte et exigences
 
-[T154](docs/kernel.md#formation-ring-placement) qualifie la sélection
-d'une place et un anneau en C++. U06 et U25 demandent un contrôle
-équivalent dans les bindings retenus. Java dispose d'un snapshot
-de voisinage partagé et de preuves de groupe. Il manque le chemin
-public entre ce snapshot, les affectations de formation et les
-cibles de mouvement composables.
+[T154](docs/kernel.md#formation-ring-placement) qualifie un anneau Ground
+et Volume en C++. [T155](docs/build.md#formation-slot-binding) raccorde
+l'affectation en Java à la préparation physique individuelle. U02, U06 et
+U25 demandent la composition de groupe et la parité depuis l'API Java.
+Il reste à prouver la chaîne du repère observé jusqu'aux reçus du groupe.
+La résolution individuelle actuelle convertit toute la table en O(A)
+pour A acteurs. Mesurer son coût dans le parcours avant de faire évoluer
+la frontière du binding.
 
 ### Décisions à éprouver
 
-Faire emprunter au transport le snapshot natif déjà construit.
-Convertir des candidats et affectations sous quotas de travail
-et d'octets. Renvoyer par valeur la cible, l'emplacement et les
-révisions utiles avant publication. Réutiliser le sélecteur
-natif et le résolveur d'affectation. Laisser la publication des
-affectations à l'hôte. Conserver le contrôle des mouvements dans
-les propriétaires et preuves de groupe existants.
+Composer trois corps, un snapshot par échantillon, des emplacements
+d'hôte et la preuve continue existante. Préparer chaque phase à partir
+de la cible attribuée, puis confier les débuts et avances aux propriétaires
+et aux preuves de groupe. L'hôte observe et règle chaque reçu avant de
+faire avancer le repère. Utiliser les parcours Ground et Volume du
+contrat natif comme référence pour la géométrie et les invariants.
 
-Un second index en Java dupliquerait les observations et la
-géométrie. Garder des pointeurs vers les tableaux Java après
-l'appel violerait leur durée de vie. Modifier le layout des
-requêtes existantes casserait les consommateurs compilés.
-Privilégier des entrées additives avec arènes et quotas
-explicites. Une preuve d'occupation reste limitée à l'instant
-échantillonné et à la géométrie déclarée.
-
-[Java 25, MemoryLayout](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemoryLayout.html) ·
-[Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
-[AOSP, compatibilité ABI](https://source.android.com/docs/core/architecture/vndk/abi-stability).
+La poursuite cyclique et le contrôle décentralisé pourraient stabiliser
+une formation sous leurs hypothèses de locomotion et de communication.
+Ici les corps et trajectoires viennent de l'hôte et la preuve de séparation
+porte sur le balayage proposé à chaque admission. Le banc couvre un
+anneau synchronisé autour d'un repère connu. L'estimation autonome du
+centre et la convergence depuis une configuration arbitraire restent
+des problèmes distincts. [Franchi, Stegagno et Oriolo](https://arxiv.org/abs/1307.7170) ·
+[Sepulchre, Paley et Leonard](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
+[Marshall, Broucke et Francis](https://www.control.utoronto.ca/~broucke/Webpapers/MarBroFra-TAC49-11-2004.pdf).
 
 ### Validation et prochaine action
 
-Auditer `AvoidanceSnapshot`, les résolveurs de cibles et les
-appels groupés C et Java. Vérifier la cohérence des révisions,
-l'occupation, la contention après publication, la saturation
-et les quotas sur un snapshot commun. Raccorder la cible d'un
-emplacement résolu à une préparation de mouvement avec les
-services existants. Rejouer les contrats de voisinage et de
-coordination ainsi que le paquet Java sur Windows et Linux.
-Documenter la parité et les responsabilités de l'hôte.
+Auditer les entrées de preuve de groupe et leur raccord à une phase
+locale préparée depuis Java. Comparer Ground et Volume, suivre les
+distances entre trois corps et les reçus, puis introduire un croisement
+entre deux trajectoires et un snapshot périmé. Mesurer les crédits et
+octets de conversion pour la résolution du groupe. Rejouer les
+contrats C et Java directement touchés et le paquet installé sur
+Windows et Linux x64.
