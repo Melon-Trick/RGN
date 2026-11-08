@@ -5,46 +5,49 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T153 — Garde de proximité et point d'ancrage
+## Tâche courante — T154 — Emplacements autour d'une cible et anneau de groupe
 
 ### Contexte et exigences
 
-U06 demande `GUARD` autour d'une cible ou d'un lieu et
-`ANCHOR` près d'un point fixe. Les deux intentions restent
-différées dans le [catalogue](docs/steering_coverage.csv).
-Le registre possède déjà l'arrivée et la régulation de bande.
-Il faut qualifier leur composition avec les mouvements,
-les contacts et les reçus actuels.
+Les deux intentions encore différées dans le
+[catalogue steering](docs/steering_coverage.csv) sont SURROUND
+et ENCIRCLE. SURROUND choisit une place angulaire libre autour
+d'une cible avec d'autres agents. ENCIRCLE maintient un anneau
+réparti autour de cette cible. Le [service de formation](docs/kernel.md#formation-reference)
+résout déjà des emplacements et des affectations révisés.
+Il faut relier une sélection bornée et des observations réelles
+à ces contrats, jusqu'à l'admission des mouvements.
 
 ### Décisions à éprouver
 
-Pour ANCHOR, composer l'arrivée vers un point fixe avec
-les rayons d'arrêt et de ralentissement configurés.
-Pour GUARD, éprouver une bande radiale à borne basse nulle
-autour d'une cible observée. À l'intérieur, conserver sa
-dérive si elle bouge. À l'extérieur, corriger vers le rayon
-configuré. Réutiliser le contrôle de vitesse, le balayage
-et les replis du pipeline. La cible et les limites restent
-fournies par l'hôte et le profil.
+Déclarer le plan, le rayon, le repère de la cible et les
+emplacements admissibles. Explorer une sélection déterministe
+sur occupation observée sous quota. Comparer avec les affectations
+de formation existantes et réutiliser leur résolution du point
+et de sa vitesse. Le choix d'une place libre est une proposition
+liée à sa révision. L'admission et le suivi conservent les
+propriétaires actuels et vérifient les trajectoires du groupe.
+L'anneau doit conserver des places distinctes et une répartition
+angulaire pendant le mouvement du centre ou du repère.
 
-Un maintien à distance fixe repousserait inutilement un corps
-déjà à l'intérieur. Une attractivité vers le centre ne laisserait
-pas la même liberté dans la zone. Si l'hôte exige un rayon
-inviolable, il lui faut une preuve d'invariance ou une admission
-géométrique distincte sur toute la phase. La préférence seule
-vise le retour dans la zone sous limites. La perception des
-menaces et les décisions tactiques de garde restent côté hôte.
+Un choix basé seulement sur l'angle du demandeur peut envoyer
+deux agents vers le même emplacement. Un contrôleur de poursuite
+cyclique autonome demande des hypothèses de communication et de
+dynamique différentes. Une répartition géométrique ne garantit
+pas la séparabilité des mouvements. Distinguer les preuves de
+géométrie, d'occupation et de séparation continue.
 
-[Reynolds, arrivée et ralentissement](https://www.red3d.com/cwr/steer/Arrival.html) ·
-[Khatib, champs de préférence et environnement](https://khatib.stanford.edu/publications/pdfs/Khatib_1986_IJRR.pdf) ·
-[Ames et al., invariance d'un ensemble sûr](https://arxiv.org/abs/1609.06408).
+[Franchi, Stegagno et Oriolo, encerclement d'une cible 3D](https://arxiv.org/abs/1307.7170) ·
+[Sepulchre, Paley et Leonard, phases relatives et anneaux](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
+[Marshall, Broucke et Francis, poursuite cyclique](https://www.control.utoronto.ca/~broucke/Webpapers/MarBroFra-TAC49-11-2004.pdf).
 
 ### Validation et prochaine action
 
-Lire les tests d'arrivée et de bande. Vérifier le retour vers
-l'ancre et le repos dans son rayon, puis la garde au bord,
-le retour depuis l'extérieur et le maintien avec une cible
-mobile. Exercer Ground et Volume, le refus physique et la
-perte de fraîcheur d'une cible mobile. Comparer les préférences
-du binding aux contrats natifs et documenter les conditions
-d'usage avant de mettre à jour le catalogue.
+Auditer les résolveurs d'emplacement, l'index de voisinage et
+les propriétaires de coordination. Isoler le contrat manquant
+pour sélectionner et vérifier une place libre. Qualifier la
+disponibilité, la contention, la saturation et la révision
+avant effet. Exercer un anneau à plusieurs corps en Ground et
+Volume avec un centre ou un repère en mouvement et des reçus.
+Conserver les refus physiques et le freinage du groupe.
+Mettre à jour les deux intentions du catalogue sur preuves.
