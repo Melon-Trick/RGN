@@ -67,6 +67,8 @@ STEP_REFUSED = re.compile(r"RGN_PLAYER_NATIVE_STEP_BLOCKED status=(COLLISION|REF
                           r" clientTicks=[1-9]\d* serverTicks=[1-9]\d*")
 STEP_CASES = {"step-slab": ("STEP_SLAB", "DONE"), "step-stair": ("STEP_STAIR", "DONE"),
               "step-ceiling": ("STEP_COLLISION", "DONE"), "step-limited": ("STEP_REFUSED", "DONE")}
+MODE_ROUND_TRIP = re.compile(r"RGN_PLAYER_MODE_ROUND_TRIP takeoffTicks=[1-9]\d* rise=(\d+\.\d+)"
+                             r" cruise=(\d+\.\d+) landingTicks=[1-9]\d* quiet=[1-9]\d*")
 NATIVE_FLIGHT_CASES = {"flight-native": "native", "flight-blocked": "blocked",
                        "flight-missing": "missing", "flight-lost": "lost",
                        "slab-pass": "slab-pass", "slab-hit": "slab-hit"}
@@ -92,7 +94,7 @@ SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "route-sealed": ("FLIGHT_SEALED", "DONE"), "route-missing": ("FLIGHT_MISSING", "DONE"),
              "route-lost": ("NATIVE_ROUTE_LOST", "DONE"),
              "slab-pass": ("SLAB_FLIGHT", "DONE"), "slab-hit": ("FLIGHT_SLAB", "DONE"),
-             **STEP_CASES}
+             "mode-round-trip": ("MODE_ROUND_TRIP", "DONE"), **STEP_CASES}
 TAIL_LINES = 70
 
 
@@ -161,6 +163,9 @@ class Output:
                 self.events.append("STEP_" + step[1])
             elif level == "INFO" and (step := STEP_REFUSED.fullmatch(message)):
                 self.events.append("STEP_" + step[1])
+            elif level == "INFO" and (mode := MODE_ROUND_TRIP.fullmatch(message)) and (
+                    float(mode[1]) > 0 and float(mode[2]) > 0):
+                self.events.append("MODE_ROUND_TRIP")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -251,6 +256,10 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
         case_args = [*native_args, f"-Drgn.minecraft.player.native-step={step}",
                      *(f"-Drgn.minecraft.player.{key}={value}"
                        for key, value in (settings["sampledGround"] | settings["nativeStep"]).items())]
+    elif scenario == "mode-round-trip":
+        case_args = [*native_args, "-Drgn.minecraft.player.mode-probe=true",
+                     *(f"-Drgn.minecraft.player.{key}={value}"
+                       for key, value in (settings["flight"] | settings["modeProbe"]).items())]
     elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable", *HEIGHT_CASES):
         case_args = [*jump_args, *native_args, "-Drgn.minecraft.player.native-jump=true",
                      *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["sampledGround"].items())]

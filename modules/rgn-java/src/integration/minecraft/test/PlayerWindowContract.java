@@ -35,6 +35,43 @@ public final class PlayerWindowContract {
         jumpPrediction();
         jumpBrakingObservation();
         flight();
+        modeBoundary();
+    }
+
+    private static void modeBoundary() {
+        var lift = new Order(OWNER, 1, 4, ZERO, -90, 0, 1, 1, false, Mode.GROUND, Mode.FLIGHT);
+        require(PlayerWire.order(PlayerWire.encode(lift)).equals(lift)
+            && lift.jumpsAt(1) && !lift.jumpsAt(2) && !lift.jumpsAt(3) && lift.jumpsAt(4),
+            "mode change retains two distinct jump presses");
+        refuses(() -> new Order(OWNER, 1, 2, ZERO, -90, 0, 1, 1, false, Mode.GROUND, Mode.FLIGHT));
+        var rising = new PlayerWindow(lift, 0, new Sample(10, ZERO), 10, MOTION);
+        var early = new Applied(OWNER, 1, 1, 41, PlayerWire.JUMP, ZERO, ZERO, Mode.GROUND, Mode.FLIGHT);
+        refuses(() -> rising.accept(early, PlayerWire.JUMP, airborne(11, 1)));
+        rising.accept(new Applied(OWNER, 1, 1, 41, PlayerWire.JUMP, ZERO, ZERO), PlayerWire.JUMP, airborne(11, 1));
+        for (int step = 2; step < 4; ++step) {
+            rising.accept(new Applied(OWNER, 1, step, 40 + step, 0, ZERO, ZERO), 0, airborne(10 + step, 1));
+        }
+        var terminal = new Applied(OWNER, 1, 4, 44, PlayerWire.JUMP, ZERO, ZERO, Mode.GROUND, Mode.FLIGHT);
+        require(PlayerWire.applied(PlayerWire.encode(terminal)).equals(terminal), "reported end mode round trip");
+        refuses(() -> rising.accept(new Applied(OWNER, 1, 4, 44, PlayerWire.JUMP, ZERO, ZERO),
+            PlayerWire.JUMP, airborne(14, 1)));
+        rising.accept(terminal, PlayerWire.JUMP, airborne(14, 1));
+        rising.observe(new Sample(14, new Vec3(0, 1, 0)));
+        require(rising.complete(), "Paper confirms the ordered takeoff");
+
+        var down = new Vec3(0, -1, 0);
+        var land = new Order(OWNER, 2, 1, down, -90, 0, 0, 1, false, Mode.FLIGHT, Mode.GROUND);
+        var falling = new PlayerWindow(land, PlayerWire.DESCEND, new Sample(14, new Vec3(0, 1, 0)), 10, MOTION);
+        refuses(() -> new Applied(OWNER, 2, 1, 45, 0, ZERO, down, Mode.FLIGHT, Mode.GROUND));
+        var touch = new Applied(OWNER, 2, 1, 45, PlayerWire.DESCEND, ZERO, down, Mode.FLIGHT, Mode.GROUND);
+        falling.accept(touch, PlayerWire.DESCEND, reading(15));
+        falling.observe(new Sample(15, ZERO));
+        require(falling.complete() && PlayerWire.applied(PlayerWire.encode(touch)).equals(touch),
+            "the landing tick retains its flight input and reports the Ground result");
+        var prediction = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
+        require(prediction.landingTick(1.2, 0, 5) == 5, "descent reaches the floor on a bounded tick");
+        refuses(() -> prediction.landingTick(1.2, 0, 4));
+        System.out.println("PASS ordered mode boundaries, early or missing toggle refusal and bounded descent");
     }
 
     private static void flight() {

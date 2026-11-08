@@ -67,13 +67,17 @@ final class PlayerFlight {
             var spawn = candidate.getLocation();
             spawn.setY(settings.altitude);
             require(candidate.teleport(spawn), "could not prepare the local flight arena");
-            candidate.setGameMode(GameMode.CREATIVE);
-            candidate.setFlySpeed(settings.speed);
+            configure(candidate);
             candidate.setFlying(true);
             armedAt = tick;
             return false;
         }
         return tick - armedAt >= settings.armingTicks && active(candidate);
+    }
+
+    void configure(Player player) {
+        player.setGameMode(GameMode.CREATIVE);
+        player.setFlySpeed(settings.speed);
     }
 
     boolean active(Player player) {

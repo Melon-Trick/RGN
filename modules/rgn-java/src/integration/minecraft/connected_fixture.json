@@ -75,6 +75,12 @@
     "flight-observation-lag": 2,
     "flight-shape-boxes": 8
   },
+  "modeProbe": {
+    "mode-takeoff-ticks": 4,
+    "mode-cruise-drive": 4,
+    "mode-maximum-landing": 24,
+    "mode-coverage-rise": 4.0
+  },
   "nativeFlightRoute": {
     "flight-work": 32768,
     "flight-input-bytes": 262144,

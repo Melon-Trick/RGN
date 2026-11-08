@@ -1218,8 +1218,9 @@ pleines avec un déplacement dans le plan Y–X.
 Le banc loopback Paper/Fabric 26.1.2 prépare le joueur en Créatif
 dans un espace libre avant de lui confier le port d'entrées. Le
 client vérifie le mode avant de modifier la caméra ou d'appliquer
-les actions. Les canaux `player_order_v4` et `player_applied_v5`
-gardent les tailles de trame et ajoutent le mode aux bits réservés.
+les actions. Cette tranche a introduit le mode dans les bits
+réservés, en gardant les tailles de trame. Les canaux courants
+sont versionnés dans le [banc des jonctions](#minecraft-player-mode-boundaries).
 La direction de vol combine la projection horizontale native avec
 un axe vertical discret. La montée tenue conserve la touche de saut
 et la descente utilise la touche distincte de descente. Le port
@@ -1521,6 +1522,41 @@ composantes et le validateur vérifie l'intégralité du balayage.
 [Paper, formes d'escalier](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/data/type/Stairs.html) ·
 [Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
 [PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
+
+<a id="minecraft-player-mode-boundaries"></a>
+
+### Jonctions du joueur connecté — T106
+
+Le scénario `mode-round-trip` prépare le droit de voler en
+Créatif sur l'appui de départ. Le port presse deux fois la
+touche de saut, puis transmet la progression et la descente.
+Le client vanilla fait les bascules de mode. Paper compare la
+capacité, le mode, la pose et l'appui indépendamment. La
+descente vise un tick de contact calculé à partir de l'altitude
+de repos et du modèle vertical épinglé. L'enveloppe contrôlée
+du corps debout contient aussi la pose accroupie à la réception.
+
+Les canaux `player_order_v5` et `player_applied_v6` distinguent
+le mode d'application de l'entrée et celui attendu ou observé
+à la fin du tick. Une bascule prématurée ou absente est refusée.
+Les formats gardent leur largeur et les ordres ordinaires
+gardent un mode constant. Le calibrage n'admet pas encore
+une séquence native pour la totalité du parcours.
+
+Sous Linux x64, le joueur quitte son appui et bascule en vol
+au quatrième tick, à 1,316109 bloc au-dessus du départ.
+Il parcourt 2,144835 blocs horizontalement et repasse en mode
+sol au septième tick de descente. Paper confirme le contact,
+la libération du port et 24 ticks au repos. Le test utilise
+un sol plat sec et un joueur Creative. Le trajet s'effectue
+par les entrées vanilla, sans téléportation ni impulsion
+externe après connexion.
+Les rejeux connectés `step-slab` et `flight-native` passent
+avec les mêmes canaux. Le contrat hors serveur rejette une
+bascule anticipée et une bascule absente au tick attendu.
+[Mojang, commandes Creative](https://www.minecraft.net/en-us/article/minecraft-controls) ·
+[Paper, poses du corps](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Pose.html) ·
+[Fabric, réseau 26.1.2](https://docs.fabricmc.net/26.1.2/develop/networking).
 
 ## Préparation Volume depuis C
 

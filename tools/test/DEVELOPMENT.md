@@ -799,6 +799,10 @@ Cibler `connected.py --case step-stair --case step-ceiling
 sous Xvfb. Le plafond et la capacité réduite doivent laisser
 l'entrée neutre et le joueur sur l'appui de départ. Rejouer
 `--case jump-native` si l'autorité partagée change.
+Pour T106, cibler `connected.py --case mode-round-trip
+--case step-slab --case flight-native` sous Xvfb.
+`run.py --check-contract` vérifie l'encodage, l'ordre
+et les modes avant et après l'application.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,

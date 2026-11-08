@@ -95,6 +95,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final boolean unreachableJump;
     private final boolean obstructedJump;
     private final PlayerFlight flight;
+    private final PlayerFlight modeFlight;
     private final Scenario flightScenario;
     private long startTick = -1;
     private long lastObservedTick;
@@ -112,6 +113,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private NativePlayerStep nativeStep;
     private boolean drivingStep;
     private NativePlayerFlight nativeFlight;
+    private PlayerModeProbe modeProbe;
     private Sample flightRest;
     private int flightRestTicks;
     private Sample blockedAt;
@@ -154,10 +156,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             default -> throw new IllegalStateException("Invalid flight probe case");
         };
         flight = flightCase == null ? null : new PlayerFlight(flightCase.equals("wrong-mode"));
+        modeFlight = Boolean.getBoolean("rgn.minecraft.player.mode-probe") ? new PlayerFlight(false) : null;
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         require(flight == null || nativeCase == null && jumpSettings == null, "Conflicting flight probe case");
         require(stepScenario == null || nativeCase == null && jumpSettings == null && flight == null,
             "Conflicting rising step case");
+        require(modeFlight == null || nativeCase == null && jumpSettings == null && flight == null
+            && stepScenario == null, "Conflicting mode probe case");
         require((!nativeJumpCase || jumpSettings != null) && (!obstructedJump || nativeJumpCase), "Invalid jump probe case");
         require(jumpGapColumns >= 0 && (jumpGapColumns == 0 || nativeJumpCase)
             && (jumpReceptionHeight == 0 || jumpGapColumns > 0)
@@ -200,6 +205,14 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             var application = PlayerWire.applied(message);
             var reading = readApplication(lastObservedTick + 1);
             window.accept(application, actions, reading);
+            if (modeProbe != null) {
+                modeProbe.accept(application, reading);
+                if (modeProbe.resting() && window.allApplied()) {
+                    stop = new PlayerStop(reading.sample(), new Revoke(owner, application.sequence()),
+                        settings.timeoutTicks, settings.stopSteps, settings.motion.packetDistance());
+                }
+                return;
+            }
             if (drivingStep) {
                 nativeStep.compare(application, reading);
                 if (window.allApplied()) {
@@ -244,7 +257,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         var sample = observe(tick);
         var velocity = player.getVelocity();
         return new Reading(sample, new Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
-            player.isOnGround(), jump != null || flight != null || stepScenario != null ? OptionalDouble.empty()
+            player.isOnGround(), jump != null || flight != null || stepScenario != null || modeFlight != null
+                ? OptionalDouble.empty()
                 : PlayerGroundSurface.slipperiness(player, settings.motion.maximumStep(),
                 settings.surfaceCells));
     }
@@ -334,6 +348,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                     NativePlayerStep.place(candidate, stepScenario, PlayerGroundMotion.Drive.load(),
                         Double.parseDouble(System.getProperty("rgn.minecraft.player.step-edge-fraction")));
                 }
+                if (modeFlight != null) {
+                    modeFlight.configure(candidate);
+                }
                 player = candidate;
                 world = player.getWorld();
                 owner = new Revision(player.getEntityId(), Math.max(1, tick));
@@ -342,6 +359,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 }
             }
             var sample = observe(tick);
+            if (modeFlight != null) {
+                observeMode(sample);
+                return;
+            }
             if (flightScenario != null) {
                 observeNativeFlight(sample);
                 return;
@@ -438,6 +459,30 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             ++phase;
             window = null;
         }
+    }
+
+    private void observeMode(Sample sample) {
+        if (modeProbe == null) {
+            modeProbe = new PlayerModeProbe(player, owner, sample, modeFlight, settings.motion, settings.stopSteps);
+        }
+        modeProbe.verify(sample);
+        if (stop != null) {
+            if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
+                plugin.getLogger().info("RGN_PLAYER_MODE_ROUND_TRIP" + modeProbe.result(sample)
+                    + " quiet=" + stop.quietTicks());
+                finishProbe();
+            }
+            return;
+        }
+        if (window != null) {
+            require(!window.expired(sample.tick()), "The mode probe lost its observed input");
+            window.observe(sample);
+            if (!window.complete()) {
+                return;
+            }
+            modeProbe.advance(window, sample);
+        }
+        send(modeProbe.order(sample), modeProbe.expectedActions(), sample);
     }
 
     private void logFlight(PlayerFlight.Step step, Sample sample, String suffix) {
@@ -813,8 +858,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private Sample observe(long tick) {
         require(Bukkit.getOnlinePlayers().size() == 1 && player.isOnline() && player.isValid()
             && world.equals(player.getWorld()) && !player.isInsideVehicle()
-            && (flight == null ? !player.isFlying() && (jump != null || stepScenario != null || supported(player))
-                : flight.active(player)),
+            && (modeFlight != null || (flight == null
+                ? !player.isFlying() && (jump != null || stepScenario != null || supported(player)) : flight.active(player))),
             "Player lost its physical observation");
         var location = player.getLocation();
         return new Sample(tick, new Vec3(location.getX(), location.getY(), location.getZ()));

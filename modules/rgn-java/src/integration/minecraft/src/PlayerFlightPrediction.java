@@ -45,13 +45,12 @@ record PlayerFlightPrediction(float speed, float inputScale, float horizontalRet
         var before = initial;
         var result = new ArrayList<SampledStep>(ticks);
         double thrust = speed * INTERNAL_SPEED_FACTOR * (double) inputScale;
-        double lift = vertical * verticalInput(speed);
         for (int tick = 1; tick <= ticks; ++tick) {
             boolean drive = tick <= driveTicks;
             // LocalPlayer adds vertical input before LivingEntity filters small
             // velocities. Horizontal acceleration is applied later in travel.
             double dx = filtered(before.velocity().x()) + (drive && forward ? thrust : 0);
-            double dy = filtered(before.velocity().y() + (drive ? lift : 0));
+            double dy = verticalStep(before.velocity().y(), drive ? vertical : 0);
             var origin = before.position();
             var end = new Vec3(origin.x() + dx, origin.y() + dy, origin.z());
             if (!finite(end)) {
@@ -65,6 +64,28 @@ record PlayerFlightPrediction(float speed, float inputScale, float horizontalRet
             throw new IllegalArgumentException("Flight trace exhausted its interval before rest");
         }
         return new Trace(initial, List.copyOf(result));
+    }
+
+    int landingTick(double from, double floor, int maximumTicks) {
+        if (!(Double.isFinite(from) && Double.isFinite(floor) && from > floor)
+            || maximumTicks <= 0 || maximumTicks > PlayerWire.MAXIMUM_STEPS) {
+            throw new IllegalArgumentException("Invalid vertical reception envelope");
+        }
+        double velocity = 0;
+        // O(N) time and O(1) memory for N bounded descent ticks.
+        for (int tick = 1; tick <= maximumTicks; ++tick) {
+            double step = verticalStep(velocity, -1);
+            from += step;
+            if (from < floor) {
+                return tick;
+            }
+            velocity = step * VERTICAL_RETENTION;
+        }
+        throw new IllegalStateException("Flight did not reach support within the declared descent horizon");
+    }
+
+    private double verticalStep(double velocity, int input) {
+        return filtered(velocity + input * (double) verticalInput(speed));
     }
 
     private static float verticalInput(float speed) {

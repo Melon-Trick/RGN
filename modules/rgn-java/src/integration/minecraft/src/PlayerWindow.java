@@ -99,7 +99,8 @@ final class PlayerWindow {
             || applied.step() != nextStep || nextStep > order.steps()
             || (latest != null && (applied.tick() - 1 != latest.tick()
                 || serverTick < applicationReading.sample().tick()))
-            || applied.mode() != order.mode() || applied.actions() != expected || paperActions != expected
+            || applied.mode() != order.mode() || applied.endMode() != order.endModeAt(nextStep)
+            || applied.actions() != expected || paperActions != expected
             || (order.mode() == Mode.GROUND && order.jumpStep() == 0 && !sampledRise && applied.displacement().y() != 0)) {
             throw new IllegalStateException("Input application does not match the active order");
         }
@@ -218,6 +219,7 @@ final class PlayerWindow {
     Sample previous() { return previous; }
     Sample observed() { return observed; }
     Reading latestReading() { return applicationReading; }
+    Applied latestApplication() { return latest; }
     int observations() { return observations; }
     int appliedSteps() { return latest == null ? 0 : latest.step(); }
 

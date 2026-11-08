@@ -183,8 +183,9 @@ public final class ConnectedClient implements ClientModInitializer {
         if (active == null || port == null || port.appliedTick() != tick) {
             return;
         }
+        var endMode = Mode.observed(attached.getAbilities().flying);
         if (!eligible(client) || client.player != attached || attached.input != port
-            || active.mode() != Mode.observed(attached.getAbilities().flying)) {
+            || active.endModeAt(steps + 1) != endMode) {
             invalidate();
             return;
         }
@@ -195,7 +196,8 @@ public final class ConnectedClient implements ClientModInitializer {
         if (!dropAdvance || !dropsApplication(actions)) {
             ClientPlayNetworking.send(new Application(new Applied(owner, sequence, steps, tick, actions,
                 new Vec3(velocity.x, velocity.y, velocity.z),
-                new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ), active.mode())));
+                new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ),
+                active.mode(), endMode)));
         }
         if (steps == active.steps()) {
             if (active.release()) {

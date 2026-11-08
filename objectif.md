@@ -40,6 +40,36 @@ que le client a pris en compte le mode.
 [Fabric, transport client et serveur](https://docs.fabricmc.net/26.1.2/develop/networking) ·
 [W3C, transitions gardées et événements](https://www.w3.org/TR/scxml/#microstep).
 
+### P02 — Mesurer le double appui et la réception vanilla
+
+Le client 26.1.2 arme un second appui pendant sept ticks.
+Le scénario envoie deux pressions de saut séparées par des
+entrées neutres, puis une progression horizontale en vol
+et une descente bornée. Le vol s'enclenche dans la simulation
+vanilla et s'arrête au contact. Paper vérifie séparément la
+capacité, la pose et l'appui dans une capture bornée.
+
+Les messages conservent le mode de l'entrée et le mode attendu
+ou observé après le dernier tick. Un changement prématuré,
+manquant ou hors de l'ordre attendu est refusé. Le transport
+garde ses tailles et utilise de nouveaux canaux pour distinguer
+les versions. L'alternative d'activer le vol depuis Paper
+laisserait une course entre la mise à jour de capacité et
+l'entrée suivante. Les sources de P01 s'appliquent.
+[Mojang, double appui et descente Creative](https://www.minecraft.net/en-us/article/minecraft-controls).
+
+### P03 — Enveloppe de réception
+
+La descente utilise la touche qui sert aussi à s'accroupir.
+L'enveloppe balayée du corps debout doit contenir le corps
+réel à chaque observation. L'adaptateur accepte à la
+réception une pose accroupie contenue dans cette enveloppe,
+avec le même plan des pieds. Les changements de capacité,
+de terrain ou de gabarit restent distingués.
+[Paper, poses du corps](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Pose.html) ·
+[Mojang, entrées de descente et d'accroupissement](https://www.minecraft.net/en-us/article/minecraft-controls) ·
+[PhysX, dimensions et dégagement du corps](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
+
 ### Critères de fin
 
 1. Décoller depuis un appui réel, exécuter un mouvement en
@@ -56,7 +86,15 @@ que le client a pris en compte le mode.
 
 ### Prochaine action
 
-Qualifier l'ordre des événements Paper et Fabric autour d'un
-décollage depuis un appui réel et d'une réception contrôlée.
-Déterminer les poses et le mode du client avant et après
-chaque effet avec les messages et observations déjà disponibles.
+Le [calibrage](docs/build.md#minecraft-player-mode-boundaries)
+observe les deux bascules sur Paper et Fabric, le déplacement
+horizontal et le repos après libération. Le décollage bascule
+au quatrième tick, la descente au septième.
+
+Préparer la trace entière avant effet. Après la bascule de
+décollage, le corps conserve une vitesse verticale. Enchaîner
+la stabilisation au neutre dans la même fenêtre ordonnée,
+pour éviter une durée libre dépendante de l'aller-retour Paper.
+Relier ensuite les jonctions au plan et aux reçus d'une seule
+autorité native, puis qualifier le dégagement, la capacité et
+la perte d'observation.
