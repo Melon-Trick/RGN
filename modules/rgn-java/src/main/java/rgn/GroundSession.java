@@ -2,13 +2,21 @@
 package rgn;
 
 import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
+import rgn.GroundProfileHandle.Attempt;
+import rgn.GroundProfileHandle.AttemptLimits;
+import rgn.NavigationProfile.GroundSource;
+import rgn.NavigationProfile.SessionRevisions;
 import rgn.internal.ffm.RgnGroundHost;
+import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
 
 /** Ground-specific opening for a revisable navigation session. */
@@ -78,8 +86,7 @@ public final class GroundSession extends NavigationSession {
         var geometry = GroundWire.geometry(input.ground());
         return open(input.changedStates(), GroundSession::new,
             (call, lifetime, snapshot, callbacks, handle, report) -> {
-                var snapshotHost = callbacks.groundHost(call, initial::validate, snapshot);
-                RgnGroundHost.sample(snapshotHost, callbacks.sampler(initial, call));
+                var snapshotHost = snapshotHost(call, snapshot, callbacks, initial);
                 var liveHost = callbacks.groundHost(call, live, lifetime);
                 if (oriented != null) {
                     if (oriented.avoidance() != null) {
@@ -102,5 +109,33 @@ public final class GroundSession extends NavigationSession {
                     geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
                     geometry.moveCount(), snapshotHost, liveHost, handle, report);
             });
+    }
+
+    static GroundSession openResolved(MemorySegment profile, Attempt attempt, GroundSource source,
+                                      AttemptLimits limits, SessionRevisions revisions, GroundHost initial,
+                                      Validator live, long changedStates) {
+        Objects.requireNonNull(initial);
+        Objects.requireNonNull(live);
+        var triangles = attempt.mesh().triangles();
+        var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
+        if (geometry.wireBytes() > limits.inputBytes()) {
+            throw GroundPlanner.inputLimit();
+        }
+        return open(changedStates, GroundSession::new,
+            (call, lifetime, snapshot, callbacks, handle, report) -> {
+                var routing = RgnGroundProfileSource.allocate(call);
+                GroundProfileWire.writeSource(routing, source);
+                return RgnNative.rgnNavigationProfileOpenGroundSession(profile,
+                    GroundProfileWire.request(call, attempt, limits), routing,
+                    NavigationProfileWire.session(call, revisions), geometry.triangles(call), geometry.triangleCount(),
+                    snapshotHost(call, snapshot, callbacks, initial), callbacks.groundHost(call, live, lifetime),
+                    handle, report);
+            });
+    }
+
+    private static MemorySegment snapshotHost(Arena call, Arena snapshot, HostCallbacks callbacks, GroundHost initial) {
+        var output = callbacks.groundHost(call, initial::validate, snapshot);
+        RgnGroundHost.sample(output, callbacks.sampler(initial, call));
+        return output;
     }
 }

@@ -4053,3 +4053,69 @@ directement.
 [Gradle, suites JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
 [Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="incremental-navigation-profile"></a>
+### Profil résolu pour les sessions incrémentales
+
+Le profil commun peut déclarer une stratégie de réparation et ses
+plafonds de mémoire de recherche et d'états modifiés. LPA*, D* Lite et
+D* sont sélectionnables. La stratégie statique reste disponible sur
+le même profil. La configuration incrémentale reçoit une révision
+distincte. Le budget de création couvre les deux résolutions et le
+profil est publié quand elles ont abouti.
+
+La résolution dérive les deux réglages incrémentaux autorisés via le
+résolveur existant. Elle partage les tables immuables de mouvements
+et de suivi. Le profil statique seul porte un pointeur vide pour la
+configuration supplémentaire. Le profil avec réparation conserve une
+configuration et ses clés, avec deux références aux tables partagées.
+Pour M entrées, K unités de suivi et S octets ou entrées de clés
+possédées, la dérivation prend O(M + K + S) à la création et conserve
+O(S) en plus des références. Les providers, leurs graphes et le
+travail de recherche ont leurs quotas propres.
+
+L'ouverture reçoit la géométrie, les révisions de source et de graphe,
+le budget de tentative, un instantané et un validateur du monde
+courant. La session garde la configuration après fermeture du profil.
+L'ouverture, les changements de graphe, les commandes et les reçus
+passent par les propriétaires de session existants. La validation
+de l'instantané et celle du monde courant ont des durées de vie
+distinctes. Les symboles `rgnNavigationProfileCreateWithRepair`,
+`rgnNavigationProfileOpenGroundSession` et
+`rgnNavigationProfileOpenVolumeSession` sont des ajouts à l'ABI 3.
+
+```java
+try (var profile = builder
+        .repair(new NavigationProfile.RepairSettings(repairRevision, strategy,
+            searchScratchBytes, changedStates))
+        .resolve(profileRevision, catalogueRevision, setupLimits);
+     var session = new VolumeNavigation().agent(body).usingProfile(profile).in(world)
+        .variants(variants).from(observedStart).goal(goal)
+        .openSession(requestRevision, sourceAndGraph, snapshot, liveValidator, attemptLimits)) {
+    var report = session.advance(maximumExpansions);
+}
+```
+
+Ground suit le même contrat avec un `GroundSource` explicite.
+`NavigationProfile.openGroundSession` et `openVolumeSession` donnent
+l'accès direct aux mêmes opérations. Les options orientées avec
+évitement et leurs callbacks restent accessibles via les ouvertures
+directes des planners. Le validateur d'ancre statique Ground reste
+une option de l'ouverture statique.
+[Koenig, Likhachev et Furcy, LPA* et changements de graphe](https://idm-lab.org/bib/abstracts/Koen04a.html) ·
+[C++ Core Guidelines, propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) ·
+[Oracle, durées de vie des arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+Les suites JVM ouvrent et réparent des sessions Ground et Volume pour
+les trois stratégies, après fermeture du profil. Elles vérifient le
+refus d'une nouvelle source, le quota de changements, le reçu en
+attente et les snapshots successifs. Ground couvre le budget de
+création commun, le budget de tentative nul, le refus d'un profil
+statique seul et l'arrivée avec une passe hôte optionnelle. Volume
+couvre la reprise après arrêt et l'arrivée avec et sans connecteur.
+Les contrats ciblés du noyau et du transport passent sous Windows et
+Linux x64. Les deux suites passent via Gradle sous Windows avec
+le build natif existant et directement sous Linux, après génération
+des liaisons FFM sur chaque plateforme.
+La comparaison de traces entre les clients C++ direct et Java reste
+ouverte. [Périmètre de validation](../tools/test/DEVELOPMENT.md).

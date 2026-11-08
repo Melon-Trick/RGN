@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalDouble;
 import rgn.GroundHost.AnchorValidator;
+import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
@@ -66,13 +67,34 @@ public final class NavigationProfile implements AutoCloseable {
         }
     }
 
+    /** Version and limits of the immutable incremental configuration. */
+    public record RepairSettings(Revision revision, NavigationSession.Strategy strategy,
+                                 long searchScratchBytes, long changedStates) {
+        public RepairSettings {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(strategy);
+            if (searchScratchBytes < 0 || changedStates < 0) {
+                throw new IllegalArgumentException("Repair limits must be nonnegative");
+            }
+        }
+    }
+
+    public record SessionRevisions(Revision source, Revision graph) {
+        public SessionRevisions {
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(graph);
+        }
+    }
+
     private final Thread owner = Thread.currentThread();
     private final long setupWork;
+    private final long changedStates;
     private MemorySegment handle;
 
-    private NavigationProfile(MemorySegment handle, long setupWork) {
+    private NavigationProfile(MemorySegment handle, long setupWork, long changedStates) {
         this.handle = handle;
         this.setupWork = setupWork;
+        this.changedStates = changedStates;
     }
 
     public static Builder profile() {
@@ -87,6 +109,7 @@ public final class NavigationProfile implements AutoCloseable {
         private Limits limits;
         private PlanSmoothing.Settings smoothing;
         private PathFollowing.Settings following;
+        private RepairSettings repair;
 
         private Builder() {}
 
@@ -120,6 +143,11 @@ public final class NavigationProfile implements AutoCloseable {
 
         public Builder following(PathFollowing.Settings value) {
             following = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Builder repair(RepairSettings value) {
+            repair = Objects.requireNonNull(value);
             return this;
         }
 
@@ -160,9 +188,13 @@ public final class NavigationProfile implements AutoCloseable {
                 builder.execution, builder.limits, setup);
             var result = call.allocate(ADDRESS);
             var work = call.allocate(JAVA_LONG);
-            var options = new NavigationOptions(builder.smoothing, builder.following);
-            var status = Status.fromWire(RgnNative.rgnNavigationProfileCreate(input, entries, entryCount, keys,
-                selectedCount, NavigationOptions.write(call, options), result, work));
+            var options = NavigationOptions.write(call, new NavigationOptions(builder.smoothing, builder.following));
+            var repair = builder.repair;
+            int code = repair == null
+                ? RgnNative.rgnNavigationProfileCreate(input, entries, entryCount, keys, selectedCount, options, result, work)
+                : RgnNative.rgnNavigationProfileCreateWithRepair(input, entries, entryCount, keys, selectedCount,
+                    options, NavigationProfileWire.repair(call, repair), result, work);
+            var status = Status.fromWire(code);
             if (status != Status.READY) {
                 throw failure(status, work.get(JAVA_LONG, 0));
             }
@@ -171,7 +203,7 @@ public final class NavigationProfile implements AutoCloseable {
                 throw new LinkageError("RGN returned no navigation profile handle");
             }
             try {
-                return new NavigationProfile(handle, work.get(JAVA_LONG, 0));
+                return new NavigationProfile(handle, work.get(JAVA_LONG, 0), repair == null ? 0 : repair.changedStates());
             } catch (Throwable error) {
                 RgnNative.rgnNavigationProfileDestroy(handle);
                 throw error;
@@ -179,6 +211,20 @@ public final class NavigationProfile implements AutoCloseable {
         } catch (SteeringWire.Failure error) {
             throw failure(error.status, 0);
         }
+    }
+
+    /** Plan with the immutable snapshot and admit later against the live validator. */
+    public GroundSession openGroundSession(Attempt attempt, GroundSource source, AttemptLimits limits,
+                                          SessionRevisions revisions, GroundHost snapshot, Validator live) {
+        requireOpen();
+        return GroundSession.openResolved(handle, attempt, source, limits, revisions, snapshot, live, changedStates);
+    }
+
+    /** The Volume classifier is used only during construction of the initial snapshot. */
+    public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt, SessionRevisions revisions,
+                                               VolumeHost snapshot, Validator live) {
+        requireOpen();
+        return VolumePlanner.openResolvedSession(handle, attempt, revisions, snapshot, live, changedStates);
     }
 
     public long setupWork() {

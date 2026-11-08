@@ -67,11 +67,19 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   std::span<const Entry> catalogue,
                   std::span<const RgnSteeringKey> selection,
                   const RgnNavigationOptions* options,
+                  const RgnNavigationRepairSettings* repair,
                   std::optional<NavigationConfiguration>& result,
+                  std::optional<NavigationConfiguration>& repairResult,
                   WorkBudget& work,
                   QuotaResource& scratch) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
+        return rgnInvalid;
+    const auto repairStrategy =
+        repair ? incrementalStrategyKey(repair->strategy) : std::string_view{};
+    if (repair
+        && (repair->reserved || repairStrategy.empty() || !repair->revision.identity
+            || !repair->revision.revision || revision(repair->revision) == revision(input.profile)))
         return rgnInvalid;
     // Conversion uses O(C + S) temporary storage and work for C declarations
     // and S selected keys. Bytes and durations stay borrowed until the two
@@ -121,7 +129,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         input.pathBytes};
     if (const auto status = configureOptions(values, options, work); status != rgnReady)
         return status;
-    auto maximumKeyBytes = strategy.size();
+    auto maximumKeyBytes = std::max(strategy.size(), repairStrategy.size());
     if (values.smoothing) {
         for (const auto& key : values.smoothing->strategies())
             maximumKeyBytes = std::max(maximumKeyBytes, key.size());
@@ -131,22 +139,41 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         maximumKeyBytes = std::max(maximumKeyBytes, std::size_t{following->maximumKeyBytes});
     limits.maximumBytes = input.selectionBytes;
     const auto profileRevision = revision(input.profile);
-    auto resolved = NavigationConfigurationBuilder()
-                        .common(values, profileRevision)
-                        .requestPolicy({})
-                        .movements(*available.catalogue, keys, profileRevision)
-                        .movementRequestPolicy({})
-                        .resolve(profileRevision,
-                                 {maximumKeyBytes,
-                                  limits,
-                                  following ? following->maximumCandidates : 0,
-                                  following ? following->maximumConfigurationBytes : 0},
-                                 work,
-                                 memory);
+    const NavigationResolutionLimits resolution{maximumKeyBytes,
+                                                limits,
+                                                following ? following->maximumCandidates : 0,
+                                                following ? following->maximumConfigurationBytes
+                                                          : 0};
+    auto resolved =
+        NavigationConfigurationBuilder()
+            .common(values, profileRevision)
+            .requestPolicy({.strategy = repair != nullptr, .incremental = repair != nullptr})
+            .movements(*available.catalogue, keys, profileRevision)
+            .movementRequestPolicy({})
+            .resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
                    ? wireCatalogue(resolved.movementIssue)
                    : configurationStatus(resolved.status);
+    if (repair) {
+        NavigationOverrides changes;
+        changes.strategy = std::string(repairStrategy);
+        changes.incremental =
+            NavigationIncrementalResources{repair->searchScratchBytes, repair->changedStates};
+        const auto repairRevision = revision(repair->revision);
+        // For M inherited movements, K following key/weight units and S owned
+        // navigation key bytes/entries, setup takes O(M + K + S) time. Retained
+        // growth is O(S) plus O(1) shared table handles, with no new table payload.
+        auto incremental = NavigationConfigurationBuilder()
+                               .base(*resolved.configuration)
+                               .request(changes, repairRevision)
+                               .resolve(repairRevision, resolution, work, memory);
+        if (!incremental.configuration)
+            return incremental.status == ConfigurationStatus::movement
+                       ? wireCatalogue(incremental.movementIssue)
+                       : configurationStatus(incremental.status);
+        repairResult = std::move(incremental.configuration);
+    }
     result = std::move(resolved.configuration);
     return rgnReady;
 }
@@ -159,7 +186,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         const RgnNavigationOptions* options,
                         Handle** profile,
                         uint64_t* workUsed,
-                        Factory publish) {
+                        Factory publish,
+                        const RgnNavigationRepairSettings* repair = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -181,15 +209,18 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
     RgnStatus status;
     try {
         std::optional<NavigationConfiguration> configuration;
+        std::optional<NavigationConfiguration> repairConfiguration;
         status = resolve(*input,
                          std::span<const Entry>{catalogue, catalogueCount},
                          {selection, selectionCount},
                          options,
+                         repair,
                          configuration,
+                         repairConfiguration,
                          work,
                          scratch);
         if (status == rgnReady)
-            *profile = publish(std::move(*configuration));
+            *profile = publish(std::move(*configuration), std::move(repairConfiguration));
     } catch (const std::bad_alloc&) {
         status = scratch.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
     } catch (...) {
@@ -219,6 +250,13 @@ rgn_java::refuseProfileOpen(RgnStatus status, RgnPlan** handle, RgnPlanReport* r
     return status;
 }
 
+RgnStatus
+rgn_java::refuseSessionOpen(RgnStatus status, RgnPlan** handle, RgnSessionReport* report) noexcept {
+    if (report)
+        *report = {};
+    return refuseProfileOpen(status, handle, report ? &report->plan : nullptr);
+}
+
 RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInput* input,
                                      const RgnNamedNavigationMove* catalogue,
                                      uint64_t catalogueCount,
@@ -227,17 +265,43 @@ RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInput* input,
                                      const RgnNavigationOptions* options,
                                      RgnNavigationProfile** profile,
                                      uint64_t* workUsed) {
-    return createProfile(input,
-                         catalogue,
-                         catalogueCount,
-                         selection,
-                         selectionCount,
-                         options,
-                         profile,
-                         workUsed,
-                         [](NavigationConfiguration config) {
-                             return new RgnNavigationProfile{.configuration = std::move(config)};
-                         });
+    return rgnNavigationProfileCreateWithRepair(input,
+                                                catalogue,
+                                                catalogueCount,
+                                                selection,
+                                                selectionCount,
+                                                options,
+                                                nullptr,
+                                                profile,
+                                                workUsed);
+}
+
+RgnStatus rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* input,
+                                               const RgnNamedNavigationMove* catalogue,
+                                               uint64_t catalogueCount,
+                                               const RgnSteeringKey* selection,
+                                               uint64_t selectionCount,
+                                               const RgnNavigationOptions* options,
+                                               const RgnNavigationRepairSettings* repair,
+                                               RgnNavigationProfile** profile,
+                                               uint64_t* workUsed) {
+    return createProfile(
+        input,
+        catalogue,
+        catalogueCount,
+        selection,
+        selectionCount,
+        options,
+        profile,
+        workUsed,
+        [](NavigationConfiguration config, std::optional<NavigationConfiguration> incremental) {
+            auto repairConfig =
+                incremental ? std::make_unique<const NavigationConfiguration>(std::move(*incremental))
+                            : nullptr;
+            return new RgnNavigationProfile{.configuration = std::move(config),
+                                            .repair = std::move(repairConfig)};
+        },
+        repair);
 }
 
 RgnStatus rgnGroundProfileCreate(const RgnGroundProfileInput* input,
@@ -251,21 +315,22 @@ RgnStatus rgnGroundProfileCreate(const RgnGroundProfileInput* input,
     const auto common = input ? commonInput(*input) : RgnNavigationProfileInput{};
     const bool valid =
         input && validProfileGroundSpacing(input->edgeSpacing, input->projectionDistance);
-    return createProfile(valid ? &common : nullptr,
-                         catalogue,
-                         catalogueCount,
-                         selection,
-                         selectionCount,
-                         options,
-                         profile,
-                         workUsed,
-                         [input](NavigationConfiguration config) {
-                             return new RgnGroundProfile{{input->edgeSpacing,
-                                                          input->projectionDistance,
-                                                          input->sourceStates,
-                                                          input->sourceBytes},
-                                                         {.configuration = std::move(config)}};
-                         });
+    return createProfile(
+        valid ? &common : nullptr,
+        catalogue,
+        catalogueCount,
+        selection,
+        selectionCount,
+        options,
+        profile,
+        workUsed,
+        [input](NavigationConfiguration config, std::optional<NavigationConfiguration>) {
+            return new RgnGroundProfile{{input->edgeSpacing,
+                                         input->projectionDistance,
+                                         input->sourceStates,
+                                         input->sourceBytes},
+                                        {.configuration = std::move(config)}};
+        });
 }
 
 RgnStatus rgnGroundProfileDestroy(RgnGroundProfile* profile) {

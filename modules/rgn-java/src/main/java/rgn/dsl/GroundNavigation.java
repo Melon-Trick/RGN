@@ -4,6 +4,7 @@ package rgn.dsl;
 import java.util.Objects;
 import rgn.GroundHost;
 import rgn.GroundHost.AnchorValidator;
+import rgn.GroundHost.Validator;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundProfileHandle;
@@ -14,6 +15,10 @@ import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSession;
+import rgn.NavigationProfile;
+import rgn.NavigationProfile.GroundSource;
+import rgn.NavigationProfile.SessionRevisions;
 
 /** Assemble one request while keeping the native plan and its full control surface. */
 public final class GroundNavigation {
@@ -41,6 +46,8 @@ public final class GroundNavigation {
         private final long body;
         private GroundProfile profile;
         private GroundProfileHandle resolved;
+        private NavigationProfile shared;
+        private GroundSource source;
         private World world;
         private State initial;
         private State destination;
@@ -54,11 +61,24 @@ public final class GroundNavigation {
         public Request usingProfile(GroundProfile value) {
             profile = Objects.requireNonNull(value);
             resolved = null;
+            shared = null;
+            source = null;
             return this;
         }
 
         public Request usingProfile(GroundProfileHandle value) {
             resolved = Objects.requireNonNull(value);
+            profile = null;
+            shared = null;
+            source = null;
+            return this;
+        }
+
+        public Request usingProfile(NavigationProfile value, GroundSource routing) {
+            Objects.requireNonNull(value);
+            source = Objects.requireNonNull(routing);
+            shared = value;
+            resolved = null;
             profile = null;
             return this;
         }
@@ -85,6 +105,9 @@ public final class GroundNavigation {
 
         /** Opens an ordinary native plan. The caller owns its close and admission. */
         public Plan open(Revision revision, GroundHost host) {
+            if (shared != null) {
+                throw new IllegalStateException("A shared navigation profile requires explicit attempt limits");
+            }
             var attempt = attempt(revision);
             if (resolved != null) {
                 return resolved.open(attempt, host, anchors);
@@ -96,14 +119,27 @@ public final class GroundNavigation {
         }
 
         public Plan open(Revision revision, GroundHost host, AttemptLimits limits) {
+            if (shared != null) {
+                return shared.openGround(attempt(revision), source, Objects.requireNonNull(limits), host, anchors);
+            }
             if (resolved == null) {
                 throw new IllegalStateException("Attempt limits require a resolved Ground profile");
             }
             return resolved.open(attempt(revision), host, anchors, Objects.requireNonNull(limits));
         }
 
+        public GroundSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
+                                         Validator live, AttemptLimits limits) {
+            if (shared == null || anchors != null) {
+                throw new IllegalStateException("A Ground session requires a shared profile and source without a static anchor validator");
+            }
+            return shared.openGroundSession(attempt(revision), source, Objects.requireNonNull(limits),
+                revisions, snapshot, live);
+        }
+
         private Attempt attempt(Revision revision) {
-            if ((profile == null && resolved == null) || world == null || initial == null || destination == null) {
+            if ((profile == null && resolved == null && shared == null)
+                || world == null || initial == null || destination == null) {
                 throw new IllegalStateException("Ground request requires profile, world, start and goal");
             }
             return new Attempt(world.revision(), Objects.requireNonNull(revision), body, world.mesh(),

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.HostCallbacks;
@@ -135,6 +136,23 @@ public final class VolumePlanner {
                     data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
                     MemorySegment.NULL, handle, report);
             });
+    }
+
+    static NavigationSession openResolvedSession(MemorySegment profile, VolumeRequest.Attempt attempt,
+                                                 NavigationProfile.SessionRevisions revisions, VolumeHost initial,
+                                                 Validator live, long changedStates) {
+        Objects.requireNonNull(initial);
+        Objects.requireNonNull(live);
+        var data = VolumeWire.inputs(attempt.variants(), List.of());
+        if (data.wireBytes() > attempt.limits().inputBytes()) {
+            throw GroundPlanner.inputLimit();
+        }
+        return NavigationSession.open(changedStates, NavigationSession::new,
+            (call, lifetime, snapshot, callback, handle, report) ->
+                RgnNative.rgnNavigationProfileOpenVolumeSession(profile, NavigationProfileWire.volume(call, attempt),
+                    NavigationProfileWire.session(call, revisions), data.variants(call), data.variantCount(),
+                    volumeHost(call, snapshot, callback, initial), callback.validator(live, lifetime),
+                    MemorySegment.NULL, handle, report));
     }
 
     static MemorySegment volumeHost(Arena call, Arena validatorLifetime, HostCallbacks callback,

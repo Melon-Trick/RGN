@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "plan.h"
+#include "navigation_profile.h"
 #include <array>
 
 using namespace rgn;
@@ -122,12 +122,16 @@ RgnStatus build(RgnPlan& plan,
                 std::span<const RgnMove> moves,
                 const RgnGroundHost& snapshot,
                 const RgnGroundHost& live,
-                NavigationOpenOptions options) {
+                NavigationOpenOptions options,
+                const NavigationConfiguration* profile) {
     if (!plan.work.consume(triangles.size()) || !plan.work.consume(moves.size()))
         return rgnWorkLimit;
-    auto settings = groundSettings(plan, input, incrementalStrategyKey(input.strategy));
-    if (const auto status = configureOptions(settings, options, plan.work); status != rgnReady)
-        return status;
+    std::optional<NavigationSettings> settings;
+    if (!profile) {
+        settings = groundSettings(plan, input, incrementalStrategyKey(input.strategy));
+        if (const auto status = configureOptions(*settings, options, plan.work); status != rgnReady)
+            return status;
+    }
     std::vector<MovementChoice> choices;
     if (const auto status = buildGroundInputs(
             plan, input, triangles, moves, choices, followingPoseSampler(options));
@@ -136,13 +140,17 @@ RgnStatus build(RgnPlan& plan,
     auto planning = std::make_shared<HostWorld>(snapshot, input.world, input.gravity);
     auto mesh = std::shared_ptr<GroundMesh>(std::move(plan.mesh));
     NavigationBuilder builder;
-    builder.movements(choices).ground(mesh,
-                                      planning,
-                                      {input.edgeSpacing, input.projectionDistance},
-                                      {input.sourceStates, input.sourceBytes});
+    builder.ground(mesh,
+                   planning,
+                   {input.edgeSpacing, input.projectionDistance},
+                   {input.sourceStates, input.sourceBytes});
+    if (profile)
+        return openResolvedSession(
+            plan, builder, *profile, session, std::move(planning), live.validate, live.user);
+    builder.movements(choices);
     return finishSession(plan,
                          builder,
-                         std::move(settings),
+                         std::move(*settings),
                          session,
                          std::move(planning),
                          live.validate,
@@ -151,9 +159,8 @@ RgnStatus build(RgnPlan& plan,
 }
 } // namespace
 
-bool rgn_java::validSessionInput(const SessionInput& input, uint32_t strategy) noexcept {
-    return !incrementalStrategyKey(strategy).empty() && validRevision(input.source)
-           && validRevision(input.graph) && validRevision(input.world)
+bool rgn_java::validSessionInput(const SessionInput& input) noexcept {
+    return validRevision(input.source) && validRevision(input.graph) && validRevision(input.world)
            && validRevision(input.request);
 }
 
@@ -177,8 +184,28 @@ RgnStatus rgn_java::finishSession(RgnPlan& plan,
     if (!resolved.configuration)
         return options.common && options.common->following ? configurationStatus(resolved.status)
                                                            : rgnInvalid;
+    return openResolvedSession(plan,
+                               builder,
+                               *resolved.configuration,
+                               input,
+                               std::move(planning),
+                               live,
+                               liveUser,
+                               options);
+}
+
+RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,
+                                        NavigationBuilder& builder,
+                                        const NavigationConfiguration& configuration,
+                                        const SessionInput& input,
+                                        std::shared_ptr<HostWorld> planning,
+                                        RgnValidatePhase live,
+                                        void* liveUser,
+                                        NavigationOpenOptions options) {
+    if (!configuration.values().incremental)
+        return rgnInvalid;
     auto owner = std::make_unique<IncrementalPlan>();
-    owner->changedStates = input.changedStates;
+    owner->changedStates = configuration.values().incremental->maximumChangedStates;
     owner->snapshotRevision = input.world;
     owner->live = std::make_shared<HostWorld>(
         RgnGroundHost{nullptr, live, liveUser}, input.world, wire(plan.world().gravity()));
@@ -188,7 +215,7 @@ RgnStatus rgn_java::finishSession(RgnPlan& plan,
     auto built =
         builder.body({input.body}, owner->live)
             .planning(std::move(planning))
-            .configuration(*resolved.configuration)
+            .configuration(configuration)
             .search(registry)
             .buildSession(state(input.initial),
                           state(input.terminal),
@@ -225,14 +252,15 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                             const RgnGroundHost* live,
                             NavigationOpenOptions options,
                             RgnPlan** handle,
-                            RgnSessionReport* output) {
+                            RgnSessionReport* output,
+                            const NavigationConfiguration* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
     *output = {};
-    if (!input || !triangles || !triangleCount || !moves || !moveCount || !snapshot
+    if (!input || !triangles || !triangleCount || (!profile && (!moves || !moveCount)) || !snapshot
         || !snapshot->sample || !snapshot->validate || !live || !live->validate)
         return output->plan.status = rgnInvalid;
     const auto& ground = input->ground;
@@ -245,7 +273,8 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                                ground.body,
                                input->searchScratchBytes,
                                input->changedStates};
-    if (!validSessionInput(session, ground.strategy))
+    if (!validSessionInput(session)
+        || (!profile && incrementalStrategyKey(ground.strategy).empty()))
         return output->plan.status = rgnInvalid;
     if (!groundInputWithinLimits(ground, triangleCount, moveCount))
         return output->plan.status = rgnMemoryLimit;
@@ -259,7 +288,8 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                                   {moves, moveCount},
                                   *snapshot,
                                   *live,
-                                  options);
+                                  options,
+                                  profile);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
@@ -268,6 +298,38 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
     }
 }
 } // namespace
+
+RgnStatus rgnNavigationProfileOpenGroundSession(const RgnNavigationProfile* profile,
+                                                const RgnGroundProfileRequest* request,
+                                                const RgnGroundProfileSource* source,
+                                                const RgnSessionRevisions* revisions,
+                                                const RgnTriangle* triangles,
+                                                uint64_t triangleCount,
+                                                const RgnGroundHost* snapshot,
+                                                const RgnGroundHost* live,
+                                                RgnPlan** handle,
+                                                RgnSessionReport* output) {
+    if (const auto status = access(profile); status != rgnReady)
+        return refuseSessionOpen(status, handle, output);
+    if (!profile->repair)
+        return refuseSessionOpen(rgnUnsupported, handle, output);
+    if (!request || request->reserved || !source || !revisions
+        || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
+        return refuseSessionOpen(rgnInvalid, handle, output);
+    const auto ground = profileGroundInput(*request, *source, *profile->repair);
+    const RgnGroundSessionInput input{ground, revisions->source, revisions->graph, 0, 0};
+    return openGroundSession(&input,
+                             triangles,
+                             triangleCount,
+                             nullptr,
+                             0,
+                             snapshot,
+                             live,
+                             {},
+                             handle,
+                             output,
+                             &*profile->repair);
+}
 
 RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                            const RgnTriangle* triangles,

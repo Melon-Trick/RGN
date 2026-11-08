@@ -162,7 +162,7 @@ struct SessionInput {
     RgnState initial, terminal;
     uint64_t body, searchScratchBytes, changedStates;
 };
-bool validSessionInput(const SessionInput&, uint32_t strategy) noexcept;
+bool validSessionInput(const SessionInput&) noexcept;
 std::string_view incrementalStrategyKey(uint32_t) noexcept;
 RgnStatus finishSession(RgnPlan&,
                         rgn::NavigationBuilder&,
@@ -172,6 +172,14 @@ RgnStatus finishSession(RgnPlan&,
                         RgnValidatePhase live,
                         void* liveUser,
                         NavigationOpenOptions = {});
+RgnStatus openResolvedSession(RgnPlan&,
+                              rgn::NavigationBuilder&,
+                              const rgn::NavigationConfiguration&,
+                              const SessionInput&,
+                              std::shared_ptr<HostWorld> planning,
+                              RgnValidatePhase live,
+                              void* liveUser,
+                              NavigationOpenOptions = {});
 RgnStatus
 publishSession(std::unique_ptr<RgnPlan>&, RgnPlan**, RgnSessionReport&, RgnStatus) noexcept;
 

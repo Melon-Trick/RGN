@@ -105,7 +105,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T141](docs/build.md#mixed-navigation-profile) ouvre aussi les demandes
   mixtes depuis le profil résolu. Les traces C++ et Java concordent
   jusqu'à l'arrivée dans trois repères, et les liaisons restent fixes au
-  lissage du profil résolu. Les sessions incrémentales restent à raccorder.
+  lissage du profil résolu. [T142](docs/build.md#incremental-navigation-profile)
+  raccorde les sessions Ground et Volume au profil commun. La comparaison
+  de leurs traces C++ et Java reste ouverte.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis

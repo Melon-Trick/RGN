@@ -446,6 +446,14 @@ typedef struct RgnNavigationProfileInput {
     uint64_t samplingBytes;
     uint64_t work, inputBytes, movementEntries, movementKeyBytes, catalogueBytes, selectionBytes;
 } RgnNavigationProfileInput;
+typedef struct RgnNavigationRepairSettings {
+    RgnRevision revision;
+    uint32_t strategy, reserved;
+    uint64_t searchScratchBytes, changedStates;
+} RgnNavigationRepairSettings;
+typedef struct RgnSessionRevisions {
+    RgnRevision source, graph;
+} RgnSessionRevisions;
 typedef struct RgnGroundSessionInput {
     RgnGroundInput ground;
     RgnRevision source, graph;
@@ -1104,6 +1112,17 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInpu
                                                   RgnNavigationProfile** profile,
                                                   uint64_t* workUsed);
 RGN_JAVA_API RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile);
+/* Resolve a second immutable configuration for incremental sessions at profile setup. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* input,
+                                     const RgnNamedNavigationMove* catalogue,
+                                     uint64_t catalogueCount,
+                                     const RgnSteeringKey* selection,
+                                     uint64_t selectionCount,
+                                     const RgnNavigationOptions* options,
+                                     const RgnNavigationRepairSettings* repair,
+                                     RgnNavigationProfile** profile,
+                                     uint64_t* workUsed);
 RGN_JAVA_API RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
                                                       const RgnGroundProfileSource* source,
                                                       const RgnGroundProfileRequest* input,
@@ -1268,6 +1287,26 @@ RGN_JAVA_API RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
 // supplies validation. The initial sampler is called during construction.
 // Snapshot data must be immutable while retained; live data remain valid
 // until the session is destroyed.
+RGN_JAVA_API RgnStatus rgnNavigationProfileOpenGroundSession(const RgnNavigationProfile* profile,
+                                                             const RgnGroundProfileRequest* request,
+                                                             const RgnGroundProfileSource* source,
+                                                             const RgnSessionRevisions* revisions,
+                                                             const RgnTriangle* triangles,
+                                                             uint64_t triangleCount,
+                                                             const RgnGroundHost* snapshot,
+                                                             const RgnGroundHost* live,
+                                                             RgnPlan** plan,
+                                                             RgnSessionReport* report);
+RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* profile,
+                                                             const RgnVolumeProfileRequest* request,
+                                                             const RgnSessionRevisions* revisions,
+                                                             const RgnVolumeVariant* variants,
+                                                             uint64_t variantCount,
+                                                             const RgnVolumeHost* snapshot,
+                                                             RgnValidatePhase live,
+                                                             void* liveUser,
+                                                             RgnPlan** plan,
+                                                             RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                                         const RgnTriangle* triangles,
                                         uint64_t triangleCount,

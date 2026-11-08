@@ -15,6 +15,7 @@ import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Validation;
+import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
@@ -33,6 +34,8 @@ import rgn.NavigationSession.PathStep;
 import rgn.NavigationSession.StoppedDeparture;
 import rgn.NavigationSession.Strategy;
 import rgn.NavigationProfile.NamedMove;
+import rgn.NavigationProfile.RepairSettings;
+import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationProfile.SetupLimits;
 import rgn.NavigationProfile.GroundSource;
 import rgn.VolumeRequest.AttemptLimits;
@@ -68,10 +71,13 @@ public final class VolumeContract {
         stopAfterUnknown(planner);
         staleBeforeEffect(planner);
         for (var strategy : Strategy.values()) {
-            incremental(planner, strategy);
+            incremental(planner, strategy, false);
+            incremental(planner, strategy, true);
         }
-        resumeFromStop(planner, false);
-        resumeFromStop(planner, true);
+        resumeFromStop(planner, false, false);
+        resumeFromStop(planner, true, false);
+        resumeFromStop(planner, false, true);
+        resumeFromStop(planner, true, true);
         smoothingAcrossRepair(planner);
     }
 
@@ -504,7 +510,7 @@ public final class VolumeContract {
             && Math.abs(left.z() - right.z()) <= TOLERANCE;
     }
 
-    private static void incremental(VolumePlanner planner, Strategy strategy) {
+    private static void incremental(VolumePlanner planner, Strategy strategy, boolean resolved) {
         var request = fixture(1024, 1 << 20, GOAL);
         var source = new Revision(30, 1);
         var graph = new Revision(40, 1);
@@ -516,7 +522,8 @@ public final class VolumeContract {
         var input = new VolumePlanner.SessionInput(request, source, graph, 1 << 20, 3);
         // The fixed source is the two anchors and one variant of the free root.
         long[] ids = {0, 1, 2};
-        try (var session = planner.openSession(input, strategy, initial, live::validate)) {
+        try (var session = resolved ? openResolved(input, strategy, initial, live::validate)
+            : planner.openSession(input, strategy, initial, live::validate)) {
             var before = finish(session, Status.READY);
             require(session.canonicalRange().isEmpty(), "Volume does not advertise a dense canonical range");
             sessionAnchors(session, before);
@@ -616,6 +623,31 @@ public final class VolumeContract {
         System.out.println("PASS Java Volume " + strategy + " repair, pending receipt and canonical departure");
     }
 
+    private static NavigationSession openResolved(VolumePlanner.SessionInput input, Strategy strategy,
+                                                  VolumeHost snapshot, Validator live) {
+        var request = input.volume();
+        var limits = request.limits();
+        var execution = limits.preparation();
+        var motion = request.moves().getFirst();
+        try (var profile = NavigationProfile.profile().routing(request.settings().strategy())
+            .execution(request.settings().execution())
+            .limits(new NavigationProfile.Limits(limits.searchStates(), limits.queueEntries(), limits.searchBytes(),
+                limits.pathBytes(), execution.checkBytes(), execution.sequencePhases(), execution.sequenceScratchBytes(),
+                execution.sequenceBytes(), execution.samplingBytes()))
+            .movements(List.of(new NamedMove("volume", motion.movement(),
+                OptionalDouble.of(motion.maximumControlAcceleration()))), List.of("volume"))
+            .repair(new RepairSettings(new Revision(12, 2), strategy, input.searchScratchBytes(), input.changedStates()))
+            .resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(4096, 4096, 1, 32, 8192, 8192))) {
+            return new VolumeNavigation().agent(request.body()).usingProfile(profile)
+                .in(new VolumeNavigation.World(request.world(), request.domain(), request.gravity()))
+                .from(request.start()).goal(request.goal()).variants(request.variants())
+                .openSession(request.request(), new SessionRevisions(input.source(), input.graph()), snapshot, live,
+                    new AttemptLimits(execution.work(), execution.inputBytes(), limits.volumeTemporaryBytes(),
+                        limits.volumeRetainedBytes(), limits.volumeCells(), limits.sourceBytes(),
+                        limits.sourceScratchBytes(), limits.proposalsPerState()));
+        }
+    }
+
     private static void combinedDeparture(NavigationSession session, ExecutionDriver host,
                                           GroundSession.Report restored, boolean wrong) {
         require(session.phase(0).orElseThrow().initial().equals(CENTER)
@@ -688,7 +720,7 @@ public final class VolumeContract {
             && proposal.report().arrival().isEmpty(), "noncanonical observation cannot begin mobile route");
     }
 
-    private static void resumeFromStop(VolumePlanner planner, boolean connector) {
+    private static void resumeFromStop(VolumePlanner planner, boolean connector, boolean resolved) {
         var base = fixture(1024, 1 << 20, GOAL);
         var start = new State(START.position(), ZERO, START.support(), START.hostState());
         var request = new VolumeRequest(base.world(), base.request(), base.body(), base.domain(), base.gravity(),
@@ -696,7 +728,8 @@ public final class VolumeContract {
         var input = new VolumePlanner.SessionInput(request, new Revision(30, 1), new Revision(40, 1), 1 << 20, 3);
         var world = new Host();
         long work = 4_000_000;
-        try (var session = planner.openSession(input, Strategy.D_STAR_LITE, world, world::validate)) {
+        try (var session = resolved ? openResolved(input, Strategy.D_STAR_LITE, world, world::validate)
+            : planner.openSession(input, Strategy.D_STAR_LITE, world, world::validate)) {
             var planned = finish(session, Status.READY);
             var shortOutput = new PathStep[1];
             var required = session.copyPathSteps(shortOutput, 1 << 20);

@@ -5,6 +5,7 @@ import java.lang.foreign.Arena;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
@@ -16,6 +17,8 @@ import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.References;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
+import rgn.GroundProfileHandle.AttemptLimits;
+import rgn.GroundHost.Validator;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
@@ -24,6 +27,12 @@ import rgn.GroundSession.Input;
 import rgn.GroundSession.Repair;
 import rgn.NavigationSession.Departure;
 import rgn.NavigationSession.Strategy;
+import rgn.NavigationProfile.GroundSource;
+import rgn.NavigationProfile.NamedMove;
+import rgn.NavigationProfile.RepairSettings;
+import rgn.NavigationProfile.SessionRevisions;
+import rgn.NavigationProfile.SetupLimits;
+import rgn.dsl.GroundNavigation;
 
 public final class GroundSessionContract {
     private static final int CANONICAL_LIMIT = 128;
@@ -38,9 +47,12 @@ public final class GroundSessionContract {
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
         for (var strategy : Strategy.values()) {
-            repairAndStop(planner, strategy);
-            arrival(planner, strategy);
+            repairAndStop(planner, strategy, false);
+            arrival(planner, strategy, false);
+            repairAndStop(planner, strategy, true);
+            arrival(planner, strategy, true);
         }
+        profileRefusals(planner);
         System.out.println("PASS Java Ground LPA*, D* Lite and D* repair, snapshot lifetimes and pending receipt");
     }
 
@@ -69,14 +81,14 @@ public final class GroundSessionContract {
         return new Change(source, graph(from), graph(to), new Revision(2, to), world(to), work, bytes);
     }
 
-    private static void repairAndStop(GroundPlanner planner, Strategy strategy) throws Exception {
+    private static void repairAndStop(GroundPlanner planner, Strategy strategy, boolean resolved) throws Exception {
         var input = input();
         var request = input.ground();
         var initial = new GroundContract.Host(.5);
         var blocked = new GroundContract.Host(1);
         var reopened = new GroundContract.Host(.5);
         var current = new AtomicReference<>(initial);
-        var session = planner.openSession(input, strategy, initial,
+        var session = open(planner, input, strategy, resolved, null, initial,
             (body, phase, bounds, available) -> current.get().validate(body, phase, bounds, available));
         Arena terminal;
         try (session) {
@@ -211,15 +223,14 @@ public final class GroundSessionContract {
             && driver.effects == 3, "braking is observed and releases authority");
     }
 
-    private static void arrival(GroundPlanner planner, Strategy strategy) {
+    private static void arrival(GroundPlanner planner, Strategy strategy, boolean resolved) {
         var input = input();
         var request = input.ground();
         var world = new GroundContract.Host(.5);
         var smoothing = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.HOST),
             new PlanSmoothing.Limits(1, 1024, 8, 4, 1, 0, 1 << 18, 1 << 18), Optional.empty());
-        try (var session = strategy == Strategy.D_STAR_LITE
-            ? planner.openSessionWithSmoothing(input, strategy, world, world::validate, smoothing)
-            : planner.openSession(input, strategy, world, world::validate)) {
+        try (var session = open(planner, input, strategy, resolved, strategy == Strategy.D_STAR_LITE ? smoothing : null,
+            world, world::validate)) {
             finish(session, Status.READY);
             if (strategy == Strategy.D_STAR_LITE) {
                 var current = session.smoothingRevision().orElseThrow();
@@ -259,6 +270,108 @@ public final class GroundSessionContract {
                 require(proposal.command().isEmpty() && proposal.report().phase() == Phase.COMPLETED
                     && proposal.report().arrival().orElseThrow().equals(driver.current),
                     "moved Ground session confirms exact observation without another effect");
+            }
+        }
+    }
+
+    private static NavigationProfile.Builder profile(Input input) {
+        var request = input.ground();
+        var limits = request.limits();
+        var settings = request.settings();
+        return NavigationProfile.profile().routing(settings.strategy())
+            .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+                settings.timeError(), settings.maximumStep()))
+            .limits(new NavigationProfile.Limits(limits.searchStates(), limits.queueEntries(), limits.searchBytes(),
+                limits.pathBytes(), limits.checkBytes(), limits.sequencePhases(), limits.sequenceScratchBytes(),
+                limits.sequenceBytes(), limits.samplingBytes()))
+            .movements(List.of(new NamedMove("surface", request.moves().getFirst(), OptionalDouble.empty())),
+                List.of("surface"));
+    }
+
+    private static GroundNavigation.Request chain(GroundPlanner planner, NavigationProfile profile, Input input) {
+        var request = input.ground();
+        var settings = request.settings();
+        var limits = request.limits();
+        return new GroundNavigation(planner).agent(request.body()).usingProfile(profile,
+            new GroundSource(settings.edgeSpacing(), settings.projectionDistance(), limits.sourceStates(), limits.sourceBytes()))
+            .in(new GroundNavigation.World(request.world(), request.mesh(), request.gravity()))
+            .from(request.start()).goal(request.goal());
+    }
+
+    private static GroundSession open(GroundPlanner planner, Input input, Strategy strategy, boolean resolved,
+                                      PlanSmoothing.Settings smoothing, GroundHost snapshot, Validator live) {
+        if (!resolved) {
+            return smoothing == null ? planner.openSession(input, strategy, snapshot, live)
+                : planner.openSessionWithSmoothing(input, strategy, snapshot, live, smoothing);
+        }
+        var builder = profile(input).repair(new RepairSettings(new Revision(12, 2), strategy,
+            input.searchScratchBytes(), input.changedStates()));
+        if (smoothing != null) {
+            builder.smoothing(smoothing);
+        }
+        try (var profile = builder.resolve(new Revision(12, 1), new Revision(11, 1),
+            new SetupLimits(4096, 4096, 1, 32, 8192, 8192))) {
+            return chain(planner, profile, input).openSession(input.ground().request(),
+                new SessionRevisions(input.source(), input.graph()), snapshot, live,
+                AttemptLimits.from(input.ground().limits()));
+        }
+    }
+
+    private static void profileRefusals(GroundPlanner planner) {
+        var input = input();
+        var world = new GroundContract.Host(.5);
+        var revision = new Revision(12, 1);
+        var catalogue = new Revision(11, 1);
+        var setup = new SetupLimits(4096, 4096, 1, 32, 8192, 8192);
+        long staticWork;
+        try (var profile = profile(input).resolve(revision, catalogue, setup)) {
+            staticWork = profile.setupWork();
+            var request = chain(planner, profile, input);
+            try (var unexpected = request.openSession(input.ground().request(),
+                new SessionRevisions(input.source(), input.graph()), world, world::validate,
+                AttemptLimits.from(input.ground().limits()))) {
+                throw new AssertionError("Static-only profile opened a session");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.UNSUPPORTED && error.report().work() == 0,
+                    "missing repair policy fails before preparation");
+            }
+            try (var plan = request.open(input.ground().request(), world, AttemptLimits.from(input.ground().limits()))) {
+                require(plan.report().status() == Status.PLANNING || plan.report().status() == Status.READY,
+                    "static profile still opens through the shared chain");
+            }
+        }
+        var repair = new RepairSettings(revision, Strategy.LPA_STAR, input.searchScratchBytes(), input.changedStates());
+        try (var unexpected = profile(input).repair(repair).resolve(revision, catalogue, setup)) {
+            throw new AssertionError("Repair reused the static configuration revision");
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.INVALID, "distinct configuration revisions are required");
+        }
+        var builder = profile(input).repair(new RepairSettings(new Revision(12, 2), Strategy.LPA_STAR,
+            input.searchScratchBytes(), input.changedStates()));
+        try (var unexpected = builder.resolve(revision, catalogue,
+            new SetupLimits(staticWork, setup.inputBytes(), setup.entries(), setup.keyBytes(),
+                setup.catalogueBytes(), setup.selectionBytes()))) {
+            throw new AssertionError("Repair configuration bypassed the setup grant");
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.WORK_LIMIT && error.report().work() <= staticWork,
+                "both configurations share the setup grant");
+        }
+        try (var profile = builder.resolve(revision, catalogue, setup)) {
+            var chain = chain(planner, profile, input);
+            var limits = AttemptLimits.from(input.ground().limits());
+            int samples = world.samples();
+            try (var unexpected = chain.openSession(input.ground().request(),
+                new SessionRevisions(input.source(), input.graph()), world, world::validate,
+                new AttemptLimits(0, limits.inputBytes(), limits.meshTemporaryBytes(),
+                    limits.meshRetainedBytes(), limits.meshCells()))) {
+                throw new AssertionError("Opened incremental session with no work");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.WORK_LIMIT && world.samples() == samples,
+                    "attempt grant applies before sampling");
+            }
+            try (var plan = chain.open(input.ground().request(), world, limits)) {
+                require(plan.report().status() == Status.PLANNING || plan.report().status() == Status.READY,
+                    "repair configuration preserves static routing on the same profile");
             }
         }
     }

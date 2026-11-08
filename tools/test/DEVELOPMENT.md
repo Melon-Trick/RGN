@@ -48,6 +48,15 @@ après toute modification du harnais partagé. Le corpus Volume vérifie
 le reçu inconnu suivi du reçu appliqué sur la même commande et les
 observations de jonction jusqu'à la libération finale.
 
+Pour le profil incrémental T142, cibler
+`^rgn[.]navigation-(configuration-incremental-(resolution|permissions|snapshot)|session-native(-dstar|-original)?|session-authority)$`
+dans le noyau et `^rgn[.]java-(ground|volume|mixed)-contract$` dans le transport.
+Les suites JVM `:rgn-java:testGroundSessionJava` et `:rgn-java:testVolumeJava`
+exercent l'ouverture directe et via profil pour les trois stratégies,
+la fermeture du profil, les quotas, la réparation sans remesh et le refus
+d'une nouvelle source. Elles couvrent la conservation d'un reçu et
+l'arrivée observée, avec reprise après arrêt sur Volume.
+
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
 Rejouer `generation`, `precision` et `resources` avec

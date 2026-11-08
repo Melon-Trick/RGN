@@ -3,11 +3,14 @@ package rgn.dsl;
 
 import java.util.List;
 import java.util.Objects;
+import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
 import rgn.NavigationProfile;
+import rgn.NavigationProfile.SessionRevisions;
+import rgn.NavigationSession;
 import rgn.VolumeHost;
 import rgn.VolumeRequest.Attempt;
 import rgn.VolumeRequest.AttemptLimits;
@@ -66,11 +69,22 @@ public final class VolumeNavigation {
         }
 
         public Plan open(Revision revision, VolumeHost host, AttemptLimits limits) {
+            var attempt = attempt(revision, limits);
+            return profile.openVolume(attempt, host);
+        }
+
+        public NavigationSession openSession(Revision revision, SessionRevisions revisions, VolumeHost snapshot,
+                                             Validator live, AttemptLimits limits) {
+            var attempt = attempt(revision, limits);
+            return profile.openVolumeSession(attempt, revisions, snapshot, live);
+        }
+
+        private Attempt attempt(Revision revision, AttemptLimits limits) {
             if (profile == null || world == null || initial == null || destination == null || variants == null) {
                 throw new IllegalStateException("Volume request requires profile, world, variants, start and goal");
             }
-            return profile.openVolume(new Attempt(world.revision(), Objects.requireNonNull(revision), body,
-                world.domain(), world.gravity(), initial, destination, variants, Objects.requireNonNull(limits)), host);
+            return new Attempt(world.revision(), Objects.requireNonNull(revision), body, world.domain(),
+                world.gravity(), initial, destination, variants, Objects.requireNonNull(limits));
         }
     }
 }

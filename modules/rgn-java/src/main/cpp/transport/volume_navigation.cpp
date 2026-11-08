@@ -292,6 +292,32 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
 }
 } // namespace
 
+namespace {
+RgnVolumeInput profileVolumeInput(const RgnVolumeProfileRequest& request,
+                                  const NavigationConfiguration& configuration) noexcept {
+    RgnVolumeInput input{};
+    applyProfilePhysics(input, configuration);
+    input.world = request.world;
+    input.request = request.request;
+    input.origin = request.origin;
+    input.gravity = request.gravity;
+    input.localBounds = request.localBounds;
+    input.initial = request.initial;
+    input.terminal = request.terminal;
+    input.body = request.body;
+    input.maximumDepth = request.maximumDepth;
+    input.work = request.work;
+    input.inputBytes = request.inputBytes;
+    input.volumeTemporaryBytes = request.volumeTemporaryBytes;
+    input.volumeRetainedBytes = request.volumeRetainedBytes;
+    input.volumeCells = request.volumeCells;
+    input.sourceBytes = request.sourceBytes;
+    input.sourceScratchBytes = request.sourceScratchBytes;
+    input.proposalsPerState = request.proposalsPerState;
+    return input;
+}
+} // namespace
+
 RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
                                          const RgnVolumeProfileRequest* request,
                                          const RgnVolumeVariant* variants,
@@ -304,25 +330,7 @@ RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
         return refuseProfileOpen(status, handle, report);
     if (!request || request->reserved)
         return refuseProfileOpen(rgnInvalid, handle, report);
-    RgnVolumeInput input{};
-    applyProfilePhysics(input, profile->configuration);
-    input.world = request->world;
-    input.request = request->request;
-    input.origin = request->origin;
-    input.gravity = request->gravity;
-    input.localBounds = request->localBounds;
-    input.initial = request->initial;
-    input.terminal = request->terminal;
-    input.body = request->body;
-    input.maximumDepth = request->maximumDepth;
-    input.work = request->work;
-    input.inputBytes = request->inputBytes;
-    input.volumeTemporaryBytes = request->volumeTemporaryBytes;
-    input.volumeRetainedBytes = request->volumeRetainedBytes;
-    input.volumeCells = request->volumeCells;
-    input.sourceBytes = request->sourceBytes;
-    input.sourceScratchBytes = request->sourceScratchBytes;
-    input.proposalsPerState = request->proposalsPerState;
+    const auto input = profileVolumeInput(*request, profile->configuration);
     return openVolumePlan(&input,
                           variants,
                           variantCount,
@@ -411,14 +419,15 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             void* liveUser,
                             NavigationOpenOptions options,
                             RgnPlan** handle,
-                            RgnSessionReport* output) {
+                            RgnSessionReport* output,
+                            const NavigationConfiguration* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
     *output = {};
-    if (!input || !variants || !variantCount || !moves || !moveCount || !snapshot
+    if (!input || !variants || !variantCount || (!profile && (!moves || !moveCount)) || !snapshot
         || !snapshot->classify || !snapshot->validate || !live)
         return output->plan.status = rgnInvalid;
     const auto& volume = input->volume;
@@ -431,7 +440,8 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                                volume.body,
                                input->searchScratchBytes,
                                input->changedStates};
-    if (!validSessionInput(session, volume.strategy))
+    if (!validSessionInput(session)
+        || (!profile && incrementalStrategyKey(volume.strategy).empty()))
         return output->plan.status = rgnInvalid;
     if (!withinLimits(volume, variantCount, moveCount))
         return output->plan.status = rgnMemoryLimit;
@@ -441,9 +451,13 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
         auto plan = std::make_unique<RgnPlan>(*snapshot, volume);
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(output->plan, *plan, rgnWorkLimit);
-        auto values = settings(*plan, volume, incrementalStrategyKey(volume.strategy));
-        if (const auto status = configureOptions(values, options, plan->work); status != rgnReady)
-            return planReport(output->plan, *plan, status);
+        std::optional<NavigationSettings> values;
+        if (!profile) {
+            values = settings(*plan, volume, incrementalStrategyKey(volume.strategy));
+            if (const auto status = configureOptions(*values, options, plan->work);
+                status != rgnReady)
+                return planReport(output->plan, *plan, status);
+        }
         VolumeInputs data;
         const auto prepared = buildInputs(*plan,
                                           volume,
@@ -459,18 +473,22 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                                         volume.world,
                                         volume.gravity);
         NavigationBuilder builder;
-        builder.movements(data.choices)
-            .volume(std::shared_ptr<Volume>(std::move(plan->volume)),
-                    data.variants,
-                    {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
-        const auto status = finishSession(*plan,
-                                          builder,
-                                          std::move(values),
-                                          session,
-                                          std::move(planning),
-                                          live,
-                                          liveUser,
-                                          options);
+        builder.volume(std::shared_ptr<Volume>(std::move(plan->volume)),
+                       data.variants,
+                       {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
+        if (!profile)
+            builder.movements(data.choices);
+        const auto status =
+            profile ? openResolvedSession(
+                          *plan, builder, *profile, session, std::move(planning), live, liveUser)
+                    : finishSession(*plan,
+                                    builder,
+                                    std::move(*values),
+                                    session,
+                                    std::move(planning),
+                                    live,
+                                    liveUser,
+                                    options);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
@@ -479,6 +497,38 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
     }
 }
 } // namespace
+
+RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* profile,
+                                                const RgnVolumeProfileRequest* request,
+                                                const RgnSessionRevisions* revisions,
+                                                const RgnVolumeVariant* variants,
+                                                uint64_t variantCount,
+                                                const RgnVolumeHost* snapshot,
+                                                RgnValidatePhase live,
+                                                void* liveUser,
+                                                RgnPlan** handle,
+                                                RgnSessionReport* output) {
+    if (const auto status = access(profile); status != rgnReady)
+        return refuseSessionOpen(status, handle, output);
+    if (!profile->repair)
+        return refuseSessionOpen(rgnUnsupported, handle, output);
+    if (!request || request->reserved || !revisions)
+        return refuseSessionOpen(rgnInvalid, handle, output);
+    const auto volume = profileVolumeInput(*request, *profile->repair);
+    const RgnVolumeSessionInput input{volume, revisions->source, revisions->graph, 0, 0};
+    return openVolumeSession(&input,
+                             variants,
+                             variantCount,
+                             nullptr,
+                             0,
+                             snapshot,
+                             live,
+                             liveUser,
+                             {},
+                             handle,
+                             output,
+                             &*profile->repair);
+}
 
 RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
                            const RgnVolumeVariant* variants,

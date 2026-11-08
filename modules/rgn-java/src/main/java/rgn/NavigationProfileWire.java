@@ -7,9 +7,13 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.NavigationProfile.Limits;
+import rgn.NavigationProfile.RepairSettings;
+import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationProfile.SetupLimits;
 import rgn.VolumeRequest.Attempt;
 import rgn.internal.ffm.RgnNavigationProfileInput;
+import rgn.internal.ffm.RgnNavigationRepairSettings;
+import rgn.internal.ffm.RgnSessionRevisions;
 import rgn.internal.ffm.RgnVolumeProfileRequest;
 
 final class NavigationProfileWire {
@@ -40,6 +44,22 @@ final class NavigationProfileWire {
         RgnNavigationProfileInput.movementKeyBytes(output, setup.keyBytes());
         RgnNavigationProfileInput.catalogueBytes(output, setup.catalogueBytes());
         RgnNavigationProfileInput.selectionBytes(output, setup.selectionBytes());
+        return output;
+    }
+
+    static MemorySegment repair(Arena call, RepairSettings repair) {
+        var output = RgnNavigationRepairSettings.allocate(call);
+        GroundWire.write(RgnNavigationRepairSettings.revision(output), repair.revision());
+        RgnNavigationRepairSettings.strategy(output, repair.strategy().wire);
+        RgnNavigationRepairSettings.searchScratchBytes(output, repair.searchScratchBytes());
+        RgnNavigationRepairSettings.changedStates(output, repair.changedStates());
+        return output;
+    }
+
+    static MemorySegment session(Arena call, SessionRevisions revisions) {
+        var output = RgnSessionRevisions.allocate(call);
+        GroundWire.write(RgnSessionRevisions.source(output), revisions.source());
+        GroundWire.write(RgnSessionRevisions.graph(output), revisions.graph());
         return output;
     }
 
