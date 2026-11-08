@@ -36,6 +36,8 @@ import rgn.internal.ffm.RgnOrientedFollowingAxes;
 import rgn.internal.ffm.RgnOrientedFollowingHost;
 import rgn.internal.ffm.RgnOrientedFollowingOptions;
 import rgn.internal.ffm.RgnProfileOrientation;
+import rgn.internal.ffm.RgnProfileSessionOrientation;
+import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.ffm.RgnResolveFollowingPhase;
 import rgn.internal.ffm.RgnSampleFollowingPose;
 import rgn.internal.ffm.RgnState;
@@ -122,6 +124,14 @@ public final class OrientedFollowing {
         PoseSample sample(PoseRequest request, double time, long availableWork);
     }
 
+    /** Live following and the initial planning snapshot have separate callback lifetimes. */
+    public record SessionBinding(Binding live, PoseSampler snapshot) {
+        public SessionBinding {
+            Objects.requireNonNull(live);
+            Objects.requireNonNull(snapshot);
+        }
+    }
+
     private OrientedFollowing() {}
 
     static MemorySegment write(Arena call, Arena lifetime, HostCallbacks callbacks, Options options) {
@@ -185,6 +195,31 @@ public final class OrientedFollowing {
         } catch (SteeringWire.Failure failure) {
             throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
         }
+    }
+
+    static MemorySegment writeSessionBinding(Arena call, Arena lifetime, Arena snapshot,
+                                             HostCallbacks callbacks, SessionBinding binding) {
+        if (binding == null) {
+            return MemorySegment.NULL;
+        }
+        var live = binding.live();
+        try {
+            var wire = new SteeringWire(call, live.maximumWireBytes(), 0);
+            var output = RgnProfileSessionOrientation.allocate(wire);
+            var scratch = new SteeringWire(lifetime, live.maximumWireBytes() - wire.used(), 0);
+            writeHost(RgnProfileSessionOrientation.live(output), lifetime, scratch, callbacks,
+                live.frame(), live.host(), live.pose());
+            writeSnapshotPose(RgnProfileSessionOrientation.snapshot(output), snapshot, callbacks,
+                binding.snapshot());
+            return output;
+        } catch (SteeringWire.Failure failure) {
+            throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
+        }
+    }
+
+    static void writeSnapshotPose(MemorySegment output, Arena lifetime, HostCallbacks callbacks,
+                                  PoseSampler sampler) {
+        RgnSnapshotPoseHost.sample(output, poseCallback(lifetime, callbacks, sampler));
     }
 
     private static void writeAvoidance(MemorySegment output, Avoidance value) {
@@ -257,10 +292,14 @@ public final class OrientedFollowing {
             }, lifetime));
         RgnOrientedFollowingHost.validate(output,
             SteeringPhase.retainedValidator(lifetime, scratch, callbacks, host::validate));
-        RgnOrientedFollowingHost.samplePose(output, RgnSampleFollowingPose.allocate(
+        RgnOrientedFollowingHost.samplePose(output, poseCallback(lifetime, callbacks, poseSampler));
+    }
+
+    private static MemorySegment poseCallback(Arena lifetime, HostCallbacks callbacks, PoseSampler sampler) {
+        return RgnSampleFollowingPose.allocate(
             (user, input, time, pose, available, work) -> {
                 try {
-                    var result = poseSampler.sample(readPoseRequest(input), time, available);
+                    var result = sampler.sample(readPoseRequest(input), time, available);
                     if (result.status() == Status.READY) {
                         pose.reinterpret(JAVA_LONG.byteSize()).set(JAVA_LONG, 0, result.hostState());
                     }
@@ -268,7 +307,7 @@ public final class OrientedFollowing {
                 } catch (Throwable failure) {
                     return callbacks.failed(failure);
                 }
-            }, lifetime));
+            }, lifetime);
     }
 
     private static PoseRequest readPoseRequest(MemorySegment input) {

@@ -123,7 +123,8 @@ RgnStatus build(RgnPlan& plan,
                 const RgnGroundHost& snapshot,
                 const RgnGroundHost& live,
                 NavigationOpenOptions options,
-                const NavigationConfiguration* profile) {
+                const NavigationConfiguration* profile,
+                const RgnProfileSessionOrientation* orientation) {
     if (!plan.work.consume(triangles.size()) || !plan.work.consume(moves.size()))
         return rgnWorkLimit;
     std::optional<NavigationSettings> settings;
@@ -138,15 +139,30 @@ RgnStatus build(RgnPlan& plan,
         status != rgnReady)
         return status;
     auto planning = std::make_shared<HostWorld>(snapshot, input.world, input.gravity);
+    // The Ground source pins its sampler after construction. Keep the
+    // replaceable snapshot's validator and pose out of that ownership chain.
+    auto sampler =
+        orientation
+            ? std::make_shared<HostWorld>(RgnGroundHost{snapshot.sample, nullptr, snapshot.user},
+                                          input.world,
+                                          input.gravity)
+            : planning;
     auto mesh = std::shared_ptr<GroundMesh>(std::move(plan.mesh));
     NavigationBuilder builder;
     builder.ground(mesh,
-                   planning,
+                   std::move(sampler),
                    {input.edgeSpacing, input.projectionDistance},
                    {input.sourceStates, input.sourceBytes});
     if (profile)
-        return openResolvedSession(
-            plan, builder, *profile, session, std::move(planning), live.validate, live.user);
+        return openResolvedSession(plan,
+                                   builder,
+                                   *profile,
+                                   session,
+                                   std::move(planning),
+                                   live.validate,
+                                   live.user,
+                                   orientation ? &orientation->live : nullptr,
+                                   orientation ? &orientation->snapshot : nullptr);
     builder.movements(choices);
     return finishSession(plan,
                          builder,
@@ -191,7 +207,7 @@ RgnStatus rgn_java::finishSession(RgnPlan& plan,
                                std::move(planning),
                                live,
                                liveUser,
-                               options);
+                               options.oriented ? &options.oriented->live : nullptr);
 }
 
 RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,
@@ -201,7 +217,8 @@ RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,
                                         std::shared_ptr<HostWorld> planning,
                                         RgnValidatePhase live,
                                         void* liveUser,
-                                        NavigationOpenOptions options) {
+                                        const RgnOrientedFollowingHost* following,
+                                        const RgnSnapshotPoseHost* snapshotPose) {
     if (!configuration.values().incremental)
         return rgnInvalid;
     auto owner = std::make_unique<IncrementalPlan>();
@@ -209,8 +226,12 @@ RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,
     owner->snapshotRevision = input.world;
     owner->live = std::make_shared<HostWorld>(
         RgnGroundHost{nullptr, live, liveUser}, input.world, wire(plan.world().gravity()));
-    if (options.oriented)
-        owner->live->configureFollowing(options.oriented->live);
+    if (following)
+        owner->live->configureFollowing(*following);
+    if (snapshotPose) {
+        planning->configureSnapshotPose(*snapshotPose);
+        owner->needsSnapshotPose = true;
+    }
     const IncrementalSearchRegistry registry;
     auto built =
         builder.body({input.body}, owner->live)
@@ -253,7 +274,8 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                             NavigationOpenOptions options,
                             RgnPlan** handle,
                             RgnSessionReport* output,
-                            const NavigationConfiguration* profile = nullptr) {
+                            const NavigationConfiguration* profile = nullptr,
+                            const RgnProfileSessionOrientation* orientation = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -289,7 +311,8 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                                   *snapshot,
                                   *live,
                                   options,
-                                  profile);
+                                  profile,
+                                  orientation);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
@@ -309,13 +332,41 @@ RgnStatus rgnNavigationProfileOpenGroundSession(const RgnNavigationProfile* prof
                                                 const RgnGroundHost* live,
                                                 RgnPlan** handle,
                                                 RgnSessionReport* output) {
+    return rgnNavigationProfileOpenGroundSessionWithOrientation(profile,
+                                                                request,
+                                                                source,
+                                                                revisions,
+                                                                triangles,
+                                                                triangleCount,
+                                                                snapshot,
+                                                                live,
+                                                                nullptr,
+                                                                handle,
+                                                                output);
+}
+
+RgnStatus rgnNavigationProfileOpenGroundSessionWithOrientation(
+    const RgnNavigationProfile* profile,
+    const RgnGroundProfileRequest* request,
+    const RgnGroundProfileSource* source,
+    const RgnSessionRevisions* revisions,
+    const RgnTriangle* triangles,
+    uint64_t triangleCount,
+    const RgnGroundHost* snapshot,
+    const RgnGroundHost* live,
+    const RgnProfileSessionOrientation* orientation,
+    RgnPlan** handle,
+    RgnSessionReport* output) {
     if (const auto status = access(profile); status != rgnReady)
         return refuseSessionOpen(status, handle, output);
-    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+    if (const auto bound =
+            profileFollowingStatus(*profile, orientation ? &orientation->live : nullptr);
+        bound != rgnReady)
         return refuseSessionOpen(bound, handle, output);
     if (!profile->repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);
     if (!request || request->reserved || !source || !revisions
+        || (orientation && !orientation->snapshot.sample)
         || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
         return refuseSessionOpen(rgnInvalid, handle, output);
     const auto ground = profileGroundInput(*request, *source, *profile->repair);
@@ -330,7 +381,8 @@ RgnStatus rgnNavigationProfileOpenGroundSession(const RgnNavigationProfile* prof
                              {},
                              handle,
                              output,
-                             &*profile->repair);
+                             &*profile->repair,
+                             orientation);
 }
 
 RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
@@ -471,7 +523,8 @@ RgnStatus repair(RgnPlan* plan,
                  std::optional<SearchState> initial,
                  RgnValidatePhase validate,
                  void* user,
-                 RgnRepairReport* output) {
+                 RgnRepairReport* output,
+                 const RgnSnapshotPoseHost* pose = nullptr) {
     const auto accessStatus = access(plan);
     if (accessStatus != rgnReady)
         return accessStatus;
@@ -493,6 +546,10 @@ RgnStatus repair(RgnPlan* plan,
         || change->world.identity != owner.snapshotRevision.identity
         || change->world.revision < owner.snapshotRevision.revision)
         return rgnStale;
+    if (owner.needsSnapshotPose && (!pose || !pose->sample))
+        return rgnUnsupported;
+    if (!owner.needsSnapshotPose && pose)
+        return rgnInvalid;
     output->disposition = rgnRepairRefused;
     if (changedCount > owner.changedStates
         || changedCount > change->inputBytes / sizeof(SearchState))
@@ -520,6 +577,8 @@ RgnStatus repair(RgnPlan* plan,
             return wireChangeBuild(batch.status);
         auto planning = std::make_shared<HostWorld>(
             RgnGroundHost{nullptr, validate, user}, change->world, wire(owner.live->gravity()));
+        if (pose)
+            planning->configureSnapshotPose(*pose);
         const auto request = revision(change->request);
         const auto update =
             initial ? owner.session->update(
@@ -651,6 +710,19 @@ RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
                                RgnRepairReport* output) {
     return repair(
         plan, change, changed, changedCount, SearchState{initial}, validate, user, output);
+}
+
+RgnStatus rgnSessionRepairWithPose(RgnPlan* plan,
+                                   const RgnSessionChange* change,
+                                   const uint64_t* initial,
+                                   const uint64_t* changed,
+                                   uint64_t changedCount,
+                                   RgnValidatePhase validate,
+                                   void* user,
+                                   const RgnSnapshotPoseHost* pose,
+                                   RgnRepairReport* output) {
+    const auto departure = initial ? std::optional{SearchState{*initial}} : std::nullopt;
+    return repair(plan, change, changed, changedCount, departure, validate, user, output, pose);
 }
 
 RgnStatus rgnSessionCopyPath(RgnPlan* plan,

@@ -251,15 +251,30 @@ public final class NavigationProfile implements AutoCloseable {
     /** Plan with the immutable snapshot and admit later against the live validator. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source, AttemptLimits limits,
                                           SessionRevisions revisions, GroundHost snapshot, Validator live) {
+        return openGroundSession(attempt, source, limits, revisions, snapshot, live, null);
+    }
+
+    /** Bind the initial snapshot pose and the live orientation host independently. */
+    public GroundSession openGroundSession(Attempt attempt, GroundSource source, AttemptLimits limits,
+                                          SessionRevisions revisions, GroundHost snapshot, Validator live,
+                                          OrientedFollowing.SessionBinding following) {
         requireOpen();
-        return GroundSession.openResolved(handle, attempt, source, limits, revisions, snapshot, live, changedStates);
+        return GroundSession.openResolved(handle, attempt, source, limits, revisions, snapshot, live, changedStates,
+            following);
     }
 
     /** The Volume classifier is used only during construction of the initial snapshot. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt, SessionRevisions revisions,
                                                VolumeHost snapshot, Validator live) {
+        return openVolumeSession(attempt, revisions, snapshot, live, null);
+    }
+
+    /** Bind the initial snapshot pose and the live orientation host independently. */
+    public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt, SessionRevisions revisions,
+                                               VolumeHost snapshot, Validator live,
+                                               OrientedFollowing.SessionBinding following) {
         requireOpen();
-        return VolumePlanner.openResolvedSession(handle, attempt, revisions, snapshot, live, changedStates);
+        return VolumePlanner.openResolvedSession(handle, attempt, revisions, snapshot, live, changedStates, following);
     }
 
     public long setupWork() {

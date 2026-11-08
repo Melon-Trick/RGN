@@ -12,6 +12,7 @@ import rgn.NavigationProfile;
 import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationSession;
 import rgn.OrientedFollowing.Binding;
+import rgn.OrientedFollowing.SessionBinding;
 import rgn.VolumeHost;
 import rgn.VolumeRequest.Attempt;
 import rgn.VolumeRequest.AttemptLimits;
@@ -81,8 +82,13 @@ public final class VolumeNavigation {
 
         public NavigationSession openSession(Revision revision, SessionRevisions revisions, VolumeHost snapshot,
                                              Validator live, AttemptLimits limits) {
+            return openSession(revision, revisions, snapshot, live, limits, null);
+        }
+
+        public NavigationSession openSession(Revision revision, SessionRevisions revisions, VolumeHost snapshot,
+                                             Validator live, AttemptLimits limits, SessionBinding following) {
             var attempt = attempt(revision, limits);
-            return profile.openVolumeSession(attempt, revisions, snapshot, live);
+            return profile.openVolumeSession(attempt, revisions, snapshot, live, following);
         }
 
         private Attempt attempt(Revision revision, AttemptLimits limits) {

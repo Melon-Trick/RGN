@@ -79,16 +79,25 @@ refus à l'ouverture. Elle couvre aussi le suivi prédictif Volume et
 une preuve d'évitement pour un plan Ground issu du profil.
 [Transport statique et résultats](docs/build.md#resolved-oriented-following).
 
-Examiner la création et le remplacement des instantanés de session
-avant de lier les requêtes de pose à leur arène.
-Le descripteur C de pose directe ne porte pas la révision du monde.
-L'entrée du profil doit identifier la vue qui répond, ou lier un
-sampler distinct à chaque instantané adopté. Ne pas utiliser le
-callback du monde courant comme preuve de l'instantané sans contrat
-explicite de rejeu.
-Qualifier un changement de regard avec translation, un obstacle
-ou voisin, un refus sur observation de pose ou révision invalide,
-un quota insuffisant et un arrêt après perte de la preuve.
-Rejouer uniquement les contrats de suivi et sessions concernés et
-comparer l'observation des clients C++ et Java. Suivre séparément
-les opérateurs du DSL et les sessions mixtes dans le backlog.
+Pour les sessions Ground et Volume, rattacher le sampler et le
+validateur de planning au même instantané, dont la révision vient de
+la demande ou de la réparation. La liaison C++ conserve un descripteur
+de pose par monde physique. Java prépare une arène pour le nouvel
+instantané et la transfère au propriétaire uniquement à l'adoption.
+Le suivi, la résolution de phase et son échantillonnage restent dans
+l'arène du monde courant jusqu'à la destruction de la session.
+Une liaison unique à la durée de vie du profil ou un callback de
+pose courant réutilisé pour rejouer le planning introduirait un
+risque d'accès hors durée de vie ou de preuve fondée sur une autre
+révision. La séparation conserve l'autorité existante et demande à
+l'hôte un sampler pour chaque instantané. Les sources et limites de
+ce choix figurent ci-dessus.
+
+Les deux sessions sont raccordées et qualifiées sous Windows avec les
+[contrats Java et natifs ciblés](docs/build.md#resolved-oriented-session).
+L'adoption, les refus, le nouveau sampler et la publication du monde
+courant précèdent l'arrivée observée. Rejouer le même périmètre sous
+Linux et compléter la comparaison C++ et Java du regard avec
+translation et du retrait de preuve sous une autorité engagée.
+Le suivi orienté des plans mixtes reste à raccorder. Les opérateurs
+du DSL et les sessions mixtes restent suivis séparément dans le backlog.

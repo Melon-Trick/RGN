@@ -20,6 +20,7 @@ import rgn.NavigationProfile;
 import rgn.NavigationProfile.GroundSource;
 import rgn.NavigationProfile.SessionRevisions;
 import rgn.OrientedFollowing.Binding;
+import rgn.OrientedFollowing.SessionBinding;
 
 /** Assemble one request while keeping the native plan and its full control surface. */
 public final class GroundNavigation {
@@ -131,11 +132,16 @@ public final class GroundNavigation {
 
         public GroundSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
                                          Validator live, AttemptLimits limits) {
+            return openSession(revision, revisions, snapshot, live, limits, null);
+        }
+
+        public GroundSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
+                                         Validator live, AttemptLimits limits, SessionBinding following) {
             if (shared == null || anchors != null) {
                 throw new IllegalStateException("A Ground session requires a shared profile and source without a static anchor validator");
             }
             return shared.openGroundSession(attempt(revision), source, Objects.requireNonNull(limits),
-                revisions, snapshot, live);
+                revisions, snapshot, live, following);
         }
 
         public Plan openOriented(Revision revision, GroundHost host, AttemptLimits limits, Binding following) {

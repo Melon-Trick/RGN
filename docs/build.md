@@ -4186,11 +4186,9 @@ directes `NavigationProfile.openGroundWithOrientation` et
 Les symboles correspondants et
 `rgnNavigationProfileCreateWithOrientation` étendent l'ABI 3.
 
-Les plans mixtes et les sessions avec un profil orienté renvoient
-`UNSUPPORTED` à ce stade. Les sessions des planners directs
-gardent leurs entrées orientées et d'évitement. Le prochain raccord
-devra distinguer la pose de chaque instantané adopté de la pose
-servie par le monde courant.
+Les plans mixtes avec un profil orienté renvoient `UNSUPPORTED` à
+ce stade. Les sessions des planners directs gardent leurs entrées
+orientées et d'évitement.
 [Reynolds, séparation du steering et de la locomotion](https://www.red3d.com/cwr/steer/) ·
 [Van den Berg et al., hypothèses de l'évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/) ·
 [Oracle, confinement et propriété FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
@@ -4203,4 +4201,38 @@ insuffisant sont refusés avant les callbacks de géométrie. Le corpus
 exerce aussi le regard prédictif et l'arrivée Volume, puis une preuve
 d'évitement sur Ground. Ces scénarios et les régressions C ciblées
 passent sous Windows et Linux avec FFM régénéré.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="resolved-oriented-session"></a>
+
+### Pose du profil orienté dans une session réparable
+
+Ground et Volume acceptent `OrientedFollowing.SessionBinding` dans
+l'ouverture directe et dans le chaînage. Le binding fournit les callbacks
+de suivi du monde courant et un sampler distinct pour l'instantané initial.
+`repair(change, ids, validator, pose)` lie le nouveau validateur et le
+nouveau sampler à la révision de planning portée par `change`. Le même
+contrat permet de choisir un départ canonique lors de la réparation.
+Une session orientée refuse la réparation sans sampler. L'hôte publie
+séparément la révision observée du monde courant avant de reprendre la
+recherche. La réparation ne transfère aucune autorité d'exécution.
+
+Le noyau reçoit un monde physique de planning par instantané et conserve
+le monde courant configuré à l'ouverture. Le transport conserve O(1)
+descripteur de pose par instantané, avec au plus le descripteur précédent
+et le candidat pendant l'adoption. Les octets de l'hôte et les stubs FFM
+sont distincts. Une arène confinée est retirée après adoption, ou le
+candidat est retiré en cas de refus. Cette séparation permet de fermer
+le profil sans raccourcir la durée de vie des callbacks de la session.
+Une arène partagée entre les deux mondes rendrait leur retrait
+indépendant impossible. Les limites et sources du suivi orienté restent
+celles du profil ci-dessus.
+
+Sous Windows, les contrats Java de steering et de session passent
+avec FFM régénéré, ainsi que les douze contrats C++ du noyau et
+les quatre contrats C ciblés du transport. Les deux sessions testent
+le refus sans sampler, un quota de réparation insuffisant, la
+publication du monde courant et l'arrivée avec une pose prescrite.
+Le suivi adaptatif aux jonctions et l'évitement sont exercés par
+les cas existants du même périmètre.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).

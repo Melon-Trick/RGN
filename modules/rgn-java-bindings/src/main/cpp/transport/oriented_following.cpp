@@ -68,10 +68,16 @@ void HostWorld::configureFollowing(const RgnOrientedFollowingHost& host) {
     following_ = std::make_unique<const RgnOrientedFollowingHost>(host);
 }
 
+void HostWorld::configureSnapshotPose(const RgnSnapshotPoseHost& host) {
+    snapshotPose_ = std::make_unique<const RgnSnapshotPoseHost>(host);
+}
+
 MovementPoseSample HostWorld::samplePose(SourceRevision model,
                                          const MovementRequest& request,
                                          double time,
                                          WorkContext& context) {
+    if (snapshotPose_)
+        return queryPose(snapshotPose_->sample, snapshotPose_->user, model, request, time, context);
     return following_ && following_->samplePose
                ? queryPose(
                      following_->samplePose, following_->poseUser, model, request, time, context)

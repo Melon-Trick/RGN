@@ -32,6 +32,7 @@ public:
     rgn::MovementBodyCheck
     validate(const rgn::MovementCandidate&, rgn::MovementTrajectory&, rgn::WorkContext&) override;
     void configureFollowing(const RgnOrientedFollowingHost&);
+    void configureSnapshotPose(const RgnSnapshotPoseHost&);
     rgn::SourceRevision steeringFrame() const noexcept override;
     rgn::PathSteeringObservationResult observeSteering(const rgn::MovementObservation&,
                                                        rgn::WorkContext&) override;
@@ -47,6 +48,7 @@ private:
     rgn::SourceRevision revision_;
     rgn::Vec3 gravity_;
     std::unique_ptr<const RgnOrientedFollowingHost> following_;
+    std::unique_ptr<const RgnSnapshotPoseHost> snapshotPose_;
 };
 
 struct NavigationOpenOptions {
@@ -190,7 +192,8 @@ RgnStatus openResolvedSession(RgnPlan&,
                               std::shared_ptr<HostWorld> planning,
                               RgnValidatePhase live,
                               void* liveUser,
-                              NavigationOpenOptions = {});
+                              const RgnOrientedFollowingHost* following = nullptr,
+                              const RgnSnapshotPoseHost* snapshotPose = nullptr);
 RgnStatus
 publishSession(std::unique_ptr<RgnPlan>&, RgnPlan**, RgnSessionReport&, RgnStatus) noexcept;
 
@@ -200,6 +203,7 @@ struct IncrementalPlan {
     std::unique_ptr<rgn::WorkBudget> executionWork;
     uint64_t changedStates{};
     RgnRevision snapshotRevision{};
+    bool needsSnapshotPose{};
     std::unique_ptr<rgn::NavigationSession> session;
 };
 } // namespace rgn_java

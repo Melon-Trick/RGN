@@ -1774,6 +1774,14 @@ typedef struct RgnOrientedFollowingHost {
     RgnSampleFollowingPose samplePose;
     void *user, *poseUser;
 } RgnOrientedFollowingHost;
+typedef struct RgnSnapshotPoseHost {
+    RgnSampleFollowingPose sample;
+    void* user;
+} RgnSnapshotPoseHost;
+typedef struct RgnProfileSessionOrientation {
+    RgnOrientedFollowingHost live;
+    RgnSnapshotPoseHost snapshot;
+} RgnProfileSessionOrientation;
 enum {
     rgnFollowingFaceTranslation = 0,
     rgnFollowingFaceIndependent = 1
@@ -1843,6 +1851,43 @@ rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfile* profil
                                               const RgnOrientedFollowingHost* following,
                                               RgnPlan** plan,
                                               RgnPlanReport* report);
+/* Snapshot pose and validation belong to request.world. Live callbacks remain
+   callable until destruction and must track the published world revision. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileOpenGroundSessionWithOrientation(const RgnNavigationProfile* profile,
+                                                     const RgnGroundProfileRequest* request,
+                                                     const RgnGroundProfileSource* source,
+                                                     const RgnSessionRevisions* revisions,
+                                                     const RgnTriangle* triangles,
+                                                     uint64_t triangleCount,
+                                                     const RgnGroundHost* snapshot,
+                                                     const RgnGroundHost* live,
+                                                     const RgnProfileSessionOrientation* following,
+                                                     RgnPlan** plan,
+                                                     RgnSessionReport* report);
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileOpenVolumeSessionWithOrientation(const RgnNavigationProfile* profile,
+                                                     const RgnVolumeProfileRequest* request,
+                                                     const RgnSessionRevisions* revisions,
+                                                     const RgnVolumeVariant* variants,
+                                                     uint64_t variantCount,
+                                                     const RgnVolumeHost* snapshot,
+                                                     RgnValidatePhase live,
+                                                     void* liveUser,
+                                                     const RgnProfileSessionOrientation* following,
+                                                     RgnPlan** plan,
+                                                     RgnSessionReport* report);
+/* Optional initial is a canonical ID. Only a committed repair retains the new
+   snapshot's validator and pose callback, both scoped to change.world. */
+RGN_JAVA_API RgnStatus rgnSessionRepairWithPose(RgnPlan* plan,
+                                                const RgnSessionChange* change,
+                                                const uint64_t* initial,
+                                                const uint64_t* changed,
+                                                uint64_t changedCount,
+                                                RgnValidatePhase validate,
+                                                void* user,
+                                                const RgnSnapshotPoseHost* pose,
+                                                RgnRepairReport* report);
 typedef struct RgnSteeringPhaseReport {
     RgnSteeringExtendedReport preference;
     RgnExecutionReport execution;

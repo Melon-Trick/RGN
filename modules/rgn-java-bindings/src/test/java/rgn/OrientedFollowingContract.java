@@ -25,8 +25,11 @@ import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSession.Change;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Separation;
+import rgn.NavigationProfile.RepairSettings;
+import rgn.NavigationProfile.SessionRevisions;
 import rgn.OrientedFollowing.Avoidance;
 import rgn.OrientedFollowing.Axes;
 import rgn.OrientedFollowing.Binding;
@@ -36,6 +39,7 @@ import rgn.OrientedFollowing.Options;
 import rgn.OrientedFollowing.PoseRequest;
 import rgn.OrientedFollowing.PoseSample;
 import rgn.OrientedFollowing.Policy;
+import rgn.OrientedFollowing.SessionBinding;
 import rgn.OrientedFollowing.Snapshot;
 import rgn.PhaseCoordination.Peer;
 import rgn.PhaseCoordination.Permit;
@@ -63,6 +67,10 @@ import rgn.dsl.VolumeNavigation;
 final class OrientedFollowingContract {
     private static final Revision FRAME = new Revision(191, 1);
     private static final Revision EXECUTION = new Revision(192, 1);
+    private static final Revision SOURCE = new Revision(195, 1);
+    private static final Revision GRAPH = new Revision(196, 1);
+    private static final RepairSettings REPAIR =
+        new RepairSettings(new Revision(201, 1), NavigationSession.Strategy.LPA_STAR, 1 << 20, 512);
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final Vec3 REST = new Vec3(0, 0, 0);
     private static final double SCALE = 1_000_000;
@@ -76,9 +84,11 @@ final class OrientedFollowingContract {
         ground(ground, true, false);
         ground(ground, false, true);
         resolvedGround(ground);
+        resolvedGroundSession(ground);
         var volume = VolumePlanner.load(library);
         volume(volume);
         resolvedVolume();
+        resolvedVolumeSession();
         sharedAvoidance(ground, volume, -1);
         sharedAvoidance(ground, volume, 0);
         sharedAvoidance(ground, volume, 1);
@@ -100,15 +110,23 @@ final class OrientedFollowingContract {
     }
 
     private static NavigationProfile groundProfile(GroundRequest request, Options options) {
+        return groundProfile(request, options, null);
+    }
+
+    private static NavigationProfile groundProfile(GroundRequest request, Options options, RepairSettings repair) {
         var caps = request.limits();
         var settings = request.settings();
-        return profile(options, settings.strategy(),
+        var builder = profile(options, settings.strategy(),
             new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
                 settings.timeError(), settings.maximumStep()),
             new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(), caps.pathBytes(),
                 caps.checkBytes(), caps.sequencePhases(), caps.sequenceScratchBytes(), caps.sequenceBytes(), caps.samplingBytes()),
-            request.moves().getFirst(), OptionalDouble.empty())
-            .resolve(new Revision(199, 1), new Revision(200, 1), new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
+            request.moves().getFirst(), OptionalDouble.empty());
+        if (repair != null) {
+            builder.repair(repair);
+        }
+        return builder.resolve(new Revision(199, 1), new Revision(200, 1),
+            new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
     }
 
     private static GroundNavigation.Request groundChain(GroundPlanner planner, NavigationProfile profile,
@@ -147,6 +165,115 @@ final class OrientedFollowingContract {
         }
     }
 
+    private static void resolvedGroundSession(GroundPlanner planner) {
+        var base = GroundContract.request(12, 1024, 4_000_000, 3.25);
+        var request = new GroundRequest(base.world(), base.request(), base.body(), base.mesh(), base.gravity(),
+            base.start(), withPose(base.goal(), base.goal().hostState() + 1), base.moves(), base.settings(), base.limits());
+        var geometry = new GroundContract.Host(.5);
+        var live = new Host(false, false, false);
+        var snapshot = new SnapshotPose();
+        try (var profile = groundProfile(request, options(live, 4096), REPAIR);
+             var session = groundChain(planner, profile, request).openSession(request.request(),
+                 new SessionRevisions(SOURCE, GRAPH), geometry, geometry::validate, AttemptLimits.from(request.limits()),
+                 new SessionBinding(new Binding(FRAME, live, live::sample, 4096), snapshot::sample))) {
+            profile.close();
+            var before = ready(session);
+            var ids = new long[Math.toIntExact(session.canonicalRange().orElseThrow().states())];
+            for (int index = 0; index < ids.length; index++) {
+                ids[index] = index;
+            }
+            var after = repairedSnapshot(session, geometry::validate, snapshot, before, ids);
+            drive(session.follow(admission(session.followingGuide().orElseThrow())),
+                live, request.body(), after.liveWorld(), request.start(), request.goal(), false);
+        }
+    }
+
+    private static NavigationProfile.Builder volumeProfile(VolumeRequest request, Host host) {
+        var caps = request.limits();
+        var prep = caps.preparation();
+        var motion = request.moves().getFirst();
+        return profile(options(host, 4096), request.settings().strategy(), request.settings().execution(),
+            new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(), caps.pathBytes(),
+                prep.checkBytes(), prep.sequencePhases(), prep.sequenceScratchBytes(), prep.sequenceBytes(), prep.samplingBytes()),
+            motion.movement(), OptionalDouble.of(motion.maximumControlAcceleration()));
+    }
+
+    private static VolumeRequest.AttemptLimits volumeLimits(VolumeRequest request) {
+        var caps = request.limits();
+        var prep = caps.preparation();
+        return new VolumeRequest.AttemptLimits(prep.work(), prep.inputBytes(), caps.volumeTemporaryBytes(),
+            caps.volumeRetainedBytes(), caps.volumeCells(), caps.sourceBytes(), caps.sourceScratchBytes(), caps.proposalsPerState());
+    }
+
+    private static void resolvedVolumeSession() {
+        var goal = VolumeContract.GOAL;
+        var request = VolumeContract.fixture(1024, 1 << 20, withPose(goal, goal.hostState() + 1));
+        var geometry = new VolumeContract.Host();
+        var live = new Host(true, false, false);
+        var snapshot = new SnapshotPose();
+        try (var profile = volumeProfile(request, live).repair(REPAIR)
+                .resolve(new Revision(199, 1), new Revision(200, 1),
+                    new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
+             var session = new VolumeNavigation().agent(request.body()).usingProfile(profile)
+                .in(new VolumeNavigation.World(request.world(), request.domain(), request.gravity()))
+                .variants(request.variants()).from(request.start()).goal(request.goal())
+                .openSession(request.request(), new SessionRevisions(SOURCE, GRAPH), geometry, geometry::validate,
+                    volumeLimits(request), new SessionBinding(new Binding(FRAME, live, live::sample, 4096), snapshot::sample))) {
+            profile.close();
+            // The free root has two anchor IDs and one canonical variant.
+            var after = repairedSnapshot(session, geometry::validate, snapshot, ready(session), new long[]{0, 1, 2});
+            drive(session.follow(admission(session.followingGuide().orElseThrow())),
+                live, request.body(), after.liveWorld(), request.start(), request.goal(), false);
+        }
+    }
+
+    private static GroundSession.Report ready(NavigationSession session) {
+        var report = session.report();
+        for (int slice = 0; slice < 1024 && report.plan().status() == Status.PLANNING; ++slice) {
+            report = session.advance(8);
+        }
+        require(report.plan().status() == Status.READY, "snapshot-oriented route " + report);
+        return report;
+    }
+
+    private static GroundSession.Report repairedSnapshot(NavigationSession session, GroundHost.Validator validator,
+                                                          SnapshotPose oldPose, GroundSession.Report before, long[] ids) {
+        require(oldPose.samples > 0, "initial planning must use the snapshot pose");
+        var world = new Revision(before.snapshotWorld().identity(), before.snapshotWorld().revision() + 1);
+        var request = new Revision(before.request().identity(), before.request().revision() + 1);
+        var graph = new Revision(before.graph().identity(), before.graph().revision() + 1);
+        var change = new Change(SOURCE, GRAPH, graph, request, world, 4_000_000, 1 << 20);
+        var missing = session.repair(change, ids, validator);
+        require(missing.status() == Status.UNSUPPORTED && !missing.committed() && session.report().equals(before),
+            "oriented repair requires a pose for its snapshot");
+        var replacement = new SnapshotPose();
+        var noWork = new Change(SOURCE, GRAPH, graph, request, world, 0, change.inputBytes());
+        var limited = session.repair(noWork, ids, validator, replacement::sample);
+        require(limited.status() == Status.WORK_LIMIT && !limited.committed() && session.report().equals(before)
+            && replacement.samples == 0, "repair work limit retains the old snapshot");
+        var oldCalls = oldPose.samples;
+        var repair = session.repair(change, ids, validator, replacement::sample);
+        require(repair.committed() && repair.session().snapshotWorld().equals(world)
+            && repair.session().liveWorld().equals(before.liveWorld()), "repair only adopts the snapshot " + repair);
+        require(session.publishWorld(world) == Status.READY, "publish the observed live epoch before advancing");
+        var after = ready(session);
+        require(after.snapshotWorld().equals(world) && after.liveWorld().equals(world)
+            && after.graph().equals(graph) && after.episode() == before.episode() + 1
+            && replacement.samples > 0 && oldPose.samples == oldCalls,
+            "new planning epoch replaces only the snapshot callbacks " + after);
+        return after;
+    }
+
+    private static final class SnapshotPose {
+        private int samples;
+
+        PoseSample sample(PoseRequest request, double time, long available) {
+            ++samples;
+            return new PoseSample(Status.READY,
+                poseAt(request.initial(), request.terminal(), request.duration(), time), 1);
+        }
+    }
+
     private static void refusedOpen(Supplier<Plan> open, Status status) {
         try (var unexpected = open.get()) {
             throw new AssertionError("Unexpected oriented plan " + unexpected.report());
@@ -172,20 +299,13 @@ final class OrientedFollowingContract {
         var geometry = new VolumeContract.Host();
         geometry.solid = true;
         var host = new Host(true, false, false);
-        var caps = request.limits();
-        var prep = caps.preparation();
-        var motion = request.moves().getFirst();
-        try (var profile = profile(options(host, 4096), request.settings().strategy(), request.settings().execution(),
-                new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(), caps.pathBytes(),
-                    prep.checkBytes(), prep.sequencePhases(), prep.sequenceScratchBytes(), prep.sequenceBytes(), prep.samplingBytes()),
-                motion.movement(), OptionalDouble.of(motion.maximumControlAcceleration()))
+        try (var profile = volumeProfile(request, host)
                 .resolve(new Revision(199, 1), new Revision(200, 1), new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
              var plan = new VolumeNavigation().agent(request.body()).usingProfile(profile)
                 .in(new VolumeNavigation.World(request.world(), request.domain(), request.gravity()))
                 .variants(request.variants()).from(request.start()).goal(request.goal())
                 .openOriented(request.request(), geometry,
-                    new VolumeRequest.AttemptLimits(prep.work(), prep.inputBytes(), caps.volumeTemporaryBytes(),
-                        caps.volumeRetainedBytes(), caps.volumeCells(), caps.sourceBytes(), caps.sourceScratchBytes(), caps.proposalsPerState()),
+                    volumeLimits(request),
                     new Binding(FRAME, host, host::sample, 4096))) {
             profile.close();
             drive(prepare(plan), host, request.body(), request.world(), request.start(), request.goal());
@@ -690,6 +810,11 @@ final class OrientedFollowingContract {
     }
 
     private static void drive(Admission admitted, Host host, long body, Revision source, State start, State goal) {
+        drive(admitted, host, body, source, start, goal, true);
+    }
+
+    private static void drive(Admission admitted, Host host, long body, Revision source, State start, State goal,
+                              boolean adjustable) {
         require(admitted.status() == Status.READY && admitted.committed(), admitted.toString());
         var driver = new ExecutionDriver(body, source, start);
         var execution = admitted.execution().orElseThrow();
@@ -710,9 +835,12 @@ final class OrientedFollowingContract {
             require(command.execution().equals(EXECUTION), "authority changed");
             var report = settle(execution, driver, proposal);
             if (report.phase() == Phase.COMPLETED) {
-                require(report.authority() == Authority.FREE && host.turns > 0 && host.interior
+                require(report.authority() == Authority.FREE && host.poseSamples > 0
                     && report.arrival().orElseThrow().state().hostState() == goal.hostState(), "oriented arrival " + report);
-                expired(host.sweep);
+                if (adjustable) {
+                    require(host.turns > 0 && host.interior, "editable junction must have applied a turn");
+                    expired(host.sweep);
+                }
                 return;
             }
         }
@@ -756,6 +884,7 @@ final class OrientedFollowingContract {
         private final GroundHost.Validator physical;
         private int turns;
         private int observations;
+        private int poseSamples;
         private boolean interior;
         private Trajectory sweep;
 
@@ -824,6 +953,7 @@ final class OrientedFollowingContract {
         }
 
         PoseSample sample(PoseRequest request, double time, long available) {
+            ++poseSamples;
             return new PoseSample(Status.READY,
                 poseAt(request.initial(), request.terminal(), request.duration(), time), 1);
         }

@@ -81,6 +81,12 @@ Pour le profil orienté statique, reprendre ces suites avec
 `OrientedFollowingContract` couvre la fermeture du profil, deux
 bindings isolés, les refus de repère, quota et collision,
 le suivi prédictif Volume et l'évitement du plan Ground résolu.
+Pour le profil orienté des sessions, exécuter ces trois tâches JVM et
+`^rgn[.]java-(ground|volume|steering(-phase)?)-contract$` dans le
+transport. Le nouveau cas rejoue l'adoption d'une pose de planning
+distincte dans Ground et Volume, le refus sans sampler et le quota
+de réparation, la publication séparée du monde courant, puis
+l'échantillonnage en direct d'une phase à pose fixe jusqu'à l'arrivée.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

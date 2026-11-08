@@ -22,6 +22,7 @@ import rgn.GroundSession.Change;
 import rgn.GroundSession.Disposition;
 import rgn.GroundSession.Repair;
 import rgn.GroundSession.Report;
+import rgn.OrientedFollowing.PoseSampler;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRepairReport;
 import rgn.internal.ffm.RgnRevision;
@@ -31,6 +32,7 @@ import rgn.internal.ffm.RgnSessionPath;
 import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.ffm.RgnSessionReport;
 import rgn.internal.ffm.RgnSessionSmoothingRevision;
+import rgn.internal.ffm.RgnSnapshotPoseHost;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -198,15 +200,25 @@ public class NavigationSession implements AutoCloseable {
 
     /** Borrow the complete list of affected canonical IDs for this call. */
     public Repair repair(Change change, long[] ids, Validator validator) {
-        return repair(change, OptionalLong.empty(), ids, validator);
+        return repair(change, OptionalLong.empty(), ids, validator, null);
     }
 
     /** Adopt the changed graph and a canonical departure from its source in one episode. */
     public Repair repair(Change change, long initial, long[] ids, Validator validator) {
-        return repair(change, OptionalLong.of(initial), ids, validator);
+        return repair(change, OptionalLong.of(initial), ids, validator, null);
     }
 
-    private Repair repair(Change change, OptionalLong initial, long[] ids, Validator validator) {
+    /** Adopt the validator and pose sampler together for the new immutable planning snapshot. */
+    public Repair repair(Change change, long[] ids, Validator validator, PoseSampler pose) {
+        return repair(change, OptionalLong.empty(), ids, validator, Objects.requireNonNull(pose));
+    }
+
+    /** Adopt the new snapshot and canonical departure in the same repair. */
+    public Repair repair(Change change, long initial, long[] ids, Validator validator, PoseSampler pose) {
+        return repair(change, OptionalLong.of(initial), ids, validator, Objects.requireNonNull(pose));
+    }
+
+    private Repair repair(Change change, OptionalLong initial, long[] ids, Validator validator, PoseSampler pose) {
         plan.requireOpen();
         Objects.requireNonNull(validator);
         if (ids.length > changedStates || ids.length > change.inputBytes() / JAVA_LONG.byteSize()) {
@@ -223,11 +235,14 @@ public class NavigationSession implements AutoCloseable {
             // buffer and native conversion are bounded separately by inputBytes.
             var changed = ids.length == 0 ? MemorySegment.NULL : call.allocateFrom(JAVA_LONG, ids);
             var input = SessionWire.change(call, change);
-            int code = initial.isPresent()
-                ? RgnNative.rgnSessionRepairFrom(plan.handle(), input, initial.getAsLong(),
-                    changed, ids.length, validate, MemorySegment.NULL, output)
-                : RgnNative.rgnSessionRepair(plan.handle(), input, changed, ids.length, validate, MemorySegment.NULL,
-                    output);
+            var departure = initial.isPresent() ? call.allocateFrom(JAVA_LONG, initial.getAsLong()) : MemorySegment.NULL;
+            var poseHost = MemorySegment.NULL;
+            if (pose != null) {
+                poseHost = RgnSnapshotPoseHost.allocate(call);
+                OrientedFollowing.writeSnapshotPose(poseHost, staged, plan.callbacks(), pose);
+            }
+            int code = RgnNative.rgnSessionRepairWithPose(plan.handle(), input, departure, changed, ids.length,
+                validate, MemorySegment.NULL, poseHost, output);
             boolean committed = RgnRepairReport.committed(output) != 0;
             if (committed) {
                 var retired = snapshot;

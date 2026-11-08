@@ -438,7 +438,8 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             NavigationOpenOptions options,
                             RgnPlan** handle,
                             RgnSessionReport* output,
-                            const NavigationConfiguration* profile = nullptr) {
+                            const NavigationConfiguration* profile = nullptr,
+                            const RgnProfileSessionOrientation* orientation = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -497,8 +498,15 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
         if (!profile)
             builder.movements(data.choices);
         const auto status =
-            profile ? openResolvedSession(
-                          *plan, builder, *profile, session, std::move(planning), live, liveUser)
+            profile ? openResolvedSession(*plan,
+                                          builder,
+                                          *profile,
+                                          session,
+                                          std::move(planning),
+                                          live,
+                                          liveUser,
+                                          orientation ? &orientation->live : nullptr,
+                                          orientation ? &orientation->snapshot : nullptr)
                     : finishSession(*plan,
                                     builder,
                                     std::move(*values),
@@ -526,13 +534,41 @@ RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* prof
                                                 void* liveUser,
                                                 RgnPlan** handle,
                                                 RgnSessionReport* output) {
+    return rgnNavigationProfileOpenVolumeSessionWithOrientation(profile,
+                                                                request,
+                                                                revisions,
+                                                                variants,
+                                                                variantCount,
+                                                                snapshot,
+                                                                live,
+                                                                liveUser,
+                                                                nullptr,
+                                                                handle,
+                                                                output);
+}
+
+RgnStatus rgnNavigationProfileOpenVolumeSessionWithOrientation(
+    const RgnNavigationProfile* profile,
+    const RgnVolumeProfileRequest* request,
+    const RgnSessionRevisions* revisions,
+    const RgnVolumeVariant* variants,
+    uint64_t variantCount,
+    const RgnVolumeHost* snapshot,
+    RgnValidatePhase live,
+    void* liveUser,
+    const RgnProfileSessionOrientation* orientation,
+    RgnPlan** handle,
+    RgnSessionReport* output) {
     if (const auto status = access(profile); status != rgnReady)
         return refuseSessionOpen(status, handle, output);
-    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+    if (const auto bound =
+            profileFollowingStatus(*profile, orientation ? &orientation->live : nullptr);
+        bound != rgnReady)
         return refuseSessionOpen(bound, handle, output);
     if (!profile->repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);
-    if (!request || request->reserved || !revisions)
+    if (!request || request->reserved || !revisions
+        || (orientation && !orientation->snapshot.sample))
         return refuseSessionOpen(rgnInvalid, handle, output);
     const auto volume = profileVolumeInput(*request, *profile->repair);
     const RgnVolumeSessionInput input{volume, revisions->source, revisions->graph, 0, 0};
@@ -547,7 +583,8 @@ RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* prof
                              {},
                              handle,
                              output,
-                             &*profile->repair);
+                             &*profile->repair,
+                             orientation);
 }
 
 RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,

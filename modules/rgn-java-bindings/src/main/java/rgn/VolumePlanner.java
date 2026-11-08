@@ -140,7 +140,8 @@ public final class VolumePlanner {
 
     static NavigationSession openResolvedSession(MemorySegment profile, VolumeRequest.Attempt attempt,
                                                  NavigationProfile.SessionRevisions revisions, VolumeHost initial,
-                                                 Validator live, long changedStates) {
+                                                 Validator live, long changedStates,
+                                                 OrientedFollowing.SessionBinding following) {
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
         var data = VolumeWire.inputs(attempt.variants(), List.of());
@@ -149,10 +150,11 @@ public final class VolumePlanner {
         }
         return NavigationSession.open(changedStates, NavigationSession::new,
             (call, lifetime, snapshot, callback, handle, report) ->
-                RgnNative.rgnNavigationProfileOpenVolumeSession(profile, NavigationProfileWire.volume(call, attempt),
+                RgnNative.rgnNavigationProfileOpenVolumeSessionWithOrientation(profile, NavigationProfileWire.volume(call, attempt),
                     NavigationProfileWire.session(call, revisions), data.variants(call), data.variantCount(),
                     volumeHost(call, snapshot, callback, initial), callback.validator(live, lifetime),
-                    MemorySegment.NULL, handle, report));
+                    MemorySegment.NULL, OrientedFollowing.writeSessionBinding(call, lifetime, snapshot, callback,
+                        following), handle, report));
     }
 
     static MemorySegment volumeHost(Arena call, Arena validatorLifetime, HostCallbacks callback,

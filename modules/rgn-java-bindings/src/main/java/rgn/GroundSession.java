@@ -113,7 +113,7 @@ public final class GroundSession extends NavigationSession {
 
     static GroundSession openResolved(MemorySegment profile, Attempt attempt, GroundSource source,
                                       AttemptLimits limits, SessionRevisions revisions, GroundHost initial,
-                                      Validator live, long changedStates) {
+                                      Validator live, long changedStates, OrientedFollowing.SessionBinding following) {
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
         var triangles = attempt.mesh().triangles();
@@ -125,10 +125,11 @@ public final class GroundSession extends NavigationSession {
             (call, lifetime, snapshot, callbacks, handle, report) -> {
                 var routing = RgnGroundProfileSource.allocate(call);
                 GroundProfileWire.writeSource(routing, source);
-                return RgnNative.rgnNavigationProfileOpenGroundSession(profile,
+                return RgnNative.rgnNavigationProfileOpenGroundSessionWithOrientation(profile,
                     GroundProfileWire.request(call, attempt, limits), routing,
                     NavigationProfileWire.session(call, revisions), geometry.triangles(call), geometry.triangleCount(),
                     snapshotHost(call, snapshot, callbacks, initial), callbacks.groundHost(call, live, lifetime),
+                    OrientedFollowing.writeSessionBinding(call, lifetime, snapshot, callbacks, following),
                     handle, report);
             });
     }

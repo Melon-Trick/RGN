@@ -111,8 +111,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [service de pose du monde](docs/kernel.md#world-pose-program)
   permet de partager les modèles du catalogue pour T143. Le suivi
   orienté et l'évitement s'ouvrent depuis le [profil commun statique](docs/build.md#resolved-oriented-following)
-  pour Ground et Volume. Raccorder les plans mixtes et les sessions
-  au suivi orienté résolu et comparer les traces C++ et Java.
+  pour Ground et Volume. Les [sessions Ground et Volume](docs/build.md#resolved-oriented-session)
+  séparent la pose de planning de la pose du monde courant lors des réparations.
+  Raccorder les plans mixtes au suivi orienté résolu et comparer les traces
+  de suivi orienté C++ et Java.
   L'ouverture de sessions mixtes reste à traiter.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
