@@ -59,6 +59,7 @@ final class TerrainContract {
         exerciseVolumeCapture();
         exercisePartialCapture();
         exercisePartialStep(planner);
+        exerciseStepProfiles(planner);
         exercisePlayerModes(planner);
         FlightTraceContract.run(planner);
         var terrain = slab();
@@ -247,6 +248,31 @@ final class TerrainContract {
     }
 
     private static World stepWorld(boolean ceiling, boolean separateSlabs) {
+        return stepWorld(ceiling ? 81 : -1, separateSlabs);
+    }
+
+    private static void exerciseStepProfiles(GroundPlanner planner) {
+        var region = new Region(20, 24, 79, 84, -3, 0);
+        var snapshot = BlockSnapshot.captureVolume(stepWorld(82, false), region, Material.STONE, 64, 4);
+        var small = new Terrain(snapshot,
+            new Bounds(new Vec3(-.225, 0, -.225), new Vec3(.225, 1.35, .225)), BODY);
+        var ordinary = new Terrain(snapshot,
+            new Bounds(new Vec3(-.3, 0, -.3), new Vec3(.3, 1.8, .3)), BODY);
+        var start = new Vec3(20.65, 80, -1.5);
+        var end = new Vec3(21.025, 80.5, -1.5);
+        var initial = new State(start, Fixture.ZERO, OptionalLong.of(small.supportAt(start)), 0);
+        var terminal = new State(end, Fixture.ZERO, OptionalLong.of(small.supportAt(end)), 0);
+        var move = new SampledMove(new Revision(3, 1), initial,
+            List.of(new SampledStep(terminal, new Bounds(start, end))), Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
+        require(initial.support().orElseThrow() == ordinary.supportAt(start)
+            && terminal.support().orElseThrow() == ordinary.supportAt(end)
+            && !small.coversShape(ordinary.shape()), "same supports with distinct body envelopes");
+        preparePartialStep(planner, small, move, .6, Status.READY);
+        preparePartialStep(planner, ordinary, move, .6, Status.COLLISION);
+        System.out.println("PASS two body profiles share the captured step and differ on headroom");
+    }
+
+    private static World stepWorld(int ceilingY, boolean separateSlabs) {
         var slabData = stub(Slab.class, (self, method, args) -> switch (method.getName()) {
             case "isWaterlogged" -> false;
             default -> throw new AssertionError(method);
@@ -267,7 +293,7 @@ final class TerrainContract {
             case "isChunkLoaded" -> true;
             case "getBlockAt" -> {
                 int x = (int) args[0], y = (int) args[1], z = (int) args[2];
-                if (y == 79 || ceiling && y == 81 && x == 20 && z == -2) {
+                if (y == 79 || y == ceilingY && x == 20 && z == -2) {
                     yield floor;
                 }
                 if (y == 80 && z == -2) {

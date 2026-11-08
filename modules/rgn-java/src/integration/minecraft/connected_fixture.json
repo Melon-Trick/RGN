@@ -36,6 +36,12 @@
     "step-observation-lag": 2,
     "step-shape-boxes": 2
   },
+  "stepProfile": {
+    "step-profile-small": 0.75,
+    "step-profile-enlarged": 0.875,
+    "step-profile-ceiling": 2,
+    "step-profile-settle": 2
+  },
   "jumpGap": {
     "offset": 2,
     "columns": 1,

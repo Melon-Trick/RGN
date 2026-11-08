@@ -89,6 +89,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final Settings settings;
     private final NativeCase nativeCase;
     private final StepScenario stepScenario;
+    private final StepBodyProfile stepProfile;
     private final PlayerJump.Settings jumpSettings;
     private final boolean nativeJumpCase;
     private final int jumpGapColumns;
@@ -135,6 +136,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         nativeCase = selectedCase == null ? null : NativeCase.valueOf(selectedCase);
         var stepCase = System.getProperty("rgn.minecraft.player.native-step");
         stepScenario = stepCase == null ? null : StepScenario.valueOf(stepCase);
+        stepProfile = stepScenario != null && stepScenario.profile()
+            ? new StepBodyProfile(stepScenario != StepScenario.PROFILE_TALL) : null;
         jumpSettings = Boolean.getBoolean("rgn.minecraft.player.jump") ? PlayerJump.Settings.load(settings.distance) : null;
         nativeJumpCase = Boolean.getBoolean("rgn.minecraft.player.native-jump");
         jumpGapColumns = Integer.getInteger("rgn.minecraft.player.jump-gap-columns", 0);
@@ -277,6 +280,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     @EventHandler
     @SuppressWarnings("deprecation") // The vanilla flag corroborates the flat geometry at arming.
     public void clientTick(ClientTickEndEvent event) {
+        if (!done && stepProfile != null) {
+            stepProfile.clientTick(event.getPlayer());
+        }
         if (done || !event.getPlayer().equals(player)) {
             return;
         }
@@ -356,8 +362,12 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                     return;
                 }
                 if (stepScenario != null) {
-                    NativePlayerStep.place(candidate, stepScenario, PlayerGroundMotion.Drive.load(),
-                        Double.parseDouble(System.getProperty("rgn.minecraft.player.step-edge-fraction")));
+                    if (stepProfile != null && !stepProfile.prepare(candidate)) {
+                        return;
+                    }
+                    NativePlayerStep.place(candidate, stepScenario, PlayerGroundMotion.Drive.load(), settings.motion,
+                        Double.parseDouble(System.getProperty("rgn.minecraft.player.step-edge-fraction")),
+                        stepProfile == null ? 0 : stepProfile.ceiling());
                 }
                 if (modeFlight != null && modeScenario != ModeScenario.NO_CAPABILITY) {
                     modeFlight.configure(candidate);
@@ -658,7 +668,11 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             "Player lost the departure support after refusal");
         require(sample.tick() - blockedAt.tick() <= settings.timeoutTicks, "No live client after native refusal");
         if (blockedClientTicks >= settings.stopSteps && sample.tick() - blockedAt.tick() >= settings.stopSteps) {
-            String event = modeScenario != null
+            String event = stepProfile != null
+                ? "RGN_PLAYER_STEP_PROFILE_BLOCKED reason="
+                    + (stepScenario == StepScenario.PROFILE_CHANGED ? "BODY_CHANGED" : "COLLISION")
+                    + stepProfile.evidence(player)
+                : modeScenario != null
                 ? "RGN_PLAYER_MODE_BLOCKED reason=" + (modeScenario == ModeScenario.CEILING ? "COLLISION" : "NO_CAPABILITY")
                 : stepScenario != null ? "RGN_PLAYER_NATIVE_STEP_BLOCKED status=" + stepScenario.status
                 : jumpReceptionHeight != 0 ? "RGN_PLAYER_NATIVE_HEIGHT_BLOCKED"
@@ -703,14 +717,26 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void observeStep(Sample sample) {
         if (window == null) {
-            try {
-                nativeStep = new NativePlayerStep(player, owner, sample, settings.motion,
-                    PlayerGroundMotion.Drive.load(), settings.stopSteps);
-                require(stepScenario.status == Status.READY, "Native step unexpectedly passed " + stepScenario);
-            } catch (PlanningException error) {
-                if (stepScenario.status == Status.READY || stepScenario.status != error.report().status()) {
-                    throw error;
+            if (nativeStep == null) {
+                try {
+                    nativeStep = new NativePlayerStep(player, owner, sample, settings.motion,
+                        PlayerGroundMotion.Drive.load(), settings.stopSteps);
+                    require(stepScenario.status == Status.READY, "Native step unexpectedly passed " + stepScenario);
+                } catch (PlanningException error) {
+                    if (stepScenario.status == Status.READY || stepScenario.status != error.report().status()) {
+                        throw error;
+                    }
+                    blockedAt = sample;
+                    return;
                 }
+            }
+            if (stepScenario == StepScenario.PROFILE_CHANGED) {
+                require(sample.tick() - owner.revision() <= settings.timeoutTicks && neutral(),
+                    "No neutral observation while changing the body profile");
+                if (!stepProfile.enlarge(player)) {
+                    return;
+                }
+                nativeStep.rejectChangedBody(sample);
                 blockedAt = sample;
                 return;
             }
@@ -720,9 +746,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         if (stop != null) {
             if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
                 long work = nativeStep.complete(sample);
-                plugin.getLogger().info("RGN_PLAYER_NATIVE_STEP surface=" + stepScenario + " rise=" + nativeStep.rise()
-                    + " limit=" + nativeStep.maximumRise() + " compared=" + nativeStep.compared()
-                    + " deferred=" + nativeStep.deferred()
+                String event = stepProfile == null ? "RGN_PLAYER_NATIVE_STEP surface=" + stepScenario
+                    : "RGN_PLAYER_STEP_PROFILE_READY" + stepProfile.evidence(player);
+                plugin.getLogger().info(event + " rise=" + nativeStep.rise() + " limit=" + nativeStep.maximumRise()
+                    + " compared=" + nativeStep.compared() + " deferred=" + nativeStep.deferred()
                     + " quiet=" + stop.quietTicks() + " work=" + work);
                 finishProbe();
             }

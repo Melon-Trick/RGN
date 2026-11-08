@@ -168,6 +168,18 @@ class ConnectedContract(unittest.TestCase):
         over_limit = rising_step.replace("rise=0.5", "rise=0.75")
         self.assertNotEqual(evidence([*ready, over_limit, probe("DONE")])[1], SCENARIOS["step-slab"])
         self.assertNotEqual(evidence([*ready, rising_step, probe("DONE")])[1], SCENARIOS["step-stair"])
+        small_profile = probe("STEP_PROFILE_READY width=0.45 height=1.35 clearance=2 rise=0.5"
+                              " limit=0.6 compared=24 deferred=1 quiet=24 work=480")
+        for case, result in {
+            "step-profile-low": small_profile,
+            "step-profile-tall": probe("STEP_PROFILE_BLOCKED reason=COLLISION width=0.6 height=1.8 clearance=2"
+                                       " clientTicks=24 serverTicks=24"),
+            "step-profile-changed": probe("STEP_PROFILE_BLOCKED reason=BODY_CHANGED width=0.525 height=1.575 clearance=2"
+                                          " preparedHeight=1.35 clientTicks=24 serverTicks=24"),
+        }.items():
+            self.assertEqual(evidence([*ready, result, probe("DONE")]), (True, SCENARIOS[case]))
+        too_tall = small_profile.replace("height=1.35", "height=1.8")
+        self.assertNotEqual(evidence([*ready, too_tall, probe("DONE")])[1], SCENARIOS["step-profile-low"])
         round_trip = probe("MODE_ROUND_TRIP takeoffTicks=4 rise=1.5 cruise=2.0 landingTicks=7 work=600 quiet=24")
         self.assertEqual(evidence([*ready, round_trip, probe("DONE")]), (True, SCENARIOS["mode-round-trip"]))
         no_cruise = round_trip.replace("cruise=2.0", "cruise=0.0")

@@ -87,6 +87,12 @@ final class NativeGroundBatch {
         return pending.sequence();
     }
 
+    void cancelUnstarted() {
+        require(pending == null && observed.version() == 1 && execution.report().authority() == Authority.FREE,
+            "The sampled sequence cannot be closed as unstarted");
+        plan.close();
+    }
+
     long advance(State state) {
         acknowledge(state, observed.time(), Optional.of(owner), Event.BEGAN);
         propose(CommandKind.ADVANCE);

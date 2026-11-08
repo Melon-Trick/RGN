@@ -1581,6 +1581,51 @@ le plafond, une bascule anticipée et une bascule absente.
 [Paper, poses du corps](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Pose.html) ·
 [Fabric, réseau 26.1.2](https://docs.fabricmc.net/26.1.2/develop/networking).
 
+<a id="minecraft-player-body-profiles"></a>
+
+### Gabarits du joueur connecté — T107
+
+Les scénarios Paper/Fabric utilisent un plafond à deux blocs
+et une dalle basse de 0,5 bloc. Le sol et le plafond en pierre
+gardent la capture stable durant l'armement. Le banc fixe
+l'attribut SCALE, attend deux marqueurs client et lit la boîte
+effectivement appliquée par Paper. La capacité STEP_HEIGHT
+reste un attribut séparé. Une boîte calculée depuis l'échelle
+ne remplacerait pas la boîte observée ni les contrôles de
+pose, d'appui et de fraîcheur du terrain.
+
+Sur le rejeu `step-profile-low`, SCALE à 0,75 donne une
+boîte de 0,45 bloc de large et 1,35 bloc de haut. Le joueur
+franchit la dalle sous le plafond et Paper confirme le repos
+après libération du port. Les 24 applications et les 24 ticks
+au repos donnent une arrivée native en 385 crédits de travail.
+`step-profile-tall` observe une boîte de 0,60 sur 1,80 bloc.
+Sous le même plafond, le préparateur renvoie `COLLISION`.
+Le joueur reste sur son appui de départ, sans ordre publié,
+pendant les 24 ticks client et les 24 ticks serveur contrôlés.
+
+`step-profile-changed` prépare le petit profil puis passe à
+SCALE 0,875. Paper observe 0,525 bloc de large et 1,575 bloc
+de haut. La boîte sort de l'enveloppe préparée, alors que la
+pose et le terrain restent valides. Le banc ferme le plan
+avant `BEGIN` et vérifie 24 ticks client et 29 ticks serveur
+sans mouvement sur le même appui.
+Les contrats hors serveur passent sur Windows et Linux x64.
+Le rejeu `step-slab` passe aussi sur le joueur connecté.
+
+Ce lot termine la qualification du banc Minecraft de référence
+avec les [parcours Ground](#minecraft-ground-server),
+[Volume](#minecraft-volume-server) et [mixtes](#minecraft-mixed-server),
+les [modes du joueur](#minecraft-player-mode-boundaries) et les
+deux gabarits. Paper et Fabric sont épinglés en 26.1.2. Les
+captures partielles du corpus portent sur les dalles et les
+escaliers secs dans leurs cellules. Les fluides, les formes hors
+cellule et les changements incompatibles pendant un mouvement
+restent hors de ce corpus.
+[Paper, attribut SCALE](https://jd.papermc.io/paper/26.1.2/org/bukkit/attribute/Attribute.html#SCALE) ·
+[Recast, hauteur du corps](https://recastnav.com/structrcConfig.html#walkableHeight) ·
+[PhysX, changement de volume](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html#volume-update).
+
 ## Préparation Volume depuis C
 
 `rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.

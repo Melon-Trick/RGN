@@ -66,7 +66,16 @@ STEP_PASS = re.compile(r"RGN_PLAYER_NATIVE_STEP surface=(SLAB|STAIR) rise=(\d+\.
 STEP_REFUSED = re.compile(r"RGN_PLAYER_NATIVE_STEP_BLOCKED status=(COLLISION|REFUSED)"
                           r" clientTicks=[1-9]\d* serverTicks=[1-9]\d*")
 STEP_CASES = {"step-slab": ("STEP_SLAB", "DONE"), "step-stair": ("STEP_STAIR", "DONE"),
-              "step-ceiling": ("STEP_COLLISION", "DONE"), "step-limited": ("STEP_REFUSED", "DONE")}
+              "step-ceiling": ("STEP_COLLISION", "DONE"), "step-limited": ("STEP_REFUSED", "DONE"),
+              "step-profile-low": ("STEP_PROFILE_READY", "DONE"),
+              "step-profile-tall": ("STEP_PROFILE_COLLISION", "DONE"),
+              "step-profile-changed": ("STEP_PROFILE_BODY_CHANGED", "DONE")}
+STEP_PROFILE = r" width=(\d+\.\d+) height=(\d+\.\d+) clearance=([1-9]\d*)"
+STEP_PROFILE_READY = re.compile(r"RGN_PLAYER_STEP_PROFILE_READY" + STEP_PROFILE
+                                + r" rise=(\d+\.\d+) limit=(\d+\.\d+) compared=[1-9]\d*"
+                                  r" deferred=\d+ quiet=[1-9]\d* work=[1-9]\d*")
+STEP_PROFILE_BLOCKED = re.compile(r"RGN_PLAYER_STEP_PROFILE_BLOCKED reason=(COLLISION|BODY_CHANGED)" + STEP_PROFILE
+                                  + r"(?: preparedHeight=(\d+\.\d+))? clientTicks=[1-9]\d* serverTicks=[1-9]\d*")
 MODE_ROUND_TRIP = re.compile(r"RGN_PLAYER_MODE_ROUND_TRIP takeoffTicks=[1-9]\d* rise=(\d+\.\d+)"
                              r" cruise=(\d+\.\d+) landingTicks=[1-9]\d* work=[1-9]\d* quiet=[1-9]\d*")
 MODE_BLOCKED = re.compile(r"RGN_PLAYER_MODE_BLOCKED reason=(COLLISION|NO_CAPABILITY)"
@@ -168,6 +177,15 @@ class Output:
                 self.events.append("STEP_" + step[1])
             elif level == "INFO" and (step := STEP_REFUSED.fullmatch(message)):
                 self.events.append("STEP_" + step[1])
+            elif level == "INFO" and (profile := STEP_PROFILE_READY.fullmatch(message)) and (
+                    float(profile[1]) > 0 and 0 < float(profile[4]) <= float(profile[5])
+                    and 0 < float(profile[2]) <= int(profile[3]) - float(profile[4])):
+                self.events.append("STEP_PROFILE_READY")
+            elif level == "INFO" and (profile := STEP_PROFILE_BLOCKED.fullmatch(message)) and (
+                    float(profile[2]) > 0 and 0 < float(profile[3]) < int(profile[4])
+                    and (profile[5] is None if profile[1] == "COLLISION"
+                         else profile[5] is not None and 0 < float(profile[5]) < float(profile[3]))):
+                self.events.append("STEP_PROFILE_" + profile[1])
             elif level == "INFO" and (mode := MODE_ROUND_TRIP.fullmatch(message)) and (
                     float(mode[1]) > 0 and float(mode[2]) > 0):
                 self.events.append("MODE_ROUND_TRIP")
@@ -261,10 +279,12 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
     elif scenario == "jump":
         case_args = jump_args
     elif scenario in STEP_CASES:
-        step = scenario.removeprefix("step-").upper()
+        step = scenario.removeprefix("step-").replace("-", "_").upper()
+        step_settings = settings["sampledGround"] | settings["nativeStep"]
+        if scenario.startswith("step-profile-"):
+            step_settings |= settings["stepProfile"]
         case_args = [*native_args, f"-Drgn.minecraft.player.native-step={step}",
-                     *(f"-Drgn.minecraft.player.{key}={value}"
-                       for key, value in (settings["sampledGround"] | settings["nativeStep"]).items())]
+                     *(f"-Drgn.minecraft.player.{key}={value}" for key, value in step_settings.items())]
     elif scenario in MODE_CASES:
         mode = scenario.removeprefix("mode-").replace("-", "_").upper()
         case_args = [*native_args, f"-Drgn.minecraft.player.mode-probe={mode}",

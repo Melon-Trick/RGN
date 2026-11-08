@@ -11,6 +11,7 @@ import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Revision;
@@ -31,7 +32,10 @@ final class NativePlayerStep {
         SLAB(Material.STONE_SLAB, Status.READY),
         STAIR(Material.STONE_STAIRS, Status.READY),
         CEILING(Material.STONE_SLAB, Status.COLLISION),
-        LIMITED(Material.STONE_SLAB, Status.REFUSED);
+        LIMITED(Material.STONE_SLAB, Status.REFUSED),
+        PROFILE_LOW(Material.STONE_SLAB, Status.READY),
+        PROFILE_TALL(Material.STONE_SLAB, Status.COLLISION),
+        PROFILE_CHANGED(Material.STONE_SLAB, Status.READY);
 
         final Material material;
         final Status status;
@@ -40,6 +44,8 @@ final class NativePlayerStep {
             this.material = material;
             this.status = status;
         }
+
+        boolean profile() { return this == PROFILE_LOW || this == PROFILE_TALL || this == PROFILE_CHANGED; }
     }
 
     private static final Vec3 FORWARD = new Vec3(1, 0, 0);
@@ -56,7 +62,8 @@ final class NativePlayerStep {
     private int observedStep;
     private int deferred;
 
-    static void place(Player player, StepScenario scenario, PlayerGroundMotion.Drive drive, double edgeFraction) {
+    static void place(Player player, StepScenario scenario, PlayerGroundMotion.Drive drive, PlayerGroundMotion motion,
+                      double edgeFraction, int ceilingHeight) {
         var box = player.getBoundingBox();
         var world = player.getWorld();
         int x = (int) Math.ceil(box.getMaxX());
@@ -67,10 +74,11 @@ final class NativePlayerStep {
         require(obstacle.getType().isAir() && edgeFraction > 0 && edgeFraction < 1
             && floor.getSlipperiness() == scenario.material.getSlipperiness(), "Invalid rising step fixture");
         placeTread(obstacle, scenario.material);
-        if (scenario == StepScenario.CEILING) {
-            var ceiling = world.getBlockAt(x - 1, (int) Math.ceil(box.getMaxY()), z);
+        if (scenario == StepScenario.CEILING || scenario.profile()) {
+            int ceilingY = scenario.profile() ? Math.addExact(y, ceilingHeight) : (int) Math.ceil(box.getMaxY());
+            var ceiling = world.getBlockAt(x - 1, ceilingY, z);
             require(ceiling.getType().isAir(), "The step ceiling requires an empty cell");
-            ceiling.setType(floor, false);
+            ceiling.setType(scenario.profile() ? Material.STONE : floor, false);
         } else if (scenario == StepScenario.LIMITED) {
             double limit = Double.parseDouble(System.getProperty("rgn.minecraft.player.step-limited-height"));
             var capability = player.getAttribute(Attribute.STEP_HEIGHT);
@@ -85,6 +93,19 @@ final class NativePlayerStep {
         position.setX(x - (box.getMaxX() - position.getX()) - edgeFraction * acceleration);
         position.setYaw(YAW);
         require(player.teleport(position), "Cannot place player before the rising step probe");
+        if (scenario.profile()) {
+            // Keep the comparison on inert full blocks. Grass under the
+            // roof or the slab can change to dirt while the client arms.
+            require(floor.getSlipperiness() == Material.STONE.getSlipperiness(), "Profile floor changed traction");
+            double reach = acceleration / (1 - motion.retention(floor.getSlipperiness()));
+            var region = region(player.getBoundingBox(), reach, motion.positionUncertainty());
+            region.cellCount(maximumCells());
+            for (int column = region.minX(); column < region.maxX(); ++column) {
+                for (int row = region.minZ(); row < region.maxZ(); ++row) {
+                    world.getBlockAt(column, region.floor(), row).setType(Material.STONE, false);
+                }
+            }
+        }
         require(!world.hasCollisionsIn(player.getBoundingBox()), "The step departure intersects a block");
     }
 
@@ -124,12 +145,8 @@ final class NativePlayerStep {
         // The coast is bounded above by the geometric series before the
         // dead zone. Capture once before admission, under cell and box limits.
         double reach = acceleration / (1 - retention);
-        var region = new Region((int) Math.floor(box.getMinX() - tolerance),
-            (int) Math.ceil(box.getMaxX() + reach + tolerance), y - 1,
-            (int) Math.ceil(box.getMaxY() + 1),
-            (int) Math.floor(box.getMinZ() - tolerance), (int) Math.ceil(box.getMaxZ() + tolerance));
-        var snapshot = BlockSnapshot.captureVolume(world, region, floor,
-            Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0),
+        var region = region(box, reach, tolerance);
+        var snapshot = BlockSnapshot.captureVolume(world, region, floor, maximumCells(),
             Integer.getInteger("rgn.minecraft.player.step-shape-boxes", 0));
         var boxes = snapshot.partial(x, y, z);
         // The declared manoeuvre targets the lower exposed tread. Derive
@@ -151,7 +168,28 @@ final class NativePlayerStep {
         batch = new NativeGroundBatch(owner, request, new SampledGroundStep(terrain, move, maximumRise));
     }
 
-    Order begin(int ticks) { return new Order(owner, batch.begin(), ticks, Fixture.ZERO, YAW); }
+    private static Region region(BoundingBox box, double reach, double tolerance) {
+        return new Region((int) Math.floor(box.getMinX() - tolerance),
+            (int) Math.ceil(box.getMaxX() + reach + tolerance), (int) Math.floor(Math.nextDown(box.getMinY())),
+            (int) Math.ceil(box.getMaxY() + 1),
+            (int) Math.floor(box.getMinZ() - tolerance), (int) Math.ceil(box.getMaxZ() + tolerance));
+    }
+
+    private static int maximumCells() {
+        return Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0);
+    }
+
+    Order begin(int ticks) {
+        require(bodyCurrent(trace.initial().position()), "Step body changed before the native begin");
+        return new Order(owner, batch.begin(), ticks, Fixture.ZERO, YAW);
+    }
+
+    void rejectChangedBody(Sample sample) {
+        require(sample.position().equals(trace.initial().position()) && !bodyCurrent(sample.position())
+            && terrain.current(player.getWorld()) && !player.getWorld().hasCollisionsIn(player.getBoundingBox()),
+            "Body-change fixture did not safely invalidate the prepared step");
+        batch.cancelUnstarted();
+    }
 
     void observeArming(Reading reading) {
         require(reading.clientGroundFlag() && reading.sample().position().equals(trace.initial().position()),
@@ -225,10 +263,18 @@ final class NativePlayerStep {
     private long observeSupport(Sample sample) {
         var box = player.getBoundingBox();
         var support = terrain.supportAt(Terrain.relative(box, Fixture.ZERO), terrain.cellCount());
-        require(terrain.current(player.getWorld()) && terrain.coversShape(Terrain.relative(box, sample.position()))
-            && (float) attribute(player, Attribute.STEP_HEIGHT) == maximumRise
-            && support.status() == Status.READY, "Step lost its observed body, terrain or support: " + support);
+        require(terrain.current(player.getWorld()), "Step terrain changed after capture");
+        var shape = Terrain.relative(box, sample.position());
+        require(terrain.coversShape(shape), "Step body changed after capture: admitted=" + terrain.shape()
+            + " observed=" + shape + " pose=" + player.getPose());
+        require((float) attribute(player, Attribute.STEP_HEIGHT) == maximumRise,
+            "Step height capability changed after capture");
+        require(support.status() == Status.READY, "Step lost its observed support: " + support);
         return support.id();
+    }
+
+    private boolean bodyCurrent(Vec3 position) {
+        return terrain.coversShape(Terrain.relative(player.getBoundingBox(), position));
     }
 
     private static double attribute(Player player, Attribute attribute) {

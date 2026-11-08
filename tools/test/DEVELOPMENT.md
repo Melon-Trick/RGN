@@ -805,6 +805,10 @@ sous Xvfb. Rejouer `--case step-slab --case jump-native` pour
 l'autorité partagée et `--case flight-native` pour le transport.
 `run.py --check-contract` vérifie la préparation et les reçus
 des trois phases, le plafond, l'encodage et les modes.
+Pour T107, cibler `connected.py --case step-profile-low
+--case step-profile-tall --case step-profile-changed --case step-slab`
+sous Xvfb. `run.py --check-contract` exerce la même capture
+avec deux corps et vérifie le refus dû au plafond.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,

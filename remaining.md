@@ -701,7 +701,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   avec aller/retour/interruption, contrôles, profil CPU et ressources qualifiés.
   [Éditions Ground](docs/studio.md#scene-edits) et [vol éditable](docs/studio.md#volume-studio)
   qualifiés, modèles CPU sur Windows/Linux.
-- [ ] Qualifier l'intégration Minecraft ; les bindings gardent leur action
+- [x] Qualifier l'intégration Minecraft ; les bindings gardent leur action
   dédiée ci-dessus.
   Le [banc Paper T23a](docs/build.md#minecraft-ground-probe) compile et
   vérifie son contrat de terrain hors serveur sur Windows et Linux x64.
@@ -746,7 +746,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [trajet T106](docs/build.md#minecraft-player-mode-boundaries)
   qualifie les trois phases sol–vol–sol du joueur sous une
   autorité native, les refus avant effet et le reçu inconnu
-  après retour au repos. Les autres gabarits restent ouverts.
+  après retour au repos. Les [gabarits T107](docs/build.md#minecraft-player-body-profiles)
+  qualifient un passage admis ou refusé sur la même géométrie
+  et l'invalidation avant effet après agrandissement.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec
@@ -782,8 +784,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie deux appuis coplanaires, le refus sur obstacle et le
   refus hors de portée sur Paper. Les [réceptions T27e](docs/build.md#minecraft-player-native-height)
   qualifient un bloc de différence vers le haut ou le bas et
-  le refus d'une face trop haute. Les autres gabarits et formes
-  restent à qualifier.
+  le refus d'une face trop haute. T104 à T107 complètent le
+  corpus de référence Paper/Fabric 26.1.2 avec les formes
+  partielles sèches, les changements de mode et les deux gabarits.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

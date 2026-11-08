@@ -38,6 +38,26 @@ les autres modèles de physique restent des contrats hôtes.
 [Recast, rayon et hauteur du corps](https://recastnav.com/structrcConfig.html) ·
 [PhysX, changement de volume et ancrage](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html#volume-update).
 
+### P02 — Dalle, plafond et invalidation de la préparation
+
+Le bytecode Paper épinglé appelle `refreshDimensions` pour
+`SCALE` et lit `STEP_HEIGHT` séparément. Après configuration,
+attendre deux marqueurs client et une boîte effectivement
+réduite côté Paper. Le franchissement vanilla confirme que
+le client peut aussi passer sous le plafond. Le test garde
+le même plafond de pierre à deux blocs et la même dalle
+basse pour les deux profils. Le sol de pierre écarte les
+variations de l'herbe pendant l'armement. La montée utilise
+la capacité mesurée et la fraîcheur de capture reste requise.
+
+Dans le troisième scénario, préparer le trajet pour le
+petit corps, puis augmenter son échelle à un gabarit
+intermédiaire qui tient encore à l'arrêt. Constater la nouvelle
+boîte et l'immobilité, puis fermer le plan sans publier
+`BEGIN`. Un délai seul ne prouve pas le gabarit. Reprendre
+la boîte observée et refuser la preuve devenue périmée.
+Les sources de P01 s'appliquent.
+
 ### Critères de fin
 
 1. Observer deux gabarits réels distincts sur la même géométrie
@@ -52,7 +72,8 @@ les autres modèles de physique restent des contrats hôtes.
 
 ### Prochaine action
 
-Inspecter la synchronisation du gabarit Paper et du client.
-Choisir un plafond discriminant à partir des boîtes mesurées,
-puis réutiliser le banc connecté sans changer sa géométrie entre
-les profils.
+Paper observe le passage du petit profil, le refus du profil
+ordinaire et la fermeture avant `BEGIN` après agrandissement.
+Après les derniers rejeux, documenter la clôture du banc
+Minecraft et préparer le raccord C/Java de la preuve face
+à un acteur indépendant.
