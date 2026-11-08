@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner.Status;
@@ -91,6 +92,9 @@ public final class SteeringTargets {
     /** Borrowed assignments in snapshot actor order, stable for the duration of an invocation. */
     public record FormationAssignments(Revision formation, Revision population, List<FormationSlot> slots) {}
 
+    /** One host assignment at the requested index, with the size of its full table. */
+    public record FormationMemberAssignment(Revision formation, Revision population, int count, FormationSlot slot) {}
+
     public record FormationFrame(Frame frame, Epoch epoch, Revision formation) {}
 
     public record FormationPlacement(long slot, Target observation, Epoch epoch, Revision formation,
@@ -157,7 +161,7 @@ public final class SteeringTargets {
             int assignmentCount = assignments.slots().size();
             int candidateCount = candidates.size();
             checkCollectionLimits((long) assignmentCount + candidateCount, limits, Issue.TERM_LIMIT);
-            var input = formationInput(wire, frame, assignments, bodyIndex, limits);
+            var input = formationInput(wire, frame, assignments.formation(), assignments.population(), bodyIndex, limits);
             var body = RgnObservation.allocate(wire);
             ExecutionWire.write(body, observed);
             var output = RgnFormationPlacementReport.allocate(wire);
@@ -176,28 +180,55 @@ public final class SteeringTargets {
         });
     }
 
-    /** Resolve the published assignment to a target preference. ABSENT means unassigned. */
+    /**
+     * Resolve the published assignment to a target preference. ABSENT means unassigned.
+     * Reads one list entry. Indexed access is constant for a random-access table.
+     */
     public Outcome<Target> assignedFormationSlot(AvoidanceSnapshot snapshot, FormationFrame frame,
             FormationAssignments assignments, int bodyIndex, long body, CollectionLimits limits) {
+        var slots = assignments.slots();
+        return assignedFormationMember(snapshot, frame, assignments.formation(), assignments.population(), slots.size(),
+            bodyIndex, body, limits, slots::get);
+    }
+
+    /** Resolve one entry already read by the host, without traversing an assignment list. */
+    public Outcome<Target> assignedFormationMember(AvoidanceSnapshot snapshot, FormationFrame frame,
+            FormationMemberAssignment assignment, int bodyIndex, long body, CollectionLimits limits) {
+        return assignedFormationMember(snapshot, frame, assignment.formation(), assignment.population(),
+            assignment.count(), bodyIndex, body, limits, index -> assignment.slot());
+    }
+
+    private Outcome<Target> assignedFormationMember(AvoidanceSnapshot snapshot, FormationFrame frame,
+            Revision formation, Revision population, int count, int bodyIndex, long body, CollectionLimits limits,
+            IntFunction<FormationSlot> readSlot) {
         return resolve(limits.maximumWireBytes(), wire -> {
             var handle = snapshot.handle();
-            var input = formationInput(wire, frame, assignments, bodyIndex, limits);
+            if (bodyIndex < 0 || bodyIndex >= count) {
+                throw new SteeringWire.Failure(Status.INVALID, Issue.INVALID_INPUT);
+            }
+            if (count > limits.maximumEntries()) {
+                throw new SteeringWire.Failure(Status.MEMORY_LIMIT, Issue.TERM_LIMIT);
+            }
+            if (limits.work() == 0) {
+                throw new SteeringWire.Failure(Status.WORK_LIMIT, Issue.NONE);
+            }
+            var input = formationInput(wire, frame, formation, population, bodyIndex, limits);
             var output = RgnSteeringTargetReport.allocate(wire);
-            int count = assignments.slots().size();
-            var table = formationSlots(wire, limits, assignments.slots(), count);
-            return targetOutcome(RgnNative.rgnSteeringResolveAssignedFormationSlot(handle, input, body,
-                table, count, output), output, wire);
+            var slot = RgnFormationSlot.allocate(wire);
+            writeFormationSlot(slot, readSlot.apply(bodyIndex));
+            return targetOutcome(RgnNative.rgnSteeringResolveAssignedFormationMember(handle, input, body,
+                slot, count, output), output, wire);
         });
     }
 
     private static MemorySegment formationInput(SteeringWire wire, FormationFrame frame,
-            FormationAssignments assignments, int bodyIndex, CollectionLimits limits) {
+            Revision assignmentFormation, Revision population, int bodyIndex, CollectionLimits limits) {
         var input = RgnFormationInput.allocate(wire);
         SteeringWire.writeFrame(RgnFormationInput.frame(input), frame.frame());
         SteeringWire.writeEpoch(RgnFormationInput.epoch(input), frame.epoch());
         GroundWire.write(RgnFormationInput.formation(input), frame.formation());
-        GroundWire.write(RgnFormationInput.assignmentFormation(input), assignments.formation());
-        GroundWire.write(RgnFormationInput.population(input), assignments.population());
+        GroundWire.write(RgnFormationInput.assignmentFormation(input), assignmentFormation);
+        GroundWire.write(RgnFormationInput.population(input), population);
         RgnFormationInput.bodyIndex(input, bodyIndex);
         writeLimits(RgnFormationInput.limits(input), limits);
         return input;
@@ -205,10 +236,13 @@ public final class SteeringTargets {
 
     private static MemorySegment formationSlots(SteeringWire wire, CollectionLimits limits,
             List<FormationSlot> slots, int count) {
-        return collection(wire, limits, slots, count, RgnFormationSlot.layout(), Issue.TERM_LIMIT, (output, slot) -> {
-            RgnFormationSlot.identity(output, slot.identity());
-            GroundWire.write(RgnFormationSlot.offset(output), slot.offset());
-        });
+        return collection(wire, limits, slots, count, RgnFormationSlot.layout(), Issue.TERM_LIMIT,
+            SteeringTargets::writeFormationSlot);
+    }
+
+    private static void writeFormationSlot(MemorySegment output, FormationSlot slot) {
+        RgnFormationSlot.identity(output, slot.identity());
+        GroundWire.write(RgnFormationSlot.offset(output), slot.offset());
     }
 
     public Outcome<Pose> pose(Frame frame, LocalPose local, Epoch expected, FixedLimits limits) {

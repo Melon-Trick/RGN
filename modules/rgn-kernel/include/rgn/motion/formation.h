@@ -26,6 +26,13 @@ struct FormationAssignments {
     // Immutable host table. One entry per snapshot observation in the same order.
     std::span<const FormationSlot> slots;
 };
+struct FormationMemberAssignment {
+    SourceRevision formation, population;
+    // Size of the full snapshot-ordered table. The host supplies only its
+    // entry at bodyIndex under the declared assignment revision.
+    std::size_t count;
+    FormationSlot slot;
+};
 struct FormationPlacementRequest {
     FormationEpoch epoch;
     FormationAssignments assignments;
@@ -81,6 +88,13 @@ struct FormationPlacementResult {
                                                                 MovementBody,
                                                                 FormationEpoch,
                                                                 WorkBudget&) noexcept;
+[[nodiscard]] SteeringOffsetResult resolveAssignedFormationMember(const NeighborSource&,
+                                                                  const SteeringFrameObservation&,
+                                                                  FormationMemberAssignment,
+                                                                  std::size_t bodyIndex,
+                                                                  MovementBody,
+                                                                  FormationEpoch,
+                                                                  WorkBudget&) noexcept;
 // Only endpoint occupancy at the sampled epoch, for translation of the
 // current envelope. Rotation, travel and future separation need host proof.
 [[nodiscard]] FormationPlacementResult selectFreeFormationSlot(const NeighborSource&,

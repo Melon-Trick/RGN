@@ -4751,12 +4751,61 @@ Sur chacun des parcours, les douze lectures d'affectation consomment
 72 crédits, 5 952 octets Java demandés et 1 152 octets natifs temporaires
 cumulés avec un pic de 96 octets par lecture. Ces mesures excluent la
 construction du snapshot, la sélection initiale et la preuve de groupe.
-Pour A entrées et G agents résolus, le binding actuel copie O(G × A)
-en cumulé. Le noyau lit uniquement l'entrée de l'agent.
+Pour A entrées et G agents résolus, T156 copiait O(G × A) en cumulé.
+[T157](#constant-formation-lookup) réduit cette conversion à O(G).
 
 Les trois contrats C, les trois régressions natives de coordination,
 `testSteeringJava` et `testBindingPackage` passent sous Windows et
 Linux x64. Le formatage épinglé est conforme. L'audit de nommage
 Linux ne signale rien sur l'unité modifiée, avec 40 fichiers atteints
 et 383 hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="constant-formation-lookup"></a>
+
+## Lecture d'affectation sans copie du roster — T157
+
+Le noyau partage la validation du snapshot entre la vue complète et
+l'entrée d'un membre. La taille déclarée correspond au nombre de corps
+observés. L'indice désigne le corps attendu, sous les mêmes révisions
+de formation et de population. Les deux chemins passent ensuite par
+le même calcul de cible.
+
+L'ancienne fonction C conserve sa signature et convertit uniquement
+l'entrée indexée. La nouvelle fonction C reçoit l'entrée déjà lue.
+En Java, `assignedFormationSlot` effectue un accès indexé à la liste.
+Cet accès peut être linéaire sur une liste séquentielle. L'hôte qui
+dispose déjà de l'entrée passe par `assignedFormationMember`. Les
+deux fonctions Java encodent un seul emplacement. La limite d'entrées
+s'applique toujours à la taille déclarée du roster. La limite d'octets
+borne la conversion et la même réserve de travail couvre la conversion
+et le noyau.
+
+Une table native persistante amortirait aussi les parcours de sélection
+au prix d'une copie résidente et d'un cycle de vie supplémentaire.
+Convertir un seul enregistrement évite une hypothèse de représentation
+commune C et C++. Le coût de transport est O(1) par lecture, en temps
+et en stockage temporaire, hors accès à la collection de l'hôte. La
+sélection de place libre continue de lire la table et les candidats.
+[Java 25, RandomAccess](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/RandomAccess.html) ·
+[WG14, représentation des objets C](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) ·
+[AOSP, compatibilité ABI](https://source.android.com/docs/core/architecture/vndk/abi-stability).
+
+Avec 1, 3, 16 et 128 corps, la lecture coûte 4 crédits, 432 octets
+de transport Java et 32 octets de conversion native sur pile. Le test
+de liste refuse toute tentative de lire une entrée différente. Les
+tests comparent les deux chemins et couvrent les révisions, le corps,
+la taille, l'affectation absente et l'épuisement de quota.
+
+Pour les douze lectures de chacun des parcours Ground et Volume,
+les crédits passent de 72 à 48 et les octets Java de 5 952 à 5 184.
+La conversion native passe de 1 152 à 384 octets cumulés, avec un
+pic de 32 octets par appel au lieu de 96. Ces mesures isolent la
+résolution. Les quatre phases, les reçus et l'écart minimal
+observé de 2,593003 restent identiques sur ce banc.
+
+La vérification ciblée couvre onze contrats du noyau, trois contrats
+C, le steering Java et le paquet installé sous Windows et Linux x64.
+Le formatage épinglé est conforme. L'audit de nommage atteint 55 fichiers
+via quatre unités sans diagnostic, avec 368 fichiers hors de la base.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).

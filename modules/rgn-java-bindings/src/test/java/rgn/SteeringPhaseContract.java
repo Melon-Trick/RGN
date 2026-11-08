@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.util.AbstractList;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -51,6 +53,7 @@ import rgn.SteeringPhase.World;
 import rgn.SteeringTargets.CollectionLimits;
 import rgn.SteeringTargets.FormationAssignments;
 import rgn.SteeringTargets.FormationFrame;
+import rgn.SteeringTargets.FormationMemberAssignment;
 import rgn.SteeringTargets.FormationSlot;
 
 final class SteeringPhaseContract {
@@ -131,6 +134,7 @@ final class SteeringPhaseContract {
 
     static void run(Steering steering) {
         formationPlacement(steering);
+        formationLookupCost(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -237,6 +241,70 @@ final class SteeringPhaseContract {
     private static FormationFrame formationFrame(Revision formation) {
         var forward = new Vec3(1, 0, 0);
         return new FormationFrame(new Steering.Frame(ZERO, forward, UP, forward, ZERO, EPOCH, formation), EPOCH, formation);
+    }
+
+    private static void formationLookupCost(Steering steering) {
+        var targets = steering.targets();
+        var formation = new Revision(36, 1);
+        var frame = formationFrame(formation);
+        var slot = new FormationSlot(5, VELOCITY);
+        long expectedWireBytes = 0;
+        for (int count : new int[]{1, 3, 16, 128}) {
+            int selected = count - 1;
+            var population = new Revision(37, count);
+            var actors = new ArrayList<GroupStart.Actor>(count);
+            for (int index = 0; index < count; ++index) {
+                var state = new State(new Vec3(index, 0, 0), ZERO, OptionalLong.empty(), 0);
+                actors.add(formationActor(new Observation(index + 1, WORLD, 1, 0, state, Optional.empty())));
+            }
+            var area = new Bounds(new Vec3(-2, -2, -2), new Vec3(count + 2, 2, 2));
+            var built = AvoidanceSnapshot.build(new GroupStart.Snapshot(WORLD, population, FRAME, area, 0, 0),
+                actors, new GroupStart.Separation(1, 2, .5, 0), new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+                new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
+            var entries = new AbstractList<FormationSlot>() {
+                @Override
+                public int size() {
+                    return count;
+                }
+
+                @Override
+                public FormationSlot get(int index) {
+                    require(index == selected, "lookup reads only its indexed entry");
+                    return slot;
+                }
+            };
+            var table = new FormationAssignments(formation, population, entries);
+            var assignment = new FormationMemberAssignment(formation, population, count, slot);
+            var limits = new CollectionLimits(count, 4096, 32, 4);
+            try (var snapshot = built.snapshot().orElseThrow(() -> new AssertionError(built))) {
+                var fromTable = targets.assignedFormationSlot(snapshot, frame, table, selected, count, limits);
+                var direct = targets.assignedFormationMember(snapshot, frame, assignment, selected, count, limits);
+                require(fromTable.equals(direct) && direct.status() == Status.READY && direct.work() == 4
+                    && direct.conversionPeakBytes() == 32 && direct.target().orElseThrow().position().equals(VELOCITY),
+                    "scalar and table results share a bounded conversion " + direct);
+                if (expectedWireBytes == 0) {
+                    expectedWireBytes = direct.wireBytes();
+                }
+                require(direct.wireBytes() == expectedWireBytes, "wire size independent of the roster");
+                var empty = new FormationMemberAssignment(formation, population, count, new FormationSlot(0, ZERO));
+                var absent = targets.assignedFormationMember(snapshot, frame, empty, selected, count, limits);
+                require(absent.status() == Status.ABSENT && absent.target().isEmpty(), "unassigned body stays absent");
+                var mismatched = new FormationMemberAssignment(formation, population, count + 1, slot);
+                var invalid = targets.assignedFormationMember(snapshot, frame, mismatched, selected, count,
+                    new CollectionLimits(count + 1, 4096, 32, 4));
+                require(invalid.status() == Status.INVALID && invalid.conversionPeakBytes() == 0,
+                    "snapshot size mismatch refuses before conversion");
+                var limited = targets.assignedFormationMember(snapshot, frame, assignment, selected, count,
+                    new CollectionLimits(count, 4096, 31, 4));
+                require(limited.status() == Status.MEMORY_LIMIT && limited.conversionPeakBytes() == 0
+                    && limited.target().isEmpty(), "single entry conversion respects the byte limit");
+                var shortWork = targets.assignedFormationMember(snapshot, frame, assignment, selected, count,
+                    new CollectionLimits(count, 4096, 32, 3));
+                require(shortWork.status() == Status.WORK_LIMIT && shortWork.target().isEmpty(),
+                    "native resolution spends the balance of the same work grant");
+            }
+        }
+        System.out.printf("Formation lookup: sizes 1/3/16/128, work=4 wireBytes=%d conversionBytes=32%n", expectedWireBytes);
     }
 
     private static void course(Steering steering, boolean ground) {

@@ -2158,13 +2158,23 @@ RGN_JAVA_API RgnStatus rgnSteeringSelectFormationSlot(const RgnAvoidanceSnapshot
                                                       uint64_t candidateCount,
                                                       double clearance,
                                                       RgnFormationPlacementReport* output);
-// rgnAbsent means the current body is unassigned. No input is retained.
+// rgnAbsent means the current body is unassigned. Only the indexed slot is
+// read. maximumEntries still caps the logical table size. No input is retained.
 RGN_JAVA_API RgnStatus rgnSteeringResolveAssignedFormationSlot(const RgnAvoidanceSnapshot* snapshot,
                                                                const RgnFormationInput* input,
                                                                uint64_t body,
                                                                const RgnFormationSlot* assignments,
                                                                uint64_t assignmentCount,
                                                                RgnSteeringTargetReport* output);
+// Like the table call, but slot points only to its entry at input->bodyIndex.
+// assignmentCount still describes the complete snapshot-ordered table.
+RGN_JAVA_API RgnStatus
+rgnSteeringResolveAssignedFormationMember(const RgnAvoidanceSnapshot* snapshot,
+                                          const RgnFormationInput* input,
+                                          uint64_t body,
+                                          const RgnFormationSlot* slot,
+                                          uint64_t assignmentCount,
+                                          RgnSteeringTargetReport* output);
 typedef struct RgnGroupStartMember {
     RgnPlan* plan;
     RgnRevision execution;

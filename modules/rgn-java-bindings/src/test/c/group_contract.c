@@ -837,11 +837,40 @@ static void formationPlacement(void) {
                 && !placement.diagnostics.hasTarget && !placement.slot,
             "contention saturates the revised formation without partial output");
     input.bodyIndex = 1;
+    input.limits.maximumConversionBytes = sizeof(RgnFormationSlot);
+    input.limits.work = 4;
     require(rgnSteeringResolveAssignedFormationSlot(snapshot, &input, 2, assignments, 3, &resolved)
                     == rgnReady
-                && resolved.diagnostics.hasTarget
+                && resolved.diagnostics.hasTarget && resolved.diagnostics.work == 4
+                && resolved.diagnostics.conversionPeakBytes == sizeof(RgnFormationSlot)
                 && resolved.target.position.x == proposed.target.position.x,
-            "published assignment resolves the same native point");
+            "table call converts only the indexed slot");
+    RgnSteeringTargetReport direct;
+    require(
+        rgnSteeringResolveAssignedFormationMember(snapshot, &input, 2, &assignments[1], 3, &direct)
+                == rgnReady
+            && direct.target.position.x == resolved.target.position.x
+            && direct.target.motion.velocity.x == resolved.target.motion.velocity.x
+            && direct.diagnostics.work == resolved.diagnostics.work
+            && direct.diagnostics.conversionPeakBytes == resolved.diagnostics.conversionPeakBytes,
+        "single-entry call has the same target and fixed cost");
+    require(
+        rgnSteeringResolveAssignedFormationMember(snapshot, &input, 2, &assignments[1], 2, &direct)
+                == rgnInvalid
+            && !direct.diagnostics.hasTarget && !direct.diagnostics.conversionPeakBytes,
+        "declared table size must match the snapshot");
+    require(
+        rgnSteeringResolveAssignedFormationMember(snapshot, &input, 3, &assignments[1], 3, &direct)
+                == rgnStale
+            && !direct.diagnostics.hasTarget,
+        "indexed assignment remains tied to the observed body");
+    ++input.assignmentFormation.revision;
+    require(
+        rgnSteeringResolveAssignedFormationMember(snapshot, &input, 2, &assignments[1], 3, &direct)
+                == rgnStale
+            && !direct.diagnostics.hasTarget,
+        "scalar assignment cannot bypass formation freshness");
+    input.assignmentFormation = input.formation;
     input.bodyIndex = 0;
     input.limits.maximumConversionBytes = 1;
     require(rgnSteeringSelectFormationSlot(

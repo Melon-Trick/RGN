@@ -509,7 +509,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   résolution des affectations en C et Java, avec quotas et préparation
   physique d'une cible attribuée. [T156](docs/build.md#coordinated-formation-binding)
   qualifie l'anneau coordonné de trois corps en Ground et Volume via Java.
-  La réduction du coût cumulé de résolution des affectations reste ouverte.
+  [T157](docs/build.md#constant-formation-lookup) supprime la copie du
+  roster lors de la résolution, avec un coût de transport constant
+  jusqu'à 128 corps vérifiés.
   [T25r](docs/kernel.md#observed-target-trail) qualifie la cible à distance
   curviligne dans la trace hôte bornée et son suivi au virage en Ground et
   Volume, avec refus physique et repli après expiration.

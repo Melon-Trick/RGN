@@ -145,6 +145,51 @@ SteeringStatus storeTarget(RgnSteeringTargetReport& report,
         report.target = wireTarget(*result);
     return status;
 }
+
+RgnStatus resolveFormationMember(const RgnAvoidanceSnapshot* snapshot,
+                                 const RgnFormationInput* input,
+                                 uint64_t body,
+                                 uint64_t assignmentCount,
+                                 RgnSteeringTargetReport* output,
+                                 auto selectSlot) noexcept {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const AvoidancePopulation* population{};
+    if (const auto status = borrowPopulation(snapshot, population); status != rgnReady)
+        return status;
+    const auto& source = *population->source();
+    return resolveTarget(output, input ? input->limits.work : 0, [&](auto& report, auto& work) {
+        if (!validFormationInput(input, source, assignmentCount))
+            return SteeringStatus::invalidInput;
+        const auto* slot = selectSlot(input->bodyIndex);
+        if (!slot)
+            return SteeringStatus::invalidInput;
+        if (assignmentCount > input->limits.maximumEntries)
+            return SteeringStatus::termLimit;
+        if (sizeof(FormationSlot) > input->limits.maximumConversionBytes)
+            return SteeringStatus::memoryLimit;
+        if (!work.consume(1))
+            return SteeringStatus::workLimit;
+
+        // Convert one fixed-size entry in O(1) time and stack bytes for any
+        // roster size. Report the conversion payload, including on subsequent
+        // native refusal. The snapshot and its index already belong to the caller.
+        report.diagnostics.conversionPeakBytes = sizeof(FormationSlot);
+        const auto result =
+            resolveAssignedFormationMember(source,
+                                           frameObservation(input->frame),
+                                           {revision(input->assignmentFormation),
+                                            revision(input->population),
+                                            static_cast<std::size_t>(assignmentCount),
+                                            formationSlot(*slot)},
+                                           input->bodyIndex,
+                                           MovementBody{body},
+                                           {epoch(input->epoch), revision(input->formation)},
+                                           work);
+        return storeTarget(report, result.status, result.target);
+    });
+}
 } // namespace
 
 extern "C" RgnStatus rgnSteeringSelectFormationSlot(const RgnAvoidanceSnapshot* snapshot,
@@ -225,36 +270,20 @@ extern "C" RgnStatus rgnSteeringResolveAssignedFormationSlot(const RgnAvoidanceS
                                                              const RgnFormationSlot* assignments,
                                                              uint64_t assignmentCount,
                                                              RgnSteeringTargetReport* output) {
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    const AvoidancePopulation* population{};
-    if (const auto status = borrowPopulation(snapshot, population); status != rgnReady)
-        return status;
-    const auto& source = *population->source();
-    return resolveTarget(output, input ? input->limits.work : 0, [&](auto& report, auto& work) {
-        if (!validFormationInput(input, source, assignmentCount))
-            return SteeringStatus::invalidInput;
-        return withCollection<FormationSlot>(
-            assignments,
-            assignmentCount,
-            input->limits,
-            report.diagnostics,
-            work,
-            SteeringStatus::termLimit,
-            formationSlot,
-            [&](std::span<const FormationSlot> slots) {
-                const auto result = resolveAssignedFormationSlot(
-                    source,
-                    frameObservation(input->frame),
-                    {revision(input->assignmentFormation), revision(input->population), slots},
-                    input->bodyIndex,
-                    MovementBody{body},
-                    {epoch(input->epoch), revision(input->formation)},
-                    work);
-                return storeTarget(report, result.status, result.target);
-            });
-    });
+    return resolveFormationMember(
+        snapshot, input, body, assignmentCount, output, [&](std::size_t index) {
+            return validCollection(assignments, assignmentCount) ? &assignments[index] : nullptr;
+        });
+}
+
+extern "C" RgnStatus rgnSteeringResolveAssignedFormationMember(const RgnAvoidanceSnapshot* snapshot,
+                                                               const RgnFormationInput* input,
+                                                               uint64_t body,
+                                                               const RgnFormationSlot* slot,
+                                                               uint64_t assignmentCount,
+                                                               RgnSteeringTargetReport* output) {
+    return resolveFormationMember(
+        snapshot, input, body, assignmentCount, output, [slot](std::size_t) { return slot; });
 }
 
 extern "C" RgnStatus rgnSteeringPredictLead(const RgnSteeringTarget* observed,

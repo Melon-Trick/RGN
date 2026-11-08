@@ -858,6 +858,14 @@ Comparer l'écart minimal et les phases au cas natif
 les refus de repère, de révision et de permis retenu, ainsi que les
 crédits et octets des résolutions.
 
+Pour la lecture d'affectation T157, cibler les cas noyau
+`steering-target-formation-*`, `neighbor-*` et les trois régressions
+de coordination rotation, conflits et epochs. Rejouer les contrats C
+group, steering et steering-phase, puis `testSteeringJava` et
+`testBindingPackage` sur Windows et Linux x64. Comparer la lecture
+du tableau et la lecture scalaire, les refus et les quotas, les tailles
+1, 3, 16 et 128 et les compteurs de l'anneau T156.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

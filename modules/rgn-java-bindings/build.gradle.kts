@@ -51,7 +51,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringEvaluateWithSpring", "rgnSteeringComposeWithSpring", "rgnSteeringPreparePhaseWithSpring",
             "rgnSteeringPredictLead", "rgnSteeringPredictInterception", "rgnSteeringResolveOffset", "rgnSteeringResolvePose",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
-            "rgnSteeringSelectFormationSlot", "rgnSteeringResolveAssignedFormationSlot",
+            "rgnSteeringSelectFormationSlot", "rgnSteeringResolveAssignedFormationMember",
             "rgnSteeringPreparePhase", "rgnSteeringPrepareSelectedPhase", "rgnSteeringPrepareRetainedPhase",
             "rgnSteeringReadFrontier", "rgnSteeringContinuePhase", "rgnSteeringPrepareGuardPhase", "rgnSteeringContinueGuardPhase",
             "rgnSteeringPublishWorld",

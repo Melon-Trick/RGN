@@ -855,6 +855,15 @@ void formationRevisions() {
     WorkBudget work(3);
     const auto reassigned =
         resolveAssignedFormationSlot(source, frame, next, 0, {1}, current, work);
+    const FormationMemberAssignment entry{
+        next.formation, revision, newSlots.size(), newSlots.front()};
+    WorkBudget directWork(3);
+    const auto direct =
+        resolveAssignedFormationMember(source, frame, entry, 0, {1}, current, directWork);
+    auto wrongCount = entry;
+    ++wrongCount.count;
+    const auto mismatch =
+        resolveAssignedFormationMember(source, frame, wrongCount, 0, {1}, current, f.work);
     const std::array<std::size_t, 1> roster{0};
     const auto staleTime = resolveFormationCenter(
         source, {current.formation, revision, roster}, {{f.frame, 3}, current.formation}, f.work);
@@ -868,6 +877,12 @@ void formationRevisions() {
                 && reassigned.target && reassigned.target->motion
                 && reassigned.target->position == Vec3{10, 2, -1}
                 && reassigned.target->motion->observation == current.formation && work.used() == 3
+                && direct.target && direct.target->motion
+                && direct.target->position == reassigned.target->position
+                && direct.target->motion->velocity == reassigned.target->motion->velocity
+                && direct.target->motion->observation == current.formation
+                && directWork.used() == work.used()
+                && mismatch.status == SteeringStatus::invalidInput && !mismatch.target
                 && staleTime.status == SteeringStatus::staleTarget
                 && differentFrame.status == SteeringStatus::incompatibleFrame,
             "only a current snapshot, frame and assignment resolve the body slot");
