@@ -41,16 +41,20 @@ appels directs et l'ABI existante gardent leur compatibilité.
 
 ### Validation et prochaine action
 
-Comparer les entrées, les propriétaires et les budgets du profil Ground
-et du transport Volume. Identifier les éléments communs et les extensions
-du provider avant de modifier le transport. `buildVolumeInputs` convertit
-aujourd'hui les variantes et construit les modèles avec leur accélération
-de contrôle dans le même appel que la géométrie. Extraire cette frontière
-sans déplacer la classification et ses callbacks dans le profil. Faire passer
-ensuite dans une chaîne Volume une réutilisation de profil entre deux mondes hôte, un détour
-réel, un refus physique ou de sélection et un refus sous quota.
-Comparer les rapports, phases, callbacks et reçus avec le C++ sur
-Windows et Linux. Rejouer les contrats Ground directs concernés.
-Documenter dans [docs/build.md](docs/build.md) la matrice de contrôle,
-les exemples et les limites. Les opérateurs, conditions et la coordination
-restent dans le backlog.
+Le profil commun porte la configuration et les tables résolues. Les
+deux chemins Ground, historique et commun, et l'ouverture Volume
+emploient le même résolveur. La borne d'accélération de contrôle est
+une donnée optionnelle du mouvement nommé. La classification et les
+variantes Volume restent propres à la demande. Les plans conservent
+leur configuration après fermeture du profil. Le corpus C et JVM
+exerce la réutilisation entre deux mondes, le détour, le quota nul
+et le refus physique. Java exerce aussi le même handle sur Ground.
+[Matrice, exemple et raisons](docs/build.md#shared-native-navigation-profile).
+
+Étendre le corpus commun C++/Java à la chaîne Volume avec le profil
+réutilisable. Comparer les rapports, phases, callbacks et reçus sur
+les mêmes entrées et budgets, notamment une admission suivie d'un
+arrêt ou d'une arrivée observée. Rejouer les régressions directes
+Ground et Volume sur Windows et Linux. Documenter la comparaison
+et ses limites avant de remplacer ce bloc. Les opérateurs, conditions
+et la coordination restent dans le backlog.

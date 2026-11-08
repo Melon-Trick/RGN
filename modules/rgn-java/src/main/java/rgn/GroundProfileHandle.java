@@ -86,13 +86,13 @@ public final class GroundProfileHandle implements AutoCloseable {
             int index = 0;
             for (var entry : catalogue) {
                 var target = RgnNamedGroundMove.asSlice(entries, index++);
-                writeKey(wire, RgnNamedGroundMove.key(target), entry.key(), setup.inputBytes());
+                wire.writeProfileKey(RgnNamedGroundMove.key(target), entry.key());
                 GroundWire.write(RgnNamedGroundMove.movement(target), entry.movement());
             }
             GroundWire.requireSize(index, entryCount);
             index = 0;
             for (var key : selection) {
-                writeKey(wire, RgnSteeringKey.asSlice(keys, index++), key, setup.inputBytes());
+                wire.writeProfileKey(RgnSteeringKey.asSlice(keys, index++), key);
             }
             GroundWire.requireSize(index, selectedCount);
             var input = GroundProfileWire.settings(call, profile, catalogueRevision, settings, limits, setup);
@@ -116,15 +116,6 @@ public final class GroundProfileHandle implements AutoCloseable {
         } catch (SteeringWire.Failure error) {
             throw failure(error.status, 0);
         }
-    }
-
-    private static void writeKey(SteeringWire wire, MemorySegment output, String key, long inputBytes) {
-        // Every valid UTF-16 sequence needs at least this many UTF-8 bytes.
-        // Bound the length scan before handing the key to the shared encoder.
-        if (key.length() > inputBytes - wire.used()) {
-            throw GroundPlanner.inputLimit();
-        }
-        wire.writeKey(output, key, true);
     }
 
     /** Native setup work is separate from each plan's work counter. */

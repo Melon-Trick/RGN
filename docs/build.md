@@ -3875,3 +3875,61 @@ propres dans le backlog.
 [CMake, exécution de sondes CTest](https://cmake.org/cmake/help/latest/command/add_test.html) ·
 [Gradle, tests JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
 [Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).
+
+<a id="shared-native-navigation-profile"></a>
+
+## Profil natif commun et ouverture Volume — T140
+
+`rgnNavigationProfileCreate` résout une sélection explicite de mouvements
+nommés et les réglages de recherche, lissage, suivi et exécution. Ground
+et Volume ouvrent ensuite leur plan via `NavigationBuilder::open` et la
+même configuration résolue. Le handle est confiné au thread propriétaire.
+Le plan conserve ses propres références aux données résolues après la
+fermeture du profil. Les appels historiques du profil Ground adaptent
+leurs entrées au même résolveur. Les nouveaux symboles étendent l'ABI 3.
+
+Une entrée nommée peut fixer une accélération de contrôle maximale. Sa
+présence est explicite et le noyau contrôle cette borne pendant la
+préparation. L'absence laisse cette borne à l'hôte. Le profil conserve
+les tables immuables et les quotas de préparation. Chaque ouverture
+fournit sa géométrie, ses révisions, ses états, ses callbacks et ses
+quotas de travail. Volume reçoit aussi les variantes de vitesse et
+d'état hôte. Ground reçoit la projection et les limites de sa source.
+Conserver ces données dans le profil aurait lié sa durée de vie au monde
+et aux callbacks FFM. Dupliquer le résolveur par domaine aurait créé des
+règles différentes pour la même déclaration.
+[Fowler et Evans, composition fluide](https://martinfowler.com/bliki/FluentInterface.html) ·
+[C++ Core Guidelines, propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) ·
+[Oracle, arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+| Opération | Transport C | Java |
+| --- | --- | --- |
+| Résoudre et fermer le profil commun | `rgnNavigationProfileCreate`, `rgnNavigationProfileDestroy` | `NavigationProfile.Builder.resolve`, `NavigationProfile.close` |
+| Ouvrir une demande Ground | `rgnNavigationProfileOpenGround` | `NavigationProfile.openGround` |
+| Ouvrir une demande Volume | `rgnNavigationProfileOpenVolume` | `VolumeNavigation.Request.open`, `NavigationProfile.openVolume` |
+| Piloter le plan et l'exécution | symboles `rgnPlan*`, `rgnFollowing*` et `rgnExecution*` existants | `GroundPlanner.Plan`, `GroundExecution` |
+
+Le host charge la bibliothèque via un planner avant la résolution.
+
+```java
+try (var profile = NavigationProfile.profile()
+        .movements(namedCatalogue, selectedKeys)
+        .routing(strategy)
+        .execution(tolerances)
+        .limits(profileLimits)
+        .resolve(profileRevision, catalogueRevision, setupLimits);
+     var plan = new VolumeNavigation().agent(body).usingProfile(profile).in(world)
+        .variants(variants).from(observedStart).goal(goal).open(requestRevision, host, attemptLimits)) {
+    var report = plan.advance(maximumExpansions);
+}
+```
+
+Les contrats C Ground, Volume et mixte, ainsi que les suites JVM Ground,
+Volume et Steering, passent sous Windows et Linux avec FFM régénéré.
+Le banc Java ouvre avec un seul handle un trajet direct Volume, un
+détour Volume et un trajet Ground. Les trois plans continuent après la
+fermeture du profil. Le quota nul refuse avant classification. Une
+accélération de contrôle de 1 avec une gravité de norme 10 refuse la
+préparation avant toute approbation du validateur hôte. La comparaison
+directe des traces et reçus avec un client C++ reste à compléter.
+[Portée des tests](../tools/test/DEVELOPMENT.md).

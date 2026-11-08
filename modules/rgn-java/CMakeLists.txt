@@ -3,7 +3,7 @@ project(RGNJavaNative LANGUAGES C CXX)
 
 find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/execution.cpp
-    src/main/cpp/transport/ground_profile.cpp
+    src/main/cpp/transport/navigation_profile.cpp
     src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_phase.cpp

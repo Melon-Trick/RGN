@@ -146,6 +146,13 @@ RgnStatus finishPlanning(RgnPlan&,
                          RgnState initial,
                          RgnState terminal,
                          NavigationOpenOptions = {});
+RgnStatus openResolvedPlan(RgnPlan&,
+                           rgn::NavigationBuilder&,
+                           const rgn::NavigationConfiguration&,
+                           rgn::MovementBody,
+                           RgnRevision,
+                           RgnState,
+                           RgnState);
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 RgnStatus
 configureSmoothing(rgn::NavigationSettings&, const RgnSmoothingSettings&, rgn::WorkBudget&);

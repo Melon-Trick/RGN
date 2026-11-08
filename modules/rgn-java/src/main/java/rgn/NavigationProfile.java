@@ -1,0 +1,249 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.List;
+import java.util.Objects;
+import java.util.OptionalDouble;
+import rgn.GroundHost.AnchorValidator;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Report;
+import rgn.GroundPlanner.Status;
+import rgn.GroundProfileHandle.Attempt;
+import rgn.GroundProfileHandle.AttemptLimits;
+import rgn.GroundRequest.Move;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Strategy;
+import rgn.GroundSequenceRequest.Settings;
+import rgn.internal.ffm.RgnGroundProfileSource;
+import rgn.internal.ffm.RgnNamedNavigationMove;
+import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnSteeringKey;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+/** Resolved, owner-thread-confined native profile shared by Ground and Volume attempts. */
+public final class NavigationProfile implements AutoCloseable {
+    /** An empty acceleration limit leaves that bound to the host validator. */
+    public record NamedMove(String key, Move movement, OptionalDouble maximumControlAcceleration) {
+        public NamedMove {
+            Objects.requireNonNull(key);
+            Objects.requireNonNull(movement);
+            Objects.requireNonNull(maximumControlAcceleration);
+        }
+    }
+
+    public record SetupLimits(long work, long inputBytes, long entries, long keyBytes, long catalogueBytes,
+                              long selectionBytes) {
+        public SetupLimits {
+            if (work < 0 || inputBytes < 0 || entries < 0 || keyBytes < 0 || catalogueBytes < 0
+                || selectionBytes < 0) {
+                throw new IllegalArgumentException("Profile setup limits must be nonnegative");
+            }
+        }
+    }
+
+    public record Limits(long searchStates, long queueEntries, long searchBytes, long pathBytes, long checkBytes,
+                         long sequencePhases, long sequenceScratchBytes, long sequenceBytes, long samplingBytes) {
+        public Limits {
+            if (searchStates < 0 || queueEntries < 0 || searchBytes < 0 || pathBytes < 0 || checkBytes < 0
+                || sequencePhases < 0 || sequenceScratchBytes < 0 || sequenceBytes < 0 || samplingBytes < 0) {
+                throw new IllegalArgumentException("Profile execution limits must be nonnegative");
+            }
+        }
+    }
+
+    public record GroundSource(double edgeSpacing, double projectionDistance, long states, long bytes) {
+        public GroundSource {
+            if (states < 0 || bytes < 0) {
+                throw new IllegalArgumentException("Ground source quotas must be nonnegative");
+            }
+        }
+    }
+
+    private final Thread owner = Thread.currentThread();
+    private final long setupWork;
+    private MemorySegment handle;
+
+    private NavigationProfile(MemorySegment handle, long setupWork) {
+        this.handle = handle;
+        this.setupWork = setupWork;
+    }
+
+    public static Builder profile() {
+        return new Builder();
+    }
+
+    public static final class Builder {
+        private List<NamedMove> catalogue;
+        private List<String> selection;
+        private Strategy strategy;
+        private Settings execution;
+        private Limits limits;
+        private PlanSmoothing.Settings smoothing;
+        private PathFollowing.Settings following;
+
+        private Builder() {}
+
+        public Builder movements(List<NamedMove> available, List<String> selected) {
+            var entries = List.copyOf(available);
+            var keys = List.copyOf(selected);
+            catalogue = entries;
+            selection = keys;
+            return this;
+        }
+
+        public Builder routing(Strategy value) {
+            strategy = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Builder execution(Settings value) {
+            execution = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Builder limits(Limits value) {
+            limits = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Builder smoothing(PlanSmoothing.Settings value) {
+            smoothing = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Builder following(PathFollowing.Settings value) {
+            following = Objects.requireNonNull(value);
+            return this;
+        }
+
+        /** Resolve after loading the RGN native library through a planner. */
+        public NavigationProfile resolve(Revision profile, Revision catalogueRevision, SetupLimits setup) {
+            if (catalogue == null || strategy == null || execution == null || limits == null) {
+                throw new IllegalStateException("Navigation profile requires movements, routing, execution and limits");
+            }
+            return NavigationProfile.resolve(this, profile, catalogueRevision, setup);
+        }
+    }
+
+    private static NavigationProfile resolve(Builder builder, Revision profile, Revision catalogueRevision,
+                                             SetupLimits setup) {
+        int entryCount = builder.catalogue.size();
+        int selectedCount = builder.selection.size();
+        if (entryCount > setup.entries() || selectedCount > setup.entries()) {
+            throw GroundPlanner.inputLimit();
+        }
+        try (var call = Arena.ofConfined()) {
+            var wire = new SteeringWire(call, setup.inputBytes(), Long.MAX_VALUE);
+            var entries = RgnNamedNavigationMove.allocateArray(entryCount, wire);
+            var keys = RgnSteeringKey.allocateArray(selectedCount, wire);
+            for (int index = 0; index < entryCount; ++index) {
+                var entry = builder.catalogue.get(index);
+                var target = RgnNamedNavigationMove.asSlice(entries, index);
+                wire.writeProfileKey(RgnNamedNavigationMove.key(target), entry.key());
+                GroundWire.write(RgnNamedNavigationMove.movement(target), entry.movement());
+                if (entry.maximumControlAcceleration().isPresent()) {
+                    RgnNamedNavigationMove.hasMaximumControlAcceleration(target, 1);
+                    RgnNamedNavigationMove.maximumControlAcceleration(target, entry.maximumControlAcceleration().getAsDouble());
+                }
+            }
+            for (int index = 0; index < selectedCount; ++index) {
+                wire.writeProfileKey(RgnSteeringKey.asSlice(keys, index), builder.selection.get(index));
+            }
+            var input = NavigationProfileWire.settings(call, profile, catalogueRevision, builder.strategy,
+                builder.execution, builder.limits, setup);
+            var result = call.allocate(ADDRESS);
+            var work = call.allocate(JAVA_LONG);
+            var options = new NavigationOptions(builder.smoothing, builder.following);
+            var status = Status.fromWire(RgnNative.rgnNavigationProfileCreate(input, entries, entryCount, keys,
+                selectedCount, NavigationOptions.write(call, options), result, work));
+            if (status != Status.READY) {
+                throw failure(status, work.get(JAVA_LONG, 0));
+            }
+            var handle = result.get(ADDRESS, 0);
+            if (handle.equals(MemorySegment.NULL)) {
+                throw new LinkageError("RGN returned no navigation profile handle");
+            }
+            try {
+                return new NavigationProfile(handle, work.get(JAVA_LONG, 0));
+            } catch (Throwable error) {
+                RgnNative.rgnNavigationProfileDestroy(handle);
+                throw error;
+            }
+        } catch (SteeringWire.Failure error) {
+            throw failure(error.status, 0);
+        }
+    }
+
+    public long setupWork() {
+        return setupWork;
+    }
+
+    public Plan openVolume(VolumeRequest.Attempt attempt, VolumeHost host) {
+        requireOpen();
+        Objects.requireNonNull(host);
+        var data = VolumeWire.inputs(attempt.variants(), List.of());
+        if (data.wireBytes() > attempt.limits().inputBytes()) {
+            throw GroundPlanner.inputLimit();
+        }
+        return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) ->
+            RgnNative.rgnNavigationProfileOpenVolume(handle, NavigationProfileWire.volume(call, attempt),
+                data.variants(call), data.variantCount(), VolumePlanner.volumeHost(call, lifetime, callbacks, host),
+                result, report));
+    }
+
+    public Plan openGround(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
+                           AnchorValidator anchors) {
+        requireOpen();
+        Objects.requireNonNull(host);
+        var triangles = attempt.mesh().triangles();
+        var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
+        if (geometry.wireBytes() > limits.inputBytes()) {
+            throw GroundPlanner.inputLimit();
+        }
+        return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
+            var routing = RgnGroundProfileSource.allocate(call);
+            RgnGroundProfileSource.edgeSpacing(routing, source.edgeSpacing());
+            RgnGroundProfileSource.projectionDistance(routing, source.projectionDistance());
+            RgnGroundProfileSource.sourceStates(routing, source.states());
+            RgnGroundProfileSource.sourceBytes(routing, source.bytes());
+            return RgnNative.rgnNavigationProfileOpenGround(handle, routing,
+                GroundProfileWire.request(call, attempt, limits), geometry.triangles(call), geometry.triangleCount(),
+                callbacks.groundHost(call, host, lifetime), anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call),
+                result, report);
+        });
+    }
+
+    @Override
+    public void close() {
+        requireOwner();
+        if (!handle.equals(MemorySegment.NULL)) {
+            var status = Status.fromWire(RgnNative.rgnNavigationProfileDestroy(handle));
+            if (status != Status.READY) {
+                throw failure(status, 0);
+            }
+            handle = MemorySegment.NULL;
+        }
+    }
+
+    private void requireOpen() {
+        requireOwner();
+        if (handle.equals(MemorySegment.NULL)) {
+            throw new IllegalStateException("RGN navigation profile is closed");
+        }
+    }
+
+    private void requireOwner() {
+        if (Thread.currentThread() != owner) {
+            throw failure(Status.WRONG_THREAD, 0);
+        }
+    }
+
+    private static PlanningException failure(Status status, long work) {
+        return new PlanningException(new Report(status, work, 0, 0, 0), null);
+    }
+}

@@ -1,0 +1,34 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "plan.h"
+#include <cmath>
+
+struct RgnNavigationProfile {
+    const std::thread::id owner = std::this_thread::get_id();
+    const rgn::NavigationConfiguration configuration;
+};
+
+struct RgnGroundProfile {
+    const RgnGroundProfileSource source;
+    const RgnNavigationProfile resolved;
+};
+
+namespace rgn_java {
+RgnStatus access(const RgnNavigationProfile*) noexcept;
+RgnStatus refuseProfileOpen(RgnStatus, RgnPlan**, RgnPlanReport*) noexcept;
+
+inline bool validProfileGroundSpacing(double edgeSpacing, double projectionDistance) noexcept {
+    return std::isfinite(edgeSpacing) && edgeSpacing > 0 && std::isfinite(projectionDistance)
+           && projectionDistance >= 0;
+}
+
+void applyProfilePhysics(auto& input, const rgn::NavigationConfiguration& profile) noexcept {
+    const auto& values = profile.values();
+    input.positionError = values.execution.positionTolerance;
+    input.velocityError = values.execution.velocityTolerance;
+    input.timeError = values.execution.timeTolerance;
+    input.maximumStep = values.execution.maximumStep;
+    input.samplingBytes = values.execution.maximumSamplingBytes;
+    input.checkBytes = values.checks.maximumBytes;
+}
+}

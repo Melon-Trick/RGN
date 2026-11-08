@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "ground_profile.h"
+#include "navigation_profile.h"
 #include "regional_input.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
@@ -420,14 +420,13 @@ NavigationConfigurationResult rgn_java::configuration(const NavigationSettings& 
         .resolve(key, maximumKeyBytes);
 }
 
-namespace {
-RgnStatus openResolvedPlan(RgnPlan& plan,
-                           NavigationBuilder& builder,
-                           const NavigationConfiguration& configuration,
-                           MovementBody body,
-                           RgnRevision request,
-                           RgnState initial,
-                           RgnState terminal) {
+RgnStatus rgn_java::openResolvedPlan(RgnPlan& plan,
+                                     NavigationBuilder& builder,
+                                     const NavigationConfiguration& configuration,
+                                     MovementBody body,
+                                     RgnRevision request,
+                                     RgnState initial,
+                                     RgnState terminal) {
     const SearchRegistry search;
     auto built = builder.configuration(configuration)
                      .search(search)
@@ -440,7 +439,6 @@ RgnStatus openResolvedPlan(RgnPlan& plan,
     plan.plan = std::move(built.plan);
     return wire(plan.plan->report());
 }
-} // namespace
 
 RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
                                    NavigationBuilder& builder,
@@ -638,7 +636,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                          NavigationOpenOptions options,
                          RgnPlan** handle,
                          RgnPlanReport* output,
-                         const RgnGroundProfile* profile = nullptr) {
+                         const NavigationConfiguration* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -674,7 +672,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                 auto builder = groundBuilder(*plan, *input);
                 status = openResolvedPlan(*plan,
                                           builder,
-                                          profile->configuration,
+                                          *profile,
                                           {input->body},
                                           input->request,
                                           input->initial,
@@ -695,26 +693,27 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
 }
 } // namespace
 
-RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
-                               const RgnGroundProfileRequest* request,
-                               const RgnTriangle* triangles,
-                               uint64_t triangleCount,
-                               const RgnGroundHost* host,
-                               RgnValidateGroundAnchor anchor,
-                               RgnPlan** handle,
-                               RgnPlanReport* report) {
+RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
+                                         const RgnGroundProfileSource* source,
+                                         const RgnGroundProfileRequest* request,
+                                         const RgnTriangle* triangles,
+                                         uint64_t triangleCount,
+                                         const RgnGroundHost* host,
+                                         RgnValidateGroundAnchor anchor,
+                                         RgnPlan** handle,
+                                         RgnPlanReport* report) {
     const auto status = access(profile);
-    if (status != rgnReady || !request || request->reserved) {
-        const auto refusal = status != rgnReady ? status : rgnInvalid;
-        if (handle)
-            *handle = nullptr;
-        if (report) {
-            *report = {};
-            report->status = refusal;
-        }
-        return refusal;
-    }
-    auto input = profile->settings;
+    if (status != rgnReady)
+        return refuseProfileOpen(status, handle, report);
+    if (!request || request->reserved || !source
+        || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
+        return refuseProfileOpen(rgnInvalid, handle, report);
+    RgnGroundInput input{};
+    applyProfilePhysics(input, profile->configuration);
+    input.edgeSpacing = source->edgeSpacing;
+    input.projectionDistance = source->projectionDistance;
+    input.sourceStates = source->sourceStates;
+    input.sourceBytes = source->sourceBytes;
     input.world = request->world;
     input.request = request->request;
     input.origin = request->origin;
@@ -751,7 +750,26 @@ RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
                           nullptr,
                           handle,
                           report,
-                          profile);
+                          &profile->configuration);
+}
+
+RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
+                               const RgnGroundProfileRequest* request,
+                               const RgnTriangle* triangles,
+                               uint64_t triangleCount,
+                               const RgnGroundHost* host,
+                               RgnValidateGroundAnchor anchor,
+                               RgnPlan** handle,
+                               RgnPlanReport* report) {
+    return rgnNavigationProfileOpenGround(profile ? &profile->resolved : nullptr,
+                                          profile ? &profile->source : nullptr,
+                                          request,
+                                          triangles,
+                                          triangleCount,
+                                          host,
+                                          anchor,
+                                          handle,
+                                          report);
 }
 
 uint32_t rgnAbiVersion(void) {

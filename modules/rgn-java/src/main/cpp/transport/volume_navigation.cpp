@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "plan.h"
+#include "navigation_profile.h"
 #include <array>
 #include <vector>
 
@@ -214,15 +214,19 @@ RgnStatus build(RgnPlan& plan,
                 const RgnVolumeHost& host,
                 std::span<const RgnVolumeVariant> variants,
                 std::span<const RgnVolumeMove> moves,
-                NavigationOpenOptions options) {
-    const auto strategy = strategyKey(input.strategy);
-    if (strategy.empty())
-        return rgnInvalid;
-    auto values = settings(plan, input, strategy);
-    if (const auto status = configureOptions(values, options, plan.work); status != rgnReady)
-        return status;
-    if (options.oriented)
-        plan.world().configureFollowing(options.oriented->live);
+                NavigationOpenOptions options,
+                const NavigationConfiguration* profile) {
+    std::optional<NavigationSettings> values;
+    if (!profile) {
+        const auto strategy = strategyKey(input.strategy);
+        if (strategy.empty())
+            return rgnInvalid;
+        values = settings(plan, input, strategy);
+        if (const auto status = configureOptions(*values, options, plan.work); status != rgnReady)
+            return status;
+        if (options.oriented)
+            plan.world().configureFollowing(options.oriented->live);
+    }
     VolumeInputs data;
     if (const auto status =
             buildInputs(plan, input, host, variants, moves, data, followingPoseSampler(options));
@@ -230,12 +234,21 @@ RgnStatus build(RgnPlan& plan,
         return status;
     NavigationBuilder builder;
     builder.body({input.body}, plan.world())
-        .movements(data.choices)
         .volume(*plan.volume,
                 data.variants,
                 {input.sourceBytes, input.sourceScratchBytes, input.proposalsPerState});
-    return finishPlanning(
-        plan, builder, values, {input.body}, input.request, input.initial, input.terminal, options);
+    if (profile)
+        return openResolvedPlan(
+            plan, builder, *profile, {input.body}, input.request, input.initial, input.terminal);
+    builder.movements(data.choices);
+    return finishPlanning(plan,
+                          builder,
+                          *values,
+                          {input.body},
+                          input.request,
+                          input.initial,
+                          input.terminal,
+                          options);
 }
 RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          const RgnVolumeVariant* variants,
@@ -245,15 +258,16 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          const RgnVolumeHost* host,
                          NavigationOpenOptions options,
                          RgnPlan** handle,
-                         RgnPlanReport* output) {
+                         RgnPlanReport* output,
+                         const NavigationConfiguration* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
     *output = {};
-    if (!input || !variants || !variantCount || !moves || !moveCount || !host || !host->classify
-        || !host->validate)
+    if (!input || !variants || !variantCount || (!profile && (!moves || !moveCount)) || !host
+        || !host->classify || !host->validate)
         return output->status = rgnInvalid;
 
     if (!withinLimits(*input, variantCount, moveCount))
@@ -264,8 +278,8 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
         auto plan = std::make_unique<RgnPlan>(*host, *input);
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
-        const auto status =
-            build(*plan, *input, *host, {variants, variantCount}, {moves, moveCount}, options);
+        const auto status = build(
+            *plan, *input, *host, {variants, variantCount}, {moves, moveCount}, options, profile);
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
@@ -277,6 +291,49 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
     }
 }
 } // namespace
+
+RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
+                                         const RgnVolumeProfileRequest* request,
+                                         const RgnVolumeVariant* variants,
+                                         uint64_t variantCount,
+                                         const RgnVolumeHost* host,
+                                         RgnPlan** handle,
+                                         RgnPlanReport* report) {
+    const auto status = access(profile);
+    if (status != rgnReady)
+        return refuseProfileOpen(status, handle, report);
+    if (!request || request->reserved)
+        return refuseProfileOpen(rgnInvalid, handle, report);
+    RgnVolumeInput input{};
+    applyProfilePhysics(input, profile->configuration);
+    input.world = request->world;
+    input.request = request->request;
+    input.origin = request->origin;
+    input.gravity = request->gravity;
+    input.localBounds = request->localBounds;
+    input.initial = request->initial;
+    input.terminal = request->terminal;
+    input.body = request->body;
+    input.maximumDepth = request->maximumDepth;
+    input.work = request->work;
+    input.inputBytes = request->inputBytes;
+    input.volumeTemporaryBytes = request->volumeTemporaryBytes;
+    input.volumeRetainedBytes = request->volumeRetainedBytes;
+    input.volumeCells = request->volumeCells;
+    input.sourceBytes = request->sourceBytes;
+    input.sourceScratchBytes = request->sourceScratchBytes;
+    input.proposalsPerState = request->proposalsPerState;
+    return openVolumePlan(&input,
+                          variants,
+                          variantCount,
+                          nullptr,
+                          0,
+                          host,
+                          nullptr,
+                          handle,
+                          report,
+                          &profile->configuration);
+}
 
 RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
                         const RgnVolumeVariant* variants,

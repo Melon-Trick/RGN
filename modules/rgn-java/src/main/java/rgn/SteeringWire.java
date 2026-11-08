@@ -139,6 +139,15 @@ final class SteeringWire implements SegmentAllocator {
         RgnSteeringKey.bytes(output, bytes);
     }
 
+    void writeProfileKey(MemorySegment output, String key) {
+        // The UTF-16 length is a lower bound on UTF-8 bytes. Refuse before
+        // scanning the key if the remaining wire quota cannot hold it.
+        if (key.length() > maximumWireBytes - used) {
+            throw GroundPlanner.inputLimit();
+        }
+        writeKey(output, key, true);
+    }
+
     private MemorySegment scalar(double value) {
         var memory = allocate(ValueLayout.JAVA_DOUBLE);
         memory.set(ValueLayout.JAVA_DOUBLE, 0, value);

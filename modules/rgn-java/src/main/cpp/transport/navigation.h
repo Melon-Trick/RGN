@@ -18,6 +18,7 @@ extern "C" {
 
 typedef struct RgnPlan RgnPlan;
 typedef struct RgnGroundProfile RgnGroundProfile;
+typedef struct RgnNavigationProfile RgnNavigationProfile;
 typedef struct RgnRegionalRoute RgnRegionalRoute;
 typedef struct RgnRegionalWorld RgnRegionalWorld;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
@@ -426,6 +427,25 @@ typedef struct RgnGroundProfileRequest {
     int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
     uint64_t work, inputBytes, meshTemporaryBytes, meshRetainedBytes, meshCells;
 } RgnGroundProfileRequest;
+typedef struct RgnGroundProfileSource {
+    double edgeSpacing, projectionDistance;
+    uint64_t sourceStates, sourceBytes;
+} RgnGroundProfileSource;
+typedef struct RgnNamedNavigationMove {
+    RgnSteeringKey key;
+    RgnMove movement;
+    double maximumControlAcceleration;
+    uint32_t hasMaximumControlAcceleration, reserved;
+} RgnNamedNavigationMove;
+typedef struct RgnNavigationProfileInput {
+    RgnRevision profile, catalogue;
+    uint32_t strategy, reserved;
+    double positionError, velocityError, timeError, maximumStep;
+    uint64_t searchStates, queueEntries, searchBytes;
+    uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
+    uint64_t samplingBytes;
+    uint64_t work, inputBytes, movementEntries, movementKeyBytes, catalogueBytes, selectionBytes;
+} RgnNavigationProfileInput;
 typedef struct RgnGroundSessionInput {
     RgnGroundInput ground;
     RgnRevision source, graph;
@@ -445,6 +465,16 @@ typedef struct RgnVolumeInput {
     uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
     uint64_t samplingBytes, movementChoices;
 } RgnVolumeInput;
+typedef struct RgnVolumeProfileRequest {
+    RgnRevision world, request;
+    RgnVec3 origin, gravity;
+    RgnBounds localBounds;
+    RgnState initial, terminal;
+    uint64_t body;
+    uint32_t maximumDepth, reserved;
+    uint64_t work, inputBytes, volumeTemporaryBytes, volumeRetainedBytes, volumeCells;
+    uint64_t sourceBytes, sourceScratchBytes, proposalsPerState;
+} RgnVolumeProfileRequest;
 typedef struct RgnVolumeSessionInput {
     RgnVolumeInput volume;
     RgnRevision source, graph;
@@ -1048,6 +1078,34 @@ RGN_JAVA_API RgnStatus rgnGroundProfileCreate(const RgnGroundProfileInput* input
                                               RgnGroundProfile** profile,
                                               uint64_t* workUsed);
 RGN_JAVA_API RgnStatus rgnGroundProfileDestroy(RgnGroundProfile* profile);
+/* Domain-independent resolved profile. Geometry, source options and callbacks
+   belong to each open. Input arrays are borrowed through create only. A zero
+   acceleration presence flag delegates that bound to the host's validator. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInput* input,
+                                                  const RgnNamedNavigationMove* catalogue,
+                                                  uint64_t catalogueCount,
+                                                  const RgnSteeringKey* selection,
+                                                  uint64_t selectionCount,
+                                                  const RgnNavigationOptions* options,
+                                                  RgnNavigationProfile** profile,
+                                                  uint64_t* workUsed);
+RGN_JAVA_API RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile);
+RGN_JAVA_API RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
+                                                      const RgnGroundProfileSource* source,
+                                                      const RgnGroundProfileRequest* input,
+                                                      const RgnTriangle* triangles,
+                                                      uint64_t triangleCount,
+                                                      const RgnGroundHost* host,
+                                                      RgnValidateGroundAnchor anchor,
+                                                      RgnPlan** plan,
+                                                      RgnPlanReport* report);
+RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
+                                                      const RgnVolumeProfileRequest* input,
+                                                      const RgnVolumeVariant* variants,
+                                                      uint64_t variantCount,
+                                                      const RgnVolumeHost* host,
+                                                      RgnPlan** plan,
+                                                      RgnPlanReport* report);
 /* A successful plan retains the resolved settings and models independently. */
 RGN_JAVA_API RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
                                             const RgnGroundProfileRequest* input,

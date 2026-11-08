@@ -27,6 +27,12 @@ Le scénario `follow` compare la fusion de phases et la jonction protégée,
 les refus sur ancien guide et budget nul, l'admission versionnée et
 l'arrêt observé sous la politique de suivi linéaire.
 
+Pour le profil commun T140, cibler `^rgn[.]java-(ground|volume|mixed)-contract$`
+et les suites JVM `testGroundJava`, `testVolumeJava`, `testSteeringJava`
+avec les liaisons régénérées sur les deux plateformes. Le contrat Volume
+couvre deux mondes, un détour, la fermeture anticipée du profil, le
+quota nul et le refus physique par la borne d'accélération.
+
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
 Rejouer `generation`, `precision` et `resources` avec

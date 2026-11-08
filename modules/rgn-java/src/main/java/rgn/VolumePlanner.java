@@ -137,7 +137,7 @@ public final class VolumePlanner {
             });
     }
 
-    private static MemorySegment volumeHost(Arena call, Arena validatorLifetime, HostCallbacks callback,
+    static MemorySegment volumeHost(Arena call, Arena validatorLifetime, HostCallbacks callback,
                                              VolumeHost host) {
         var output = RgnVolumeHost.allocate(call);
         RgnVolumeHost.classify(output, classifier(call, callback, host::classify));

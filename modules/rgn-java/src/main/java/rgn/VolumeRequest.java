@@ -27,6 +27,24 @@ public record VolumeRequest(Revision world, Revision request, long body, Domain 
 
     public record Settings(Strategy strategy, GroundSequenceRequest.Settings execution) {}
 
+    /** Geometry and source quotas for an attempt that uses a resolved profile. */
+    public record AttemptLimits(long work, long inputBytes, long volumeTemporaryBytes, long volumeRetainedBytes,
+                                long volumeCells, long sourceBytes, long sourceScratchBytes, long proposalsPerState) {
+        public AttemptLimits {
+            if (work < 0 || inputBytes < 0 || volumeTemporaryBytes < 0 || volumeRetainedBytes < 0
+                || volumeCells < 0 || sourceBytes < 0 || sourceScratchBytes < 0 || proposalsPerState < 0) {
+                throw new IllegalArgumentException("Volume attempt limits must be nonnegative");
+            }
+        }
+    }
+
+    public record Attempt(Revision world, Revision request, long body, Domain domain, Vec3 gravity,
+                          State start, State goal, List<Variant> variants, AttemptLimits limits) {
+        public Attempt {
+            variants = List.copyOf(variants);
+        }
+    }
+
     public record Limits(GroundSequenceRequest.Limits preparation, long volumeTemporaryBytes,
                          long volumeRetainedBytes, long volumeCells, long sourceBytes,
                          long sourceScratchBytes, long proposalsPerState, long searchStates,

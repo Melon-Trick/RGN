@@ -1,0 +1,76 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.dsl;
+
+import java.util.List;
+import java.util.Objects;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.NavigationProfile;
+import rgn.VolumeHost;
+import rgn.VolumeRequest.Attempt;
+import rgn.VolumeRequest.AttemptLimits;
+import rgn.VolumeRequest.Domain;
+import rgn.VolumeRequest.Variant;
+
+/** Compose one Volume attempt around a domain-independent native profile. */
+public final class VolumeNavigation {
+    public record World(Revision revision, Domain domain, Vec3 gravity) {
+        public World {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(domain);
+            Objects.requireNonNull(gravity);
+        }
+    }
+
+    public Request agent(long body) {
+        return new Request(body);
+    }
+
+    public static final class Request {
+        private final long body;
+        private NavigationProfile profile;
+        private World world;
+        private State initial;
+        private State destination;
+        private List<Variant> variants;
+
+        private Request(long body) {
+            this.body = body;
+        }
+
+        public Request usingProfile(NavigationProfile value) {
+            profile = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request in(World value) {
+            world = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request variants(List<Variant> value) {
+            variants = List.copyOf(value);
+            return this;
+        }
+
+        public Request from(State value) {
+            initial = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request goal(State value) {
+            destination = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Plan open(Revision revision, VolumeHost host, AttemptLimits limits) {
+            if (profile == null || world == null || initial == null || destination == null || variants == null) {
+                throw new IllegalStateException("Volume request requires profile, world, variants, start and goal");
+            }
+            return profile.openVolume(new Attempt(world.revision(), Objects.requireNonNull(revision), body,
+                world.domain(), world.gravity(), initial, destination, variants, Objects.requireNonNull(limits)), host);
+        }
+    }
+}
