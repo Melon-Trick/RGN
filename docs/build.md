@@ -5389,3 +5389,51 @@ blancs préservés) ; l'idempotence est contrôlée. Le nommage parse deux unit�
 C/C++ et 42 fichiers avec leurs en-têtes sans diagnostic ; 390 fichiers sont
 hors audit. Aucune nouvelle campagne Studio/Paper/autres familles n'est déduite.
 T167 est terminée dans ce périmètre ; la qualification globale reste ouverte.
+
+
+<a id="binding-contract-coverage"></a>
+
+## Couverture des contrats C++ / C / Java / chaînes — T168
+
+Audit statique du 9 novembre 2026, sur les déclarations et consommateurs du
+commit `2fd4951fa`. Les preuves citées sont celles des lots concernés : cet
+inventaire ne les rejoue pas et ne qualifie pas une parité exhaustive. Le C
+ci-dessous est le transport `src/main/cpp/transport/navigation.h` du module
+`rgn-java-bindings` ; son `build.gradle.kts` sélectionne les déclarations FFM.
+Les façades résident dans `src/main/java/rgn` du même module. Une chaîne
+absente peut utiliser une entrée Java directe ; une capacité native absente
+du transport reste un écart U25.
+
+| Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
+| --- | --- | --- | --- |
+| `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
+| Géométrie `world/` Ground/Volume/repères | `RgnGroundInput`, `RgnVolumeInput`, repères mixtes ; `GroundRequest`, `VolumeRequest`, `MixedRequest`, `RegionalGeometry` | Mondes des trois chaînes ; [dimensions](#dimensional-qualification), [profil commun](#shared-native-navigation-profile) | Les demandes ordinaires reconstruisent leur vue ; pas de handle Java générique pour chaque ressource géométrique |
+| Déclarations, samples, séquences, catalogue `movement/` | `RgnMove`, sampled search, séquences, `RgnNamedProfileMove` ; requests et `NavigationProfile` | Catalogue + sélection explicite ; [profil](#shared-native-navigation-profile), [pose hôte](#resolved-oriented-following) | Pas toute extension opaque `MovementModel` C++, ni catalogue autonome partageable Java |
+| `navigation/configuration.h` | Création de profils et variantes orientées/incrémentales ; `NavigationProfile` | `.usingProfile(...)` des trois domaines ; [T140–T143](#incremental-navigation-profile) | **Écart confirmé : overrides de requête, permissions et provenance natives non exposés.** Le C autorise seulement sa dérivation incrémentale interne |
+| Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `GroundRequest.Strategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
+| `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée |
+| Steering et conditions `motion/steering.h` et familles | Composition/gardes/prédiction/formation/file/voies/trafic/champs ; `Steering`, `SteeringGuard`, `Flock`, `QueueSteering`, `YieldSteering`, `SideSteering`, `SectionSteering`, `TrafficSteering`, `FieldSteering` | Services Java directs ; [gardes](#composable-steering-guards), lots T151–T166 ci-dessus | Les quatre classes de `rgn/dsl` n'offrent pas encore de chaîne générale steering/opérateurs, ni tout registre natif |
+| `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
+| Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | Guides/phases/suites/observation/commandes ; `PathFollowing`, `OrientedFollowing`, `SteeringPhase`, `GroundExecution` | `.openOriented(...)` et services directs ; [profils](#resolved-oriented-following), [continuation](#java-local-steering-continuation) | Pas de DSL général de recovery conditionnel ; préférence, préparation et autorité distinctes |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots/phases/groupes/reçus ; `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection` | Appels Java directs ; [anneau coordonné](#coordinated-formation-binding) | Pas de chaîne globale multi-agent ; les parcours ne prouvent pas l'exposition de chaque service ORCA/registre bas niveau |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | Routes/monde résident/géométrie/raffinement ; `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Pas de chaîne régionale unifiée dans `rgn/dsl` ; chargement/identités restent hôtes |
+
+Les chaînes présentes sont `GroundProfile`, `GroundNavigation`, `VolumeNavigation`
+et `MixedNavigation`. Elles ne réalisent pas encore toute la syntaxe robotique
+U25. Les services Java directs du tableau constituent le chemin explicite actuel
+pour les capacités avancées. Extensions des registres, résolution typée complète
+et chaînage général restent des écarts du point bindings de `remaining.md`.
+
+Priorité : raccorder les surcharges de ressources d'une requête au résolveur
+commun, utile aux trois domaines, sans nouveau solveur/mouvement. Commencer par
+recherche et chemin ; les autres blocs physiques, la sélection et les objectifs
+de mouvements restent des écarts explicites jusqu'à leur qualification. L'audit
+seul ne ferme aucune case.
+
+Sources revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[ABI/durées de vie FFM, Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[compatibilités source/transport/sémantique, Google AIP-180](https://google.aip.dev/180).
+Les règles protobuf/JSON d'AIP-180 ne rendent pas extensible la disposition
+binaire d'une structure C. Ajouter des fonctions/DTO sans changer les existants ;
+régénérer FFM à partir du même en-tête.

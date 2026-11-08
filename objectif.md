@@ -44,6 +44,41 @@ Ces sources motivent les interfaces explicites, le respect de l'ABI et la
 compatibilité de comportement. AIP-180 traite surtout de protobuf/JSON :
 ses règles d'extension ne s'appliquent pas directement à une structure ABI C.
 
+### Correctif choisi après lecture des propriétaires
+
+L'[audit contractuel](docs/build.md#binding-contract-coverage) distingue services
+Java directs, chaînes et écarts natifs non exposés. Raccorder les surcharges
+recherche/chemin de `NavigationOverrides` au profil commun. Permission explicite
+par le créateur, refus par défaut ; aucune permission élargie par une requête.
+Absence = héritage ; section recherche atomique ; zéro explicite conservé.
+Aucune mutation physique, de modèle ou d'autorité.
+
+Ajouter fonctions/DTO C sans modifier les dispositions existantes. La requête
+produit un nouveau `RgnNavigationProfile`, consommé par les mêmes ouvertures et
+chaînes trois domaines. Le résolveur C++ décide, partage les tables et fournit
+origines/provenance/statistiques. Une configuration issue d'une requête ne peut
+pas devenir base de requête. Avec réparation, résoudre les deux snapshots depuis
+la racine statique originale, avec deux nouvelles révisions distinctes fournies
+par l'appelant : statique puis incrémental, mêmes surcharges et choix de réparation
+existant. Un seul budget cumulé ; pas d'ancêtres, révision générée ou renouvellement
+caché. Fermer le parent ne doit pas invalider les fils ni leurs plans.
+
+Bornes de résolution publiques : travail, clés, mouvements/durées, candidats de
+suivi. Aucune nouvelle table de mouvements/suivi ; les valeurs/clés de navigation,
+contrôles partagés et allocations hôtes restent des coûts distincts. Les autres
+blocs natifs non exposés demeurent des écarts, sans interprétation partielle.
+
+Alternatives : recopier les modèles en Java perd provenance/partage ; ajouter
+des overrides à chaque ouverture duplique le protocole ; dériver du snapshot
+incrémental existant viole l'interdiction native des bases déjà requêtes. Les deux
+résolutions directes dans le propriétaire commun évitent ces défauts. Les trois
+sources ci-dessus motivent interfaces/ownership explicites, ABI/FFM exacts et
+compatibilité sémantique ; elles ne prouvent pas notre code.
+
+Validation : héritage/quotas effectifs, permissions/refus, partage/durée de vie,
+profils statiques/incrémentaux/orientés, budget cumulé et confinement, puis clients
+Java et paquet installé. Le tableau de couverture ne vaut pas parité complète.
+
 ### Critères de fin et prochaine action
 
 Établir la couverture et les écarts réels, reliés aux exigences et aux tests.
