@@ -7,11 +7,13 @@ import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.ValueLayout;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Vec3;
 import rgn.Steering.Composition;
+import rgn.Steering.Condition;
 import rgn.Steering.Epoch;
 import rgn.Steering.ExtendedComposition;
 import rgn.Steering.Facing;
@@ -41,6 +43,8 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringAngularVelocity;
 import rgn.internal.ffm.RgnSteeringComposition;
 import rgn.internal.ffm.RgnSteeringCondition;
+import rgn.internal.ffm.RgnSteeringGuardNode;
+import rgn.internal.ffm.RgnSteeringGuardSelection;
 import rgn.internal.ffm.RgnSteeringDisplacement;
 import rgn.internal.ffm.RgnSteeringDirection;
 import rgn.internal.ffm.RgnSteeringDirectedAcceleration;
@@ -363,17 +367,7 @@ final class SteeringWire implements SegmentAllocator {
         var choices = RgnSteeringExtendedComposition.allocateArray((long) count + 1, this);
         int index = 0;
         for (var branch : selection.branches()) {
-            var condition = RgnSteeringCondition.asSlice(conditions, index);
-            RgnSteeringCondition.support(condition, switch (branch.condition().support()) {
-                case ANY -> RgnNative.rgnSteeringSupportAny();
-                case PRESENT -> RgnNative.rgnSteeringSupportPresent();
-                case ABSENT -> RgnNative.rgnSteeringSupportAbsent();
-            });
-            var maximumSpeed = branch.condition().maximumSpeed();
-            if (maximumSpeed.isPresent()) {
-                RgnSteeringCondition.hasMaximumSpeed(condition, 1);
-                RgnSteeringCondition.maximumSpeed(condition, maximumSpeed.getAsDouble());
-            }
+            writeCondition(RgnSteeringCondition.asSlice(conditions, index), branch.condition());
             writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, index++),
                 branch.composition());
         }
@@ -385,6 +379,75 @@ final class SteeringWire implements SegmentAllocator {
         RgnSteeringSelection.choiceCount(output, (long) count + 1);
         RgnSteeringSelection.maximumConditions(output, selection.maximumConditions());
         return output;
+    }
+
+    MemorySegment guardSelection(SteeringGuard.Selection selection, long work) {
+        if (selection.nodes > work) {
+            throw new Failure(Status.WORK_LIMIT, Issue.NONE);
+        }
+        if (selection.nodes > (maximumWireBytes - used) / RgnSteeringGuardNode.sizeof()) {
+            throw new Failure(Status.MEMORY_LIMIT, Issue.NONE);
+        }
+        var nodes = selection.nodes == 0 ? MemorySegment.NULL : RgnSteeringGuardNode.allocateArray(selection.nodes, this);
+        var count = selection.branches.size();
+        var choices = RgnSteeringExtendedComposition.allocateArray((long) count + 1, this);
+        var pending = new ArrayDeque<GuardVisit>();
+        int choice = 0;
+        long root = 0;
+        // O(N) conversion and wire bytes. Keep only unvisited siblings, at
+        // most O(D) transient Java records for the declared depth D.
+        for (var branch : selection.branches) {
+            pending.push(new GuardVisit(branch.guard(), root, root));
+            while (!pending.isEmpty()) {
+                var visit = pending.pop();
+                var guard = visit.guard();
+                var index = visit.index();
+                var node = RgnSteeringGuardNode.asSlice(nodes, index);
+                RgnSteeringGuardNode.parent(node, visit.parent());
+                RgnSteeringGuardNode.end(node, index + guard.nodes);
+                RgnSteeringGuardNode.kind(node, switch (guard.kind) {
+                    case PREDICATE -> RgnNative.rgnSteeringGuardPredicate();
+                    case ALL -> RgnNative.rgnSteeringGuardAll();
+                    case ANY -> RgnNative.rgnSteeringGuardAny();
+                    case NOT -> RgnNative.rgnSteeringGuardNot();
+                });
+                if (guard.predicate != null) {
+                    writeCondition(RgnSteeringGuardNode.predicate(node), guard.predicate);
+                } else {
+                    if (guard.right != null) {
+                        pending.push(new GuardVisit(guard.right, index + 1 + guard.left.nodes, index));
+                    }
+                    pending.push(new GuardVisit(guard.left, index + 1, index));
+                }
+            }
+            root += branch.guard().nodes;
+            writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, choice++), branch.composition());
+        }
+        writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, count), selection.fallback);
+        var output = RgnSteeringGuardSelection.allocate(this);
+        RgnSteeringGuardSelection.nodes(output, nodes);
+        RgnSteeringGuardSelection.choices(output, choices);
+        RgnSteeringGuardSelection.nodeCount(output, selection.nodes);
+        RgnSteeringGuardSelection.choiceCount(output, (long) count + 1);
+        RgnSteeringGuardSelection.maximumConditions(output, selection.limits.maximumConditions());
+        RgnSteeringGuardSelection.maximumNodes(output, selection.limits.maximumNodes());
+        RgnSteeringGuardSelection.maximumDepth(output, selection.limits.maximumDepth());
+        return output;
+    }
+
+    private record GuardVisit(SteeringGuard guard, long index, long parent) {}
+
+    private static void writeCondition(MemorySegment output, Condition condition) {
+        RgnSteeringCondition.support(output, switch (condition.support()) {
+            case ANY -> RgnNative.rgnSteeringSupportAny();
+            case PRESENT -> RgnNative.rgnSteeringSupportPresent();
+            case ABSENT -> RgnNative.rgnSteeringSupportAbsent();
+        });
+        var maximumSpeed = condition.maximumSpeed();
+        if (maximumSpeed.isPresent()) {
+            RgnSteeringCondition.hasMaximumSpeed(output, 1);
+            RgnSteeringCondition.maximumSpeed(output, maximumSpeed.getAsDouble());
+        }
     }
 
     MemorySegment extendedComposition(ExtendedComposition value) {

@@ -44,3 +44,33 @@ et le travail, et consigner les invariants avant l'implémentation.
 Exercer la logique booléenne et l'ordre des branches, les structures
 invalides même hors branche retenue, les plafonds de ressources et la
 conservation d'un refus physique dans les contrats C++ et Java.
+
+### Représentation du noyau
+
+Chaque branche conditionnelle occupe un sous-arbre contigu en
+préordre. Un nœud porte son parent et la fin exclusive de son
+sous-arbre. Une racine se désigne elle-même comme parent. `all`
+et `any` prennent deux opérandes, `not` un. Les prédicats
+réutilisent les conditions de support et de vitesse.
+
+Les parentés et les bornes sont contrôlées pour toute la forêt
+avant de choisir une branche. La validation parcourt les nœuds
+en O(N) et vérifie le nombre de branches, de nœuds et la profondeur.
+Le parent permet de revenir sans pile. La fin de sous-arbre
+permet de sauter un opérande avec un coût O(1). La validation
+débite N crédits, puis l'évaluation débite chaque nœud visité.
+Les deux parcours utilisent O(1) scratch, hors données empruntées.
+Ce format ajoute deux indices par nœud, contre une pile de
+validation et d'exécution pour des nœuds portant seulement
+leurs opérateurs. La liste historique garde son chemin direct.
+Le retour par indice parent reprend le principe du parcours
+sans pile décrit pour les BVH par [Hapala et al.](https://dcgi.fel.cvut.cz/publications/2011/hapala-sccg-esta/).
+
+### Transport
+
+L'ABI ajoute une forêt séparée de la sélection historique. La
+préférence, l'ouverture physique et la continuation lisent cette
+forêt via le même décodeur. La conversion débite le budget
+cumulatif et le plafond de conversion existants. Une branche
+choisie garde son diagnostic si sa préparation est refusée.
+Java encode les gardes typées et laisse leur évaluation au noyau.

@@ -85,11 +85,16 @@ public final class SteeringPhase implements AutoCloseable {
     public record Request(World world, long body, Revision execution, Revision configuration,
                           Observation observed, double duration, Settings steering, Limits limits,
                           PhysicalLimits physical, Model model, ExtendedComposition composition,
-                          Selection selection) {
+                          Selection selection, SteeringGuard.Selection guards) {
         public Request {
-            if ((composition == null) == (selection == null)) {
-                throw new IllegalArgumentException("Provide one steering composition or selection");
-            }
+            requireIntent(composition, selection, guards);
+        }
+
+        public Request(World world, long body, Revision execution, Revision configuration,
+                       Observation observed, double duration, Settings steering, Limits limits,
+                       PhysicalLimits physical, Model model, ExtendedComposition composition, Selection selection) {
+            this(world, body, execution, configuration, observed, duration, steering, limits,
+                physical, model, composition, selection, null);
         }
 
         public Request(World world, long body, Revision execution, Revision configuration,
@@ -102,6 +107,11 @@ public final class SteeringPhase implements AutoCloseable {
         public Request withSelection(Selection value) {
             return new Request(world, body, execution, configuration, observed, duration, steering, limits,
                 physical, model, null, Objects.requireNonNull(value));
+        }
+
+        public Request withGuards(SteeringGuard.Selection value) {
+            return new Request(world, body, execution, configuration, observed, duration, steering, limits,
+                physical, model, null, null, Objects.requireNonNull(value));
         }
     }
 
@@ -153,12 +163,15 @@ public final class SteeringPhase implements AutoCloseable {
 
     public record Frontier(Observation observation, Revision frame, long remainingWork) {}
 
-    public record NextPhase(double duration, Model model, ExtendedComposition composition, Selection selection) {
+    public record NextPhase(double duration, Model model, ExtendedComposition composition, Selection selection,
+                            SteeringGuard.Selection guards) {
         public NextPhase {
             Objects.requireNonNull(model);
-            if ((composition == null) == (selection == null)) {
-                throw new IllegalArgumentException("Provide one steering composition or selection");
-            }
+            requireIntent(composition, selection, guards);
+        }
+
+        public NextPhase(double duration, Model model, ExtendedComposition composition, Selection selection) {
+            this(duration, model, composition, selection, null);
         }
 
         public NextPhase(double duration, Model model, ExtendedComposition composition) {
@@ -168,6 +181,26 @@ public final class SteeringPhase implements AutoCloseable {
         public NextPhase(double duration, Model model, Selection selection) {
             this(duration, model, null, selection);
         }
+
+        public static NextPhase guarded(double duration, Model model, SteeringGuard.Selection selection) {
+            return new NextPhase(duration, model, null, null, Objects.requireNonNull(selection));
+        }
+    }
+
+    private static void requireIntent(ExtendedComposition composition, Selection selection,
+                                      SteeringGuard.Selection guards) {
+        int provided = (composition == null ? 0 : 1) + (selection == null ? 0 : 1) + (guards == null ? 0 : 1);
+        if (provided != 1) {
+            throw new IllegalArgumentException("Provide exactly one steering intent");
+        }
+    }
+
+    private static MemorySegment writeIntent(SteeringWire wire, ExtendedComposition composition,
+                                             Selection selection, SteeringGuard.Selection guards, long work) {
+        if (guards != null) {
+            return wire.guardSelection(guards, work);
+        }
+        return selection == null ? wire.extendedComposition(composition) : wire.selection(selection);
     }
 
     public record Continuation(Diagnostics diagnostics, Proposal proposal) {}
@@ -277,7 +310,7 @@ public final class SteeringPhase implements AutoCloseable {
                 RgnSteeringNextPhase.sampledStepCount(input, model.count());
             }
             boolean conditional = next.selection() != null;
-            var intent = conditional ? wire.selection(next.selection()) : wire.extendedComposition(next.composition());
+            var intent = writeIntent(wire, next.composition(), next.selection(), next.guards(), frontier.remainingWork());
             var callbacks = plan.callbacks();
             var nativeHost = host(arena, wire, host, callbacks);
             var nativeBoundary = boundary == null ? MemorySegment.NULL : boundary(arena, wire, boundary, callbacks);
@@ -285,9 +318,12 @@ public final class SteeringPhase implements AutoCloseable {
             var permit = RgnRevision.allocate(wire);
             var selected = RgnSteeringSelectedPhaseReport.allocate(wire);
             var output = RgnSteeringSelectedPhaseReport.phase(selected);
-            var status = Status.fromWire(RgnNative.rgnSteeringContinuePhase(plan.handle(), input,
-                conditional ? MemorySegment.NULL : intent, conditional ? intent : MemorySegment.NULL,
-                nativeHost, nativeBoundary, command, permit, selected));
+            var status = Status.fromWire(next.guards() != null
+                ? RgnNative.rgnSteeringContinueGuardPhase(plan.handle(), input, intent,
+                    nativeHost, nativeBoundary, command, permit, selected)
+                : RgnNative.rgnSteeringContinuePhase(plan.handle(), input,
+                    conditional ? MemorySegment.NULL : intent, conditional ? intent : MemorySegment.NULL,
+                    nativeHost, nativeBoundary, command, permit, selected));
             var report = RgnSteeringPhaseReport.hasExecution(output) != 0
                 ? execution.readNativeReport(RgnSteeringPhaseReport.execution(output)) : previous;
             if (plan.callbackFailure() != null) {
@@ -349,8 +385,8 @@ public final class SteeringPhase implements AutoCloseable {
             try {
                 var input = writeRequest(wire, request);
                 boolean conditional = request.selection() != null;
-                var intent = conditional ? wire.selection(request.selection()) : wire.extendedComposition(request.composition());
-                boolean extended = conditional || boundary != null;
+                var intent = writeIntent(wire, request.composition(), request.selection(), request.guards(), request.limits().work());
+                boolean extended = conditional || request.guards() != null || boundary != null;
                 var selected = extended ? RgnSteeringSelectedPhaseReport.allocate(wire) : MemorySegment.NULL;
                 var output = extended ? RgnSteeringSelectedPhaseReport.phase(selected) : RgnSteeringPhaseReport.allocate(wire);
                 var callbacks = new HostCallbacks();
@@ -360,7 +396,10 @@ public final class SteeringPhase implements AutoCloseable {
                 try {
                     plan = GroundPlanner.openNative(false, callbacks, (call, lifetime, ignored, handle, planReport) -> {
                         int result;
-                        if (boundary != null) {
+                        if (request.guards() != null) {
+                            result = RgnNative.rgnSteeringPrepareGuardPhase(input, intent, nativeHost, nativeBoundary,
+                                handle, selected);
+                        } else if (boundary != null) {
                             result = RgnNative.rgnSteeringPrepareRetainedPhase(input,
                                 conditional ? MemorySegment.NULL : intent, conditional ? intent : MemorySegment.NULL,
                                 nativeHost, nativeBoundary, handle, selected);

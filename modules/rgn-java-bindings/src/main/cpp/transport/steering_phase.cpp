@@ -374,7 +374,7 @@ struct ReportWork {
 
 RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
                                  const RgnSteeringExtendedComposition*& composition,
-                                 const RgnSteeringSelection* selection,
+                                 Selection selection,
                                  WorkBudget& work,
                                  CompositionStorage& storage,
                                  SteeringComposition& decoded,
@@ -391,7 +391,7 @@ RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
         }
         selected->branch = *chosen.branch;
         selected->hasBranch = 1;
-        composition = &selection->choices[*chosen.branch];
+        composition = &selection.choices()[*chosen.branch];
     }
     const auto status =
         decodeComposition(input, &composition->axes, composition, work, storage, decoded);
@@ -419,7 +419,7 @@ RgnStatus preparationStatus(const SteeringExecutionBuild& built) noexcept {
 
 RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        const RgnSteeringExtendedComposition* composition,
-                       const RgnSteeringSelection* selection,
+                       Selection selection,
                        const RgnSteeringPhaseHost* host,
                        const RgnSteeringBoundary* boundary,
                        RgnPlan** handle,
@@ -529,7 +529,7 @@ extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
                                              const RgnSteeringPhaseHost* host,
                                              RgnPlan** handle,
                                              RgnSteeringPhaseReport* output) {
-    return preparePhase(input, composition, nullptr, host, nullptr, handle, output, nullptr);
+    return preparePhase(input, composition, {}, host, nullptr, handle, output, nullptr);
 }
 
 extern "C" RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInput* input,
@@ -540,7 +540,7 @@ extern "C" RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInput
     if (!output)
         return rgnInvalid;
     *output = {};
-    return preparePhase(input, nullptr, selection, host, nullptr, handle, &output->phase, output);
+    return preparePhase(input, nullptr, {selection}, host, nullptr, handle, &output->phase, output);
 }
 
 extern "C" RgnStatus
@@ -561,7 +561,20 @@ rgnSteeringPrepareRetainedPhase(const RgnSteeringPhaseInput* input,
         return rgnInvalid;
     }
     return preparePhase(
-        input, composition, selection, host, boundary, handle, &output->phase, output);
+        input, composition, {selection}, host, boundary, handle, &output->phase, output);
+}
+
+extern "C" RgnStatus rgnSteeringPrepareGuardPhase(const RgnSteeringPhaseInput* input,
+                                                  const RgnSteeringGuardSelection* selection,
+                                                  const RgnSteeringPhaseHost* host,
+                                                  const RgnSteeringBoundary* boundary,
+                                                  RgnPlan** handle,
+                                                  RgnSteeringSelectedPhaseReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    return preparePhase(
+        input, nullptr, {.guards = selection}, host, boundary, handle, &output->phase, output);
 }
 
 extern "C" RgnStatus rgnSteeringReadFrontier(const RgnPlan* plan, RgnSteeringFrontier* output) {
@@ -584,15 +597,16 @@ extern "C" RgnStatus rgnSteeringReadFrontier(const RgnPlan* plan, RgnSteeringFro
     return rgnReady;
 }
 
-extern "C" RgnStatus rgnSteeringContinuePhase(RgnPlan* plan,
-                                              const RgnSteeringNextPhase* input,
-                                              const RgnSteeringExtendedComposition* composition,
-                                              const RgnSteeringSelection* selection,
-                                              const RgnSteeringPhaseHost* host,
-                                              const RgnSteeringBoundary* boundary,
-                                              RgnExecutionCommand* command,
-                                              RgnRevision* steeringBoundary,
-                                              RgnSteeringSelectedPhaseReport* output) {
+namespace {
+RgnStatus continuePhase(RgnPlan* plan,
+                        const RgnSteeringNextPhase* input,
+                        const RgnSteeringExtendedComposition* composition,
+                        Selection selection,
+                        const RgnSteeringPhaseHost* host,
+                        const RgnSteeringBoundary* boundary,
+                        RgnExecutionCommand* command,
+                        RgnRevision* steeringBoundary,
+                        RgnSteeringSelectedPhaseReport* output) {
     if (!command || !steeringBoundary || !output)
         return rgnInvalid;
     *command = {};
@@ -682,6 +696,39 @@ extern "C" RgnStatus rgnSteeringContinuePhase(RgnPlan* plan,
     } catch (...) {
         return rgnNativeFailure;
     }
+}
+} // namespace
+
+extern "C" RgnStatus rgnSteeringContinuePhase(RgnPlan* plan,
+                                              const RgnSteeringNextPhase* input,
+                                              const RgnSteeringExtendedComposition* composition,
+                                              const RgnSteeringSelection* selection,
+                                              const RgnSteeringPhaseHost* host,
+                                              const RgnSteeringBoundary* boundary,
+                                              RgnExecutionCommand* command,
+                                              RgnRevision* steeringBoundary,
+                                              RgnSteeringSelectedPhaseReport* output) {
+    return continuePhase(
+        plan, input, composition, {selection}, host, boundary, command, steeringBoundary, output);
+}
+
+extern "C" RgnStatus rgnSteeringContinueGuardPhase(RgnPlan* plan,
+                                                   const RgnSteeringNextPhase* input,
+                                                   const RgnSteeringGuardSelection* selection,
+                                                   const RgnSteeringPhaseHost* host,
+                                                   const RgnSteeringBoundary* boundary,
+                                                   RgnExecutionCommand* command,
+                                                   RgnRevision* steeringBoundary,
+                                                   RgnSteeringSelectedPhaseReport* output) {
+    return continuePhase(plan,
+                         input,
+                         nullptr,
+                         {.guards = selection},
+                         host,
+                         boundary,
+                         command,
+                         steeringBoundary,
+                         output);
 }
 
 extern "C" RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision source, RgnRevision frame) {

@@ -137,6 +137,9 @@ final class SteeringPhaseContract {
         continuation(steering, false, Status.READY);
         continuation(steering, true, Status.COLLISION);
         continuation(steering, false, Status.WORK_LIMIT);
+        continuation(steering, true, Status.READY, true);
+        continuation(steering, false, Status.READY, true);
+        continuation(steering, true, Status.COLLISION, true);
         System.out.println("Steering Java phase: retained Ground/Volume continuation, refusals and observed release");
     }
 
@@ -315,12 +318,29 @@ final class SteeringPhaseContract {
     }
 
     private static void continuation(Steering steering, boolean ground, Status outcome) {
+        continuation(steering, ground, outcome, false);
+    }
+
+    private static void continuation(Steering steering, boolean ground, Status outcome, boolean guarded) {
         var fixture = new Fixture(ground);
         var initial = fixture.initial();
         var request = fixture.request(initial, EPOCH, 256, 512);
+        var support = SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty()));
+        var atRest = SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(0)));
+        var quotas = new SteeringGuard.Limits(1, 4, 3);
+        var initialUnused = new ExtendedComposition(request.composition().axes(), "test.unselected", null, null,
+            OptionalDouble.empty(), null, null, null, null, request.composition().settings());
+        var opening = guarded ? request.withGuards(SteeringGuard.selection(quotas)
+            .when(SteeringGuard.all(support, atRest), ground ? request.composition() : initialUnused)
+            .otherwise(ground ? initialUnused : request.composition())) : request;
         var boundary = new SteeringPhase.Boundary(BOUNDARY, (permit, input, phase, trajectory, available) ->
             new SteeringPhase.BoundaryProof(Status.READY, 1));
-        try (var phase = ready(steering.prepareRetainedPhase(request, fixture, boundary))) {
+        var prepared = steering.prepareRetainedPhase(opening, fixture, boundary);
+        if (guarded) {
+            require(prepared.diagnostics().branch().orElseThrow() == (ground ? 0 : 1),
+                "retained phase selects on its initial observation");
+        }
+        try (var phase = ready(prepared)) {
             var execution = phase.execution();
             var current = begin(execution, initial);
             for (var state : List.of(fixture.middle, fixture.terminal)) {
@@ -347,7 +367,9 @@ final class SteeringPhaseContract {
             var supported = new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty());
             var selection = Steering.selection(1).when(supported, ground ? composition : unused)
                 .otherwise(ground ? unused : composition);
-            var next = new NextPhase(1, model, selection);
+            var next = guarded ? NextPhase.guarded(1, model, SteeringGuard.selection(quotas)
+                .when(SteeringGuard.all(support, SteeringGuard.not(atRest)), ground ? composition : unused)
+                .otherwise(ground ? unused : composition)) : new NextPhase(1, model, selection);
             int[] callbacks = {0};
             Host host = new Host() {
                 @Override

@@ -307,6 +307,24 @@ typedef struct RgnSteeringSelection {
     const RgnSteeringExtendedComposition* choices;
     uint64_t conditionCount, choiceCount, maximumConditions;
 } RgnSteeringSelection;
+enum {
+    rgnSteeringGuardPredicate,
+    rgnSteeringGuardAll,
+    rgnSteeringGuardAny,
+    rgnSteeringGuardNot
+};
+typedef struct RgnSteeringGuardNode {
+    uint64_t parent, end;
+    RgnSteeringCondition predicate;
+    uint32_t kind, reserved;
+} RgnSteeringGuardNode;
+/* Borrow a preorder forest. Each root is its own parent, end is exclusive,
+   and root depth is one. Choices end with the explicit fallback. */
+typedef struct RgnSteeringGuardSelection {
+    const RgnSteeringGuardNode* nodes;
+    const RgnSteeringExtendedComposition* choices;
+    uint64_t nodeCount, choiceCount, maximumConditions, maximumNodes, maximumDepth;
+} RgnSteeringGuardSelection;
 typedef struct RgnSteeringSelectionReport {
     RgnSteeringExtendedReport selected;
     uint64_t branch;
@@ -1024,6 +1042,9 @@ RGN_JAVA_API RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
 RGN_JAVA_API RgnStatus rgnSteeringComposeSelection(const RgnSteeringInput* input,
                                                    const RgnSteeringSelection* selection,
                                                    RgnSteeringSelectionReport* output);
+RGN_JAVA_API RgnStatus rgnSteeringComposeGuardSelection(const RgnSteeringInput* input,
+                                                        const RgnSteeringGuardSelection* selection,
+                                                        RgnSteeringSelectionReport* output);
 // Inputs and arrays are borrowed. The reports own their values. Epoch may
 // be absent only for interception. Failed exploration preserves the input offset.
 RGN_JAVA_API RgnStatus rgnSteeringPredictLead(const RgnSteeringTarget* target,
@@ -2011,6 +2032,13 @@ rgnSteeringPrepareRetainedPhase(const RgnSteeringPhaseInput* input,
                                 const RgnSteeringBoundary* boundary,
                                 RgnPlan** plan,
                                 RgnSteeringSelectedPhaseReport* output);
+/* A null boundary releases at the end of the selected phase. */
+RGN_JAVA_API RgnStatus rgnSteeringPrepareGuardPhase(const RgnSteeringPhaseInput*,
+                                                    const RgnSteeringGuardSelection*,
+                                                    const RgnSteeringPhaseHost*,
+                                                    const RgnSteeringBoundary*,
+                                                    RgnPlan**,
+                                                    RgnSteeringSelectedPhaseReport*);
 // No callbacks or work debit. An unsettled frontier has no observation.
 RGN_JAVA_API RgnStatus rgnSteeringReadFrontier(const RgnPlan*, RgnSteeringFrontier*);
 // Continue a settled retained phase with exactly one composition or selection.
@@ -2024,6 +2052,14 @@ RGN_JAVA_API RgnStatus rgnSteeringContinuePhase(RgnPlan*,
                                                 RgnExecutionCommand*,
                                                 RgnRevision* steeringBoundary,
                                                 RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus rgnSteeringContinueGuardPhase(RgnPlan*,
+                                                     const RgnSteeringNextPhase*,
+                                                     const RgnSteeringGuardSelection*,
+                                                     const RgnSteeringPhaseHost*,
+                                                     const RgnSteeringBoundary*,
+                                                     RgnExecutionCommand*,
+                                                     RgnRevision* steeringBoundary,
+                                                     RgnSteeringSelectedPhaseReport*);
 // Publish a newer physical world/frame before proposing further commands.
 RGN_JAVA_API RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision world, RgnRevision frame);
 // Tokens are usable only inside their validator callback on the owner thread.

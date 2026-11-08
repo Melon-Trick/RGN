@@ -133,6 +133,15 @@ les quotas, le refus de changement de source, la fermeture et la
 réouverture, le remplacement de la pose de planning et l'arrivée
 après règlement de l'ancien reçu.
 
+Pour les gardes composables T147, cibler
+`^rgn[.](steering-axes-(guard-|conditional-|composition$|resources$)|steering-execution-(guarded-phase$|conditional-))`.
+Exercer la priorité, le court circuit, les erreurs de structure,
+le débit des plafonds et le refus physique sans autre branche.
+Rejouer `^rgn[.]java-steering(-phase)?-contract$` et
+`:rgn-java-bindings:testSteeringJava` avec les signatures FFM régénérées.
+Vérifier la conversion des gardes, la sélection à l'ouverture et
+à la continuation, ainsi que le refus sous reçu non réglé.
+
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
 Rejouer `generation`, `precision` et `resources` avec

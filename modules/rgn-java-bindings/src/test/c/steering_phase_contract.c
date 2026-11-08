@@ -148,6 +148,11 @@ static void retain(const RgnSteeringPhaseInput* input,
                        == rgnAbsent
                 && !next.sequence && !nextPermit.identity && !prepared.phase.hasExecution,
             "pending effect refuses continuation before decoding any new phase input");
+    require(
+        rgnSteeringContinueGuardPhase(plan, NULL, NULL, NULL, NULL, &next, &nextPermit, &prepared)
+                == rgnAbsent
+            && !next.sequence && !prepared.phase.hasExecution,
+        "guard continuation cannot bypass the unresolved effect");
     require(rgnExecutionAcknowledgeWithBoundary(plan, &receipt, NULL, &permit, &report) == rgnReady
                 && !report.pendingSequence && report.authority == rgnAuthorityOwned,
             "matching echo settles acquisition");
@@ -292,6 +297,18 @@ static void course(int ground) {
                     == rgnInvalid
                 && !plan && !selected.hasBranch && fixture.checks == checks + 1,
             "a missing fallback prevents host callbacks");
+    const RgnSteeringGuardNode guards[] = {
+        {.parent = 0, .end = 3, .kind = rgnSteeringGuardAll},
+        {.parent = 0, .end = 2, .predicate = {rgnSteeringSupportPresent, 0, 0}},
+        {.parent = 0, .end = 3, .predicate = {rgnSteeringSupportAny, 1, 0}},
+    };
+    const RgnSteeringGuardSelection guarded = {guards, choices, 3, 2, 1, 3, 2};
+    input.steering.maximumConversionBytes = 512;
+    require(rgnSteeringPrepareGuardPhase(&input, &guarded, &host, NULL, &plan, &selected)
+                    == rgnCollision
+                && !plan && selected.hasBranch && selected.branch == (ground ? 0 : 1)
+                && fixture.checks == checks + 2,
+            "guarded phase preserves a physical refusal and its chosen branch");
     fixture.blocked = 0;
     fixture.endpointsOnly = 1;
     require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) != rgnReady

@@ -31,10 +31,18 @@ rgn::SteeringStatus decodeComposition(const RgnSteeringInput&,
                                       rgn::WorkBudget&,
                                       CompositionStorage&,
                                       rgn::SteeringComposition&) noexcept;
-rgn::SteeringBranchSelection selectComposition(const RgnSteeringInput&,
-                                               const RgnSteeringSelection*,
-                                               rgn::WorkBudget&,
-                                               std::pmr::memory_resource&);
+struct Selection {
+    const RgnSteeringSelection* simple{};
+    const RgnSteeringGuardSelection* guards{};
+    explicit operator bool() const noexcept {
+        return simple || guards;
+    }
+    const RgnSteeringExtendedComposition* choices() const noexcept {
+        return guards ? guards->choices : simple->choices;
+    }
+};
+rgn::SteeringBranchSelection
+selectComposition(const RgnSteeringInput&, Selection, rgn::WorkBudget&, std::pmr::memory_resource&);
 RgnStatus writePreference(const rgn::SteeringEvaluation&,
                           RgnSteeringReport&,
                           RgnSteeringExtendedReport* = nullptr) noexcept;

@@ -4481,3 +4481,52 @@ préparation invoque la pose du monde courant.
 [Koenig et Likhachev](https://www.cs.cmu.edu/~motionplanning/papers/sbp_papers/integrated3/koenig_dstarlite_aaai02b.pdf) ·
 [Detour](https://recastnav.com/structdtOffMeshConnection.html) ·
 [OpenJDK FFM](https://openjdk.org/jeps/454).
+
+<a id="composable-steering-guards"></a>
+
+### Composer les conditions de steering — T147
+
+Une branche peut combiner les prédicats de support et de vitesse
+avec `all`, `any` et `not`. Les deux premiers prennent deux
+opérandes. La sélection conserve l'ordre des branches et le
+fallback explicite. Le noyau valide toutes les gardes avant de
+choisir. Une fois la structure validée, il saute les opérandes
+inutiles et ne décode que la composition choisie côté natif.
+Une collision ou un autre refus physique conserve l'indice choisi.
+
+La représentation native est une forêt plate en préordre.
+Le parent et la fin exclusive de chaque sous-arbre permettent
+de valider N nœuds en O(N) temps et O(1) espace de travail.
+L'évaluation débite les nœuds visités et saute chaque opérande
+court-circuité en O(1). Le nombre de branches, de nœuds et la
+profondeur sont bornés. Une racine compte pour un niveau.
+Le retour par parent suit un principe de parcours sans pile
+déjà décrit pour les BVH. [Hapala et al.](https://dcgi.fel.cvut.cz/publications/2011/hapala-sccg-esta/).
+
+La conversion C emprunte la forêt et décode N nœuds sous le
+plafond d'octets et le budget cumulatif. L'ABI ajoute des
+entrées pour la préférence, la préparation et la continuation.
+
+Java construit les expressions avec `SteeringGuard`. Il peut
+les passer à `Steering.composeGuards`, à `Request.withGuards`
+ou à `NextPhase.guarded`. Le binding écrit les indices en O(N)
+temps et octets de transfert, avec au plus O(D) enregistrements
+Java temporaires pour D niveaux. Une expression réutilisée
+compte pour chaque occurrence. Les gardes lisent l'observation
+utilisée par le propriétaire d'exécution.
+
+Une liste de prédicats garde son accès direct. Une forêt
+de callbacks exigerait de borner leur coût et de garantir
+qu'ils lisent tous la même observation. La forêt de données
+décrit les combinaisons sans appeler l'hôte pendant la sélection.
+[SCXML](https://www.w3.org/TR/scxml/) ·
+[Colledanchise et Ögren](https://arxiv.org/abs/1709.00084) ·
+[ECMAScript](https://tc39.es/ecma262/multipage/ecmascript-language-expressions.html#sec-binary-logical-operators).
+
+Sous Windows et Linux, les 13 contrats C++ ciblés, les deux
+contrats C et la suite Java passent. Les cas vérifient le coût
+du court circuit, les gardes invalides hors branche retenue,
+la conversion sous quota et la profondeur. Le noyau évalue
+aussi une chaîne de 8 192 niveaux sans récursion. Les bancs
+Ground et Volume gardent le choix de branche jusqu'au refus
+physique ou au reçu d'arrivée ou d'arrêt.

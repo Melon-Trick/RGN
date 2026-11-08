@@ -72,6 +72,7 @@ public final class SteeringContract {
         refusals(steering);
         resources(steering);
         conditional(steering);
+        guards(steering);
         drives(steering);
         normalAndFacing(steering);
         orbitsAndLead(steering);
@@ -132,6 +133,47 @@ public final class SteeringContract {
         result = steering.composeSelection(new Input(observed, PROFILE, EPOCH, .25, SETTINGS, noConversion), selection);
         require(result.branch().isEmpty() && result.selected().preference().status() == Status.MEMORY_LIMIT,
             "native conversion is bounded separately");
+    }
+
+    private static void guards(Steering steering) {
+        var seek = linear("rgn.seek");
+        var stop = linear("rgn.stop");
+        var unknown = linear("test.unknown");
+        var supported = SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty()));
+        var slow = SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(1)));
+        var fastOnSupport = SteeringGuard.all(supported, SteeringGuard.not(slow));
+        var recover = SteeringGuard.any(SteeringGuard.not(supported), slow);
+        var quotas = new SteeringGuard.Limits(2, 8, 3);
+        var selection = SteeringGuard.selection(quotas).when(fastOnSupport, seek)
+            .when(recover, stop).otherwise(unknown);
+        var limits = new Limits(3, 32, 4096, 512, 0, 256);
+        var body = new State(ZERO, new Vec3(2, 0, 0), OptionalLong.of(7), 0);
+        var input = new Input(body, PROFILE, EPOCH, .25, SETTINGS, limits);
+        var result = steering.composeGuards(input, selection);
+        var direct = steering.composeExtended(input, seek).preference();
+        require(result.branch().orElseThrow() == 0 && result.selected().preference().velocity().equals(direct.velocity())
+            && result.selected().preference().work() == direct.work() + 20,
+            "Java guard wire matches native preference and credits");
+        var airborne = new Input(new State(ZERO, body.velocity(), OptionalLong.empty(), 0),
+            PROFILE, EPOCH, .25, SETTINGS, limits);
+        result = steering.composeGuards(airborne, selection);
+        require(result.branch().orElseThrow() == 1 && result.selected().preference().status() == Status.READY,
+            "any and not choose the second branch under airborne observation");
+        var invalid = SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(-1)));
+        result = steering.composeGuards(input, SteeringGuard.selection(quotas)
+            .when(fastOnSupport, seek).when(invalid, stop).otherwise(stop));
+        require(result.branch().isEmpty() && result.selected().preference().status() == Status.INVALID,
+            "invalid guard after a match refuses before dispatch");
+        var limited = new Limits(3, 32, 4096, 0, 0, 256);
+        result = steering.composeGuards(new Input(body, PROFILE, EPOCH, .25, SETTINGS, limited), selection);
+        require(result.branch().isEmpty() && result.selected().preference().status() == Status.MEMORY_LIMIT,
+            "native conversion remains bounded");
+        try {
+            SteeringGuard.selection(new SteeringGuard.Limits(1, 4, 2)).when(fastOnSupport, seek);
+            throw new AssertionError("guard depth limit accepted");
+        } catch (IllegalArgumentException expected) {
+            require(expected.getMessage().contains("limit"), "explicit Java depth limit");
+        }
     }
 
     private static void weighted(Steering steering) {

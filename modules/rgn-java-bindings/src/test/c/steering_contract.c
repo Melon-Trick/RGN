@@ -41,6 +41,30 @@ static void conditional(RgnSteeringInput input) {
     require(rgnSteeringComposeSelection(&input, &selection, &report) == rgnInvalid
                 && !report.hasBranch && !report.selected.preference.hasVelocity,
             "malformed selection clears output");
+    RgnSteeringGuardNode nodes[] = {
+        {.parent = 0, .end = 4, .kind = rgnSteeringGuardAny},
+        {.parent = 0, .end = 2, .predicate = {rgnSteeringSupportAbsent, 0, 0}},
+        {.parent = 0, .end = 4, .kind = rgnSteeringGuardNot},
+        {.parent = 2, .end = 4, .predicate = {rgnSteeringSupportAny, 1, 1}},
+    };
+    RgnSteeringGuardSelection guards = {nodes, choices, 4, 2, 1, 4, 3};
+    require(rgnSteeringComposeGuardSelection(&input, &guards, &report) == rgnReady
+                && report.hasBranch && report.branch == 0 && report.selected.preference.hasVelocity,
+            "guard selection uses the existing preference owner");
+    nodes[3].parent = 0;
+    require(rgnSteeringComposeGuardSelection(&input, &guards, &report) == rgnInvalid
+                && !report.hasBranch && !report.selected.preference.hasVelocity,
+            "skipped operand still needs a valid tree");
+    nodes[3].parent = 2;
+    guards.maximumDepth = 2;
+    require(rgnSteeringComposeGuardSelection(&input, &guards, &report) == rgnMemoryLimit
+                && !report.hasBranch && report.selected.preference.issue == rgnSteeringTermLimit,
+            "guard depth is bounded before evaluating");
+    guards.maximumDepth = 3;
+    input.work = 9;
+    require(rgnSteeringComposeGuardSelection(&input, &guards, &report) == rgnWorkLimit
+                && !report.hasBranch && report.selected.preference.work == 9,
+            "conversion, validation and evaluation share work");
 }
 
 static void extendedDrive(RgnSteeringInput input) {

@@ -293,10 +293,20 @@ public final class Steering {
     /** Evaluate one selected composition. The fallback index equals the branch count. */
     public SelectionReport composeSelection(Input input, Selection selection) {
         Objects.requireNonNull(selection);
+        return composeSelection(input, (wire, request, output) ->
+            RgnNative.rgnSteeringComposeSelection(request, wire.selection(selection), output));
+    }
+
+    public SelectionReport composeGuards(Input input, SteeringGuard.Selection selection) {
+        Objects.requireNonNull(selection);
+        return composeSelection(input, (wire, request, output) ->
+            RgnNative.rgnSteeringComposeGuardSelection(request, wire.guardSelection(selection, input.limits().work()), output));
+    }
+
+    private static SelectionReport composeSelection(Input input, NativeCall operation) {
         return withWire(input, (wire, request) -> {
             var output = RgnSteeringSelectionReport.allocate(wire);
-            var status = Status.fromWire(RgnNative.rgnSteeringComposeSelection(request,
-                wire.selection(selection), output));
+            var status = Status.fromWire(operation.run(wire, request, output));
             return new SelectionReport(readExtended(status, RgnSteeringSelectionReport.selected(output), wire.used()),
                 RgnSteeringSelectionReport.hasBranch(output) == 0 ? OptionalLong.empty()
                     : OptionalLong.of(RgnSteeringSelectionReport.branch(output)));

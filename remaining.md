@@ -123,7 +123,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   le choix avec les preuves et le propriétaire existants.
   [T145](docs/build.md#java-local-steering-continuation) enchaîne une
   phase locale Ground ou Volume en C et Java sous l'autorité et le
-  budget d'ouverture. Les autres opérateurs restent ouverts.
+  budget d'ouverture. [T147](docs/build.md#composable-steering-guards)
+  combine les prédicats de support et de vitesse avec `all`, `any`
+  et `not` pour la préférence, l'ouverture et la continuation.
   Le [join natif révisable T146](docs/kernel.md#mixed-revisable-source)
   répare une liaison Ground–Volume avec le propriétaire existant.
   La [session mixte C et Java](docs/build.md#java-mixed-revisable-profile)
