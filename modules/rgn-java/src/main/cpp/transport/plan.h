@@ -14,7 +14,7 @@ struct RegionalDestination {
     uint64_t topologyIdentity, state;
     bool operator==(const RegionalDestination&) const noexcept = default;
 };
-class HostWorld final : public rgn::GroundStateSampler, public rgn::MovementWorld {
+class HostWorld final : public rgn::GroundStateSampler, public rgn::SteeringFollowingWorld {
 public:
     HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept;
     bool publish(rgn::SourceRevision) noexcept;
@@ -27,12 +27,36 @@ public:
                                    rgn::WorkContext&) override;
     rgn::MovementBodyCheck
     validate(const rgn::MovementCandidate&, rgn::MovementTrajectory&, rgn::WorkContext&) override;
+    void configureFollowing(const RgnOrientedFollowingHost&);
+    rgn::SourceRevision steeringFrame() const noexcept override;
+    rgn::PathSteeringObservationResult observeSteering(const rgn::MovementObservation&,
+                                                       rgn::WorkContext&) override;
+    rgn::MovementEndpointResult resolveSteering(const rgn::SteeringLocomotionInput&,
+                                                rgn::WorkContext&) override;
+    rgn::MovementBodyCheck validateSteering(const rgn::SteeringLocomotionInput&,
+                                            const rgn::MovementCandidate&,
+                                            rgn::MovementTrajectory&,
+                                            rgn::WorkContext&) override;
 
 private:
     RgnGroundHost host_;
     rgn::SourceRevision revision_;
     rgn::Vec3 gravity_;
+    std::unique_ptr<const RgnOrientedFollowingHost> following_;
 };
+
+struct NavigationOpenOptions {
+    NavigationOpenOptions(std::nullptr_t = nullptr) noexcept {}
+    NavigationOpenOptions(const RgnNavigationOptions* value) noexcept : common(value) {}
+    NavigationOpenOptions(const RgnOrientedFollowingOptions* value) noexcept
+        : common(value ? &value->common : nullptr), oriented(value), requiresOrientation(true) {}
+
+    const RgnNavigationOptions* common{};
+    const RgnOrientedFollowingOptions* oriented{};
+    bool requiresOrientation{};
+};
+
+std::shared_ptr<const rgn::MovementPoseSampler> followingPoseSampler(NavigationOpenOptions);
 
 class CallGuard {
 public:
@@ -59,8 +83,10 @@ RgnStatus wire(rgn::SearchSourceStatus value) noexcept;
 RgnStatus wire(const rgn::NavigationProblem& value) noexcept;
 RgnStatus wire(const rgn::NavigationReport& value) noexcept;
 RgnStatus wire(const rgn::NavigationSessionReport& value) noexcept;
-rgn::MovementCreation makeModel(const RgnMove&,
-                                std::optional<double> controlAcceleration = std::nullopt) noexcept;
+rgn::MovementCreation
+makeModel(const RgnMove&,
+          std::optional<double> controlAcceleration = std::nullopt,
+          const std::shared_ptr<const rgn::MovementPoseSampler>& = {}) noexcept;
 std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
 std::string_view strategyKey(uint32_t) noexcept;
 rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&, RgnRevision);
@@ -69,7 +95,7 @@ rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&,
                                                  rgn::WorkBudget&,
                                                  const RgnNavigationOptions*);
 RgnStatus configurationStatus(rgn::ConfigurationStatus) noexcept;
-RgnStatus configureOptions(rgn::NavigationSettings&, const RgnNavigationOptions*, rgn::WorkBudget&);
+RgnStatus configureOptions(rgn::NavigationSettings&, NavigationOpenOptions, rgn::WorkBudget&);
 bool groundInputWithinLimits(const RgnGroundInput&,
                              uint64_t triangleCount,
                              uint64_t moveCount) noexcept;
@@ -90,7 +116,8 @@ RgnStatus buildGroundInputs(RgnPlan&,
                             const RgnGroundInput&,
                             std::span<const RgnTriangle>,
                             std::span<const RgnMove>,
-                            std::vector<rgn::MovementChoice>&);
+                            std::vector<rgn::MovementChoice>&,
+                            const std::shared_ptr<const rgn::MovementPoseSampler>& = {});
 struct VolumeInputs {
     std::vector<rgn::VolumeMovementVariant> variants;
     std::vector<rgn::MovementChoice> choices;
@@ -101,7 +128,8 @@ RgnStatus buildVolumeInputs(RgnPlan&,
                             void*,
                             std::span<const RgnVolumeVariant>,
                             std::span<const RgnVolumeMove>,
-                            VolumeInputs&);
+                            VolumeInputs&,
+                            const std::shared_ptr<const rgn::MovementPoseSampler>& = {});
 rgn::NavigationSettings groundSettings(const RgnPlan&, const RgnGroundInput&, std::string_view);
 RgnStatus finishPlanning(RgnPlan&,
                          rgn::NavigationBuilder&,
@@ -109,7 +137,7 @@ RgnStatus finishPlanning(RgnPlan&,
                          RgnRevision request,
                          RgnState initial,
                          RgnState terminal,
-                         const RgnNavigationOptions* = nullptr);
+                         NavigationOpenOptions = {});
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 RgnStatus
 configureSmoothing(rgn::NavigationSettings&, const RgnSmoothingSettings&, rgn::WorkBudget&);
@@ -128,7 +156,7 @@ RgnStatus finishSession(RgnPlan&,
                         std::shared_ptr<HostWorld> planning,
                         RgnValidatePhase live,
                         void* liveUser,
-                        const RgnNavigationOptions* = nullptr);
+                        NavigationOpenOptions = {});
 RgnStatus
 publishSession(std::unique_ptr<RgnPlan>&, RgnPlan**, RgnSessionReport&, RgnStatus) noexcept;
 

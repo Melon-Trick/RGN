@@ -105,8 +105,17 @@ RgnStatus rgn_java::configurationStatus(ConfigurationStatus status) noexcept {
 }
 
 RgnStatus rgn_java::configureOptions(NavigationSettings& values,
-                                     const RgnNavigationOptions* options,
+                                     NavigationOpenOptions opening,
                                      WorkBudget& work) {
+    const auto* options = opening.common;
+    if (opening.requiresOrientation) {
+        if (!opening.oriented || !options->following)
+            return rgnInvalid;
+        const auto& live = opening.oriented->live;
+        if (!validRevision(live.frame) || !live.observe || !live.resolve || !live.validate
+            || !live.samplePose)
+            return rgnInvalid;
+    }
     if (!options)
         return rgnReady;
     if (options->smoothing) {
@@ -118,44 +127,79 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
     if (!following)
         return rgnReady;
     const auto& input = *following;
-    if (!input.strategy.data || !input.strategy.bytes || !input.weights || !input.weightCount)
+    const auto wellFormed = [](RgnSteeringKey key) {
+        return (key.data != nullptr) == (key.bytes != 0);
+    };
+    if (!wellFormed(input.strategy) || (input.weights != nullptr) != (input.weightCount != 0)
+        || (!opening.oriented && (!input.strategy.bytes || !input.weightCount)))
         return rgnInvalid;
-    // Only the key is copied here. Weights remain a borrowed span until the
-    // resolver validates and owns the table under maximumConfigurationBytes.
-    // K key bytes use O(K) work and temporary storage before resolution.
+
+    // Only the linear key is copied here. Axis keys and weights are borrowed
+    // until the resolver owns them under maximumConfigurationBytes. For K
+    // linear key bytes this conversion uses O(K) work and temporary storage.
     auto keyBytes = input.maximumKeyBytes;
     if (!chargeBytes(keyBytes, input.strategy.bytes, sizeof(char))
-        || input.weightCount > input.maximumCandidates
+        || input.strategy.bytes > PTRDIFF_MAX || input.weightCount > input.maximumCandidates
         || input.weightCount > static_cast<uint64_t>(PTRDIFF_MAX) / sizeof(double))
         return rgnMemoryLimit;
     if (!work.consume(input.strategy.bytes))
         return rgnWorkLimit;
-    values.steering = SteeringSettings{
-        input.maximumSpeed,
-        input.maximumAcceleration,
-        input.arrivalRadius,
-        input.slowingRadius,
-        input.maximumSteeringTerms,
-        input.maximumSteeringScratchBytes,
-        input.fleeDistance ? std::optional{FleeSettings{*input.fleeDistance}} : std::nullopt,
-        {},
-        {}};
-    values.following =
-        NavigationFollowingSettings{{std::string(input.strategy.data, input.strategy.bytes),
-                                     input.lookAheadDistance,
-                                     input.maximumPhaseCost,
-                                     input.maximumLookAheadPhases,
-                                     input.maximumModels,
-                                     input.maximumFixedJunctions,
-                                     input.maximumCandidates,
-                                     input.maximumKeyBytes,
-                                     input.maximumScratchBytes,
-                                     {},
-                                     input.maximumRecoveryPhases},
-                                    {input.weights, input.weightCount},
-                                    input.maximumPolicyBytes};
+
+    RgnSteeringInput steering{};
+    steering.maximumSpeed = input.maximumSpeed;
+    steering.maximumAcceleration = input.maximumAcceleration;
+    steering.arrivalRadius = input.arrivalRadius;
+    steering.slowingRadius = input.slowingRadius;
+    steering.maximumTerms = input.maximumSteeringTerms;
+    steering.maximumScratchBytes = input.maximumSteeringScratchBytes;
+    steering.fleeDistance = input.fleeDistance;
+    if (opening.oriented) {
+        const auto& axes = opening.oriented->axes;
+        if (axes.reserved || axes.facingTarget > rgnFollowingFaceIndependent || !axes.facing.bytes
+            || !wellFormed(axes.facing) || !wellFormed(axes.radial) || !wellFormed(axes.tangential))
+            return rgnInvalid;
+        for (const auto key : {axes.radial, axes.tangential, axes.facing}) {
+            if (key.bytes > input.maximumKeyBytes || key.bytes > PTRDIFF_MAX)
+                return rgnMemoryLimit;
+        }
+        steering.prediction = axes.prediction;
+        steering.range = axes.range;
+        steering.tangentialSpeed = axes.tangentialSpeed;
+        steering.facing = &axes.angular;
+    }
+    values.steering = steering_wire::settings(steering);
+    values.following = NavigationFollowingSettings{
+        {input.strategy.bytes ? std::string(input.strategy.data, input.strategy.bytes)
+                              : std::string{},
+         input.lookAheadDistance,
+         input.maximumPhaseCost,
+         input.maximumLookAheadPhases,
+         input.maximumModels,
+         input.maximumFixedJunctions,
+         input.maximumCandidates,
+         input.maximumKeyBytes,
+         input.maximumScratchBytes,
+         {},
+         input.maximumRecoveryPhases},
+        input.weightCount ? std::span{input.weights, input.weightCount} : std::span<const double>{},
+        input.maximumPolicyBytes};
+    if (opening.oriented) {
+        const auto& axes = opening.oriented->axes;
+        const auto view = [](RgnSteeringKey key) {
+            return key.bytes ? std::string_view(key.data, key.bytes) : std::string_view{};
+        };
+        values.following->oriented = PathSteeringAxes{
+            view(axes.radial),
+            view(axes.tangential),
+            view(axes.facing),
+            steering_wire::optionalVector(axes.tangentNormal),
+            steering_wire::optionalVector(axes.facingNormal),
+            steering_wire::optionalVector(axes.reversalAxis),
+            axes.facingTarget == rgnFollowingFaceIndependent ? PathFacingTarget::independent
+                                                             : PathFacingTarget::translation};
+    }
     return validSteeringSettings(*values.steering)
-                   && validPathFollowingSettings(values.following->selection)
+                   && (opening.oriented || validPathFollowingSettings(values.following->selection))
                ? rgnReady
                : rgnInvalid;
 }

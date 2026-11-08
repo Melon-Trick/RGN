@@ -7,6 +7,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_phase.cpp
     src/main/cpp/transport/following.cpp
+    src/main/cpp/transport/oriented_following.cpp
     src/main/cpp/transport/declared_sequence.cpp
     src/main/cpp/transport/declared_search.cpp
     src/main/cpp/transport/volume_navigation.cpp src/main/cpp/transport/incremental_navigation.cpp
@@ -81,6 +82,10 @@ if(BUILD_TESTING)
     add_executable(rgn_java_volume_contract src/test/c/volume_contract.c)
     target_compile_features(rgn_java_volume_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_volume_contract PRIVATE rgn_java)
+    if(UNIX)
+        target_link_libraries(rgn_java_contract PRIVATE m)
+        target_link_libraries(rgn_java_volume_contract PRIVATE m)
+    endif()
     add_test(NAME rgn.java-volume-contract COMMAND rgn_java_volume_contract)
     add_executable(rgn_java_mixed_contract src/test/c/mixed_contract.c)
     target_compile_features(rgn_java_mixed_contract PRIVATE c_std_11)

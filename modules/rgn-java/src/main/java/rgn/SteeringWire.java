@@ -24,6 +24,7 @@ import rgn.Steering.Issue;
 import rgn.Steering.Limits;
 import rgn.Steering.Report;
 import rgn.Steering.Target;
+import rgn.Steering.TargetMotion;
 import rgn.Steering.Term;
 import rgn.Steering.Drive;
 import rgn.Steering.Direction;
@@ -54,6 +55,7 @@ import rgn.internal.ffm.RgnSteeringFrame;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringLead;
 import rgn.internal.ffm.RgnSteeringNormalVelocity;
+import rgn.internal.ffm.RgnSteeringOwnedTarget;
 import rgn.internal.ffm.RgnSteeringPlaneCorrection;
 import rgn.internal.ffm.RgnSteeringPredictionSettings;
 import rgn.internal.ffm.RgnSteeringRadiusProgram;
@@ -256,8 +258,20 @@ final class SteeringWire implements SegmentAllocator {
         if (target.motion() == null) {
             return;
         }
-        var value = target.motion();
         var motion = RgnSteeringTargetMotion.allocate(this);
+        writeMotion(motion, target.motion());
+        RgnSteeringTarget.motion(output, motion);
+    }
+
+    static void writeOwnedTarget(MemorySegment output, Target target) {
+        GroundWire.write(RgnSteeringOwnedTarget.position(output), target.position());
+        if (target.motion() != null) {
+            RgnSteeringOwnedTarget.hasMotion(output, 1);
+            writeMotion(RgnSteeringOwnedTarget.motion(output), target.motion());
+        }
+    }
+
+    private static void writeMotion(MemorySegment motion, TargetMotion value) {
         GroundWire.write(RgnSteeringTargetMotion.velocity(motion), value.velocity());
         GroundWire.write(RgnSteeringTargetMotion.frame(motion), value.frame());
         GroundWire.write(RgnSteeringTargetMotion.observation(motion), value.observation());
@@ -267,7 +281,6 @@ final class SteeringWire implements SegmentAllocator {
             case LINEAR -> RgnNative.rgnSteeringLinearTarget();
             case INSTANTANEOUS -> RgnNative.rgnSteeringInstantaneousTarget();
         });
-        RgnSteeringTarget.motion(output, motion);
     }
 
     void writeTerm(MemorySegment output, Term term) {

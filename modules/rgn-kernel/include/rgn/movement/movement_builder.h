@@ -49,8 +49,24 @@ struct MovementCreation {
     MovementStatus status;
     std::shared_ptr<const MovementModel> model;
 };
-// First declarative interpreter: one cubic segment, uniform gravity and constant
-// opaque hostState. The host retains body/geometry/contact/actuation semantics.
+struct MovementPoseSample {
+    MovementStatus status;
+    std::uint64_t hostState;
+};
+// Pure model query for a changing host state along the same reference curve.
+// The sampler owns immutable program data and must charge its work. It must
+// reproduce both endpoint identities and the same interior identity on replay.
+// World/contact/body certification remains with the movement world.
+class MovementPoseSampler {
+public:
+    virtual ~MovementPoseSampler() = default;
+    virtual MovementPoseSample
+    sample(SourceRevision model, const MovementRequest&, double, WorkContext&) const = 0;
+};
+// Declarative interpreter: one cubic segment, uniform gravity and opaque hostState.
+// The optional sampler covers changing endpoint identities. Equal identities
+// retain the original constant-state segment. Bounds cover translation only.
+// The host retains body, geometry, contact and actuation semantics.
 // No takeoff/locomotion type is inferred from a registry key. Complex movement
 // may still supply MovementModel; movement_sequence composes validated phases.
 // Missing sections fail explicitly. Builder/data are fixed-size values with no
@@ -66,6 +82,8 @@ public:
     MovementBuilder& controlAcceleration(std::optional<double>) noexcept;
     std::optional<MovementDescription> description() const noexcept;
     MovementCreation build(SourceRevision) const noexcept;
+    MovementCreation build(SourceRevision,
+                           std::shared_ptr<const MovementPoseSampler>) const noexcept;
 
 private:
     std::optional<MovementLimits> limits_;

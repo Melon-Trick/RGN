@@ -5,6 +5,7 @@
 #include "../support/shared_resource_allocator.h"
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace rgn {
 namespace {
@@ -48,7 +49,7 @@ bool valid(const MovementDescription& d) {
     }
     return true;
 }
-class Interpreter final : public MovementModel {
+class Interpreter : public MovementModel {
 public:
     Interpreter(MovementDescription description, SourceRevision revision)
         : description_(description), revision_(revision) {}
@@ -57,6 +58,14 @@ public:
     }
     MovementPrediction
     predict(const MovementRequest& r, Vec3 gravity, WorkContext& context) const override {
+        return predictReference(r, gravity, context, false);
+    }
+
+protected:
+    MovementPrediction predictReference(const MovementRequest& r,
+                                        Vec3 gravity,
+                                        WorkContext& context,
+                                        bool changingPose) const {
         const auto& d = description_;
         const auto& l = d.limits;
         MovementProgram p{{},
@@ -80,7 +89,7 @@ public:
             || (d.endpoints == EndpointSupport::forbidden
                 && (r.initial.support || r.terminal.support)))
             return refused(MovementRefusal::support);
-        if (r.initial.hostState != r.terminal.hostState)
+        if (!changingPose && r.initial.hostState != r.terminal.hostState)
             return {MovementStatus::unsupported, MovementRefusal::capability, p};
         Vec3 up{};
         if (d.velocityTransfer || d.metric == MovementMetric::gravityPlane) {
@@ -144,6 +153,8 @@ public:
         }
         return {MovementStatus::ready, MovementRefusal::none, p};
     }
+
+public:
     MovementSampleResult
     sample(const MovementCandidate& c, double t, WorkContext& context) const override {
         return movement_detail::sampleCubic(c, t, context);
@@ -156,6 +167,40 @@ public:
 private:
     MovementDescription description_;
     SourceRevision revision_;
+};
+
+class PoseInterpreter final : public Interpreter {
+public:
+    PoseInterpreter(MovementDescription description,
+                    SourceRevision revision,
+                    std::shared_ptr<const MovementPoseSampler> pose)
+        : Interpreter(description, revision), pose_(std::move(pose)) {}
+
+    MovementPrediction
+    predict(const MovementRequest& request, Vec3 gravity, WorkContext& work) const override {
+        return predictReference(request, gravity, work, true);
+    }
+
+    MovementSampleResult
+    sample(const MovementCandidate& candidate, double time, WorkContext& work) const override {
+        auto reference = Interpreter::sample(candidate, time, work);
+        const auto& request = candidate.request();
+        if (reference.status != MovementStatus::ready
+            || request.initial.hostState == request.terminal.hostState)
+            return reference;
+        // One fixed-size pose query, O(1) transport and no retained samples.
+        // The supplied model owns the pose program and its charged work.
+        if (!work.work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        const auto pose = pose_->sample(revision(), request, time, work);
+        if (pose.status != MovementStatus::ready)
+            return {pose.status, {}};
+        reference.sample.hostState = pose.hostState;
+        return reference;
+    }
+
+private:
+    std::shared_ptr<const MovementPoseSampler> pose_;
 };
 } // namespace
 MovementBuilder::MovementBuilder(const MovementDescription& d) noexcept {
@@ -201,10 +246,18 @@ std::optional<MovementDescription> MovementBuilder::description() const noexcept
     return valid(d) ? std::optional{d} : std::nullopt;
 }
 MovementCreation MovementBuilder::build(SourceRevision revision) const noexcept {
+    return build(revision, {});
+}
+MovementCreation
+MovementBuilder::build(SourceRevision revision,
+                       std::shared_ptr<const MovementPoseSampler> pose) const noexcept {
     const auto d = description();
     if (!d)
         return {MovementStatus::invalidSettings, {}};
     try {
+        if (pose)
+            return {MovementStatus::ready,
+                    std::make_shared<PoseInterpreter>(*d, revision, std::move(pose))};
         return {MovementStatus::ready, std::make_shared<Interpreter>(*d, revision)};
     } catch (const std::bad_alloc&) {
         return {MovementStatus::allocationFailure, {}};

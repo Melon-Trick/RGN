@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour le suivi orienté T124, cibler les contrats C Ground, Volume et
+steering, `:rgn-java:testSteeringJava` et les contrats natifs
+`^rgn[.](oriented-following|navigation-following|path-following)-` sous
+Windows et Linux. Rejouer le paquet Windows. Exercer le cap indépendant,
+la prévision Volume, la référence et les reçus de pose, le refus sur
+observation périmée ou collision intermédiaire, le quota du binding et
+l'expiration et la non-réentrance du jeton de balayage.
+
 Pour le suivi de guide T123, cibler `:rgn-java:testNative`,
 `:rgn-java:testSteeringJava` et les 14 contrats natifs
 `^rgn[.](navigation-following|path-following)-` sur Windows et Linux.

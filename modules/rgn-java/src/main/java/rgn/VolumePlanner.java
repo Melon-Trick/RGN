@@ -31,22 +31,32 @@ public final class VolumePlanner {
     }
 
     public Plan open(VolumeRequest request, VolumeHost host) {
-        return openVolume(request, host, null);
+        return openVolume(request, host, null, null);
     }
 
     public Plan openWithSmoothing(VolumeRequest request, VolumeHost host, PlanSmoothing.Settings smoothing) {
-        return openVolume(request, host, new NavigationOptions(Objects.requireNonNull(smoothing), null));
+        return openVolume(request, host, new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public Plan openWithOptions(VolumeRequest request, VolumeHost host, NavigationOptions options) {
-        return openVolume(request, host, Objects.requireNonNull(options));
+        return openVolume(request, host, Objects.requireNonNull(options), null);
     }
 
-    private Plan openVolume(VolumeRequest request, VolumeHost host, NavigationOptions options) {
+    public Plan openWithOrientedFollowing(VolumeRequest request, VolumeHost host, OrientedFollowing.Options options) {
+        return openVolume(request, host, null, Objects.requireNonNull(options));
+    }
+
+    private Plan openVolume(VolumeRequest request, VolumeHost host, NavigationOptions options,
+                            OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(request);
         return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
             var hostData = volumeHost(call, lifetime, callback, host);
+            if (oriented != null) {
+                return RgnNative.rgnVolumePlanWithOrientedFollowing(VolumeWire.input(call, request), data.variants(call),
+                    data.variantCount(), data.moves(call), data.moveCount(), hostData,
+                    OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+            }
             if (options != null) {
                 return RgnNative.rgnVolumePlanWithOptions(VolumeWire.input(call, request), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), hostData,
@@ -73,21 +83,26 @@ public final class VolumePlanner {
 
     public NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
                                           Validator live) {
-        return openSession(input, strategy, initial, live, null);
+        return openSession(input, strategy, initial, live, null, null);
     }
 
     public NavigationSession openSessionWithSmoothing(SessionInput input, Strategy strategy, VolumeHost initial,
                                                        Validator live, PlanSmoothing.Settings smoothing) {
-        return openSession(input, strategy, initial, live, new NavigationOptions(Objects.requireNonNull(smoothing), null));
+        return openSession(input, strategy, initial, live, new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public NavigationSession openSessionWithOptions(SessionInput input, Strategy strategy, VolumeHost initial,
                                                      Validator live, NavigationOptions options) {
-        return openSession(input, strategy, initial, live, Objects.requireNonNull(options));
+        return openSession(input, strategy, initial, live, Objects.requireNonNull(options), null);
+    }
+
+    public NavigationSession openSessionWithOrientedFollowing(SessionInput input, Strategy strategy, VolumeHost initial,
+                                                              Validator live, OrientedFollowing.Options options) {
+        return openSession(input, strategy, initial, live, null, Objects.requireNonNull(options));
     }
 
     private NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
-                                           Validator live, NavigationOptions options) {
+                                           Validator live, NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
@@ -96,6 +111,11 @@ public final class VolumePlanner {
             (call, lifetime, snapshot, callback, handle, report) -> {
                 var host = volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
+                if (oriented != null) {
+                    return RgnNative.rgnVolumeSessionWithOrientedFollowing(SessionWire.input(call, input, strategy),
+                        data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
+                        MemorySegment.NULL, OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+                }
                 if (options != null) {
                     return RgnNative.rgnVolumeSessionWithOptions(SessionWire.input(call, input, strategy),
                         data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,

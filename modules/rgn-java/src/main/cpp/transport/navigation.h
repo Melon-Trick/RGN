@@ -19,6 +19,7 @@ extern "C" {
 typedef struct RgnPlan RgnPlan;
 typedef struct RgnRegionalRoute RgnRegionalRoute;
 typedef struct RgnRegionalWorld RgnRegionalWorld;
+typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
 typedef uint32_t RgnStatus;
 enum {
     rgnReady = 0,
@@ -1005,6 +1006,17 @@ RGN_JAVA_API RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
                                                 const RgnNavigationOptions* options,
                                                 RgnPlan** plan,
                                                 RgnPlanReport* report);
+RGN_JAVA_API RgnStatus
+rgnGroundPlanWithOrientedFollowing(const RgnGroundInput* input,
+                                   const RgnTriangle* triangles,
+                                   uint64_t triangleCount,
+                                   const RgnMove* moves,
+                                   uint64_t moveCount,
+                                   const RgnGroundHost* host,
+                                   RgnValidateGroundAnchor anchor,
+                                   const RgnOrientedFollowingOptions* options,
+                                   RgnPlan** plan,
+                                   RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                                   const RgnVolumeVariant* variants,
                                                   uint64_t variantCount,
@@ -1023,6 +1035,16 @@ RGN_JAVA_API RgnStatus rgnVolumePlanWithOptions(const RgnVolumeInput* input,
                                                 const RgnNavigationOptions* options,
                                                 RgnPlan** plan,
                                                 RgnPlanReport* report);
+RGN_JAVA_API RgnStatus
+rgnVolumePlanWithOrientedFollowing(const RgnVolumeInput* input,
+                                   const RgnVolumeVariant* variants,
+                                   uint64_t variantCount,
+                                   const RgnVolumeMove* moves,
+                                   uint64_t moveCount,
+                                   const RgnVolumeHost* host,
+                                   const RgnOrientedFollowingOptions* options,
+                                   RgnPlan** plan,
+                                   RgnPlanReport* report);
 // Only a prepared and untransferred configured plan has a smoothing revision.
 RGN_JAVA_API RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence);
 // Borrow permissions and input arrays synchronously. The output revision
@@ -1135,6 +1157,17 @@ RGN_JAVA_API RgnStatus rgnGroundSessionWithOptions(const RgnGroundSessionInput* 
                                                    const RgnNavigationOptions* options,
                                                    RgnPlan** plan,
                                                    RgnSessionReport* report);
+RGN_JAVA_API RgnStatus
+rgnGroundSessionWithOrientedFollowing(const RgnGroundSessionInput* input,
+                                      const RgnTriangle* triangles,
+                                      uint64_t triangleCount,
+                                      const RgnMove* moves,
+                                      uint64_t moveCount,
+                                      const RgnGroundHost* snapshot,
+                                      const RgnGroundHost* live,
+                                      const RgnOrientedFollowingOptions* options,
+                                      RgnPlan** plan,
+                                      RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
                                                      const RgnVolumeVariant* variants,
                                                      uint64_t variantCount,
@@ -1157,6 +1190,18 @@ RGN_JAVA_API RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* 
                                                    const RgnNavigationOptions* options,
                                                    RgnPlan** plan,
                                                    RgnSessionReport* report);
+RGN_JAVA_API RgnStatus
+rgnVolumeSessionWithOrientedFollowing(const RgnVolumeSessionInput* input,
+                                      const RgnVolumeVariant* variants,
+                                      uint64_t variantCount,
+                                      const RgnVolumeMove* moves,
+                                      uint64_t moveCount,
+                                      const RgnVolumeHost* snapshot,
+                                      RgnValidatePhase live,
+                                      void* liveUser,
+                                      const RgnOrientedFollowingOptions* options,
+                                      RgnPlan** plan,
+                                      RgnSessionReport* report);
 // Read both the proposal revision and the current search episode. Both must
 // match at smoothing. Only the future proposal is eligible for replacement.
 RGN_JAVA_API RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan,
@@ -1464,6 +1509,67 @@ typedef struct RgnSteeringPhaseHost {
     RgnValidateSteeringPhase validate;
     void* user;
 } RgnSteeringPhaseHost;
+typedef struct RgnFollowingObservation {
+    uint64_t body, version;
+    RgnRevision source;
+    RgnVec3 forward, angularVelocity, upHint;
+    RgnSteeringEpoch epoch;
+    RgnSteeringOwnedTarget target, facingTarget;
+    RgnSteeringDisplacement prediction;
+    uint32_t hasUpHint, hasFacingTarget, hasPrediction, reserved;
+} RgnFollowingObservation;
+typedef struct RgnFollowingPoseRequest {
+    RgnRevision model;
+    RgnState initial, terminal;
+    uint64_t body;
+    double duration;
+} RgnFollowingPoseRequest;
+typedef RgnStatus (*RgnObserveFollowing)(void* user,
+                                         const RgnObservation* body,
+                                         RgnFollowingObservation* output,
+                                         uint64_t availableWork,
+                                         uint64_t* work);
+typedef RgnStatus (*RgnResolveFollowingPhase)(void* user,
+                                              const RgnSteeringLocomotion* input,
+                                              const RgnState* guideEndpoint,
+                                              RgnState* endpoint,
+                                              uint64_t availableWork,
+                                              uint64_t* work);
+typedef RgnStatus (*RgnSampleFollowingPose)(void* user,
+                                            const RgnFollowingPoseRequest* request,
+                                            double time,
+                                            uint64_t* hostState,
+                                            uint64_t availableWork,
+                                            uint64_t* work);
+typedef struct RgnOrientedFollowingHost {
+    RgnRevision frame;
+    RgnObserveFollowing observe;
+    RgnResolveFollowingPhase resolve;
+    RgnValidateSteeringPhase validate;
+    RgnSampleFollowingPose samplePose;
+    void *user, *poseUser;
+} RgnOrientedFollowingHost;
+enum {
+    rgnFollowingFaceTranslation = 0,
+    rgnFollowingFaceIndependent = 1
+};
+typedef struct RgnOrientedFollowingAxes {
+    RgnSteeringKey radial, tangential, facing;
+    const RgnVec3 *tangentNormal, *facingNormal, *reversalAxis;
+    const RgnSteeringPredictionSettings* prediction;
+    const RgnSteeringRangeSettings* range;
+    const double* tangentialSpeed;
+    RgnSteeringFacingSettings angular;
+    uint32_t facingTarget, reserved;
+} RgnOrientedFollowingAxes;
+// Borrowed during opening. The callbacks and user pointers are copied and
+// remain callable until plan/session destruction. samplePose is a pure
+// model query and may run while either planning or executing the same model.
+struct RgnOrientedFollowingOptions {
+    RgnNavigationOptions common;
+    RgnOrientedFollowingAxes axes;
+    RgnOrientedFollowingHost live;
+};
 typedef struct RgnSteeringPhaseReport {
     RgnSteeringExtendedReport preference;
     RgnExecutionReport execution;

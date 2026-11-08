@@ -3,9 +3,11 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SegmentAllocator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.LongFunction;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Reference;
 import rgn.GroundPlanner.HostCallbacks;
@@ -108,9 +110,13 @@ public final class SteeringPhase implements AutoCloseable {
         private boolean active = true;
 
         private Trajectory(long token, SteeringWire wire) {
+            this(token, RgnReferenceSample.allocate(wire), RgnBounds.allocate(wire));
+        }
+
+        private Trajectory(long token, MemorySegment reference, MemorySegment bounds) {
             this.token = token;
-            reference = RgnReferenceSample.allocate(wire);
-            bounds = RgnBounds.allocate(wire);
+            this.reference = reference;
+            this.bounds = bounds;
         }
 
         public Query<Reference> sample(double time) {
@@ -283,12 +289,32 @@ public final class SteeringPhase implements AutoCloseable {
                 return callbacks.failed(failure);
             }
         }, arena));
-        RgnSteeringPhaseHost.validate(output, RgnValidateSteeringPhase.allocate((user, input, phase, token, proof,
-                                                                                available, work) -> {
+        RgnSteeringPhaseHost.validate(output, validator(arena, callbacks, host::validate,
+            token -> new Trajectory(token, wire)));
+        return output;
+    }
+
+    static MemorySegment retainedValidator(Arena arena, SegmentAllocator scratch, HostCallbacks callbacks,
+                                           Validator validate) {
+        // Synchronous validation reuses two fixed buffers in O(1) retained
+        // space. Each callback gets a fresh borrow that expires on return.
+        var reference = RgnReferenceSample.allocate(scratch);
+        var bounds = RgnBounds.allocate(scratch);
+        return validator(arena, callbacks, validate, token -> new Trajectory(token, reference, bounds));
+    }
+
+    @FunctionalInterface
+    interface Validator {
+        Proof validate(Locomotion input, Phase phase, Trajectory trajectory, long available);
+    }
+
+    private static MemorySegment validator(Arena arena, HostCallbacks callbacks, Validator validate,
+                                           LongFunction<Trajectory> borrow) {
+        return RgnValidateSteeringPhase.allocate((user, input, phase, token, proof, available, work) -> {
             try {
-                var trajectory = new Trajectory(token, wire);
+                var trajectory = borrow.apply(token);
                 try {
-                    var result = host.validate(readLocomotion(input),
+                    var result = validate.validate(readLocomotion(input),
                         GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())), trajectory, available);
                     if (result.status() == Status.READY) {
                         var record = proof.reinterpret(RgnSteeringPhaseProof.sizeof());
@@ -307,11 +333,10 @@ public final class SteeringPhase implements AutoCloseable {
             } catch (Throwable failure) {
                 return callbacks.failed(failure);
             }
-        }, arena));
-        return output;
+        }, arena);
     }
 
-    private static Locomotion readLocomotion(MemorySegment input) {
+    static Locomotion readLocomotion(MemorySegment input) {
         var value = input.reinterpret(RgnSteeringLocomotion.sizeof());
         var facing = RgnSteeringLocomotion.facing(value);
         var cap = RgnSteeringLocomotion.terminalSpeedLimit(value);

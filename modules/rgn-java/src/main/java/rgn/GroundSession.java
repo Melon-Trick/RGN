@@ -71,7 +71,7 @@ public final class GroundSession extends NavigationSession {
     }
 
     static GroundSession open(Input input, Strategy strategy, GroundHost initial, Validator live,
-                              NavigationOptions options) {
+                              NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
@@ -81,6 +81,12 @@ public final class GroundSession extends NavigationSession {
                 var snapshotHost = callbacks.groundHost(call, initial::validate, snapshot);
                 RgnGroundHost.sample(snapshotHost, callbacks.sampler(initial, call));
                 var liveHost = callbacks.groundHost(call, live, lifetime);
+                if (oriented != null) {
+                    return RgnNative.rgnGroundSessionWithOrientedFollowing(SessionWire.input(call, input, strategy),
+                        geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
+                        geometry.moveCount(), snapshotHost, liveHost,
+                        OrientedFollowing.write(call, lifetime, callbacks, oriented), handle, report);
+                }
                 if (options != null) {
                     return RgnNative.rgnGroundSessionWithOptions(SessionWire.input(call, input, strategy),
                         geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),

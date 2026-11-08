@@ -77,6 +77,7 @@ public final class SteeringContract {
         SteeringTargetsContract.run(steering);
         SteeringPhaseContract.run(steering);
         FollowingContract.run(Path.of(args[0]));
+        OrientedFollowingContract.run(Path.of(args[0]));
         System.out.println("Steering Java: weighted terms, observed axes, refusal diagnostics and budgets");
     }
 

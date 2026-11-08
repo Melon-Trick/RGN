@@ -3233,6 +3233,59 @@ périmé. Le formatage épinglé passe. L'audit de nommage couvre
 337 fichiers sans échec. Les 66 autres sont hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-oriented-following"></a>
+
+## Suivi orienté du guide en C et Java — T124
+
+`rgnGroundPlanWithOrientedFollowing` et ses variantes Volume et
+Session ouvrent le propriétaire existant avec un profil orienté.
+En Java, les planners exposent `openWithOrientedFollowing` et
+`openSessionWithOrientedFollowing`. La demande de suivi garde
+les permissions, la révision du guide et l'épisode de T123.
+Le résolveur de configuration possède les clés et les poids.
+Une stratégie linéaire absente garde la translation du guide.
+La composition avec suivi linéaire pondéré suit les règles
+natives du cap indépendant.
+
+Le monde courant fournit le corps, sa version et son repère,
+le cap observé, les cibles et la prévision éventuelle. Le noyau
+compose la préférence et vérifie sa fraîcheur avant de demander
+une extrémité de phase à l'hôte. Les stubs de la Session suivent
+la durée de vie du propriétaire, indépendamment du snapshot
+de recherche. Le modèle cubique peut échantillonner la pose
+par une fonction pure de la révision, de la phase et du temps.
+Avec des identifiants égaux aux deux extrémités, la pose reste
+constante. Les bornes cubiques couvrent la translation.
+La certification du corps orienté et de ses contacts sur
+toute la phase appartient au validateur du monde courant.
+
+Chaque observation de steering et requête de pose transporte
+O(1) valeurs, avec les crédits déclarés par l'hôte. Le validateur
+Java réutilise deux tampons fixes sous son quota de conversion.
+Le jeton de trajectoire expire au retour du validateur et
+reste inaccessible pendant une requête imbriquée. Les commandes
+et les reçus passent par l'autorité existante. La reprise
+orientée après écart et le suivi avec évitement coordonné
+restent hors de ce lot.
+[Reynolds, séparation du steering et de la locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[Macenski et al., suivi avec prévision locale](https://arxiv.org/abs/2305.20026) ·
+[Redon et al., collision pendant un changement de pose](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, callbacks jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les quatre contrats C ciblés, le banc Java et les 43 régressions
+du noyau passent sous Windows et Linux. Le paquet installé Windows
+rejoue le banc Java. Le Plan Ground valide le cap indépendant
+et la Session Volume le cap sur prévision hôte. Les deux passent
+du premier effet à l'arrivée observée sous la même autorité.
+Java vérifie la concordance entre la pose rejouée par l'hôte et
+la référence native. Les refus couvrent la version périmée,
+la collision pendant la rotation et le quota de conversion.
+Le banc C vérifie qu'un jeton ne peut servir ni dans une requête
+récursive de pose ni après la sortie du validateur. Le formatage
+épinglé passe. L'audit de nommage couvre 340 fichiers sans
+diagnostic. Les 66 autres sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

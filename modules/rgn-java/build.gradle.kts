@@ -52,6 +52,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
             "rgnSteeringPreparePhase", "rgnSteeringPublishWorld", "rgnSteeringTrajectorySample", "rgnSteeringTrajectoryBounds",
             "rgnGroundPlanWithOptions", "rgnVolumePlanWithOptions", "rgnGroundSessionWithOptions", "rgnVolumeSessionWithOptions",
+            "rgnGroundPlanWithOrientedFollowing", "rgnVolumePlanWithOrientedFollowing",
+            "rgnGroundSessionWithOrientedFollowing", "rgnVolumeSessionWithOrientedFollowing",
             "rgnFollowingGuide", "rgnFollowingAdmit",
             "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
@@ -92,7 +94,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringPhaseInput", "RgnSteeringLocomotion", "RgnSteeringPhaseProof", "RgnSteeringPhaseHost",
             "RgnSteeringPhaseReport",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
-            "RgnFollowingAdmissionReport",
+            "RgnFollowingAdmissionReport", "RgnOrientedFollowingOptions", "RgnOrientedFollowingAxes",
+            "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnMixedFrame",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
@@ -117,9 +120,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
             "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
             "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad", "RgnRegionalNativeLoad",
-            "RgnResolveSteeringPhase", "RgnValidateSteeringPhase"))
+            "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnObserveFollowing",
+            "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
+            "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
             "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
             "SteeringStaleTarget", "SteeringIncompatibleFrame", "SteeringIncompatibleInterval",
@@ -164,7 +169,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionCont
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
-    "rgn/SteeringPhaseContract.java", "rgn/FollowingContract.java",
+    "rgn/SteeringPhaseContract.java", "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)

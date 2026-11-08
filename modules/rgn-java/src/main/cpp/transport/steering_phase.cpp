@@ -2,8 +2,10 @@
 #include "borrow_token.h"
 #include "declared_input.h"
 #include "steering_wire.h"
+#include "steering_phase_host.h"
 #include <rgn/movement/sampled_movement.h>
 #include <cmath>
+#include <utility>
 
 namespace {
 using namespace rgn;
@@ -30,40 +32,20 @@ RgnStatus queryTrajectory(uint64_t token, Output* output, Read&& read) noexcept 
     *output = {};
     if (!activeTrajectory || activeTrajectory->token != token)
         return rgnStale;
+    // Sampling may call a host pose program. Hide this O(1) borrow during
+    // the query so the pose callback cannot recursively sample the same token.
+    struct RestoreBorrow {
+        TrajectoryBorrow* value;
+        ~RestoreBorrow() {
+            activeTrajectory = value;
+        }
+    } borrow{std::exchange(activeTrajectory, nullptr)};
     try {
-        return read(activeTrajectory->trajectory, *output);
+        return read(borrow.value->trajectory, *output);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
         return rgnCallbackFailure;
-    }
-}
-
-MovementStatus movementStatus(RgnStatus status) noexcept {
-    switch (status) {
-        case rgnReady:
-            return MovementStatus::ready;
-        case rgnCollision:
-        case rgnRefused:
-            return MovementStatus::refused;
-        case rgnUnsupported:
-            return MovementStatus::unsupported;
-        case rgnInvalid:
-            return MovementStatus::invalidInput;
-        case rgnStale:
-            return MovementStatus::stale;
-        case rgnWorkLimit:
-            return MovementStatus::workLimit;
-        case rgnMemoryLimit:
-            return MovementStatus::memoryLimit;
-        case rgnAllocationFailure:
-            return MovementStatus::allocationFailure;
-        case rgnNumericRange:
-            return MovementStatus::numericRange;
-        case rgnMissingData:
-            return MovementStatus::missingData;
-        default:
-            return MovementStatus::callbackFailure;
     }
 }
 
@@ -142,25 +124,7 @@ public:
 
     MovementEndpointResult resolveSteering(const SteeringLocomotionInput& input,
                                            WorkContext& context) override {
-        if (!host_.resolve)
-            return {MovementStatus::unsupported, MovementRefusal::capability, {}};
-        const LocomotionWire request(input, frame_);
-        RgnState endpoint{};
-        uint64_t spent{};
-        const auto status = host_.resolve(host_.user,
-                                          &request.value,
-                                          &endpoint,
-                                          context.work.limit() - context.work.used(),
-                                          &spent);
-        if (!context.work.consume(spent))
-            return {MovementStatus::workLimit, {}, {}};
-        if (status != rgnReady)
-            return {movementStatus(status),
-                    status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
-                    {}};
-        if (!valid(endpoint))
-            return {MovementStatus::invalidInput, {}, {}};
-        return {MovementStatus::ready, {}, state(endpoint)};
+        return resolveHostSteering(input, frame_, context, host_.user, host_.resolve);
     }
 
     MovementBodyCheck
@@ -172,43 +136,8 @@ public:
                                        const MovementCandidate& candidate,
                                        MovementTrajectory& trajectory,
                                        WorkContext& context) override {
-        if (!host_.validate || activeTrajectory)
-            return {MovementStatus::unsupported, MovementRefusal::capability, {}, source_};
-        const auto token = borrowToken();
-        if (!token)
-            return {MovementStatus::numericRange, {}, {}, source_};
-        const LocomotionWire request(input, frame_);
-        const auto phase = wire(candidate);
-        TrajectoryBorrow borrowed{token, trajectory};
-        activeTrajectory = &borrowed;
-        struct EndBorrow {
-            ~EndBorrow() {
-                activeTrajectory = nullptr;
-            }
-        } endBorrow;
-        RgnSteeringPhaseProof proof{};
-        uint64_t spent{};
-        const auto status = host_.validate(host_.user,
-                                           &request.value,
-                                           &phase,
-                                           token,
-                                           &proof,
-                                           context.work.limit() - context.work.used(),
-                                           &spent);
-        if (!context.work.consume(spent))
-            return {MovementStatus::workLimit, {}, {}, source_};
-        if (status != rgnReady)
-            return {movementStatus(status),
-                    status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
-                    {},
-                    source_};
-        if (proof.reserved || proof.coverage > rgnSteeringWholeMovement)
-            return {MovementStatus::invalidInput, {}, {}, source_};
-        return {MovementStatus::ready,
-                {},
-                proof.coverage == rgnSteeringWholeMovement ? MovementCoverage::wholeMovement
-                                                           : MovementCoverage::endpoints,
-                rgn_java::revision(proof.source)};
+        return validateHostSteering(
+            input, candidate, trajectory, context, source_, frame_, host_.validate, host_.user);
     }
 
 private:
@@ -255,6 +184,109 @@ MovementCreation makePhaseModel(const RgnSteeringPhaseInput& input, WorkBudget& 
                               {input.body});
 }
 } // namespace
+
+MovementStatus rgn_java::steeringHostStatus(RgnStatus status) noexcept {
+    switch (status) {
+        case rgnReady:
+            return MovementStatus::ready;
+        case rgnCollision:
+        case rgnRefused:
+            return MovementStatus::refused;
+        case rgnUnsupported:
+            return MovementStatus::unsupported;
+        case rgnInvalid:
+            return MovementStatus::invalidInput;
+        case rgnStale:
+            return MovementStatus::stale;
+        case rgnWorkLimit:
+            return MovementStatus::workLimit;
+        case rgnMemoryLimit:
+            return MovementStatus::memoryLimit;
+        case rgnAllocationFailure:
+            return MovementStatus::allocationFailure;
+        case rgnNumericRange:
+            return MovementStatus::numericRange;
+        case rgnMissingData:
+            return MovementStatus::missingData;
+        default:
+            return MovementStatus::callbackFailure;
+    }
+}
+
+MovementEndpointResult rgn_java::resolveHostSteering(const SteeringLocomotionInput& input,
+                                                     SourceRevision frame,
+                                                     WorkContext& context,
+                                                     void* user,
+                                                     RgnResolveSteeringPhase resolve,
+                                                     RgnResolveFollowingPhase guided) {
+    if (!resolve && !guided)
+        return {MovementStatus::unsupported, MovementRefusal::capability, {}};
+    const LocomotionWire request(input, frame);
+    if (guided && !input.guideEndpoint)
+        return {MovementStatus::invalidInput, {}, {}};
+    const auto guide = input.guideEndpoint ? wire(*input.guideEndpoint) : RgnState{};
+    RgnState endpoint{};
+    uint64_t spent{};
+    const auto available = context.work.limit() - context.work.used();
+    const auto status = guided ? guided(user, &request.value, &guide, &endpoint, available, &spent)
+                               : resolve(user, &request.value, &endpoint, available, &spent);
+    if (!context.work.consume(spent))
+        return {MovementStatus::workLimit, {}, {}};
+    if (status != rgnReady)
+        return {steeringHostStatus(status),
+                status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
+                {}};
+    if (!valid(endpoint))
+        return {MovementStatus::invalidInput, {}, {}};
+    return {MovementStatus::ready, {}, state(endpoint)};
+}
+
+MovementBodyCheck rgn_java::validateHostSteering(const SteeringLocomotionInput& input,
+                                                 const MovementCandidate& candidate,
+                                                 MovementTrajectory& trajectory,
+                                                 WorkContext& context,
+                                                 SourceRevision source,
+                                                 SourceRevision frame,
+                                                 RgnValidateSteeringPhase validate,
+                                                 void* user) {
+    if (!validate || activeTrajectory)
+        return {MovementStatus::unsupported, MovementRefusal::capability, {}, source};
+    const auto token = borrowToken();
+    if (!token)
+        return {MovementStatus::numericRange, {}, {}, source};
+    const LocomotionWire request(input, frame);
+    const auto phase = wire(candidate);
+    TrajectoryBorrow borrowed{token, trajectory};
+    activeTrajectory = &borrowed;
+    struct EndBorrow {
+        ~EndBorrow() {
+            activeTrajectory = nullptr;
+        }
+    } endBorrow;
+    RgnSteeringPhaseProof proof{};
+    uint64_t spent{};
+    const auto status = validate(user,
+                                 &request.value,
+                                 &phase,
+                                 token,
+                                 &proof,
+                                 context.work.limit() - context.work.used(),
+                                 &spent);
+    if (!context.work.consume(spent))
+        return {MovementStatus::workLimit, {}, {}, source};
+    if (status != rgnReady)
+        return {steeringHostStatus(status),
+                status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
+                {},
+                source};
+    if (proof.reserved || proof.coverage > rgnSteeringWholeMovement)
+        return {MovementStatus::invalidInput, {}, {}, source};
+    return {MovementStatus::ready,
+            {},
+            proof.coverage == rgnSteeringWholeMovement ? MovementCoverage::wholeMovement
+                                                       : MovementCoverage::endpoints,
+            rgn_java::revision(proof.source)};
+}
 
 RgnPlan::RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
                  const RgnSteeringPhaseInput& input)

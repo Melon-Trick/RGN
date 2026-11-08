@@ -141,7 +141,8 @@ RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
                                       void* user,
                                       std::span<const RgnVolumeVariant> variants,
                                       std::span<const RgnVolumeMove> moves,
-                                      VolumeInputs& data) {
+                                      VolumeInputs& data,
+                                      const std::shared_ptr<const MovementPoseSampler>& pose) {
     if (!plan.world().gravity().finite())
         return rgnInvalid;
 
@@ -156,7 +157,7 @@ RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
     data.choices.reserve(moves.size());
     for (const auto& item : moves) {
         const auto& move = item.movement;
-        const auto model = makeModel(move, item.maximumControlAcceleration);
+        const auto model = makeModel(move, item.maximumControlAcceleration, pose);
         if (!model.model)
             return wire(model.status);
         data.choices.push_back({model.model, move.generationDistance, {&move.duration, 1}});
@@ -180,7 +181,8 @@ RgnStatus buildInputs(RgnPlan& plan,
                       const RgnVolumeHost& host,
                       std::span<const RgnVolumeVariant> variants,
                       std::span<const RgnVolumeMove> moves,
-                      VolumeInputs& data) {
+                      VolumeInputs& data,
+                      const std::shared_ptr<const MovementPoseSampler>& pose) {
     if (!valid(input.initial) || !valid(input.terminal) || input.initial.hasSupport
         || input.terminal.hasSupport)
         return rgnInvalid;
@@ -194,7 +196,7 @@ RgnStatus buildInputs(RgnPlan& plan,
                                       input.sourceBytes,
                                       input.sourceScratchBytes,
                                       input.proposalsPerState};
-    return buildVolumeInputs(plan, region, host.classify, host.user, variants, moves, data);
+    return buildVolumeInputs(plan, region, host.classify, host.user, variants, moves, data, pose);
 }
 
 NavigationSettings
@@ -212,15 +214,18 @@ RgnStatus build(RgnPlan& plan,
                 const RgnVolumeHost& host,
                 std::span<const RgnVolumeVariant> variants,
                 std::span<const RgnVolumeMove> moves,
-                const RgnNavigationOptions* options) {
+                NavigationOpenOptions options) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
     auto values = settings(plan, input, strategy);
     if (const auto status = configureOptions(values, options, plan.work); status != rgnReady)
         return status;
+    if (options.oriented)
+        plan.world().configureFollowing(options.oriented->live);
     VolumeInputs data;
-    if (const auto status = buildInputs(plan, input, host, variants, moves, data);
+    if (const auto status =
+            buildInputs(plan, input, host, variants, moves, data, followingPoseSampler(options));
         status != rgnReady)
         return status;
     NavigationBuilder builder;
@@ -238,7 +243,7 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          const RgnVolumeMove* moves,
                          uint64_t moveCount,
                          const RgnVolumeHost* host,
-                         const RgnNavigationOptions* options,
+                         NavigationOpenOptions options,
                          RgnPlan** handle,
                          RgnPlanReport* output) {
     if (CallGuard::busy())
@@ -312,6 +317,19 @@ RgnStatus rgnVolumePlanWithOptions(const RgnVolumeInput* input,
         input, variants, variantCount, moves, moveCount, host, options, handle, output);
 }
 
+RgnStatus rgnVolumePlanWithOrientedFollowing(const RgnVolumeInput* input,
+                                             const RgnVolumeVariant* variants,
+                                             uint64_t variantCount,
+                                             const RgnVolumeMove* moves,
+                                             uint64_t moveCount,
+                                             const RgnVolumeHost* host,
+                                             const RgnOrientedFollowingOptions* options,
+                                             RgnPlan** handle,
+                                             RgnPlanReport* output) {
+    return openVolumePlan(
+        input, variants, variantCount, moves, moveCount, host, options, handle, output);
+}
+
 namespace {
 RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             const RgnVolumeVariant* variants,
@@ -321,7 +339,7 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             const RgnVolumeHost* snapshot,
                             RgnValidatePhase live,
                             void* liveUser,
-                            const RgnNavigationOptions* options,
+                            NavigationOpenOptions options,
                             RgnPlan** handle,
                             RgnSessionReport* output) {
     if (CallGuard::busy())
@@ -357,8 +375,13 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
         if (const auto status = configureOptions(values, options, plan->work); status != rgnReady)
             return planReport(output->plan, *plan, status);
         VolumeInputs data;
-        const auto prepared = buildInputs(
-            *plan, volume, *snapshot, {variants, variantCount}, {moves, moveCount}, data);
+        const auto prepared = buildInputs(*plan,
+                                          volume,
+                                          *snapshot,
+                                          {variants, variantCount},
+                                          {moves, moveCount},
+                                          data,
+                                          followingPoseSampler(options));
         if (prepared != rgnReady)
             return planReport(output->plan, *plan, prepared);
         auto planning =
@@ -446,6 +469,30 @@ RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* input,
                                       const RgnNavigationOptions* options,
                                       RgnPlan** handle,
                                       RgnSessionReport* output) {
+    return openVolumeSession(input,
+                             variants,
+                             variantCount,
+                             moves,
+                             moveCount,
+                             snapshot,
+                             live,
+                             liveUser,
+                             options,
+                             handle,
+                             output);
+}
+
+RgnStatus rgnVolumeSessionWithOrientedFollowing(const RgnVolumeSessionInput* input,
+                                                const RgnVolumeVariant* variants,
+                                                uint64_t variantCount,
+                                                const RgnVolumeMove* moves,
+                                                uint64_t moveCount,
+                                                const RgnVolumeHost* snapshot,
+                                                RgnValidatePhase live,
+                                                void* liveUser,
+                                                const RgnOrientedFollowingOptions* options,
+                                                RgnPlan** handle,
+                                                RgnSessionReport* output) {
     return openVolumeSession(input,
                              variants,
                              variantCount,

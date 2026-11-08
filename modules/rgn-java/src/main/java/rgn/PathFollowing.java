@@ -74,29 +74,31 @@ public final class PathFollowing {
 
     private PathFollowing() {}
 
-    static MemorySegment write(SteeringWire wire, Settings settings) {
+    static MemorySegment write(SteeringWire wire, Settings settings, boolean oriented) {
         var limits = settings.limits();
         var velocity = settings.velocity();
         int count = settings.weights().size();
         if (count > limits.maximumCandidates()) {
             throw new SteeringWire.Failure(Status.MEMORY_LIMIT, Issue.TERM_LIMIT);
         }
-        if (count == 0) {
+        if (count == 0 && !oriented) {
             throw new SteeringWire.Failure(Status.INVALID, Issue.INVALID_SETTINGS);
         }
         var output = RgnFollowingSettings.allocate(wire);
-        wire.writeKey(RgnFollowingSettings.strategy(output), settings.strategy(), true);
+        wire.writeKey(RgnFollowingSettings.strategy(output), settings.strategy(), !oriented || count != 0);
         // K weights are copied in O(K) time and arena bytes after the count
         // and byte preflight. The native resolver separately owns its copy.
-        var weights = wire.allocate(ValueLayout.JAVA_DOUBLE.byteSize() * count,
-            ValueLayout.JAVA_DOUBLE.byteAlignment());
-        int index = 0;
-        for (var weight : settings.weights()) {
-            checkLength(index, count, false);
-            weights.setAtIndex(ValueLayout.JAVA_DOUBLE, index++, weight);
+        if (count != 0) {
+            var weights = wire.allocate(ValueLayout.JAVA_DOUBLE.byteSize() * count,
+                ValueLayout.JAVA_DOUBLE.byteAlignment());
+            int index = 0;
+            for (var weight : settings.weights()) {
+                checkLength(index, count, false);
+                weights.setAtIndex(ValueLayout.JAVA_DOUBLE, index++, weight);
+            }
+            checkLength(index, count, true);
+            RgnFollowingSettings.weights(output, weights);
         }
-        checkLength(index, count, true);
-        RgnFollowingSettings.weights(output, weights);
         RgnFollowingSettings.weightCount(output, count);
         RgnFollowingSettings.fleeDistance(output, wire.optionalScalar(velocity.fleeDistance()));
         RgnFollowingSettings.lookAheadDistance(output, settings.lookAheadDistance());

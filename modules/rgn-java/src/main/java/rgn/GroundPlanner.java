@@ -124,35 +124,45 @@ public final class GroundPlanner {
     }
 
     public Plan open(GroundRequest request, GroundHost host) {
-        return openGround(request, host, null, null);
+        return openGround(request, host, null, null, null);
     }
 
     /** Verify distinct requested anchors before building the source, including a zero-phase plan. */
     public Plan open(GroundRequest request, GroundHost host, AnchorValidator anchors) {
-        return openGround(request, host, Objects.requireNonNull(anchors), null);
+        return openGround(request, host, Objects.requireNonNull(anchors), null, null);
     }
 
     public Plan openWithSmoothing(GroundRequest request, GroundHost host, PlanSmoothing.Settings smoothing) {
-        return openGround(request, host, null, new NavigationOptions(Objects.requireNonNull(smoothing), null));
+        return openGround(request, host, null, new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public Plan openWithSmoothing(GroundRequest request, GroundHost host, AnchorValidator anchors,
                                   PlanSmoothing.Settings smoothing) {
         return openGround(request, host, Objects.requireNonNull(anchors),
-            new NavigationOptions(Objects.requireNonNull(smoothing), null));
+            new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public Plan openWithOptions(GroundRequest request, GroundHost host, NavigationOptions options) {
-        return openGround(request, host, null, Objects.requireNonNull(options));
+        return openGround(request, host, null, Objects.requireNonNull(options), null);
     }
 
     public Plan openWithOptions(GroundRequest request, GroundHost host, AnchorValidator anchors,
                                 NavigationOptions options) {
-        return openGround(request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(options));
+        return openGround(request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(options), null);
+    }
+
+    public Plan openWithOrientedFollowing(GroundRequest request, GroundHost host,
+                                          OrientedFollowing.Options options) {
+        return openGround(request, host, null, null, Objects.requireNonNull(options));
+    }
+
+    public Plan openWithOrientedFollowing(GroundRequest request, GroundHost host, AnchorValidator anchors,
+                                          OrientedFollowing.Options options) {
+        return openGround(request, host, Objects.requireNonNull(anchors), null, Objects.requireNonNull(options));
     }
 
     private Plan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors,
-                            NavigationOptions options) {
+                            NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
         return openNative(false, (call, lifetime, callback, result, report) -> {
@@ -160,6 +170,11 @@ public final class GroundPlanner {
             var input = GroundWire.input(call, request);
             var triangles = geometry.triangles(call);
             var moves = geometry.moves(call);
+            if (oriented != null) {
+                return RgnNative.rgnGroundPlanWithOrientedFollowing(input, triangles, geometry.triangleCount(), moves,
+                    geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
+                    OrientedFollowing.write(call, lifetime, callback, oriented), result, report);
+            }
             if (options != null) {
                 return RgnNative.rgnGroundPlanWithOptions(input, triangles, geometry.triangleCount(), moves,
                     geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
@@ -181,18 +196,24 @@ public final class GroundPlanner {
 
     public GroundSession openSession(GroundSession.Input input, NavigationSession.Strategy strategy,
                                      GroundHost snapshot, Validator live) {
-        return GroundSession.open(input, strategy, snapshot, live, null);
+        return GroundSession.open(input, strategy, snapshot, live, null, null);
     }
 
     public GroundSession openSessionWithSmoothing(GroundSession.Input input, NavigationSession.Strategy strategy,
                                                    GroundHost snapshot, Validator live, PlanSmoothing.Settings smoothing) {
         return GroundSession.open(input, strategy, snapshot, live,
-            new NavigationOptions(Objects.requireNonNull(smoothing), null));
+            new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public GroundSession openSessionWithOptions(GroundSession.Input input, NavigationSession.Strategy strategy,
                                                  GroundHost snapshot, Validator live, NavigationOptions options) {
-        return GroundSession.open(input, strategy, snapshot, live, Objects.requireNonNull(options));
+        return GroundSession.open(input, strategy, snapshot, live, Objects.requireNonNull(options), null);
+    }
+
+    public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input, NavigationSession.Strategy strategy,
+                                                           GroundHost snapshot, Validator live,
+                                                           OrientedFollowing.Options options) {
+        return GroundSession.open(input, strategy, snapshot, live, null, Objects.requireNonNull(options));
     }
 
     /** Search host-declared sampled actions without constructing or sampling a mesh. */

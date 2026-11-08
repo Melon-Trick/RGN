@@ -51,6 +51,29 @@ possédées laisserait la politique avec des données périmées.
 Voir P01 pour les sources. Les profils de suivi linéaire et
 orienté gardent leurs limites natives respectives.
 
+### P03 — Échantillonner la pose dans le modèle de mouvement
+
+Le modèle cubique conserve sa translation et son enveloppe.
+Une requête de modèle pure et synchrone fournit l'identifiant de
+pose pour les phases dont les identifiants d'extrémité diffèrent.
+Le noyau vérifie ces deux identifiants avant de demander la
+preuve du corps entier au monde courant. Le même échantillonneur
+sert aux références de commande et au balayage. Le validateur
+peut emprunter la trajectoire, avec un jeton inactif pendant
+chaque requête et révoqué à la sortie du callback.
+
+Interpoler des identifiants opaques dans RGN inventerait leur
+sémantique. Exiger un second modèle de translation dupliquerait
+les contrôles cubiques. La forme retenue délègue la pose à l'hôte
+et garde un coût de transport constant par requête, auquel
+s'ajoute le travail déclaré par l'hôte. Deux identifiants égaux
+gardent la pose constante pour ce modèle. La mémoire temporaire
+Java des échantillons est réservée une fois sous le quota de
+conversion puis réutilisée pendant la vie du propriétaire.
+[Reynolds, séparation du steering et de la locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[Redon et al., mouvement entre configurations](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, accès aux callbacks natifs](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 ### Critères de fin
 
 1. Admettre un suivi orienté Ground et Volume en C et Java avec
@@ -64,6 +87,7 @@ orienté gardent leurs limites natives respectives.
 
 ### Prochaine action
 
-Tracer SteeringFollowingWorld, les callbacks de la phase locale et
-la configuration native des axes. Définir le raccord des observations
-et de la validation dans le monde courant avant l'implémentation.
+Les quatre contrats C, le banc Java et les 43 régressions du noyau
+passent sous Windows et Linux. Le paquet Windows rejoue le banc.
+La [qualification et ses limites](docs/build.md#java-oriented-following)
+sont documentées. Publier le lot puis ouvrir la tâche suivante.

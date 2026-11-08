@@ -122,14 +122,15 @@ RgnStatus build(RgnPlan& plan,
                 std::span<const RgnMove> moves,
                 const RgnGroundHost& snapshot,
                 const RgnGroundHost& live,
-                const RgnNavigationOptions* options) {
+                NavigationOpenOptions options) {
     if (!plan.work.consume(triangles.size()) || !plan.work.consume(moves.size()))
         return rgnWorkLimit;
     auto settings = groundSettings(plan, input, incrementalStrategyKey(input.strategy));
     if (const auto status = configureOptions(settings, options, plan.work); status != rgnReady)
         return status;
     std::vector<MovementChoice> choices;
-    if (const auto status = buildGroundInputs(plan, input, triangles, moves, choices);
+    if (const auto status = buildGroundInputs(
+            plan, input, triangles, moves, choices, followingPoseSampler(options));
         status != rgnReady)
         return status;
     auto planning = std::make_shared<HostWorld>(snapshot, input.world, input.gravity);
@@ -169,17 +170,20 @@ RgnStatus rgn_java::finishSession(RgnPlan& plan,
                                   std::shared_ptr<HostWorld> planning,
                                   RgnValidatePhase live,
                                   void* liveUser,
-                                  const RgnNavigationOptions* options) {
+                                  NavigationOpenOptions options) {
     settings.incremental =
         NavigationIncrementalResources{input.searchScratchBytes, input.changedStates};
-    auto resolved = configuration(settings, input.request, plan.work, options);
+    auto resolved = configuration(settings, input.request, plan.work, options.common);
     if (!resolved.configuration)
-        return options && options->following ? configurationStatus(resolved.status) : rgnInvalid;
+        return options.common && options.common->following ? configurationStatus(resolved.status)
+                                                           : rgnInvalid;
     auto owner = std::make_unique<IncrementalPlan>();
     owner->changedStates = input.changedStates;
     owner->snapshotRevision = input.world;
     owner->live = std::make_shared<HostWorld>(
         RgnGroundHost{nullptr, live, liveUser}, input.world, wire(plan.world().gravity()));
+    if (options.oriented)
+        owner->live->configureFollowing(options.oriented->live);
     const IncrementalSearchRegistry registry;
     auto built =
         builder.body({input.body}, owner->live)
@@ -219,7 +223,7 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                             uint64_t moveCount,
                             const RgnGroundHost* snapshot,
                             const RgnGroundHost* live,
-                            const RgnNavigationOptions* options,
+                            NavigationOpenOptions options,
                             RgnPlan** handle,
                             RgnSessionReport* output) {
     if (CallGuard::busy())
@@ -311,6 +315,20 @@ RgnStatus rgnGroundSessionWithOptions(const RgnGroundSessionInput* input,
                                       const RgnNavigationOptions* options,
                                       RgnPlan** handle,
                                       RgnSessionReport* output) {
+    return openGroundSession(
+        input, triangles, triangleCount, moves, moveCount, snapshot, live, options, handle, output);
+}
+
+RgnStatus rgnGroundSessionWithOrientedFollowing(const RgnGroundSessionInput* input,
+                                                const RgnTriangle* triangles,
+                                                uint64_t triangleCount,
+                                                const RgnMove* moves,
+                                                uint64_t moveCount,
+                                                const RgnGroundHost* snapshot,
+                                                const RgnGroundHost* live,
+                                                const RgnOrientedFollowingOptions* options,
+                                                RgnPlan** handle,
+                                                RgnSessionReport* output) {
     return openGroundSession(
         input, triangles, triangleCount, moves, moveCount, snapshot, live, options, handle, output);
 }

@@ -42,7 +42,8 @@ static int followingDrive(RgnPlan* plan,
                           RgnObservation observation,
                           RgnVec3 goal,
                           int fenced,
-                          RgnStatus* blockAfterDeviation) {
+                          RgnStatus* blockAfterDeviation,
+                          const uint64_t* goalPose) {
     RgnFollowingGuide guide;
     if (!followingCheck(rgnFollowingGuide(plan, &guide) == rgnReady && guide.phaseCount >= 2,
                         "following needs a guide with an internal junction"))
@@ -129,6 +130,7 @@ static int followingDrive(RgnPlan* plan,
                                  samples.begin.acceleration.z,
                                  samples.end.acceleration.z,
                                  elapsed);
+            observation.state.hostState = samples.end.hostState;
             observation.time += elapsed;
             if (command.phaseFinal && command.releasesAtPhaseEnd)
                 observation.hasOwner = 0;
@@ -148,13 +150,14 @@ static int followingDrive(RgnPlan* plan,
             return followingCheck(mustStop && report.authority == rgnAuthorityFree,
                                   "observed interruption releases authority");
         if (report.phase == rgnExecCompleted)
-            return followingCheck(!mustStop && recovered && report.authority == rgnAuthorityFree
-                                      && report.hasArrival
-                                      && fabs(report.arrival.state.position.x - goal.x) < 1e-6
-                                      && fabs(report.arrival.state.position.y - goal.y) < 1e-6
-                                      && fabs(report.arrival.state.position.z - goal.z) < 1e-6,
-                                  "observed arrival after the repaired bridge");
-        if (!deviated && command.phaseFinal && !command.releasesAtPhaseEnd) {
+            return followingCheck(
+                !mustStop && (goalPose || recovered) && report.authority == rgnAuthorityFree
+                    && (!goalPose || report.arrival.state.hostState == *goalPose)
+                    && report.hasArrival && fabs(report.arrival.state.position.x - goal.x) < 1e-6
+                    && fabs(report.arrival.state.position.y - goal.y) < 1e-6
+                    && fabs(report.arrival.state.position.z - goal.z) < 1e-6,
+                "observed arrival after following the guide");
+        if (!goalPose && !deviated && command.phaseFinal && !command.releasesAtPhaseEnd) {
             observation.state.velocity.z += .01;
             ++observation.version;
             before = report.work;
