@@ -1364,6 +1364,52 @@ traces et le validateur de son détour réel.
 [Boost.Graph, plages d'arêtes contiguës](https://www.boost.org/doc/libs/1_61_0/libs/graph/doc/compressed_sparse_row.html) ·
 [Java 25, limites des segments natifs](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html).
 
+<a id="minecraft-connected-flight-route"></a>
+
+### Détour recherché du joueur connecté — T103
+
+Le banc Paper soumet au solveur commun quatre actions de vol
+Créatif à lacet fixe. Le trajet direct et le détour partagent
+le même état final. Chaque action inclut sa dérive jusqu'au
+repos. Le validateur choisit la trace par révision de modèle
+et contrôle ses balayages sur une capture unique. Le coût
+des arêtes est la durée déclarée en ticks.
+
+Dans l'arène libre, le solveur choisit une seule phase. Le
+mur bas invalide cette arête et le solveur choisit la montée,
+l'avance au-dessus du mur puis la descente. Les jonctions
+requièrent la position Paper exacte à la fin de la fenêtre,
+puis une fenêtre neutre règle la transition sous la même
+autorité. Seule l'avance finale libère le port.
+
+| Scène sous Linux x64 et Xvfb | Phases | Ticks client de mouvement | Avance | Montée maximale | Travail natif |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Libre | 1 | 96 | 8,679318 | 0 | 2 522 |
+| Mur bas | 3 | 288 | 8,679318 | 5,994333 | 5 754 |
+
+Dans les deux cas, l'altitude finale est celle du départ.
+La position et la vitesse appariées concordent avec la
+trace dans le rejeu, avec une observation Paper retardée.
+La libération du port et huit ticks au repos précèdent
+l'arrivée native.
+
+Le mur haut donne `NO_PATH`. La capture tronquée donne
+`MISSING_DATA`. Les deux refus précèdent l'envoi d'une commande
+et laissent la pose, la caméra et les entrées stables pendant
+au moins huit ticks observés de chaque côté.
+
+La perte du dernier reçu du détour laisse 287 applications
+confirmées. Malgré la libération du port et huit ticks au
+repos, la séquence 6 reste en attente avec autorité inconnue.
+Le noyau ne publie aucune arrivée ni commande suivante et
+le plan refuse sa fermeture dans cet état. Les contrats hors
+serveur passent sous Windows et Linux x64. Dans le même rejeu
+Linux, la commande de vol à une phase T100 conserve ses 96
+applications, son arrivée observée et ses 856 crédits de travail.
+[Mojang, commandes du joueur](https://www.minecraft.net/article/minecraft-controls) ·
+[Paper, réception de fin de tick](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf).
+
 ## Préparation Volume depuis C
 
 `rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.

@@ -141,6 +141,17 @@ class ConnectedContract(unittest.TestCase):
         }.items():
             self.assertEqual(evidence([*ready, result, probe("DONE")]), (True, SCENARIOS[case]))
         self.assertNotEqual(evidence([*ready, lost_flight, probe("DONE")])[1], SCENARIOS["flight-native"])
+        direct = native_flight.replace("NATIVE_FLIGHT", "NATIVE_ROUTE phases=1 rise=0")
+        detour = native_flight.replace("NATIVE_FLIGHT", "NATIVE_ROUTE phases=3 rise=5.99")
+        for case, result in {
+            "route-direct": direct,
+            "route-detour": detour,
+            "route-sealed": probe("FLIGHT_REFUSED reason=sealed clientTicks=8 serverTicks=8"),
+            "route-missing": probe("FLIGHT_REFUSED reason=missing clientTicks=8 serverTicks=8"),
+            "route-lost": probe("NATIVE_ROUTE_LOST sequence=6 compared=287 quiet=8"),
+        }.items():
+            self.assertEqual(evidence([*ready, result, probe("DONE")]), (True, SCENARIOS[case]))
+        self.assertNotEqual(evidence([*ready, direct, probe("DONE")])[1], SCENARIOS["route-detour"])
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

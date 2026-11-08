@@ -68,6 +68,12 @@
     "flight-trace-bytes": 16384,
     "flight-observation-lag": 2
   },
+  "nativeFlightRoute": {
+    "flight-work": 32768,
+    "flight-input-bytes": 262144,
+    "flight-route-source-bytes": 4096,
+    "flight-route-search-bytes": 16384
+  },
   "serverStartupSeconds": 90,
   "clientRunSeconds": 155,
   "cacheBytes": 67108864,

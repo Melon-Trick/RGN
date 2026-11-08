@@ -23,6 +23,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.probe.NativePlayerFlight.Scenario;
+import rgn.minecraft.probe.NativePlayerFlight.Refusal;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;
@@ -137,6 +138,11 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             case "blocked" -> Scenario.BLOCKED;
             case "missing" -> Scenario.MISSING;
             case "lost" -> Scenario.LOST;
+            case "direct-route" -> Scenario.DIRECT;
+            case "detour" -> Scenario.DETOUR;
+            case "sealed-route" -> Scenario.SEALED;
+            case "missing-route" -> Scenario.ROUTE_MISSING;
+            case "lost-route" -> Scenario.ROUTE_LOST;
             default -> throw new IllegalStateException("Invalid flight probe case");
         };
         flight = flightCase == null ? null : new PlayerFlight(flightCase.equals("wrong-mode"));
@@ -167,7 +173,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             require(Bukkit.isPrimaryThread() && window != null, "unexpected application");
             if (PlayerWire.REVOKE_CHANNEL.equals(channel)) {
                 var confirmation = PlayerWire.revoke(message);
-                if (flightScenario == Scenario.LOST && stop == null) {
+                if (flightScenario != null && flightScenario.lost() && stop == null) {
                     nativeFlight.loseFinalApplication(confirmation);
                     var sample = observe(lastObservedTick + 1);
                     stop = new PlayerStop(sample, confirmation, settings.timeoutTicks,
@@ -186,8 +192,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             window.accept(application, actions, reading);
             if (nativeFlight != null) {
                 nativeFlight.compare(application, reading);
-                if (nativeFlight.advancing() && window.allApplied()) {
-                    require(flightScenario != Scenario.LOST, "Expected the final flight application to be lost");
+                if (nativeFlight.advancing() && nativeFlight.finalLeg() && window.allApplied()) {
+                    require(!flightScenario.lost(), "Expected the final flight application to be lost");
                     stop = new PlayerStop(reading.sample(), new Revoke(owner, application.sequence()),
                         settings.timeoutTicks, flight.quietTicks(), settings.motion.packetDistance(), Mode.FLIGHT);
                 }
@@ -439,7 +445,12 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void observeNativeFlight(Sample sample) {
         if (rejectedAt != null) {
-            observeFlightRefusal(sample, flightScenario == Scenario.BLOCKED ? "collision" : "missing");
+            String reason = switch (flightScenario.refusal()) {
+                case COLLISION -> "collision";
+                case NO_PATH -> "sealed";
+                default -> "missing";
+            };
+            observeFlightRefusal(sample, reason);
             return;
         }
         require(!player.isSprinting() && !player.isSwimming() && player.getActivePotionEffects().isEmpty(),
@@ -452,9 +463,12 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         require(!window.expired(sample.tick()) || stop != null, "Flight application or observation timed out");
         if (stop != null) {
             if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
-                var evidence = flightScenario == Scenario.LOST
-                    ? "RGN_PLAYER_NATIVE_FLIGHT_LOST" + nativeFlight.completeUnknown(sample)
-                    : "RGN_PLAYER_NATIVE_FLIGHT" + nativeFlight.complete(sample);
+                var prefix = flightScenario.searched()
+                    ? "RGN_PLAYER_NATIVE_ROUTE" : "RGN_PLAYER_NATIVE_FLIGHT";
+                var evidence = flightScenario.lost() ? prefix + "_LOST" + nativeFlight.completeUnknown(sample)
+                    : prefix + (flightScenario.searched()
+                        ? " phases=" + nativeFlight.phases() + " rise=" + nativeFlight.rise() : "")
+                        + nativeFlight.complete(sample);
                 plugin.getLogger().info(evidence + " quiet=" + stop.quietTicks());
                 finishProbe();
             }
@@ -463,9 +477,14 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         window.observe(sample);
         if (window.complete()) {
             require(window.observations() >= 2 && neutral(), "Flight begin requires independently observed rest");
-            long sequence = nativeFlight.advance(sample);
-            send(flight.nativeOrder(owner, sequence, settings.movementSteps, nativeFlight.duration(), true),
-                PlayerWire.FORWARD | PlayerWire.JUMP, sample);
+            if (nativeFlight.advancing()) {
+                armFlightWindow(nativeFlight.transition(sample), sample);
+            } else {
+                long sequence = nativeFlight.advance(sample);
+                var leg = nativeFlight.leg();
+                send(flight.nativeOrder(owner, sequence, leg.direction(), settings.movementSteps,
+                    nativeFlight.duration(), nativeFlight.finalLeg()), leg.actions(), sample);
+            }
         }
     }
 
@@ -482,19 +501,21 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         }
         int duration = Math.addExact(settings.movementSteps, flight.neutralSteps());
         require(duration < settings.timeoutTicks, "Flight duration exceeds the application deadline");
-        var trace = flight.prediction(settings.motion.drag())
-            .trace(sample.position(), true, 1, settings.movementSteps, duration);
         try {
-            nativeFlight = new NativePlayerFlight(player, owner, trace, flightScenario, settings.motion);
-        } catch (PlanningException error) {
-            if (flightScenario == Scenario.BLOCKED && error.report().status() == Status.COLLISION
-                || flightScenario == Scenario.MISSING && error.report().status() == Status.MISSING_DATA) {
+            nativeFlight = new NativePlayerFlight(player, owner, sample.position(), flight.prediction(settings.motion.drag()),
+                settings.movementSteps, duration, flightScenario, settings.motion);
+        } catch (Refusal error) {
+            if (error.status == flightScenario.refusal()) {
                 markFlightRefusal(sample);
                 return;
             }
             throw error;
         }
-        send(flight.nativeOrder(owner, nativeFlight.begin(), 0, flight.quietTicks(), false), 0, sample);
+        armFlightWindow(nativeFlight.begin(), sample);
+    }
+
+    private void armFlightWindow(long sequence, Sample sample) {
+        send(flight.nativeOrder(owner, sequence, Fixture.ZERO, 0, flight.quietTicks(), false), 0, sample);
     }
 
     private void prepareNative(long tick) {

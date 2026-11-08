@@ -40,6 +40,7 @@ final class FlightTraceContract {
 
     static void run(GroundPlanner planner) {
         var model = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
+        exerciseProgram(model);
         var trace = model.trace(START, true, 1, DRIVE_TICKS, TOTAL_TICKS);
         var moved = trace.steps().get(DRIVE_TICKS - 1).terminal();
         var stopped = trace.steps().getLast().terminal();
@@ -79,6 +80,17 @@ final class FlightTraceContract {
         prepare(planner, blocked, move, Status.COLLISION);
         prepare(planner, capture(10, -1), move, Status.MISSING_DATA);
         System.out.println("PASS sampled Creative flight, neutral drift, native admission, collision, coverage and work");
+    }
+
+    private static void exerciseProgram(PlayerFlightPrediction model) {
+        for (double x : new double[] {-7.5, 1.5, 8.5}) {
+            var start = new Vec3(x, 80, 1.5);
+            var program = PlayerFlightProgram.build(model, start, true, DRIVE_TICKS, TOTAL_TICKS, TRACE_BYTES);
+            var legs = program.legs();
+            require(program.nodes().size() == 4 && legs.size() == 4 && legs.get(0).terminal().equals(legs.get(3).terminal())
+                && legs.get(1).terminal().position().y() > start.y() && legs.get(3).direction().y() == -1
+                && legs.get(3).terminal().position().y() == start.y(), "canonical climb, cross and descent");
+        }
     }
 
     private static VolumeTerrain capture(int maxX, int obstacleY) {

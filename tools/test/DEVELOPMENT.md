@@ -777,6 +777,11 @@ avec jextract local sous Windows et Linux x64. Lire les phases
 avant l'admission, puis régler les transitions et l'arrivée.
 Le contrat Java vide les listes après l'ouverture et vérifie
 que la recherche appelle toujours le validateur du plan.
+Pour T103, cibler `connected.py --case route-direct --case route-detour
+--case route-sealed --case route-missing --case route-lost` avec
+les ressources locales déjà vérifiées. Rejouer aussi `--case flight-native`
+pour l'autorité à une phase. `run.py --check-contract` exerce
+les poses canoniques et les régressions de traces hors serveur.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,

@@ -92,8 +92,8 @@ final class PlayerFlight {
         return new PlayerFlightPrediction(settings.speed, drive.inputScale(), horizontalRetention, drive.deadZone());
     }
 
-    Order nativeOrder(Revision owner, long sequence, int drive, int steps, boolean release) {
-        return new Order(owner, sequence, steps, Step.COMPOSE.direction, YAW, 0, 0, drive, release, Mode.FLIGHT);
+    Order nativeOrder(Revision owner, long sequence, Vec3 direction, int drive, int steps, boolean release) {
+        return new Order(owner, sequence, steps, direction, YAW, 0, 0, drive, release, Mode.FLIGHT);
     }
 
     Order order(Revision owner, int phase, int movementSteps, int revokeSteps) {

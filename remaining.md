@@ -733,8 +733,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie le détour et ses jonctions dans le noyau C++.
   Le [raccord C/Java T102](docs/build.md#sampled-search-binding)
   qualifie le même détour, les quotas et la durée de vie du plan.
-  Le détour sur le joueur connecté, ses transitions et les autres
-  gabarits restent ouverts.
+  Le [détour connecté T103](docs/build.md#minecraft-connected-flight-route)
+  qualifie le trajet direct ou en trois phases, les refus avant
+  effet et le reçu inconnu après repos. Les transitions entre
+  modes du joueur et les autres gabarits restent ouverts.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec
