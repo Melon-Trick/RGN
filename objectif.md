@@ -5,44 +5,45 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T156 — Anneau coordonné via le binding Java
+## Tâche courante — T157 — Résolution d'affectation sans copie du roster
 
 ### Contexte et exigences
 
-[T154](docs/kernel.md#formation-ring-placement) qualifie un anneau Ground
-et Volume en C++. [T155](docs/build.md#formation-slot-binding) raccorde
-l'affectation en Java à la préparation physique individuelle. U02, U06 et
-U25 demandent la composition de groupe et la parité depuis l'API Java.
-Il reste à prouver la chaîne du repère observé jusqu'aux reçus du groupe.
-La résolution individuelle actuelle convertit toute la table en O(A)
-pour A acteurs. Mesurer son coût dans le parcours avant de faire évoluer
-la frontière du binding.
+[T156](docs/build.md#coordinated-formation-binding) qualifie l'anneau
+coordonné depuis Java et mesure le coût de douze lectures. Le binding
+dépense 72 crédits et convertit 1 152 octets natifs cumulés par parcours.
+La sélection de place libre doit lire le roster. La résolution d'une
+place déjà attribuée n'utilise qu'une entrée. Éliminer la recopie complète
+pour que U05, U06 et U25 restent compatibles à plus grande échelle.
 
 ### Décisions à éprouver
 
-Composer trois corps, un snapshot par échantillon, des emplacements
-d'hôte et la preuve continue existante. Préparer chaque phase à partir
-de la cible attribuée, puis confier les débuts et avances aux propriétaires
-et aux preuves de groupe. L'hôte observe et règle chaque reçu avant de
-faire avancer le repère. Utiliser les parcours Ground et Volume du
-contrat natif comme référence pour la géométrie et les invariants.
+Emprunter le même snapshot. Lire une entrée désignée sous les mêmes
+révisions de formation, de population et de repère, avec vérification
+de l'indice, du corps et de la taille de table. Partager la validation
+avec le résolveur natif existant. Garder les signatures existantes et
+ajouter une entrée C scalaire si nécessaire pour la façade Java. Le
+coût de transport doit être constant par appel. Documenter le coût
+d'accès de la collection Java et proposer une lecture directe quand
+l'hôte fournit l'entrée et la taille sans parcours de liste.
 
-La poursuite cyclique et le contrôle décentralisé pourraient stabiliser
-une formation sous leurs hypothèses de locomotion et de communication.
-Ici les corps et trajectoires viennent de l'hôte et la preuve de séparation
-porte sur le balayage proposé à chaque admission. Le banc couvre un
-anneau synchronisé autour d'un repère connu. L'estimation autonome du
-centre et la convergence depuis une configuration arbitraire restent
-des problèmes distincts. [Franchi, Stegagno et Oriolo](https://arxiv.org/abs/1307.7170) ·
-[Sepulchre, Paley et Leonard](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
-[Marshall, Broucke et Francis](https://www.control.utoronto.ca/~broucke/Webpapers/MarBroFra-TAC49-11-2004.pdf).
+Un handle de roster persistant pourrait amortir la conversion et
+accélérer aussi la sélection libre. Il dupliquerait les affectations
+dans une autre allocation résidente pour ce parcours et demanderait
+un cycle de vie supplémentaire. Réinterpréter la mémoire C en
+objets C++ introduirait des hypothèses de représentation. Copier une
+seule entrée permet d'isoler le coût de conversion sans ajouter de
+stockage persistant. La sélection et l'occupation physique suivent
+leurs contrats actuels.
+[Java 25, RandomAccess](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/RandomAccess.html) ·
+[WG14, représentation des objets C](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) ·
+[AOSP, compatibilité ABI](https://source.android.com/docs/core/architecture/vndk/abi-stability).
 
 ### Validation et prochaine action
 
-Auditer les entrées de preuve de groupe et leur raccord à une phase
-locale préparée depuis Java. Comparer Ground et Volume, suivre les
-distances entre trois corps et les reçus, puis introduire un croisement
-entre deux trajectoires et un snapshot périmé. Mesurer les crédits et
-octets de conversion pour la résolution du groupe. Rejouer les
-contrats C et Java directement touchés et le paquet installé sur
-Windows et Linux x64.
+Comparer le lookup historique et la lecture directe sur les mêmes
+snapshots. Vérifier les valeurs, les refus de fraîcheur et d'identité,
+la place absente, les quotas et la constance des octets convertis
+pour plusieurs tailles de roster. Rejouer l'anneau T156 sans changement
+de trajectoire ni de reçus, et mesurer les crédits et octets sur
+Windows et Linux avec le paquet Java installé.
