@@ -28,8 +28,8 @@ struct MovementSourceLink {
 
 struct JoinedMovementBuild;
 
-// Static outgoing composition. Child sources and the sorted, immutable links
-// outlive the join. Their models remain immutable. The common revision covers
+// Composition of immutable child sources and directed links. Borrowed data
+// outlives the join. The common revision covers
 // links, body, child identity and frames. Sources share units and velocity,
 // support and opaque host-state semantics. Positions are rotated and translated;
 // velocities are rotated only. Translation uses double precision.
@@ -50,11 +50,25 @@ public:
                                      MovementBody,
                                      SourceRevision,
                                      WorkContext&);
+    // Enable incoming queries across ports. The borrowed index must be a
+    // permutation of link ordinals sorted by (target.value, ordinal). Child
+    // sources must implement presence and incoming for revisable search.
+    // IDs are stable for the life of these tables. Changing a table or frame
+    // requires a new source, even when the visible endpoints compare equal.
+    static JoinedMovementBuild buildRevisable(MovementSourceView first,
+                                              MovementSourceView second,
+                                              std::span<const MovementSourceLink> links,
+                                              std::span<const std::size_t> incomingLinks,
+                                              MovementBody,
+                                              SourceRevision,
+                                              WorkContext&);
 
     SourceRevision revision() const noexcept override;
     SearchSourceStatus exhaustionStatus() const noexcept override;
     MovementNodeResult state(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, MovementTransitionSink&, WorkContext&) override;
+    SearchPresence presence(SearchState, WorkContext&) override;
+    SearchSourceStatus incoming(SearchState, MovementTransitionSink&, WorkContext&) override;
     MovementLookup describe(SearchAction, WorkContext&) override;
 
 private:
@@ -65,11 +79,15 @@ private:
                          SourceRevision) noexcept;
     bool current() const noexcept;
     SearchSourceStatus health(const WorkContext&) const noexcept;
+    SearchSourceStatus
+    incident(SearchState, SearchAdjacency, MovementTransitionSink&, WorkContext&);
+    SearchSourceStatus offerLink(std::size_t, MovementTransitionSink&, WorkContext&);
     MovementLookup link(std::size_t, WorkContext&);
 
     std::array<std::optional<MovementSourceView>, 2> views_;
     std::array<SourceRevision, 2> childRevisions_;
     std::span<const MovementSourceLink> links_;
+    std::span<const std::size_t> incomingLinks_;
     MovementBody body_;
     SourceRevision revision_;
 };

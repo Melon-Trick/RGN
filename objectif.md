@@ -34,7 +34,7 @@ complète reste une référence de coût et un redémarrage explicite.
 Aucune de ces approches ne dispense de valider les transitions et
 leurs mouvements dans le monde courant.
 
-[Koenig et Likhachev, D* Lite et révisions d'arcs](https://aaai.org/Papers/AAAI/2002/AAAI02-072.pdf) ·
+[Koenig et Likhachev, D* Lite et révisions d'arcs](https://www.cs.cmu.edu/~motionplanning/papers/sbp_papers/integrated3/koenig_dstarlite_aaai02b.pdf) ·
 [Detour, liaisons traversables définies par l'hôte](https://recastnav.com/structdtOffMeshConnection.html) ·
 [LaValle, composition de trajectoires sous contraintes](https://lavalle.pl/planning/ch14.pdf).
 
@@ -47,3 +47,42 @@ détour entre domaines, la réouverture et le refus d'une révision sans
 correspondance. Comparer le coût réparé à une recherche fraîche et
 vérifier la séparation du snapshot de planning, du monde courant et de
 l'autorité observée avant le raccord Java.
+
+### Premier lot natif
+
+`JoinedMovementSource` possède déjà le transport rigide et les IDs
+par port. Ses liaisons sortantes portent l'ordinal de leur table
+immuable. La session existante répare un changement de validation
+physique en gardant une source canonique. Ajouter la présence et
+l'énumération entrante au join, avec un index inverse facultatif
+trié par cible puis ordinal. Un propriétaire de source fournit et
+conserve l'index avec la table, sous ses propres quotas. Le join
+vérifie sa permutation sans stockage de travail et ne construit
+aucun cache par agent. Un appel entrant garde l'orientation et
+l'action originales. Le chemin statique conserve sa table seule.
+
+Une fermeture ou réouverture change le snapshot de validation.
+L'hôte annonce les deux extrémités de chaque arc affecté. Les
+liaisons, repères et IDs canoniques de la source restent identiques.
+Remesher ou réordonner la table des passages exige une nouvelle
+source et un redémarrage. La suppression des arcs de recherche
+résulte du refus physique, même si leurs propositions restent
+présentes dans la source. Cette tranche compare une session native
+au solveur frais avant de raccorder le profil C et Java.
+
+### Raccord du profil
+
+Réutiliser la construction mixte qui résout déjà les rôles Ground,
+Volume et transferts du catalogue. Le chemin de session fournit
+l'index entrant et le profil de réparation au propriétaire
+`NavigationSession` existant. Les sources et leurs données de
+génération restent liées à l'ouverture. Les mises à jour remplacent
+le validateur de planning, et le monde d'exécution reste indépendant.
+Exposer aux appelants les IDs canoniques exacts des extrémités des
+transferts. Les IDs composés sont clairsemés et la plage dense des
+sessions Ground ne les représente pas.
+
+Qualifier l'ouverture C et Java, les changements de validation
+et la protection des reçus. Pour le banc à deux transferts,
+une fermeture sans autre liaison doit donner une absence de route.
+Le détour entre deux départs est couvert par le banc natif.

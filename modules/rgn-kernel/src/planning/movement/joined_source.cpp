@@ -4,6 +4,7 @@
 #include <bit>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace rgn {
 namespace {
@@ -180,6 +181,36 @@ JoinedMovementBuild JoinedMovementSource::build(MovementSourceView first,
     return {Status::ready, JoinedMovementSource(first, second, links, body, revision)};
 }
 
+JoinedMovementBuild JoinedMovementSource::buildRevisable(MovementSourceView first,
+                                                         MovementSourceView second,
+                                                         std::span<const MovementSourceLink> links,
+                                                         std::span<const std::size_t> incomingLinks,
+                                                         MovementBody body,
+                                                         SourceRevision revision,
+                                                         WorkContext& context) {
+    if (incomingLinks.size() != links.size())
+        return {Status::invalid, {}};
+    auto built = build(first, second, links, body, revision, context);
+    if (!built.source)
+        return built;
+    // L links: O(L) work and O(1) scratch. Strict (target, ordinal) order
+    // rules out repeats. L unique in-range entries prove complete coverage.
+    // The host's immutable O(L) directory is shared, with no copy in the join.
+    std::optional<std::pair<std::uint64_t, std::size_t>> previous;
+    for (const auto index : incomingLinks) {
+        if (!context.work.consume(1))
+            return {Status::workLimit, {}};
+        if (index >= links.size())
+            return {Status::invalid, {}};
+        const auto key = std::pair{links[index].target.value, index};
+        if (previous && key <= *previous)
+            return {Status::invalid, {}};
+        previous = key;
+    }
+    built.source->incomingLinks_ = incomingLinks;
+    return built;
+}
+
 bool JoinedMovementSource::current() const noexcept {
     return views_[0]->source.revision() == childRevisions_[0]
            && (!views_[1] || views_[1]->source.revision() == childRevisions_[1]);
@@ -233,16 +264,45 @@ MovementNodeResult JoinedMovementSource::state(SearchState id, WorkContext& cont
 
 Status
 JoinedMovementSource::expand(SearchState id, MovementTransitionSink& sink, WorkContext& context) {
+    return incident(id, SearchAdjacency::outgoing, sink, context);
+}
+
+SearchPresence JoinedMovementSource::presence(SearchState id, WorkContext& context) {
+    if (const auto status = health(context); status != Status::ready)
+        return {status, false};
+    if (!context.work.consume(1))
+        return {Status::workLimit, false};
+    const auto slot = tag(id.value);
+    if (slot >= views_.size() || !views_[slot])
+        return {Status::ready, false};
+    const auto result = views_[slot]->source.presence({local(id.value)}, context);
+    const auto status = health(context);
+    return status == Status::ready ? result : SearchPresence{status, false};
+}
+
+Status
+JoinedMovementSource::incoming(SearchState id, MovementTransitionSink& sink, WorkContext& context) {
+    return incident(id, SearchAdjacency::incoming, sink, context);
+}
+
+Status JoinedMovementSource::incident(SearchState id,
+                                      SearchAdjacency adjacency,
+                                      MovementTransitionSink& sink,
+                                      WorkContext& context) {
     if (const auto status = health(context); status != Status::ready)
         return status;
     const auto slot = tag(id.value);
     if (slot >= views_.size() || !views_[slot])
         return Status::invalid;
+    const bool reverse = adjacency == SearchAdjacency::incoming;
+    if (reverse && incomingLinks_.size() != links_.size())
+        return Status::unsupported;
     if (!context.work.consume(1))
         return Status::workLimit;
     const auto& view = *views_[slot];
     RemappingSink remapped(sink, slot, view, body_, context);
-    const auto expanded = view.source.expand({local(id.value)}, remapped, context);
+    const auto expanded = reverse ? view.source.incoming({local(id.value)}, remapped, context)
+                                  : view.source.expand({local(id.value)}, remapped, context);
     if (const auto status = health(context); status != Status::ready)
         return status;
     if (remapped.status() != Status::ready)
@@ -251,22 +311,40 @@ JoinedMovementSource::expand(SearchState id, MovementTransitionSink& sink, WorkC
         return expanded;
 
     // Sorted random-access table: O(log L + K) work and O(1) scratch for L
-    // links and K outgoing links. Each link also resolves two child states and
+    // links and K links in the requested direction. Each resolves two child states and
     // invokes the sink. No traversal cache, and no nested child callback.
     if (!context.work.consume(std::bit_width(links_.size())))
         return Status::workLimit;
+    if (reverse) {
+        const auto target = [&](std::size_t index) { return links_[index].target.value; };
+        const auto first = std::ranges::lower_bound(incomingLinks_, id.value, {}, target);
+        for (auto entry = first; entry != incomingLinks_.end() && target(*entry) == id.value;
+             ++entry) {
+            if (const auto status = offerLink(*entry, sink, context); status != Status::ready)
+                return status;
+        }
+        return Status::ready;
+    }
     const auto first = std::ranges::lower_bound(
         links_, id.value, {}, [](const auto& entry) { return entry.from.value; });
     for (auto entry = first; entry != links_.end() && entry->from == id; ++entry) {
-        const auto proposal = link(static_cast<std::size_t>(entry - links_.begin()), context);
-        if (proposal.status != Status::ready)
-            return proposal.status;
-        if (!sink.offer(*proposal.transition))
-            return Status::invalid;
-        if (const auto status = health(context); status != Status::ready)
+        if (const auto status =
+                offerLink(static_cast<std::size_t>(entry - links_.begin()), sink, context);
+            status != Status::ready)
             return status;
     }
     return Status::ready;
+}
+
+Status JoinedMovementSource::offerLink(std::size_t index,
+                                       MovementTransitionSink& sink,
+                                       WorkContext& context) {
+    const auto proposal = link(index, context);
+    if (proposal.status != Status::ready)
+        return proposal.status;
+    if (!sink.offer(*proposal.transition))
+        return Status::invalid;
+    return health(context);
 }
 
 MovementLookup JoinedMovementSource::link(std::size_t index, WorkContext& context) {

@@ -120,6 +120,13 @@ l'arrivée et la transition Volume avec renouvellement, le refus avant
 conversion si un effet est en attente, le budget cumulé et le repli
 après un refus de la deuxième phase.
 
+Pour le graphe mixte révisable T146, cibler `^rgn[.]joined-movement-`
+dans les arbres noyau existants et `^rgn[.]java-mixed-contract$` pour
+le transport statique. Les trois nouveaux cas vérifient
+l'identité des arcs entrants et sortants, l'index invalide ou sous quota,
+la fermeture et la réouverture avec LPA*, D* Lite et D*, ainsi que la
+conservation d'une commande en attente pendant la réparation.
+
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
 Rejouer `generation`, `precision` et `resources` avec

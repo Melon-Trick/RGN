@@ -9727,14 +9727,57 @@ le repère translaté, `missingData`, les révisions et les quotas.
 La composition initiale est sortante et statique pour A*/Dijkstra. Elle
 utilise des translations en double et exige un repère dont la résolution
 suffit au mouvement. Le [transport cardinal](#mixed-frame-movement) étend
-cette base aux axes différents. La réparation incrémentale d'une jonction
-et l'intégration du trajet mixte dans Studio ou Minecraft restent à qualifier.
+cette base aux axes différents. Le [join révisable](#mixed-revisable-source)
+étend la composition à la réparation.
 
 **Validation.** Les cinq catégories et neuf régressions directes passent
 sur Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
 Les consommateurs des deux SDK installés compilent, lient et exécutent le
 contrôle des IDs composés. Le nommage couvre les trois unités modifiées et
 le nouveau header. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="mixed-revisable-source"></a>
+
+### Réparer une jonction entre Ground et Volume — T146
+
+`JoinedMovementSource::buildRevisable` reçoit la table des liaisons et
+un index d'ordinaux trié par cible puis ordinal. Leur propriétaire
+les conserve immuables avec les deux sources enfants. La présence
+délègue au port de l'état. L'adjacence entrante reproduit le même
+arc, son action, son orientation et sa demande physique. Une
+source statique avec liaisons refuse l'adjacence entrante sans index.
+Le contrôle de l'index coûte O(L) crédits et O(1) espace de travail
+pour L liaisons. L'index partagé prend O(L) octets et les appels
+coûtent O(log L + K) pour K liaisons incidentes, hors requêtes aux
+sources enfants, états canoniques et validation physique.
+
+Une session garde le join et change son snapshot de planning.
+L'hôte publie les deux extrémités des arcs dont le résultat
+physique a changé. Une liaison obstruée reste dans la table, mais
+la validation retire son arc du graphe de recherche. Un changement
+de topologie canonique, de repère ou d'ordinal exige un redémarrage explicite.
+La réparation réutilise la session et son autorité d'exécution
+existantes. Le monde d'exécution reste distinct du snapshot.
+
+Indexer les deux sens évite de parcourir tous les liens lors
+de chaque requête entrante. Réparer les deux domaines indépendamment
+fixerait les correspondances avant de comparer les trajets. Une
+recherche fraîche sert de référence de coût. Le choix de l'arc
+garde le contrôle du corps et du mouvement de chaque passage.
+[Koenig et Likhachev](https://www.cs.cmu.edu/~motionplanning/papers/sbp_papers/integrated3/koenig_dstarlite_aaai02b.pdf) ·
+[Detour](https://recastnav.com/structdtOffMeshConnection.html) ·
+[LaValle](https://lavalle.pl/planning/ch14.pdf).
+
+Les 17 contrats du join passent sous Windows et Linux. Le banc
+natif ferme un départ et retrouve un autre passage Ground–Volume
+avec LPA*, D* Lite et D*. Le coût réparé concorde avec Dijkstra
+sur le monde fermé, puis retrouve le coût initial à la réouverture.
+Le reçu inconnu empêche une nouvelle admission. Après le reçu
+d'arrêt, l'exécution du détour atteint l'autre plateforme et
+libère le corps à l'arrivée observée.
+
+La façade de session mixte du profil et le binding C/Java restent
+à raccorder.
 
 <a id="planar-physical-navigation"></a>
 

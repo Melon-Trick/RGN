@@ -126,10 +126,11 @@ struct Host final : GroundStateSampler, MovementWorld {
     }
 };
 
-std::shared_ptr<const MovementModel> model(SourceRevision revision, EndpointSupport support) {
+std::shared_ptr<const MovementModel>
+model(SourceRevision revision, EndpointSupport support, double maximumDuration = 2) {
     auto result =
         MovementBuilder()
-            .kinematics({24, 64, 16, 2}, MovementMetric::spatial)
+            .kinematics({24, 64, 16, maximumDuration}, MovementMetric::spatial)
             .objective({1, 0, 0})
             .contacts(support == EndpointSupport::required ? MovementContact::continuousSupport
                                                            : MovementContact::endpointSupport,
@@ -143,6 +144,7 @@ std::shared_ptr<const MovementModel> model(SourceRevision revision, EndpointSupp
 
 struct SceneVariant {
     bool blocked{}, missing{}, coincident{}, rotated{}, nonCardinal{}, inclinedVelocity{};
+    bool alternateLaunch{};
 };
 
 struct Fixture {
@@ -156,6 +158,7 @@ struct Fixture {
     std::array<MovementState, 4> floor;
     MovementState airStart, airEnd;
     std::array<MovementSourceLink, 2> links;
+    std::optional<MovementSourceLink> alternateLaunch;
     SearchState volumeStart, volumeEnd;
     SearchState volumeLocalStart, volumeLocalEnd;
     RigidRotation volumeRotation;
@@ -212,7 +215,9 @@ struct Fixture {
         if (variant.missing)
             geometry.missing.push_back(box({14, 6, 6}, {16, 8, 8}));
         auto volumeOrigin = origin;
-        auto localBounds = box({0, 0, 0}, {16, 8, 8});
+        // The alternate scene's free root center is directly above the
+        // leftmost Ground anchor, clear of the shutter at x=4.
+        auto localBounds = box({variant.alternateLaunch ? -12. : 0., 0, 0}, {16, 8, 8});
         auto localStart = airStart, localEnd = airEnd;
         localStart.position = localStart.position - origin;
         localEnd.position = localEnd.position - origin;
@@ -273,9 +278,20 @@ struct Fixture {
         volumeStart =
             *JoinedMovementSource::stateId(MovementSourceSlot::second, builtAir.initialState);
         volumeEnd = *JoinedMovementSource::stateId(MovementSourceSlot::second, builtAir.goalState);
-        const auto transfer = model(linkModel, EndpointSupport::any);
+        const auto transfer = model(linkModel, EndpointSupport::any, 4);
         links = {MovementSourceLink{{1}, volumeStart, transfer, 2},
                  MovementSourceLink{volumeEnd, {2}, transfer, 2}};
+        if (variant.alternateLaunch) {
+            WorkContext context{setup, memory};
+            const auto cell = volume->locate({2, 4, 4}, context);
+            require(cell.cell && cell.cell->leaf && cell.cell->region == VolumeRegion::free,
+                    "alternate launch has an explicit free Volume leaf");
+            // One configured velocity variant: geometric leaf ID + two anchors.
+            const auto local = SearchState{std::uint64_t{cell.cell->id.value} + 2};
+            const auto target = JoinedMovementSource::stateId(MovementSourceSlot::second, local);
+            require(bool(target), "encodable alternate launch");
+            alternateLaunch = MovementSourceLink{{0}, *target, transfer, 4};
+        }
     }
 
     JoinedMovementBuild join(std::span<const MovementSourceLink> selected, WorkBudget& work) {
@@ -295,7 +311,8 @@ struct Fixture {
                                           {4096, 1e-7, 1e-7},
                                           {16, 1 << 18, 1 << 18},
                                           {1e-7, 1e-7, 1e-7, step, 4096},
-                                          1 << 16};
+                                          1 << 16,
+                                          NavigationIncrementalResources{1 << 18, 32}};
         auto config = NavigationConfigurationBuilder()
                           .common(settings, {56, 1})
                           .requestPolicy({})
@@ -491,6 +508,27 @@ void regionalRelay(bool revoke) {
                 joint);
 }
 
+void integrateAdvance(const Host& host,
+                      const MovementCommand& command,
+                      MovementObservation& observed) {
+    // Independent integration of the declared cubic force. Its Hermite
+    // basis and first derivative use the command's physical endpoints.
+    const auto& request = command.candidate().request();
+    const auto u = command.end() / request.duration;
+    const auto u2 = u * u, u3 = u2 * u;
+    const auto delta = request.terminal.position - request.initial.position;
+    const auto v0 = request.initial.velocity, v1 = request.terminal.velocity;
+    const auto p = request.initial.position + delta * (3 * u2 - 2 * u3)
+                   + v0 * (request.duration * (u3 - 2 * u2 + u))
+                   + v1 * (request.duration * (u3 - u2));
+    const auto v = delta * ((6 * u - 6 * u2) / request.duration) + v0 * (3 * u2 - 4 * u + 1)
+                   + v1 * (3 * u2 - 2 * u);
+    observed.state = {p, v, host.support(p), 0};
+    observed.time += command.end() - command.begin();
+    if (command.final())
+        observed.owner.reset();
+}
+
 MovementObservation observeJourney(Fixture& fixture,
                                    MovementExecution& execution,
                                    const MovementState& initial,
@@ -596,21 +634,7 @@ MovementObservation observeJourney(Fixture& fixture,
             require(command.kind() == MovementCommandKind::advance
                         && observed.owner == command.execution(),
                     "same owner while moving");
-            // Independent integration of the declared cubic force: use its
-            // Hermite basis and first derivative from the actual endpoints.
-            const auto u = command.end() / request.duration;
-            const auto u2 = u * u, u3 = u2 * u;
-            const auto delta = request.terminal.position - request.initial.position;
-            const auto v0 = request.initial.velocity, v1 = request.terminal.velocity;
-            const auto p = request.initial.position + delta * (3 * u2 - 2 * u3)
-                           + v0 * (request.duration * (u3 - 2 * u2 + u))
-                           + v1 * (request.duration * (u3 - u2));
-            const auto v = delta * ((6 * u - 6 * u2) / request.duration) + v0 * (3 * u2 - 4 * u + 1)
-                           + v1 * (3 * u2 - 2 * u);
-            observed.state = {p, v, fixture.host.support(p), 0};
-            observed.time += command.end() - command.begin();
-            if (command.final())
-                observed.owner.reset();
+            integrateAdvance(fixture.host, command, observed);
         }
         ++observed.version;
         execution.acknowledge({command.execution(),
@@ -659,6 +683,239 @@ void blockedRoute(Fixture& blocked) {
     require(plan.plan && plan.plan->advance(512).search.status == SearchStatus::noPath
                 && !plan.plan->prepared() && blocked.host.blockedLinks > 0,
             "body collision rejects the explicit launch during search");
+}
+
+struct MixedRepairScene {
+    Fixture fixture{{}, {.alternateLaunch = true}};
+    std::array<MovementSourceLink, 3> links{
+        *fixture.alternateLaunch, fixture.links[0], fixture.links[1]};
+    const std::array<std::size_t, 3> incoming{2, 1, 0};
+    std::optional<JoinedMovementSource> joined;
+
+    JoinedMovementBuild build(std::span<const std::size_t> index, WorkBudget& work) {
+        WorkContext context{work, fixture.memory};
+        return JoinedMovementSource::buildRevisable({*fixture.ground, {}},
+                                                    {*fixture.air, fixture.volume->origin(), {}, 0},
+                                                    links,
+                                                    index,
+                                                    body,
+                                                    joinedRevision,
+                                                    context);
+    }
+};
+
+void revisableIndex() {
+    MixedRepairScene scene;
+    WorkBudget work(credits);
+    auto made = scene.build(scene.incoming, work);
+    require(bool(made.source), "complete reverse link directory");
+    auto& joined = *made.source;
+    WorkContext context{work, scene.fixture.memory};
+    for (const auto& link : scene.links) {
+        const auto presence = joined.presence(link.target, context);
+        require(presence.status == SearchSourceStatus::ready && presence.present,
+                "joined presence resolves the correct native port");
+        struct LinkSink final : MovementTransitionSink {
+            std::optional<MovementTransition> result;
+            bool offer(const MovementTransition& transition) override {
+                if (transition.model->revision() == linkModel)
+                    result = transition;
+                return true;
+            }
+        } incoming, outgoing;
+        require(joined.incoming(link.target, incoming, context) == SearchSourceStatus::ready
+                    && joined.expand(link.from, outgoing, context) == SearchSourceStatus::ready
+                    && incoming.result && outgoing.result,
+                "both adjacency directions enumerate the crossing");
+        const auto row = joined.describe(incoming.result->action, context);
+        require(row.transition && incoming.result->from == link.from
+                    && incoming.result->target == link.target
+                    && outgoing.result->action == incoming.result->action
+                    && row.transition->request.initial == incoming.result->request.initial
+                    && row.transition->request.terminal == incoming.result->request.terminal,
+                "incoming preserves action identity and physical direction");
+    }
+    const auto absent = joined.presence({std::numeric_limits<std::uint64_t>::max()}, context);
+    require(absent.status == SearchSourceStatus::ready && !absent.present,
+            "unassigned port tag is absent");
+    for (const auto bad : {std::array<std::size_t, 3>{2, 1, 1},
+                           std::array<std::size_t, 3>{0, 1, 2},
+                           std::array<std::size_t, 3>{2, 1, 3}}) {
+        require(scene.build(bad, work).status == SearchSourceStatus::invalid,
+                "incomplete, unordered or out-of-range reverse index rejected");
+    }
+    WorkBudget capped(1 + scene.links.size());
+    require(scene.build(scene.incoming, capped).status == SearchSourceStatus::workLimit,
+            "index validation charges the existing grant");
+    auto staticJoin = scene.fixture.join(scene.links, work);
+    struct Sink final : MovementTransitionSink {
+        bool offer(const MovementTransition&) override {
+            throw std::runtime_error("unsupported incoming exposed partial rows");
+        }
+    } sink;
+    require(staticJoin.source
+                && staticJoin.source->incoming(scene.fixture.volumeStart, sink, context)
+                       == SearchSourceStatus::unsupported,
+            "static join cannot claim complete incoming without the directory");
+}
+
+void revisableJourney(std::string_view strategy, bool observeAuthority) {
+    auto scene = std::make_shared<MixedRepairScene>();
+    auto& fixture = scene->fixture;
+    const auto makeWorld = [&](std::uint64_t version, bool blocked) {
+        auto host = std::make_shared<Host>(fixture.host.origin, blocked);
+        host->version.revision = version;
+        return host;
+    };
+    auto live = makeWorld(1, false);
+    const auto config = Fixture::configuration(strategy);
+    WorkBudget setup(credits), planning(credits), repair(credits), reopen(credits),
+        execution(credits), successorExecution(credits);
+    auto built = scene->build(scene->incoming, setup);
+    require(bool(built.source), "native joined graph construction");
+    scene->joined.emplace(std::move(*built.source));
+    auto source = std::shared_ptr<MovementSource>(scene, &*scene->joined);
+    IncrementalSearchRegistry registry;
+    const auto initial = fixture.floor.front(), goal = fixture.floor.back();
+    auto session =
+        NavigationBuilder()
+            .body(body, live)
+            .planning(makeWorld(1, false))
+            .configuration(config)
+            .search(registry)
+            .source(source, {0}, {3})
+            .buildSession(
+                initial, goal, {joinedRevision, {58, 1}, {59, 1}}, planning, fixture.memory);
+    require(bool(session.session), "joined session uses the existing builder");
+    auto& navigation = *session.session;
+    const auto settle = [&] {
+        for (unsigned slice = 0; slice < 512; ++slice) {
+            const auto report = navigation.advance(16);
+            if (report.phase != NavigationSessionPhase::planning)
+                return report;
+        }
+        throw std::runtime_error("mixed repair did not settle");
+    };
+    const auto open = settle();
+    require(open.phase == NavigationSessionPhase::ready && navigation.prepared()
+                && navigation.prepared()->phases().size() == 5,
+            "original route runs Ground, crossing, Volume, crossing and Ground");
+    constexpr SourceRevision grant{60, 1};
+    MovementObservation observation{body, live->revision(), 1, 0, initial, {}};
+    std::uint64_t sequence{};
+    if (observeAuthority) {
+        require(navigation.admit(grant, execution).status == NavigationAdmissionStatus::ready,
+                "original route admits one explicit owner");
+        const auto begin = navigation.propose(observation, step);
+        require(begin && begin->command && begin->command->kind() == MovementCommandKind::begin,
+                "begin pending under the initial world");
+        sequence = begin->command->sequence();
+        require(navigation.acknowledge({grant, sequence, ExecutionReceiptStatus::unknown, {}, {}})
+                        ->report.authority
+                    == ExecutionAuthority::unknown,
+                "unknown receipt leaves original command unresolved");
+    }
+    const auto changes = [&](std::uint64_t from, std::uint64_t to) {
+        WorkBudget publisher(credits);
+        const auto& launch = fixture.links.front();
+        const std::array changed{launch.from, launch.target};
+        auto result = SearchChangeSetBuilder().states(changed).build(
+            {58, from}, {58, to}, {changed.size(), 4096}, publisher, fixture.memory);
+        require(bool(result.changes), "publisher includes both endpoints of the blocked arc");
+        return std::move(*result.changes);
+    };
+    live->version.revision = 2;
+    live->blocked = true;
+    auto closed = makeWorld(2, true);
+    require(navigation.update(closed, changes(1, 2), {59, 2}, repair).accepted(),
+            "physical closure adopts a new snapshot with fixed ports and IDs");
+    const auto detour = settle();
+    WorkBudget freshWork(credits);
+    fixture.host.blocked = true;
+    auto fresh = fixture.plan(*source, freshWork, searchAlgorithms::dijkstra);
+    require(bool(fresh.plan), "fresh static query opens");
+    const auto freshReport = fresh.plan->advance(512);
+    require(detour.phase == NavigationSessionPhase::ready && navigation.prepared(),
+            "closed passage still has a mixed route");
+    require(closed->blockedLinks && detour.search.search.cost > open.search.search.cost
+                && navigation.prepared()->phases().front().candidate.request().terminal.position
+                       == Vec3{2, 4, 4},
+            "closure selects the physically distinct launch");
+    require(freshReport.search.cost == detour.search.search.cost && fresh.plan->prepared(),
+            "repair cost agrees with a fresh static search");
+    if (observeAuthority) {
+        require(navigation.pending() && navigation.pending()->sequence() == sequence
+                    && navigation.admit({60, 2}, execution).status
+                           == NavigationAdmissionStatus::authorityUnresolved,
+                "repaired route cannot replace a pending effect");
+        ++observation.version;
+        observation.owner = grant;
+        navigation.acknowledge({grant, sequence, ExecutionReceiptStatus::applied, {}, observation});
+        navigation.requestInterruption();
+        observation.source = live->revision();
+        const auto stop = navigation.propose(observation, step);
+        require(stop && stop->command && stop->command->kind() == MovementCommandKind::interrupt
+                    && stop->command->execution() == grant,
+                "old authority remains the only owner able to stop");
+        observation.owner.reset();
+        ++observation.version;
+        require(navigation
+                        .acknowledge({grant,
+                                      stop->command->sequence(),
+                                      ExecutionReceiptStatus::applied,
+                                      {},
+                                      observation})
+                        ->report.phase
+                    == ExecutionPhase::interrupted,
+                "release requires a confirmed stop receipt");
+        constexpr SourceRevision successor{60, 2};
+        require(navigation.admit(successor, successorExecution).status
+                    == NavigationAdmissionStatus::ready,
+                "the repaired route can acquire authority after the old stop");
+        constexpr std::array models{linkModel, airModel, linkModel, groundModel};
+        std::size_t phase{};
+        for (unsigned tick = 0; tick < 128 && !navigation.arrival(); ++tick) {
+            const auto next = navigation.propose(observation, step);
+            require(next && next->command && next->command->execution() == successor,
+                    "one repaired-route owner controls every phase");
+            const auto& command = *next->command;
+            if (command.kind() == MovementCommandKind::advance)
+                integrateAdvance(*live, command, observation);
+            else {
+                require((command.kind() == MovementCommandKind::begin
+                         || command.kind() == MovementCommandKind::transition)
+                            && phase < models.size()
+                            && command.candidate().modelRevision() == models[phase]
+                            && command.candidate().request().initial == observation.state,
+                        "repaired launch, Volume transit and landing preserve physical junctions");
+                ++phase;
+                observation.owner = successor;
+            }
+            ++observation.version;
+            navigation.acknowledge(
+                {successor, command.sequence(), ExecutionReceiptStatus::applied, {}, observation});
+        }
+        const auto arrival = navigation.arrival();
+        require(phase == models.size() && arrival && arrival->state == goal && !arrival->owner,
+                "repaired journey reaches the other platform and releases on receipt");
+    }
+    live->version.revision = 3;
+    live->blocked = false;
+    require(navigation.update(makeWorld(3, false), changes(2, 3), {59, 3}, reopen).accepted(),
+            "explicit reopening keeps the graph domain");
+    const auto restored = settle();
+    require(restored.phase == NavigationSessionPhase::ready && restored.search.episode == 3
+                && restored.source == joinedRevision
+                && restored.search.search.cost == open.search.search.cost,
+            "reopening restores the optimal route in the original domain");
+    WorkBudget foreign(credits);
+    auto unrelated =
+        SearchChangeSetBuilder().build({77, 1}, {77, 2}, {0, 4096}, foreign, fixture.memory);
+    require(unrelated.changes
+                && !navigation.update(makeWorld(4, false), *unrelated.changes, {59, 4}, foreign)
+                        .accepted()
+                && navigation.report().search.episode == 3,
+            "a foreign topology cannot be adopted as a revision");
 }
 
 void nonCardinalJourney() {
@@ -966,6 +1223,14 @@ int main(int argc, char** argv) {
             revisions();
         } else if (category == "resources") {
             resources();
+        } else if (category == "revisable-index") {
+            revisableIndex();
+        } else if (category == "revisable-repair") {
+            for (const auto strategy :
+                 {searchAlgorithms::lpaStar, searchAlgorithms::dStarLite, searchAlgorithms::dStar})
+                revisableJourney(strategy, false);
+        } else if (category == "revisable-authority") {
+            revisableJourney(searchAlgorithms::dStarLite, true);
         } else {
             return 2;
         }

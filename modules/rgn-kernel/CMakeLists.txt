@@ -517,7 +517,8 @@ if(BUILD_TESTING)
     add_executable(rgn.joined-movement-contracts tests/joined_movement_tests.cpp)
     target_link_libraries(rgn.joined-movement-contracts PRIVATE RGN::Kernel)
     foreach(category journey frame rotated axes frame-errors noncardinal noncardinal-errors
-            refusals revisions resources regional regional-noncardinal regional-relay regional-revoked)
+            refusals revisions resources regional regional-noncardinal regional-relay regional-revoked
+            revisable-index revisable-repair revisable-authority)
         add_test(NAME "rgn.joined-movement-${category}" COMMAND rgn.joined-movement-contracts "${category}")
         set_tests_properties("rgn.joined-movement-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
