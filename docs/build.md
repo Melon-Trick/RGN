@@ -5194,3 +5194,58 @@ Linux x64. Le formatage est conforme. L’audit de nommage couvre
 40 fichiers via les deux unités touchées, sans diagnostic. Les
 389 fichiers hors de la base ciblée restent explicitement exclus.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="host-field-surface-binding"></a>
+
+## Échantillons hôtes de champ et de surface en C et Java — T166
+
+`FieldSteering` et cinq entrées C appellent les résolveurs natifs
+de champ vectoriel, flux tangent, distance signée à une surface,
+garde axiale au relief et direction de grimpe. Chaque échantillon
+porte son observation du corps et son epoch de champ. Le noyau
+les compare à l'observation courante. Le support et l'autorisation
+du modèle sont explicites pour les opérations qui les exigent.
+
+La couverture absente remonte `MISSING_DATA/MISSING_FIELD_SAMPLE`.
+Une vitesse littéralement nulle conserve un résultat prêt avec
+consigne nulle. Le rapport C partage le stockage de la consigne
+et de la correction normale dans une union. Java restitue les
+types `Drive` et `PlaneCorrection` existants par valeur. Les
+conversions utilisent O(1) travail et mémoire temporaire, sans
+allocation de conversion C. La consigne de vitesse utilise le
+même décodeur que les préférences de trafic.
+
+La normale hôte définit la projection tangente. La garde au
+relief se mesure le long de l'axe configuré. Une altitude fixe
+perdrait la pente. Un modèle générique d'adhérence imposerait
+ses hypothèses de contact et d'actionnement. L'hôte renouvelle
+les samples, choisit le mouvement autorisé et valide le corps,
+les contacts et le repli avant toute prise d'autorité.
+[Reynolds](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Detour](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Bretl](https://bretl.csl.illinois.edu/s/Bretl2006.pdf) ·
+[ArduPilot](https://ardupilot.org/plane/docs/common-terrain-following.html).
+
+| Résolveur | Crédits natifs | Octets de transport Java |
+|---|---:|---:|
+| Champ vectoriel | 1 | 496 |
+| Flux tangent | 2 | 704 |
+| Distance de surface | 1 | 520 |
+| Garde au relief | 1 | 560 |
+| Direction de grimpe | 3 | 744 |
+
+Les bancs comparent zéro et couverture absente, la projection
+sur pente et les signes de distance. Ils refusent les observations,
+repères, supports et modèles incompatibles et les budgets
+insuffisants. Le banc Java prépare une préférence en Ground et
+Volume, puis refuse un obstacle sur le balayage avant la prise
+d'autorité. Les valeurs décodées restent lisibles après les appels.
+Les [scénarios natifs](kernel.md#surface-steering) qualifient le
+contact de grimpe dans leur hôte de forces.
+
+Les 30 tests du noyau, quatre scénarios Studio, trois contrats C,
+le steering Java et le paquet installé passent sous Windows et
+Linux x64. Le formatage est conforme. Le contrôle de nommage
+analyse les quatre unités touchées et leurs dépendances, avec
+47 fichiers sans diagnostic et 383 hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

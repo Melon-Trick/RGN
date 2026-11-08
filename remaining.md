@@ -482,6 +482,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25f](docs/kernel.md#steering-fields) partage un champ de destination
   sur un graphe borné et compose des champs hôtes datés avec le suivi
   tangent. Le découpage en tuiles et la réparation du champ restent ouverts.
+  [T166](docs/build.md#host-field-surface-binding) expose les
+  échantillons de champ et de surface en C et Java.
   [T25g](docs/kernel.md#surface-steering) qualifie le maintien d'une
   distance signée, la garde sur une pente et la progression en contact
   continu sur une paroi fixe. Les transitions de contact restent ouvertes.

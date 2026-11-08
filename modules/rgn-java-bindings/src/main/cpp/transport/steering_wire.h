@@ -11,6 +11,7 @@ RgnSteeringOwnedTarget wireTarget(const rgn::SteeringTargetObservation&) noexcep
 // Keys in output reports must point to static native storage.
 RgnSteeringKey wireBuiltinKey(std::string_view) noexcept;
 RgnSteeringPlaneCorrection wirePlaneCorrection(const rgn::SteeringPlaneRequest&) noexcept;
+std::optional<RgnSteeringDrive> wireVelocityDrive(const rgn::SteeringDriveRequest&) noexcept;
 std::optional<rgn::Vec3> optionalVector(const RgnVec3*) noexcept;
 bool validMotion(const RgnSteeringTargetMotion*) noexcept;
 rgn::SteeringTarget target(const RgnSteeringTarget&,

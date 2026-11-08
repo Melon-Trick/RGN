@@ -53,6 +53,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringResolveKeepSide", "rgnSteeringResolvePassingSide",
             "rgnSteeringFollowLane", "rgnSteeringCenterLane", "rgnSteeringFollowCorridor",
             "rgnSteeringEvaluateOvertake", "rgnSteeringEvaluateMerge",
+            "rgnSteeringFollowVectorField", "rgnSteeringFollowSurfaceFlow", "rgnSteeringFollowSurface",
+            "rgnSteeringFollowTerrain", "rgnSteeringClimbDirection",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
             "rgnSteeringEvaluateQueue", "rgnSteeringEvaluateYield", "rgnSteeringEvaluateFlock", "rgnSteeringResolveFormationCenter",
             "rgnSteeringSelectFormationSlot", "rgnSteeringResolveAssignedFormationMember",
@@ -120,6 +122,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringSideGuide", "RgnSteeringPassingInput", "RgnSteeringSideReport",
             "RgnSteeringLaneSection", "RgnSteeringCorridorSection", "RgnSteeringSectionQuery", "RgnSteeringSectionReport",
             "RgnTrafficInput", "RgnOvertakeInput", "RgnMergeInput", "RgnTrafficReport",
+            "RgnSteeringFieldObservation", "RgnSteeringVectorSample", "RgnSteeringSurfaceSample",
+            "RgnSteeringSurfaceReference", "RgnSteeringClimbSupport", "RgnSteeringTerrainSettings",
+            "RgnSteeringSampleReport",
             "RgnFormationCenterInput", "RgnFormationSlot", "RgnFormationInput", "RgnFormationPlacementReport",
             "RgnSteeringLeadReport", "RgnSteeringInterceptionReport", "RgnSteeringLocalPose", "RgnSteeringPoseReport",
             "RgnSteeringTrailSample", "RgnSteeringTrailInput", "RgnSteeringRegionInput", "RgnSteeringExplorationSample",
@@ -183,6 +188,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "SteeringDriveAcceleration", "SteeringDriveBrake", "SteeringDriveCoast",
             "SteeringNoInterception", "SteeringTrailSampleLimit", "SteeringDiscontinuousTrail", "SteeringInsufficientTrail",
             "SteeringMissingRegionCandidate", "SteeringRegionInside", "SteeringRegionOutside",
+            "SteeringMissingFieldSample",
             "SteeringEndpointsOnly", "SteeringWholeMovement",
             "YieldModeApproach", "YieldModeGiveWay", "YieldModeUntilClear",
             "YieldActionApproach", "YieldActionGiveWay", "YieldActionHold", "YieldActionResume",
@@ -210,6 +216,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "EventFailed", "EventIgnored"))
             arguments.addAll(listOf("--include-constant", "rgn$name"))
         arguments.addAll(listOf("--include-union", "RgnSteeringDriveValue", "--include-typedef", "RgnSteeringDriveValue"))
+        arguments.addAll(listOf("--include-union", "RgnSteeringSampleValue", "--include-typedef", "RgnSteeringSampleValue"))
         arguments.add(header.asFile.absolutePath)
         commandLine(arguments)
     }

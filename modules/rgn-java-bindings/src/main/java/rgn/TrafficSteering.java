@@ -13,13 +13,10 @@ import rgn.SideSteering.Side;
 import rgn.Steering.Drive;
 import rgn.Steering.Issue;
 import rgn.Steering.PlaneCorrection;
-import rgn.Steering.Velocity;
 import rgn.SteeringTargets.FixedLimits;
 import rgn.internal.ffm.RgnMergeInput;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnOvertakeInput;
-import rgn.internal.ffm.RgnSteeringDrive;
-import rgn.internal.ffm.RgnSteeringDriveValue;
 import rgn.internal.ffm.RgnTrafficInput;
 import rgn.internal.ffm.RgnTrafficReport;
 
@@ -124,13 +121,7 @@ public final class TrafficSteering {
     }
 
     private static Preference readPreference(MemorySegment output) {
-        var drive = RgnTrafficReport.drive(output);
-        if (RgnSteeringDrive.kind(drive) != RgnNative.rgnSteeringDriveVelocity()) {
-            throw new IllegalStateException("Unexpected native traffic drive kind");
-        }
-        var velocity = GroundWire.point(RgnSteeringDriveValue.velocity(RgnSteeringDrive.value(drive)));
-        var decoded = new Drive(SteeringWire.readBuiltinKey(RgnSteeringDrive.strategy(drive)),
-            SteeringWire.readEpoch(RgnSteeringDrive.epoch(drive)), new Velocity(velocity));
+        var decoded = SteeringWire.readVelocityDrive(RgnTrafficReport.drive(output));
         var normal = RgnTrafficReport.hasNormal(output) == 0 ? Optional.<PlaneCorrection>empty()
             : Optional.of(SteeringWire.readPlaneCorrection(RgnTrafficReport.normal(output)));
         return new Preference(Stage.fromWire(RgnTrafficReport.stage(output)), decoded, normal);

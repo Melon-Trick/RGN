@@ -921,6 +921,13 @@ sous Windows et Linux x64. Comparer les cinq étapes, l'absence de
 manœuvre et les refus d'indices, observations, révisions et quotas.
 Faire vérifier la trajectoire choisie face à un voisin hors de l'ouverture.
 
+Pour les échantillons T166, ajouter `steering-target-(field-samples|surface-guidance|climbing-support)`
+au périmètre T165. Cibler `studio-force-(field-motion|surface-distance|terrain-clearance|climbing-motion)`.
+Rejouer les trois contrats C, `testSteeringJava` et `testBindingPackage`
+sous Windows et Linux x64. Vérifier zéro/couverture, projections
+et distance signée, observations/support/modèle, quotas et valeurs
+décodées. Faire contrôler le balayage des préférences Ground et Volume.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

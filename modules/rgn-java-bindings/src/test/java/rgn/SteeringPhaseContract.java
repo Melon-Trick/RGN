@@ -154,6 +154,9 @@ final class SteeringPhaseContract {
         trafficBinding();
         trafficAdmission(steering, false);
         trafficAdmission(steering, true);
+        fieldBinding();
+        fieldPhysical(steering, true);
+        fieldPhysical(steering, false);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -774,6 +777,100 @@ final class SteeringPhaseContract {
                     "full population proof refuses an independent body on the chosen merge trajectory " + proof);
             }
         }
+    }
+
+    private static void fieldBinding() {
+        var fixture = new Fixture(true);
+        var body = fixture.initial();
+        var guide = new SideSteering.GuideEpoch(EPOCH, new Revision(56, 1));
+        var current = new FieldSteering.Observed(body, guide);
+        var vector = new FieldSteering.VectorSample(current, Optional.of(new Vec3(1, 1, 2)));
+        var slope = new FieldSteering.SurfaceSample(current, 1, new Vec3(0, 1, 1));
+        var limits = new SteeringTargets.FixedLimits(8192, 3);
+        var spatial = FieldSteering.vector(vector, current, limits);
+        var tangent = FieldSteering.surfaceFlow(vector, slope, current, limits);
+        var projected = ((Velocity) tangent.target().orElseThrow().target()).velocity();
+        require(spatial.status() == Status.READY && spatial.work() == 1
+            && ((Velocity) spatial.target().orElseThrow().target()).velocity().equals(new Vec3(1, 1, 2))
+            && tangent.work() == 2 && projected.x() == 1 && Math.abs(projected.y() + .5) < 1e-12
+            && Math.abs(projected.z() - .5) < 1e-12, "native field and tangent preferences survive transport");
+        var zero = FieldSteering.vector(new FieldSteering.VectorSample(current, Optional.of(ZERO)), current, limits);
+        var absent = FieldSteering.vector(new FieldSteering.VectorSample(current, Optional.empty()), current, limits);
+        require(zero.status() == Status.READY && zero.target().isPresent()
+            && ((Velocity) zero.target().orElseThrow().target()).velocity().equals(ZERO)
+            && absent.status() == Status.MISSING_DATA && absent.issue() == Steering.Issue.MISSING_FIELD_SAMPLE
+            && absent.target().isEmpty(), "zero velocity and missing field coverage are distinct");
+        var moved = new Observation(body.body(), body.source(), body.version() + 1, body.time(), body.state(), body.owner());
+        var newer = new FieldSteering.Observed(moved, guide);
+        var nextField = new FieldSteering.Observed(body, new SideSteering.GuideEpoch(EPOCH, new Revision(56, 2)));
+        var otherFrame = new FieldSteering.Observed(body, new SideSteering.GuideEpoch(new Epoch(new Revision(57, 1), 0), guide.guide()));
+        require(FieldSteering.vector(vector, newer, limits).status() == Status.STALE
+            && FieldSteering.vector(vector, nextField, limits).status() == Status.STALE
+            && FieldSteering.vector(vector, otherFrame, limits).status() == Status.INVALID,
+            "exact body, field revision and frame are required");
+        var detached = FieldSteering.surfaceFlow(vector, new FieldSteering.SurfaceSample(current, 2, UP), current, limits);
+        var work = FieldSteering.surfaceFlow(vector, slope, current, new SteeringTargets.FixedLimits(8192, 1));
+        var wire = FieldSteering.surfaceFlow(vector, slope, current, new SteeringTargets.FixedLimits(tangent.wireBytes() - 1, 3));
+        require(detached.status() == Status.INVALID && detached.issue() == Steering.Issue.INCOMPATIBLE_AXIS
+            && work.status() == Status.WORK_LIMIT && work.work() == 1 && work.target().isEmpty()
+            && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0 && wire.target().isEmpty(),
+            "support, work and wire limits refuse the complete preference");
+
+        var plane = new FieldSteering.SurfaceReference(current,
+            Optional.of(new FieldSteering.Plane(ZERO, new Vec3(-1, 1, 0))));
+        var following = FieldSteering.surface(plane, current, -.25, limits);
+        var terrain = FieldSteering.terrain(plane, current, new FieldSteering.TerrainSettings(new Vec3(0, 2, 0), 1, .5), limits);
+        var missingPlane = FieldSteering.surface(new FieldSteering.SurfaceReference(current, Optional.empty()), current, 0, limits);
+        var reversed = FieldSteering.terrain(plane, current, new FieldSteering.TerrainSettings(new Vec3(0, -1, 0), 1, .5), limits);
+        var retained = following.target().orElseThrow();
+        require(retained.signedDistance() == -.25 && retained.epoch().equals(EPOCH) && following.work() == 1
+            && Math.abs(terrain.target().orElseThrow().signedDistance() - Math.sqrt(.5)) < 1e-12 && terrain.work() == 1
+            && missingPlane.status() == Status.MISSING_DATA && missingPlane.target().isEmpty()
+            && reversed.status() == Status.INVALID && reversed.target().isEmpty(),
+            "signed plane distance differs from axial clearance and both require coverage");
+        var model = new Revision(58, 1);
+        var climbing = new FieldSteering.VectorSample(current, Optional.of(new Vec3(.25, .75, -.125)));
+        var wall = new FieldSteering.SurfaceSample(current, 1, new Vec3(2, 0, 0));
+        var authorized = new FieldSteering.ClimbSupport(wall, Optional.of(model));
+        var climbed = FieldSteering.climb(climbing, authorized, current, model, limits);
+        var noPermission = FieldSteering.climb(climbing, new FieldSteering.ClimbSupport(wall, Optional.empty()), current, model, limits);
+        var staleModel = FieldSteering.climb(climbing, authorized, current, new Revision(58, 2), limits);
+        var shortWork = FieldSteering.climb(climbing, authorized, current, model, new SteeringTargets.FixedLimits(8192, 2));
+        require(climbed.status() == Status.READY && climbed.work() == 3
+            && ((Velocity) climbed.target().orElseThrow().target()).velocity().equals(new Vec3(0, .75, -.125))
+            && noPermission.status() == Status.INVALID && noPermission.target().isEmpty()
+            && staleModel.status() == Status.STALE && staleModel.target().isEmpty()
+            && shortWork.status() == Status.WORK_LIMIT && shortWork.work() == 2 && shortWork.target().isEmpty()
+            && retained.signedDistance() == -.25 && retained.strategy().equals("rgn.maintain-plane"),
+            "climbing requires the exact model authorization and decoded values remain owned");
+        System.out.printf("Field Java: vector=%d surfaceFlow=%d plane=%d terrain=%d climb=%d wireBytes%n",
+            spatial.wireBytes(), tangent.wireBytes(), following.wireBytes(), terrain.wireBytes(), climbed.wireBytes());
+    }
+
+    private static void fieldPhysical(Steering steering, boolean ground) {
+        var fixture = new Fixture(ground);
+        var observed = fixture.initial();
+        var epoch = new SideSteering.GuideEpoch(EPOCH, new Revision(59, 1));
+        var current = new FieldSteering.Observed(observed, epoch);
+        var sample = new FieldSteering.VectorSample(current, Optional.of(VELOCITY));
+        var limits = new SteeringTargets.FixedLimits(8192, 2);
+        var evaluated = ground ? FieldSteering.surfaceFlow(sample,
+            new FieldSteering.SurfaceSample(current, 1, UP), current, limits) : FieldSteering.vector(sample, current, limits);
+        var drive = evaluated.target().orElseThrow(() -> new AssertionError(evaluated));
+        var base = fixture.request(observed, EPOCH, 256);
+        var previous = base.composition();
+        var composition = new ExtendedComposition(previous.axes(), null, null, drive, OptionalDouble.empty(),
+            null, null, null, null, previous.settings());
+        var physical = new Request(base.world(), base.body(), base.execution(), base.configuration(), observed,
+            base.duration(), base.steering(), base.limits(), base.physical(), base.model(), composition);
+        try (var phase = ready(steering.preparePhase(physical, fixture))) {
+            require(phase.execution().report().authority() == Authority.FREE && fixture.validations == 1,
+                "field preference reaches the existing Ground or Volume physical preparation");
+        }
+        fixture.collision = true;
+        var blocked = steering.preparePhase(physical, fixture);
+        require(blocked.diagnostics().status() == Status.COLLISION && blocked.phase().isEmpty(),
+            "field projection does not bypass the host body sweep");
     }
 
     private static void formationPlacement(Steering steering) {

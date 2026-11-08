@@ -148,7 +148,8 @@ public final class Steering {
         TRAIL_SAMPLE_LIMIT(RgnNative.rgnSteeringTrailSampleLimit()),
         DISCONTINUOUS_TRAIL(RgnNative.rgnSteeringDiscontinuousTrail()),
         INSUFFICIENT_TRAIL(RgnNative.rgnSteeringInsufficientTrail()),
-        MISSING_REGION_CANDIDATE(RgnNative.rgnSteeringMissingRegionCandidate());
+        MISSING_REGION_CANDIDATE(RgnNative.rgnSteeringMissingRegionCandidate()),
+        MISSING_FIELD_SAMPLE(RgnNative.rgnSteeringMissingFieldSample());
 
         private static final Issue[] WIRE = new Issue[values().length];
         static {

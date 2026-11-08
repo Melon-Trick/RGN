@@ -197,6 +197,14 @@ final class SteeringWire implements SegmentAllocator {
             RgnSteeringPlaneCorrection.signedDistance(input), readEpoch(RgnSteeringPlaneCorrection.epoch(input)));
     }
 
+    static Drive readVelocityDrive(MemorySegment input) {
+        if (RgnSteeringDrive.kind(input) != RgnNative.rgnSteeringDriveVelocity()) {
+            throw new IllegalStateException("Unexpected native velocity drive kind");
+        }
+        return new Drive(readBuiltinKey(RgnSteeringDrive.strategy(input)), readEpoch(RgnSteeringDrive.epoch(input)),
+            new Velocity(GroundWire.point(RgnSteeringDriveValue.velocity(RgnSteeringDrive.value(input)))));
+    }
+
     MemorySegment epoch(Epoch value) {
         var output = RgnSteeringEpoch.allocate(this);
         writeEpoch(output, value);

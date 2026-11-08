@@ -58,15 +58,12 @@ RgnStatus evaluateTraffic(const RgnAvoidanceSnapshot* snapshot,
         return rgnReady;
     const auto& preference = *result.preference;
     const auto stage = wireStage(preference.stage);
-    const auto* velocity = std::get_if<SteeringVelocityTarget>(&preference.drive.target);
-    if (!stage || !velocity || preference.drive.strategy != steeringAlgorithms::moveVelocity
+    const auto drive = wireVelocityDrive(preference.drive);
+    if (!stage || !drive
         || (preference.normal && preference.normal->strategy != steeringAlgorithms::maintainPlane))
         return rgnNativeFailure;
     output->stage = *stage;
-    output->drive.strategy = wireBuiltinKey(preference.drive.strategy);
-    output->drive.epoch = wireEpoch(preference.drive.epoch);
-    output->drive.kind = rgnSteeringDriveVelocity;
-    output->drive.value.velocity = wire(velocity->velocity);
+    output->drive = *drive;
     if (preference.normal) {
         output->normal = wirePlaneCorrection(*preference.normal);
         output->hasNormal = 1;
