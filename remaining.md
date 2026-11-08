@@ -115,7 +115,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   maintien groupés depuis une frontière réglée en C et Java.
   [T108](docs/build.md#java-external-avoidance) vérifie les trajectoires
   face aux voisins indépendants en C et Java et raccorde la preuve au
-  pilote Paper. La parité des autres capacités du kernel reste à qualifier.
+  pilote Paper. [T109](docs/build.md#java-plan-smoothing) raccorde
+  les passes de lissage natives aux plans statiques Ground et Volume
+  en C et Java. La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

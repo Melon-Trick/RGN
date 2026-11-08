@@ -35,6 +35,24 @@ raccord avant d'ajouter des callbacks de stratégie.
 [OMPL, opérations de simplification](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
 [OpenJDK, transport jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+### P02 — Sélection à l'ouverture et permission à la version courante
+
+Les ouvertures Ground et Volume transmettent les identifiants
+des passes intégrées à la configuration native. Les entrées
+existantes gardent leur comportement. L'opération distincte de
+lissage désigne les modèles par indice de phase dans la version
+observée, ce qui distingue deux modèles portant la même révision.
+Les jonctions protégées appartiennent à cette même version.
+La sortie avance strictement la révision de la séquence pour
+écarter la réutilisation accidentelle d'anciens indices.
+Un nom de modèle ne suffirait pas à identifier l'objet préparé.
+Un registre de stratégies dans Java dupliquerait la composition.
+Les limites de configuration et de conversion couvrent des
+payloads distincts des quotas de préparation physique. Le noyau
+facture aussi son travail sur le grant de lissage explicite.
+L'ordre des passes, la séparation validation/optimisation et la
+durée de vie des données suivent les sources de P01.
+
 ### Critères de fin
 
 1. Un consommateur C ou Java choisit une passe native ou une
@@ -52,7 +70,7 @@ raccord avant d'ajouter des callbacks de stratégie.
 
 ### Prochaine action
 
-Identifier comment les constructeurs C du binding résolvent
-les profils Ground et Volume, où les modèles et les versions
-de séquence restent accessibles, et comment réutiliser
-`NavigationPlan::smooth` sans créer une seconde autorité.
+Les critères de T109 sont validés pour les plans statiques.
+Les [résultats Windows et Linux](docs/build.md#java-plan-smoothing)
+précisent les tests et les propriétaires encore à raccorder.
+Après le commit du lot, remplacer ce bloc par la prochaine tâche.

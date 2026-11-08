@@ -3,6 +3,7 @@ package rgn;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundPlanner.Phase;
@@ -94,10 +95,37 @@ public final class GroundContract {
             }
         }
         System.out.println("PASS Java Ground parity, physics, quotas, callbacks, ownership");
+        singleSmoothing(planner);
         GroundExecutionContract.run(planner);
         SampledSearchContract.run(planner);
         if (args.length == 2 && args[1].equals("measure")) {
             GroundExecutionContract.measure(planner);
+        }
+    }
+
+    private static void singleSmoothing(GroundPlanner planner) {
+        var request = request(12, 1024, 4_000_000);
+        var limits = new PlanSmoothing.Limits(1, 1024, 8, 4, 1, 0, 1 << 18, 1 << 18);
+        var strategies = List.of(PlanSmoothing.Strategy.GRADIENT_DESCENT);
+        var missingGradient = new PlanSmoothing.Settings(strategies, limits, Optional.empty());
+        try (var unexpected = planner.openWithSmoothing(request, new Host(.5), missingGradient)) {
+            throw new AssertionError("Accepted incomplete gradient settings " + unexpected.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.INVALID, "incomplete gradient settings are invalid");
+        }
+        var gradient = new PlanSmoothing.Gradient(1, .125, .25, 1e-6, 8);
+        var settings = new PlanSmoothing.Settings(strategies, limits, Optional.of(gradient));
+        try (var plan = planner.openWithSmoothing(request, new Host(.5), settings)) {
+            finish(plan, Status.READY);
+            var sequence = plan.smoothingRevision().orElseThrow();
+            var output = new Revision(sequence.identity(), sequence.revision() + 1);
+            var input = new PlanSmoothing.Input(sequence, new Revision(9, 1), output, List.of(0L),
+                List.of(), true, 1 << 18, 1024);
+            var original = plan.phase(0).orElseThrow();
+            var result = plan.smooth(input);
+            require(result.status() == Status.READY && result.committed() && !result.changed()
+                && result.completedPasses() == 1 && plan.phase(0).orElseThrow().equals(original),
+                "a single gradient pass preserves a phase with no internal junction");
         }
     }
 

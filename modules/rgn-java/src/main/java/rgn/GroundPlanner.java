@@ -22,10 +22,12 @@ import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
+import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledEdge;
 import rgn.internal.ffm.RgnSampledNode;
 import rgn.internal.ffm.RgnSampledStep;
+import rgn.internal.ffm.RgnSmoothingReport;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnValidateGroundAnchor;
 import rgn.internal.ffm.RgnValidatePhase;
@@ -119,15 +121,25 @@ public final class GroundPlanner {
     }
 
     public Plan open(GroundRequest request, GroundHost host) {
-        return openGround(request, host, null);
+        return openGround(request, host, null, null);
     }
 
     /** Verify distinct requested anchors before building the source, including a zero-phase plan. */
     public Plan open(GroundRequest request, GroundHost host, AnchorValidator anchors) {
-        return openGround(request, host, Objects.requireNonNull(anchors));
+        return openGround(request, host, Objects.requireNonNull(anchors), null);
     }
 
-    private Plan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors) {
+    public Plan openWithSmoothing(GroundRequest request, GroundHost host, PlanSmoothing.Settings smoothing) {
+        return openGround(request, host, null, Objects.requireNonNull(smoothing));
+    }
+
+    public Plan openWithSmoothing(GroundRequest request, GroundHost host, AnchorValidator anchors,
+                                  PlanSmoothing.Settings smoothing) {
+        return openGround(request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(smoothing));
+    }
+
+    private Plan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors,
+                            PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
         return openNative(false, (call, lifetime, callback, result, report) -> {
@@ -135,6 +147,11 @@ public final class GroundPlanner {
             var input = GroundWire.input(call, request);
             var triangles = geometry.triangles(call);
             var moves = geometry.moves(call);
+            if (smoothing != null) {
+                return RgnNative.rgnGroundPlanWithSmoothing(input, triangles, geometry.triangleCount(), moves,
+                    geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
+                    PlanSmoothing.write(call, smoothing), result, report);
+            }
             if (anchors != null) {
                 return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(), moves,
                     geometry.moveCount(), callbacks, callback.anchor(anchors, call), result, report);
@@ -391,6 +408,40 @@ public final class GroundPlanner {
                     throw new PlanningException(report, callbacks.failure);
                 }
                 return report;
+            } finally {
+                leaveNative();
+            }
+        }
+
+        /** Current sequence version for an explicit host permission. */
+        public Optional<Revision> smoothingRevision() {
+            requireOpen();
+            try (var call = Arena.ofConfined()) {
+                var version = RgnRevision.allocate(call);
+                var status = Status.fromWire(RgnNative.rgnPlanSmoothingRevision(handle, version));
+                return switch (status) {
+                    case READY -> Optional.of(GroundWire.revision(version));
+                    case ABSENT, UNSUPPORTED, REFUSED -> Optional.empty();
+                    default -> throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
+                };
+            }
+        }
+
+        /** Prepare and publish the configured passes before transferring the plan to execution. */
+        public PlanSmoothing.Report smooth(PlanSmoothing.Input input) {
+            Objects.requireNonNull(input);
+            enterNative();
+            try (var call = Arena.ofConfined()) {
+                var output = RgnSmoothingReport.allocate(call);
+                var status = Status.fromWire(RgnNative.rgnPlanSmooth(handle, PlanSmoothing.write(call, input), output));
+                if (RgnSmoothingReport.hasPlanReport(output) != 0) {
+                    var planReport = RgnSmoothingReport.plan(output);
+                    report = readReport(Status.fromWire(RgnPlanReport.status(planReport)), planReport);
+                }
+                if (callbacks.failure != null) {
+                    throw new IllegalStateException("RGN smoothing callback failed", callbacks.failure);
+                }
+                return PlanSmoothing.read(status, output);
             } finally {
                 leaveNative();
             }

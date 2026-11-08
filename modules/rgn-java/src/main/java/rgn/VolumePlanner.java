@@ -31,10 +31,23 @@ public final class VolumePlanner {
     }
 
     public Plan open(VolumeRequest request, VolumeHost host) {
+        return openVolume(request, host, null);
+    }
+
+    public Plan openWithSmoothing(VolumeRequest request, VolumeHost host, PlanSmoothing.Settings smoothing) {
+        return openVolume(request, host, Objects.requireNonNull(smoothing));
+    }
+
+    private Plan openVolume(VolumeRequest request, VolumeHost host, PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(request);
         return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
             var hostData = volumeHost(call, lifetime, callback, host);
+            if (smoothing != null) {
+                return RgnNative.rgnVolumePlanWithSmoothing(VolumeWire.input(call, request), data.variants(call),
+                    data.variantCount(), data.moves(call), data.moveCount(), hostData,
+                    PlanSmoothing.write(call, smoothing), handle, report);
+            }
             return RgnNative.rgnVolumePlan(VolumeWire.input(call, request), data.variants(call),
                 data.variantCount(), data.moves(call), data.moveCount(), hostData, handle, report);
         });

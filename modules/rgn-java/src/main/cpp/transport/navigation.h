@@ -188,6 +188,34 @@ typedef struct RgnPlanReport {
     RgnStatus status;
     uint32_t reserved;
 } RgnPlanReport;
+enum {
+    rgnSmoothGreedyShortcut,
+    rgnSmoothCatmullRom,
+    rgnSmoothGradientDescent
+};
+typedef struct RgnSmoothingSettings {
+    const uint32_t* strategies;
+    uint64_t strategyCount, maximumPasses, maximumConfigurationBytes;
+    uint64_t maximumAttempts, maximumSpan, maximumModels, maximumFixedJunctions;
+    uint64_t maximumScratchBytes, maximumOutputBytes, maximumGradientIterations;
+    double gradientFidelity, gradientStep, maximumDisplacement, convergenceDistance;
+    uint32_t hasGradient, reserved;
+} RgnSmoothingSettings;
+typedef struct RgnSmoothingInput {
+    RgnRevision sequence, permissions, output;
+    // A phase index selects its exact model object. Fixed junctions are
+    // strictly increasing boundaries in [1, phaseCount).
+    const uint64_t* modelPhases;
+    const uint64_t* fixedJunctions;
+    uint64_t modelCount, junctionCount, work, maximumInputBytes;
+    uint32_t allowReshape, reserved;
+} RgnSmoothingInput;
+typedef struct RgnSmoothingReport {
+    RgnPlanReport plan;
+    uint64_t work, attempts, completedPasses, peakScratchBytes, outputBytes;
+    RgnStatus status;
+    uint32_t changed, committed, hasPlanReport;
+} RgnSmoothingReport;
 typedef struct RgnSessionReport {
     RgnPlanReport plan;
     RgnRevision source, graph, request, snapshotWorld, liveWorld;
@@ -336,6 +364,34 @@ RGN_JAVA_API RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
                                      const RgnVolumeHost* host,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
+// Settings and strategy IDs are borrowed at open. Null anchor selects the
+// usual Ground opening without an additional anchor callback.
+RGN_JAVA_API RgnStatus rgnGroundPlanWithSmoothing(const RgnGroundInput* input,
+                                                  const RgnTriangle* triangles,
+                                                  uint64_t triangleCount,
+                                                  const RgnMove* moves,
+                                                  uint64_t moveCount,
+                                                  const RgnGroundHost* host,
+                                                  RgnValidateGroundAnchor anchor,
+                                                  const RgnSmoothingSettings* smoothing,
+                                                  RgnPlan** plan,
+                                                  RgnPlanReport* report);
+RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
+                                                  const RgnVolumeVariant* variants,
+                                                  uint64_t variantCount,
+                                                  const RgnVolumeMove* moves,
+                                                  uint64_t moveCount,
+                                                  const RgnVolumeHost* host,
+                                                  const RgnSmoothingSettings* smoothing,
+                                                  RgnPlan** plan,
+                                                  RgnPlanReport* report);
+// Only a prepared and untransferred configured plan has a smoothing revision.
+RGN_JAVA_API RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence);
+// Borrow permissions and input arrays synchronously. The output revision
+// advances the same sequence identity. This never issues a command.
+RGN_JAVA_API RgnStatus rgnPlanSmooth(RgnPlan* plan,
+                                     const RgnSmoothingInput* input,
+                                     RgnSmoothingReport* report);
 // Ground supplies the shared world, request, body, work and planning settings.
 // Ground states, sampling and phase validation use world coordinates; Volume
 // anchors and classification use local coordinates. Gravity and axes are shared.

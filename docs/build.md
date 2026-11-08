@@ -2472,6 +2472,61 @@ croisement, de voisin dans la voie, de fraîcheur et de quota.
 Les huit tests Python du lanceur et les contrats Paper hors serveur
 passent aussi.
 
+<a id="java-plan-smoothing"></a>
+
+## Lissage composé des plans Ground et Volume en C et Java — T109
+
+Les ouvertures avec lissage résolvent une liste ordonnée des passes
+natives dans la configuration du plan. La liste accepte le raccourci,
+Catmull–Rom et le gradient projeté. Les réglages du gradient et les
+plafonds de sélection, d'essais, de mémoire et de sortie sont explicites.
+Les ouvertures habituelles conservent leur comportement.
+
+`rgnPlanSmoothingRevision` et `Plan.smoothingRevision` donnent la
+version de la séquence préparée. L'hôte déclare les modèles qu'il
+autorise par l'indice d'une phase qui les utilise. Chaque indice
+désigne l'objet exact dans cette séquence. Les jonctions à protéger
+sont attachées à la même version. Une sortie avance la révision
+dans la même identité. Une demande fondée sur l'ancienne version
+est refusée avant les callbacks physiques.
+
+`rgnPlanSmooth` et `Plan.smooth` appellent la transaction du noyau.
+Le grant de lissage couvre la conversion des permissions et la
+préparation native. La limite de configuration borne le payload
+des clés à l'entrée. La limite d'entrée borne séparément les
+tableaux empruntés et la conversion des permissions. La mémoire
+temporaire des passes et le stockage de la sortie suivent les
+quotas natifs. Le rapport distingue publication et modification
+effective. Une passe peut garder toutes les phases puis publier
+une nouvelle révision. Un refus physique lors de la reconstruction
+annule la publication. Le résultat suit ensuite l'admission et
+les reçus du propriétaire existant.
+
+Un registre Java dupliquerait l'ordre et la sélection des passes.
+Des permissions par simple nom pourraient désigner un autre objet.
+Reporter le lissage à l'admission supprimerait le point de revue
+de la proposition. Ce raccord couvre les plans statiques Ground
+et Volume. Les sessions révisables, les guides mixtes et les
+callbacks de stratégie hôtes demandent des contrats distincts.
+[MoveIt 2](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le contrat Volume chaîne raccourci et Catmull–Rom. Il réduit le
+détour de 11 à 4 phases, garde la jonction protégée et confirme
+l'arrivée depuis l'observation de l'hôte. Le quota, la collision
+et la permission périmée sont refusés sans remplacer la
+proposition courante. Ground vérifie une passe de gradient
+sur une phase sans jonction interne et refuse une configuration
+de gradient incomplète.
+Les huit contrats C et les contrats Java Ground et Volume passent
+sur Windows et Linux x64 avec jextract 25. Sous Linux, l'essai
+réutilise le noyau construit et les sélections jextract de Gradle.
+Son répertoire temporaire est nettoyé à la sortie. L'audit
+clang-tidy 22 couvre les 57 fichiers atteints depuis la base du
+binding. Les 330 autres fichiers du dépôt sont hors de cette base.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

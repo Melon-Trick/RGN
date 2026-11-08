@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+Pour le lissage C/Java T109, cibler `:rgn-java:testNative`,
+`:rgn-java:testVolumeJava` et `:rgn-java:testGroundJava` sous
+Windows et Linux x64 avec jextract 25 local. Le contrat Volume
+exerce une chaîne sous quotas, une jonction protégée, les refus
+avant publication et l'arrivée confirmée. Ground exerce une
+passe de gradient seule et le refus de sa configuration incomplète.
+
 Pour la preuve de séparation externe T108, cibler
 `:rgn-java:testNative` et `:rgn-java:testGroupJava` sous Windows et Linux
 x64 avec jextract 25 local. Les contrats exercent un détour, une

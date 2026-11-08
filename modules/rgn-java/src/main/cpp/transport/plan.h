@@ -48,6 +48,7 @@ RgnStatus wire(rgn::MovementStatus value) noexcept;
 RgnStatus wire(rgn::SearchStatus value) noexcept;
 RgnStatus wire(rgn::SearchSourceStatus value) noexcept;
 RgnStatus wire(const rgn::NavigationProblem& value) noexcept;
+RgnStatus wire(const rgn::NavigationReport& value) noexcept;
 RgnStatus wire(const rgn::NavigationSessionReport& value) noexcept;
 rgn::MovementCreation makeModel(const RgnMove&,
                                 std::optional<double> controlAcceleration = std::nullopt) noexcept;
@@ -81,6 +82,8 @@ RgnStatus finishPlanning(RgnPlan&,
                          RgnState initial,
                          RgnState terminal);
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
+RgnStatus
+configureSmoothing(rgn::NavigationSettings&, const RgnSmoothingSettings&, rgn::WorkBudget&);
 
 struct SessionInput {
     RgnRevision source, graph, request, world;

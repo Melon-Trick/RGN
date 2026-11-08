@@ -55,7 +55,8 @@ public final class VolumeContract {
         journey(planner, false);
         journey(planner, true);
         failures(planner);
-        observedArrival(planner);
+        observedArrival(planner, false);
+        observedArrival(planner, true);
         stopAfterUnknown(planner);
         staleBeforeEffect(planner);
         for (var strategy : Strategy.values()) {
@@ -172,10 +173,57 @@ public final class VolumeContract {
         }
     }
 
-    private static void observedArrival(VolumePlanner planner) {
+    private static Plan prepareSmoothed(VolumePlanner planner, VolumeRequest request, Host host) {
+        host.solid = true;
+        var limits = new PlanSmoothing.Limits(2, 1024, 64, 8, 1, 1, 1 << 18, 1 << 18);
+        var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT,
+            PlanSmoothing.Strategy.CATMULL_ROM), limits, Optional.empty());
+        var plan = planner.openWithSmoothing(request, host, settings);
+        boolean prepared = false;
+        try {
+            var original = finish(plan);
+            require(original.status() == Status.READY && original.phases() > 1, "configured detour ready");
+            var sequence = plan.smoothingRevision().orElseThrow();
+            var output = new Revision(sequence.identity(), sequence.revision() + 1);
+            var permissions = new Revision(8, 1);
+            var protectedState = plan.phase(0).orElseThrow().terminal();
+            var noWork = new PlanSmoothing.Input(sequence, permissions, output, List.of(0L),
+                List.of(1L), true, 0, 1024);
+            require(plan.smooth(noWork).status() == Status.WORK_LIMIT && plan.report().equals(original),
+                "the failed smoothing grant leaves the original report");
+            var input = new PlanSmoothing.Input(sequence, permissions, output, List.of(0L),
+                List.of(1L), true, 1 << 20, 1024);
+            var noMemory = new PlanSmoothing.Input(sequence, permissions, output, List.of(0L),
+                List.of(1L), true, input.work(), 2 * Long.BYTES);
+            require(plan.smooth(noMemory).status() == Status.MEMORY_LIMIT && plan.report().equals(original),
+                "wire ordinals fit but the native model conversion does not");
+            host.validateStatus = Status.COLLISION;
+            var refused = plan.smooth(input);
+            require(refused.status() == Status.REFUSED && !refused.committed() && plan.report().equals(original),
+                "the native host refuses the rebuilt sequence and the original stays ready");
+            host.validateStatus = Status.READY;
+            var smoothed = plan.smooth(input);
+            require(smoothed.status() == Status.READY && smoothed.committed() && smoothed.changed()
+                && smoothed.completedPasses() == 2 && plan.report().phases() < original.phases()
+                && smoothed.work() <= input.work() && plan.smoothingRevision().orElseThrow().equals(output)
+                && plan.phase(0).orElseThrow().terminal().equals(protectedState),
+                "the ordered chain publishes one version and preserves the protected junction");
+            var stale = plan.smooth(input);
+            require(stale.status() == Status.STALE && !stale.committed()
+                && plan.smoothingRevision().orElseThrow().equals(output), "old ordinal permissions are stale");
+            prepared = true;
+            return plan;
+        } finally {
+            if (!prepared) {
+                plan.close();
+            }
+        }
+    }
+
+    private static void observedArrival(VolumePlanner planner, boolean smoothing) {
         var request = fixture(1024, 1 << 20, GOAL);
         var world = new Host();
-        try (var plan = prepareDetour(planner, request, world)) {
+        try (var plan = smoothing ? prepareSmoothed(planner, request, world) : prepareDetour(planner, request, world)) {
             var prepared = plan.report();
             var validated = world.validations;
             var classified = world.classifications;

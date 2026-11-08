@@ -305,10 +305,85 @@ static void acknowledge(RgnPlan* plan, RgnExecutionReceipt receipt, RgnExecution
     require(rgnExecutionAcknowledge(plan, &receipt, report) == rgnReady, "receipt transport");
 }
 
-static void arrival(void) {
+static RgnPlan* prepareSmoothed(Host* world, RgnPlanReport* prepared) {
+    const uint32_t passes[] = {rgnSmoothGreedyShortcut, rgnSmoothCatmullRom};
+    RgnSmoothingSettings settings = {.strategies = passes,
+                                     .strategyCount = 2,
+                                     .maximumPasses = 2,
+                                     .maximumConfigurationBytes = 1024,
+                                     .maximumAttempts = 64,
+                                     .maximumSpan = 8,
+                                     .maximumModels = 1,
+                                     .maximumFixedJunctions = 1,
+                                     .maximumScratchBytes = 1 << 18,
+                                     .maximumOutputBytes = 1 << 18};
+    RgnPlan* plan = NULL;
+    const RgnVolumeHost host = {classify, validate, world};
+    const uint32_t unknown = UINT32_MAX;
+    RgnSmoothingSettings invalid = settings;
+    invalid.strategies = &unknown;
+    invalid.strategyCount = 1;
+    require(rgnVolumePlanWithSmoothing(
+                &fixture, &variant, 1, &move, 1, &host, &invalid, &plan, prepared)
+                    == rgnUnsupported
+                && !plan && world->classifications == 0,
+            "unknown pass refuses before opening the physical source");
+    RgnStatus status = rgnVolumePlanWithSmoothing(
+        &fixture, &variant, 1, &move, 1, &host, &settings, &plan, prepared);
+    for (int tick = 0; status == rgnPlanning && tick < 128; ++tick)
+        status = rgnPlanAdvance(plan, 32, prepared);
+    require(status == rgnReady && prepared->phases > 1, "configured detour ready");
+    RgnRevision current;
+    require(rgnPlanSmoothingRevision(plan, &current) == rgnReady,
+            "observe smoothing input version");
+    const uint64_t model = 0, junction = 1;
+    RgnSmoothingInput input = {.sequence = current,
+                               .permissions = {8, 1},
+                               .output = {current.identity, current.revision + 1},
+                               .modelPhases = &model,
+                               .fixedJunctions = &junction,
+                               .modelCount = 1,
+                               .junctionCount = 1,
+                               .maximumInputBytes = 1024,
+                               .allowReshape = 1};
+    RgnPhase first;
+    require(rgnPlanPhase(plan, 0, &first) == rgnReady, "capture protected junction");
+    RgnSmoothingReport report;
+    require(rgnPlanSmooth(plan, &input, &report) == rgnWorkLimit && !report.committed,
+            "zero smoothing grant preserves the prepared plan");
+    input.work = 1 << 20;
+    const uint64_t inputBytes = input.maximumInputBytes;
+    input.maximumInputBytes = 2 * sizeof(uint64_t);
+    require(rgnPlanSmooth(plan, &input, &report) == rgnMemoryLimit && !report.committed
+                && report.plan.phases == prepared->phases,
+            "native model conversion has its own input quota");
+    input.maximumInputBytes = inputBytes;
+    world->validateStatus = rgnCollision;
+    require(rgnPlanSmooth(plan, &input, &report) == rgnRefused && !report.committed
+                && report.plan.phases == prepared->phases && report.plan.cost == prepared->cost,
+            "collision refuses the rebuilt output and preserves the old proposal");
+    world->validateStatus = rgnReady;
+    require(rgnPlanSmooth(plan, &input, &report) == rgnReady && report.committed && report.changed
+                && report.completedPasses == 2 && report.plan.phases < prepared->phases
+                && report.work <= input.work,
+            "chain commits under a separate grant");
+    RgnPhase after;
+    RgnRevision published;
+    require(rgnPlanSmoothingRevision(plan, &published) == rgnReady
+                && equalRevision(published, input.output)
+                && rgnPlanPhase(plan, 0, &after) == rgnReady
+                && equalState(first.terminal, after.terminal),
+            "smoothing publishes a new version and keeps the protected junction");
+    require(rgnPlanSmooth(plan, &input, &report) == rgnStale && !report.committed,
+            "old model and boundary ordinals cannot authorize a new sequence");
+    *prepared = report.plan;
+    return plan;
+}
+
+static void arrival(int smoothing) {
     Host world = {.solid = 1};
     RgnPlanReport prepared;
-    RgnPlan* plan = prepare(&world, &prepared);
+    RgnPlan* plan = smoothing ? prepareSmoothed(&world, &prepared) : prepare(&world, &prepared);
     require(prepared.phases > 1, "execute the multi-phase detour");
     const uint64_t validated = world.validations, classified = world.classifications;
     Driver host = driver();
@@ -846,7 +921,8 @@ int main(void) {
     input = fixture;
     input.volumeCells = 1;
     rejected(input, (Host){.solid = 1}, rgnMemoryLimit);
-    arrival();
+    arrival(0);
+    arrival(1);
     stopAfterUnknown();
     staleBeforeEffect();
     incrementalVolume(rgnLpaStar);

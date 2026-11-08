@@ -55,7 +55,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPrepareGroundSequenceWithSamples", "rgnOpenSampledSearch", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
-            "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace"))
+            "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace", "rgnGroundPlanWithSmoothing",
+            "rgnVolumePlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
@@ -69,13 +70,15 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
-            "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace")) {
+            "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace",
+            "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
             "RgnValidateGroundAnchor"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
+        for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent",
+            "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
             "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",
             "NumericRange", "AuthorityUnresolved", "PositiveX", "PositiveY", "PositiveZ", "NegativeX", "NegativeY",
