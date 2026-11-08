@@ -767,6 +767,10 @@ cibler `^rgn[.]sampled-movement-` avec CTest. Vérifier la couverture
 du balayage, les refus d'état/source/collision, les intervalles
 d'avance et le quota des traces. Les suites `rgn.movement-`,
 `rgn.execution-` et `rgn.sequence-` couvrent les régressions directes.
+Pour T101, cibler les sept cas de `^rgn[.]sampled-movement-` dans
+les arbres existants sous Windows et Linux x64. Les trois cas
+`search-*` vérifient le détour, les jonctions observées, les
+refus de données et d'état, et les quotas de la publication.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,

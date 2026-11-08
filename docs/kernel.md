@@ -1487,6 +1487,37 @@ et la restitution du stockage sous quota. Le format et le nommage sont
 vérifiés sur les unités modifiées. L'adaptation C/Java et le saut Paper
 préparé à partir de ces traces restent à qualifier.
 
+<a id="sampled-movement-search"></a>
+
+**Recherche de transitions échantillonnées — T101.** Une source
+hôte finie fournit des états canoniques et les modèles de ses
+arêtes. Le `NavigationBuilder` compose la recherche commune et
+la préparation physique existantes. Dans le contrat 3D, le
+solveur sélectionne l'arête directe de coût 1 en espace libre.
+Si le corps rencontre un obstacle, il choisit trois transitions
+de coût total 6. Les trois modèles restent partagés avec la
+source. Les jonctions préservent la vitesse non nulle et l'état
+hôte. L'autorité acquitte la transition au même temps global,
+puis l'avance. L'arrivée correspond à l'état final observé.
+
+Le contrat distingue un graphe couvert épuisé, une couverture
+manquante, une vitesse de départ incohérente et une révision
+périmée. Un quota insuffisant de travail ou de publication
+empêche l'admission, y compris après découverte du chemin.
+Le solveur utilise une borne nulle sur les coûts des actions.
+Une trajectoire géométrique seule ne garantit pas ces jonctions.
+Le résultat porte sur le graphe fini fourni par l'hôte.
+
+Les sept cas ciblés passent sous Windows et Linux x64. Le
+[vol connecté T100](build.md#minecraft-connected-native-flight)
+utilise la préparation directe d'une séquence échantillonnée.
+Le binding expose cette préparation et la recherche Volume sur
+ses modèles paramétriques. Le raccord d'une source de transitions
+échantillonnées à la recherche C et Java reste ouvert.
+[LaValle, trajectoires d'actions](https://lavalle.pl/planning/ch14.pdf) ·
+[Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf) ·
+[Hart, Nilsson et Raphael, recherche sur graphe](https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/PublishedPapers/astar.pdf).
+
 **Jonctions réelles.** L'admission initiale vérifie les modèles de toutes les
 phases, leur corps, source et continuité. Ensuite les vérifications portent sur
 le monde, les requêtes et le modèle actif ; le prochain modèle est vérifié avant

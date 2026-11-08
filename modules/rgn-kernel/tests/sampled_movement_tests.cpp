@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/sampled_movement.h>
 #include <rgn/navigation/execution.h>
+#include <rgn/navigation/navigation.h>
 #include "support/tracking_resource.h"
 #include <array>
 #include <cstdio>
@@ -31,6 +32,7 @@ constexpr std::size_t bytes = 4096;
 struct Host final : MovementWorld {
     SourceRevision version = source;
     std::optional<Aabb> obstacle;
+    std::optional<Aabb> unknown;
     unsigned checks{};
 
     SourceRevision revision() const noexcept override {
@@ -48,6 +50,8 @@ struct Host final : MovementWorld {
                 "host receives trace envelope");
         const auto low = swept.bounds->minimum(), high = swept.bounds->maximum();
         const auto bodySweep = box(low + Vec3{-.125, 0, -.125}, high + Vec3{.125, .25, .125});
+        if (unknown && bodySweep.overlaps(*unknown))
+            return {MovementStatus::missingData, {}, MovementCoverage::wholeMovement, version};
         if (obstacle && bodySweep.overlaps(*obstacle))
             return {MovementStatus::refused,
                     MovementRefusal::collision,
@@ -266,6 +270,246 @@ void resources() {
     weak.reset();
     require(fixture.memory.live == 0, "trace and all allocation owners are released");
 }
+
+constexpr std::array<MovementState, 4> routeStates{{
+    {{0, 0, 0}, {}, {}, 0},
+    {{1, 2, 1}, {1, 0, 0}, {}, 1},
+    {{3, 2, 1}, {1, 0, 0}, {}, 2},
+    {{4, 0, 0}, {}, {}, 3},
+}};
+const Aabb directObstacle = box({1.75, -.25, -.25}, {2.25, .5, .25});
+
+struct SampledRoute final : MovementSource {
+    std::array<MovementTransition, 4> edges;
+    unsigned descriptions{};
+    bool corruptDeparture{};
+
+    explicit SampledRoute(std::pmr::memory_resource& memory) {
+        WorkBudget work(32);
+        add(0, 0, 3, 1, work, memory);
+        add(1, 0, 1, 2, work, memory);
+        add(2, 1, 2, 2, work, memory);
+        add(3, 2, 3, 2, work, memory);
+    }
+
+    SourceRevision revision() const noexcept override {
+        return {45, 1};
+    }
+
+    MovementNodeResult state(SearchState id, WorkContext& context) override {
+        if (!context.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        if (id.value >= routeStates.size())
+            return {SearchSourceStatus::invalid, {}};
+        return {SearchSourceStatus::ready, routeStates[id.value]};
+    }
+
+    SearchSourceStatus
+    expand(SearchState from, MovementTransitionSink& sink, WorkContext& context) override {
+        for (const auto& edge : edges) {
+            if (!context.work.consume(1))
+                return SearchSourceStatus::workLimit;
+            if (edge.from != from)
+                continue;
+            auto proposal = edge;
+            if (corruptDeparture)
+                proposal.request.initial.velocity.x += .125;
+            if (!sink.offer(proposal))
+                break;
+        }
+        return SearchSourceStatus::ready;
+    }
+
+    MovementLookup describe(SearchAction id, WorkContext& context) override {
+        if (!context.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        if (id.value >= edges.size())
+            return {SearchSourceStatus::invalid, {}};
+        ++descriptions;
+        return {SearchSourceStatus::ready, edges[id.value]};
+    }
+
+private:
+    void add(unsigned index,
+             unsigned from,
+             unsigned to,
+             double cost,
+             WorkBudget& work,
+             std::pmr::memory_resource& memory) {
+        const auto& initial = routeStates[from];
+        const auto& terminal = routeStates[to];
+        const MovementState middle{
+            (initial.position + terminal.position) * .5, {1, 0, 0}, {}, from};
+        const auto middlePoint = box(middle.position, middle.position);
+        const std::array steps{
+            SampledMovementStep{middle,
+                                middlePoint.merged(box(initial.position, initial.position))},
+            SampledMovementStep{terminal,
+                                middlePoint.merged(box(terminal.position, terminal.position))}};
+        auto result = makeSampledMovement({source,
+                                           {46, index + 1},
+                                           body,
+                                           initial,
+                                           steps,
+                                           MovementContact::endpointSupport,
+                                           cost,
+                                           0},
+                                          bytes,
+                                          work,
+                                          memory);
+        require(result.status == MovementStatus::ready && result.model, "build bounded host trace");
+        edges[index] = {
+            {from}, {to}, {index}, std::move(result.model), {initial, terminal, body, 2}};
+    }
+};
+
+struct SearchFixture {
+    rgn_tests::TrackingResource memory;
+    Host world;
+    SampledRoute route{memory};
+    SearchRegistry registry;
+    NavigationSettings settings{std::string(searchAlgorithms::aStar),
+                                {16, 32, 16384},
+                                {bytes, 0, 0},
+                                {4, bytes, bytes},
+                                {0, 0, 0, 2, bytes},
+                                bytes};
+
+    NavigationBuild build(WorkBudget& work) {
+        const auto config = NavigationConfigurationBuilder()
+                                .common(settings, {47, 1})
+                                .requestPolicy({})
+                                .resolve({48, 1}, 256);
+        require(config.configuration.has_value(), "resolve sampled search grants");
+        return NavigationBuilder()
+            .body(body, world)
+            .configuration(*config.configuration)
+            .search(registry)
+            .source(route, {0}, {3})
+            .build(routeStates.front(), routeStates.back(), {49, 1}, work, memory);
+    }
+};
+
+NavigationReport searchToResult(NavigationPlan& plan) {
+    for (unsigned slice = 0; slice < 8 && plan.report().phase == NavigationPhase::planning; ++slice)
+        plan.advance(1);
+    require(plan.report().phase != NavigationPhase::planning, "bounded fixture search settles");
+    return plan.report();
+}
+
+void searchDetour() {
+    for (const bool blocked : {false, true}) {
+        SearchFixture fixture;
+        WorkBudget work(1024);
+        if (blocked)
+            fixture.world.obstacle = directObstacle;
+        auto built = fixture.build(work);
+        require(bool(built.plan), "build shared movement search");
+        const auto report = searchToResult(*built.plan);
+        const auto phaseCount = blocked ? 3U : 1U;
+        require(report.phase == NavigationPhase::ready
+                    && report.search.status == SearchStatus::found
+                    && report.search.cost == (blocked ? 6 : 1)
+                    && report.search.pathSize == phaseCount + 1
+                    && fixture.route.descriptions == phaseCount,
+                "search selects feasible actions and describes them again");
+        const auto* sequence = built.plan->prepared();
+        require(sequence && sequence->phases().size() == phaseCount,
+                "retained sequence contains selected actions");
+        const auto firstEdge = blocked ? 1U : 0U;
+        for (unsigned index = 0; index < phaseCount; ++index) {
+            const auto& phase = sequence->phases()[index];
+            const auto& edge = fixture.route.edges[firstEdge + index];
+            require(phase.model == edge.model
+                        && phase.candidate.request().initial == edge.request.initial
+                        && phase.candidate.request().terminal == edge.request.terminal,
+                    "prepared sequence shares traces and retains full junction states");
+        }
+        auto execution = built.plan->execution(owner);
+        require(execution && !execution->arrival(), "admission transfers one unstarted authority");
+        const MovementObservation free{body, source, 1, 0, routeStates.front(), {}};
+        MovementObservation observed{body, source, 2, 0, routeStates.front(), owner};
+        require(
+            receipt(*execution, execution->propose(free, 2), observed, MovementCommandKind::begin)
+                    .event
+                == ExecutionEvent::began,
+            "native authority begins from observed start");
+        for (unsigned index = 0; index < phaseCount; ++index) {
+            if (index != 0) {
+                const auto transition = execution->propose(observed, 2);
+                ++observed.version;
+                require(
+                    receipt(*execution, transition, observed, MovementCommandKind::transition).event
+                            == ExecutionEvent::began
+                        && execution->report().movementIndex == index
+                        && execution->report().movementElapsed == 0,
+                    "same authority crosses each junction without advancing the clock");
+            }
+            const bool final = index + 1 == phaseCount;
+            const auto proposed = execution->propose(observed, 2);
+            observed.state = fixture.route.edges[firstEdge + index].request.terminal;
+            observed.time += 2;
+            ++observed.version;
+            if (final)
+                observed.owner.reset();
+            require(receipt(*execution, proposed, observed, MovementCommandKind::advance).event
+                        == (final ? ExecutionEvent::completed : ExecutionEvent::advanced),
+                    "native execution observes each prepared junction");
+        }
+        require(execution->arrival() && execution->arrival()->state == routeStates.back(),
+                "arrival uses the final observed rest state");
+    }
+}
+
+void searchRefusals() {
+    for (const auto expected :
+         {SearchStatus::noPath, SearchStatus::missingData, SearchStatus::invalidSource}) {
+        SearchFixture fixture;
+        WorkBudget work(1024);
+        if (expected == SearchStatus::noPath)
+            fixture.world.obstacle = box({1.75, -1, -1}, {2.25, 4, 2});
+        else if (expected == SearchStatus::missingData)
+            fixture.world.unknown = directObstacle;
+        else
+            fixture.route.corruptDeparture = true;
+        auto built = fixture.build(work);
+        require(bool(built.plan), "refusal fixture has a planning attempt");
+        const auto report = searchToResult(*built.plan);
+        require(report.phase == NavigationPhase::failed && report.search.status == expected
+                    && !built.plan->prepared() && !built.plan->execution(owner),
+                "exhaustion, missing coverage and inconsistent state remain distinct");
+    }
+    SearchFixture fixture;
+    WorkBudget work(1024);
+    auto built = fixture.build(work);
+    require(bool(built.plan), "stale fixture has a planning attempt");
+    ++fixture.world.version.revision;
+    const auto report = searchToResult(*built.plan);
+    require(report.phase == NavigationPhase::failed
+                && report.problem.issue == NavigationIssue::stale && !built.plan->execution(owner),
+            "revised world cannot admit a trace from the old revision");
+}
+
+void searchResources() {
+    SearchFixture fixture;
+    const auto baseline = fixture.memory.live;
+    WorkBudget empty(0);
+    const auto exhausted = fixture.build(empty);
+    require(!exhausted.plan && exhausted.problem.issue == NavigationIssue::workLimit
+                && fixture.memory.live == baseline,
+            "insufficient work cannot begin planning or retain search state");
+    fixture.settings.maximumPathBytes = 0;
+    WorkBudget work(1024);
+    auto built = fixture.build(work);
+    require(bool(built.plan), "search can start without a path publication grant");
+    const auto report = searchToResult(*built.plan);
+    require(report.search.status == SearchStatus::found
+                && report.problem.issue == NavigationIssue::memoryLimit && !built.plan->prepared()
+                && !built.plan->execution(owner),
+            "a found path with no publication budget never creates authority");
+    built.plan.reset();
+    require(fixture.memory.live == baseline, "failed search releases its owned allocations");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -281,6 +525,12 @@ int main(int argc, char** argv) {
             authority();
         else if (category == "resources")
             resources();
+        else if (category == "search-detour")
+            searchDetour();
+        else if (category == "search-refusals")
+            searchRefusals();
+        else if (category == "search-resources")
+            searchResources();
         else
             return 2;
     } catch (const std::exception& error) {

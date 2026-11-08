@@ -729,8 +729,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   révocation. Le [vol déclaré T100](docs/build.md#minecraft-connected-native-flight)
   qualifie une trajectoire du joueur sous l'autorité native,
   les refus pour collision et couverture et le reçu inconnu.
-  Le détour recherché en Volume, les transitions du joueur
-  et les autres gabarits restent à qualifier.
+  La [recherche de traces T101](docs/kernel.md#sampled-movement-search)
+  qualifie le détour et ses jonctions dans le noyau C++.
+  Le raccord C/Java de cette recherche, le détour sur le joueur
+  connecté, ses transitions et les autres gabarits restent ouverts.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec
