@@ -897,6 +897,101 @@ static void queuePreference(RgnAvoidanceSnapshot* snapshot,
             "head ignores the predecessor field");
 }
 
+static void yieldPreferences(void) {
+    const RgnRevision frame = {31, 1}, interaction = {32, 1};
+    RgnGroupStartInput settings = {.world = world,
+                                   .population = {33, 1},
+                                   .frame = frame,
+                                   .coverage = {{-8, -8, -8}, {8, 8, 8}},
+                                   .horizon = 2,
+                                   .maximumActorSpeed = 2,
+                                   .maximumActorRadius = .5,
+                                   .work = 4096,
+                                   .maximumBytes = 16384,
+                                   .maximumActors = 3,
+                                   .maximumLeafActors = 2};
+    const RgnObservation self = {.source = world, .body = 1, .version = 1};
+    const RgnGroupStartActor actors[] = {
+        actor(self),
+        actor((RgnObservation){
+            .source = world, .state.position = {6, 0, 0}, .body = 2, .version = 1}),
+        actor((RgnObservation){
+            .source = world, .state.position = {1.25, 0, 0}, .body = 3, .version = 1})};
+    RgnAvoidanceSnapshot* blocked = buildShared(settings, actors, 3);
+    ++settings.population.revision;
+    RgnAvoidanceSnapshot* clear = buildShared(settings, actors, 2);
+    ++settings.population.revision;
+    settings.coverage = (RgnBounds){{-1, -1, -1}, {1, 1, 1}};
+    RgnAvoidanceSnapshot* narrow = buildShared(settings, actors, 2);
+    RgnYieldInput input = {.observed = self,
+                           .epoch = {frame, 0},
+                           .interaction = interaction,
+                           .expectedInteraction = interaction,
+                           .population = {33, 1},
+                           .conflict = {{4, -.25, -.25}, {5, .25, .25}},
+                           .waitingPoint = {2, 0, 0},
+                           .yielding = 1,
+                           .priority = 2,
+                           .work = 1,
+                           .holdRadius = .125,
+                           .clearanceHorizon = .5,
+                           .mode = rgnYieldModeApproach,
+                           .hasWaitingPoint = 1};
+    RgnYieldReport report;
+    require(rgnSteeringEvaluateYield(blocked, &input, &report) == rgnReady
+                && report.action == rgnYieldActionApproach
+                && report.guidance == rgnYieldGuidanceArrive && report.target.x == 2
+                && report.epoch.frame.identity == frame.identity && report.work == 1,
+            "approach carries the native arrival target and epoch");
+    input.mode = rgnYieldModeGiveWay;
+    input.waitingPoint = (RgnVec3){0, 0, 1};
+    require(rgnSteeringEvaluateYield(blocked, &input, &report) == rgnReady
+                && report.action == rgnYieldActionGiveWay && report.target.z == 1,
+            "give way carries the refuge target");
+    input.waitingPoint = (RgnVec3){3.75, 0, 0};
+    require(rgnSteeringEvaluateYield(blocked, &input, &report) == rgnInvalid && !report.guidance,
+            "refuge cannot place the stopped body in the conflict");
+    input.mode = rgnYieldModeUntilClear;
+    input.hasWaitingPoint = 0;
+    input.conflict = (RgnBounds){{-.25, -.25, -.25}, {.25, .25, .25}};
+    require(rgnSteeringEvaluateYield(blocked, &input, &report) == rgnReady
+                && report.action == rgnYieldActionHold && report.guidance == rgnYieldGuidanceStop
+                && report.terminalSpeedLimit == 0 && report.possibleBlockers == 0
+                && report.work == 1,
+            "hold while the owner retains priority");
+    input.released = 1;
+    require(rgnSteeringEvaluateYield(blocked, &input, &report) == rgnWorkLimit && !report.guidance
+                && report.work == 1,
+            "release cannot bypass the spatial query budget");
+    input.work = 128;
+    require(rgnSteeringEvaluateYield(blocked, &input, &report) == rgnReady
+                && report.action == rgnYieldActionHold && report.possibleBlockers == 1,
+            "independent observed actor delays release");
+    ++input.population.revision;
+    require(rgnSteeringEvaluateYield(clear, &input, &report) == rgnReady
+                && report.action == rgnYieldActionResume && report.guidance == rgnYieldGuidanceNone
+                && !report.possibleBlockers,
+            "release permits resuming only after clearance");
+    ++input.expectedInteraction.revision;
+    require(rgnSteeringEvaluateYield(clear, &input, &report) == rgnStale,
+            "require the current interaction revision");
+    input.expectedInteraction = interaction;
+    ++input.observed.version;
+    require(rgnSteeringEvaluateYield(clear, &input, &report) == rgnStale,
+            "require the exact observed actor");
+    input.observed = self;
+    ++input.population.revision;
+    require(rgnSteeringEvaluateYield(narrow, &input, &report) == rgnMissingData && !report.guidance,
+            "release outside coverage cannot certify clearance");
+    input.mode = UINT32_MAX;
+    require(rgnSteeringEvaluateYield(narrow, &input, &report) == rgnInvalid && !report.work,
+            "unknown modes fail at the C boundary");
+    require(rgnAvoidanceSnapshotDestroy(narrow) == rgnReady
+                && rgnAvoidanceSnapshotDestroy(clear) == rgnReady
+                && rgnAvoidanceSnapshotDestroy(blocked) == rgnReady,
+            "release yield snapshots");
+}
+
 static void formationCenter(RgnAvoidanceSnapshot* snapshot,
                             RgnSteeringEpoch epoch,
                             RgnRevision formation,
@@ -1091,6 +1186,7 @@ int main(void) {
     externalTrace();
     flockPreferences();
     formationPlacement();
+    yieldPreferences();
     puts(
         "group C: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");
 }

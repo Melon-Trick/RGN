@@ -2152,6 +2152,50 @@ typedef struct RgnQueueReport {
 RGN_JAVA_API RgnStatus rgnSteeringEvaluateQueue(const RgnAvoidanceSnapshot* snapshot,
                                                 const RgnQueueInput* input,
                                                 RgnQueueReport* output);
+typedef uint32_t RgnYieldMode;
+enum {
+    rgnYieldModeApproach = 0,
+    rgnYieldModeGiveWay = 1,
+    rgnYieldModeUntilClear = 2
+};
+typedef uint32_t RgnYieldAction;
+enum {
+    rgnYieldActionApproach = 0,
+    rgnYieldActionGiveWay = 1,
+    rgnYieldActionHold = 2,
+    rgnYieldActionResume = 3
+};
+typedef uint32_t RgnYieldGuidance;
+enum {
+    rgnYieldGuidanceNone = 0,
+    rgnYieldGuidanceArrive = 1,
+    rgnYieldGuidanceStop = 2
+};
+typedef struct RgnYieldInput {
+    RgnObservation observed;
+    RgnSteeringEpoch epoch;
+    RgnRevision interaction, expectedInteraction, population;
+    RgnBounds conflict;
+    RgnVec3 waitingPoint;
+    uint64_t selfIndex, yielding, priority, work;
+    double holdRadius, clearanceHorizon;
+    RgnYieldMode mode;
+    uint32_t released, hasWaitingPoint, reserved;
+} RgnYieldInput;
+typedef struct RgnYieldReport {
+    RgnVec3 target;
+    RgnSteeringEpoch epoch;
+    double terminalSpeedLimit;
+    uint64_t possibleBlockers, work;
+    RgnYieldAction action;
+    RgnYieldGuidance guidance;
+} RgnYieldReport;
+// Read the action and guidance only on READY. Arrive uses target; stop uses
+// terminalSpeedLimit. Resume grants no execution authority. The owner must
+// still settle its phase and prove the next motion with a current observation.
+RGN_JAVA_API RgnStatus rgnSteeringEvaluateYield(const RgnAvoidanceSnapshot* snapshot,
+                                                const RgnYieldInput* input,
+                                                RgnYieldReport* output);
 typedef struct RgnFlockInfluence {
     double radius, weight;
 } RgnFlockInfluence;

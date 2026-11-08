@@ -141,6 +141,7 @@ final class SteeringPhaseContract {
         flockAdmission(steering, false);
         flockAdmission(steering, true);
         queueBinding(steering);
+        yieldBinding(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -179,15 +180,15 @@ final class SteeringPhaseContract {
         return new GroupStart.Actor(observed, actor.envelope(), hasVelocity);
     }
 
-    private static AvoidanceSnapshot flockSnapshot(GroupStart.Snapshot snapshot, List<GroupStart.Actor> actors,
-                                                    double maximumActorSpeed) {
+    private static AvoidanceSnapshot steeringSnapshot(GroupStart.Snapshot snapshot, List<GroupStart.Actor> actors,
+                                                       double maximumActorSpeed) {
         var built = AvoidanceSnapshot.build(snapshot, actors, new GroupStart.Separation(2, maximumActorSpeed, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(4096, 16384, actors.size(), 2, 4096));
         return built.snapshot().orElseThrow(() -> new AssertionError(built));
     }
 
-    private static GroupStart.Snapshot flockDescription(Revision population) {
+    private static GroupStart.Snapshot steeringSnapshotDescription(Revision population) {
         var coverage = new Bounds(new Vec3(-64, -64, -64), new Vec3(64, 64, 64));
         return new GroupStart.Snapshot(WORLD, population, FRAME, coverage, 0, 0);
     }
@@ -202,7 +203,7 @@ final class SteeringPhaseContract {
             new Flock.Influence(2, 1), 2, 4);
         var membership = new Flock.Membership(population, new long[]{1, 1, 1, 2});
         var limits = new Flock.Limits(1024, 32, 24, 3, 4096);
-        try (var snapshot = flockSnapshot(flockDescription(population), actors, 20)) {
+        try (var snapshot = steeringSnapshot(steeringSnapshotDescription(population), actors, 20)) {
             var request = new Flock.Request(0, self.observation(), FRAME, membership, settings);
             var result = Flock.evaluate(snapshot, request, limits);
             var terms = result.preferences().orElseThrow(() -> new AssertionError(result));
@@ -243,7 +244,7 @@ final class SteeringPhaseContract {
         var fixture = new Fixture(false);
         var observed = fixture.initial();
         var population = new Revision(41, blocked ? 2 : 1);
-        var description = flockDescription(population);
+        var description = steeringSnapshotDescription(population);
         var disabled = new Flock.Influence(0, 0);
         var request = new Flock.Request(0, observed, FRAME, new Flock.Membership(population, new long[]{1, 1, 2}),
             new Flock.Settings(disabled, disabled, new Flock.Influence(8, 1), 0, 0));
@@ -252,7 +253,7 @@ final class SteeringPhaseContract {
         var outsider = blocked ? new Vec3(.5, 0, 0) : new Vec3(0, 0, -6);
         var actors = List.of(formationActor(observed), flockActor(2, new Vec3(0, 0, 6), VELOCITY, true),
             flockActor(3, outsider, ZERO, true));
-        try (var snapshot = flockSnapshot(description, actors, 2)) {
+        try (var snapshot = steeringSnapshot(description, actors, 2)) {
             var preference = Flock.evaluate(snapshot, request, new Flock.Limits(4096, 24, 16, 2, 4096));
             var velocity = preference.preferences().orElseThrow(() -> new AssertionError(preference)).velocity().orElseThrow();
             require(velocity.equals(VELOCITY), "only the group mate contributes to alignment");
@@ -376,6 +377,104 @@ final class SteeringPhaseContract {
         var blocked = steering.preparePhase(physical, host);
         require(blocked.diagnostics().status() == Status.COLLISION && blocked.phase().isEmpty(),
             "queue terminal speed cap does not replace continuous body proof");
+    }
+
+    private static void yieldBinding(Steering steering) {
+        var fixture = new Fixture(false);
+        var observed = fixture.initial();
+        var interaction = new Revision(48, 1);
+        var population = new Revision(49, 1);
+        var clearPopulation = new Revision(49, 2);
+        var narrowPopulation = new Revision(49, 3);
+        var self = formationActor(observed);
+        var priority = flockActor(2, new Vec3(6, 0, 0), ZERO, true);
+        var outsider = flockActor(3, new Vec3(1.25, 0, 0), ZERO, true);
+        var limits = new SteeringTargets.FixedLimits(4096, 128);
+        var settings = new YieldSteering.Settings(.125, .5);
+        var request = new YieldSteering.Request(observed, 0, interaction, EPOCH, settings);
+        var conflict = new Bounds(new Vec3(4, -.25, -.25), new Vec3(5, .25, .25));
+        var crossing = new Bounds(new Vec3(-.25, -.25, -.25), new Vec3(.25, .25, .25));
+        var narrowCoverage = new Bounds(new Vec3(-1, -1, -1), new Vec3(1, 1, 1));
+        try (var blocked = steeringSnapshot(steeringSnapshotDescription(population), List.of(self, priority, outsider), 2);
+             var clear = steeringSnapshot(steeringSnapshotDescription(clearPopulation), List.of(self, priority), 2);
+             var narrow = steeringSnapshot(new GroupStart.Snapshot(WORLD, narrowPopulation, FRAME, narrowCoverage, 0, 0),
+                 List.of(self, priority), 2)) {
+            var point = new Vec3(2, 0, 0);
+            var approach = new YieldSteering.Directive(interaction, population, 1, 2, conflict,
+                YieldSteering.Mode.APPROACH, false, Optional.of(point));
+            var result = YieldSteering.evaluate(blocked, approach, request, limits);
+            var preference = result.preference().orElseThrow(() -> new AssertionError(result));
+            var guidance = preference.guidance().orElseThrow();
+            require(result.status() == Status.READY && result.work() == 1 && preference.epoch().equals(EPOCH)
+                && preference.action() == YieldSteering.Action.APPROACH && guidance.target().orElseThrow().equals(point)
+                && guidance.terminalSpeedLimit().isEmpty(), "approach carries the native arrival target and epoch");
+            prepareYieldPreference(steering, fixture, preference);
+
+            var refuge = new YieldSteering.Directive(interaction, population, 1, 2, conflict,
+                YieldSteering.Mode.GIVE_WAY, false, Optional.of(FORWARD));
+            var giveWay = YieldSteering.evaluate(blocked, refuge, request, limits).preference().orElseThrow();
+            require(giveWay.action() == YieldSteering.Action.GIVE_WAY
+                && giveWay.guidance().orElseThrow().target().orElseThrow().equals(FORWARD), "refuge target by value");
+            var invalid = new YieldSteering.Directive(interaction, population, 1, 2, conflict,
+                YieldSteering.Mode.GIVE_WAY, false, Optional.of(new Vec3(3.75, 0, 0)));
+            require(YieldSteering.evaluate(blocked, invalid, request, limits).status() == Status.INVALID,
+                "refuse refuge that overlaps the conflict");
+
+            var waiting = new YieldSteering.Directive(interaction, population, 1, 2, crossing,
+                YieldSteering.Mode.UNTIL_CLEAR, false, Optional.empty());
+            var released = new YieldSteering.Directive(interaction, population, 1, 2, crossing,
+                YieldSteering.Mode.UNTIL_CLEAR, true, Optional.empty());
+            var held = YieldSteering.evaluate(blocked, waiting, request, limits).preference().orElseThrow();
+            var blockedResult = YieldSteering.evaluate(blocked, released, request, limits);
+            var blockedPreference = blockedResult.preference().orElseThrow();
+            require(held.action() == YieldSteering.Action.HOLD && held.possibleBlockers() == 0
+                && held.guidance().orElseThrow().terminalSpeedLimit().orElseThrow() == 0
+                && blockedPreference.action() == YieldSteering.Action.HOLD && blockedPreference.possibleBlockers() == 1,
+                "owner claim and independent observed actor both cause a hold");
+            var resume = new YieldSteering.Directive(interaction, clearPopulation, 1, 2, crossing,
+                YieldSteering.Mode.UNTIL_CLEAR, true, Optional.empty());
+            var clearResult = YieldSteering.evaluate(clear, resume, request, limits);
+            var clearPreference = clearResult.preference().orElseThrow();
+            require(clearPreference.action() == YieldSteering.Action.RESUME && clearPreference.possibleBlockers() == 0
+                && clearPreference.guidance().isEmpty(), "covered empty zone allows resuming without issuing guidance");
+            var uncovered = new YieldSteering.Directive(interaction, narrowPopulation, 1, 2, crossing,
+                YieldSteering.Mode.UNTIL_CLEAR, true, Optional.empty());
+            var stale = new YieldSteering.Request(observed, 0, new Revision(48, 2), EPOCH, settings);
+            require(YieldSteering.evaluate(narrow, uncovered, request, limits).status() == Status.MISSING_DATA
+                && YieldSteering.evaluate(clear, resume, stale, limits).status() == Status.STALE,
+                "coverage and freshness are required on release");
+            var work = YieldSteering.evaluate(clear, resume, request, new SteeringTargets.FixedLimits(4096, 1));
+            var wire = YieldSteering.evaluate(clear, resume, request,
+                new SteeringTargets.FixedLimits(result.wireBytes() - 1, 128));
+            require(work.status() == Status.WORK_LIMIT && work.work() == 1 && work.preference().isEmpty()
+                && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0 && wire.preference().isEmpty()
+                && blockedResult.wireBytes() == result.wireBytes() && clearResult.wireBytes() == result.wireBytes(),
+                "wire size is independent of the population and both budgets are enforced");
+            System.out.printf("Yield Java: approachWork=%d blockedWork=%d resumeWork=%d wireBytes=%d%n",
+                result.work(), blockedResult.work(), clearResult.work(), result.wireBytes());
+        }
+    }
+
+    private static void prepareYieldPreference(Steering steering, Fixture fixture, YieldSteering.Preference preference) {
+        var base = fixture.request(fixture.initial(), preference.epoch(), 256);
+        var previous = base.composition();
+        var guidance = preference.guidance().orElseThrow();
+        var axes = new Composition(new Target(guidance.target().orElseThrow(), null), null, null, null,
+            previous.axes().facing());
+        var composition = new ExtendedComposition(axes, guidance.linearAlgorithm(), null, null,
+            guidance.terminalSpeedLimit(), null, null, null, null, previous.settings());
+        var settings = new Settings(4, 10, 0, 4, OptionalDouble.empty(), null, null, OptionalDouble.empty(),
+            base.steering().facing());
+        var physical = new Request(base.world(), base.body(), base.execution(), base.configuration(),
+            base.observed(), base.duration(), settings, base.limits(), base.physical(), base.model(), composition);
+        try (var phase = ready(steering.preparePhase(physical, fixture))) {
+            require(phase.execution().report().authority() == Authority.FREE && fixture.validations == 1,
+                "yield guidance uses physical preparation without taking authority");
+        }
+        fixture.collision = true;
+        var blocked = steering.preparePhase(physical, fixture);
+        require(blocked.diagnostics().status() == Status.COLLISION && blocked.phase().isEmpty(),
+            "a valid refuge still requires a valid swept body");
     }
 
     private static void formationPlacement(Steering steering) {

@@ -462,6 +462,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25b](docs/kernel.md#observed-yield) compose cession, refuge et
   attente jusqu'à libération. Ground et Volume reprennent sous la
   même autorité après preuve de couverture et règlement du reçu.
+  [T162](docs/build.md#observed-yield-binding) expose ces décisions en
+  C et Java, y compris le maintien dû à un voisin hors interaction.
   [T25c](docs/kernel.md#passing-side) compose les côtés de passage
   et le maintien latéral avec le guidage. Ground et Volume franchissent
   l'obstacle du côté demandé et refusent le côté obstrué.

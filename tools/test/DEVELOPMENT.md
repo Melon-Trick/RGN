@@ -892,6 +892,14 @@ sur Windows et Linux x64. Comparer la paire à l'ordre complet, mesurer
 les octets pour 2, 16 et 128 corps et vérifier la limite transmise
 au préparateur physique.
 
+Pour la cession observée T162, ajouter `steering-target-yield-*` au
+périmètre T161, ainsi que `studio-force-yield-*` sur le banc Studio.
+Rejouer les trois contrats C, `testSteeringJava` et
+`testBindingPackage` sous Windows et Linux x64. Vérifier le guidage
+d'approche et de refuge, l'attente et la reprise avec et sans voisin
+extérieur à l'interaction, les refus de couverture/fraîcheur et les
+quotas. Faire vérifier le balayage du corps pour le guidage retourné.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

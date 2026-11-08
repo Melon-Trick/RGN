@@ -5019,3 +5019,47 @@ Le formatage épinglé est conforme. L'audit de nommage atteint
 55 fichiers via quatre unités sans diagnostic, avec 370 fichiers
 hors de la base ciblée.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="observed-yield-binding"></a>
+
+## Cession de passage observée en C et Java — T162
+
+`rgnSteeringEvaluateYield` et `YieldSteering.evaluate` empruntent
+la population observée existante. L'hôte désigne les deux corps,
+publie la zone de conflit et le refuge éventuel, puis indique si
+la priorité a été libérée. Le noyau vérifie les révisions, le
+repère, l'instant et l'observation exacte du corps cédant.
+Le rapport retourne une action et son éventuel guidage par valeur.
+L'approche et le refuge donnent `ARRIVE` avec une cible. Le maintien
+donne `STOP` avec une vitesse terminale nulle. La reprise rend la
+main au guidage de l'hôte après règlement de la phase.
+
+Un score de distance perdrait la preuve de couverture. Un créneau
+réservé demanderait une autre admission. Sur libération, le noyau
+compte les corps susceptibles d'occuper la zone sous l'horizon
+fourni, y compris ceux hors de l'interaction. Une couverture
+incomplète ou un quota épuisé interdit de conclure à la reprise.
+Le transport coûte O(1) travail et mémoire temporaire, sans copie
+du roster ni allocation C. Le coût de la requête spatiale native
+dépend du snapshot et reste borné par le quota transmis.
+[SUMO](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html) ·
+[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/).
+
+Le banc Java mesure 424 octets de transport pour les snapshots
+à deux et trois corps. L'approche consomme un crédit. Dans ces
+fixtures, le maintien après libération en consomme huit avec
+un voisin indépendant, et la reprise cinq avec la zone libre.
+Les bancs refusent le refuge trop proche, la révision périmée,
+la couverture incomplète et les quotas insuffisants. Le guidage
+Java est raccordé à la préparation physique Volume. L'hôte
+contrôle le balayage, refuse la collision et conserve l'autorité.
+La [qualification native](kernel.md#observed-yield) couvre aussi Ground.
+
+Sous Windows et Linux x64, 21 tests du noyau, deux scénarios
+Studio de cession, trois contrats C, le steering Java et le paquet
+installé passent. Le formatage épinglé est conforme. L'audit de
+nommage couvre les deux unités modifiées et leurs dépendances
+analysées, soit 39 fichiers sans diagnostic et 387 hors de la
+base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
