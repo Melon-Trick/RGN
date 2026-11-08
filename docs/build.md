@@ -66,6 +66,34 @@ compilateur : nécessaire aux outils enfants et binaires MinGW sous Windows.
 L'adaptateur conserve une seule entrée de chemin, y compris quand Windows
 fournit `Path` au lieu de `PATH` ; [refus puis validation ciblée](kernel.md#validation-ciblée).
 
+### Lancement direct sous Windows avec MinGW
+
+Sous Windows x64, un lancement depuis l'IDE ou depuis un terminal sans le
+répertoire du compilateur pouvait échouer avant `main` avec `0xC0000135`.
+CTest disposait d'un `PATH` dédié pour les contrats du kernel. Studio ne
+préparait les DLL qu'au moment de relier l'exécutable de bureau.
+
+Les builds CMake du kernel et de Studio préparent désormais le même jeu
+de trois DLL GNU/MinGW à côté de leurs exécutables. La règle interroge le
+compilateur configuré, s'exécute aussi lors d'un build ciblé et restaure
+une DLL manquante même si l'exécutable est déjà à jour. Chaque configuration
+conserve une seule copie des DLL dans son répertoire de sortie commun.
+Les trois fichiers représentent 26,1 Mio avec GCC 13.1 sur le poste testé.
+La liaison statique aurait répété du code runtime dans les exécutables de
+test. Un ajout au `PATH` global aurait étendu le changement à d'autres
+projets et dépendu de l'environnement du lanceur.
+[Chargeur Windows](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order) ·
+[GCC](https://gcc.gnu.org/onlinedocs/gcc/Developer-Options.html) ·
+[CMake](https://cmake.org/cmake/help/v3.23/command/add_custom_target.html).
+
+Validation Windows x64 avec un `PATH` limité à `System32` et un lancement
+hors du dossier de build : les contrats de groupe, de permis et de build
+démarrent directement et leurs 27 CTests passent. Une reconstruction du seul
+contrat de groupe remet `libstdc++-6.dll` en place sans relier l'exécutable
+ni réécrire les deux autres DLL.
+L'aide de Studio et son contrat de réglages démarrent dans le même
+environnement et passent aussi via CTest.
+
 ## Sélection ciblée des tests natifs
 
 `rgn.testRegex` transmet une expression CTest au seul sous-projet demandé :

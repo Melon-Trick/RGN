@@ -126,24 +126,6 @@ endif()
 add_executable(rgn.studio src/main.cpp src/application/view.cpp
     src/graphics/window.cpp src/graphics/capture.cpp src/graphics/viewport.cpp)
 target_link_libraries(rgn.studio PRIVATE rgn_studio_model rgn_studio_graphics)
-if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    # Windows must be able to load the graphical executable before main, also
-    # outside Gradle/CTest. Resolve the exact compiler's runtime, never another
-    # project/toolchain; copy once beside the executable, not a full SDK.
-    get_filename_component(compilerRuntimeDirectory "${CMAKE_CXX_COMPILER}" DIRECTORY)
-    foreach(runtime libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll)
-        execute_process(COMMAND "${CMAKE_CXX_COMPILER}" "-print-file-name=${runtime}"
-            OUTPUT_VARIABLE runtimePath OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
-        if(NOT IS_ABSOLUTE "${runtimePath}")
-            set(runtimePath "${compilerRuntimeDirectory}/${runtime}")
-        endif()
-        if(NOT EXISTS "${runtimePath}")
-            message(FATAL_ERROR "Missing compiler runtime: ${runtime}")
-        endif()
-        add_custom_command(TARGET rgn.studio POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${runtimePath}" "$<TARGET_FILE_DIR:rgn.studio>")
-    endforeach()
-endif()
 endif() # RGN_STUDIO_BUILD_DESKTOP
 
 include(CTest)
@@ -316,3 +298,6 @@ if(BUILD_TESTING)
         endforeach()
     endif()
 endif()
+
+include(../cmake/MinGWExecutableRuntime.cmake)
+rgn_stage_mingw_executable_runtime()

@@ -819,11 +819,6 @@ if(BUILD_TESTING)
         target_link_libraries(rgn.backend-sanitized PRIVATE Threads::Threads)
     endif()
 
-    if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        # Direct CTest runs must find the configured compiler's runtime before main.
-        get_filename_component(rgnCompilerBin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-        get_property(rgnKernelTests DIRECTORY PROPERTY TESTS)
-        set_property(TEST ${rgnKernelTests} APPEND PROPERTY
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${rgnCompilerBin}")
-    endif()
+    include(../cmake/MinGWExecutableRuntime.cmake)
+    rgn_stage_mingw_executable_runtime()
 endif()
