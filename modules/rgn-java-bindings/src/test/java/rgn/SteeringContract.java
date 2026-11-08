@@ -70,6 +70,7 @@ public final class SteeringContract {
         var steering = Steering.load(Path.of(args[0]));
         weighted(steering);
         axes(steering);
+        anchorAndGuard(steering);
         refusals(steering);
         resources(steering);
         conditional(steering);
@@ -93,6 +94,34 @@ public final class SteeringContract {
         var axes = new Composition(new Target(new Vec3(10, 0, 0), null), null, null, null, null);
         return new ExtendedComposition(axes, key, null, null, OptionalDouble.empty(), null, null,
             null, null, NO_EXTENDED_SETTINGS);
+    }
+
+    private static void anchorAndGuard(Steering steering) {
+        record Sample(double distance, double speed) {}
+        var settings = new Settings(2, 16, .5, 2.5, OptionalDouble.empty(), null,
+            new RangeSettings(0, 0, 2, 1), OptionalDouble.empty(), null);
+        var input = new Input(new State(ZERO, ZERO, OptionalLong.of(1), 0), PROFILE, EPOCH, .25,
+            settings, LIMITS);
+        for (var sample : List.of(new Sample(.25, 0), new Sample(.5, 0), new Sample(1, .5), new Sample(3, 2))) {
+            var target = new Target(new Vec3(sample.distance(), 0, 0), null);
+            var result = steering.evaluate(input, List.of(new Term("rgn.arrive", target, 1)));
+            require(result.status() == Status.READY
+                && result.velocity().orElseThrow().equals(new Vec3(sample.speed(), 0, 0)),
+                "anchor preference is stationary inside its radius and slows on approach");
+        }
+        var motion = new TargetMotion(new Vec3(.5, 0, 0), EPOCH.frame(), new Revision(2, 1),
+            EPOCH.time(), EPOCH.time(), TimeModel.INSTANTANEOUS);
+        for (var sample : List.of(new Sample(0, .5), new Sample(1, .5), new Sample(2, .5), new Sample(3, 1.5))) {
+            var target = new Target(new Vec3(sample.distance(), 0, 0), motion);
+            var result = steering.compose(input, new Composition(target, "rgn.maintain-band", null, null, null));
+            require(result.status() == Status.READY
+                && result.velocity().orElseThrow().equals(new Vec3(sample.speed(), 0, 0)),
+                "guard follows drift inside the closed band and corrects from outside");
+        }
+        var expired = new Input(input.observed(), PROFILE, new Epoch(EPOCH.frame(), EPOCH.time() + .25),
+            input.interval(), settings, LIMITS);
+        rejected(steering.compose(expired, new Composition(new Target(ZERO, motion),
+            "rgn.maintain-band", null, null, null)), Status.STALE, Issue.STALE_TARGET);
     }
 
     private static void springModes(Steering steering) {

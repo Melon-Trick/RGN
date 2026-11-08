@@ -11851,3 +11851,53 @@ Le formatage passe. L'audit de nommage couvre 33 fichiers via
 l'unité modifiée sans diagnostic. Les 389 autres fichiers
 sont hors de sa base ciblée.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="anchor-and-guard-steering"></a>
+
+### Ancrage et garde de proximité — T153
+
+ANCHOR compose `rgn.arrive` vers un point fixe. Le profil
+définit le rayon d'arrivée, le rayon de ralentissement et
+les plafonds de vitesse et d'accélération. La préférence
+devient nulle dans le rayon d'arrivée. Le propriétaire
+continue à observer le repos et à vérifier les contacts.
+
+GUARD compose `rgn.maintain-band` avec une bande `[0, rayon]`
+et un temps de réponse configuré. Dans le réglage de portée,
+la distance préférée peut valoir zéro. La bande utilise
+ses bornes. À l'intérieur et au bord, la préférence conserve
+la vitesse de la cible datée ou zéro pour un point fixe.
+À l'extérieur, elle corrige vers la borne haute. Le même
+choix se construit en C++ dans `SteeringComposition` ou en
+Java avec le terme linéaire pour ANCHOR et l'axe radial de
+`Steering.Composition` pour GUARD.
+
+Un maintien à distance fixe déplacerait aussi les corps
+déjà à l'intérieur. Une zone de sécurité inviolable demande
+une preuve de couverture de la trajectoire avec la dynamique
+du corps. Ces recettes règlent des préférences sous les
+limites physiques et le balayage commun. La cible du banc
+est une référence cinématique. Si elle représente un corps
+réel, l'hôte doit aussi le déclarer à la vérification de
+séparation. La perception et le choix de réaction aux menaces
+restent des décisions de l'hôte.
+[Reynolds, arrivée et ralentissement](https://www.red3d.com/cwr/steer/Arrival.html) ·
+[Khatib, champs de préférence et environnement](https://khatib.stanford.edu/publications/pdfs/Khatib_1986_IJRR.pdf) ·
+[Ames et al., invariance](https://arxiv.org/abs/1609.06408).
+
+Sur Windows et Linux x64, les 17 contrats natifs et le
+contrat Java passent. Dans Ground et Volume, l'ancre à
+trois unités arrête le corps à 0,375 dans un rayon de 0,5.
+Une phase supplémentaire confirme le maintien avant la
+libération de l'autorité au repos. Le garde partant à 3
+unités revient à 1,945312 dans un rayon de 2 après 16
+phases. Au centre et au bord, le corps conserve exactement
+son écart avec la dérive de la référence. Les balayages
+refusent un obstacle pour les deux recettes. L'expiration
+d'une observation de garde refuse la continuation et le
+freinage est réglé par le même propriétaire. Java vérifie
+le ralentissement, la préférence radiale et l'expiration.
+Le formatage passe. L'audit du nommage couvre 33 fichiers
+via l'unité modifiée, sans diagnostic. Les 389 autres
+fichiers sont hors de sa base ciblée.
+[Portée des tests](../tools/test/DEVELOPMENT.md).

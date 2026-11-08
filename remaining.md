@@ -501,6 +501,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   d'une continuation expirée ou bloquée et freinage sous la même autorité.
   [T152](docs/kernel.md#lead-and-escort-steering) qualifie LEAD et ESCORT
   par décalage observé devant la cible ou du côté demandé, en Ground et Volume.
+  [T153](docs/kernel.md#anchor-and-guard-steering) qualifie ANCHOR et GUARD
+  dans les deux domaines, avec maintien au repos, dérive et retour dans le rayon.
   [T25r](docs/kernel.md#observed-target-trail) qualifie la cible à distance
   curviligne dans la trace hôte bornée et son suivi au virage en Ground et
   Volume, avec refus physique et repli après expiration.

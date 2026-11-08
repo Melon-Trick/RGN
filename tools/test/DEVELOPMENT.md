@@ -828,6 +828,12 @@ la dynamique du ressort. Cibler `testSteeringJava` ou son entrée Java
 avec le binding généré. Vérifier les décalages signés au repos,
 la vitesse au virage, la co-motion et les refus avant commande.
 
+Pour ANCHOR et GUARD T153, cibler les catégories natives
+`steering-execution-(ground|volume|sweep|authority|continuation-*|follow-offset-*)`
+et `steering-range-*`. Rejouer `testSteeringJava` ou son entrée Java
+avec le binding généré. Vérifier le repos dans le rayon, la dérive
+au centre et au bord, le retour depuis l'extérieur et les refus.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

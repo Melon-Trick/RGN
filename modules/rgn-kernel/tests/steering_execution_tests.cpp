@@ -528,6 +528,9 @@ struct Fixture {
             {},
             {}};
         settings.steeringAvoidance = avoidance;
+        configure(settings);
+    }
+    void configure(const NavigationSettings& settings) {
         auto configured = NavigationConfigurationBuilder()
                               .common(settings, {5, 1})
                               .requestPolicy({})
@@ -2782,6 +2785,123 @@ void followOffsetRefusals() {
     }
 }
 
+void anchorMotion(bool ground) {
+    Fixture f(ground);
+    constexpr double radius = .5;
+    auto settings = f.configuration->values();
+    settings.steering->arrivalRadius = radius;
+    settings.steering->slowingRadius = 2.5;
+    settings.steering->maximumSpeed = 2;
+    f.configure(settings);
+    const auto axis = ground ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
+    const auto anchor = axis * 3;
+    f.composition = {};
+    f.composition.linear = steeringAlgorithms::arrive;
+    f.composition.target = {anchor};
+    retainLocalPhase(f);
+    require((anchor - f.host.current.state.position).length() < 3,
+            "the anchor attracts an observed body outside the arrival radius");
+    for (unsigned phase = 1; phase < 8; ++phase)
+        advanceLocalPhase(f);
+    const auto stopped = f.host.current;
+    const auto gap = (anchor - stopped.state.position).length();
+    require(gap <= radius && stopped.state.velocity == Vec3{} && stopped.owner == grant,
+            "the body stops inside the anchor radius");
+    advanceLocalPhase(f);
+    require(f.host.current.state == stopped.state && f.host.sweeps == 9,
+            "another checked phase holds the observed anchor pose");
+    f.execution->requestInterruption();
+    f.tick(ExecutionEvent::interrupted);
+    require(!f.host.current.owner && f.host.current.state == stopped.state,
+            "an anchored body releases from rest without displacement");
+    std::printf("%s anchor final_gap=%.6f\n", ground ? "ground" : "volume", gap);
+}
+
+void selectGuard(Fixture& f, SteeringTarget target) {
+    f.configure(4096, 2, {0, 0, 2, 1});
+    f.composition = {};
+    f.composition.radial = steeringAlgorithms::maintainBand;
+    f.composition.target = target;
+}
+
+void guardMotion(bool ground) {
+    for (const double initialDistance : {0., 2., 3.}) {
+        Fixture f(ground);
+        const auto axis = ground ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
+        const auto drift = axis * .5;
+        f.host.current.state.velocity = drift;
+        auto center = axis * initialDistance;
+        const auto now = f.host.current.time;
+        SteeringTargetMotion motion{drift, f.host.steeringFrame(), {8, 1}, now, now};
+        selectGuard(f, {center, &motion});
+        constexpr unsigned phases = 16;
+        for (unsigned phase = 0; phase < phases; ++phase) {
+            motion.sampledAt = f.host.current.time;
+            motion.validUntil = motion.sampledAt;
+            motion.observation.revision = phase + 1;
+            f.composition.target.position = center;
+            if (phase == 0)
+                retainLocalPhase(f);
+            else
+                advanceLocalPhase(f);
+            center = center + drift * .5;
+            const auto& observed = f.host.current;
+            require(observed.owner == grant && bool(observed.state.support) == ground,
+                    "proximity guard retains the owner and the contact mode");
+            if (initialDistance <= 2)
+                require(
+                    (center - observed.state.position).length() == initialDistance
+                        && observed.state.velocity == drift,
+                    "coincident and boundary guards travel with the target without radial pull");
+        }
+        const auto& observed = f.host.current;
+        const auto distance = (center - observed.state.position).length();
+        if (initialDistance > 2)
+            require(distance >= 1.9 && distance <= 2
+                        && (observed.state.velocity - drift).length() < .01,
+                    "outside guard returns inside the configured radius and matches drift");
+        std::printf("%s guard initial=%.6f final_gap=%.6f\n",
+                    ground ? "ground" : "volume",
+                    initialDistance,
+                    distance);
+        require(f.host.sweeps == phases, "the full body is checked for each guard phase");
+        f.execution->requestInterruption();
+        checkBoundaryStop(f);
+    }
+}
+
+void anchorGuardRefusals() {
+    for (const bool guard : {false, true}) {
+        Fixture f;
+        f.host.wall = .125;
+        const SteeringTarget target{{3, 0, 0}};
+        if (guard) {
+            selectGuard(f, target);
+        } else {
+            f.composition = {};
+            f.composition.linear = steeringAlgorithms::arrive;
+            f.composition.target = target;
+        }
+        const auto blocked = f.build();
+        require(blocked.status == MovementStatus::refused
+                    && blocked.refusal == MovementRefusal::collision && !f.execution
+                    && !f.host.current.owner && f.host.sweeps == 1,
+                "return to the anchor or guard radius cannot bypass the sweep");
+    }
+
+    Fixture expired(false);
+    const auto now = expired.host.current.time;
+    const SteeringTargetMotion motion{{.5, 0, 0}, expired.host.steeringFrame(), {8, 1}, now, now};
+    selectGuard(expired, {{2, 0, 0}, &motion});
+    retainLocalPhase(expired);
+    const auto resolutions = expired.host.resolutions;
+    const auto refused = continueLocal(expired, expired.host.current);
+    require(refused.preparation.status == MovementStatus::stale && !refused.proposal.command
+                && expired.host.resolutions == resolutions && expired.host.sweeps == 1,
+            "a stale guard target refuses before resolution and publication");
+    checkBoundaryStop(expired);
+}
+
 void trailMotion(bool ground) {
     Fixture f(ground);
     configureRendezvous(f);
@@ -3518,13 +3638,18 @@ int main(int argc, char** argv) {
     try {
         require(argc == 2, "choose one contract category");
         const std::string_view category(argv[1]);
-        if (category == "ground")
+        if (category == "ground") {
             drive(true);
-        else if (category == "volume")
+            anchorMotion(true);
+            guardMotion(true);
+        } else if (category == "volume") {
             drive(false);
-        else if (category == "sweep")
+            anchorMotion(false);
+            guardMotion(false);
+        } else if (category == "sweep") {
             sweep();
-        else if (category == "authority")
+            anchorGuardRefusals();
+        } else if (category == "authority")
             authority();
         else if (category == "conditional-ground")
             drive(true, true);

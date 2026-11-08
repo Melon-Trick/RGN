@@ -37,7 +37,7 @@ menaces et les décisions tactiques de garde restent côté hôte.
 
 [Reynolds, arrivée et ralentissement](https://www.red3d.com/cwr/steer/Arrival.html) ·
 [Khatib, champs de préférence et environnement](https://khatib.stanford.edu/publications/pdfs/Khatib_1986_IJRR.pdf) ·
-[Ames et al., invariance d'un ensemble sûr](https://ames.caltech.edu/ames2017cbf.pdf).
+[Ames et al., invariance d'un ensemble sûr](https://arxiv.org/abs/1609.06408).
 
 ### Validation et prochaine action
 
