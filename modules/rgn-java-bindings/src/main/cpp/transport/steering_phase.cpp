@@ -17,10 +17,6 @@ using namespace rgn_java::steering_wire;
 bool validRevision(RgnRevision value) noexcept {
     return value.identity && value.revision;
 }
-RgnRevision wireRevision(SourceRevision value) noexcept {
-    return {value.identity, value.revision};
-}
-
 struct TrajectoryBorrow {
     uint64_t token;
     MovementTrajectory& trajectory;

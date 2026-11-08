@@ -10,11 +10,42 @@ namespace rgn_java::steering_wire {
 using namespace rgn;
 using namespace rgn_java;
 
+RgnRevision wireRevision(SourceRevision value) noexcept {
+    return {value.identity, value.revision};
+}
 RgnSteeringEpoch wireEpoch(const SteeringEpoch& value) noexcept {
-    return {{value.frame.identity, value.frame.revision}, value.time};
+    return {wireRevision(value.frame), value.time};
 }
 SteeringEpoch epoch(const RgnSteeringEpoch& value) noexcept {
     return {revision(value.frame), value.time};
+}
+RgnSteeringOwnedTarget wireTarget(const SteeringTargetObservation& target) noexcept {
+    RgnSteeringOwnedTarget result{};
+    result.position = wire(target.position);
+    if (const auto& motion = target.motion) {
+        result.hasMotion = 1;
+        result.motion = {wire(motion->velocity),
+                         wireRevision(motion->frame),
+                         wireRevision(motion->observation),
+                         motion->sampledAt,
+                         motion->validUntil,
+                         motion->timeModel == SteeringTargetTimeModel::linear
+                             ? rgnSteeringLinearTarget
+                             : rgnSteeringInstantaneousTarget,
+                         0};
+    }
+    return result;
+}
+RgnSteeringKey wireBuiltinKey(std::string_view key) noexcept {
+    return {key.data(), key.size()};
+}
+RgnSteeringPlaneCorrection wirePlaneCorrection(const SteeringPlaneRequest& plane) noexcept {
+    const auto& target = plane.target;
+    return {wireBuiltinKey(plane.strategy),
+            wire(target.origin),
+            wire(target.normal),
+            target.signedDistance,
+            wireEpoch(target.epoch)};
 }
 std::optional<Vec3> optionalVector(const RgnVec3* value) noexcept {
     return value ? std::optional{vector(*value)} : std::nullopt;

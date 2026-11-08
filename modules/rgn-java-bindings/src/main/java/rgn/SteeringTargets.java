@@ -422,7 +422,7 @@ public final class SteeringTargets {
         }
     }
 
-    private static Target readTarget(MemorySegment target) {
+    static Target readTarget(MemorySegment target) {
         var point = GroundWire.point(RgnSteeringOwnedTarget.position(target));
         if (RgnSteeringOwnedTarget.hasMotion(target) == 0) {
             return new Target(point, null);
@@ -441,7 +441,7 @@ public final class SteeringTargets {
             () -> readTarget(RgnSteeringTargetReport.target(output)));
     }
 
-    private static <T> Outcome<T> outcome(int status, MemorySegment diagnostics, SteeringWire wire, Supplier<T> read) {
+    static <T> Outcome<T> outcome(int status, MemorySegment diagnostics, SteeringWire wire, Supplier<T> read) {
         return new Outcome<>(Status.fromWire(status),
             Issue.fromWire(RgnSteeringTargetDiagnostics.issue(diagnostics)),
             RgnSteeringTargetDiagnostics.hasTarget(diagnostics) == 0 ? Optional.empty() : Optional.of(read.get()),
@@ -449,7 +449,7 @@ public final class SteeringTargets {
             RgnSteeringTargetDiagnostics.conversionPeakBytes(diagnostics));
     }
 
-    private static <T> Outcome<T> resolve(long maximumWireBytes, Function<SteeringWire, Outcome<T>> operation) {
+    static <T> Outcome<T> resolve(long maximumWireBytes, Function<SteeringWire, Outcome<T>> operation) {
         return withWire(maximumWireBytes, operation, SteeringTargets::refusal);
     }
 

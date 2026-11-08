@@ -907,6 +907,13 @@ sur Windows et Linux x64. Comparer les deux faces des enveloppes,
 le signe, le maintien, les refus de révision et les budgets. Composer
 la correction avec le guidage longitudinal et vérifier le balayage.
 
+Pour les sections T164, ajouter `steering-target-(lane-guidance|section-contracts)`
+au périmètre T163. Cibler `studio-force-(lane-motion|corridor-handoff|corridor-blocked)`
+dans Studio et rejouer les trois contrats C, `testSteeringJava` et
+`testBindingPackage` sous Windows et Linux x64. Comparer le suivi,
+le recentrage et le recouvrement, puis vérifier l'expiration de la
+cible décodée, les quotas et le refus du balayage du corps.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

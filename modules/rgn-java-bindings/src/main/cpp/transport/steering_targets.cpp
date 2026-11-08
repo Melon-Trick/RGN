@@ -11,26 +11,6 @@ using namespace rgn;
 using namespace rgn_java;
 using namespace rgn_java::steering_wire;
 
-RgnRevision wireRevision(SourceRevision value) noexcept {
-    return {value.identity, value.revision};
-}
-RgnSteeringOwnedTarget wireTarget(const SteeringTargetObservation& target) noexcept {
-    RgnSteeringOwnedTarget result{};
-    result.position = wire(target.position);
-    if (const auto& motion = target.motion) {
-        result.hasMotion = 1;
-        result.motion = {wire(motion->velocity),
-                         wireRevision(motion->frame),
-                         wireRevision(motion->observation),
-                         motion->sampledAt,
-                         motion->validUntil,
-                         motion->timeModel == SteeringTargetTimeModel::linear
-                             ? rgnSteeringLinearTarget
-                             : rgnSteeringInstantaneousTarget,
-                         0};
-    }
-    return result;
-}
 RgnStatus targetStatus(SteeringStatus status, RgnSteeringIssue& issue) noexcept {
     switch (status) {
         case SteeringStatus::noInterception:

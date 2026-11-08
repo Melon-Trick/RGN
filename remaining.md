@@ -472,6 +472,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25d](docs/kernel.md#steering-guide-sections) qualifie le suivi
   longitudinal, le recentrage et le passage entre sections de couloir
   sous la même autorité. L'hôte contrôle le corps entier et le repli.
+  [T164](docs/build.md#section-steering-binding) expose la cible
+  datée et la correction de section en C et Java.
   [T25e](docs/kernel.md#traffic-steering) qualifie le dépassement d'un
   corps plus lent et l'insertion entre deux corps observés. Ground et
   Volume ajustent la vitesse, vérifient les marges et règlent le repli.

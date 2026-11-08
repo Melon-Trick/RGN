@@ -423,8 +423,85 @@ static void sidePreferences(void) {
             "unknown sides are rejected at the ABI boundary");
 }
 
+static void sectionPreferences(void) {
+    const RgnRevision frame = {34, 1}, revision = {35, 1};
+    const RgnSteeringEpoch epoch = {frame, 0};
+    const RgnSteeringLaneSection lane = {.frame = {.origin = {10, 0, 0},
+                                                   .forward = {1, 0, 0},
+                                                   .upHint = {0, 1, 0},
+                                                   .epoch = epoch,
+                                                   .observation = revision},
+                                         .minimumOffset = -1,
+                                         .maximumOffset = 1,
+                                         .length = 4};
+    RgnSteeringSectionQuery query = {.expected = epoch,
+                                     .expectedGuide = revision,
+                                     .position = {10.5, 0, .5},
+                                     .lookAhead = 1,
+                                     .work = 1};
+    RgnSteeringSectionReport result;
+    require(rgnSteeringFollowLane(&lane, &query, &result) == rgnReady
+                && result.diagnostics.hasTarget && result.diagnostics.work == 1
+                && !result.diagnostics.conversionPeakBytes && !result.hasNormal
+                && result.target.position.x == 11.5 && result.target.position.z == .5
+                && result.target.hasMotion
+                && result.target.motion.timeModel == rgnSteeringInstantaneousTarget
+                && result.target.motion.observation.identity == revision.identity
+                && result.target.motion.sampledAt == 0 && result.target.motion.validUntil == 0,
+            "lane aim preserves the lateral offset and its exact native validity");
+    const RgnSteeringSectionReport retained = result;
+    require(rgnSteeringCenterLane(&lane, &query, &result) == rgnReady && result.hasNormal
+                && result.target.position.x == retained.target.position.x
+                && result.normal.normal.z == -1 && result.normal.signedDistance == 0,
+            "lane center keeps the aim and returns a center plane");
+    query.position.x = 13.75;
+    query.lookAhead = 4;
+    require(rgnSteeringFollowLane(&lane, &query, &result) == rgnReady
+                && result.target.position.x == 14 && retained.target.position.x == 11.5
+                && retained.linear.bytes == sizeof("rgn.arrive") - 1
+                && memcmp(retained.linear.data, "rgn.arrive", retained.linear.bytes) == 0,
+            "lane aim stops at its end and earlier reports retain their values");
+
+    RgnSteeringCorridorSection corridor = {.bounds = {{-1, -1, -1}, {4, 3, 2}},
+                                           .target = {2, 2, 1},
+                                           .epoch = epoch,
+                                           .revision = revision};
+    query.position = (RgnVec3){0};
+    query.lookAhead = 1.5;
+    require(rgnSteeringFollowCorridor(&corridor, &query, &result) == rgnReady && !result.hasNormal
+                && result.target.position.x == 1 && result.target.position.y == 1
+                && result.target.position.z == .5,
+            "corridor aim approaches the declared corner within look-ahead");
+    query.position = corridor.target;
+    corridor.bounds = (RgnBounds){{1, 1, 0}, {6, 4, 3}};
+    corridor.target = (RgnVec3){3, 2, 1};
+    ++corridor.revision.revision;
+    require(rgnSteeringFollowCorridor(&corridor, &query, &result) == rgnStale
+                && !result.diagnostics.hasTarget,
+            "the handoff needs the new guide revision");
+    query.expectedGuide = corridor.revision;
+    require(rgnSteeringFollowCorridor(&corridor, &query, &result) == rgnReady
+                && result.target.position.x == 3 && result.target.motion.observation.revision == 2,
+            "new corridor aim resolves from the observed overlap");
+    query.expected.time = .5;
+    require(rgnSteeringFollowCorridor(&corridor, &query, &result) == rgnStale
+                && !result.diagnostics.hasTarget,
+            "an expired section cannot issue guidance");
+    query.expected = epoch;
+    query.position.x = 7;
+    require(rgnSteeringFollowCorridor(&corridor, &query, &result) == rgnInvalid
+                && result.diagnostics.issue == rgnSteeringIncompatibleAxis
+                && !result.diagnostics.hasTarget,
+            "position outside the corridor cannot issue guidance");
+    query.work = 0;
+    require(rgnSteeringFollowCorridor(&corridor, &query, &result) == rgnWorkLimit
+                && !result.diagnostics.work && !result.diagnostics.hasTarget,
+            "quota refusal leaves no partial target");
+}
+
 int main(void) {
     sidePreferences();
+    sectionPreferences();
     course(1);
     course(0);
     return 0;

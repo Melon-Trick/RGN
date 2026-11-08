@@ -32,13 +32,7 @@ RgnStatus resolveSide(const RgnSteeringSideGuide* input,
     if (result.status == SteeringStatus::ready) {
         if (!result.normal || result.normal->strategy != steeringAlgorithms::maintainPlane)
             return rgnNativeFailure;
-        const auto& target = result.normal->target;
-        constexpr auto key = steeringAlgorithms::maintainPlane;
-        output->normal = {{key.data(), key.size()},
-                          wire(target.origin),
-                          wire(target.normal),
-                          target.signedDistance,
-                          wireEpoch(target.epoch)};
+        output->normal = wirePlaneCorrection(*result.normal);
         output->hasNormal = 1;
     }
     return reportStatus(result.status, output->issue);

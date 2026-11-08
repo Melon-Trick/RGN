@@ -5105,3 +5105,48 @@ Linux x64. Le formatage épinglé est conforme. Le contrôle de nommage
 analyse les deux unités touchées et leurs dépendances, avec 38 fichiers
 sans diagnostic et 389 hors de la base ciblée.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="section-steering-binding"></a>
+
+## Suivi de voie et de couloir en C et Java — T164
+
+`rgnSteeringFollowLane`, `rgnSteeringCenterLane`,
+`rgnSteeringFollowCorridor` et `SectionSteering` appellent les
+résolveurs natifs sur une section déclarée par l'hôte. Le suivi
+avance le point de visée selon l'anticipation et préserve le
+décalage transversal. Le recentrage ajoute la correction normale.
+Le couloir vise le point intérieur choisi par l'hôte, par exemple
+dans le recouvrement de deux sections.
+
+La cible conserve son modèle instantané, sa révision, son repère
+et son instant. C et Java réutilisent les types du steering pour
+la cible et la correction. Le C transporte la géométrie par valeur
+et référence les clés de la bibliothèque. Java copie les clés
+et les valeurs avant de fermer l'arène. La résolution et le
+transport utilisent O(1) travail et mémoire temporaire par
+section, sans allocation de conversion C.
+
+Une liste de points perdrait les limites de section. Un contrôleur
+automobile imposerait sa cinématique. Un couloir polygonal
+demanderait un contrat de topologie. L'hôte choisit les sections
+et vérifie le corps entier et son repli lors de la transition.
+[Coulter](https://publications.ri.cmu.edu/storage/publications/pub_files/pub3/coulter_r_craig_1992_1/coulter_r_craig_1992_1.pdf) ·
+[Thrun et al.](https://robots.stanford.edu/papers/thrun.stanley05.pdf) ·
+[Detour](https://recastnav.com/classdtPathCorridor.html).
+
+Chaque résolution consomme un crédit. Le transport Java mesuré
+utilise 520 octets pour la voie et 448 pour le couloir. Les
+bancs vérifient le recouvrement, la sortie de section, les
+révisions et instants périmés et les quotas. La cible décodée
+reste lisible après les appels suivants. Le compositeur la
+refuse à un autre instant. Dans le banc Java Volume, le
+validateur refuse une collision intermédiaire avant la prise
+d'autorité. Les [scénarios natifs](kernel.md#steering-guide-sections)
+couvrent la transition et incluent Ground.
+
+Les 25 tests du noyau, les trois scénarios Studio, les trois
+contrats C, le steering Java et le paquet installé passent sous
+Windows et Linux x64. Le formatage est conforme. L'audit de
+nommage vérifie les six unités touchées et leurs dépendances,
+avec 51 fichiers sans diagnostic et 377 hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

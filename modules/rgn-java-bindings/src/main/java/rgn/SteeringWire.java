@@ -25,6 +25,7 @@ import rgn.Steering.SpringSettings;
 import rgn.Steering.Input;
 import rgn.Steering.Issue;
 import rgn.Steering.Limits;
+import rgn.Steering.PlaneCorrection;
 import rgn.Steering.Report;
 import rgn.Steering.Selection;
 import rgn.Steering.Target;
@@ -181,6 +182,19 @@ final class SteeringWire implements SegmentAllocator {
 
     static Epoch readEpoch(MemorySegment input) {
         return new Epoch(GroundWire.revision(RgnSteeringEpoch.frame(input)), RgnSteeringEpoch.time(input));
+    }
+
+    static String readBuiltinKey(MemorySegment key) {
+        // Copy the static native key so the decoded value does not borrow native memory.
+        var bytes = RgnSteeringKey.data(key).reinterpret(RgnSteeringKey.bytes(key)).toArray(ValueLayout.JAVA_BYTE);
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    static PlaneCorrection readPlaneCorrection(MemorySegment input) {
+        return new PlaneCorrection(readBuiltinKey(RgnSteeringPlaneCorrection.strategy(input)),
+            GroundWire.point(RgnSteeringPlaneCorrection.origin(input)),
+            GroundWire.point(RgnSteeringPlaneCorrection.normal(input)),
+            RgnSteeringPlaneCorrection.signedDistance(input), readEpoch(RgnSteeringPlaneCorrection.epoch(input)));
     }
 
     MemorySegment epoch(Epoch value) {

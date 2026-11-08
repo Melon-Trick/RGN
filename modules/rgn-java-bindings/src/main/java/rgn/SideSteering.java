@@ -3,8 +3,6 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.lang.foreign.ValueLayout;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner.Status;
@@ -16,9 +14,7 @@ import rgn.Steering.Issue;
 import rgn.Steering.PlaneCorrection;
 import rgn.SteeringTargets.FixedLimits;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringPassingInput;
-import rgn.internal.ffm.RgnSteeringPlaneCorrection;
 import rgn.internal.ffm.RgnSteeringSideGuide;
 import rgn.internal.ffm.RgnSteeringSideReport;
 
@@ -88,22 +84,12 @@ public final class SideSteering {
                 RgnSteeringSideGuide.side(input, side.wire);
                 var status = Status.fromWire(operation.invoke(wire, input, output));
                 var normal = RgnSteeringSideReport.hasNormal(output) == 0 ? Optional.<PlaneCorrection>empty()
-                    : Optional.of(readNormal(RgnSteeringSideReport.normal(output)));
+                    : Optional.of(SteeringWire.readPlaneCorrection(RgnSteeringSideReport.normal(output)));
                 return new Outcome(status, Issue.fromWire(RgnSteeringSideReport.issue(output)), normal,
                     RgnSteeringSideReport.work(output), wire.used());
             } catch (SteeringWire.Failure failure) {
                 return new Outcome(failure.status, failure.issue, Optional.empty(), 0, wire.used());
             }
         }
-    }
-
-    private static PlaneCorrection readNormal(MemorySegment input) {
-        var key = RgnSteeringPlaneCorrection.strategy(input);
-        // Copy the fixed native builtin key so the correction is an ordinary Java value.
-        var bytes = RgnSteeringKey.data(key).reinterpret(RgnSteeringKey.bytes(key)).toArray(ValueLayout.JAVA_BYTE);
-        return new PlaneCorrection(new String(bytes, StandardCharsets.UTF_8),
-            GroundWire.point(RgnSteeringPlaneCorrection.origin(input)),
-            GroundWire.point(RgnSteeringPlaneCorrection.normal(input)),
-            RgnSteeringPlaneCorrection.signedDistance(input), SteeringWire.readEpoch(RgnSteeringPlaneCorrection.epoch(input)));
     }
 }

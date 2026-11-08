@@ -6,6 +6,11 @@
 namespace rgn_java::steering_wire {
 RgnSteeringEpoch wireEpoch(const rgn::SteeringEpoch&) noexcept;
 rgn::SteeringEpoch epoch(const RgnSteeringEpoch&) noexcept;
+RgnRevision wireRevision(rgn::SourceRevision) noexcept;
+RgnSteeringOwnedTarget wireTarget(const rgn::SteeringTargetObservation&) noexcept;
+// Keys in output reports must point to static native storage.
+RgnSteeringKey wireBuiltinKey(std::string_view) noexcept;
+RgnSteeringPlaneCorrection wirePlaneCorrection(const rgn::SteeringPlaneRequest&) noexcept;
 std::optional<rgn::Vec3> optionalVector(const RgnVec3*) noexcept;
 bool validMotion(const RgnSteeringTargetMotion*) noexcept;
 rgn::SteeringTarget target(const RgnSteeringTarget&,

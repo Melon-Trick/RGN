@@ -32,6 +32,7 @@ import rgn.Steering.Facing;
 import rgn.Steering.FacingObservation;
 import rgn.Steering.FacingSettings;
 import rgn.Steering.Frame;
+import rgn.Steering.Input;
 import rgn.Steering.Limits;
 import rgn.Steering.PlaneCorrection;
 import rgn.Steering.Settings;
@@ -149,6 +150,7 @@ final class SteeringPhaseContract {
         queueBinding(steering);
         yieldBinding(steering);
         sideBinding(steering);
+        sectionBinding(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -557,6 +559,99 @@ final class SteeringPhaseContract {
         var blocked = steering.preparePhase(physical, fixture);
         require(blocked.diagnostics().status() == Status.COLLISION && blocked.phase().isEmpty(),
             "the host can refuse the obstructed side after checking its swept body");
+    }
+
+    private static void sectionBinding(Steering steering) {
+        var revision = new Revision(51, 1);
+        var expected = new SideSteering.GuideEpoch(EPOCH, revision);
+        var frame = new Frame(new Vec3(10, 0, 0), new Vec3(1, 0, 0), UP, ZERO, ZERO, EPOCH, revision);
+        var lane = new SectionSteering.Lane(new SideSteering.Guide(frame, -1, 1), 4);
+        var at = new SectionSteering.Request(expected, new Vec3(10.5, 0, .5), 1);
+        var limits = new SteeringTargets.FixedLimits(4096, 1);
+        var followed = SectionSteering.follow(lane, at, limits);
+        var centered = SectionSteering.center(lane, at, limits);
+        var follow = followed.target().orElseThrow(() -> new AssertionError(followed));
+        var center = centered.target().orElseThrow(() -> new AssertionError(centered));
+        var normal = center.normal().orElseThrow();
+        require(follow.target().position().equals(new Vec3(11.5, 0, .5))
+            && follow.normal().isEmpty() && center.target().equals(follow.target())
+            && normal.normal().z() == -1 && normal.signedDistance() == 0 && normal.epoch().equals(EPOCH)
+            && followed.work() == 1 && centered.work() == 1 && followed.wireBytes() == centered.wireBytes(),
+            "lane aim preserves lateral offset and centering adds the native center plane");
+        var end = SectionSteering.follow(lane, new SectionSteering.Request(expected, new Vec3(13.75, 0, .5), 4), limits);
+        require(end.target().orElseThrow().target().position().equals(new Vec3(14, 0, .5)),
+            "lane aim clamps at the end of the section");
+
+        var corner = new Vec3(2, 2, 1);
+        var bounds = new Bounds(new Vec3(-1, -1, -1), new Vec3(4, 3, 2));
+        var first = new SectionSteering.Corridor(bounds, corner, EPOCH, revision);
+        var start = new SectionSteering.Request(expected, ZERO, 1.5);
+        var approach = SectionSteering.follow(first, start, limits);
+        require(approach.target().orElseThrow().target().position().equals(new Vec3(1, 1, .5)),
+            "corridor aim respects look-ahead toward the overlap");
+        var newRevision = new Revision(51, 2);
+        var nextTarget = new Vec3(3, 2, 1);
+        var second = new SectionSteering.Corridor(new Bounds(new Vec3(1, 1, 0), new Vec3(6, 4, 3)),
+            nextTarget, EPOCH, newRevision);
+        var next = new SideSteering.GuideEpoch(EPOCH, newRevision);
+        var handoff = new SectionSteering.Request(next, corner, 1.5);
+        var continued = SectionSteering.follow(second, handoff, limits);
+        require(continued.target().orElseThrow().target().position().equals(nextTarget)
+            && continued.target().orElseThrow().target().motion().observation().equals(newRevision)
+            && SectionSteering.follow(second, new SectionSteering.Request(expected, corner, 1.5), limits).status()
+                == Status.STALE, "handoff from the overlap requires the new section revision");
+        var later = new SideSteering.GuideEpoch(new Epoch(FRAME, 1), newRevision);
+        require(SectionSteering.follow(second, new SectionSteering.Request(later, corner, 1.5), limits).status()
+            == Status.STALE, "an expired section is refused");
+        var outside = SectionSteering.follow(second, new SectionSteering.Request(next, ZERO, 1.5), limits);
+        require(outside.status() == Status.INVALID && outside.issue() == Steering.Issue.INCOMPATIBLE_AXIS
+            && outside.target().isEmpty(), "the position must be inside the declared corridor");
+        var work = SectionSteering.follow(second, handoff, new SteeringTargets.FixedLimits(4096, 0));
+        var memory = SectionSteering.follow(second, handoff, new SteeringTargets.FixedLimits(continued.wireBytes() - 1, 1));
+        require(work.status() == Status.WORK_LIMIT && work.target().isEmpty() && work.work() == 0
+            && memory.status() == Status.MEMORY_LIMIT && memory.target().isEmpty() && memory.work() == 0
+            && followed.conversionPeakBytes() == 0 && continued.conversionPeakBytes() == 0,
+            "fixed section transport and native work respect their independent limits");
+        var motion = follow.target().motion();
+        require(follow.target().position().equals(new Vec3(11.5, 0, .5)) && motion.observation().equals(revision)
+            && motion.frame().equals(FRAME) && motion.sampledAt() == 0 && motion.validUntil() == 0
+            && motion.timeModel() == TimeModel.INSTANTANEOUS && follow.linearAlgorithm().equals("rgn.arrive"),
+            "retained target and strategy are values after the call arena and later requests");
+
+        var physical = new SectionSteering.Corridor(bounds, new Vec3(2, 0, 0), EPOCH, revision);
+        var guidance = SectionSteering.follow(physical, new SectionSteering.Request(expected, ZERO, 2), limits);
+        prepareSectionPreference(steering, guidance.target().orElseThrow());
+        System.out.printf("Section Java: laneWork=%d corridorWork=%d laneWireBytes=%d corridorWireBytes=%d%n",
+            followed.work(), continued.work(), followed.wireBytes(), continued.wireBytes());
+    }
+
+    private static void prepareSectionPreference(Steering steering, SectionSteering.Preference preference) {
+        var fixture = new Fixture(false);
+        var base = fixture.request(fixture.initial(), EPOCH, 256);
+        var facing = base.composition().axes().facing();
+        var axes = new Composition(preference.target(), null, null, null, facing);
+        var composition = new ExtendedComposition(axes, preference.linearAlgorithm(), preference.normal().orElse(null),
+            null, OptionalDouble.empty(), null, null, null, null, base.composition().settings());
+        var settings = new Settings(4, 10, 0, 4, OptionalDouble.empty(), null, null, OptionalDouble.empty(),
+            base.steering().facing());
+        var physical = new Request(base.world(), base.body(), base.execution(), base.configuration(),
+            base.observed(), base.duration(), settings, base.limits(), base.physical(), base.model(), composition);
+        try (var phase = ready(steering.preparePhase(physical, fixture))) {
+            require(phase.execution().report().authority() == Authority.FREE && fixture.validations == 1,
+                "corridor preference can prepare a physically checked phase");
+        }
+        fixture.collision = true;
+        var refused = steering.preparePhase(physical, fixture);
+        require(refused.diagnostics().status() == Status.COLLISION && refused.phase().isEmpty(),
+            "a reference point inside the section does not exempt the body from validation");
+        var later = new Input(base.observed().state(), base.configuration(), new Epoch(FRAME, 1),
+            base.duration(), settings, base.limits());
+        var translation = new ExtendedComposition(new Composition(preference.target(), null, null, null, null),
+            preference.linearAlgorithm(), null, null, OptionalDouble.empty(), null, null, null, null,
+            base.composition().settings());
+        var stale = steering.composeExtended(later, translation).preference();
+        require(stale.status() == Status.STALE && stale.issue() == Steering.Issue.STALE_TARGET,
+            "the decoded target is still bound to its original phase time");
     }
 
     private static void formationPlacement(Steering steering) {
