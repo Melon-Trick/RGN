@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+Pour les résolveurs de cibles T121, cibler `:rgn-java:testNative`,
+`:rgn-java:testSteeringJava` et les 14 contrats natifs
+`^rgn[.]steering-(target-(offset|trail|region|wander|random)|axes-(relative-pose|interception|lead))`
+sous Windows et Linux. Rejouer le paquet Windows. Exercer la prédiction
+et la pose, les traces et les régions sous quota, l'emploi d'une cible
+possédée dans la composition et la reprise du même offset après refus.
+
 Pour la composition étendue T120, cibler `:rgn-java:testNative`,
 `:rgn-java:testSteeringJava` et les contrats natifs
 `^rgn[.]steering-axes-` sous Windows et Linux. Rejouer le paquet Windows.

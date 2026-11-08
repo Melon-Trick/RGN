@@ -3076,8 +3076,9 @@ décodage natif garde O(1) temps et espace temporaire hors comparaison
 des clés et calcul du registre. Java compte les octets d'arena et le
 grant natif comptabilise la longueur des clés avant évaluation.
 Le raccord concerne la composition de préférences. Le choix de
-cible avancé, les extensions du registre et l'exécution restent dans
-leurs propriétaires.
+cible avancé dispose de [résolveurs séparés](#java-steering-targets).
+Les extensions du registre et l'exécution restent dans leurs
+propriétaires.
 [Reynolds, niveaux du steering](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
 [van den Berg et al., préférence et contraintes de vitesse](https://gamma-web.iacs.umd.edu/ORCA/) ·
 [OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
@@ -3090,6 +3091,49 @@ programmé et repère mobile. Le paquet Windows rejoue le banc Java.
 Le formatage épinglé passe. L'audit de nommage couvre 330 fichiers
 sans échec, et les 66 autres sont hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="java-steering-targets"></a>
+
+## Résolution des cibles de steering en C et Java — T121
+
+Les huit résolveurs natifs sont accessibles en C et depuis
+`Steering.targets()` en Java. Ils couvrent la prédiction accélérée et
+l'interception, le point et la pose attachés à un repère, la trace
+observée, le choix régional, le changement de cap exploratoire et
+le tirage d'un point parmi les destinations fournies par l'hôte.
+Les propositions sont indépendantes de la préparation physique.
+
+Les cibles résolues possèdent leur position et leur mouvement. En C,
+`RgnSteeringOwnedTarget` contient l'observation en ligne. L'appelant
+peut passer son adresse dans `RgnSteeringTarget.motion` pendant que
+le résultat reste vivant. En Java, le résultat réutilise `Target`
+et `FacingObservation` après fermeture de l'arena. Le modèle
+instantané conserve le repère, la révision et l'instant exacts.
+Une prédiction ou interception renvoie séparément ses grandeurs
+cinématiques et sa durée. Les refus d'interception et de trace ont
+des diagnostics propres. Un tirage refusé rend l'offset reçu et
+laisse le travail dépensé visible. L'hôte choisit quand accepter
+un nouvel offset.
+
+Les appels à taille fixe décodent en O(1). Pour N entrées, les
+copies Java et C++ prennent chacune O(N) temps et octets temporaires.
+Le binding contrôle le nombre et les octets avant copie et débite
+N crédits natifs de conversion avant allocation. Le résolveur utilise
+le même grant ensuite. Le choix régional intérieur ne consulte pas
+le tableau. Le tirage d'une destination effectue ses tirages sous
+grant après la copie, même si le noyau ne lit que le point choisi.
+Les octets de l'arena Java et ceux du tableau C++ sont séparés.
+[Reynolds, séparation des cibles et du mouvement](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[OMPL, objectifs et régions fournis par l'hôte](https://ompl.kavrakilab.org/core/goalRepresentation.html) ·
+[OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les dix contrats C, le banc Java et les 14 régressions natives ciblées
+passent sous Windows et Linux. Le paquet installé Windows rejoue le
+banc Java. Les contrats couvrent l'absence d'interception, les cibles
+possédées, les listes bornées, la réutilisation en composition et la
+reprise du même tirage après refus. Le formatage épinglé passe.
+L'audit de nommage couvre 332 fichiers sans échec. Les 66 autres
+restent hors des bases utilisées. [Portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="minecraft-volume-server"></a>
 

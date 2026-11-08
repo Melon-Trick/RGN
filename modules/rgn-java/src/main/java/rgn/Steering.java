@@ -132,7 +132,12 @@ public final class Steering {
         MISSING_DISPLACEMENT(RgnNative.rgnSteeringMissingDisplacement()),
         STALE_DISPLACEMENT(RgnNative.rgnSteeringStaleDisplacement()),
         PREDICTION_HORIZON_EXCEEDED(RgnNative.rgnSteeringPredictionHorizonExceeded()),
-        OTHER(RgnNative.rgnSteeringOtherIssue());
+        OTHER(RgnNative.rgnSteeringOtherIssue()),
+        NO_INTERCEPTION(RgnNative.rgnSteeringNoInterception()),
+        TRAIL_SAMPLE_LIMIT(RgnNative.rgnSteeringTrailSampleLimit()),
+        DISCONTINUOUS_TRAIL(RgnNative.rgnSteeringDiscontinuousTrail()),
+        INSUFFICIENT_TRAIL(RgnNative.rgnSteeringInsufficientTrail()),
+        MISSING_REGION_CANDIDATE(RgnNative.rgnSteeringMissingRegionCandidate());
 
         private static final Issue[] WIRE = new Issue[values().length];
         static {
@@ -162,9 +167,16 @@ public final class Steering {
 
     private Steering() {}
 
+    private static final SteeringTargets TARGETS = new SteeringTargets();
+
     public static Steering load(Path path) throws IOException {
         GroundPlanner.loadLibrary(path);
         return new Steering();
+    }
+
+    /** Resolve observations into targets accepted by the native steering composition. */
+    public SteeringTargets targets() {
+        return TARGETS;
     }
 
     /** Terms and observations must remain coherent throughout this synchronous call. */

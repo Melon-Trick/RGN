@@ -74,6 +74,7 @@ public final class SteeringContract {
         drives(steering);
         normalAndFacing(steering);
         orbitsAndLead(steering);
+        SteeringTargetsContract.run(steering);
         System.out.println("Steering Java: weighted terms, observed axes, refusal diagnostics and budgets");
     }
 

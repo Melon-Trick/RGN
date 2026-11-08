@@ -1,10 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
+#include "steering_wire.h"
 #include <rgn/support/quota_resource.h>
 #include <cmath>
 #include <limits>
 
-namespace {
+namespace rgn_java::steering_wire {
 using namespace rgn;
 using namespace rgn_java;
 
@@ -56,6 +57,21 @@ SteeringTarget target(const RgnSteeringTarget& value,
         storage = motion(*value.motion);
     return {vector(value.position), storage ? &*storage : nullptr};
 }
+SteeringPredictionSettings predictionSettings(const RgnSteeringPredictionSettings& value) noexcept {
+    return {value.maximumTime, optionalScalar(value.maximumAcceleration)};
+}
+SteeringLeadPrediction leadPrediction(const RgnSteeringLead& value) noexcept {
+    return {vector(value.acceleration), value.anticipation, value.modelUntil};
+}
+SteeringFrameObservation frameObservation(const RgnSteeringFrame& value) noexcept {
+    return {vector(value.origin),
+            vector(value.forward),
+            vector(value.upHint),
+            vector(value.linearVelocity),
+            vector(value.angularVelocity),
+            epoch(value.epoch),
+            revision(value.observation)};
+}
 SteeringSettings settings(const RgnSteeringInput& value) noexcept {
     SteeringSettings result{value.maximumSpeed,
                             value.maximumAcceleration,
@@ -68,11 +84,8 @@ SteeringSettings settings(const RgnSteeringInput& value) noexcept {
                             {}};
     if (value.fleeDistance)
         result.flee = FleeSettings{*value.fleeDistance};
-    if (const auto* p = value.prediction) {
-        result.prediction = SteeringPredictionSettings{p->maximumTime, {}};
-        if (p->maximumAcceleration)
-            result.prediction->maximumTargetAcceleration = *p->maximumAcceleration;
-    }
+    if (value.prediction)
+        result.prediction = predictionSettings(*value.prediction);
     if (const auto* r = value.range)
         result.range = SteeringRangeSettings{
             r->minimumDistance, r->preferredDistance, r->maximumDistance, r->responseTime};
@@ -84,21 +97,21 @@ SteeringSettings settings(const RgnSteeringInput& value) noexcept {
     return result;
 }
 
-RgnStatus reportStatus(SteeringStatus value, RgnSteeringReport& report) noexcept {
+RgnStatus reportStatus(SteeringStatus value, RgnSteeringIssue& issue) noexcept {
     switch (value) {
         case SteeringStatus::ready:
             return rgnReady;
         case SteeringStatus::invalidInput:
-            report.issue = rgnSteeringInvalidInput;
+            issue = rgnSteeringInvalidInput;
             return rgnInvalid;
         case SteeringStatus::invalidSettings:
-            report.issue = rgnSteeringInvalidSettings;
+            issue = rgnSteeringInvalidSettings;
             return rgnInvalid;
         case SteeringStatus::unknownStrategy:
-            report.issue = rgnSteeringUnknownStrategy;
+            issue = rgnSteeringUnknownStrategy;
             return rgnUnsupported;
         case SteeringStatus::termLimit:
-            report.issue = rgnSteeringTermLimit;
+            issue = rgnSteeringTermLimit;
             return rgnMemoryLimit;
         case SteeringStatus::workLimit:
             return rgnWorkLimit;
@@ -111,46 +124,52 @@ RgnStatus reportStatus(SteeringStatus value, RgnSteeringReport& report) noexcept
         case SteeringStatus::numericRange:
             return rgnNumericRange;
         case SteeringStatus::missingTargetMotion:
-            report.issue = rgnSteeringMissingTargetMotion;
+            issue = rgnSteeringMissingTargetMotion;
             return rgnMissingData;
         case SteeringStatus::staleTarget:
-            report.issue = rgnSteeringStaleTarget;
+            issue = rgnSteeringStaleTarget;
             return rgnStale;
         case SteeringStatus::incompatibleFrame:
-            report.issue = rgnSteeringIncompatibleFrame;
+            issue = rgnSteeringIncompatibleFrame;
             return rgnInvalid;
         case SteeringStatus::incompatibleInterval:
-            report.issue = rgnSteeringIncompatibleInterval;
+            issue = rgnSteeringIncompatibleInterval;
             return rgnInvalid;
         case SteeringStatus::undefinedDirection:
-            report.issue = rgnSteeringUndefinedDirection;
+            issue = rgnSteeringUndefinedDirection;
             return rgnRefused;
         case SteeringStatus::missingPlane:
-            report.issue = rgnSteeringMissingPlane;
+            issue = rgnSteeringMissingPlane;
             return rgnMissingData;
         case SteeringStatus::missingFacingObservation:
-            report.issue = rgnSteeringMissingFacingObservation;
+            issue = rgnSteeringMissingFacingObservation;
             return rgnMissingData;
         case SteeringStatus::staleFacing:
-            report.issue = rgnSteeringStaleFacing;
+            issue = rgnSteeringStaleFacing;
             return rgnStale;
         case SteeringStatus::incompatibleAxis:
-            report.issue = rgnSteeringIncompatibleAxis;
+            issue = rgnSteeringIncompatibleAxis;
             return rgnInvalid;
         case SteeringStatus::missingDisplacementPrediction:
-            report.issue = rgnSteeringMissingDisplacement;
+            issue = rgnSteeringMissingDisplacement;
             return rgnMissingData;
         case SteeringStatus::staleDisplacementPrediction:
-            report.issue = rgnSteeringStaleDisplacement;
+            issue = rgnSteeringStaleDisplacement;
             return rgnStale;
         case SteeringStatus::predictionHorizonExceeded:
-            report.issue = rgnSteeringPredictionHorizonExceeded;
+            issue = rgnSteeringPredictionHorizonExceeded;
             return rgnRefused;
         default:
-            report.issue = rgnSteeringOtherIssue;
+            issue = rgnSteeringOtherIssue;
             return rgnUnsupported;
     }
 }
+} // namespace rgn_java::steering_wire
+
+namespace {
+using namespace rgn;
+using namespace rgn_java;
+using namespace rgn_java::steering_wire;
 
 SteeringEvaluation evaluate(const RgnSteeringInput& input,
                             std::span<const SteeringTerm> terms,
@@ -207,7 +226,7 @@ RgnStatus call(const RgnSteeringInput* input,
     if (!input || !valid(input->observed) || !input->configuration.identity
         || !input->configuration.revision || !std::isfinite(input->interval)
         || input->interval <= 0)
-        return reportStatus(SteeringStatus::invalidInput, *output);
+        return reportStatus(SteeringStatus::invalidInput, output->issue);
     WorkBudget work(input->work);
     QuotaResource conversion(input->maximumConversionBytes, *std::pmr::new_delete_resource());
     struct ReportResources {
@@ -246,7 +265,7 @@ RgnStatus call(const RgnSteeringInput* input,
                 output->hasAngularVelocity = 1;
             }
         }
-        return reportStatus(result.status, *output);
+        return reportStatus(result.status, output->issue);
     } catch (const std::bad_alloc&) {
         return conversion.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
     } catch (...) {
@@ -386,19 +405,11 @@ SteeringStatus extendComposition(SteeringComposition& composition,
             vector(ellipse->firstAxis), ellipse->firstRadius, ellipse->secondRadius};
     }
     if (const auto* frame = extension.orbitFrame) {
-        storage.orbitFrame = SteeringFrameObservation{vector(frame->origin),
-                                                      vector(frame->forward),
-                                                      vector(frame->upHint),
-                                                      vector(frame->linearVelocity),
-                                                      vector(frame->angularVelocity),
-                                                      epoch(frame->epoch),
-                                                      revision(frame->observation)};
+        storage.orbitFrame = frameObservation(*frame);
         composition.orbitFrame = &*storage.orbitFrame;
     }
-    if (const auto* lead = extension.lead) {
-        composition.lead = SteeringLeadPrediction{
-            vector(lead->acceleration), lead->anticipation, lead->modelUntil};
-    }
+    if (extension.lead)
+        composition.lead = leadPrediction(*extension.lead);
     if (const auto* attitude = extension.attitudeTarget) {
         storage.attitude = facingObservation(*attitude);
         composition.facing->attitudeTarget = &*storage.attitude;

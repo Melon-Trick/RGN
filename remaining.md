@@ -139,6 +139,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   steering pondérés et la composition distance, tangente et cap.
   [T120](docs/build.md#java-steering-extended) raccorde les autres variantes
   de composition de préférences avec les mêmes contrôles natifs.
+  [T121](docs/build.md#java-steering-targets) expose les huit résolveurs de
+  cibles avec observations possédées, fenêtres et tirages sous quotas.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

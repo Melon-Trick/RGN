@@ -141,7 +141,147 @@ static void extendedOrbit(RgnSteeringInput input) {
             "moving-frame orbit refuses a stale observation");
 }
 
+static void targetPrediction(void) {
+    const RgnVec3 origin = {0};
+    const RgnSteeringEpoch epoch = {{1, 1}, 2};
+    RgnSteeringTargetMotion motion = {.velocity = {2, 0, -1},
+                                      .frame = {1, 1},
+                                      .observation = {42, 1},
+                                      .sampledAt = 1.5,
+                                      .validUntil = 3};
+    const RgnSteeringTarget target = {{1, 2, 3}, &motion};
+    const RgnSteeringLead lead = {{0, 4, 0}, .5, 2.5};
+    const double maximumAcceleration = 4;
+    const RgnSteeringPredictionSettings settings = {1, &maximumAcceleration};
+    RgnSteeringLeadReport prediction;
+    require(rgnSteeringPredictLead(&target, &epoch, &lead, &settings, 1, &prediction) == rgnReady
+                && prediction.diagnostics.hasTarget && prediction.diagnostics.work == 1
+                && near(prediction.position, 3, 4, 2) && near(prediction.velocity, 2, 4, -1),
+            "lead owns predicted position and velocity");
+    motion.velocity = (RgnVec3){1, 0, 0};
+    RgnSteeringInterceptionReport interception;
+    const RgnSteeringTarget moving = {{3, 0, 0}, &motion};
+    require(rgnSteeringPredictInterception(&origin, &moving, &epoch, 0, 10, 1, &interception)
+                    == rgnNoPath
+                && interception.diagnostics.issue == rgnSteeringNoInterception
+                && !interception.diagnostics.hasTarget,
+            "an unreachable interception keeps its native refusal");
+    const RgnSteeringTarget fixed = {{3, 0, 0}, NULL};
+    require(rgnSteeringPredictInterception(&origin, &fixed, NULL, 3, 1, 1, &interception)
+                    == rgnReady
+                && interception.duration == 1 && near(interception.position, 3, 0, 0),
+            "stationary interception at the horizon");
+}
+
+static void targetFrame(void) {
+    const RgnSteeringEpoch epoch = {{1, 1}, 2};
+    const RgnSteeringFrame frame = {.origin = {4, 5, 6},
+                                    .forward = {0, 1, 0},
+                                    .upHint = {0, 0, 1},
+                                    .linearVelocity = {1, 0, 0},
+                                    .angularVelocity = {0, 0, .5},
+                                    .epoch = epoch,
+                                    .observation = {2, 1}};
+    const RgnSteeringLocalPose local = {{2, 0, 0}, {1, 0, 0}, {0, -1, 0}};
+    RgnSteeringPoseReport pose;
+    RgnSteeringTargetReport point;
+    require(rgnSteeringResolveOffset(&frame, &local.offset, &epoch, 1, &point) == rgnReady
+                && point.target.hasMotion && near(point.target.position, 4, 7, 6)
+                && near(point.target.motion.velocity, 0, 0, 0)
+                && point.target.motion.timeModel == rgnSteeringInstantaneousTarget,
+            "offset carries lever-arm velocity and exact time model");
+    require(rgnSteeringResolvePose(&frame, &local, &epoch, 1, &pose) == rgnReady
+                && near(pose.translation.position, 4, 7, 6) && near(pose.forward, 0, 1, 0)
+                && pose.hasUpHint && near(pose.upHint, 1, 0, 0),
+            "pose owns its translation and complete basis");
+}
+
+static void targetCollections(void) {
+    const RgnSteeringEpoch epoch = {{7, 1}, 4};
+    RgnSteeringTrailInput trail = {.frame = {7, 1},
+                                   .observation = {42, 3},
+                                   .advanceSpeed = 2,
+                                   .distanceBehind = 1,
+                                   .maximumAge = 3,
+                                   .maximumSegmentLength = 2,
+                                   .expected = epoch,
+                                   .limits = {4, 512, 9}};
+    RgnSteeringTrailSample samples[] = {
+        {{-2, 0, 0}, 1}, {{0, 0, 0}, 2}, {{0, 0, 2}, 3}, {{0, 0, 2}, 4}};
+    RgnSteeringTargetReport report;
+    require(rgnSteeringResolveTrail(&trail, samples, 4, &report) == rgnReady
+                && report.diagnostics.work == 9 && report.diagnostics.conversionPeakBytes > 0
+                && near(report.target.position, 0, 0, 1)
+                && near(report.target.motion.velocity, 0, 0, 2),
+            "trail charges copy plus native validation");
+    samples[3].time = 3;
+    require(rgnSteeringResolveTrail(&trail, samples, 4, &report) == rgnStale
+                && !report.diagnostics.hasTarget,
+            "stale trail exposes no partial target");
+    trail.limits.maximumConversionBytes = 0;
+    require(rgnSteeringResolveTrail(&trail, samples, 4, &report) == rgnMemoryLimit
+                && report.diagnostics.work == 0 && report.diagnostics.conversionPeakBytes == 0,
+            "trail conversion quota refuses before copying");
+    const RgnVec3 candidates[] = {{12, 20, 30}, {10, 20, 39}, {8, 20, 30}};
+    RgnSteeringRegionInput region = {.position = {10, 20, 30},
+                                     .observedPosition = {10, 20, 30},
+                                     .epoch = epoch,
+                                     .expected = epoch,
+                                     .observation = {44, 2},
+                                     .limits = {3, 512, 7},
+                                     .relation = rgnSteeringRegionOutside};
+    require(rgnSteeringResolveRegion(&region, candidates, 3, &report) == rgnReady
+                && near(report.target.position, 8, 20, 30)
+                && report.target.motion.observation.revision == 2,
+            "region preserves native tie break and provenance");
+    region.relation = rgnSteeringRegionInside;
+    region.limits = (RgnSteeringTargetLimits){0, 0, 1};
+    require(rgnSteeringResolveRegion(&region, NULL, UINT64_MAX, &report) == rgnReady
+                && report.diagnostics.work == 1 && near(report.target.position, 10, 20, 30),
+            "inside region ignores the unused collection");
+}
+
+static void targetExploration(void) {
+    const RgnVec3 up = {0, 1, 0};
+    const RgnSteeringWanderInput wander = {.previousHeading = {1, 0, 0},
+                                           .planeNormal = &up,
+                                           .speed = 2,
+                                           .maximumTurn = .15,
+                                           .sample = {0, 4},
+                                           .work = 1};
+    RgnSteeringWanderReport first, replay;
+    require(rgnSteeringProposeWander(&wander, &first) == rgnReady
+                && rgnSteeringProposeWander(&wander, &replay) == rgnReady && first.nextOffset == 5
+                && first.target.speed == 2 && first.target.direction.y == 0
+                && near(first.target.direction,
+                        replay.target.direction.x,
+                        replay.target.direction.y,
+                        replay.target.direction.z),
+            "host-owned seed and offset reproduce planar wander");
+    const RgnVec3 points[] = {{1, 0, 0}, {2, 0, 0}, {3, 0, 0}};
+    const RgnSteeringEpoch epoch = {{5, 1}, 10};
+    RgnSteeringDestinationInput destinations = {.epoch = epoch,
+                                                .expected = epoch,
+                                                .observation = {6, 1},
+                                                .sample = {UINT64_C(0x61c8864680b583eb), 0},
+                                                .limits = {3, 512, 4}};
+    RgnSteeringRandomPointReport choice;
+    require(rgnSteeringSelectRandomPoint(&destinations, points, 3, &choice) == rgnWorkLimit
+                && choice.diagnostics.work == 4 && choice.nextOffset == 0
+                && !choice.diagnostics.hasTarget,
+            "rejected draw consumes work but does not advance the host cursor");
+    destinations.limits.work = 5;
+    require(rgnSteeringSelectRandomPoint(&destinations, points, 3, &choice) == rgnReady
+                && choice.nextOffset == 2 && choice.diagnostics.work == 5 && choice.index < 3
+                && near(choice.target.position, points[choice.index].x, 0, 0),
+            "a larger caller grant exposes the accepted native draw");
+}
+
 int main(void) {
+    targetPrediction();
+    targetFrame();
+    targetCollections();
+    targetExploration();
     const RgnSteeringEpoch epoch = {{1, 1}, 2};
     const RgnSteeringRangeSettings range = {6, 7, 8, 2};
     const RgnSteeringFacingSettings facingSettings = {2, 4, 100};

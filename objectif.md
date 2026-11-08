@@ -48,6 +48,25 @@ reinterpretée supposerait la disposition C++ du noyau côté ABI. Une
 copie bornée maintient cette séparation. Les appels à taille fixe
 utilisent des records locaux. Voir les trois sources de P01.
 
+### P03 — Rendre les résultats réutilisables après l'appel
+
+Les huit points d'entrée utilisent des rapports typés avec le même
+diagnostic de présence, statut, travail et octets. Une cible C
+contient son observation en ligne. Java restitue les records
+Target et FacingObservation déjà acceptés par le steering. Les
+statuts spécifiques de la trace et de l'interception sont exposés
+par les nouveaux résolveurs. Les rapports de composition T119 et
+T120 gardent leur comportement.
+
+Pour N points ou échantillons, l'arena Java et le tableau natif
+utilisent chacun O(N) octets temporaires sous leur quota. La copie
+native débite N crédits, avant allocation, puis le résolveur dépense
+le reste du même grant. Une région intérieure saute le tableau.
+Le tirage natif reste borné par les crédits de tirage, même si le
+transport prépare le tableau entier. Emprunter le résultat à
+l'arena ou conserver les tableaux entre appels compliquerait leur
+durée de vie et leur comptabilité. Voir les trois sources de P01.
+
 ### Critères de fin
 
 1. Qualifier la prédiction, l'interception, l'offset et la pose avec
@@ -61,6 +80,6 @@ utilisent des records locaux. Voir les trois sources de P01.
 
 ### Prochaine action
 
-Tracer le format des rapports de cibles, les tableaux et le
-raccord avec Target, TargetMotion et FacingObservation. Vérifier
-les catégories des bancs natifs avant d'ajouter les points d'entrée.
+Les contrats directs, les 14 régressions natives et le paquet Windows
+passent. Publier le lot puis remplacer le bloc.
+[Bilan de réalisation](docs/build.md#java-steering-targets).
