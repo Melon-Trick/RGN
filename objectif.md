@@ -5,58 +5,59 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T101 — Rechercher un détour avec des transitions échantillonnées
+## Tâche courante — T102 — Exposer la recherche des transitions déclarées aux bindings
 
 ### Contexte et exigences
 
-U03, U07, U18 et U19–U22 demandent une recherche commune sur
-des mouvements réellement exécutables, sous limites. Le
-[vol Créatif T100](docs/build.md#minecraft-connected-native-flight)
-admet et exécute une trace déclarée jusqu'au repos. Il ne
-cherche pas l'ordre de plusieurs entrées autour d'un obstacle.
-Le noyau expose déjà `MovementSource`, `MovementSearchSpace`
-et le builder de séquence.
+U03, U07, U18 et U19–U22 demandent que l'hôte fournisse les
+mouvements et que RGN compose ses services. Le
+[contrat T101](docs/kernel.md#sampled-movement-search) qualifie le
+détour dans le noyau. Le binding sait déjà préparer une séquence
+déclarée échantillonnée, tandis que son planificateur Volume
+génère des transitions à partir de paramètres continus.
+Paper doit pouvoir soumettre des choix exécutables au noyau
+avant de régler leurs commandes observées.
 
-### P01 — Composer le problème de recherche dans le propriétaire existant
+### P01 — Une source bornée de données sous le plan existant
 
-Vérifier le chemin complet dans le noyau avec un petit problème
-3D dont l'hôte propose des transitions échantillonnées. La source
-déclare les états canoniques, y compris vitesse et support, et
-décrit de nouveau les actions retenues sous la même révision.
-Le noyau vérifie le balayage avant d'offrir l'arête au solveur
-existant, puis prépare la séquence retenue avant admission.
-Conserver l'heuristique nulle tant qu'aucune borne de coût par
-distance n'est garantie par les mouvements déclarés. Borner
-l'énumération et les octets sous les quotas existants, sans matrice
-ni copie des traces déjà immuables.
+Pour la première tranche, transmettre un graphe fini figé,
+avec états canoniques, transitions indexées et traces du format
+existant. Étudier les tableaux contigus et les plages sortantes
+par état pour borner l'énumération et garder O(V+A) d'index pour
+V états et A actions. Les bornes de cardinalité, d'octets et de
+travail précèdent les allocations et les accès. Le propriétaire
+natif retient les données nécessaires à l'avance incrémentée
+par tranches. La géométrie reste au callback hôte existant.
 
-Une recherche purement géométrique suivie d'une conversion directe
-pourrait choisir une arête irréalisable avec les touches ou la
-dérive. Une recherche sur un espace de contrôle continu dépasse
-le besoin de cette première tranche et change les garanties
-de coût et de mémoire. Le résultat porte sur l'ensemble fini
-des états et actions fournis par l'hôte. Le banc Paper garde
-sa physique et ses données dans le module d'intégration.
-[LaValle, trajectoires d'actions](https://lavalle.pl/planning/ch14.pdf) ·
+Réutiliser le `RgnPlan`, `MovementSource`, le builder, le
+registre de recherche et le transfert d'autorité déjà présents.
+Comparer la représentation compacte à une API de callbacks
+pour générer les choix à chaque expansion. Les callbacks sont
+utiles pour les grands domaines, mais ajoutent une frontière
+de réentrance et de durée de vie à cette première tranche.
+Une matrice dense croît avec le carré des états. La topologie
+reste stable pour la durée d'un plan. Les changements,
+la génération à la demande et la certification du client
+Paper sur un détour sont des étapes distinctes.
 [Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf) ·
-[Hart, Nilsson et Raphael, recherche sur graphe](https://doi.org/10.1109/TSSC.1968.300136)
+[Boost.Graph, stockage des arêtes en tableaux compacts](https://www.boost.org/doc/libs/1_61_0/libs/graph/doc/compressed_sparse_row.html) ·
+[Java 25, tailles et durées de vie des segments natifs](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
 
 ### Critères de fin
 
-1. Faire choisir par la recherche commune un détour en plusieurs
-   mouvements échantillonnés quand l'arête directe est obstruée.
-2. Repréparer les actions retenues sous la révision déclarée
-   et vérifier les jonctions et l'admission dans une séquence.
-3. Distinguer épuisement du graphe couvert, données manquantes,
-   incohérence d'état et quotas, sans publier de commande.
-4. Exécuter le contrat ciblé sous Windows et Linux x64 et
-   identifier précisément la frontière de raccord Paper.
+1. Ouvrir le graphe échantillonné depuis C et Java, conserver
+   ses données après fermeture de l'arène d'entrée et faire
+   sélectionner le détour par le noyau commun.
+2. Récupérer les phases et régler les reçus sous la même
+   autorité. Préserver les identités, les états de jonction
+   et le refus de publication hors couverture.
+3. Exercer les entrées incohérentes, les quotas distincts et
+   la durée de vie des callbacks. Vérifier le binding généré
+   et les consommateurs C et Java sous Windows et Linux x64.
 
 ### Prochaine action
 
-Lire les tests `MovementSearchSpace`, les propriétaires de
-préparation et les limites du binding. Vérifier si la composition
-native accepte déjà les modèles échantillonnés sans adaptation.
-Ajouter le contrat de détour dans la famille de tests existante,
-puis corriger uniquement les écarts révélés entre la recherche,
-la revalidation et l'admission.
+Comparer `declared_sequence.cpp` et l'ouverture statique Volume.
+Identifier le décodage de traces et le propriétaire de plan
+réutilisables, puis raccorder une source native compacte avec
+un premier contrat C avant d'ouvrir le builder Java.
