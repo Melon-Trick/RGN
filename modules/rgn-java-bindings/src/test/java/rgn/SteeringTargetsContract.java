@@ -8,7 +8,10 @@ import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.Steering.Composition;
+import rgn.Steering.CompositionSettings;
 import rgn.Steering.Epoch;
+import rgn.Steering.ExtendedComposition;
 import rgn.Steering.Frame;
 import rgn.Steering.Input;
 import rgn.Steering.Issue;
@@ -16,6 +19,7 @@ import rgn.Steering.Lead;
 import rgn.Steering.Limits;
 import rgn.Steering.PredictionSettings;
 import rgn.Steering.Settings;
+import rgn.Steering.SpringSettings;
 import rgn.Steering.Target;
 import rgn.Steering.TargetMotion;
 import rgn.Steering.Term;
@@ -48,6 +52,7 @@ final class SteeringTargetsContract {
     static void run(Steering steering) {
         predictions(steering.targets());
         frame(steering.targets());
+        relativeRoles(steering);
         collections(steering);
         exploration(steering.targets());
         System.out.println("Steering Java targets: prediction, poses, observed collections and deterministic exploration");
@@ -80,6 +85,51 @@ final class SteeringTargetsContract {
             && near(pose.attitude().forward(), UP) && near(pose.attitude().upHint(), EAST)
             && pose.attitude().epoch().equals(EPOCH), "owned pose and point share exact frame semantics");
         refused(targets.offset(frame, offset, new Epoch(EPOCH.frame(), 5), FIXED), Status.STALE, Issue.STALE_TARGET);
+    }
+
+    private static void relativeRoles(Steering steering) {
+        record Course(Vec3 offset, Vec3 restingPoint, Vec3 turningPoint, Vec3 turningVelocity) {}
+        var origin = new Vec3(4, 5, 6);
+        var resting = new Frame(origin, EAST, UP, ZERO, ZERO, EPOCH, OBSERVATION);
+        var now = new Epoch(EPOCH.frame(), EPOCH.time() + 1);
+        var turning = new Frame(origin, FORWARD, UP, EAST, new Vec3(0, -.5, 0), now,
+            new Revision(OBSERVATION.identity(), OBSERVATION.revision() + 1));
+        var courses = List.of(
+            new Course(new Vec3(2, 0, 0), new Vec3(6, 5, 6), new Vec3(4, 5, 8), ZERO),
+            new Course(new Vec3(0, 2, 0), new Vec3(4, 5, 4), new Vec3(6, 5, 6), new Vec3(1, 0, 1)),
+            new Course(new Vec3(0, -2, 0), new Vec3(4, 5, 8), new Vec3(2, 5, 6), new Vec3(1, 0, -1)));
+        var settings = new Settings(4, 10, 0, 1, OptionalDouble.empty(), null, null,
+            OptionalDouble.empty(), null);
+        var limits = new Limits(1, 32, 4096, 0, 0, 32);
+        var rendezvous = new CompositionSettings(OptionalDouble.empty(), OptionalDouble.of(1));
+        var spring = new SpringSettings(4, 4, .5, OptionalDouble.empty());
+        for (var course : courses) {
+            var atRest = ready(steering.targets().offset(resting, course.offset(), EPOCH, FIXED));
+            require(atRest.position().equals(course.restingPoint()) && atRest.motion().velocity().equals(ZERO),
+                "stationary placement uses the explicit forward and left axes");
+            var target = ready(steering.targets().offset(turning, course.offset(), now, FIXED));
+            require(target.position().equals(course.turningPoint())
+                && target.motion().velocity().equals(course.turningVelocity()),
+                "forward and both escort offsets turn with the target and carry point velocity");
+            var observed = new State(target.position(), target.motion().velocity(), OptionalLong.empty(), 0);
+            var input = new Input(observed, OBSERVATION, now, .25, settings, limits);
+            var axes = new Composition(target, null, null, null, null);
+            var motion = new ExtendedComposition(axes, "rgn.rendezvous", null, null, OptionalDouble.empty(),
+                null, null, null, null, rendezvous);
+            var damped = new ExtendedComposition(axes, "rgn.spring", null, null, OptionalDouble.empty(),
+                null, null, null, null, rendezvous);
+            var following = steering.composeExtended(input, motion).preference();
+            var dampedFollowing = steering.composeExtended(input, damped, spring).preference();
+            require(following.status() == Status.READY && dampedFollowing.status() == Status.READY
+                && near(following.velocity().orElseThrow(), target.motion().velocity())
+                && dampedFollowing.velocity().equals(following.velocity()),
+                "both policies preserve the co-moving placement at equilibrium");
+            var expired = new Input(observed, OBSERVATION, new Epoch(now.frame(), now.time() + 1), .25,
+                settings, limits);
+            var refusal = steering.composeExtended(expired, motion).preference();
+            require(refusal.status() == Status.STALE && refusal.issue() == Issue.STALE_TARGET
+                && refusal.velocity().isEmpty(), "expired placement cannot authorize a new preference");
+        }
     }
 
     private static void collections(Steering steering) {

@@ -11795,3 +11795,59 @@ fichiers sont hors de sa base ciblée.
 Le [transport T151](build.md#spring-steering-binding) expose les
 réglages aux évaluations et aux phases locales C et Java.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="lead-and-escort-steering"></a>
+
+### Guidage en tête et escorte latérale — T152
+
+LEAD suit le point `{avance, 0, 0}` avec une avance positive.
+ESCORT suit `{0, côté, 0}`, où une distance signée positive
+désigne la gauche et une négative la droite. Les distances
+viennent de l'hôte. Le résolveur lit les axes avant, gauche et
+haut dans le repère observé de la cible. Il ajoute à la vitesse
+de l'origine celle due à la rotation du bras du point.
+
+En C++, passer le décalage à
+`resolveSteeringOffset(frame, offset, epoch, work)` et fournir
+`result.target->view()` à la composition de
+`steeringAlgorithms::rendezvous` tant que le résultat est vivant.
+En Java, appeler `steering.targets().offset(frame, offset, epoch, limits)`,
+puis utiliser le `Target` obtenu dans une composition linéaire
+`rgn.rendezvous` avec un `rendezvousResponseTime` explicite.
+À chaque frontière, vérifier le statut et résoudre à nouveau
+avec l'observation courante avant de préparer la phase suivante.
+
+Le rendez-vous corrige l'écart au point et reprend sa vitesse.
+Le ressort amorti constitue une autre composition avec des gains
+et un intervalle configurés. Les deux retrouvent la même vitesse
+à l'équilibre. Un décalage en axes du monde ne suivrait pas le
+virage. Déduire l'avant de la vitesse rendrait le placement
+indéterminé au repos. La séparation, les contacts et le freinage
+restent régis par la préparation et les reçus. Une politique de
+choix du côté face à une menace relève de l'hôte.
+[Reynolds](https://www.red3d.com/cwr/steer/LeaderFollow.html) ·
+[Lynch et Park](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
+[Desai, Ostrowski et Kumar](https://repository.upenn.edu/bitstreams/4d6d3f32-2d5f-46f3-992c-2cae37685cb2/download).
+
+Sur Windows et Linux x64, les 18 contrats natifs ciblés
+et le contrat Java passent. Chaque parcours natif règle
+16 phases de 0,5 unité de temps. Le corps observé reste
+du côté attendu à chaque reçu. Les écarts maximaux sur
+les huit dernières phases sont identiques sur les deux OS.
+
+| Banc | Erreur de position | Erreur de vitesse |
+| --- | ---: | ---: |
+| LEAD Ground | 0,062508 | 0,016380 |
+| LEAD Volume | 0,062508 | 0,016380 |
+| ESCORT à gauche Ground | 0,063872 | 0,016293 |
+| ESCORT à droite Volume | 0,062496 | 0,016292 |
+
+Les cas d'expiration et d'obstacle conservent le propriétaire
+jusqu'au freinage observé, sans publier la phase refusée.
+Le contrat Java vérifie les trois placements au repos et
+après virage, la co-motion et l'expiration. La réalisation
+physique des recettes est qualifiée dans le banc C++.
+Le formatage passe. L'audit de nommage couvre 33 fichiers via
+l'unité modifiée sans diagnostic. Les 389 autres fichiers
+sont hors de sa base ciblée.
+[Portée des tests](../tools/test/DEVELOPMENT.md).

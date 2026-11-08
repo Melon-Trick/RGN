@@ -2636,13 +2636,16 @@ void springRefusals() {
     checkBoundaryStop(expired);
 }
 
-void followOffsetMotion(bool ground) {
+struct OffsetCourse {
+    const char* label;
+    Vec3 localOffset, initialArm, axis;
+};
+
+void followOffsetMotion(bool ground, const OffsetCourse& course) {
     Fixture f(ground);
     configureRendezvous(f);
     constexpr Vec3 initialForward{1, 0, 0}, initialUp{0, 1, 0};
-    const auto axis = ground ? initialUp : initialForward;
-    const auto localOffset = ground ? Vec3{2, 1, 0} : Vec3{0, 1.5, 2};
-    const auto initialArm = ground ? Vec3{2, 0, -1} : Vec3{0, 2, -1.5};
+    const auto [label, localOffset, initialArm, axis] = course;
     const auto drift = ground ? Vec3{.25, 0, .125} : Vec3{.125, .25, .125};
     const Vec3 origin{2, ground ? 0. : 3., 1};
     constexpr double rate = .25;
@@ -2685,8 +2688,11 @@ void followOffsetMotion(bool ground) {
                 "the same owner observes each admitted phase with the domain's support");
         const auto endAge = observed.time - start;
         const auto endArm = rotated(initialArm, axis, rate * endAge);
+        const auto relative = observed.state.position - origin - drift * endAge;
+        require(dot(relative, endArm) > 0,
+                "the observed body stays on the requested side of the target");
         if (phase >= phases / 2) {
-            const auto positionError = observed.state.position - origin - drift * endAge - endArm;
+            const auto positionError = relative - endArm;
             const auto velocityError = observed.state.velocity - drift - cross(omega, endArm);
             maximumPositionError = std::max(maximumPositionError, positionError.length());
             maximumVelocityError = std::max(maximumVelocityError, velocityError.length());
@@ -2698,35 +2704,44 @@ void followOffsetMotion(bool ground) {
     require(maximumPositionError < .12 && maximumVelocityError < .08 && worldOffsetError > 3
                 && f.host.sweeps == phases,
             "the settled follower tracks the rotating offset through admitted sweeps");
-    std::printf(
-        "%s follow offset position_error=%.6f velocity_error=%.6f world_offset_error=%.6f\n",
-        ground ? "ground" : "volume",
-        maximumPositionError,
-        maximumVelocityError,
-        worldOffsetError);
+    std::printf("%s %s position_error=%.6f velocity_error=%.6f world_offset_error=%.6f\n",
+                ground ? "ground" : "volume",
+                label,
+                maximumPositionError,
+                maximumVelocityError,
+                worldOffsetError);
     require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
             "following the offset can stop under the same owner");
     checkBoundaryStop(f);
 }
 
+void offsetCourses(bool ground) {
+    constexpr Vec3 up{0, 1, 0}, forward{1, 0, 0};
+    followOffsetMotion(ground,
+                       ground ? OffsetCourse{"follow offset", {2, 1, 0}, {2, 0, -1}, up}
+                              : OffsetCourse{"follow offset", {0, 1.5, 2}, {0, 2, -1.5}, forward});
+    followOffsetMotion(ground, {"lead", {2, 0, 0}, {2, 0, 0}, ground ? up : Vec3{0, .6, .8}});
+    followOffsetMotion(ground,
+                       ground ? OffsetCourse{"escort left", {0, 2, 0}, {0, 0, -2}, up}
+                              : OffsetCourse{"escort right", {0, -2, 0}, {0, 0, 2}, forward});
+}
+
 void followOffsetRefusals() {
-    for (const bool blocked : {false, true}) {
+    const auto check = [](Vec3 localOffset, bool blocked) {
         Fixture f;
         configureRendezvous(f);
-        SteeringFrameObservation frame{{},
-                                       {1, 0, 0},
-                                       {0, 1, 0},
-                                       {},
-                                       {},
-                                       {f.host.steeringFrame(), f.host.current.time},
-                                       {8, 1}};
+        // Both requested offsets point into the fixture wall's positive X
+        // half-space. An escort reaches it through the target's left axis.
+        const auto forward = localOffset.x != 0 ? Vec3{1, 0, 0} : Vec3{0, 0, 1};
+        SteeringFrameObservation frame{
+            {}, forward, {0, 1, 0}, {}, {}, {f.host.steeringFrame(), f.host.current.time}, {8, 1}};
         auto wrongEpoch = frame.epoch;
         ++wrongEpoch.frame.revision;
-        auto offset = resolveSteeringOffset(frame, {1, 0, 0}, wrongEpoch, f.work);
+        auto offset = resolveSteeringOffset(frame, localOffset, wrongEpoch, f.work);
         require(offset.status == SteeringStatus::incompatibleFrame && !offset.target
                     && f.host.sweeps == 0,
                 "an incompatible frame does not produce a target");
-        offset = resolveSteeringOffset(frame, {1, 0, 0}, frame.epoch, f.work);
+        offset = resolveSteeringOffset(frame, localOffset, frame.epoch, f.work);
         require(offset.status == SteeringStatus::ready && offset.target,
                 "a fresh target can start offset following");
         f.composition.target = offset.target->view();
@@ -2738,12 +2753,12 @@ void followOffsetRefusals() {
             f.host.wall = 2;
             frame.epoch = now;
             ++frame.revision.revision;
-            offset = resolveSteeringOffset(frame, {10, 0, 0}, now, f.work);
+            offset = resolveSteeringOffset(frame, localOffset * 10, now, f.work);
             require(offset.status == SteeringStatus::ready && offset.target,
                     "a fresh offset still requires physical admission");
             f.composition.target = offset.target->view();
         } else {
-            const auto stale = resolveSteeringOffset(frame, {1, 0, 0}, now, f.work);
+            const auto stale = resolveSteeringOffset(frame, localOffset, now, f.work);
             require(stale.status == SteeringStatus::staleTarget && !stale.target,
                     "the frame resolver refuses the previous observation");
         }
@@ -2760,6 +2775,10 @@ void followOffsetRefusals() {
                     "a resolved offset also expires before locomotion is evaluated");
         }
         checkBoundaryStop(f);
+    };
+    for (const Vec3 localOffset : {Vec3{1, 0, 0}, Vec3{0, 1, 0}}) {
+        check(localOffset, false);
+        check(localOffset, true);
     }
 }
 
@@ -3598,9 +3617,9 @@ int main(int argc, char** argv) {
         else if (category == "spring-refusals")
             springRefusals();
         else if (category == "follow-offset-ground")
-            followOffsetMotion(true);
+            offsetCourses(true);
         else if (category == "follow-offset-volume")
-            followOffsetMotion(false);
+            offsetCourses(false);
         else if (category == "follow-offset-refusals")
             followOffsetRefusals();
         else if (category == "trail-ground")

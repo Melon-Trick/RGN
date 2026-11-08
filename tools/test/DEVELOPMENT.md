@@ -821,6 +821,13 @@ Sous ASan/UBSan, exécuter `follow-offset-ground`,
 `follow-offset-volume` et `follow-offset-refusals` dans
 `rgn.steering-execution-sanitized`.
 
+Pour LEAD et ESCORT T152, cibler `steering-execution-follow-offset-*`
+et les régressions rendez-vous, continuation, balayage et autorité.
+Rejouer les cas offset du résolveur, les préférences rendez-vous et
+la dynamique du ressort. Cibler `testSteeringJava` ou son entrée Java
+avec le binding généré. Vérifier les décalages signés au repos,
+la vitesse au virage, la co-motion et les refus avant commande.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.
