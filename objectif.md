@@ -5,41 +5,41 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T160 — Évaluation FLOCK groupée avec table partagée
+## Tâche courante — T161 — Suivi de file locale en C et Java
 
 ### Contexte et exigences
 
-[T159](docs/build.md#flock-preference-binding) expose les préférences de
-voisinage en C et Java. Pour chaque appel Java, la table de A acteurs
-est encodée à nouveau. Un hôte qui évalue G corps dans le même snapshot
-paie O(A × G) en encodage alors que les groupes restent stables.
-Réduire ce coût pour U05, U06 et U25 sans dupliquer les observations.
+[T25a](docs/kernel.md#local-queue) qualifie la file locale en C++.
+Le noyau résout le lien entre un agent et son prédécesseur à partir
+d'un ordre publié et d'un snapshot. Le binding ne permet pas encore
+de composer cette préférence avec les phases physiques. U02, U05,
+U06 et U25 demandent l'accès Java au même contrat avec un coût borné.
 
 ### Décisions à éprouver
 
-Étudier un appel groupé synchrone Java qui partage la même arène,
-la table encodée et le snapshot. Réutiliser la fonction C existante
-pour chaque demande et partager le budget de travail sur le lot.
-Conserver les réglages et les statuts par corps dans l'ordre des
-demandes. Définir explicitement le sort d'une demande non évaluée
-faute de budget et borner le nombre de résultats. Le rapport ne porte
-aucun effet physique. L'hôte garde la preuve et la publication.
+Emprunter le snapshot natif. Transporter le rang, les révisions de
+l'ordre et de la population, l'observation, l'axe hôte et les limites.
+Le noyau n'utilise que les indices du corps et de son prédécesseur.
+Étudier une vue scalaire révisée de cette paire qui réutilise les
+validations et le calcul existants. Conserver le coût O(1) de
+résolution dans le binding. Renvoyer la préférence de vitesse et
+sa limite terminale ensemble. La tête conserve son guidage.
 
-Un handle persistant pourrait amortir la table entre plusieurs lots
-mais ajouterait un propriétaire et une allocation résidente. Un
-downcall natif groupé réduirait aussi les traversées de frontière au
-prix d'une nouvelle surface C. Mesurer d'abord la réutilisation dans
-la façade Java. La requête spatiale, le scratch natif par corps et la
-preuve physique ont des coûts distincts.
-[Reynolds](https://cal.cs.umbc.edu/Courses/CS6660/Papers/p25-reynolds.pdf) ·
-[van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
-[Java 25, Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+Copier l'ordre entier pour chaque corps augmenterait le coût du
+transport. Choisir un voisin par distance changerait de prédécesseur
+à proximité d'une autre file. La preuve de mouvement continue utilise
+le snapshot entier, avec les limites du profil. Le noyau de steering
+consomme l'ordre publié et le repère local de l'hôte. Les changements
+d'ordre et l'admission restent sous la responsabilité de l'hôte.
+[Reynolds](https://www.red3d.com/cwr/steer/LeaderFollow.html) ·
+[Treiber et al.](https://arxiv.org/abs/cond-mat/0002177) ·
+[Seyfried et al.](https://arxiv.org/abs/physics/0506170).
 
 ### Validation et prochaine action
 
-Comparer l'évaluation groupée aux appels individuels sur plusieurs
-tailles de roster et de lot. Vérifier les valeurs et statuts, les
-refus de révision et d'identité, la fermeture du snapshot et
-l'épuisement des plafonds. Mesurer les octets de transport et
-les crédits. Rejouer la composition physique T159 et le paquet
+Comparer la vue complète et la vue de paire pour une tête et un suiveur.
+Tester l'ordre périmé, un prédécesseur invalide ou sans vitesse, la
+limite de travail et la constance des octets transportés. Raccorder
+la consigne et sa limite terminale à la préparation d'une phase.
+Rejouer les tests natifs de file, les contrats C touchés et le paquet
 Java sous Windows et Linux x64.
