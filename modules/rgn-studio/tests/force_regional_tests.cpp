@@ -15,6 +15,7 @@
 #include <charconv>
 #include <cstdio>
 #include <string_view>
+#include <vector>
 
 namespace {
 using namespace rgn;
@@ -2022,16 +2023,26 @@ void compareTripleCourses() {
     tripleCourse(2, TripleCourse::conflict);
 }
 
+struct ScaledCourseLength {
+    std::size_t passages;
+    std::optional<std::size_t> delayedPassage;
+    std::optional<std::uint64_t> navigationGrant{};
+    bool expectWorkLimit{};
+};
+
 rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
                                                 std::size_t members,
                                                 std::optional<std::size_t> jointLimit = {},
                                                 bool conflict = false,
-                                                std::optional<std::size_t> passages = {}) {
+                                                std::optional<ScaledCourseLength> length = {}) {
     using namespace rgn::studio;
     const bool ground = domain == SceneDomain::ground;
     auto demo = regionalPassageSettings(domain, true);
-    if (passages)
-        demo.passages = *passages;
+    if (length) {
+        demo.passages = length->passages;
+        demo.faultPassage = length->delayedPassage.value_or(demo.faultPassage);
+        demo.navigationWork = length->navigationGrant;
+    }
     const auto first = demo.lanes.front().spawn;
     demo.lanes.clear();
     demo.lanes.reserve(members);
@@ -2079,7 +2090,10 @@ rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
     RegionalPassage journey(scene, demo, options, RegionalPassageDelivery::unknownOnce, memory);
     require(journey.memberCount() == members && !journey.memberObservation(members),
             "scaled course exposes every member and no out-of-range observation");
-    bool pending{};
+    bool pending{}, settled{};
+    // One prior owner per member, outside the measured host PMR resource.
+    // Only the unknown-to-applied boundary requires comparison.
+    std::vector<std::optional<SourceRevision>> owners(members);
     const auto frameLimit =
         demo.passages
         * (static_cast<std::size_t>(4 * demo.phaseDuration / demo.physicalStep) + 32 * members);
@@ -2087,20 +2101,61 @@ rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
         const auto before = journey.passageReport();
         journey.frame(demo.physicalStep);
         const auto after = journey.passageReport();
-        for (std::size_t member = 0; member < members; ++member)
-            require(journey.memberObservation(member)->time == after.observations.front().time,
+        const bool awaiting = after.lastTransfer == ExecutionReceiptStatus::unknown;
+        const bool resolved = before.lastTransfer == ExecutionReceiptStatus::unknown
+                              && after.lastTransfer == ExecutionReceiptStatus::applied;
+        for (std::size_t member = 0; member < members; ++member) {
+            const auto observed = *journey.memberObservation(member);
+            require(observed.time == after.observations.front().time,
                     "every member shares the observed physical clock");
-        if (after.lastTransfer == ExecutionReceiptStatus::unknown) {
+            if (awaiting || resolved)
+                require(observed.owner && observed.owner == owners[member],
+                        "the transfer and reconciliation retain each engaged authority");
+            owners[member] = observed.owner;
+        }
+        if (awaiting) {
             pending = true;
             require(after.protectedHold && after.residentBytes == before.residentBytes
                         && after.detailBytes == before.detailBytes && after.residentBytes > 0
+                        && after.completedPassages == demo.faultPassage
                         && after.transfers == members * demo.faultPassage,
                     "the unresolved receipt retains every outgoing window and the shared detail");
+        }
+        if (resolved) {
+            settled = true;
+            require(after.completedPassages == demo.faultPassage
+                        && after.transfers == before.transfers + members,
+                    "reconciliation settles the transfers once before the next passage");
         }
         if (journey.finished() || after.phase == JourneyPhase::failed)
             break;
     }
     const auto report = journey.passageReport();
+    if (length && length->expectWorkLimit) {
+        require(report.phase == JourneyPhase::failed
+                    && report.problem.movement == MovementStatus::workLimit && pending && settled
+                    && report.completedPassages > demo.faultPassage
+                    && report.completedPassages < demo.passages
+                    && report.transfers == members * report.completedPassages
+                    && !report.regionalBytes && !report.protectedHold,
+                "the original grant stops at a settled boundary without a partial transfer");
+        const auto offset = demo.passageStride * static_cast<double>(report.completedPassages - 1);
+        for (std::size_t member = 0; member < members; ++member) {
+            const auto observed = *journey.memberObservation(member);
+            require(observed.state.position == demo.lanes[member].goal + offset
+                        && observed.state.velocity == Vec3{} && !observed.owner,
+                    "the budget refusal preserves the last confirmed rest observations");
+        }
+        std::printf(
+            "scaled-limit passages=%zu transfers=%zu nav=%llu detail_builds=%zu detail_work=%llu regional=%zu\n",
+            report.completedPassages,
+            report.transfers,
+            static_cast<unsigned long long>(report.navigationWork),
+            report.detailBuilds,
+            static_cast<unsigned long long>(report.detailWork),
+            report.peakRegionalBytes);
+        return report;
+    }
     if (jointLimit || conflict) {
         const auto expected =
             jointLimit ? MovementStatus::memoryLimit : MovementStatus::unsupported;
@@ -2144,9 +2199,10 @@ rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
             report.peakRegionalBytes,
             static_cast<unsigned long long>(report.navigationWork),
             static_cast<unsigned long long>(report.physicalWork));
-    require(journey.finished() && pending && report.unknownReceipts == 1
+    require(journey.finished() && pending && settled && report.unknownReceipts == 1
                 && report.transfers == members * demo.passages
-                && report.simultaneousPassages == demo.passages && !report.regionalBytes,
+                && report.simultaneousPassages == demo.passages && !report.regionalBytes
+                && !report.residentBytes && !report.detailBytes && !report.protectedHold,
             "all passages complete and the final receipts release the regional leases");
     for (std::size_t member = 0; member < members; ++member) {
         const auto body = *journey.memberObservation(member);
@@ -2183,11 +2239,44 @@ rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
                 static_cast<unsigned long long>(report.admissionProof.rootBounds),
                 static_cast<unsigned long long>(report.admissionProof.neighborhood),
                 static_cast<unsigned long long>(report.admissionProof.sweeps));
-    if (passages)
-        std::printf("scaled-profile distance=%g arrival_error=0 transaction_bytes=%zu\n",
-                    demo.passageStride.length() * static_cast<double>(demo.passages),
-                    options.transactionBytes);
+    if (length)
+        std::printf(
+            "scaled-profile distance=%g arrival_error=0 transaction_bytes=%zu delayed_passage=%zu transfers=%zu detail_builds=%zu detail_work=%llu\n",
+            demo.passageStride.length() * static_cast<double>(demo.passages),
+            options.transactionBytes,
+            demo.faultPassage,
+            report.transfers,
+            report.detailBuilds,
+            static_cast<unsigned long long>(report.detailWork));
     return report;
+}
+
+void compareLongCourses(rgn::studio::SceneDomain domain) {
+    constexpr std::size_t members = 8, shortPassages = 8, longPassages = 32;
+    // The observed short Ground course consumed 9.44M credits. This
+    // explicit fixture grant covers four times that work with headroom
+    // and is identical for both lengths and both domains.
+    constexpr std::uint64_t navigationGrant = 40'000'000;
+    const auto shorter =
+        scaledCourse(domain,
+                     members,
+                     {},
+                     false,
+                     ScaledCourseLength{shortPassages, shortPassages / 2, navigationGrant});
+    const auto longer =
+        scaledCourse(domain,
+                     members,
+                     {},
+                     false,
+                     ScaledCourseLength{longPassages, longPassages / 2, navigationGrant});
+    require(shorter.peakResidentBytes == longer.peakResidentBytes
+                && shorter.peakDetailBytes == longer.peakDetailBytes
+                && shorter.peakRegionalBytes == longer.peakRegionalBytes,
+            "live regional windows and detail are bounded independently of course length");
+    require(shorter.routeBytes < longer.routeBytes && shorter.navigationWork < longer.navigationWork
+                && shorter.physicalWork < longer.physicalWork
+                && shorter.detailBuilds < longer.detailBuilds,
+            "summaries and cumulative work account for the longer course");
 }
 
 void compareScaledCourses(rgn::studio::SceneDomain domain) {
@@ -3634,7 +3723,7 @@ int main(int argc, char** argv) {
                          members,
                          {},
                          false,
-                         passages);
+                         ScaledCourseLength{passages, {}});
             return 0;
         }
         if (argc != 2)
@@ -3695,6 +3784,16 @@ int main(int argc, char** argv) {
             compareScaledCourses(rgn::studio::SceneDomain::ground);
         else if (name == "joint-course-scale-volume")
             compareScaledCourses(rgn::studio::SceneDomain::volume);
+        else if (name == "joint-course-long-ground")
+            compareLongCourses(rgn::studio::SceneDomain::ground);
+        else if (name == "joint-course-long-volume")
+            compareLongCourses(rgn::studio::SceneDomain::volume);
+        else if (name == "joint-course-long-ground-work-limit")
+            scaledCourse(rgn::studio::SceneDomain::ground,
+                         8,
+                         {},
+                         false,
+                         ScaledCourseLength{32, 16, {}, true});
         else if (name == "joint-course-scale-conflict") {
             scaledCourse(rgn::studio::SceneDomain::ground, 8, {}, true);
             scaledCourse(rgn::studio::SceneDomain::volume, 8, {}, true);

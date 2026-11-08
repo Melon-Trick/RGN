@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+Pour la résidence régionale T131, reconstruire `rgn.studio-force-regional`
+et cibler `^rgn[.]studio-force-regional-(joint-course-(long-(ground(-work-limit)?|volume)|scale-(ground|volume|conflict)|quota)|rolling-detail-(ground|volume)|ground-course-unknown|course-residence)$`
+sous Windows et Linux. Les deux cas longs comparent huit corps sur huit et
+32 passages, avec un reçu inconnu à mi-parcours et les mêmes plafonds
+physiques. Relever les octets de résumés, fenêtres, détail et pic PMR,
+ainsi que les crédits de navigation et de preuve physique. Sous Linux,
+rejouer `joint-course-long-ground`, `joint-course-long-volume`,
+`joint-course-long-ground-work-limit` et `joint-course-scale-conflict`
+avec `rgn.studio-force_regional-sanitized`.
+Le refus au plafond Ground par défaut vérifie la dernière frontière
+physique et la restitution des fenêtres.
+
 Pour les traces à voisinage partagé T130, cibler `:rgn-java:testGroupJava`,
 le paquet Windows et les contrats C `^rgn[.]java-(group|steering|steering-phase)-contract$`
 sous Windows et Linux. Comparer les formes brute et empruntée sur le

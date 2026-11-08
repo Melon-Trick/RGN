@@ -4855,6 +4855,68 @@ Format et nommage vérifiés.
 [Botea et al., HPA*](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
 [Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
 
+<a id="studio-long-regional-group"></a>
+
+### Huit corps sur 8 et 32 passages régionaux — T131
+
+Le banc de forces conserve la même tuile, la même résolution, les
+mêmes huit corps et les mêmes plafonds physiques. Le reçu inconnu
+arrive après quatre passages sur le parcours court et seize sur le
+long. Il conserve les autorités engagées et les baux des deux côtés
+du transfert. Le règlement confirme chaque transfert une fois. Les
+256 transferts du parcours long se terminent par huit arrivées au
+repos sans propriétaire ni fenêtre résidente. L'identité d'exécution
+est comparée autour du transfert différé. Après une arrivée locale
+réglée, le passage suivant peut admettre le corps à nouveau au repos.
+
+| Domaine | Passages | Distance | Fenêtres au pic (o) | Détail au pic (o) | Pic régional (o) | Résumés (o) | Pic PMR hôte (o) | Navigation / physique (crédits) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 8 | 20 | 5 376 | 198 600 | 200 616 | 4 352 | 420 976 | 9 437 420 / 36 712 |
+| Ground | 32 | 80 | 5 376 | 198 600 | 200 616 | 16 640 | 433 264 | 34 921 064 / 145 768 |
+| Volume | 8 | 20 | 3 072 | 208 | 3 280 | 4 352 | 229 808 | 53 993 / 57 808 |
+| Volume | 32 | 80 | 3 072 | 208 | 3 280 | 16 640 | 242 096 | 215 849 / 231 184 |
+
+Le pic régional et les fenêtres restent identiques aux deux longueurs.
+Le pic PMR hôte augmente de 12 288 octets, comme la capacité retenue
+des résumés. Ces compteurs mesurent les allocations prises en charge
+par les ressources PMR. Les entrées de test, la pile et les métadonnées
+de l'allocateur relèvent du processus.
+
+Au sol, le détail passe de 9 à 33 constructions et de 8 517 708 à
+31 231 596 crédits, soit 89,4 % de la navigation à 32 passages.
+Le plafond standard de 30 millions arrête les huit corps après
+27 passages et 216 transferts confirmés, au dernier repos et sans
+bail restant. Le banc fixe explicitement 40 millions de crédits de
+navigation pour comparer les parcours complets. Les valeurs par
+défaut et les plafonds de mémoire et de physique sont identiques
+à ceux du banc initial. Le refus de mémoire et le conflit continuent
+de refuser la publication du passage concerné.
+
+Les 11 régressions régionales ciblées passent sous Windows et Linux
+avec les mêmes compteurs. Quatre cas passent avec le modèle Studio
+instrumenté ASan et UBSan sous Linux. Le formatage épinglé passe et
+clang-tidy 22 analyse 132 fichiers à partir de 37 unités Studio sous
+Linux, sans diagnostic. Les 279 autres fichiers sont hors de cette base.
+L'audit Windows s'arrête dans les en-têtes MinGW de la partie graphique.
+
+Une [capture CPU Linux Debug](evidence/t131-regional-ground.zip) conserve
+le FlameGraph, son manifeste et les compteurs du même rejeu Ground.
+`perf` échantillonne à 99 Hz sur un seul processus. Les piles qui
+contiennent `PassageMap::load` représentent 9,45 % du poids échantillonné.
+Une branche visible de `ProposalIndex::walk` porte 32,62 % de ce poids
+en incluant ses appels. Une trame non résolue apparaît dans des piles
+qui représentent 97,56 % du poids. La capture indique où séparer le
+coût de recherche de celui des validations appelées. Elle ne permet
+pas d'attribuer les coûts exclusifs, ni d'assimiler les crédits de
+construction au temps CPU. L'archive compressée occupe 45 380 octets.
+[Gregg, lecture des poids inclusifs](https://www.brendangregg.com/flamegraphs.html).
+
+[Périmètre des tests](../tools/test/DEVELOPMENT.md) ·
+[Botea et al., abstraction hiérarchique](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[Hönig et al., exécution sous contraintes physiques](https://www2.cs.sfu.ca/~hangma/pub/icaps16.pdf) ·
+[Herlihy et Wing, validation d'effets](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Kalibera et Jones, mesure de performance](https://kar.kent.ac.uk/33611/).
+
 <a id="studio-regional-partial-course"></a>
 
 ### Traversées par sous-groupe avec maintien local — fin de T57

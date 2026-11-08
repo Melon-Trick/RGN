@@ -644,6 +644,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [partage Ground T65](docs/studio.md#studio-ground-shared-samples)
   réduit les fenêtres de 1 955 328 à 10 752 octets à 16 corps
   dans le même banc, avec la table et l'index sous le quota partagé.
+  [T131](docs/studio.md#studio-long-regional-group) qualifie huit corps
+  sur 32 passages Ground et Volume, avec pics de détail et de fenêtres
+  stables, reçu différé et arrêt au repos sur plafond de travail Ground.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)

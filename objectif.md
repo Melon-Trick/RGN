@@ -13,9 +13,9 @@ L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 [T65](docs/studio.md#studio-ground-shared-samples) qualifient le
 détail régional partagé jusqu'à 16 corps. [T88](docs/kernel.md#measured-navigation-envelope)
 mesure des parcours allant jusqu'à huit passages en groupe. Les mesures
-de portée native plus longue concernent d'autres configurations. U07, U08 et U09 demandent une preuve où la
-longueur du parcours augmente sous le même plafond physique et avec des
-reçus de groupe réels.
+de portée native plus longue concernent d'autres configurations. U07, U08
+et U09 demandent une preuve où la longueur augmente sous le même plafond
+physique et avec des reçus de groupe réels.
 
 ### P01 — Allonger le parcours à géométrie locale et quotas comparables
 
@@ -40,8 +40,9 @@ banc sous forces permet de comparer la longueur au périmètre T88.
 ### P02 — Vérifier le règlement et la libération en cours de trajet
 
 Exercer un reçu de transfert inconnu après plusieurs passages observés,
-puis le régler et rejoindre chaque destination initiale sous la même
-autorité. Comparer les fenêtres et les baux autour de cette frontière.
+puis le régler sans remplacer l'autorité engagée de chaque corps.
+Comparer les fenêtres et les baux autour de cette frontière, puis
+vérifier la poursuite jusqu'aux destinations initiales.
 Rejouer un refus sous plafond et vérifier qu'il ne publie pas l'effet
 refusé. Préserver les budgets et la sécurité existants. Si le banc
 révèle une résidence croissante ou un coût inattendu, isoler le
@@ -55,6 +56,21 @@ avec les limites des géométries et hôtes déjà documentées.
 [Hönig et al., exécution physique multi-agent](https://www2.cs.sfu.ca/~hangma/pub/icaps16.pdf) ·
 [Herlihy et Wing, validation et effets](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
 [Botea, Müller et Schaeffer, abstraction hiérarchique](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf).
+
+### P03 — Distinguer le quota de travail du plafond physique
+
+Le premier rejeu Ground consomme 9 437 420 crédits à huit passages et
+atteint le plafond standard de 30 millions avant le 32e. Le pic régional
+reste à 200 616 octets. Le banc rejoue ce refus au plafond standard et
+contrôle les dernières observations au repos. Il compare ensuite les
+deux longueurs et les deux domaines sous un grant de navigation explicite
+commun de 40 millions, estimé à partir de quatre fois le coût du parcours
+court. Il conserve les mêmes plafonds de mémoire et de travail physique.
+La construction du détail est comptée séparément pour établir la cause
+du coût. Les valeurs par défaut du moteur restent celles des anciens
+bancs. Une hausse de tous les quotas aurait masqué la ressource épuisée.
+Voir les sources de P01 et P02 pour la mesure, le découpage et la
+vérification à une frontière physique.
 
 ### Critères de fin
 
@@ -71,5 +87,10 @@ avec les limites des géométries et hôtes déjà documentées.
 
 ### Prochaine action
 
-Examiner `scaledCourse` et ses quotas, puis étendre le banc existant
-pour comparer huit et 32 passages avec un reçu différé en milieu de trajet.
+Les 11 régressions passent sous Windows et Linux, dont le refus Ground
+après 27 passages au quota d'origine. Quatre cas passent avec
+instrumentation Linux. La construction représente 89,4 % des crédits
+Ground à 32 passages. La capture CPU distingue cette mesure des piles
+du parcours d'index, dont la résolution reste partielle. Publier
+[la qualification](docs/studio.md#studio-long-regional-group), puis
+isoler le coût du parcours de propositions Ground.
