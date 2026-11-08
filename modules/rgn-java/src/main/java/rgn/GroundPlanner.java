@@ -13,8 +13,12 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
+import rgn.GroundProfileHandle.NamedMove;
+import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Contact;
+import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Settings;
 import rgn.GroundRequest.State;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.internal.ffm.RgnBounds;
@@ -126,6 +130,14 @@ public final class GroundPlanner {
 
     public Plan open(GroundRequest request, GroundHost host) {
         return openGround(request, host, null, null, null);
+    }
+
+    /** Resolve a named catalogue and explicit selection once for multiple Ground attempts. */
+    public GroundProfileHandle resolveProfile(Revision profile, Revision catalogueRevision, List<NamedMove> catalogue,
+                                              List<String> selection, Settings settings, Limits limits,
+                                              SetupLimits setup, NavigationOptions options) {
+        return GroundProfileHandle.resolve(profile, catalogueRevision, List.copyOf(catalogue),
+            List.copyOf(selection), settings, limits, setup, Objects.requireNonNull(options));
     }
 
     /** Verify distinct requested anchors before building the source, including a zero-phase plan. */

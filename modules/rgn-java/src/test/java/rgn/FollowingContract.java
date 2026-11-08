@@ -23,6 +23,8 @@ import rgn.PathFollowing.VelocityLimits;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundProfile;
+import rgn.GroundProfileHandle.NamedMove;
+import rgn.GroundProfileHandle.SetupLimits;
 
 final class FollowingContract {
     private static final Revision EXECUTION = new Revision(65, 1);
@@ -58,15 +60,20 @@ final class FollowingContract {
         var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
         var host = new GroundContract.Host(.5);
         var options = options(!fenced);
-        var profile = GroundProfile.profile().movements(request.moves()).routing(request.settings())
+        var profile = GroundProfile.profile()
+            .movements(List.of(new NamedMove("surface", request.moves().getFirst())), List.of("surface"))
+            .routing(request.settings())
             .limits(request.limits()).following(options.following());
         if (!fenced) {
             profile.smoothing(options.smoothing());
         }
         var navigation = new GroundNavigation(planner);
-        try (var plan = navigation.agent(request.body()).usingProfile(profile.build())
+        var setup = new SetupLimits(65_536, 4096, 64, 4096, 4096);
+        try (var resolved = profile.resolve(planner, new Revision(112, 1), new Revision(113, 1), setup);
+             var plan = navigation.agent(request.body()).usingProfile(resolved)
             .in(new World(request.world(), request.mesh(), request.gravity()))
             .from(request.start()).goal(request.goal()).open(request.request(), host)) {
+            resolved.close();
             var report = plan.report();
             for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
                 report = plan.advance(8);

@@ -13,6 +13,11 @@ refus sous quota, la reprise locale et l'arrêt observé. Les contrats
 Ground C et Java vérifient aussi l'annulation pendant la recherche et
 après préparation, la stabilité du rapport et du travail consommé,
 l'absence de callback après annulation et le refus après admission.
+Pour le profil natif Ground, les mêmes contrats vérifient les clés
+sélectionnées, les quotas propres à la préparation et à chaque plan,
+la fermeture du profil pendant la vie des plans et leurs callbacks
+indépendants. `FollowingContract` ouvre le plan depuis le profil résolu,
+ferme le profil puis exerce le lissage, le suivi et l'arrêt observé.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

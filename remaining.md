@@ -92,7 +92,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   en C++ et via le binding Java, puis par les adaptateurs de jeu concernés.
   La [première demande Ground T139](docs/build.md#java-robotics-dsl-control)
   ouvre le plan natif, expose son annulation et conserve le contrôle de
-  l'exécution. Le partage d'un profil natif reste à raccorder.
+  l'exécution. Le profil natif résolu se réutilise entre demandes Ground.
+  La parité complète du parcours et le raccord des autres domaines restent ouverts.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis

@@ -17,6 +17,7 @@ extern "C" {
 #endif
 
 typedef struct RgnPlan RgnPlan;
+typedef struct RgnGroundProfile RgnGroundProfile;
 typedef struct RgnRegionalRoute RgnRegionalRoute;
 typedef struct RgnRegionalWorld RgnRegionalWorld;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
@@ -399,6 +400,32 @@ typedef struct RgnGroundInput {
     uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
     uint64_t samplingBytes, movementChoices;
 } RgnGroundInput;
+typedef struct RgnNamedGroundMove {
+    RgnSteeringKey key;
+    RgnMove movement;
+} RgnNamedGroundMove;
+typedef struct RgnGroundProfileInput {
+    RgnRevision profile, catalogue;
+    uint32_t strategy, reserved;
+    double edgeSpacing, projectionDistance;
+    double positionError, velocityError, timeError, maximumStep;
+    uint64_t sourceStates, sourceBytes, searchStates, queueEntries, searchBytes;
+    uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
+    uint64_t samplingBytes;
+    uint64_t work, inputBytes, movementEntries, movementKeyBytes, catalogueBytes, selectionBytes;
+} RgnGroundProfileInput;
+typedef struct RgnGroundProfileRequest {
+    RgnRevision world, request;
+    RgnVec3 origin, gravity;
+    RgnBounds localBounds;
+    RgnState initial, terminal;
+    uint64_t body;
+    uint32_t up, reserved;
+    double cellSize, cellHeight, bodyHeight, bodyRadius, climb, inputError;
+    float slopeDegrees, contourErrorCells;
+    int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
+    uint64_t work, inputBytes, meshTemporaryBytes, meshRetainedBytes, meshCells;
+} RgnGroundProfileRequest;
 typedef struct RgnGroundSessionInput {
     RgnGroundInput ground;
     RgnRevision source, graph;
@@ -1010,6 +1037,26 @@ RGN_JAVA_API RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
                                                 const RgnNavigationOptions* options,
                                                 RgnPlan** plan,
                                                 RgnPlanReport* report);
+/* Creation borrows all inputs through the call. The handle is owner-thread confined.
+   The catalogue and selected keys are distinct. Each RgnMove declares one duration. */
+RGN_JAVA_API RgnStatus rgnGroundProfileCreate(const RgnGroundProfileInput* input,
+                                              const RgnNamedGroundMove* catalogue,
+                                              uint64_t catalogueCount,
+                                              const RgnSteeringKey* selection,
+                                              uint64_t selectionCount,
+                                              const RgnNavigationOptions* options,
+                                              RgnGroundProfile** profile,
+                                              uint64_t* workUsed);
+RGN_JAVA_API RgnStatus rgnGroundProfileDestroy(RgnGroundProfile* profile);
+/* A successful plan retains the resolved settings and models independently. */
+RGN_JAVA_API RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
+                                            const RgnGroundProfileRequest* input,
+                                            const RgnTriangle* triangles,
+                                            uint64_t triangleCount,
+                                            const RgnGroundHost* host,
+                                            RgnValidateGroundAnchor anchor,
+                                            RgnPlan** plan,
+                                            RgnPlanReport* report);
 RGN_JAVA_API RgnStatus
 rgnGroundPlanWithOrientedFollowing(const RgnGroundInput* input,
                                    const RgnTriangle* triangles,

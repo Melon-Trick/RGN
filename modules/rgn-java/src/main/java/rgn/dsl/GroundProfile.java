@@ -3,8 +3,13 @@ package rgn.dsl;
 
 import java.util.List;
 import java.util.Objects;
+import rgn.GroundPlanner;
+import rgn.GroundProfileHandle;
+import rgn.GroundProfileHandle.NamedMove;
+import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Move;
+import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Settings;
 import rgn.NavigationOptions;
 import rgn.PathFollowing;
@@ -25,6 +30,8 @@ public record GroundProfile(List<Move> movements, Settings routing, Limits limit
 
     public static final class Builder {
         private List<Move> movements;
+        private List<NamedMove> catalogue;
+        private List<String> selection;
         private Settings routing;
         private Limits limits;
         private PlanSmoothing.Settings smoothing;
@@ -34,6 +41,17 @@ public record GroundProfile(List<Move> movements, Settings routing, Limits limit
 
         public Builder movements(List<Move> selection) {
             movements = List.copyOf(selection);
+            catalogue = null;
+            this.selection = null;
+            return this;
+        }
+
+        public Builder movements(List<NamedMove> available, List<String> selectedKeys) {
+            var entries = List.copyOf(available);
+            var keys = List.copyOf(selectedKeys);
+            catalogue = entries;
+            selection = keys;
+            movements = null;
             return this;
         }
 
@@ -62,6 +80,16 @@ public record GroundProfile(List<Move> movements, Settings routing, Limits limit
                 throw new IllegalStateException("Ground profile requires movements, routing and limits");
             }
             return new GroundProfile(movements, routing, limits, new NavigationOptions(smoothing, following));
+        }
+
+        /** Resolve native settings and movement models before opening any attempt. */
+        public GroundProfileHandle resolve(GroundPlanner planner, Revision profile, Revision catalogueRevision,
+                                           SetupLimits setup) {
+            if (catalogue == null || routing == null || limits == null) {
+                throw new IllegalStateException("Native Ground profile requires a named catalogue, routing and limits");
+            }
+            return planner.resolveProfile(profile, catalogueRevision, catalogue, selection, routing, limits,
+                setup, new NavigationOptions(smoothing, following));
         }
     }
 }

@@ -3723,24 +3723,23 @@ Dans cet exemple, `navigation` possède déjà la sélection du
 provider Ground et du registre de recherche. `profile` vient du
 résolveur natif existant.
 
-La façade `rgn.dsl` prépare une demande Ground typée. Le profil Java
-fige sa sélection de mouvements, le réglage de recherche, les limites
-et les options de lissage/suivi. Le noyau résout ces entrées à chaque
-ouverture. Le monde fourni par l'hôte conserve sa géométrie jusqu'à
-la fin de l'ouverture synchrone. La chaîne renvoie
-`GroundPlanner.Plan`, avec les mêmes commandes et obligations de
-fermeture que le constructeur direct.
+La façade `rgn.dsl` prépare une demande Ground typée. `resolve` crée un
+profil natif avec un catalogue nommé et une sélection explicite. Il
+résout les mouvements, la recherche et les options de lissage/suivi
+une fois. Le monde fourni par l'hôte conserve sa géométrie jusqu'à la
+fin de l'ouverture synchrone. La chaîne renvoie `GroundPlanner.Plan`,
+avec les mêmes commandes et obligations de fermeture que le
+constructeur direct.
 
 ```java
-var profile = GroundProfile.profile()
-    .movements(selectedMovements)
-    .routing(routing)
-    .smoothing(smoothing)
-    .following(following)
-    .limits(limits)
-    .build();
-
-try (var plan = navigation.agent(body).usingProfile(profile).in(world)
+try (var profile = GroundProfile.profile()
+        .movements(namedCatalogue, selectedKeys)
+        .routing(routing)
+        .smoothing(smoothing)
+        .following(following)
+        .limits(limits)
+        .resolve(planner, profileRevision, catalogueRevision, setupLimits);
+    var plan = navigation.agent(body).usingProfile(profile).in(world)
         .from(observedStart).goal(goal).open(requestRevision, host)) {
     var report = plan.advance(maximumExpansions);
     // Le pilote peut poursuivre, inspecter, annuler, lisser ou admettre le plan.
@@ -3758,7 +3757,7 @@ try (var plan = navigation.agent(body).usingProfile(profile).in(world)
 | Publier, réparer et réancrer une session depuis l'arrêt | `NavigationSession` | `rgnSessionPublishWorld`, `rgnSessionRepairFrom`, `rgnSessionReanchorFromStop` | `NavigationSession.publishWorld`, `repair`, `reanchorFromStop`, API directe |
 | Détruire le handle | `NavigationPlan`, `NavigationSession`, `MovementExecution` | `rgnPlanDestroy` | `Plan.close`, `NavigationSession.close`, refus tant que l'autorité demeure incertaine |
 | Annuler un plan en gardant un handle consultable | `NavigationPlan::cancel` | `rgnPlanCancel` | `Plan.cancel`, rapport et fermeture séparée |
-| Résoudre et réutiliser un profil natif partagé | `NavigationConfigurationBuilder` | La configuration est résolue à chaque ouverture | `GroundProfile` réutilise les entrées. Handle de profil natif à exposer. |
+| Résoudre et réutiliser un profil natif partagé | `MovementCatalogueBuilder`, `NavigationConfigurationBuilder` | `rgnGroundProfileCreate`, `rgnGroundProfileOpen`, `rgnGroundProfileDestroy` | `GroundProfile.Builder.resolve`, `GroundProfileHandle`, `Request.usingProfile` |
 
 Les opérations de groupe, les reprises régionales, les stratégies
 avancées et leurs callbacks gardent leurs API directes. Leur raccord
@@ -3787,6 +3786,29 @@ binding transmet le rapport à travers les appels générés.
 [C++ Core Guidelines, interfaces et propriété](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) ·
 [OpenJDK, transport FFM](https://openjdk.org/jeps/454).
 
+Le profil natif est confiné au thread qui l'a créé. Après ouverture,
+chaque plan possède sa configuration et partage les tables immuables
+de mouvements et de suivi. Fermer le profil libère son handle et les
+plans déjà ouverts continuent, y compris pour le lissage et les reçus.
+Une nouvelle ouverture fournit corps, géométrie, états, révisions de
+monde et de demande, budget de recherche et callbacks hôte. Les
+révisions de catalogue et de profil ainsi que les quotas de préparation
+sont explicites. L'espace temporaire de conversion et les deux tables
+de mouvements ont des plafonds distincts. `setupWork()` rapporte le
+travail de résolution séparément du compteur de chaque plan. Le profil
+ne conserve aucun callback ni maillage.
+
+Le handle opaque exprime la durée de vie native. Le modèle alternatif
+qui reconvertit les entrées par ouverture reste accessible via `build()`
+et le constructeur direct. Les trois symboles du profil étendent l'ABI 3.
+Cette tranche concerne les mouvements déclaratifs Ground avec une durée
+de génération par entrée, le lissage et le suivi linéaire. Les options
+orientées et l'évitement avec observations hôtes restent pilotables par
+leurs API directes.
+[C++ Core Guidelines, propriété partagée explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r21-prefer-unique_ptr-over-shared_ptr-unless-you-need-to-share-ownership) ·
+[Oracle, mémoire et thread propriétaire des arènes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[SQLite, exemple de préparation distincte des appels](https://www.sqlite.org/c3ref/stmt.html).
+
 Les cinq catégories C++ et huit catégories C ciblées passent sur
 Windows et Linux. `journeys` et `resources` passent aussi sous ASan
 et UBSan Linux. `GroundContract` et `SteeringContract` passent via
@@ -3800,6 +3822,11 @@ compilées et testées dans un dossier temporaire. Le paquet Linux
 préexistant n'a pas servi à ce rejeu. Pour l'annulation, les huit
 catégories C et les deux suites JVM ont été rejouées sur Windows et
 Linux, avec génération FFM OpenJDK 25 depuis le même en-tête pour
-chaque plateforme. La qualification du profil
-natif réutilisable et de la parité complète du DSL reste ouverte.
+chaque plateforme. Les huit catégories C et les deux suites JVM passent
+aussi après l'ajout des profils, avec régénération FFM sur les deux OS.
+Le profil résolu est exercé sur le même sol et le
+même obstacle en C et Java. Les tests vérifient la sélection, les quotas
+indépendants, la fermeture du profil avant les plans, le lissage, le
+suivi et l'arrêt observé. Le corpus commun de parité C++/Java reste à
+étendre aux versions, phases, callbacks et reçus.
 [Portée des tests](../tools/test/DEVELOPMENT.md).

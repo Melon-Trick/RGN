@@ -90,8 +90,16 @@ L'annulation explicite du plan avant admission est exposée via
 `Plan.cancel()`, avec un rapport consultable et une fermeture séparée.
 Le noyau possède la transition et le transport C renvoie son état.
 
-Raccorder la résolution et la réutilisation d'un profil natif partagé
-au modèle fluide. Séparer les mouvements nommés et la configuration
-immuable du profil des entrées propres à la demande, notamment le monde,
-les observations et les callbacks hôte. Qualifier les permissions, les
-durées de vie et la parité complète sur un corpus partagé entre C++ et Java.
+La chaîne Ground expose la résolution d'un profil natif avec sélection
+nommée et budget de préparation propre. Chaque ouverture donne à son plan
+le monde, les observations et les callbacks hôte. Les tables de mouvements
+et de suivi sont partagées par les propriétaires natifs existants et les
+plans restent valides après fermeture du profil. La préparation d'un
+handle opaque permet de libérer les entrées FFM après l'appel et évite la
+reconstruction à chaque ouverture. Le chemin direct demeure pour les
+entrées anonymes et les options orientées. [Contrat, alternatives et sources](docs/build.md#java-robotics-dsl-control).
+
+Construire un corpus Ground partagé C++/Java pour vérifier les permissions,
+les profils incompatibles, les durées de vie, les phases, les callbacks et
+les reçus jusqu'à l'arrêt observé. Comparer les résultats des propriétaires
+publics et des bindings générés sur les mêmes entrées et budgets.

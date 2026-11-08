@@ -728,8 +728,133 @@ static int cancelGroundPlan(int prepare) {
     return rgnPlanDestroy(plan) == rgnReady && cancelled;
 }
 
+static int sharedGroundProfile(void) {
+    RgnGroundProfileInput input = {.profile = {12, 1},
+                                   .catalogue = {11, 1},
+                                   .strategy = fixture.strategy,
+                                   .edgeSpacing = fixture.edgeSpacing,
+                                   .projectionDistance = fixture.projectionDistance,
+                                   .positionError = fixture.positionError,
+                                   .velocityError = fixture.velocityError,
+                                   .timeError = fixture.timeError,
+                                   .maximumStep = fixture.maximumStep,
+                                   .sourceStates = fixture.sourceStates,
+                                   .sourceBytes = fixture.sourceBytes,
+                                   .searchStates = fixture.searchStates,
+                                   .queueEntries = fixture.queueEntries,
+                                   .searchBytes = fixture.searchBytes,
+                                   .pathBytes = fixture.pathBytes,
+                                   .checkBytes = fixture.checkBytes,
+                                   .sequencePhases = fixture.sequencePhases,
+                                   .sequenceScratchBytes = fixture.sequenceScratchBytes,
+                                   .sequenceBytes = fixture.sequenceBytes,
+                                   .samplingBytes = fixture.samplingBytes,
+                                   .work = 1024,
+                                   .inputBytes = 1024,
+                                   .movementEntries = 2,
+                                   .movementKeyBytes = 32,
+                                   .catalogueBytes = 4096,
+                                   .selectionBytes = 4096};
+    char key[] = "floor";
+    const RgnSteeringKey selection = {key, sizeof(key) - 1};
+    const RgnSteeringKey missing = {"missing", sizeof("missing") - 1};
+    RgnNamedGroundMove catalogue[] = {{selection, motion}, {{"unused", 6}, motion}};
+    catalogue[1].movement.model.identity++;
+    catalogue[1].movement.costPerSecond = 0;
+    RgnGroundProfile* profile = NULL;
+    uint64_t work = 0;
+    if (rgnGroundProfileCreate(&input, catalogue, 2, &missing, 1, NULL, &profile, &work)
+            != rgnInvalid
+        || profile || !work)
+        return 0;
+    const uint64_t setupWork = input.work;
+    input.work = 0;
+    if (rgnGroundProfileCreate(&input, catalogue, 2, &selection, 1, NULL, &profile, &work)
+            != rgnWorkLimit
+        || profile || work)
+        return 0;
+    input.work = setupWork;
+    const uint64_t setupBytes = input.selectionBytes;
+    input.selectionBytes = 0;
+    if (rgnGroundProfileCreate(&input, catalogue, 2, &selection, 1, NULL, &profile, &work)
+            != rgnMemoryLimit
+        || profile || !work)
+        return 0;
+    input.selectionBytes = setupBytes;
+    if (rgnGroundProfileCreate(&input, catalogue, 2, &selection, 1, NULL, &profile, &work)
+            != rgnReady
+        || !profile || !work || work > input.work)
+        return 0;
+    key[0] = 'X';
+    catalogue[0].movement.speed = 0;
+    RgnGroundProfileRequest request = {.world = fixture.world,
+                                       .request = fixture.request,
+                                       .origin = fixture.origin,
+                                       .gravity = fixture.gravity,
+                                       .localBounds = fixture.localBounds,
+                                       .initial = fixture.initial,
+                                       .terminal = fixture.terminal,
+                                       .body = fixture.body,
+                                       .up = fixture.up,
+                                       .cellSize = fixture.cellSize,
+                                       .cellHeight = fixture.cellHeight,
+                                       .bodyHeight = fixture.bodyHeight,
+                                       .bodyRadius = fixture.bodyRadius,
+                                       .climb = fixture.climb,
+                                       .inputError = fixture.inputError,
+                                       .slopeDegrees = fixture.slopeDegrees,
+                                       .contourErrorCells = fixture.contourErrorCells,
+                                       .edgeLengthCells = fixture.edgeLengthCells,
+                                       .minimumRegionCells = fixture.minimumRegionCells,
+                                       .mergeRegionCells = fixture.mergeRegionCells,
+                                       .verticesPerPolygon = fixture.verticesPerPolygon,
+                                       .work = fixture.work,
+                                       .inputBytes = fixture.inputBytes,
+                                       .meshTemporaryBytes = fixture.meshTemporaryBytes,
+                                       .meshRetainedBytes = fixture.meshRetainedBytes,
+                                       .meshCells = fixture.meshCells};
+    Host worlds[] = {{.bodyTop = .5}, {.bodyTop = 1}};
+    RgnPlan* plans[2] = {NULL, NULL};
+    for (unsigned index = 0; index < 2; ++index) {
+        RgnGroundHost host = {sample, validate, &worlds[index]};
+        RgnPlanReport report;
+        ++request.request.revision;
+        if (rgnGroundProfileOpen(
+                profile, &request, triangles, 2, &host, NULL, &plans[index], &report)
+                != rgnPlanning
+            || !plans[index]) {
+            if (plans[0])
+                rgnPlanDestroy(plans[0]);
+            rgnGroundProfileDestroy(profile);
+            return 0;
+        }
+    }
+    int valid = rgnGroundProfileDestroy(profile) == rgnReady;
+    for (unsigned index = 0; index < 2; ++index) {
+        RgnPlanReport report;
+        RgnStatus status = rgnPlanning;
+        for (unsigned slice = 0; status == rgnPlanning && slice < 1024; ++slice)
+            status = rgnPlanAdvance(plans[index], 8, &report);
+        valid &= worlds[index].validations > 0 && !worlds[index].badCallback;
+        if (index == 0) {
+            RgnPhase phase;
+            valid &= status == rgnReady && report.cost == 2 && report.phases == 1
+                     && rgnPlanPhase(plans[index], 0, &phase) == rgnReady
+                     && phase.model.identity == motion.model.identity;
+        } else {
+            valid &= status == rgnNoPath;
+        }
+        valid &= rgnPlanDestroy(plans[index]) == rgnReady;
+    }
+    return valid;
+}
+
 int main(void) {
     Host world = {.bodyTop = .5};
+    if (!sharedGroundProfile()) {
+        fprintf(stderr, "Shared Ground profile contract failed\n");
+        return 1;
+    }
     if (rgnAbiVersion() != 3 || !planarControls() || !declaredSequence() || !sampledSequence()
         || !exercise(&world, fixture, motion, rgnReady) || !cancelGroundPlan(0)
         || !cancelGroundPlan(1) || !followingGround(0, linearFollowing)

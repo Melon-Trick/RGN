@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "plan.h"
+#include "ground_profile.h"
 #include "regional_input.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
@@ -382,17 +382,21 @@ MovementCreation
 rgn_java::makeModel(const RgnMove& item,
                     std::optional<double> controlAcceleration,
                     const std::shared_ptr<const MovementPoseSampler>& pose) noexcept {
+    return movementBuilder(item, controlAcceleration).build(revision(item.model), pose);
+}
+
+MovementBuilder rgn_java::movementBuilder(const RgnMove& item,
+                                          std::optional<double> controlAcceleration) noexcept {
     const auto contact = movementContact(item.contact);
     if (item.metric >= metrics.size() || !contact || item.endpoints >= endpoints.size())
-        return {MovementStatus::invalidInput, {}};
+        return {};
     return MovementBuilder()
         .kinematics({item.speed, item.acceleration, item.range, item.maximumDuration},
                     metrics[item.metric])
         .objective({item.costPerSecond, item.fixedCost, item.priority})
         .contacts(*contact, endpoints[item.endpoints])
         .velocityTransfer(std::nullopt)
-        .controlAcceleration(controlAcceleration)
-        .build(revision(item.model), pose);
+        .controlAcceleration(controlAcceleration);
 }
 std::optional<MovementContact> rgn_java::movementContact(uint32_t value) noexcept {
     return value < contacts.size() ? std::optional{contacts[value]} : std::nullopt;
@@ -416,6 +420,28 @@ NavigationConfigurationResult rgn_java::configuration(const NavigationSettings& 
         .resolve(key, maximumKeyBytes);
 }
 
+namespace {
+RgnStatus openResolvedPlan(RgnPlan& plan,
+                           NavigationBuilder& builder,
+                           const NavigationConfiguration& configuration,
+                           MovementBody body,
+                           RgnRevision request,
+                           RgnState initial,
+                           RgnState terminal) {
+    const SearchRegistry search;
+    auto built = builder.configuration(configuration)
+                     .search(search)
+                     .open(agent(body).from(state(initial)).goal(state(terminal)),
+                           revision(request),
+                           plan.work,
+                           *std::pmr::new_delete_resource());
+    if (!built.plan)
+        return wire(built.problem);
+    plan.plan = std::move(built.plan);
+    return wire(plan.plan->report());
+}
+} // namespace
+
 RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
                                    NavigationBuilder& builder,
                                    const NavigationSettings& settings,
@@ -428,17 +454,8 @@ RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
     if (!resolved.configuration)
         return options.common && options.common->following ? configurationStatus(resolved.status)
                                                            : rgnInvalid;
-    const SearchRegistry search;
-    auto built = builder.configuration(*resolved.configuration)
-                     .search(search)
-                     .open(agent(body).from(state(initial)).goal(state(terminal)),
-                           revision(request),
-                           plan.work,
-                           *std::pmr::new_delete_resource());
-    if (!built.plan)
-        return wire(built.problem);
-    plan.plan = std::move(built.plan);
-    return wire(plan.plan->report());
+    return openResolvedPlan(
+        plan, builder, *resolved.configuration, body, request, initial, terminal);
 }
 
 GroundBuildResult rgn_java::buildGroundGeometry(const RgnGroundInput& input,
@@ -476,12 +493,10 @@ GroundBuildResult rgn_java::buildGroundGeometry(const RgnGroundInput& input,
         memory);
 }
 
-RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
-                                      const RgnGroundInput& input,
-                                      std::span<const RgnTriangle> triangles,
-                                      std::span<const RgnMove> moves,
-                                      std::vector<MovementChoice>& choices,
-                                      const std::shared_ptr<const MovementPoseSampler>& pose) {
+namespace {
+RgnStatus prepareGroundMesh(RgnPlan& plan,
+                            const RgnGroundInput& input,
+                            std::span<const RgnTriangle> triangles) {
     if (!valid(input.initial) || !valid(input.terminal) || !plan.world().gravity().finite())
         return rgnInvalid;
     auto mesh = buildGroundGeometry(
@@ -489,6 +504,18 @@ RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
     if (!mesh.mesh)
         return wire(mesh.status);
     plan.mesh = std::move(mesh.mesh);
+    return rgnReady;
+}
+} // namespace
+
+RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
+                                      const RgnGroundInput& input,
+                                      std::span<const RgnTriangle> triangles,
+                                      std::span<const RgnMove> moves,
+                                      std::vector<MovementChoice>& choices,
+                                      const std::shared_ptr<const MovementPoseSampler>& pose) {
+    if (const auto status = prepareGroundMesh(plan, input, triangles); status != rgnReady)
+        return status;
     choices.reserve(moves.size());
     for (const auto& item : moves) {
         const auto model = makeModel(item, std::nullopt, pose);
@@ -502,11 +529,23 @@ RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
 NavigationSettings rgn_java::groundSettings(const RgnPlan& plan,
                                             const RgnGroundInput& input,
                                             std::string_view strategy) {
+    auto settings = groundSettings(input, strategy);
+    settings.checks = plan.checks;
+    settings.execution = plan.executionSettings;
+    return settings;
+}
+
+NavigationSettings rgn_java::groundSettings(const RgnGroundInput& input,
+                                            std::string_view strategy) {
     return {std::string(strategy),
             {input.searchStates, input.queueEntries, input.searchBytes},
-            plan.checks,
+            {input.checkBytes, input.positionError, input.velocityError},
             {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
-            plan.executionSettings,
+            {input.positionError,
+             input.velocityError,
+             input.timeError,
+             input.maximumStep,
+             input.samplingBytes},
             input.pathBytes};
 }
 
@@ -523,6 +562,16 @@ bool rgn_java::groundInputWithinLimits(const RgnGroundInput& input,
 }
 
 namespace {
+NavigationBuilder groundBuilder(RgnPlan& plan, const RgnGroundInput& input) {
+    NavigationBuilder builder;
+    builder.body({input.body}, plan.world())
+        .ground(*plan.mesh,
+                plan.world(),
+                {input.edgeSpacing, input.projectionDistance},
+                {input.sourceStates, input.sourceBytes});
+    return builder;
+}
+
 RgnStatus build(RgnPlan& plan,
                 const RgnGroundInput& input,
                 std::span<const RgnTriangle> triangles,
@@ -541,13 +590,8 @@ RgnStatus build(RgnPlan& plan,
             plan, input, triangles, moves, choices, followingPoseSampler(options));
         status != rgnReady)
         return status;
-    NavigationBuilder builder;
-    builder.body({input.body}, plan.world())
-        .movements(choices)
-        .ground(*plan.mesh,
-                plan.world(),
-                {input.edgeSpacing, input.projectionDistance},
-                {input.sourceStates, input.sourceBytes});
+    auto builder = groundBuilder(plan, input);
+    builder.movements(choices);
     return finishPlanning(plan,
                           builder,
                           settings,
@@ -593,15 +637,16 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                          std::optional<RgnValidateGroundAnchor> anchor,
                          NavigationOpenOptions options,
                          RgnPlan** handle,
-                         RgnPlanReport* output) {
+                         RgnPlanReport* output,
+                         const RgnGroundProfile* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
     *output = {};
-    if (!input || !triangles || !triangleCount || !moves || !moveCount || !host || !host->sample
-        || !host->validate || (anchor && !*anchor))
+    if (!input || !triangles || !triangleCount || (!profile && (!moves || !moveCount)) || !host
+        || !host->sample || !host->validate || (anchor && !*anchor))
         return output->status = rgnInvalid;
     if (!groundInputWithinLimits(*input, triangleCount, moveCount))
         return output->status = rgnMemoryLimit;
@@ -622,8 +667,22 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
             if (checked != rgnReady)
                 return planReport(*output, *plan, checked);
         }
-        const auto status =
-            build(*plan, *input, {triangles, triangleCount}, {moves, moveCount}, options);
+        RgnStatus status;
+        if (profile) {
+            status = prepareGroundMesh(*plan, *input, {triangles, triangleCount});
+            if (status == rgnReady) {
+                auto builder = groundBuilder(*plan, *input);
+                status = openResolvedPlan(*plan,
+                                          builder,
+                                          profile->configuration,
+                                          {input->body},
+                                          input->request,
+                                          input->initial,
+                                          input->terminal);
+            }
+        } else {
+            status = build(*plan, *input, {triangles, triangleCount}, {moves, moveCount}, options);
+        }
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
@@ -635,6 +694,65 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
     }
 }
 } // namespace
+
+RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
+                               const RgnGroundProfileRequest* request,
+                               const RgnTriangle* triangles,
+                               uint64_t triangleCount,
+                               const RgnGroundHost* host,
+                               RgnValidateGroundAnchor anchor,
+                               RgnPlan** handle,
+                               RgnPlanReport* report) {
+    const auto status = access(profile);
+    if (status != rgnReady || !request || request->reserved) {
+        const auto refusal = status != rgnReady ? status : rgnInvalid;
+        if (handle)
+            *handle = nullptr;
+        if (report) {
+            *report = {};
+            report->status = refusal;
+        }
+        return refusal;
+    }
+    auto input = profile->settings;
+    input.world = request->world;
+    input.request = request->request;
+    input.origin = request->origin;
+    input.gravity = request->gravity;
+    input.localBounds = request->localBounds;
+    input.initial = request->initial;
+    input.terminal = request->terminal;
+    input.body = request->body;
+    input.up = request->up;
+    input.cellSize = request->cellSize;
+    input.cellHeight = request->cellHeight;
+    input.bodyHeight = request->bodyHeight;
+    input.bodyRadius = request->bodyRadius;
+    input.climb = request->climb;
+    input.inputError = request->inputError;
+    input.slopeDegrees = request->slopeDegrees;
+    input.contourErrorCells = request->contourErrorCells;
+    input.edgeLengthCells = request->edgeLengthCells;
+    input.minimumRegionCells = request->minimumRegionCells;
+    input.mergeRegionCells = request->mergeRegionCells;
+    input.verticesPerPolygon = request->verticesPerPolygon;
+    input.work = request->work;
+    input.inputBytes = request->inputBytes;
+    input.meshTemporaryBytes = request->meshTemporaryBytes;
+    input.meshRetainedBytes = request->meshRetainedBytes;
+    input.meshCells = request->meshCells;
+    return openGroundPlan(&input,
+                          triangles,
+                          triangleCount,
+                          nullptr,
+                          0,
+                          host,
+                          anchor ? std::optional{anchor} : std::nullopt,
+                          nullptr,
+                          handle,
+                          report,
+                          profile);
+}
 
 uint32_t rgnAbiVersion(void) {
     return 3;

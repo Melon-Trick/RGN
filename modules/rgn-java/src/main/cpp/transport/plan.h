@@ -92,6 +92,7 @@ rgn::MovementCreation
 makeModel(const RgnMove&,
           std::optional<double> controlAcceleration = std::nullopt,
           const std::shared_ptr<const rgn::MovementPoseSampler>& = {}) noexcept;
+rgn::MovementBuilder movementBuilder(const RgnMove&, std::optional<double>) noexcept;
 std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
 std::string_view strategyKey(uint32_t) noexcept;
 rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&, RgnRevision);
@@ -136,6 +137,7 @@ RgnStatus buildVolumeInputs(RgnPlan&,
                             VolumeInputs&,
                             const std::shared_ptr<const rgn::MovementPoseSampler>& = {});
 rgn::NavigationSettings groundSettings(const RgnPlan&, const RgnGroundInput&, std::string_view);
+rgn::NavigationSettings groundSettings(const RgnGroundInput&, std::string_view);
 RgnStatus finishPlanning(RgnPlan&,
                          rgn::NavigationBuilder&,
                          const rgn::NavigationSettings&,

@@ -11,6 +11,9 @@ import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
 import rgn.GroundPlanner.Status;
+import rgn.GroundProfileHandle.AttemptLimits;
+import rgn.GroundProfileHandle.NamedMove;
+import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
@@ -54,6 +57,7 @@ public final class GroundContract {
             require(wrongThread.get() instanceof WrongThreadException, "owner thread");
         }
         fluentProfile(planner);
+        resolvedProfile(planner);
         var tall = new Host(1);
         try (var plan = planner.open(request(12, 1024, 4_000_000), tall)) {
             var failed = finish(plan, Status.NO_PATH);
@@ -163,6 +167,74 @@ public final class GroundContract {
                 throw new AssertionError("Cancelled after transferring execution");
             } catch (IllegalStateException expected) {
                 require(execution.report().equals(before), "plan cancellation cannot interrupt execution");
+            }
+        }
+    }
+
+    private static void resolvedProfile(GroundPlanner planner) throws InterruptedException {
+        var request = request(12, 1024, 4_000_000);
+        var catalogue = List.of(new NamedMove("floor", request.moves().getFirst()));
+        var profileRevision = new Revision(110, 1);
+        var catalogueRevision = new Revision(111, 1);
+        var setup = new SetupLimits(1024, 1024, 32, 4096, 4096);
+        var builder = GroundProfile.profile().routing(request.settings()).limits(request.limits());
+        try (var ignored = builder.movements(catalogue, List.of("unknown"))
+            .resolve(planner, profileRevision, catalogueRevision, setup)) {
+            throw new AssertionError("Resolved an unknown movement key");
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.INVALID && error.report().work() > 0,
+                "selection validated by native resolver");
+        }
+        var exhausted = new SetupLimits(setup.work(), setup.inputBytes(), setup.keyBytes(), setup.catalogueBytes(), 0);
+        try (var ignored = builder.movements(catalogue, List.of("floor"))
+            .resolve(planner, profileRevision, catalogueRevision, exhausted)) {
+            throw new AssertionError("Resolved profile with no selection bytes");
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.MEMORY_LIMIT && error.report().work() > 0,
+                "native selection budget");
+        }
+
+        var navigation = new GroundNavigation(planner);
+        var low = new Host(.5);
+        var tall = new Host(1);
+        try (var profile = builder.resolve(planner, profileRevision, catalogueRevision, setup)) {
+            require(profile.setupWork() > 0 && profile.setupWork() <= setup.work(), "separate setup counter");
+            var chain = navigation.agent(request.body()).usingProfile(profile)
+                .in(new World(request.world(), request.mesh(), request.gravity()))
+                .from(request.start()).goal(request.goal());
+            var wrongThread = new AtomicReference<Status>();
+            var thread = new Thread(() -> {
+                try {
+                    profile.close();
+                } catch (PlanningException error) {
+                    wrongThread.set(error.report().status());
+                }
+            });
+            thread.start();
+            thread.join();
+            require(wrongThread.get() == Status.WRONG_THREAD, "resolved profile thread ownership");
+            var limits = request.limits();
+            var noWork = new AttemptLimits(0, limits.inputBytes(), limits.meshTemporaryBytes(),
+                limits.meshRetainedBytes(), limits.meshCells());
+            try (var ignored = chain.open(request.request(), low, noWork)) {
+                throw new AssertionError("Opened without attempt work");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.WORK_LIMIT && low.samples == 0, "attempt work is independent");
+            }
+            var next = new Revision(request.request().identity(), request.request().revision() + 1);
+            try (var pass = chain.open(request.request(), low); var blocked = chain.open(next, tall)) {
+                profile.close();
+                var report = finish(pass, Status.READY);
+                require(report.phases() == 1 && report.cost() == 2
+                    && pass.phase(0).orElseThrow().model().equals(request.moves().getFirst().model()),
+                    "open plan owns native profile data after the handle closes");
+                finish(blocked, Status.NO_PATH);
+                require(low.validations > 0 && tall.validations > 0, "each attempt uses its own host");
+            }
+            try (var ignored = chain.open(request.request(), low)) {
+                throw new AssertionError("Opened from a closed profile");
+            } catch (IllegalStateException error) {
+                require(!(error instanceof PlanningException), "closed profile refuses before native call");
             }
         }
     }

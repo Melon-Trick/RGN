@@ -6,6 +6,9 @@ import rgn.GroundHost;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.Plan;
+import rgn.GroundProfileHandle;
+import rgn.GroundProfileHandle.Attempt;
+import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Revision;
@@ -37,6 +40,7 @@ public final class GroundNavigation {
         private final GroundPlanner planner;
         private final long body;
         private GroundProfile profile;
+        private GroundProfileHandle resolved;
         private World world;
         private State initial;
         private State destination;
@@ -49,6 +53,13 @@ public final class GroundNavigation {
 
         public Request usingProfile(GroundProfile value) {
             profile = Objects.requireNonNull(value);
+            resolved = null;
+            return this;
+        }
+
+        public Request usingProfile(GroundProfileHandle value) {
+            resolved = Objects.requireNonNull(value);
+            profile = null;
             return this;
         }
 
@@ -74,13 +85,29 @@ public final class GroundNavigation {
 
         /** Opens an ordinary native plan. The caller owns its close and admission. */
         public Plan open(Revision revision, GroundHost host) {
-            if (profile == null || world == null || initial == null || destination == null) {
-                throw new IllegalStateException("Ground request requires profile, world, start and goal");
+            var attempt = attempt(revision);
+            if (resolved != null) {
+                return resolved.open(attempt, host, anchors);
             }
-            var request = new GroundRequest(world.revision(), Objects.requireNonNull(revision), body, world.mesh(),
+            var request = new GroundRequest(world.revision(), revision, body, world.mesh(),
                 world.gravity(), initial, destination, profile.movements(), profile.routing(), profile.limits());
             return anchors == null ? planner.openWithOptions(request, host, profile.options())
                 : planner.openWithOptions(request, host, anchors, profile.options());
+        }
+
+        public Plan open(Revision revision, GroundHost host, AttemptLimits limits) {
+            if (resolved == null) {
+                throw new IllegalStateException("Attempt limits require a resolved Ground profile");
+            }
+            return resolved.open(attempt(revision), host, anchors, Objects.requireNonNull(limits));
+        }
+
+        private Attempt attempt(Revision revision) {
+            if ((profile == null && resolved == null) || world == null || initial == null || destination == null) {
+                throw new IllegalStateException("Ground request requires profile, world, start and goal");
+            }
+            return new Attempt(world.revision(), Objects.requireNonNull(revision), body, world.mesh(),
+                world.gravity(), initial, destination);
         }
     }
 }
