@@ -3743,7 +3743,7 @@ var profile = GroundProfile.profile()
 try (var plan = navigation.agent(body).usingProfile(profile).in(world)
         .from(observedStart).goal(goal).open(requestRevision, host)) {
     var report = plan.advance(maximumExpansions);
-    // Le pilote peut poursuivre, inspecter, lisser ou admettre le plan.
+    // Le pilote peut poursuivre, inspecter, annuler, lisser ou admettre le plan.
 }
 ```
 
@@ -3757,7 +3757,7 @@ try (var plan = navigation.agent(body).usingProfile(profile).in(world)
 | Proposer, échantillonner, régler un reçu et demander un arrêt | `MovementExecution` | `rgnExecutionProposeDetailed`, `rgnExecutionSample`, `rgnExecutionAcknowledge`, `rgnExecutionInterrupt` | `GroundExecution.propose`, `samplePending`, `acknowledge`, `requestInterruption` |
 | Publier, réparer et réancrer une session depuis l'arrêt | `NavigationSession` | `rgnSessionPublishWorld`, `rgnSessionRepairFrom`, `rgnSessionReanchorFromStop` | `NavigationSession.publishWorld`, `repair`, `reanchorFromStop`, API directe |
 | Détruire le handle | `NavigationPlan`, `NavigationSession`, `MovementExecution` | `rgnPlanDestroy` | `Plan.close`, `NavigationSession.close`, refus tant que l'autorité demeure incertaine |
-| Annuler un plan en gardant un handle consultable | `NavigationPlan::cancel` | À exposer | À exposer |
+| Annuler un plan en gardant un handle consultable | `NavigationPlan::cancel` | `rgnPlanCancel` | `Plan.cancel`, rapport et fermeture séparée |
 | Résoudre et réutiliser un profil natif partagé | `NavigationConfigurationBuilder` | La configuration est résolue à chaque ouverture | `GroundProfile` réutilise les entrées. Handle de profil natif à exposer. |
 
 Les opérations de groupe, les reprises régionales, les stratégies
@@ -3767,6 +3767,25 @@ fluide et la matrice détaillée par domaine restent à réaliser.
 [ROS 2 Actions, cycle d'une demande](https://design.ros2.org/articles/actions.html) ·
 [OpenJDK, cycle de vie FFM](https://openjdk.org/jeps/454) ·
 [OpenJDK, génération jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+`Plan.cancel()` délègue au noyau avant admission. En cours de recherche
+ou après préparation, le plan passe à `CANCELLED`, retire ses phases et
+conserve son compteur de travail. Un second appel conserve le même
+état. Un plan déjà en échec conserve son diagnostic. Le handle reste
+consultable jusqu'à `close()`. Après transfert, le pilote utilise
+`GroundExecution.requestInterruption()` pour demander l'arrêt à
+l'autorité active. Les sessions incrémentales et régionales conservent
+leurs commandes propres.
+
+Le symbole `rgnPlanCancel` et l'état `rgnCancelled` étendent l'ABI 3.
+Les valeurs et structures existantes restent stables. L'appel C renvoie
+`rgnReady` lorsque la commande a été traitée et écrit l'état réel du plan
+dans le rapport. Le nouveau contrôle Java exige une bibliothèque qui
+exporte le symbole. Le noyau garde les décisions de cycle de vie, et le
+binding transmet le rapport à travers les appels générés.
+[ROS 2 Actions, cycle et annulation](https://design.ros2.org/articles/actions.html) ·
+[C++ Core Guidelines, interfaces et propriété](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) ·
+[OpenJDK, transport FFM](https://openjdk.org/jeps/454).
 
 Les cinq catégories C++ et huit catégories C ciblées passent sur
 Windows et Linux. `journeys` et `resources` passent aussi sous ASan
@@ -3778,6 +3797,9 @@ exerce le lissage, l'admission explicite et l'arrêt observé.
 Les déclarations Linux ont été régénérées depuis l'en-tête
 courant avec OpenJDK jextract 25, puis les sources Java ont été
 compilées et testées dans un dossier temporaire. Le paquet Linux
-préexistant n'a pas servi à ce rejeu. La qualification du profil
+préexistant n'a pas servi à ce rejeu. Pour l'annulation, les huit
+catégories C et les deux suites JVM ont été rejouées sur Windows et
+Linux, avec génération FFM OpenJDK 25 depuis le même en-tête pour
+chaque plateforme. La qualification du profil
 natif réutilisable et de la parité complète du DSL reste ouverte.
 [Portée des tests](../tools/test/DEVELOPMENT.md).

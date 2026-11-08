@@ -83,7 +83,8 @@ public final class GroundPlanner {
         COLLISION(RgnNative.rgnCollision()),
         MISSING_DATA(RgnNative.rgnMissingData()),
         NUMERIC_RANGE(RgnNative.rgnNumericRange()),
-        AUTHORITY_UNRESOLVED(RgnNative.rgnAuthorityUnresolved());
+        AUTHORITY_UNRESOLVED(RgnNative.rgnAuthorityUnresolved()),
+        CANCELLED(RgnNative.rgnCancelled());
 
         private static final Status[] WIRE = new Status[values().length];
         final int wire;
@@ -461,6 +462,25 @@ public final class GroundPlanner {
                 if (callbacks.failure != null) {
                     throw new PlanningException(report, callbacks.failure);
                 }
+                return report;
+            } finally {
+                leaveNative();
+            }
+        }
+
+        /** Cancel preparation before admission, leaving this handle open for inspection. */
+        public Report cancel() {
+            requireOpen();
+            if (executionArena != null) {
+                throw new IllegalStateException("RGN plan has transferred to execution");
+            }
+            enterNative();
+            try {
+                var status = Status.fromWire(RgnNative.rgnPlanCancel(handle, reportBuffer));
+                if (status != Status.READY) {
+                    throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
+                }
+                report = readReport(Status.fromWire(RgnPlanReport.status(reportBuffer)), reportBuffer);
                 return report;
             } finally {
                 leaveNative();

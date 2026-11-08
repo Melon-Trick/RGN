@@ -188,6 +188,8 @@ RgnStatus wire(const NavigationReport& report) noexcept {
         return rgnPlanning;
     if (report.phase == NavigationPhase::ready)
         return rgnReady;
+    if (report.phase == NavigationPhase::cancelled)
+        return rgnCancelled;
     if (report.problem.issue != NavigationIssue::search)
         return wire(report.problem);
     return wire(report.search.status);
@@ -777,6 +779,19 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
     } catch (...) {
         return planReport(*output, *plan, rgnNativeFailure);
     }
+}
+RgnStatus rgnPlanCancel(RgnPlan* plan, RgnPlanReport* output) {
+    const auto status = access(plan);
+    if (status != rgnReady)
+        return status;
+    if (!output || plan->execution)
+        return rgnInvalid;
+    if (!plan->plan || plan->incremental || plan->regionalAttempt)
+        return rgnUnsupported;
+    const CallGuard call;
+    plan->plan->cancel();
+    planReport(*output, *plan, wire(plan->plan->report()));
+    return rgnReady;
 }
 RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase) {
     const auto status = access(plan);

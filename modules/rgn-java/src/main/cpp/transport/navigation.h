@@ -43,7 +43,8 @@ enum {
     rgnCollision = 15,
     rgnMissingData = 16,
     rgnNumericRange = 17,
-    rgnAuthorityUnresolved = 18
+    rgnAuthorityUnresolved = 18,
+    rgnCancelled = 19
 };
 enum {
     rgnPositiveX = 0,
@@ -1359,6 +1360,9 @@ RGN_JAVA_API RgnStatus rgnOpenSampledSearch(const RgnGroundInput* input,
                                             RgnPlan** plan,
                                             RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* report);
+// Static plans before admission. On rgnReady the report describes the resulting
+// phase; repeated cancellation is safe. The caller still owns the handle.
+RGN_JAVA_API RgnStatus rgnPlanCancel(RgnPlan* plan, RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase);
 RGN_JAVA_API RgnStatus rgnPlanDestroy(RgnPlan* plan);
 

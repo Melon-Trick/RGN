@@ -86,8 +86,12 @@ Les contrats ciblés passent sur les deux OS, avec génération
 FFM Linux depuis l'en-tête courant et appels natifs.
 [Matrice initiale et validation](docs/build.md#java-robotics-dsl-control).
 
-Exposer d'abord l'annulation explicite du plan avant admission,
-avec handle consultable et fermeture séparée. Raccorder ensuite
-la résolution et la réutilisation d'un profil natif partagé au
-modèle fluent. Qualifier les permissions, les durées de vie et
-la parité complète sur un corpus partagé entre C++ et Java.
+L'annulation explicite du plan avant admission est exposée via
+`Plan.cancel()`, avec un rapport consultable et une fermeture séparée.
+Le noyau possède la transition et le transport C renvoie son état.
+
+Raccorder la résolution et la réutilisation d'un profil natif partagé
+au modèle fluide. Séparer les mouvements nommés et la configuration
+immuable du profil des entrées propres à la demande, notamment le monde,
+les observations et les callbacks hôte. Qualifier les permissions, les
+durées de vie et la parité complète sur un corpus partagé entre C++ et Java.

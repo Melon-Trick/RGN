@@ -56,8 +56,9 @@ public final class GroundContract {
         fluentProfile(planner);
         var tall = new Host(1);
         try (var plan = planner.open(request(12, 1024, 4_000_000), tall)) {
-            finish(plan, Status.NO_PATH);
+            var failed = finish(plan, Status.NO_PATH);
             require(tall.validations > 0 && plan.phase(0).isEmpty(), "whole-body refusal");
+            require(plan.cancel().equals(failed), "cancel leaves a terminal failure inspectable");
             try {
                 plan.admit(new Revision(5, 1));
                 throw new AssertionError("Refused plan was admitted");
@@ -131,6 +132,37 @@ public final class GroundContract {
                 require(report.phases() == 1 && report.cost() == 2 && report.duration() == 2
                     && plan.phase(0).orElseThrow().terminal().equals(request.goal())
                     && host.validations > prior, "fluent request reaches native plan and host");
+            }
+        }
+        for (boolean prepare : new boolean[] {false, true}) {
+            try (var plan = chain.open(request.request(), host)) {
+                var before = prepare ? finish(plan, Status.READY) : plan.report();
+                var samples = host.samples;
+                var validations = host.validations;
+                var cancelled = plan.cancel();
+                require(cancelled.status() == Status.CANCELLED && cancelled.work() == before.work()
+                    && cancelled.phases() == 0 && cancelled.duration() == 0
+                    && plan.cancel().equals(cancelled) && plan.report().equals(cancelled)
+                    && plan.advance(8).equals(cancelled) && plan.phase(0).isEmpty(),
+                    "cancelled plan stays inspectable and releases its prepared sequence");
+                try {
+                    plan.admit(new Revision(5, 1));
+                    throw new AssertionError("Admitted a cancelled plan");
+                } catch (IllegalStateException expected) {
+                    require(host.samples == samples && host.validations == validations,
+                        "cancellation and rejected admission call no host");
+                }
+            }
+        }
+        try (var plan = chain.open(request.request(), host)) {
+            finish(plan, Status.READY);
+            var execution = plan.admit(new Revision(6, 1));
+            var before = execution.report();
+            try {
+                plan.cancel();
+                throw new AssertionError("Cancelled after transferring execution");
+            } catch (IllegalStateException expected) {
+                require(execution.report().equals(before), "plan cancellation cannot interrupt execution");
             }
         }
     }

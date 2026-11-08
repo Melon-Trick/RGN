@@ -99,7 +99,8 @@ static RgnStatus validate(void* user,
     *work = 1;
     if (body != fixture.body || phase->model.identity != motion.model.identity
         || phase->contact != rgnContinuousSupport || bounds->minimum.y < .49
-        || bounds->maximum.y > .51 || rgnPlanDestroy(NULL) != rgnReentrant) {
+        || bounds->maximum.y > .51 || rgnPlanDestroy(NULL) != rgnReentrant
+        || rgnPlanCancel(NULL, NULL) != rgnReentrant) {
         host->badCallback = 1;
         return rgnCallbackFailure;
     }
@@ -698,10 +699,40 @@ static int followingGround(int fenced, FollowingCase mode) {
            && rgnPlanDestroy(plan) == rgnReady;
 }
 
+static int cancelGroundPlan(int prepare) {
+    Host world = {.bodyTop = .5};
+    RgnGroundHost host = {sample, validate, &world};
+    RgnPlan* plan = NULL;
+    RgnPlanReport report;
+    RgnStatus status = rgnGroundPlan(&fixture, triangles, 2, &motion, 1, &host, &plan, &report);
+    if (status != rgnPlanning || !plan)
+        return 0;
+    if (prepare) {
+        for (unsigned slice = 0; status == rgnPlanning && slice < 1024; ++slice)
+            status = rgnPlanAdvance(plan, 8, &report);
+    }
+    const uint64_t work = report.work;
+    const Host before = world;
+    RgnPhase phase;
+    RgnExecutionReport execution;
+    const RgnRevision grant = {18, 1};
+    const int cancelled =
+        status == (prepare ? rgnReady : rgnPlanning) && rgnPlanCancel(plan, NULL) == rgnInvalid
+        && rgnPlanCancel(plan, &report) == rgnReady && report.status == rgnCancelled
+        && report.work == work && report.phases == 0 && report.duration == 0
+        && rgnPlanCancel(plan, &report) == rgnReady && report.status == rgnCancelled
+        && rgnPlanAdvance(plan, 8, &report) == rgnCancelled && report.work == work
+        && rgnPlanPhase(plan, 0, &phase) == rgnAbsent
+        && rgnExecutionAdmit(plan, &grant, &execution) != rgnReady
+        && world.samples == before.samples && world.validations == before.validations;
+    return rgnPlanDestroy(plan) == rgnReady && cancelled;
+}
+
 int main(void) {
     Host world = {.bodyTop = .5};
     if (rgnAbiVersion() != 3 || !planarControls() || !declaredSequence() || !sampledSequence()
-        || !exercise(&world, fixture, motion, rgnReady) || !followingGround(0, linearFollowing)
+        || !exercise(&world, fixture, motion, rgnReady) || !cancelGroundPlan(0)
+        || !cancelGroundPlan(1) || !followingGround(0, linearFollowing)
         || !followingGround(1, linearFollowing) || !followingGround(0, orientedFollowing)
         || !followingGround(0, avoidingFollowing) || !followingGround(0, uncoveredFollowing)
         || !followingGround(0, coordinatedFollowing))

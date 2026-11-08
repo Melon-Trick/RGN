@@ -9,7 +9,10 @@ sous Linux. Côté JVM, cibler `:rgn-java:testGroundJava` et
 liaisons générées du même en-tête. `GroundContract` couvre la demande
 incomplète, deux ouvertures et le callback hôte. `FollowingContract`
 exerce via la chaîne Ground la publication du guide, le suivi, le
-refus sous quota, la reprise locale et l'arrêt observé.
+refus sous quota, la reprise locale et l'arrêt observé. Les contrats
+Ground C et Java vérifient aussi l'annulation pendant la recherche et
+après préparation, la stabilité du rapport et du travail consommé,
+l'absence de callback après annulation et le refus après admission.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
