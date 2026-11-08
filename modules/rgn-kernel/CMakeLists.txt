@@ -329,7 +329,7 @@ if(BUILD_TESTING)
     add_executable(rgn.oriented-following-contracts tests/oriented_following_tests.cpp)
     target_link_libraries(rgn.oriented-following-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume collision fences observations
-            owner-plan owner-session owner-profile owner-capability owner-epochs
+            owner-plan owner-session owner-world-pose owner-profile owner-capability owner-epochs
             velocity-plan velocity-session velocity-stop look-ahead-plan look-ahead-session look-ahead-epochs
             independent-plan independent-session independent-observations independent-collision independent-limits
             adaptive-facing-plan adaptive-facing-session adaptive-facing-refusals
@@ -475,7 +475,7 @@ if(BUILD_TESTING)
     endforeach()
     target_link_libraries(rgn.movement-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.movement-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category extensions physical numerics validity resources)
+    foreach(category extensions physical numerics validity resources world-pose)
         add_test(NAME "rgn.movement-${category}" COMMAND rgn.movement-contracts "${category}")
         set_tests_properties("rgn.movement-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

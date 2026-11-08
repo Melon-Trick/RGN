@@ -58,7 +58,7 @@ public:
     }
     MovementPrediction
     predict(const MovementRequest& r, Vec3 gravity, WorkContext& context) const override {
-        return predictReference(r, gravity, context, false);
+        return predictReference(r, gravity, context, description_.poseFromWorld);
     }
 
 protected:
@@ -154,10 +154,48 @@ protected:
         return {MovementStatus::ready, MovementRefusal::none, p};
     }
 
+    MovementSampleResult samplePose(const MovementCandidate& candidate,
+                                    double time,
+                                    WorkContext& work,
+                                    const auto& sampler) const {
+        auto reference = movement_detail::sampleCubic(candidate, time, work);
+        const auto& request = candidate.request();
+        if (reference.status != MovementStatus::ready
+            || request.initial.hostState == request.terminal.hostState)
+            return reference;
+        // Fixed-size pose query. O(1) dispatch time and scratch, no retained
+        // samples. The external program charges its own work to the attempt.
+        if (!work.work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        const auto pose = sampler(revision(), request, time, work);
+        if (pose.status != MovementStatus::ready)
+            return {pose.status, {}};
+        reference.sample.hostState = pose.hostState;
+        return reference;
+    }
+
 public:
     MovementSampleResult
     sample(const MovementCandidate& c, double t, WorkContext& context) const override {
+        if (description_.poseFromWorld
+            && c.request().initial.hostState != c.request().terminal.hostState)
+            return {MovementStatus::unsupported, {}};
         return movement_detail::sampleCubic(c, t, context);
+    }
+    MovementSampleResult sampleInWorld(const MovementCandidate& candidate,
+                                       double time,
+                                       MovementWorld& world,
+                                       WorkContext& context) const override {
+        if (!description_.poseFromWorld)
+            return movement_detail::sampleCubic(candidate, time, context);
+        return samplePose(
+            candidate,
+            time,
+            context,
+            [&](SourceRevision model,
+                const MovementRequest& request,
+                double elapsed,
+                WorkContext& work) { return world.samplePose(model, request, elapsed, work); });
     }
     MovementBoundsResult
     bounds(const MovementCandidate& c, double a, double b, WorkContext& context) const override {
@@ -183,20 +221,20 @@ public:
 
     MovementSampleResult
     sample(const MovementCandidate& candidate, double time, WorkContext& work) const override {
-        auto reference = Interpreter::sample(candidate, time, work);
-        const auto& request = candidate.request();
-        if (reference.status != MovementStatus::ready
-            || request.initial.hostState == request.terminal.hostState)
-            return reference;
-        // One fixed-size pose query, O(1) transport and no retained samples.
-        // The supplied model owns the pose program and its charged work.
-        if (!work.work.consume(1))
-            return {MovementStatus::workLimit, {}};
-        const auto pose = pose_->sample(revision(), request, time, work);
-        if (pose.status != MovementStatus::ready)
-            return {pose.status, {}};
-        reference.sample.hostState = pose.hostState;
-        return reference;
+        return samplePose(
+            candidate,
+            time,
+            work,
+            [&](SourceRevision model,
+                const MovementRequest& request,
+                double elapsed,
+                WorkContext& context) { return pose_->sample(model, request, elapsed, context); });
+    }
+    MovementSampleResult sampleInWorld(const MovementCandidate& candidate,
+                                       double time,
+                                       MovementWorld&,
+                                       WorkContext& work) const override {
+        return sample(candidate, time, work);
     }
 
 private:
@@ -208,7 +246,8 @@ MovementBuilder::MovementBuilder(const MovementDescription& d) noexcept {
         .objective(d.objective)
         .contacts(d.contact, d.endpoints)
         .velocityTransfer(d.velocityTransfer)
-        .controlAcceleration(d.maximumControlAcceleration);
+        .controlAcceleration(d.maximumControlAcceleration)
+        .poseFromWorld(d.poseFromWorld);
 }
 MovementBuilder& MovementBuilder::kinematics(MovementLimits limits,
                                              MovementMetric metric) noexcept {
@@ -241,9 +280,19 @@ std::optional<MovementDescription> MovementBuilder::description() const noexcept
     if (!limits_ || !metric_ || !objective_ || !contact_ || !endpoints_ || !transferSelected_
         || !controlSelected_)
         return {};
-    const MovementDescription d{
-        *limits_, *metric_, *objective_, *contact_, *endpoints_, transfer_, control_};
+    const MovementDescription d{*limits_,
+                                *metric_,
+                                *objective_,
+                                *contact_,
+                                *endpoints_,
+                                transfer_,
+                                control_,
+                                poseFromWorld_};
     return valid(d) ? std::optional{d} : std::nullopt;
+}
+MovementBuilder& MovementBuilder::poseFromWorld(bool enabled) noexcept {
+    poseFromWorld_ = enabled;
+    return *this;
 }
 MovementCreation MovementBuilder::build(SourceRevision revision) const noexcept {
     return build(revision, {});
@@ -252,7 +301,7 @@ MovementCreation
 MovementBuilder::build(SourceRevision revision,
                        std::shared_ptr<const MovementPoseSampler> pose) const noexcept {
     const auto d = description();
-    if (!d)
+    if (!d || (pose && d->poseFromWorld))
         return {MovementStatus::invalidSettings, {}};
     try {
         if (pose)

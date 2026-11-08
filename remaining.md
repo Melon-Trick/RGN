@@ -108,7 +108,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   lissage du profil résolu. [T142](docs/build.md#incremental-navigation-profile)
   raccorde les sessions Ground et Volume au profil commun. Six traces C++
   et Java concordent, de la fermeture à l'arrivée après réouverture.
-  Le suivi orienté et l'évitement restent à raccorder au profil commun.
+  Le [service de pose du monde](docs/kernel.md#world-pose-program)
+  permet de partager les modèles du catalogue pour T143. Le suivi
+  orienté et l'évitement restent à raccorder au profil commun.
   L'ouverture de sessions mixtes reste à traiter.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)

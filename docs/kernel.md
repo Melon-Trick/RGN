@@ -1523,9 +1523,47 @@ le kernel, demander un modèle C++ pour chaque déclaration simple, ou annoncer 
 interpréteur universel de phases non implémenté. Fondements indépendants
 S01/S03/S68 ; courbe/enveloppes S51/S50/S52 ; ownership S18, dans le
 [catalogue](research/refoundation_sources.md). Aucun framework, format persistant
-ou ABI de bindings ajouté. Le présent interpréteur couvre **une portion cubique**,
-gravité uniforme et état hôte opaque constant ; phases multiples et builders
-corps/navigation/stratégies restent ouverts.
+ou ABI de bindings ajouté dans ce lot initial. La portion cubique à
+gravité uniforme conservait alors un état hôte opaque constant.
+
+<a id="world-pose-program"></a>
+### Pose déclarée et service du monde
+
+`MovementBuilder.poseFromWorld(true)` demande au monde physique de
+rejouer une pose lorsque les deux identités hôte de la phase diffèrent.
+Le catalogue peut partager le même modèle entre tentatives. Le modèle
+ne possède ni la fonction hôte ni ses données. Le service
+`MovementWorld.samplePose` reçoit la révision du modèle, la demande
+avec l'identité du corps et le temps dans la phase. La révision du
+monde encadre chaque appel. Les mondes de planning et d'exécution
+fournissent leur propre service lorsque leurs rôles l'exigent.
+
+L'échantillonnage du modèle et le contrôle des extrémités restent dans
+la préparation commune. Les vues du suivi délèguent la pose au même
+monde que leurs métadonnées physiques. Une pose indisponible, une
+extrémité incompatible, une révision modifiée et l'épuisement du
+budget refusent la préparation ou l'échantillonnage. Un validateur qui
+ignore une erreur d'échantillonnage ne peut pas valider la tentative.
+L'échantillon ne constitue pas à lui seul une preuve de balayage.
+
+Pour la déclaration autonome, les mêmes calculs cubiques s'appliquent.
+Les modèles possédant déjà un programme de pose peuvent garder leur
+`MovementPoseSampler`. La combinaison d'un sampler propre avec la
+pose du monde est refusée. Dupliquer les modèles pour y stocker chaque
+callback de tentative introduirait des copies et une ambiguïté sur
+le propriétaire. La délégation ajoute O(1) travail de dispatch et
+stockage temporaire par échantillon, hors travail du service, et
+conserve zéro échantillon. Les phases aux identités égales n'appellent
+pas ce service.
+[Reynolds, séparation steering et locomotion](https://www.red3d.com/cwr/steer/) ·
+[C++ Core Guidelines, propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) ·
+[Oracle, confinement et durée de vie des callbacks FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+Sous Windows et Linux, le contrat de pose réutilise un modèle dans
+deux mondes et le contrat de suivi exerce le plan et la session.
+Les régressions ciblées du catalogue, du profil et des entrées C/Java
+directes passent également. Le transport du profil orienté reste à
+raccorder. [Périmètre de validation](../tools/test/DEVELOPMENT.md).
 
 **Coûts et propriété.** Données et builder sont des valeurs fixes : O(1)
 temps/mémoire auxiliaire pour assembler/valider, sans allocation. Une construction

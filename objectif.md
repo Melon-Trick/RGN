@@ -30,6 +30,15 @@ Le catalogue résolu crée ses modèles avant l'ouverture. Comparer un
 service de pose fourni par le monde à une liaison de programmes
 immuables au niveau des entrées du catalogue. Une arène de tentative
 ne peut pas devenir la durée de vie d'un modèle partagé.
+Le noyau retient le service du monde pour les déclarations qui
+l'activent. L'échantillonnage utilise la vue physique déjà contrôlée
+par la tentative. Les programmes autonomes et l'interpréteur avec
+sampler propre gardent leur contrat. Une déclaration qui demande la
+pose au monde refuse la combinaison avec un sampler propre.
+Le choix évite de dupliquer un modèle par ouverture et de conserver
+une fermeture Java dans le catalogue. Un programme autonome reste
+adapté lorsqu'il possède toutes ses données et peut rejouer la pose
+indépendamment de l'hôte.
 L'installation des callbacks doit respecter la durée de vie de
 l'instantané de planning et celle du validateur du monde courant.
 Une permission d'évitement ne vaut que pour l'observation et le repère
@@ -47,10 +56,24 @@ prises en charge. Écarter l'instanciation d'une deuxième autorité.
 
 ### Validation et prochaine action
 
-Tracer les propriétaires de `NavigationProfile`, `OrientedFollowing`,
-du modèle de mouvement échantillonné et du rapport d'admission.
-Identifier quels paramètres peuvent être résolus et partagés, et
-lesquels doivent rester sous un quota de tentative.
+Le socle C++ ajoute `poseFromWorld` et propage la requête de pose
+dans les vues de préparation orientée. Les contrats ciblés vérifient
+le partage d'un modèle entre deux mondes, la révision, les extrémités,
+le coût sous quota et l'appel au monde courant lors du suivi.
+Ils passent sous Windows et Linux, ainsi que les régressions
+des ouvertures directes C et Java.
+[Contrat de pose du noyau](docs/kernel.md#world-pose-program).
+
+Au transport, dissocier `RgnOrientedFollowingAxes` et la politique
+d'évitement des callbacks de `RgnOrientedFollowingHost`. Le résolveur
+peut partager les axes et les poids au même titre que les réglages
+linéaires. Examiner la création et le remplacement des instantanés
+de session avant de lier les requêtes de pose à l'arène de tentative.
+Le descripteur C de pose directe ne porte pas la révision du monde.
+L'entrée du profil doit identifier la vue qui répond, ou lier un
+sampler distinct à chaque instantané adopté. Ne pas utiliser le
+callback du monde courant comme preuve de l'instantané sans contrat
+explicite de rejeu.
 Qualifier un changement de regard avec translation, un obstacle
 ou voisin, un refus sur observation de pose ou révision invalide,
 un quota insuffisant et un arrêt après perte de la preuve.

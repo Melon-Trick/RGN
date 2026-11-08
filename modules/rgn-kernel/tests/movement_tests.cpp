@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
+#include <rgn/movement/movement_catalogue.h>
 #include "support/tracking_resource.h"
 #include "support/box_world.h"
 #include "simulation/movement_descriptions.h"
@@ -86,6 +87,125 @@ MovementSample at(const MovementModel& model, const MovementCandidate& c, double
 }
 void close(Vec3 a, Vec3 b, double tolerance = 1e-8) {
     require((a - b).length() <= tolerance, "sample agreement");
+}
+
+class PoseWorld final : public MovementWorld {
+public:
+    explicit PoseWorld(std::uint64_t pose, SourceRevision source = {7, 1})
+        : source_(source), pose_(pose) {}
+
+    SourceRevision revision() const noexcept override {
+        return source_;
+    }
+    Vec3 gravity() const noexcept override {
+        return {0, -10, 0};
+    }
+    MovementPoseSample samplePose(SourceRevision model,
+                                  const MovementRequest& request,
+                                  double elapsed,
+                                  WorkContext& context) override {
+        require(model == profile && request.body.value == 1, "world pose receives model and body");
+        ++samples;
+        if (!context.work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        if (reviseDuringSample)
+            ++source_.revision;
+        if (elapsed == 0)
+            return {MovementStatus::ready, request.initial.hostState};
+        if (elapsed == request.duration)
+            return {MovementStatus::ready, wrongEndpoint ? 0 : request.terminal.hostState};
+        return {interiorStatus, pose_};
+    }
+    MovementBodyCheck
+    validate(const MovementCandidate&, MovementTrajectory& trajectory, WorkContext&) override {
+        ++validations;
+        const auto sampled = trajectory.sample(trajectory.duration() * .5);
+        if (sampled.status == MovementStatus::ready && sampled.sample.hostState != pose_)
+            return {MovementStatus::refused, MovementRefusal::capability, {}, source_};
+        return {
+            MovementStatus::ready, MovementRefusal::none, MovementCoverage::wholeMovement, source_};
+    }
+
+    unsigned samples{}, validations{};
+    bool wrongEndpoint{}, reviseDuringSample{};
+    MovementStatus interiorStatus{MovementStatus::ready};
+
+private:
+    SourceRevision source_;
+    std::uint64_t pose_;
+};
+
+void worldPose() {
+    auto& memory = *std::pmr::new_delete_resource();
+    WorkBudget setup(1024);
+    const auto definition = MovementBuilder(translation()).poseFromWorld(true).description();
+    require(definition && definition->poseFromWorld, "explicit pose service declaration");
+    const double duration = request().duration;
+    const std::array entries{
+        MovementCatalogueInput{"pose", profile, *definition, {10, {&duration, 1}}}};
+    auto catalogue =
+        MovementCatalogueBuilder().entries(entries).build({70, 1}, {1, 32, 1, 8192}, setup, memory);
+    require(bool(catalogue.catalogue), "shared pose catalogue");
+    const auto model = catalogue.catalogue->find("pose")->choice().model;
+    catalogue.catalogue.reset();
+    auto input = request();
+    input.initial.hostState = 11;
+    input.terminal.hostState = 12;
+    const auto prepare = [&](MovementWorld& world, WorkBudget& work) {
+        return prepareMovement(*model, input, world, {1 << 18, 1e-8, 1e-8}, work, memory);
+    };
+    const auto sample =
+        [&](const MovementCandidate& candidate, MovementWorld& world, WorkBudget& work) {
+            return sampleMovement(*model, candidate, 1, world, 1 << 18, work, memory);
+        };
+
+    PoseWorld first(51), second(52, {8, 1});
+    WorkBudget firstWork(1024), secondWork(1024);
+    const auto a = prepare(first, firstWork), b = prepare(second, secondWork);
+    expect(a, MovementStatus::ready);
+    expect(b, MovementStatus::ready);
+    const auto x = sample(*a.candidate, first, firstWork),
+               y = sample(*b.candidate, second, secondWork);
+    require(x.status == MovementStatus::ready && y.status == MovementStatus::ready
+                && x.sample.hostState == 51 && y.sample.hostState == 52 && first.samples == 4
+                && second.samples == 4,
+            "one immutable model samples the respective world");
+    close(x.sample.position, y.sample.position);
+    require(sample(*a.candidate, second, secondWork).status == MovementStatus::stale
+                && second.samples == 4,
+            "a candidate cannot use another world's pose service");
+    WorkContext context{firstWork, memory};
+    require(model->sample(*a.candidate, 1, context).status == MovementStatus::unsupported,
+            "direct sampling cannot substitute a constant pose");
+
+    BoxWorld missing;
+    WorkBudget missingWork(1024);
+    expect(prepare(missing, missingWork), MovementStatus::unsupported);
+    PoseWorld badEndpoint(51);
+    badEndpoint.wrongEndpoint = true;
+    WorkBudget endpointWork(1024);
+    expect(prepare(badEndpoint, endpointWork), MovementStatus::refused, MovementRefusal::endpoint);
+    require(badEndpoint.validations == 0, "endpoint mismatch precedes body validation");
+
+    PoseWorld ignored(51);
+    ignored.interiorStatus = MovementStatus::callbackFailure;
+    WorkBudget ignoredWork(1024);
+    expect(prepare(ignored, ignoredWork), MovementStatus::callbackFailure);
+    require(ignored.validations == 1, "failed nested pose sample is sticky");
+
+    WorkBudget shortWork(3);
+    require(sample(*a.candidate, first, shortWork).status == MovementStatus::workLimit
+                && shortWork.used() <= shortWork.limit(),
+            "pose sampling consumes the same grant");
+    first.reviseDuringSample = true;
+    WorkBudget staleWork(1024);
+    require(sample(*a.candidate, first, staleWork).status == MovementStatus::stale,
+            "sample rejects an epoch changed during callback");
+
+    input.initial.hostState = 0;
+    input.terminal.hostState = 0;
+    WorkBudget unchangedWork(1024);
+    expect(prepare(missing, unchangedWork), MovementStatus::ready);
 }
 
 // A host model with a non-polynomial time law and coarser (but whole-interval)
@@ -774,6 +894,8 @@ int main(int argc, char** argv) {
             validity();
         else if (category == "resources")
             resources();
+        else if (category == "world-pose")
+            worldPose();
         else
             throw std::runtime_error("unknown movement category");
         std::printf("movement %s: passed\n", argv[1]);

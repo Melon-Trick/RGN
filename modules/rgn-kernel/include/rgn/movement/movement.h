@@ -150,6 +150,10 @@ struct MovementSampleResult {
     MovementStatus status;
     MovementSample sample;
 };
+struct MovementPoseSample {
+    MovementStatus status;
+    std::uint64_t hostState;
+};
 struct MovementBoundsResult {
     MovementStatus status;
     std::optional<Aabb> bounds;
@@ -184,6 +188,14 @@ public:
     predict(const MovementRequest&, Vec3 gravity, WorkContext&) const = 0;
     virtual MovementSampleResult
     sample(const MovementCandidate&, double elapsed, WorkContext&) const = 0;
+    // World-dependent programs may use the same coherent physical view that
+    // certifies the trajectory. Existing self-contained programs use sample().
+    virtual MovementSampleResult sampleInWorld(const MovementCandidate& candidate,
+                                               double elapsed,
+                                               MovementWorld&,
+                                               WorkContext& context) const {
+        return sample(candidate, elapsed, context);
+    }
     virtual MovementBoundsResult
     bounds(const MovementCandidate&, double begin, double end, WorkContext&) const = 0;
 };
@@ -214,6 +226,13 @@ public:
     virtual ~MovementWorld() = default;
     virtual SourceRevision revision() const noexcept = 0;
     virtual Vec3 gravity() const noexcept = 0;
+    // Pure replay of an opaque pose program under this world's revision.
+    // The host must reproduce both endpoint identities and the same interior
+    // pose for the same model, body, request and time. Charge work to context.
+    virtual MovementPoseSample
+    samplePose(SourceRevision, const MovementRequest&, double, WorkContext&) {
+        return {MovementStatus::unsupported, {}};
+    }
     virtual MovementBodyCheck
     validate(const MovementCandidate&, MovementTrajectory&, WorkContext&) = 0;
 };

@@ -63,6 +63,19 @@ Pour la parité directe, reprendre `rgn.java-ground-parity-native`,
 source, un reçu inconnu suivi d'un refus et l'arrivée sous la
 nouvelle admission. Les régressions statiques partagent ces tâches.
 
+Pour la pose fournie par le monde T143, cibler
+`^rgn[.](movement-(world-pose|extensions|physical|validity|resources)|navigation-session-(native(-dstar|-original)?|authority)|oriented-following-(owner-(plan|session|world-pose|profile|capability|epochs)|adaptive-avoidance-(plan|session|refusals)))$`.
+Le modèle de catalogue commun sert deux vues physiques dans le contrat
+`world-pose`. Le test vérifie les identités de pose, la révision,
+les extrémités, l'erreur ignorée et le budget. Le cas
+`owner-world-pose` exerce le suivi dans un plan et une session, avec
+un échantillonnage orienté au runtime sur le monde courant.
+Les tests `^rgn[.](catalogue|profile)-(lifetime|resources|integration)$`
+rejouent les quotas et la rétention des modèles avec la déclaration étendue.
+Rejouer `^rgn[.]java-(ground|volume|steering(-phase)?)-contract$` et
+`:rgn-java:testSteeringJava` après recompilation du transport pour
+qualifier les entrées directes de pose et d'évitement existantes.
+
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
 Rejouer `generation`, `precision` et `resources` avec

@@ -19,6 +19,12 @@ public:
     Vec3 gravity() const noexcept override {
         return world_.gravity();
     }
+    MovementPoseSample samplePose(SourceRevision model,
+                                  const MovementRequest& request,
+                                  double elapsed,
+                                  WorkContext& context) override {
+        return world_.samplePose(model, request, elapsed, context);
+    }
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& trajectory,
                                WorkContext& work) override {

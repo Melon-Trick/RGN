@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/movement/movement_builder.h>
 #include "support/tracking_resource.h"
 #include <algorithm>
 #include <array>
@@ -130,6 +131,21 @@ public:
     }
     Vec3 gravity() const noexcept override {
         return {};
+    }
+    MovementPoseSample samplePose(SourceRevision model,
+                                  const MovementRequest& request,
+                                  double elapsed,
+                                  WorkContext& work) override {
+        require(model == SourceRevision{35, 1} && request.body.value == current.body.value,
+                "body pose identity");
+        if (!work.work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        ++poseSamples;
+        const auto angular = orientation(request);
+        return {MovementStatus::ready,
+                elapsed == request.duration
+                    ? request.terminal.hostState
+                    : encode(angular.position(elapsed), angular.velocity(elapsed))};
     }
     PathSteeringObservationResult observeSteering(const MovementObservation& o,
                                                   WorkContext& work) override {
@@ -300,7 +316,7 @@ public:
     double previewHorizon{.375}, firstRequestedAngularSpeed{};
     unsigned stalePreviewAt{};
     double obstacleRadius{};
-    unsigned observations{}, resolutions{}, sweeps{}, staleAt{}, expireAt{};
+    unsigned observations{}, resolutions{}, sweeps{}, staleAt{}, expireAt{}, poseSamples{};
     bool allocate{};
     std::optional<ExecutionReceipt> receipt;
 
@@ -654,13 +670,20 @@ public:
     Vec3 gravity() const noexcept override {
         return host_.gravity();
     }
+    MovementPoseSample samplePose(SourceRevision model,
+                                  const MovementRequest& request,
+                                  double elapsed,
+                                  WorkContext& work) override {
+        ++poseSamples;
+        return host_.samplePose(model, request, elapsed, work);
+    }
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& trajectory,
                                WorkContext& work) override {
         ++validations;
         return host_.validate(candidate, trajectory, work);
     }
-    unsigned validations{};
+    unsigned validations{}, poseSamples{};
 
 private:
     OrbitHost& host_;
@@ -709,7 +732,8 @@ struct OwnerFixture : Fixture {
                           std::size_t policyBytes = 8192,
                           FacingCase facing = FacingCase::target,
                           std::optional<std::size_t> maximumTerms = {},
-                          std::optional<PathAvoidanceSettings> avoidance = {})
+                          std::optional<PathAvoidanceSettings> avoidance = {},
+                          bool worldPose = false)
         : Fixture(!persistent,
                   facing == FacingCase::independentCollision
                       || facing == FacingCase::adaptiveCollision,
@@ -749,6 +773,21 @@ struct OwnerFixture : Fixture {
             steering.facing->maximumAngularSpeed = 5;
         }
         host.current.state = states.front();
+        if (worldPose) {
+            const auto support = host.current.state.support.has_value();
+            const MovementDescription declaration{
+                {100, 1000, 100, interval},
+                MovementMetric::spatial,
+                {0, 1, 0},
+                support ? MovementContact::continuousSupport : MovementContact::endpointSupport,
+                support ? EndpointSupport::required : EndpointSupport::forbidden,
+                {},
+                {},
+                true};
+            auto model = MovementBuilder(declaration).build({35, 1});
+            require(bool(model.model), "world pose model");
+            models.front() = std::move(model.model);
+        }
         const auto common = ownerSettings(*this, persistent);
         const auto strategy = facing == FacingCase::prediction ? steeringAlgorithms::lookAhead
                               : independent || facing == FacingCase::target
@@ -1285,9 +1324,14 @@ void adaptiveAvoidancePermit(bool fresh) {
             "oriented trial and command use the commitment and echo the same permit");
 }
 
-void ownerArc(bool persistent, bool velocityFacing = false) {
-    OwnerFixture f(
-        persistent, true, 8192, velocityFacing ? FacingCase::velocity : FacingCase::target);
+void ownerArc(bool persistent, bool velocityFacing = false, bool worldPose = false) {
+    OwnerFixture f(persistent,
+                   true,
+                   8192,
+                   velocityFacing ? FacingCase::velocity : FacingCase::target,
+                   {},
+                   {},
+                   worldPose);
     const auto* guide = f.prepared();
     const auto revision = guide->revision();
     if (persistent)
@@ -1304,9 +1348,14 @@ void ownerArc(bool persistent, bool velocityFacing = false) {
                 && !f.host.current.owner && f.host.observations == 0,
             "the oriented transfer commits planning data without physical effects");
     const auto planned = f.snapshot->validations;
+    const auto plannedPoses = f.snapshot->poseSamples;
+    const auto poseSamples = f.host.poseSamples;
     require(!persistent || planned > 0, "session has a distinct physical planning snapshot");
     verifyArc(f, velocityFacing);
     require(f.snapshot->validations == planned, "runtime never queries the planning snapshot");
+    if (worldPose)
+        require(f.host.poseSamples > poseSamples && f.snapshot->poseSamples == plannedPoses,
+                "oriented execution resolves changing pose on the live world");
 }
 
 void velocityStop() {
@@ -1481,7 +1530,10 @@ int main(int argc, char** argv) {
             ownerArc(false);
         else if (category == "owner-session")
             ownerArc(true);
-        else if (category == "owner-profile")
+        else if (category == "owner-world-pose") {
+            ownerArc(false, false, true);
+            ownerArc(true, false, true);
+        } else if (category == "owner-profile")
             ownerProfile();
         else if (category == "owner-capability")
             ownerCapability();

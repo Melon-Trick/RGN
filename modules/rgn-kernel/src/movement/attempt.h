@@ -72,7 +72,8 @@ public:
         if (!attempt_.context.work.consume(1))
             return {attempt_.status(), {}};
         try {
-            auto result = attempt_.model.sample(candidate_, time, attempt_.context);
+            auto result =
+                attempt_.model.sampleInWorld(candidate_, time, attempt_.world, attempt_.context);
             if (result.status != MovementStatus::ready)
                 attempt_.fail(result.status);
             else if (!finite(result.sample))

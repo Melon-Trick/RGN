@@ -44,14 +44,13 @@ struct MovementDescription {
     // Force per mass. nullopt explicitly delegates this bound to host validation;
     // it never disables the kinematic limits or whole-body validation.
     std::optional<double> maximumControlAcceleration;
+    // A changing hostState needs the pose service of the current physical
+    // view. Equal endpoint identities retain the constant-state segment.
+    bool poseFromWorld{};
 };
 struct MovementCreation {
     MovementStatus status;
     std::shared_ptr<const MovementModel> model;
-};
-struct MovementPoseSample {
-    MovementStatus status;
-    std::uint64_t hostState;
 };
 // Pure model query for a changing host state along the same reference curve.
 // The sampler owns immutable program data and must charge its work. It must
@@ -80,6 +79,7 @@ public:
     MovementBuilder& contacts(MovementContact, EndpointSupport) noexcept;
     MovementBuilder& velocityTransfer(std::optional<GravityTransfer>) noexcept;
     MovementBuilder& controlAcceleration(std::optional<double>) noexcept;
+    MovementBuilder& poseFromWorld(bool enabled) noexcept;
     std::optional<MovementDescription> description() const noexcept;
     MovementCreation build(SourceRevision) const noexcept;
     MovementCreation build(SourceRevision,
@@ -94,5 +94,6 @@ private:
     std::optional<GravityTransfer> transfer_;
     std::optional<double> control_;
     bool transferSelected_{}, controlSelected_{};
+    bool poseFromWorld_{};
 };
 } // namespace rgn
