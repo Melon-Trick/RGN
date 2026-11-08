@@ -850,6 +850,14 @@ observation périmée et refus sous quotas. Le test Java raccorde la cible
 attribuée à la préparation physique et vérifie le refus d'un balayage
 obstrué. Rejouer les 17 contrats natifs du périmètre T154.
 
+Pour l'anneau Java T156, cibler `rgn.java-group-contract`,
+`rgn.java-steering-contract`, `rgn.java-steering-phase-contract`,
+`testSteeringJava` et `testBindingPackage` sur Windows et Linux x64.
+Comparer l'écart minimal et les phases au cas natif
+`rgn.coordination-group-rotation`. Vérifier le croisement avant effet,
+les refus de repère, de révision et de permis retenu, ainsi que les
+crédits et octets des résolutions.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.
@@ -2781,9 +2789,9 @@ en CTest direct ; via le batch Gradle Windows utiliser les expressions séparée
 `^rgn[.]kernel-build-contract$` (seize tests au total). La famille phase partage
 l'initiale p : ne pas utiliser `^rgn[.][pcnk]`. Les cinq catégories profile sont
 instrumentées sous Linux. Les tests Studio attendent leur migration réelle.
-En CTest direct sous Windows, préfixer PATH avec le bin du compilateur configuré
-(comme le fait Gradle) et passer `--timeout 30`, y compris pour le consommateur
-de package. buildNative ne modifie pas le PATH du shell qui l'a lancé.
+Sous Windows, CTest prépare le PATH des tests du noyau depuis le compilateur
+configuré. Pour le consommateur de package lancé séparément, préfixer son
+PATH avec le répertoire du compilateur. Passer `--timeout 30` à CTest.
 
 Migration Studio T13 et retrait de MovementRegistry : seize tests Studio,
 `^rgn\.(studio-(journey-|edit-|volume-|settings$))` en CTest direct : cinq

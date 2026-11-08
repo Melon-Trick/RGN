@@ -4713,3 +4713,50 @@ Java et le paquet installé sur Windows et Linux x64. Le formatage
 épinglé est conforme. L'audit de nommage cible trois unités sous Linux
 sans diagnostic, avec 41 fichiers atteints et 382 hors de sa base.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="coordinated-formation-binding"></a>
+
+## Anneau coordonné via le binding Java — T156
+
+`GroupStart.verify` emprunte désormais les commandes de départ des phases
+locales de steering qui libèrent leur autorité à la fin. Il compare le
+repère natif du steering au repère du snapshot avant d'interroger le
+modèle retenu. La preuve continue vérifie les bornes de la trajectoire
+existante, avec les mêmes contrôles de révision, de durée, d'observation
+et d'impulsion que pour les plans. Une phase avec permis de continuation
+reste refusée. La publication et le règlement des reçus sont sous la
+responsabilité de l'hôte sérialisé.
+
+Le banc simule trois corps et un repère qui tourne et translate. Il
+attribue la place libre et transforme les trois affectations en cibles.
+Le modèle hôte relie chaque position attribuée à la vitesse de repos
+du repère échantillonné. Cette composition conserve une vitesse
+terminale conforme au contrat de steering. Un rendez-vous correctif
+imposerait une autre vitesse et ne convient pas à cette phase de repos
+à repos. Un second protocole de groupe dupliquerait la validation des
+commandes et de leurs bornes. Des contrôles aux seuls instants de reçu
+manqueraient les collisions intermédiaires.
+[Andreychuk et al.](https://arxiv.org/abs/1901.05506) ·
+[Herlihy et Wing](https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf) ·
+[Gray et Lamport](https://www.microsoft.com/en-us/research/publication/consensus-on-transaction-commit/).
+
+Quatre phases de seize pas chacune préservent le centre interpolé,
+la répartition à 120 degrés et un écart minimal observé de 2,593003
+en Ground et en Volume, comme dans le banc C++. Les reçus d'arrivée
+libèrent les trois corps. Un échange entre deux places est refusé
+avant effet, tout comme un snapshot périmé, un repère différent et
+une phase retenue.
+
+Sur chacun des parcours, les douze lectures d'affectation consomment
+72 crédits, 5 952 octets Java demandés et 1 152 octets natifs temporaires
+cumulés avec un pic de 96 octets par lecture. Ces mesures excluent la
+construction du snapshot, la sélection initiale et la preuve de groupe.
+Pour A entrées et G agents résolus, le binding actuel copie O(G × A)
+en cumulé. Le noyau lit uniquement l'entrée de l'agent.
+
+Les trois contrats C, les trois régressions natives de coordination,
+`testSteeringJava` et `testBindingPackage` passent sous Windows et
+Linux x64. Le formatage épinglé est conforme. L'audit de nommage
+Linux ne signale rien sur l'unité modifiée, avec 40 fichiers atteints
+et 383 hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

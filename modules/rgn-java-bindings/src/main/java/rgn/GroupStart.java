@@ -56,6 +56,7 @@ public final class GroupStart {
 
     /**
      * Members use strictly increasing actor indices. The lists are borrowed for this call.
+     * A local steering phase must release at its endpoint and use the snapshot frame.
      * After READY the host must atomically compare the observations and apply the exact proved
      * commands with the declared tracking error. Receipts still go to the individual authorities.
      */

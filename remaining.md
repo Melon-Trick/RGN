@@ -507,8 +507,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   en C++ avec occupation observée, affectations révisées et anneau coordonné.
   [T155](docs/build.md#formation-slot-binding) expose la sélection et la
   résolution des affectations en C et Java, avec quotas et préparation
-  physique d'une cible attribuée. Le parcours coordonné complet via le
-  binding et le coût de résolution pour un groupe restent ouverts.
+  physique d'une cible attribuée. [T156](docs/build.md#coordinated-formation-binding)
+  qualifie l'anneau coordonné de trois corps en Ground et Volume via Java.
+  La réduction du coût cumulé de résolution des affectations reste ouverte.
   [T25r](docs/kernel.md#observed-target-trail) qualifie la cible à distance
   curviligne dans la trace hôte bornée et son suivi au virage en Ground et
   Volume, avec refus physique et repli après expiration.

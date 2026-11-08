@@ -48,8 +48,6 @@ RgnStatus checkMember(const RgnGroupStartMember& member, SourceRevision world, d
         return rgnInvalid;
     if (const auto status = access(member.plan); status != rgnReady)
         return status;
-    if (member.plan->steeringWorld())
-        return rgnUnsupported;
     const auto* pending = pendingExecution(*member.plan);
     if (!pending)
         return rgnAbsent;
@@ -84,7 +82,11 @@ RgnStatus prove(const CoordinationLimits& limits,
     std::pmr::vector<CoordinatedPhase> phases(&context.memory);
     trajectories.reserve(members.size());
     phases.reserve(members.size());
+    const auto frame = population.source()->description().frame;
     for (const auto& member : members) {
+        if (const auto* steering = member.plan->steeringWorld();
+            steering && steering->steeringFrame() != frame)
+            return rgnStale;
         const auto& command = *pendingExecution(*member.plan);
         auto& trajectory = trajectories.emplace_back(command, context);
         phases.push_back({member.actorIndex,
