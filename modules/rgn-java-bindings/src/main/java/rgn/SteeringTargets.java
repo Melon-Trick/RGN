@@ -4,6 +4,7 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -25,6 +26,7 @@ import rgn.Steering.PredictionSettings;
 import rgn.Steering.Target;
 import rgn.Steering.TargetMotion;
 import rgn.Steering.TimeModel;
+import rgn.internal.ffm.RgnFormationCenterInput;
 import rgn.internal.ffm.RgnFormationInput;
 import rgn.internal.ffm.RgnFormationPlacementReport;
 import rgn.internal.ffm.RgnFormationSlot;
@@ -95,6 +97,9 @@ public final class SteeringTargets {
     /** One host assignment at the requested index, with the size of its full table. */
     public record FormationMemberAssignment(Revision formation, Revision population, int count, FormationSlot slot) {}
 
+    /** Snapshot-local actor indices in strictly increasing order, borrowed for one call. */
+    public record FormationRoster(Revision formation, Revision population, List<Integer> indices) {}
+
     public record FormationFrame(Frame frame, Epoch epoch, Revision formation) {}
 
     public record FormationPlacement(long slot, Target observation, Epoch epoch, Revision formation,
@@ -149,6 +154,26 @@ public final class SteeringTargets {
             int status = RgnNative.rgnSteeringResolveOffset(wire.frame(frame), wire.vector(localOffset),
                 wire.epoch(expected), limits.work(), output);
             return targetOutcome(status, output, wire);
+        });
+    }
+
+    /** Resolve the sampled center and velocity. ABSENT means the roster is empty. */
+    public Outcome<Target> formationCenter(AvoidanceSnapshot snapshot, FormationRoster roster, Epoch epoch,
+            Revision expectedFormation, CollectionLimits limits) {
+        return resolve(limits.maximumWireBytes(), wire -> {
+            var handle = snapshot.handle();
+            var input = RgnFormationCenterInput.allocate(wire);
+            SteeringWire.writeEpoch(RgnFormationCenterInput.epoch(input), epoch);
+            GroundWire.write(RgnFormationCenterInput.formation(input), expectedFormation);
+            GroundWire.write(RgnFormationCenterInput.rosterFormation(input), roster.formation());
+            GroundWire.write(RgnFormationCenterInput.population(input), roster.population());
+            writeLimits(RgnFormationCenterInput.limits(input), limits);
+            var output = RgnSteeringTargetReport.allocate(wire);
+            int count = roster.indices().size();
+            var indices = collection(wire, limits, roster.indices(), count, ValueLayout.JAVA_LONG,
+                Issue.TERM_LIMIT, (entry, index) -> entry.set(ValueLayout.JAVA_LONG, 0, index.longValue()));
+            return targetOutcome(RgnNative.rgnSteeringResolveFormationCenter(handle, input, indices, count, output),
+                output, wire);
         });
     }
 

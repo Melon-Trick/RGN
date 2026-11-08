@@ -4809,3 +4809,44 @@ C, le steering Java et le paquet installé sous Windows et Linux x64.
 Le formatage épinglé est conforme. L'audit de nommage atteint 55 fichiers
 via quatre unités sans diagnostic, avec 368 fichiers hors de la base.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="observed-formation-center-binding"></a>
+
+## Centre de formation observé en C et Java — T158
+
+`rgnSteeringResolveFormationCenter` et `SteeringTargets.formationCenter`
+empruntent le snapshot déjà construit. Le transport convertit seulement
+les indices du roster dans leur ordre déclaré. Le noyau vérifie la
+révision de population, la révision de formation, le repère et l'instant
+avant de calculer les moyennes. La cible par valeur contient la position,
+la vitesse et l'instant du résultat, ainsi que le repère et la révision
+de formation. L'hôte peut partager cette valeur dans le même échantillon.
+Il doit recalculer le centre après modification de l'échantillon
+ou du roster.
+
+Une moyenne en Java dupliquerait les règles numériques et de fraîcheur.
+Une estimation décentralisée demanderait des hypothèses supplémentaires
+de communication et d'observabilité. Le binding s'appuie sur le roster
+déclaré par l'hôte. Pour M membres, le transport encode O(M) indices
+temporaires, puis le noyau calcule le centre en O(M) travail et O(1)
+mémoire locale. La copie native et le calcul dépensent le même budget
+de travail. Un succès coûte un crédit par indice converti, un crédit
+par membre vérifié et un crédit de validation initiale. La taille
+résidente et la construction du snapshot sont comptées séparément.
+[Franchi, Stegagno et Oriolo](https://arxiv.org/abs/1307.7170) ·
+[Sepulchre, Paley et Leonard](https://collaborate.princeton.edu/en/publications/stabilization-of-planar-collective-motion-all-to-all-communicatio/) ·
+[Java 25, MemoryLayout](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemoryLayout.html).
+
+Le banc C retrouve une position de 0,25 et une vitesse de 0,5 sur
+l'axe x. Le banc Java retrouve 2 et 1 pour son sous-ensemble,
+avec 5 crédits et 16 octets de conversion. Les tests distinguent
+le roster vide, les indices invalides ou répétés, la vitesse inconnue,
+la révision périmée et les quotas. Le test Java ferme le snapshot,
+puis prépare les phases Ground et Volume à partir de la cible copiée.
+Le même balayage hôte refuse l'obstacle avant toute prise d'autorité.
+
+Les onze tests natifs ciblés, les trois contrats C, le steering Java
+et le paquet installé couvrent Windows et Linux x64. Le formatage
+épinglé est conforme. L'audit de nommage atteint 40 fichiers via deux
+unités sans diagnostic, avec 383 fichiers hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

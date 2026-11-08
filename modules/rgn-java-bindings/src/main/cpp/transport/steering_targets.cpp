@@ -192,6 +192,45 @@ RgnStatus resolveFormationMember(const RgnAvoidanceSnapshot* snapshot,
 }
 } // namespace
 
+extern "C" RgnStatus rgnSteeringResolveFormationCenter(const RgnAvoidanceSnapshot* snapshot,
+                                                       const RgnFormationCenterInput* input,
+                                                       const uint64_t* indices,
+                                                       uint64_t count,
+                                                       RgnSteeringTargetReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const AvoidancePopulation* population{};
+    if (const auto status = borrowPopulation(snapshot, population); status != rgnReady)
+        return status;
+    const auto& source = *population->source();
+    const auto actorCount = source.observations().size();
+    return resolveTarget(output, input ? input->limits.work : 0, [&](auto& report, auto& work) {
+        if (!input || count > actorCount)
+            return SteeringStatus::invalidInput;
+        return withCollection<std::size_t>(
+            indices,
+            count,
+            input->limits,
+            report.diagnostics,
+            work,
+            SteeringStatus::termLimit,
+            [actorCount](uint64_t index) {
+                // Preserve an out-of-range index as a native refusal even if
+                // the ABI's unsigned index is wider than size_t.
+                return index < actorCount ? static_cast<std::size_t>(index) : actorCount;
+            },
+            [&](std::span<const std::size_t> members) {
+                const auto result = resolveFormationCenter(
+                    source,
+                    {revision(input->rosterFormation), revision(input->population), members},
+                    {epoch(input->epoch), revision(input->formation)},
+                    work);
+                return storeTarget(report, result.status, result.target);
+            });
+    });
+}
+
 extern "C" RgnStatus rgnSteeringSelectFormationSlot(const RgnAvoidanceSnapshot* snapshot,
                                                     const RgnFormationInput* input,
                                                     const RgnObservation* observed,

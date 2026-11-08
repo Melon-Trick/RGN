@@ -2127,6 +2127,18 @@ RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput
                                                  RgnAvoidanceSnapshot** snapshot,
                                                  RgnAvoidanceSnapshotReport* report);
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
+typedef struct RgnFormationCenterInput {
+    RgnSteeringEpoch epoch;
+    RgnRevision formation, rosterFormation, population;
+    RgnSteeringTargetLimits limits;
+} RgnFormationCenterInput;
+// Indices are strictly increasing within the shared snapshot. An empty
+// roster yields rgnAbsent. The target is instantaneous and owns its values.
+RGN_JAVA_API RgnStatus rgnSteeringResolveFormationCenter(const RgnAvoidanceSnapshot* snapshot,
+                                                         const RgnFormationCenterInput* input,
+                                                         const uint64_t* indices,
+                                                         uint64_t count,
+                                                         RgnSteeringTargetReport* output);
 typedef struct RgnFormationSlot {
     uint64_t identity;
     RgnVec3 offset;

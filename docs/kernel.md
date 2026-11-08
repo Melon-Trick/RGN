@@ -8118,7 +8118,8 @@ La liste est strictement ordonnée par index et identifiée
 par les révisions de la formation et de la population.
 Un membre dont la vitesse est inconnue empêche de publier
 un centre cinématique. L'hôte peut partager le résultat
-pendant l'epoch dont il est issu.
+pendant l'epoch dont il est issu. Le [binding C et Java](build.md#observed-formation-center-binding)
+expose cette cible à partir du snapshot partagé.
 
 FORMATION_SLOT réutilise le repère fourni par l'hôte.
 Le décalage tourne avec lui. La vitesse instantanée

@@ -54,6 +54,7 @@ import rgn.SteeringTargets.CollectionLimits;
 import rgn.SteeringTargets.FormationAssignments;
 import rgn.SteeringTargets.FormationFrame;
 import rgn.SteeringTargets.FormationMemberAssignment;
+import rgn.SteeringTargets.FormationRoster;
 import rgn.SteeringTargets.FormationSlot;
 
 final class SteeringPhaseContract {
@@ -135,6 +136,7 @@ final class SteeringPhaseContract {
     static void run(Steering steering) {
         formationPlacement(steering);
         formationLookupCost(steering);
+        formationCenter(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -218,24 +220,77 @@ final class SteeringPhaseContract {
             var resolved = targets.assignedFormationSlot(snapshot, nextFrame, published, 0, self.body(), limits);
             require(resolved.status() == Status.READY && resolved.target().orElseThrow().position().equals(free.offset()),
                 "published assignment resolves the selected offset");
-            var request = fixture.request(self, EPOCH, 256);
-            var axes = new Composition(resolved.target().orElseThrow(), null, null, null,
-                request.composition().axes().facing());
-            var composition = new ExtendedComposition(axes, "rgn.rendezvous", null, null, OptionalDouble.empty(),
-                null, null, null, null, new CompositionSettings(OptionalDouble.empty(), OptionalDouble.of(2)));
-            var physical = new Request(request.world(), request.body(), request.execution(), request.configuration(),
-                request.observed(), request.duration(), request.steering(), request.limits(), request.physical(),
-                request.model(), composition);
-            fixture.collision = true;
-            var refused = steering.preparePhase(physical, fixture);
-            require(refused.diagnostics().status() == Status.COLLISION && refused.phase().isEmpty(),
-                "free endpoint cannot bypass physical sweep rejection " + refused.diagnostics());
-            fixture.collision = false;
-            try (var phase = ready(steering.preparePhase(physical, fixture))) {
-                require(fixture.validations == 2 && phase.execution().report().authority() == Authority.FREE,
-                    "resolved formation target uses normal physical preparation and grants no authority yet");
-            }
+            prepareFormationTarget(steering, fixture, resolved.target().orElseThrow());
         }
+    }
+
+    private static void prepareFormationTarget(Steering steering, Fixture fixture, Target target) {
+        var request = fixture.request(fixture.initial(), EPOCH, 256);
+        var axes = new Composition(target, null, null, null, request.composition().axes().facing());
+        var composition = new ExtendedComposition(axes, "rgn.rendezvous", null, null, OptionalDouble.empty(),
+            null, null, null, null, new CompositionSettings(OptionalDouble.empty(), OptionalDouble.of(2)));
+        var physical = new Request(request.world(), request.body(), request.execution(), request.configuration(),
+            request.observed(), request.duration(), request.steering(), request.limits(), request.physical(),
+            request.model(), composition);
+        fixture.collision = true;
+        var refused = steering.preparePhase(physical, fixture);
+        require(refused.diagnostics().status() == Status.COLLISION && refused.phase().isEmpty(),
+            "formation target cannot bypass physical sweep rejection " + refused.diagnostics());
+        fixture.collision = false;
+        try (var phase = ready(steering.preparePhase(physical, fixture))) {
+            require(fixture.validations == 2 && phase.execution().report().authority() == Authority.FREE,
+                "resolved formation target uses normal physical preparation and grants no authority yet");
+        }
+    }
+
+    private static void formationCenter(Steering steering) {
+        var outsider = formationActor(new Fixture(false).initial());
+        var first = new Observation(2, WORLD, 1, 0, new State(new Vec3(1, 0, 0), new Vec3(.5, 0, 0),
+            OptionalLong.empty(), 0), Optional.empty());
+        var second = new Observation(3, WORLD, 1, 0, new State(new Vec3(3, 0, 0), new Vec3(1.5, 0, 0),
+            OptionalLong.empty(), 0), Optional.empty());
+        var formation = new Revision(38, 2);
+        var population = new Revision(39, 1);
+        var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
+        var built = AvoidanceSnapshot.build(new GroupStart.Snapshot(WORLD, population, FRAME, coverage, 0, 0),
+            List.of(new GroupStart.Actor(outsider.observation(), outsider.envelope(), false),
+                formationActor(first), formationActor(second)),
+            new GroupStart.Separation(1, 2, .5, 0), new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+            new AvoidanceSnapshot.Limits(4096, 16384, 3, 2, 4096));
+        var targets = steering.targets();
+        var roster = new FormationRoster(formation, population, List.of(1, 2));
+        var limits = new CollectionLimits(3, 4096, 16, 5);
+        Target target;
+        try (var snapshot = built.snapshot().orElseThrow(() -> new AssertionError(built))) {
+            var result = targets.formationCenter(snapshot, roster, EPOCH, formation, limits);
+            target = result.target().orElseThrow(() -> new AssertionError(result));
+            require(result.status() == Status.READY && result.work() == 5 && result.conversionPeakBytes() == 16
+                && target.equals(new Target(VELOCITY,
+                    new TargetMotion(new Vec3(1, 0, 0), FRAME, formation, 0, 0, TimeModel.INSTANTANEOUS))),
+                "sampled center and mean velocity use only declared members");
+            var empty = targets.formationCenter(snapshot, new FormationRoster(formation, population, List.of()),
+                EPOCH, formation, limits);
+            require(empty.status() == Status.ABSENT && empty.target().isEmpty(), "empty roster has no target");
+            for (var indices : List.of(List.of(-1), List.of(3), List.of(2, 1), List.of(1, 1))) {
+                var invalid = targets.formationCenter(snapshot, new FormationRoster(formation, population, indices),
+                    EPOCH, formation, limits);
+                require(invalid.status() == Status.INVALID && invalid.target().isEmpty(), "invalid roster " + indices);
+            }
+            var unknown = targets.formationCenter(snapshot, new FormationRoster(formation, population, List.of(0, 1)),
+                EPOCH, formation, limits);
+            require(unknown.status() == Status.MISSING_DATA && unknown.issue() == Steering.Issue.MISSING_TARGET_MOTION
+                && unknown.target().isEmpty(), "a member without known velocity prevents a kinematic center");
+            var stale = targets.formationCenter(snapshot, roster, EPOCH, new Revision(38, 3), limits);
+            require(stale.status() == Status.STALE && stale.target().isEmpty(), "formation revisions bind the center");
+            var limited = targets.formationCenter(snapshot, roster, EPOCH, formation, new CollectionLimits(3, 4096, 15, 5));
+            require(limited.status() == Status.MEMORY_LIMIT && limited.target().isEmpty()
+                && limited.conversionPeakBytes() == 0, "center respects conversion quota");
+            var shortWork = targets.formationCenter(snapshot, roster, EPOCH, formation, new CollectionLimits(3, 4096, 16, 4));
+            require(shortWork.status() == Status.WORK_LIMIT && shortWork.work() == 4 && shortWork.target().isEmpty(),
+                "center spends the remaining shared work grant");
+        }
+        prepareFormationTarget(steering, new Fixture(true), target);
+        prepareFormationTarget(steering, new Fixture(false), target);
     }
 
     private static FormationFrame formationFrame(Revision formation) {

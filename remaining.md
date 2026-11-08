@@ -448,6 +448,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24z](docs/kernel.md#formation-reference) résout le centre et les
   emplacements d'une formation révisée. Le suivi physique qualifie
   la réaffectation et le refus d'approche en Ground et Volume.
+  [T158](docs/build.md#observed-formation-center-binding) expose le centre
+  cinématique en C et Java et le raccorde à la préparation physique.
   [T25a](docs/kernel.md#local-queue) compose le suivi du prédécesseur,
   l'écart entre gabarits et la limite terminale. Les reçus qualifient
   le freinage, l'attente et la reprise sur support et en volume.

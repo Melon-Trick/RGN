@@ -759,6 +759,55 @@ static void externalTrace(void) {
     require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release shared trace snapshot");
 }
 
+static void formationCenter(RgnAvoidanceSnapshot* snapshot,
+                            RgnSteeringEpoch epoch,
+                            RgnRevision formation,
+                            RgnRevision population) {
+    RgnFormationCenterInput input = {.epoch = epoch,
+                                     .formation = formation,
+                                     .rosterFormation = formation,
+                                     .population = population,
+                                     .limits = {3, 1024, 1024}};
+    const uint64_t members[] = {0, 1};
+    RgnSteeringTargetReport report;
+    require(rgnSteeringResolveFormationCenter(snapshot, &input, members, 2, &report) == rgnReady
+                && report.diagnostics.hasTarget && report.diagnostics.work == 5
+                && report.target.position.x == .25 && report.target.hasMotion
+                && report.target.motion.velocity.x == .5
+                && report.target.motion.timeModel == rgnSteeringInstantaneousTarget
+                && report.target.motion.observation.identity == formation.identity,
+            "center uses the ordered subset and carries native motion metadata");
+    require(rgnSteeringResolveFormationCenter(snapshot, &input, NULL, 0, &report) == rgnAbsent
+                && !report.diagnostics.hasTarget,
+            "empty roster has no target");
+    const uint64_t invalid[] = {0, UINT64_MAX}, repeated[] = {1, 1}, unknown[] = {2};
+    require(rgnSteeringResolveFormationCenter(snapshot, &input, invalid, 2, &report) == rgnInvalid
+                && rgnSteeringResolveFormationCenter(snapshot, &input, repeated, 2, &report)
+                       == rgnInvalid
+                && !report.diagnostics.hasTarget,
+            "invalid indices cannot produce a partial center");
+    require(rgnSteeringResolveFormationCenter(snapshot, &input, unknown, 1, &report)
+                    == rgnMissingData
+                && report.diagnostics.issue == rgnSteeringMissingTargetMotion
+                && !report.diagnostics.hasTarget,
+            "unknown velocity prevents a kinematic center");
+    ++input.rosterFormation.revision;
+    require(rgnSteeringResolveFormationCenter(snapshot, &input, members, 2, &report) == rgnStale
+                && !report.diagnostics.hasTarget,
+            "outdated roster is refused");
+    input.rosterFormation = formation;
+    input.limits.maximumConversionBytes = 1;
+    require(rgnSteeringResolveFormationCenter(snapshot, &input, members, 2, &report)
+                    == rgnMemoryLimit
+                && !report.diagnostics.conversionPeakBytes && !report.diagnostics.hasTarget,
+            "index conversion respects the byte cap");
+    input.limits.maximumConversionBytes = 1024;
+    input.limits.work = 4;
+    require(rgnSteeringResolveFormationCenter(snapshot, &input, members, 2, &report) == rgnWorkLimit
+                && report.diagnostics.work == 4 && !report.diagnostics.hasTarget,
+            "transport and center share one grant");
+}
+
 static void formationPlacement(void) {
     const RgnRevision frame = {21, 1}, formation = {22, 1}, population = {23, 1};
     const RgnGroupStartInput snapshotSettings = {.world = world,
@@ -773,14 +822,17 @@ static void formationPlacement(void) {
                                                  .maximumActors = 3,
                                                  .maximumLeafActors = 2};
     const RgnObservation self = {.source = world, .body = 1, .version = 1};
-    const RgnGroupStartActor actors[] = {
+    RgnGroupStartActor actors[] = {
         actor(self),
         actor((RgnObservation){
             .source = world, .state.position = {.5, 0, 0}, .body = 2, .version = 1}),
         actor((RgnObservation){
             .source = world, .state.position = {-2, 0, 0}, .body = 3, .version = 1})};
+    actors[1].observation.state.velocity.x = 1;
+    actors[2].hasVelocity = 0;
     RgnAvoidanceSnapshot* snapshot = buildShared(snapshotSettings, actors, 3);
     const RgnSteeringEpoch epoch = {frame, 0};
+    formationCenter(snapshot, epoch, formation, population);
     RgnFormationInput input = {.frame = {.forward = {1, 0, 0},
                                          .upHint = {0, 1, 0},
                                          .linearVelocity = {1, 0, 0},
