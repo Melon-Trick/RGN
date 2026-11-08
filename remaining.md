@@ -141,6 +141,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de composition de préférences avec les mêmes contrôles natifs.
   [T121](docs/build.md#java-steering-targets) expose les huit résolveurs de
   cibles avec observations possédées, fenêtres et tirages sous quotas.
+  [T122](docs/build.md#java-steering-phase) qualifie la préparation physique
+  et le reçu d'une phase locale orientée Ground et Volume.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

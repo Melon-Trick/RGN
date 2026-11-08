@@ -72,7 +72,8 @@ SteeringFrameObservation frameObservation(const RgnSteeringFrame& value) noexcep
             epoch(value.epoch),
             revision(value.observation)};
 }
-SteeringSettings settings(const RgnSteeringInput& value) noexcept {
+SteeringSettings settings(const RgnSteeringInput& value,
+                          const RgnSteeringExtendedComposition* extension) noexcept {
     SteeringSettings result{value.maximumSpeed,
                             value.maximumAcceleration,
                             value.arrivalRadius,
@@ -94,7 +95,19 @@ SteeringSettings settings(const RgnSteeringInput& value) noexcept {
     if (const auto* f = value.facing)
         result.facing =
             SteeringFacingSettings{f->responseTime, f->maximumSpeed, f->maximumAcceleration};
+    if (extension) {
+        if (extension->planeResponseTime)
+            result.plane = SteeringPlaneSettings{*extension->planeResponseTime};
+        result.rendezvousResponseTime = optionalScalar(extension->rendezvousResponseTime);
+    }
     return result;
+}
+
+const SteeringRegistry& builtInSteeringRegistry() {
+    // Built-ins have fixed setup cost and mutable reentrancy state.
+    // One registry per thread keeps all request data within its call.
+    thread_local const SteeringRegistry registry;
+    return registry;
 }
 
 RgnStatus reportStatus(SteeringStatus value, RgnSteeringIssue& issue) noexcept {
@@ -164,6 +177,35 @@ RgnStatus reportStatus(SteeringStatus value, RgnSteeringIssue& issue) noexcept {
             return rgnUnsupported;
     }
 }
+RgnStatus writePreference(const SteeringEvaluation& result,
+                          RgnSteeringReport& output,
+                          RgnSteeringExtendedReport* extended) noexcept {
+    output.scratchPeakBytes = result.statistics.peakBytes;
+    if (result.configuration)
+        output.configuration = {result.configuration->identity, result.configuration->revision};
+    if (result.epoch) {
+        output.epoch = wireEpoch(*result.epoch);
+        output.hasEpoch = 1;
+    }
+    if (result.status == SteeringStatus::ready) {
+        if (extended) {
+            extended->passiveTranslation = result.passiveTranslation;
+            if (result.terminalSpeedLimit) {
+                extended->terminalSpeedLimit = *result.terminalSpeedLimit;
+                extended->hasTerminalSpeedLimit = 1;
+            }
+        }
+        if (result.velocity) {
+            output.velocity = wire(*result.velocity);
+            output.hasVelocity = 1;
+        }
+        if (result.angularVelocity) {
+            output.angularVelocity = wire(*result.angularVelocity);
+            output.hasAngularVelocity = 1;
+        }
+    }
+    return reportStatus(result.status, output.issue);
+}
 } // namespace rgn_java::steering_wire
 
 namespace {
@@ -178,12 +220,7 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                             const RgnSteeringExtendedComposition* extension = nullptr) {
     // Disable unused search/physical resources. The interval provides a valid
     // time unit for configuration validation; execution is never constructed.
-    auto profile = settings(input);
-    if (extension) {
-        if (extension->planeResponseTime)
-            profile.plane = SteeringPlaneSettings{*extension->planeResponseTime};
-        profile.rendezvousResponseTime = optionalScalar(extension->rendezvousResponseTime);
-    }
+    const auto profile = settings(input, extension);
     const NavigationSettings values{std::string(searchAlgorithms::aStar),
                                     {0, 0, 0},
                                     {0, 0, 0},
@@ -201,9 +238,7 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                     : SteeringStatus::invalidSettings,
                 {}};
     }
-    // Built-ins have fixed setup cost and mutable reentrancy state. Keep one
-    // registry per thread and keep all request data within this call.
-    thread_local const SteeringRegistry registry;
+    const auto& registry = builtInSteeringRegistry();
     auto builder = NavigationBuilder{};
     builder.configuration(*resolved.configuration);
     const auto when = input.epoch ? std::optional{epoch(*input.epoch)} : std::nullopt;
@@ -240,32 +275,7 @@ RgnStatus call(const RgnSteeringInput* input,
     } reportResources{*output, work, conversion};
     try {
         const auto result = run(*input, work, conversion);
-        output->scratchPeakBytes = result.statistics.peakBytes;
-        if (result.configuration)
-            output->configuration = {result.configuration->identity,
-                                     result.configuration->revision};
-        if (result.epoch) {
-            output->epoch = wireEpoch(*result.epoch);
-            output->hasEpoch = 1;
-        }
-        if (result.status == SteeringStatus::ready) {
-            if (extended) {
-                extended->passiveTranslation = result.passiveTranslation;
-                if (result.terminalSpeedLimit) {
-                    extended->terminalSpeedLimit = *result.terminalSpeedLimit;
-                    extended->hasTerminalSpeedLimit = 1;
-                }
-            }
-            if (result.velocity) {
-                output->velocity = wire(*result.velocity);
-                output->hasVelocity = 1;
-            }
-            if (result.angularVelocity) {
-                output->angularVelocity = wire(*result.angularVelocity);
-                output->hasAngularVelocity = 1;
-            }
-        }
-        return reportStatus(result.status, output->issue);
+        return writePreference(result, *output, extended);
     } catch (const std::bad_alloc&) {
         return conversion.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
     } catch (...) {
@@ -351,14 +361,6 @@ std::optional<SteeringDriveTarget> driveTarget(const RgnSteeringDrive& drive) no
     }
 }
 
-struct CompositionStorage {
-    std::optional<SteeringTargetMotion> targetMotion, facingMotion;
-    std::optional<SteeringFacingObservation> observed, attitude;
-    std::optional<SteeringDisplacementPrediction> prediction;
-    std::optional<SteeringAngularVelocityTarget> angularVelocity;
-    std::optional<SteeringFrameObservation> orbitFrame;
-};
-
 SteeringStatus extendComposition(SteeringComposition& composition,
                                  CompositionStorage& storage,
                                  const RgnSteeringExtendedComposition& extension,
@@ -422,30 +424,35 @@ SteeringStatus extendComposition(SteeringComposition& composition,
     return SteeringStatus::ready;
 }
 
-SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
-                                       const RgnSteeringComposition* value,
-                                       WorkBudget& work,
-                                       const RgnSteeringExtendedComposition* extension = nullptr) {
+} // namespace
+
+SteeringStatus
+rgn_java::steering_wire::decodeComposition(const RgnSteeringInput& input,
+                                           const RgnSteeringComposition* value,
+                                           const RgnSteeringExtendedComposition* extension,
+                                           WorkBudget& work,
+                                           CompositionStorage& storage,
+                                           SteeringComposition& composition) noexcept {
     if (!value || !validMotion(value->target.motion)
         || (value->facing && value->facing->target && !validMotion(value->facing->target->motion)))
-        return {SteeringStatus::invalidInput, {}};
+        return SteeringStatus::invalidInput;
     const auto radial = checkKey(value->radial, input, work, false);
     if (radial != SteeringStatus::ready)
-        return {radial, {}};
+        return radial;
     const auto tangential = checkKey(value->tangential, input, work, false);
     if (tangential != SteeringStatus::ready)
-        return {tangential, {}};
+        return tangential;
     // A bounded set of axes uses O(1) conversion time and stack storage.
     // The key contents remain borrowed and charged under the same work grant.
-    CompositionStorage storage;
-    SteeringComposition composition{target(value->target, storage.targetMotion)};
+
+    composition = SteeringComposition{target(value->target, storage.targetMotion)};
     composition.radial = optionalKey(value->radial);
     composition.tangential = optionalKey(value->tangential);
     composition.tangentNormal = optionalVector(value->tangentNormal);
     if (const auto* facing = value->facing) {
         const auto status = checkKey(facing->strategy, input, work, true);
         if (status != SteeringStatus::ready)
-            return {status, {}};
+            return status;
         if (const auto* observed = facing->observed)
             storage.observed = facingObservation(*observed);
         if (const auto* forecast = facing->prediction)
@@ -463,8 +470,21 @@ SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
     if (extension) {
         const auto status = extendComposition(composition, storage, *extension, input, work);
         if (status != SteeringStatus::ready)
-            return {status, {}};
+            return status;
     }
+    return SteeringStatus::ready;
+}
+
+namespace {
+SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
+                                       const RgnSteeringComposition* value,
+                                       WorkBudget& work,
+                                       const RgnSteeringExtendedComposition* extension = nullptr) {
+    CompositionStorage storage;
+    SteeringComposition composition{};
+    const auto status = decodeComposition(input, value, extension, work, storage, composition);
+    if (status != SteeringStatus::ready)
+        return {status, {}};
     return evaluate(input, {}, &composition, work, extension);
 }
 } // namespace

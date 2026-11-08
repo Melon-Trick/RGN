@@ -77,9 +77,11 @@ std::optional<SourceRevision> optionalRevision(RgnRevision value) noexcept {
 bool validOptionalRevision(RgnRevision value) noexcept {
     return bool(value.identity) == bool(value.revision);
 }
-RgnObservation wire(const MovementObservation& value) noexcept {
-    return {wire(value.source),
-            value.owner ? wire(*value.owner) : RgnRevision{},
+} // namespace
+
+RgnObservation rgn_java::wireObservation(const MovementObservation& value) noexcept {
+    return {::wire(value.source),
+            value.owner ? ::wire(*value.owner) : RgnRevision{},
             wire(value.state),
             value.body.value,
             value.version,
@@ -87,8 +89,9 @@ RgnObservation wire(const MovementObservation& value) noexcept {
             value.owner ? 1U : 0U,
             0};
 }
+namespace {
 RgnExecutionCommand wire(const MovementCommand& value) noexcept {
-    return {wire(value.before()),
+    return {wireObservation(value.before()),
             wire(value.candidate()),
             wire(value.execution()),
             value.sequence(),
@@ -142,14 +145,16 @@ const MovementCommand* pending(const RgnPlan& plan) noexcept {
     return plan.execution && plan.execution->pending() ? &*plan.execution->pending() : nullptr;
 }
 
-void executionReport(RgnExecutionReport& output,
-                     const RgnPlan& plan,
-                     ExecutionUpdate update) noexcept {
+} // namespace
+
+void rgn_java::executionReport(RgnExecutionReport& output,
+                               const RgnPlan& plan,
+                               ExecutionUpdate update) noexcept {
     const auto& current = update.report;
     const auto* owner = session(plan);
     const auto arrival = owner ? owner->arrival() : plan.execution->arrival();
     const auto* command = pending(plan);
-    output = {arrival ? wire(*arrival) : RgnObservation{},
+    output = {arrival ? wireObservation(*arrival) : RgnObservation{},
               current.work,
               current.movementIndex,
               command ? command->sequence() : 0,
@@ -165,6 +170,7 @@ void executionReport(RgnExecutionReport& output,
               0};
 }
 
+namespace {
 RgnStatus writeProposal(const RgnPlan& plan,
                         const ExecutionProposal& proposal,
                         RgnExecutionCommand& command,
@@ -317,7 +323,7 @@ RgnStatus rgnRegionalExecutionStopped(RgnPlan* plan, RgnRegionalStopped* output)
     const auto stopped = plan->execution->stopped();
     if (!stopped)
         return rgnAbsent;
-    *output = {wire(*stopped),
+    *output = {wireObservation(*stopped),
                plan->regionalDestination->topologyIdentity,
                plan->regionalDestination->state};
     return rgnReady;
@@ -438,9 +444,12 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     if (!command || command->sequence() != sequence
         || command->kind() != MovementCommandKind::advance)
         return rgnAbsent;
-    auto& world = owner ? *plan->incremental->live : plan->world();
+    auto* world =
+        owner ? static_cast<MovementWorld*>(plan->incremental->live.get()) : plan->steeringWorld();
+    if (!world)
+        world = &plan->world();
     if (revision(*currentSource) != command->candidate().sourceRevision()
-        || revision(*currentSource) != world.revision())
+        || revision(*currentSource) != world->revision())
         return rgnStale;
     const CallGuard call;
     WorkBudget work(maximumWork);
@@ -448,7 +457,7 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     auto& memory = *std::pmr::new_delete_resource();
     const auto sample = [&](double time) {
         return sampleMovement(
-            *command->model(), command->candidate(), time, world, bytes, work, memory);
+            *command->model(), command->candidate(), time, *world, bytes, work, memory);
     };
     const auto begin = sample(command->begin());
     if (begin.status != MovementStatus::ready) {

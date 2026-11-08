@@ -91,6 +91,8 @@ checkMember(const RgnGroupStopMember& member, SourceRevision world, double durat
         return rgnNumericRange;
     if (const auto status = access(member.plan); status != rgnReady)
         return status;
+    if (member.plan->steeringWorld())
+        return rgnUnsupported;
     const auto& owner = member.plan->execution;
     if (!owner)
         return rgnAbsent;

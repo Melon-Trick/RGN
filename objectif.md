@@ -52,6 +52,24 @@ source modifierait le grant et l'observation. Le propriétaire
 existant garde les règles de fraîcheur, d'issue incertaine et
 d'interruption. Voir les trois sources de P01.
 
+### P03 — Emprunter la trajectoire et conserver le modèle
+
+L'hôte décrit un modèle cubique ou une trace échantillonnée existante.
+Le cubique garde un état hôte constant. La trace porte un état de pose
+par pas et ses enveloppes, ce qui permet de préparer des changements
+d'orientation sous le même propriétaire. La conversion de N pas est
+linéaire et le plafond couvre la copie temporaire native et le modèle
+retenu. La préparation utilise le même grant que l'exécution.
+
+Le validateur peut lire les échantillons et enveloppes au travers d'un
+emprunt borné à son appel. Le monde conserve sa source, son repère et
+sa gravité. Les callbacks de préparation sont rendus à l'hôte après
+l'appel. Le modèle, le budget et le monde restent détenus jusqu'au
+dernier reçu. Le corps et la pose intermédiaire restent validés par
+l'hôte. Une preuve d'extrémités seule est refusée. Partager directement
+un pointeur de trajectoire empêcherait de contrôler sa durée de vie.
+Voir les trois sources de P01.
+
 ### Critères de fin
 
 1. Préparer une phase à partir d'une composition et d'un mouvement
@@ -66,6 +84,6 @@ d'interruption. Voir les trois sources de P01.
 
 ### Prochaine action
 
-Tracer le contrat SteeringMovementWorld et les chemins C/Java existants
-de modèle, préparation et reçus. Choisir les données à posséder avec
-l'exécution et vérifier les preuves physiques attendues avant le transport.
+Les bancs Windows et Linux et le paquet Windows ont validé la phase
+et ses refus. Publier le lot après le contrôle final.
+[Bilan de réalisation](docs/build.md#java-steering-phase).

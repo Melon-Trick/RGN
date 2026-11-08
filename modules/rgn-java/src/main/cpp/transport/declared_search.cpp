@@ -64,8 +64,11 @@ public:
         edges_.reserve(graph.edges.size());
         models_.reserve(graph.moves.size());
         for (const auto& move : graph.moves) {
-            auto built = convertSampledMove(
-                move, graph.steps.subspan(move.firstStep, move.stepCount), plan, body_);
+            auto built = convertSampledMove(move,
+                                            graph.steps.subspan(move.firstStep, move.stepCount),
+                                            plan.world().revision(),
+                                            plan.work,
+                                            body_);
             if (!built.model)
                 return wire(built.status);
             models_.push_back({std::move(built.model), static_cast<double>(move.stepCount)});

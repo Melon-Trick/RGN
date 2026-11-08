@@ -109,7 +109,7 @@ final class ExecutionWire {
         return new SampleResult(status, RgnExecutionSamples.work(value), references);
     }
 
-    private static Reference reference(MemorySegment value) {
+    static Reference reference(MemorySegment value) {
         return new Reference(GroundWire.point(RgnReferenceSample.position(value)),
             GroundWire.point(RgnReferenceSample.velocity(value)),
             GroundWire.point(RgnReferenceSample.acceleration(value)),

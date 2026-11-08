@@ -1,0 +1,224 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
+import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Command;
+import rgn.GroundExecution.CommandKind;
+import rgn.GroundExecution.Disposition;
+import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.Phase;
+import rgn.GroundExecution.Receipt;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Contact;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.GroundSequenceRequest.SampledMove;
+import rgn.GroundSequenceRequest.SampledStep;
+import rgn.Steering.Composition;
+import rgn.Steering.CompositionSettings;
+import rgn.Steering.Drive;
+import rgn.Steering.Epoch;
+import rgn.Steering.ExtendedComposition;
+import rgn.Steering.Facing;
+import rgn.Steering.FacingObservation;
+import rgn.Steering.FacingSettings;
+import rgn.Steering.Limits;
+import rgn.Steering.Settings;
+import rgn.Steering.Target;
+import rgn.Steering.Velocity;
+import rgn.SteeringPhase.Coverage;
+import rgn.SteeringPhase.Endpoint;
+import rgn.SteeringPhase.Host;
+import rgn.SteeringPhase.Locomotion;
+import rgn.SteeringPhase.PhysicalLimits;
+import rgn.SteeringPhase.Preparation;
+import rgn.SteeringPhase.Proof;
+import rgn.SteeringPhase.Request;
+import rgn.SteeringPhase.SampledModel;
+import rgn.SteeringPhase.Trajectory;
+import rgn.SteeringPhase.World;
+
+final class SteeringPhaseContract {
+    private static final Revision WORLD = new Revision(21, 1);
+    private static final Revision FRAME = new Revision(22, 1);
+    private static final Revision GRANT = new Revision(23, 1);
+    private static final Epoch EPOCH = new Epoch(FRAME, 0);
+    private static final Vec3 ZERO = new Vec3(0, 0, 0);
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final Vec3 FORWARD = new Vec3(0, 0, 1);
+    private static final Vec3 VELOCITY = new Vec3(2, 0, 0);
+
+    private SteeringPhaseContract() {}
+
+    private static final class Fixture implements Host {
+        final State start, middle, terminal;
+        final SampledMove model;
+        Trajectory borrow;
+        int validations;
+        boolean collision;
+        Coverage coverage = Coverage.WHOLE_MOVEMENT;
+
+        Fixture(boolean ground) {
+            var support = ground ? OptionalLong.of(1) : OptionalLong.empty();
+            start = new State(ZERO, ZERO, support, 101);
+            middle = new State(new Vec3(.5, 0, 0), new Vec3(1, 0, 0), support, 102);
+            terminal = new State(new Vec3(2, 0, 0), VELOCITY, support, 103);
+            model = new SampledMove(new Revision(24, 1), start, List.of(
+                new SampledStep(middle, new Bounds(start.position(), middle.position())),
+                new SampledStep(terminal, new Bounds(middle.position(), terminal.position()))),
+                ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT, 2, 0, 2048);
+        }
+
+        Observation initial() {
+            return new Observation(1, WORLD, 1, 0, start, Optional.empty());
+        }
+
+        Request request(Observation observed, Epoch facingEpoch, long work) {
+            var facing = new Facing("rgn.face-target", new FacingObservation(FORWARD, ZERO, facingEpoch, UP),
+                UP, null, null, null);
+            var axes = new Composition(new Target(new Vec3(4, 0, 0), null), null, null, null, facing);
+            var composition = new ExtendedComposition(axes, null, null,
+                new Drive("rgn.move-velocity", EPOCH, new Velocity(VELOCITY)), OptionalDouble.empty(),
+                null, null, null, null, new CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()));
+            var settings = new Settings(4, 10, 0, 1, OptionalDouble.empty(), null, null, OptionalDouble.empty(),
+                new FacingSettings(2, 4, 10));
+            return new Request(new World(WORLD, FRAME, ZERO), 1, GRANT, new Revision(25, 1), observed,
+                2, settings, new Limits(2, 32, 4096, 0, 0, work),
+                new PhysicalLimits(1e-9, 1e-9, 1e-9, 1, 4096, 4096, 4096), new SampledModel(model), composition);
+        }
+
+        @Override
+        public Endpoint resolve(Locomotion input, long available) {
+            require(input.velocity().orElseThrow().equals(VELOCITY) && input.frame().equals(FRAME)
+                && Math.abs(input.angularVelocity().orElseThrow().y() - Math.PI / 4) < 1e-11
+                && input.facing().orElseThrow().epoch().equals(EPOCH), "host receives both axes");
+            return new Endpoint(Status.READY, terminal, 1);
+        }
+
+        @Override
+        public Proof validate(Locomotion input, GroundPlanner.Phase phase, Trajectory trajectory, long available) {
+            borrow = trajectory;
+            ++validations;
+            var sample = trajectory.sample(1);
+            var bounds = trajectory.bounds(0, phase.duration());
+            require(sample.status() == Status.READY && sample.value().orElseThrow().hostState() == middle.hostState()
+                && bounds.value().orElseThrow().equals(new Bounds(start.position(), terminal.position())),
+                "validator queries the middle pose and reference sweep");
+            var status = collision && sample.value().orElseThrow().position().x() == .5 ? Status.COLLISION : Status.READY;
+            return new Proof(status, input.observed().source(), coverage, 1);
+        }
+    }
+
+    static void run(Steering steering) {
+        course(steering, true);
+        course(steering, false);
+        refusals(steering);
+        interrupt(steering);
+        System.out.println("Steering Java phase: Ground/Volume, physical refusal, stale world and observed release");
+    }
+
+    private static void course(Steering steering, boolean ground) {
+        var fixture = new Fixture(ground);
+        var initial = fixture.initial();
+        try (var phase = ready(steering.preparePhase(fixture.request(initial, EPOCH, 256), fixture))) {
+            try {
+                fixture.borrow.sample(1);
+                throw new AssertionError("escaped trajectory borrow accepted");
+            } catch (IllegalStateException expected) {
+                require(expected.getMessage().contains("borrow"), "explicit borrow expiry");
+            }
+            var execution = phase.execution();
+            var current = begin(execution, initial);
+            for (var next : List.of(fixture.middle, fixture.terminal)) {
+                var command = execution.propose(current, 1).command().orElseThrow();
+                var sample = execution.samplePending(command.sequence(), WORLD, 32);
+                require(command.kind() == CommandKind.ADVANCE && sample.status() == Status.READY
+                    && sample.references().orElseThrow().end().hostState() == next.hostState(), "retained trace");
+                current = new Observation(1, WORLD, current.version() + 1, command.end(), next,
+                    command.finalAdvance() ? Optional.empty() : Optional.of(GRANT));
+                applied(execution, command, current);
+            }
+            var report = execution.report();
+            require(report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
+                && report.arrival().orElseThrow().state().equals(fixture.terminal) && fixture.validations == 1,
+                "observed phase completes without reusing the preparation callback");
+        }
+    }
+
+    private static void refusals(Steering steering) {
+        var fixture = new Fixture(true);
+        var initial = fixture.initial();
+        fixture.collision = true;
+        refused(steering.preparePhase(fixture.request(initial, EPOCH, 256), fixture), Status.COLLISION);
+        fixture.collision = false;
+        fixture.coverage = Coverage.ENDPOINTS;
+        var partial = steering.preparePhase(fixture.request(initial, EPOCH, 256), fixture);
+        require(partial.phase().isEmpty() && partial.diagnostics().status() != Status.READY, "partial proof refused");
+        fixture.coverage = Coverage.WHOLE_MOVEMENT;
+        refused(steering.preparePhase(fixture.request(initial, EPOCH, 0), fixture), Status.WORK_LIMIT);
+        var otherFrame = new Epoch(new Revision(99, 1), 0);
+        refused(steering.preparePhase(fixture.request(initial, otherFrame, 256), fixture), Status.INVALID);
+        try (var phase = ready(steering.preparePhase(fixture.request(initial, EPOCH, 256), fixture))) {
+            require(phase.publishWorld(new Revision(WORLD.identity(), 2), FRAME) == Status.READY,
+                "new physical revision published");
+            var stale = phase.execution().propose(initial, 1);
+            require(stale.command().isEmpty() && stale.report().movement() == Status.STALE
+                && stale.report().authority() == Authority.FREE, "stale source issues no effect");
+        }
+    }
+
+    private static void interrupt(Steering steering) {
+        var fixture = new Fixture(false);
+        var initial = fixture.initial();
+        try (var phase = ready(steering.preparePhase(fixture.request(initial, EPOCH, 256), fixture))) {
+            var execution = phase.execution();
+            var current = begin(execution, initial);
+            execution.requestInterruption();
+            var command = execution.propose(current, 1).command().orElseThrow();
+            require(command.kind() == CommandKind.INTERRUPT, "existing authority issues stop command");
+            applied(execution, command,
+                new Observation(1, WORLD, current.version() + 1, current.time(), fixture.start, Optional.empty()));
+            require(execution.report().phase() == Phase.INTERRUPTED && execution.report().authority() == Authority.FREE,
+                "stop settles only after its observed receipt");
+        }
+    }
+
+    private static Observation begin(GroundExecution execution, Observation initial) {
+        var command = execution.propose(initial, 1).command().orElseThrow();
+        require(command.kind() == CommandKind.BEGIN, "begin under existing execution owner");
+        var acquired = new Observation(initial.body(), initial.source(), initial.version() + 1, initial.time(),
+            initial.state(), Optional.of(GRANT));
+        applied(execution, command, acquired);
+        return acquired;
+    }
+
+    private static void applied(GroundExecution execution, Command command, Observation observed) {
+        execution.acknowledge(new Receipt(command.execution(), command.sequence(), Disposition.APPLIED, Issue.NONE,
+            Status.READY, Optional.of(observed)));
+    }
+
+    private static SteeringPhase ready(Preparation prepared) {
+        require(prepared.diagnostics().status() == Status.READY
+            && prepared.diagnostics().preference().orElseThrow().preference().status() == Status.READY,
+            prepared.diagnostics().toString());
+        return prepared.phase().orElseThrow();
+    }
+
+    private static void refused(Preparation prepared, Status status) {
+        require(prepared.diagnostics().status() == status && prepared.phase().isEmpty(),
+            prepared.diagnostics().toString());
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

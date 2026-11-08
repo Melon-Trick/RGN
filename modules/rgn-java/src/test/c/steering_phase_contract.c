@@ -1,0 +1,219 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void require(int value, const char* message) {
+    if (!value) {
+        fprintf(stderr, "%s\n", message);
+        exit(1);
+    }
+}
+static RgnSteeringKey key(const char* value) {
+    return (RgnSteeringKey){value, strlen(value)};
+}
+typedef struct Fixture {
+    RgnState terminal;
+    uint64_t token;
+    int blocked, endpointsOnly, checks;
+} Fixture;
+
+static RgnStatus resolve(void* user,
+                         const RgnSteeringLocomotion* input,
+                         RgnState* endpoint,
+                         uint64_t available,
+                         uint64_t* work) {
+    Fixture* fixture = user;
+    require(input->velocity && input->velocity->x == 2 && input->angularVelocity
+                && fabs(input->angularVelocity->y - atan(1.)) < 1e-11 && input->facing
+                && input->duration == 2,
+            "host receives translation and angular preferences");
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    *endpoint = fixture->terminal;
+    return rgnReady;
+}
+
+static RgnStatus validate(void* user,
+                          const RgnSteeringLocomotion* input,
+                          const RgnPhase* phase,
+                          uint64_t token,
+                          RgnSteeringPhaseProof* proof,
+                          uint64_t available,
+                          uint64_t* work) {
+    Fixture* fixture = user;
+    RgnReferenceSample sample;
+    RgnBounds bounds;
+    ++fixture->checks;
+    fixture->token = token;
+    if (!available)
+        return rgnWorkLimit;
+    require(rgnSteeringTrajectorySample(token, 1, &sample) == rgnReady && sample.hostState == 102
+                && rgnSteeringTrajectoryBounds(token, 0, phase->duration, &bounds) == rgnReady
+                && bounds.minimum.x == 0 && bounds.maximum.x == 2,
+            "borrow exposes the native interior state and full reference sweep");
+    *work = 1;
+    // The host's obstacle intersects the body at the middle pose only.
+    if (fixture->blocked && sample.position.x == .5 && sample.hostState == 102)
+        return rgnCollision;
+    *proof = (RgnSteeringPhaseProof){input->observed.source,
+                                     fixture->endpointsOnly ? rgnSteeringEndpointsOnly
+                                                            : rgnSteeringWholeMovement,
+                                     0};
+    return rgnReady;
+}
+
+static void acknowledge(RgnPlan* plan,
+                        const RgnExecutionCommand* command,
+                        RgnObservation* current,
+                        RgnExecutionReport* report) {
+    RgnExecutionReceipt receipt = {.observation = *current,
+                                   .execution = command->execution,
+                                   .sequence = command->sequence,
+                                   .disposition = rgnReceiptApplied,
+                                   .hasObservation = 1};
+    require(rgnExecutionAcknowledge(plan, &receipt, report) == rgnReady,
+            "applied receipt transported");
+}
+
+static void course(int ground) {
+    const RgnRevision world = {21, 1}, frame = {22, 1}, grant = {23, 1};
+    const RgnSteeringEpoch epoch = {frame, 0};
+    const RgnState start = {.support = ground ? 1 : 0, .hostState = 101, .hasSupport = ground};
+    const RgnState middle = {.position = {.5, 0, 0},
+                             .velocity = {1, 0, 0},
+                             .support = start.support,
+                             .hostState = 102,
+                             .hasSupport = ground};
+    const RgnState end = {.position = {2, 0, 0},
+                          .velocity = {2, 0, 0},
+                          .support = start.support,
+                          .hostState = 103,
+                          .hasSupport = ground};
+    const RgnSampledStep steps[] = {{middle, {{0, 0, 0}, {.5, 0, 0}}},
+                                    {end, {{.5, 0, 0}, {2, 0, 0}}}};
+    const RgnSampledMove model = {.model = {24, 1},
+                                  .initial = start,
+                                  .stepCount = 2,
+                                  .maximumBytes = 2048,
+                                  .cost = 2,
+                                  .contact = ground ? rgnContinuousSupport : rgnEndpointSupport};
+    const RgnSteeringFacingSettings angular = {2, 4, 10};
+    const RgnVec3 up = {0, 1, 0};
+    const RgnSteeringFacingObservation facingState = {.forward = {0, 0, 1}, .epoch = epoch};
+    const RgnSteeringFacing facing = {
+        .strategy = key("rgn.face-target"), .observed = &facingState, .planeNormal = &up};
+    const RgnSteeringDrive drive = {.strategy = key("rgn.move-velocity"),
+                                    .epoch = epoch,
+                                    .kind = rgnSteeringDriveVelocity,
+                                    .value.velocity = {2, 0, 0}};
+    const RgnSteeringExtendedComposition composition = {
+        .axes = {.target = {{4, 0, 0}, NULL}, .facing = &facing}, .drive = &drive};
+    RgnSteeringPhaseInput input = {.steering = {.observed = start,
+                                                .configuration = {25, 1},
+                                                .epoch = &epoch,
+                                                .interval = 2,
+                                                .maximumSpeed = 4,
+                                                .maximumAcceleration = 10,
+                                                .slowingRadius = 1,
+                                                .facing = &angular,
+                                                .maximumTerms = 2,
+                                                .maximumKeyBytes = 32,
+                                                .work = 256},
+                                   .world = world,
+                                   .frame = frame,
+                                   .execution = grant,
+                                   .observedSource = world,
+                                   .body = 1,
+                                   .observedBody = 1,
+                                   .observationVersion = 1,
+                                   .positionError = 1e-9,
+                                   .velocityError = 1e-9,
+                                   .timeError = 1e-9,
+                                   .maximumStep = 1,
+                                   .checkBytes = 4096,
+                                   .samplingBytes = 4096,
+                                   .sampledModel = &model,
+                                   .sampledSteps = steps,
+                                   .sampledStepCount = 2,
+                                   .maximumModelBytes = 4096};
+    Fixture fixture = {.terminal = end};
+    const RgnSteeringPhaseHost host = {resolve, validate, &fixture};
+    RgnSteeringPhaseReport built;
+    RgnPlan* plan = NULL;
+    require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) == rgnReady && plan
+                && built.hasExecution && built.preferenceStatus == rgnReady
+                && built.execution.authority == rgnAuthorityFree && fixture.checks == 1,
+            "admission installs one free execution after physical validation");
+    RgnReferenceSample staleSample;
+    require(rgnSteeringTrajectorySample(fixture.token, 1, &staleSample) == rgnStale,
+            "trajectory token cannot escape validation");
+    RgnObservation current = {.source = world, .state = start, .body = 1, .version = 1};
+    RgnExecutionCommand command;
+    RgnExecutionReport report;
+    require(rgnExecutionPropose(plan, &current, 1, &command, &report) == rgnReady
+                && command.kind == rgnCommandBegin && command.sequence,
+            "begin command uses the existing execution protocol");
+    require(rgnPlanDestroy(plan) == rgnAuthorityUnresolved,
+            "pending effect retains the native owner");
+    current.hasOwner = 1;
+    current.owner = grant;
+    ++current.version;
+    acknowledge(plan, &command, &current, &report);
+    for (int tick = 0; tick < 2; ++tick) {
+        require(rgnExecutionPropose(plan, &current, 1, &command, &report) == rgnReady
+                    && command.kind == rgnCommandAdvance && command.end == tick + 1,
+                "observed command advances the host trace");
+        RgnExecutionSamples reference;
+        require(rgnExecutionSample(plan, command.sequence, &world, 32, &reference) == rgnReady
+                    && reference.end.hostState == steps[tick].terminal.hostState,
+                "reference sampling uses the retained model and physical source");
+        current.state = steps[tick].terminal;
+        current.time = command.end;
+        ++current.version;
+        current.hasOwner = tick == 0;
+        acknowledge(plan, &command, &current, &report);
+    }
+    require(report.phase == rgnExecCompleted && report.authority == rgnAuthorityFree
+                && report.hasArrival && report.arrival.state.hostState == 103 && fixture.checks == 1
+                && rgnPlanDestroy(plan) == rgnReady,
+            "final observed receipt releases authority without calling retired validators");
+    fixture.blocked = 1;
+    require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) == rgnCollision
+                && !plan && !built.hasExecution,
+            "collision between endpoints prevents authority installation");
+    fixture.blocked = 0;
+    fixture.endpointsOnly = 1;
+    require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) != rgnReady
+                && !plan,
+            "endpoint-only proof cannot authorize the phase");
+    fixture.endpointsOnly = 0;
+    input.observedBody = 2;
+    require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) == rgnInvalid
+                && !plan,
+            "body identity must match");
+    input.observedBody = 1;
+    input.steering.work = 0;
+    require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) == rgnWorkLimit
+                && !plan,
+            "one explicit grant covers preparation");
+    input.steering.work = 256;
+    require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) == rgnReady && plan,
+            "fresh phase before revision change");
+    require(rgnSteeringPublishWorld(plan, (RgnRevision){21, 2}, frame) == rgnReady,
+            "publish newer physical revision");
+    current = (RgnObservation){.source = world, .state = start, .body = 1, .version = 1};
+    require(rgnExecutionPropose(plan, &current, 1, &command, &report) == rgnReady
+                && !command.sequence && report.movement == rgnStale
+                && report.authority == rgnAuthorityFree && rgnPlanDestroy(plan) == rgnReady,
+            "stale world cannot issue the first effect");
+}
+
+int main(void) {
+    course(1);
+    course(0);
+    return 0;
+}

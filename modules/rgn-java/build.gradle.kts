@@ -50,6 +50,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringComposeExtended",
             "rgnSteeringPredictLead", "rgnSteeringPredictInterception", "rgnSteeringResolveOffset", "rgnSteeringResolvePose",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
+            "rgnSteeringPreparePhase", "rgnSteeringPublishWorld", "rgnSteeringTrajectorySample", "rgnSteeringTrajectoryBounds",
             "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
@@ -87,6 +88,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringLeadReport", "RgnSteeringInterceptionReport", "RgnSteeringLocalPose", "RgnSteeringPoseReport",
             "RgnSteeringTrailSample", "RgnSteeringTrailInput", "RgnSteeringRegionInput", "RgnSteeringExplorationSample",
             "RgnSteeringWanderInput", "RgnSteeringWanderReport", "RgnSteeringDestinationInput", "RgnSteeringRandomPointReport",
+            "RgnSteeringPhaseInput", "RgnSteeringLocomotion", "RgnSteeringPhaseProof", "RgnSteeringPhaseHost",
+            "RgnSteeringPhaseReport",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnMixedFrame",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
@@ -110,7 +113,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         }
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
             "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
-            "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad", "RgnRegionalNativeLoad"))
+            "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad", "RgnRegionalNativeLoad",
+            "RgnResolveSteeringPhase", "RgnValidateSteeringPhase"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
@@ -123,6 +127,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "SteeringDriveAcceleration", "SteeringDriveBrake", "SteeringDriveCoast",
             "SteeringNoInterception", "SteeringTrailSampleLimit", "SteeringDiscontinuousTrail", "SteeringInsufficientTrail",
             "SteeringMissingRegionCandidate", "SteeringRegionInside", "SteeringRegionOutside",
+            "SteeringEndpointsOnly", "SteeringWholeMovement",
             "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
             "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",
@@ -156,6 +161,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionCont
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
+    "rgn/SteeringPhaseContract.java",
     "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)

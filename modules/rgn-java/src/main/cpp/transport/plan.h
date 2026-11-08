@@ -47,6 +47,8 @@ bool valid(RgnState value) noexcept;
 bool valid(const RgnObservation&) noexcept;
 rgn::MovementState state(RgnState value) noexcept;
 rgn::MovementObservation observation(const RgnObservation&) noexcept;
+RgnObservation wireObservation(const rgn::MovementObservation&) noexcept;
+void executionReport(RgnExecutionReport&, const RgnPlan&, rgn::ExecutionUpdate) noexcept;
 rgn::Vec3 vector(RgnVec3 value) noexcept;
 RgnVec3 wire(rgn::Vec3 value) noexcept;
 RgnState wire(const rgn::MovementState& value) noexcept;
@@ -136,9 +138,13 @@ struct RgnPlan {
     RgnPlan(RgnGroundHost host, const RgnGroundInput& input);
     RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input);
     RgnPlan(std::shared_ptr<rgn_java::HostWorld> world, const RgnGroundInput& input);
+    RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world, const RgnSteeringPhaseInput& input);
 
     const std::thread::id owner = std::this_thread::get_id();
-    std::variant<rgn_java::HostWorld, std::shared_ptr<rgn_java::HostWorld>> worldStorage;
+    std::variant<rgn_java::HostWorld,
+                 std::shared_ptr<rgn_java::HostWorld>,
+                 std::shared_ptr<rgn::SteeringMovementWorld>>
+        worldStorage;
     rgn::WorkBudget work;
     std::shared_ptr<rgn::WorkBudget> regionalWork;
     const rgn::MovementExecutionSettings executionSettings;
@@ -155,6 +161,11 @@ struct RgnPlan {
     std::optional<rgn::RegionalRouteRefinement> regionalAttempt;
 
     const rgn::MovementSequence* prepared() const noexcept;
+    rgn::SteeringMovementWorld* steeringWorld() const noexcept {
+        const auto* stored =
+            std::get_if<std::shared_ptr<rgn::SteeringMovementWorld>>(&worldStorage);
+        return stored ? stored->get() : nullptr;
+    }
     rgn_java::HostWorld& world() noexcept {
         if (auto* shared = std::get_if<std::shared_ptr<rgn_java::HostWorld>>(&worldStorage))
             return **shared;

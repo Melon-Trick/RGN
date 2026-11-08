@@ -3135,6 +3135,55 @@ reprise du même tirage après refus. Le formatage épinglé passe.
 L'audit de nommage couvre 332 fichiers sans échec. Les 66 autres
 restent hors des bases utilisées. [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-steering-phase"></a>
+
+## Exécution locale de steering en C et Java — T122
+
+`rgnSteeringPreparePhase` et `Steering.preparePhase` évaluent une
+composition sous le profil et le grant fournis par l'hôte. Le monde
+hôte résout le point terminal puis vérifie le corps, ses contacts
+et l'orientation sur tout le mouvement. Le validateur peut lire
+les échantillons et enveloppes de référence via un emprunt limité
+à son appel. Une enveloppe de référence couvre le centre. Le corps
+orienté reste à la charge du validateur. Une preuve limitée aux
+extrémités ne suffit pas. La collision, le monde périmé et les
+limites conservent leurs statuts.
+
+L'hôte fournit un modèle cubique ou une trace échantillonnée.
+Le premier garde le même identifiant d'état hôte. La trace permet
+de changer l'état de pose à chaque pas. Les avances échantillonnées
+suivent les frontières des ticks, et le pas maximal doit en permettre
+au moins un. La trace est détenue en natif sous quota après la
+préparation. Pour N pas, la conversion est
+en O(N) temps et octets temporaires. Le modèle conserve O(N) octets.
+Le plafond de modèle couvre la conversion native et le plafond
+retenu déclaré. L'arena Java et le scratch de préparation gardent
+leurs limites séparées. Les appels de trajectoire dépensent le
+grant du propriétaire. Le coût des vérifications physiques propres
+à l'hôte est déclaré par le callback.
+
+La réussite retourne le propriétaire d'exécution ordinaire.
+La préparation et le règlement des commandes partagent le grant.
+Le monde et le modèle survivent aux callbacks de préparation,
+dont la durée de vie se termine au retour. Publier une nouvelle
+révision physique invalide les commandes encore à proposer sous
+l'ancienne preuve. L'autorité engagée reste à régler par les
+reçus ou l'interruption existante. Le résultat couvre une phase
+avec locomotion active et libération observée. Les modèles
+passifs et la coordination demandent leurs preuves dédiées.
+[Reynolds, séparation steering et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[Redon et al., contrôle continu entre poses](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les onze contrats C, le banc Java et les huit régressions natives
+ciblées passent sur Windows et Linux. Le paquet Windows rejoue le
+banc Java. Les essais emploient une trace orientée sur support et
+en volume, avec collision au milieu de la trace, preuve partielle,
+révision périmée, quota et fin d'emprunt. Le banc Java exerce aussi
+l'arrêt confirmé. Le formatage épinglé passe. L'audit de nommage
+couvre 335 fichiers sans échec. Les 66 autres restent hors des
+bases utilisées. [Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

@@ -1,0 +1,402 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "borrow_token.h"
+#include "declared_input.h"
+#include "steering_wire.h"
+#include <rgn/movement/sampled_movement.h>
+#include <cmath>
+
+namespace {
+using namespace rgn;
+using namespace rgn_java;
+using namespace rgn_java::steering_wire;
+
+bool validRevision(RgnRevision value) noexcept {
+    return value.identity && value.revision;
+}
+RgnRevision wireRevision(SourceRevision value) noexcept {
+    return {value.identity, value.revision};
+}
+
+struct TrajectoryBorrow {
+    uint64_t token;
+    MovementTrajectory& trajectory;
+};
+thread_local TrajectoryBorrow* activeTrajectory{};
+
+template <class Output, class Read>
+RgnStatus queryTrajectory(uint64_t token, Output* output, Read&& read) noexcept {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (!activeTrajectory || activeTrajectory->token != token)
+        return rgnStale;
+    try {
+        return read(activeTrajectory->trajectory, *output);
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnCallbackFailure;
+    }
+}
+
+MovementStatus movementStatus(RgnStatus status) noexcept {
+    switch (status) {
+        case rgnReady:
+            return MovementStatus::ready;
+        case rgnCollision:
+        case rgnRefused:
+            return MovementStatus::refused;
+        case rgnUnsupported:
+            return MovementStatus::unsupported;
+        case rgnInvalid:
+            return MovementStatus::invalidInput;
+        case rgnStale:
+            return MovementStatus::stale;
+        case rgnWorkLimit:
+            return MovementStatus::workLimit;
+        case rgnMemoryLimit:
+            return MovementStatus::memoryLimit;
+        case rgnAllocationFailure:
+            return MovementStatus::allocationFailure;
+        case rgnNumericRange:
+            return MovementStatus::numericRange;
+        case rgnMissingData:
+            return MovementStatus::missingData;
+        default:
+            return MovementStatus::callbackFailure;
+    }
+}
+
+struct LocomotionWire {
+    LocomotionWire(const SteeringLocomotionInput& input, SourceRevision frame) noexcept
+        : value{wireObservation(input.observation),
+                wireRevision(frame),
+                nullptr,
+                nullptr,
+                nullptr,
+                nullptr,
+                input.duration,
+                input.limits.maximumSpeed,
+                input.limits.maximumAcceleration,
+                input.limits.facing ? input.limits.facing->maximumAngularSpeed : 0,
+                input.limits.facing ? input.limits.facing->maximumAngularAcceleration : 0} {
+        if (const auto* facing = input.facing) {
+            facing_ = {wire(facing->forward),
+                       wire(facing->angularVelocity),
+                       wireEpoch(facing->epoch),
+                       nullptr};
+            if (facing->upHint) {
+                up_ = wire(*facing->upHint);
+                facing_.upHint = &up_;
+            }
+            value.facing = &facing_;
+        }
+        if (input.velocity) {
+            velocity_ = wire(*input.velocity);
+            value.velocity = &velocity_;
+        }
+        if (input.angularVelocity) {
+            angular_ = wire(*input.angularVelocity);
+            value.angularVelocity = &angular_;
+        }
+        if (input.terminalSpeedLimit)
+            value.terminalSpeedLimit = &*input.terminalSpeedLimit;
+    }
+    LocomotionWire(const LocomotionWire&) = delete;
+    LocomotionWire& operator=(const LocomotionWire&) = delete;
+
+    RgnSteeringLocomotion value;
+
+private:
+    RgnSteeringFacingObservation facing_{};
+    RgnVec3 up_{}, velocity_{}, angular_{};
+};
+
+class SteeringHostWorld final : public SteeringMovementWorld {
+public:
+    SteeringHostWorld(const RgnSteeringPhaseInput& input, const RgnSteeringPhaseHost& host) noexcept
+        : source_(rgn_java::revision(input.world)), frame_(rgn_java::revision(input.frame)),
+          gravity_(vector(input.gravity)), host_(host) {}
+    SourceRevision revision() const noexcept override {
+        return source_;
+    }
+    SourceRevision steeringFrame() const noexcept override {
+        return frame_;
+    }
+    Vec3 gravity() const noexcept override {
+        return gravity_;
+    }
+
+    bool publish(SourceRevision source, SourceRevision frame) noexcept {
+        if (source.identity != source_.identity || source.revision <= source_.revision
+            || !frame.identity || !frame.revision)
+            return false;
+        source_ = source;
+        frame_ = frame;
+        return true;
+    }
+
+    void retireCallbacks() noexcept {
+        host_ = {};
+    }
+
+    MovementEndpointResult resolveSteering(const SteeringLocomotionInput& input,
+                                           WorkContext& context) override {
+        if (!host_.resolve)
+            return {MovementStatus::unsupported, MovementRefusal::capability, {}};
+        const LocomotionWire request(input, frame_);
+        RgnState endpoint{};
+        uint64_t spent{};
+        const auto status = host_.resolve(host_.user,
+                                          &request.value,
+                                          &endpoint,
+                                          context.work.limit() - context.work.used(),
+                                          &spent);
+        if (!context.work.consume(spent))
+            return {MovementStatus::workLimit, {}, {}};
+        if (status != rgnReady)
+            return {movementStatus(status),
+                    status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
+                    {}};
+        if (!valid(endpoint))
+            return {MovementStatus::invalidInput, {}, {}};
+        return {MovementStatus::ready, {}, state(endpoint)};
+    }
+
+    MovementBodyCheck
+    validate(const MovementCandidate&, MovementTrajectory&, WorkContext&) override {
+        return {MovementStatus::unsupported, MovementRefusal::capability, {}, source_};
+    }
+
+    MovementBodyCheck validateSteering(const SteeringLocomotionInput& input,
+                                       const MovementCandidate& candidate,
+                                       MovementTrajectory& trajectory,
+                                       WorkContext& context) override {
+        if (!host_.validate || activeTrajectory)
+            return {MovementStatus::unsupported, MovementRefusal::capability, {}, source_};
+        const auto token = borrowToken();
+        if (!token)
+            return {MovementStatus::numericRange, {}, {}, source_};
+        const LocomotionWire request(input, frame_);
+        const auto phase = wire(candidate);
+        TrajectoryBorrow borrowed{token, trajectory};
+        activeTrajectory = &borrowed;
+        struct EndBorrow {
+            ~EndBorrow() {
+                activeTrajectory = nullptr;
+            }
+        } endBorrow;
+        RgnSteeringPhaseProof proof{};
+        uint64_t spent{};
+        const auto status = host_.validate(host_.user,
+                                           &request.value,
+                                           &phase,
+                                           token,
+                                           &proof,
+                                           context.work.limit() - context.work.used(),
+                                           &spent);
+        if (!context.work.consume(spent))
+            return {MovementStatus::workLimit, {}, {}, source_};
+        if (status != rgnReady)
+            return {movementStatus(status),
+                    status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
+                    {},
+                    source_};
+        if (proof.reserved || proof.coverage > rgnSteeringWholeMovement)
+            return {MovementStatus::invalidInput, {}, {}, source_};
+        return {MovementStatus::ready,
+                {},
+                proof.coverage == rgnSteeringWholeMovement ? MovementCoverage::wholeMovement
+                                                           : MovementCoverage::endpoints,
+                rgn_java::revision(proof.source)};
+    }
+
+private:
+    SourceRevision source_, frame_;
+    Vec3 gravity_;
+    RgnSteeringPhaseHost host_;
+};
+
+bool validPhaseInput(const RgnSteeringPhaseInput& input) noexcept {
+    return validRevision(input.world) && validRevision(input.frame)
+           && validRevision(input.execution) && validRevision(input.observedSource)
+           && validRevision(input.steering.configuration) && input.body && input.observedBody
+           && input.observationVersion && input.steering.epoch && valid(input.steering.observed)
+           && vector(input.gravity).finite() && !input.observedOwner.identity
+           && !input.observedOwner.revision && bool(input.model) != bool(input.sampledModel)
+           && (input.sampledModel || (!input.sampledSteps && !input.sampledStepCount))
+           && (input.model || !input.maximumControlAcceleration);
+}
+
+MovementCreation makePhaseModel(const RgnSteeringPhaseInput& input, WorkBudget& work) {
+    if (input.model)
+        return makeModel(*input.model,
+                         input.maximumControlAcceleration
+                             ? std::optional{*input.maximumControlAcceleration}
+                             : std::nullopt);
+    const auto& model = *input.sampledModel;
+    if (!input.sampledSteps || model.firstStep || !model.stepCount || input.maximumStep < 1
+        || model.stepCount > static_cast<uint64_t>(PTRDIFF_MAX) / sizeof(RgnSampledStep)
+        || model.stepCount != input.sampledStepCount)
+        return {MovementStatus::invalidInput, {}};
+    auto bytes = input.maximumModelBytes;
+    // For N ticks, conversion takes O(N) work and temporary bytes. Preflight
+    // native decoded storage and the model's retained budget before allocation.
+    // The model builder charges its verification under the same grant.
+    if (!chargeBytes(bytes, model.stepCount, sizeof(SampledMovementStep))
+        || model.maximumBytes > bytes)
+        return {MovementStatus::memoryLimit, {}};
+    if (!work.consume(model.stepCount))
+        return {MovementStatus::workLimit, {}};
+    return convertSampledMove(model,
+                              {input.sampledSteps, input.sampledStepCount},
+                              revision(input.world),
+                              work,
+                              {input.body});
+}
+} // namespace
+
+RgnPlan::RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
+                 const RgnSteeringPhaseInput& input)
+    : worldStorage(std::move(world)), work(input.steering.work),
+      executionSettings(input.positionError,
+                        input.velocityError,
+                        input.timeError,
+                        input.maximumStep,
+                        input.samplingBytes),
+      checks(input.checkBytes, input.positionError, input.velocityError) {}
+
+extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
+                                             const RgnSteeringExtendedComposition* composition,
+                                             const RgnSteeringPhaseHost* host,
+                                             RgnPlan** handle,
+                                             RgnSteeringPhaseReport* output) {
+    if (!handle || !output)
+        return rgnInvalid;
+    *handle = nullptr;
+    *output = {};
+    output->preferenceStatus = rgnAbsent;
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!input || !composition || !host || !host->resolve || !host->validate
+        || !validPhaseInput(*input))
+        return rgnInvalid;
+    const auto& steering = input->steering;
+    const auto when = epoch(*steering.epoch);
+    if (when.frame != revision(input->frame)
+        || revision(input->observedSource) != revision(input->world))
+        return rgnStale;
+    const CallGuard call;
+    try {
+        auto world = std::make_shared<SteeringHostWorld>(*input, *host);
+        auto plan = std::make_unique<RgnPlan>(world, *input);
+        struct ReportWork {
+            const WorkBudget& work;
+            RgnSteeringPhaseReport& output;
+            ~ReportWork() {
+                output.work = work.used();
+            }
+        } reportWork{plan->work, *output};
+        CompositionStorage storage;
+        SteeringComposition decoded{};
+        const auto status = decodeComposition(
+            steering, &composition->axes, composition, plan->work, storage, decoded);
+        if (status != SteeringStatus::ready) {
+            output->preferenceStatus = reportStatus(status, output->preference.preference.issue);
+            return output->preferenceStatus;
+        }
+        const NavigationSettings values{std::string(searchAlgorithms::aStar),
+                                        {0, 0, 0},
+                                        plan->checks,
+                                        {0, 0, 0},
+                                        plan->executionSettings,
+                                        0,
+                                        {},
+                                        settings(steering, composition),
+                                        {},
+                                        {}};
+        const auto configured = configuration(values, steering.configuration);
+        if (!configured.configuration)
+            return configured.status == ConfigurationStatus::allocationFailure
+                       ? rgnAllocationFailure
+                       : rgnInvalid;
+        auto model = makePhaseModel(*input, plan->work);
+        if (!model.model)
+            return wire(model.status);
+        const MovementObservation observed{{input->observedBody},
+                                           revision(input->observedSource),
+                                           input->observationVersion,
+                                           when.time,
+                                           state(steering.observed),
+                                           {}};
+        auto& memory = *std::pmr::new_delete_resource();
+        auto builder = NavigationBuilder{};
+        builder.body({input->body}, world).configuration(*configured.configuration);
+        const auto built = builder.buildSteeringExecution(plan->execution,
+                                                          *world,
+                                                          model.model,
+                                                          builtInSteeringRegistry(),
+                                                          decoded,
+                                                          observed,
+                                                          steering.interval,
+                                                          revision(input->execution),
+                                                          plan->work,
+                                                          memory);
+        world->retireCallbacks();
+        output->preparationWork = built.preparation.work;
+        output->preparationPeakBytes = built.preparation.peakBytes;
+        if (built.preference.epoch) {
+            output->preferenceStatus = writePreference(
+                built.preference, output->preference.preference, &output->preference);
+            output->preference.preference.work = built.preference.statistics.work;
+        }
+        if (!plan->execution) {
+            if (built.status == MovementStatus::ready)
+                return rgnNativeFailure;
+            return built.refusal == MovementRefusal::collision ? rgnCollision : wire(built.status);
+        }
+        executionReport(
+            output->execution, *plan, {ExecutionEvent::none, plan->execution->report()});
+        output->hasExecution = 1;
+        *handle = plan.release();
+        return rgnReady;
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+extern "C" RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision source, RgnRevision frame) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    auto* world = static_cast<SteeringHostWorld*>(plan->steeringWorld());
+    if (!world)
+        return rgnUnsupported;
+    return world->publish(revision(source), revision(frame)) ? rgnReady : rgnInvalid;
+}
+
+extern "C" RgnStatus
+rgnSteeringTrajectorySample(uint64_t token, double time, RgnReferenceSample* output) {
+    return queryTrajectory(token, output, [&](auto& trajectory, auto& out) {
+        const auto result = trajectory.sample(time);
+        if (result.status == MovementStatus::ready) {
+            const auto& sample = result.sample;
+            out = {wire(sample.position),
+                   wire(sample.velocity),
+                   wire(sample.acceleration),
+                   sample.hostState};
+        }
+        return wire(result.status);
+    });
+}
+
+extern "C" RgnStatus
+rgnSteeringTrajectoryBounds(uint64_t token, double begin, double end, RgnBounds* output) {
+    return queryTrajectory(token, output, [&](auto& trajectory, auto& out) {
+        const auto result = trajectory.bounds(begin, end);
+        if (result.bounds)
+            out = {wire(result.bounds->minimum()), wire(result.bounds->maximum())};
+        return wire(result.status);
+    });
+}

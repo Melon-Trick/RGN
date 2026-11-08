@@ -143,7 +143,7 @@ final class SteeringWire implements SegmentAllocator {
         return memory;
     }
 
-    private MemorySegment optionalScalar(OptionalDouble value) {
+    MemorySegment optionalScalar(OptionalDouble value) {
         return value.isPresent() ? scalar(value.getAsDouble()) : MemorySegment.NULL;
     }
 
@@ -203,6 +203,11 @@ final class SteeringWire implements SegmentAllocator {
 
     MemorySegment input(Input input) {
         var output = RgnSteeringInput.allocate(this);
+        writeInput(output, input);
+        return output;
+    }
+
+    void writeInput(MemorySegment output, Input input) {
         GroundWire.write(RgnSteeringInput.observed(output), input.observed());
         GroundWire.write(RgnSteeringInput.configuration(output), input.configuration());
         if (input.epoch() != null) {
@@ -244,7 +249,6 @@ final class SteeringWire implements SegmentAllocator {
         RgnSteeringInput.maximumConversionBytes(output, limits.maximumConversionBytes());
         RgnSteeringInput.maximumScratchBytes(output, limits.maximumScratchBytes());
         RgnSteeringInput.work(output, limits.work());
-        return output;
     }
 
     private void writeTarget(MemorySegment output, Target target) {

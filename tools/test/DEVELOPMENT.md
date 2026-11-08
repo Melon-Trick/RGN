@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour la phase locale de steering T122, cibler `:rgn-java:testNative`,
+`:rgn-java:testSteeringJava` et les contrats natifs
+`^rgn[.]steering-execution-(ground|volume|sweep|authority|resources|relative-pose-ground|relative-pose-volume|relative-pose-refusals)$`
+sous Windows et Linux. Rejouer le paquet Windows. Vérifier l'exécution
+avec et sans support, le changement de pose et le reçu terminal.
+Exercer la collision intermédiaire, la couverture partielle, les
+révisions, les quotas, l'emprunt de trajectoire et l'interruption.
+
 Pour les résolveurs de cibles T121, cibler `:rgn-java:testNative`,
 `:rgn-java:testSteeringJava` et les 14 contrats natifs
 `^rgn[.]steering-(target-(offset|trail|region|wander|random)|axes-(relative-pose|interception|lead))`

@@ -10,6 +10,7 @@ RgnStatus chargeSampledModels(std::span<const RgnSampledMove>,
                               uint64_t& remaining) noexcept;
 rgn::MovementCreation convertSampledMove(const RgnSampledMove&,
                                          std::span<const RgnSampledStep>,
-                                         RgnPlan&,
+                                         rgn::SourceRevision,
+                                         rgn::WorkBudget&,
                                          rgn::MovementBody);
 } // namespace rgn_java

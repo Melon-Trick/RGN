@@ -179,6 +179,11 @@ public final class Steering {
         return TARGETS;
     }
 
+    /** Prepare one host-described, physically checked phase under the execution protocol. */
+    public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request, SteeringPhase.Host host) {
+        return SteeringPhase.prepare(request, host);
+    }
+
     /** Terms and observations must remain coherent throughout this synchronous call. */
     public Report evaluate(Input input, List<Term> terms) {
         Objects.requireNonNull(terms);

@@ -25,7 +25,8 @@ bool rgn_java::chargeBytes(uint64_t& remaining, uint64_t count, std::size_t stri
 
 MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
                                               std::span<const RgnSampledStep> input,
-                                              RgnPlan& plan,
+                                              SourceRevision source,
+                                              WorkBudget& work,
                                               MovementBody body) {
     const auto contact = movementContact(move.contact);
     if (!valid(move.initial) || !contact)
@@ -39,7 +40,7 @@ MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
             return {MovementStatus::invalidInput, {}};
         decoded.push_back({state(item.terminal), *bounds});
     }
-    return makeSampledMovement({plan.world().revision(),
+    return makeSampledMovement({source,
                                 revision(move.model),
                                 body,
                                 state(move.initial),
@@ -48,7 +49,7 @@ MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
                                 move.cost,
                                 move.priority},
                                move.maximumBytes,
-                               plan.work,
+                               work,
                                *std::pmr::new_delete_resource());
 }
 
@@ -96,8 +97,11 @@ RgnStatus prepareSequence(RgnPlan& plan,
         models.push_back(model.model);
     }
     for (const auto& item : sampled.moves) {
-        auto model = convertSampledMove(
-            item, sampled.steps.subspan(item.firstStep, item.stepCount), plan, {input.body});
+        auto model = convertSampledMove(item,
+                                        sampled.steps.subspan(item.firstStep, item.stepCount),
+                                        plan.world().revision(),
+                                        plan.work,
+                                        {input.body});
         if (!model.model)
             return wire(model.status);
         models.push_back(std::move(model.model));

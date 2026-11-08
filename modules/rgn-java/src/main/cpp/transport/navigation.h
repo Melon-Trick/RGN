@@ -1338,6 +1338,79 @@ typedef struct RgnExecutionSamples {
     uint64_t work;
 } RgnExecutionSamples;
 
+typedef struct RgnSteeringPhaseInput {
+    RgnSteeringInput steering;
+    RgnRevision world, frame, execution, observedSource, observedOwner;
+    RgnVec3 gravity;
+    uint64_t body, observedBody, observationVersion;
+    double positionError, velocityError, timeError, maximumStep;
+    uint64_t checkBytes, samplingBytes;
+    const RgnMove* model;
+    const double* maximumControlAcceleration;
+    const RgnSampledMove* sampledModel;
+    const RgnSampledStep* sampledSteps;
+    uint64_t sampledStepCount, maximumModelBytes;
+} RgnSteeringPhaseInput;
+typedef struct RgnSteeringLocomotion {
+    RgnObservation observed;
+    RgnRevision frame;
+    const RgnSteeringFacingObservation* facing;
+    const RgnVec3 *velocity, *angularVelocity;
+    const double* terminalSpeedLimit;
+    double duration, maximumSpeed, maximumAcceleration, maximumAngularSpeed,
+        maximumAngularAcceleration;
+} RgnSteeringLocomotion;
+enum {
+    rgnSteeringEndpointsOnly = 0,
+    rgnSteeringWholeMovement = 1
+};
+typedef struct RgnSteeringPhaseProof {
+    RgnRevision source;
+    uint32_t coverage, reserved;
+} RgnSteeringPhaseProof;
+typedef RgnStatus (*RgnResolveSteeringPhase)(void* user,
+                                             const RgnSteeringLocomotion* input,
+                                             RgnState* endpoint,
+                                             uint64_t availableWork,
+                                             uint64_t* work);
+typedef RgnStatus (*RgnValidateSteeringPhase)(void* user,
+                                              const RgnSteeringLocomotion* input,
+                                              const RgnPhase* phase,
+                                              uint64_t trajectory,
+                                              RgnSteeringPhaseProof* proof,
+                                              uint64_t availableWork,
+                                              uint64_t* work);
+typedef struct RgnSteeringPhaseHost {
+    RgnResolveSteeringPhase resolve;
+    RgnValidateSteeringPhase validate;
+    void* user;
+} RgnSteeringPhaseHost;
+typedef struct RgnSteeringPhaseReport {
+    RgnSteeringExtendedReport preference;
+    RgnExecutionReport execution;
+    uint64_t work, preparationWork, preparationPeakBytes;
+    RgnStatus preferenceStatus;
+    uint32_t hasExecution;
+} RgnSteeringPhaseReport;
+// The epoch in steering supplies observed time/frame. The interval supplies
+// phase duration. {0,0} is the free observed owner. Callbacks are borrowed
+// through preparation only. Use the returned plan with the execution API.
+RGN_JAVA_API RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
+                                               const RgnSteeringExtendedComposition* composition,
+                                               const RgnSteeringPhaseHost* host,
+                                               RgnPlan** plan,
+                                               RgnSteeringPhaseReport* output);
+// Publish a newer physical world/frame before proposing further commands.
+RGN_JAVA_API RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision world, RgnRevision frame);
+// Tokens are usable only inside their validator callback on the owner thread.
+RGN_JAVA_API RgnStatus rgnSteeringTrajectorySample(uint64_t trajectory,
+                                                   double time,
+                                                   RgnReferenceSample* output);
+RGN_JAVA_API RgnStatus rgnSteeringTrajectoryBounds(uint64_t trajectory,
+                                                   double begin,
+                                                   double end,
+                                                   RgnBounds* output);
+
 typedef struct RgnGroupStartActor {
     RgnObservation observation;
     RgnBounds envelope;

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.function.Consumer;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundRequest.Contact;
@@ -479,8 +480,16 @@ public final class GroundPlanner {
 
         /** Transfer this prepared plan to its single execution authority. */
         public GroundExecution admit(Revision execution) {
-            requireOpen();
             Objects.requireNonNull(execution);
+            return installExecution(result -> result.admit(execution));
+        }
+
+        GroundExecution adoptExecution(MemorySegment admitted) {
+            return installExecution(result -> result.readAdmission(admitted));
+        }
+
+        private GroundExecution installExecution(Consumer<GroundExecution> initialize) {
+            requireOpen();
             if (report.status() != Status.READY || executionArena != null) {
                 throw new IllegalStateException("A prepared, untransferred RGN plan is required");
             }
@@ -489,7 +498,7 @@ public final class GroundPlanner {
             try {
                 buffers = Arena.ofConfined();
                 var result = new GroundExecution(this, handle, buffers);
-                result.admit(execution);
+                initialize.accept(result);
                 executionArena = buffers;
                 return result;
             } finally {

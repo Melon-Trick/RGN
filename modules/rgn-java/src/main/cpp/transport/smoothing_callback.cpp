@@ -1,8 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "smoothing_callback.h"
+#include "borrow_token.h"
 #include "plan.h"
-#include <atomic>
-#include <limits>
 
 namespace {
 using namespace rgn;
@@ -17,18 +16,6 @@ struct ActivePass {
 };
 
 thread_local ActivePass* activePass{};
-std::atomic<uint64_t> nextToken{1};
-
-uint64_t borrowToken() noexcept {
-    auto next = nextToken.load(std::memory_order_relaxed);
-    // Tokens are process-wide and never reused. Saturation refuses a new
-    // borrow before wraparound, including when multiple owners are active.
-    while (next != std::numeric_limits<uint64_t>::max()) {
-        if (nextToken.compare_exchange_weak(next, next + 1, std::memory_order_relaxed))
-            return next;
-    }
-    return 0;
-}
 
 MovementStatus callbackStatus(RgnStatus status) noexcept {
     using enum MovementStatus;

@@ -14,4 +14,23 @@ rgn::SteeringPredictionSettings predictionSettings(const RgnSteeringPredictionSe
 rgn::SteeringLeadPrediction leadPrediction(const RgnSteeringLead&) noexcept;
 rgn::SteeringFrameObservation frameObservation(const RgnSteeringFrame&) noexcept;
 RgnStatus reportStatus(rgn::SteeringStatus, RgnSteeringIssue&) noexcept;
+struct CompositionStorage {
+    std::optional<rgn::SteeringTargetMotion> targetMotion, facingMotion;
+    std::optional<rgn::SteeringFacingObservation> observed, attitude;
+    std::optional<rgn::SteeringDisplacementPrediction> prediction;
+    std::optional<rgn::SteeringAngularVelocityTarget> angularVelocity;
+    std::optional<rgn::SteeringFrameObservation> orbitFrame;
+};
+rgn::SteeringSettings settings(const RgnSteeringInput&,
+                               const RgnSteeringExtendedComposition* = nullptr) noexcept;
+const rgn::SteeringRegistry& builtInSteeringRegistry();
+rgn::SteeringStatus decodeComposition(const RgnSteeringInput&,
+                                      const RgnSteeringComposition*,
+                                      const RgnSteeringExtendedComposition*,
+                                      rgn::WorkBudget&,
+                                      CompositionStorage&,
+                                      rgn::SteeringComposition&) noexcept;
+RgnStatus writePreference(const rgn::SteeringEvaluation&,
+                          RgnSteeringReport&,
+                          RgnSteeringExtendedReport* = nullptr) noexcept;
 } // namespace rgn_java::steering_wire
