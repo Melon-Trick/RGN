@@ -8,7 +8,8 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/volume_navigation.cpp src/main/cpp/transport/incremental_navigation.cpp
     src/main/cpp/transport/mixed_navigation.cpp src/main/cpp/transport/group_start.cpp
     src/main/cpp/transport/group_proof.cpp src/main/cpp/transport/trace_proof.cpp
-    src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp)
+    src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp
+    src/main/cpp/transport/regional_route.cpp)
 target_link_libraries(rgn_java PRIVATE RGN::Kernel)
 target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java PUBLIC src/main/cpp/transport)
@@ -87,4 +88,8 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_dimension_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
+    add_executable(rgn_java_regional_route_contract src/test/c/regional_route_contract.c)
+    target_compile_features(rgn_java_regional_route_contract PRIVATE c_std_11)
+    target_link_libraries(rgn_java_regional_route_contract PRIVATE rgn_java)
+    add_test(NAME rgn.java-regional-route-contract COMMAND rgn_java_regional_route_contract)
 endif()

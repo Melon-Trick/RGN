@@ -1,5 +1,10 @@
 # Validation pendant la conception de la refonte
 
+Pour le guide régional T113, cibler `:rgn-java:testNative` et
+`:rgn-java:testRegionalRouteJava` sous Windows et Linux x64 avec jextract 25.
+Exercer A* et Dijkstra, les actions parallèles, la copie sous quota,
+la résolution du seul pas demandé, la couverture et la révision périmée.
+
 Pour la passe hôte T112, cibler `:rgn-java:testNative`,
 `:rgn-java:testVolumeJava`, `:rgn-java:testMixedJava` et
 `:rgn-java:testGroundSessionJava` sous Windows et Linux x64.

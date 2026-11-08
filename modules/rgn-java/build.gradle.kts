@@ -60,6 +60,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnGroundSessionWithSmoothing", "rgnVolumeSessionWithSmoothing",
             "rgnSessionSmoothingRevision", "rgnSessionSmooth",
             "rgnPlanSmoothWithHost", "rgnSessionSmoothWithHost", "rgnSmoothingPassRead",
+            "rgnRegionalRouteOpen", "rgnRegionalRouteAdvance", "rgnRegionalRouteCopy",
+            "rgnRegionalRouteResolve", "rgnRegionalRoutePublishRevision", "rgnRegionalRouteDestroy",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
@@ -76,11 +78,14 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
             "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace",
             "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
-            "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial")) {
+            "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial",
+            "RgnRegionalRouteInput", "RgnRegionalRouteEdge", "RgnRegionalAnchor", "RgnRegionalPort",
+            "RgnRegionalRouteReport", "RgnRegionalRouteStep", "RgnRegionalRouteHost")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
-            "RgnValidateGroundAnchor", "RgnSmoothingCallback"))
+            "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
+            "RgnRegionalLookupAnchor", "RgnRegionalLookupPort"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
             "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
@@ -113,7 +118,7 @@ sourceSets.main {
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/SampledSearchContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
-    "rgn/GroundSessionContract.java",
+    "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java",
     "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
@@ -230,7 +235,9 @@ val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
 val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract")
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
+val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRouteContract")
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(testGroundJava, testVolumeJava, testMixedJava, testGroupJava, testDimensionJava, testGroundSessionJava)
+    dependsOn(testGroundJava, testVolumeJava, testMixedJava, testGroupJava, testDimensionJava,
+        testGroundSessionJava, testRegionalRouteJava)
 }

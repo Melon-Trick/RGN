@@ -13,8 +13,8 @@ U07 et U08 demandent une navigation très longue distance à
 mémoire bornée. Le [noyau régional](docs/kernel.md#regional-route-topology)
 sépare déjà le choix abstrait des ports du détail physique.
 Les [fenêtres natives](docs/kernel.md#regional-movement-window)
-limitent les données détaillées à la zone nécessaire. Le binding
-Java ne propose encore aucun contrat d'itinéraire régional.
+limitent les données détaillées à la zone nécessaire. Le premier raccord
+C et Java couvre le guide abstrait et la résolution d'un pas.
 
 ### P01 — Transporter la topologie et détailler une étape à la demande
 
@@ -28,9 +28,21 @@ la géométrie au début ferait dépendre le pic de la distance.
 Reconstruire la recherche en Java dédoublerait les quotas et
 le traitement de la fraîcheur. Un guide abstrait ne suffit
 pas à autoriser le corps ou confirmer son arrivée.
-[Botea, Müller et Schaeffer, HPA*](https://webdocs.cs.ualberta.ca/~mmueller/ps/hpastar.pdf) ·
+[Botea, Müller et Schaeffer, HPA*](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
 [Dellin et Srinivasa, recherche et évaluations coûteuses](https://arxiv.org/abs/1603.03490) ·
 [OpenJDK, génération des bindings](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+### P02 — Séparer la lecture du guide de la préparation physique
+
+Le binding fournit au registre existant une topologie hôte et un tampon
+réutilisé plafonné par expansion. Le premier accès au chemin met en cache
+la suite exacte des actions sous son propre quota. Résoudre un pas réutilise
+`resolveRegionalStep` avec au plus deux consultations d'ancres et une de port.
+Cette voie évite une copie complète du graphe et conserve les arcs parallèles,
+au prix d'un rappel hôte par consultation. Le budget cumule le travail natif
+et le travail déclaré par l'hôte. La publication d'une révision rend le guide
+caduc sans le réparer implicitement. Voir les trois sources de P01 et le
+[contrat du guide](docs/build.md#java-regional-route).
 
 ### Critères de fin
 
@@ -49,7 +61,7 @@ pas à autoriser le corps ou confirmer son arrivée.
 
 ### Prochaine action
 
-Tracer `RegionalRouteTopology`, `resolveRegionalStep` et le
-chargement des fenêtres. Comparer les callbacks de recherche
-du binding existant à la frontière régionale et préciser
-les durées de vie, quotas et retours de refus avant de coder.
+Raccorder un fournisseur borné au chargement natif de la fenêtre du seul
+pas choisi. Rendre ses données et son budget valides jusqu'au transfert vers
+le propriétaire de plan existant. Qualifier ensuite l'exécution et le reçu
+observé du pas, puis distinguer ce reçu de l'arrivée globale.

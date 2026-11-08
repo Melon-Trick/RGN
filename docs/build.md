@@ -2678,6 +2678,48 @@ de Gradle dans un répertoire temporaire nettoyé. L'audit clang-tidy
 Les 330 autres fichiers sont hors de cette base.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-regional-route"></a>
+
+## Guide régional dans les bindings C et Java — T113
+
+`RgnRegionalRoute` et `RegionalRoute` confient la topologie de l'hôte
+au registre natif A*/Dijkstra. Le guide conserve l'identité des actions,
+y compris quand plusieurs ports relient les mêmes états. Une fois le
+guide disponible, `resolve` consulte les ancres et le port du pas demandé
+sous la même révision. Un guide incomplet peut signaler `MISSING_DATA`
+là où une topologie déclarée complète permet de conclure `NO_PATH`.
+Une révision plus récente du même propriétaire invalide le guide.
+
+Le tampon de voisinage retient E enregistrements sous quota. Réinitialiser
+et lire N voisins prend O(E + N) par expansion hors travail hôte.
+Le cache du chemin retient O(P) pour P états sous un plafond distinct.
+La première lecture matérialise ce cache. Les suivantes résolvent un pas
+par index avec O(1) de stockage temporaire, au plus deux lectures d'ancre
+et une lecture de port. Une copie complète reste en O(P). Le plafond de
+recherche couvre les allocations du registre. La résolution ne charge
+aucune géométrie et n'alloue pas de tableau de détail. Les objets fixes
+de contrôle, le modèle de port et la mémoire propre de l'hôte sont
+hors des plafonds de tableaux. Le travail hôte est déclaré par callback.
+
+Le raccord réutilise le noyau au lieu de recopier le graphe en Java
+ou de charger chaque région rencontrée. La séparation entre guide et
+détail permet de différer les évaluations physiques. Le guide et son
+coût abstrait laissent l'admission et l'arrivée à l'autorité du plan
+physique, encore à raccorder dans T113.
+[Botea et al., HPA*](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[Dellin et Srinivasa, évaluation différée](https://arxiv.org/abs/1603.03490) ·
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le banc de douze régions couvre les deux stratégies, les ports parallèles,
+la copie atomique sous quota, le pas choisi et les refus de couverture,
+de fraîcheur et de ressources. Les neuf contrats C et le contrat Java
+régional passent sur Windows et Linux x64 avec jextract 25. Sous Windows,
+libclang signale un incident de reparsage. Les sources générées compilent
+et le contrat les exerce. Sous Linux, le banc réutilise le noyau construit
+et nettoie son dossier temporaire. Clang-tidy couvre 62 fichiers depuis
+la base du binding. Les 329 autres fichiers sont hors de cette base.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

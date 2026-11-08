@@ -17,6 +17,7 @@ extern "C" {
 #endif
 
 typedef struct RgnPlan RgnPlan;
+typedef struct RgnRegionalRoute RgnRegionalRoute;
 typedef uint32_t RgnStatus;
 enum {
     rgnReady = 0,
@@ -301,6 +302,94 @@ typedef struct RgnSessionPathStep {
     uint64_t state, action;
     uint32_t hasAction, reserved;
 } RgnSessionPathStep;
+typedef struct RgnRegionalRouteInput {
+    RgnRevision topology;
+    uint64_t start, goal, body, work;
+    uint64_t maximumStates, maximumQueuedEntries, maximumSearchBytes;
+    uint64_t maximumEdgesPerExpansion, maximumEdgeBytes, maximumPathBytes;
+    uint32_t strategy, complete;
+} RgnRegionalRouteInput;
+typedef struct RgnRegionalRouteEdge {
+    uint64_t target, action;
+    double cost;
+    int32_t priority;
+    uint32_t reserved;
+} RgnRegionalRouteEdge;
+typedef struct RgnRegionalAnchor {
+    RgnRevision region;
+    uint64_t local;
+} RgnRegionalAnchor;
+typedef struct RgnRegionalPort {
+    uint64_t departure, arrival;
+    RgnMove move;
+    uint32_t present, reserved;
+} RgnRegionalPort;
+typedef struct RgnRegionalRouteReport {
+    RgnRevision topology;
+    uint64_t pathSteps, work, sourceCalls, expansions, peakSearchBytes;
+    double cost;
+    RgnStatus status;
+    uint32_t reserved;
+} RgnRegionalRouteReport;
+typedef struct RgnRegionalRouteStep {
+    RgnRegionalAnchor initial, terminal;
+    RgnRevision window, model;
+    uint64_t departure, arrival;
+    double duration;
+    uint32_t hasPort, reserved;
+} RgnRegionalRouteStep;
+typedef RgnStatus (*RgnRegionalEvaluate)(
+    void* user, uint64_t state, double* heuristic, uint64_t available, uint64_t* work);
+// READY promises complete enumeration. Return a limit status rather than
+// truncating the expansion to capacity.
+typedef RgnStatus (*RgnRegionalExpand)(void* user,
+                                       uint64_t state,
+                                       RgnRegionalRouteEdge* edges,
+                                       uint64_t capacity,
+                                       uint64_t* count,
+                                       uint64_t available,
+                                       uint64_t* work);
+typedef RgnStatus (*RgnRegionalLookupAnchor)(
+    void* user, uint64_t state, RgnRegionalAnchor* anchor, uint64_t available, uint64_t* work);
+typedef RgnStatus (*RgnRegionalLookupPort)(void* user,
+                                           uint64_t from,
+                                           uint64_t target,
+                                           uint64_t action,
+                                           RgnRegionalPort* port,
+                                           uint64_t available,
+                                           uint64_t* work);
+typedef struct RgnRegionalRouteHost {
+    RgnRegionalEvaluate evaluate;
+    RgnRegionalExpand expand;
+    RgnRegionalLookupAnchor anchor;
+    RgnRegionalLookupPort port;
+    void* user;
+} RgnRegionalRouteHost;
+// The callbacks and user are borrowed until destruction, on the opening
+// thread. Topology data remain immutable under their declared revision.
+RGN_JAVA_API RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
+                                            const RgnRegionalRouteHost* host,
+                                            RgnRegionalRoute** route,
+                                            RgnRegionalRouteReport* report);
+RGN_JAVA_API RgnStatus rgnRegionalRouteAdvance(RgnRegionalRoute* route,
+                                               uint64_t expansions,
+                                               RgnRegionalRouteReport* report);
+// A complete path or no writes. The copied IDs carry the report's topology.
+RGN_JAVA_API RgnStatus rgnRegionalRouteCopy(RgnRegionalRoute* route,
+                                            RgnSessionPathStep* path,
+                                            uint64_t capacity,
+                                            RgnRegionalRouteReport* report);
+// Resolve metadata for one selected step, without loading region detail.
+RGN_JAVA_API RgnStatus rgnRegionalRouteResolve(RgnRegionalRoute* route,
+                                               uint64_t index,
+                                               const RgnRevision* window,
+                                               uint64_t maximumLookupBytes,
+                                               RgnRegionalRouteStep* step,
+                                               RgnRegionalRouteReport* report);
+// Publish a newer revision of the same topology. The old route becomes stale.
+RGN_JAVA_API RgnStatus rgnRegionalRoutePublishRevision(RgnRegionalRoute* route,
+                                                       const RgnRevision* topology);
+RGN_JAVA_API RgnStatus rgnRegionalRouteDestroy(RgnRegionalRoute* route);
 typedef struct RgnSessionDeparture {
     RgnRevision source, graph, fromRequest, request;
     uint64_t initial, work;
