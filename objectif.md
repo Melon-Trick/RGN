@@ -5,64 +5,54 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T114 — Enchaîner des fenêtres régionales dans les bindings C et Java
+## Tâche courante — T115 — Charger le détail régional depuis Ground et Volume en C et Java
 
 ### Contexte et exigences
 
-U07 et U08 demandent un parcours distant sous plafond de mémoire. Le
-[binding T113](docs/build.md#java-regional-route) raffine un seul pas et
-confirme son arrivée observée. Le [noyau natif](docs/kernel.md#native-regional-rolling)
-sait déjà transférer la fenêtre suivante à l'autorité engagée. Il exige le
-même propriétaire de monde, l'égalité de l'ancre et de l'état de jonction,
-un permis explicite et un plafond commun. Les plans du binding possèdent
-aujourd'hui chacun leur propre adaptateur du monde.
+U07, U08 et U19 demandent une navigation distante et sobre à partir des
+données de l'hôte. Le [binding régional](docs/build.md#java-regional-continuation)
+enchaîne déjà les fenêtres sous une autorité. Il charge des graphes locaux
+déclaratifs que l'hôte a préparés. Le noyau sait déjà produire les sources
+locales Ground et Volume à partir de géométries bornées, comme le montre le
+[banc régional natif](docs/kernel.md#native-regional-rolling).
 
-### P01 — Raccorder le transfert natif et conserver le propriétaire du monde
+### P01 — Composer les providers natifs dans le chargement régional
 
-Étudier un propriétaire de monde partagé entre le plan initial et le
-plan successeur, avec une durée de vie indépendante de l'emprunt des
-tableaux de région. Utiliser le transfert natif pour remettre la séquence
-et la fenêtre au même mouvement engagé. Le reçu doit transporter le
-permis de continuation vérifié par l'hôte, en plus de la révision de
-fenêtre déjà raccordée. Préparer le successeur séparément borne la
-charge et autorise son refus. Ouvrir une seconde exécution à chaque
-jonction créerait deux épisodes d'autorité. Donner au guide abstrait le
-pouvoir d'admettre le successeur contournerait le contrôle du corps.
-La réparation du guide après arrêt et la coordination de groupe ont
-leurs contrats natifs distincts.
-[Botea et al., raffinement par régions](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
-[Detour, corridor et passages explicites](https://recastnav.com/classdtPathCorridor.html) ·
-[OpenJDK, durée de vie FFM](https://openjdk.org/jeps/454).
+Réutiliser les entrées Ground et Volume et les builders natifs derrière
+le chargement d'une région révisée. Les sources, leur géométrie et les
+données dont elles dépendent restent possédées par la fenêtre. Leurs
+allocations et conversions passent par le plafond du chargement. Les
+ancres du port conservent leur identité locale, leur état complet et leur
+repère. Les deux types de région restent raccordables au même monde et à
+la même autorité, avec la physique et les permissions de l'hôte.
 
-### P02 — Rendre le monde régional partageable et observable
-
-Un handle régional possède le validateur et sa révision. Les plans issus
-de ce handle partagent l'adaptateur natif, et sa fermeture est refusée
-tant qu'un plan l'utilise. Java ferme l'arène du callback après le succès
-de cette fermeture. Le raffinage indépendant reste disponible pour un
-seul pas. Le transfert réutilise le noyau, qui contrôle l'identité réelle
-du monde et les deux fenêtres sous le plafond donné. Le handle du plan
-successeur reste destructible après transfert. Le propriétaire rapporte
-la résidence des fenêtres pour préparer le prochain chargement sous
-la marge disponible. L'ABI transporte le permis, avec la révision de
-fenêtre déjà exigée. Voir les trois sources de P01.
+Convertir le résultat des builders en un graphe exhaustif côté Java
+coûterait davantage de mémoire et dupliquerait la génération des
+propositions. Préconstruire toutes les régions ferait dépendre la
+résidence de la distance. Les graphes déclaratifs restent utilisables
+pour les hôtes qui possèdent déjà leur détail. Le raccord porte sur le
+chargement des fenêtres et laisse le recalcul du guide à son propriétaire.
+[Detour, tuiles et références locales](https://recastnav.com/DetourNavMesh_8h_source.html) ·
+[Museth, VDB et structure creuse](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
+[OpenJDK, frontières de mémoire étrangère](https://openjdk.org/jeps/454).
 
 ### Critères de fin
 
-1. C et Java peuvent préparer et transférer la prochaine fenêtre depuis
-   le même monde, avec un permis de continuation et un plafond partagé.
-   Le transfert consomme le plan successeur seulement après succès.
-2. La commande transporte la révision et le permis à vérifier. Un reçu
-   erroné reste en attente. Le reçu valide change la fenêtre et conserve
-   le même propriétaire de mouvement.
-3. Un trajet avec plusieurs transferts vérifie l'identité de l'autorité,
-   la libération du détail précédent, la borne de mémoire et le reçu final.
-   Vérifier aussi le refus sous quota et une jonction incompatible.
-4. Rejouer les contrats directs C et Java, le banc natif du transfert et
-   documenter la frontière de propriété et les limites.
+1. Les bindings chargent à la demande une région Ground depuis sa géométrie
+   et une région Volume depuis les requêtes de classification de l'hôte,
+   via les builders natifs et le plafond de la fenêtre.
+2. Les ancres, transformations et ports régionaux sont validés par le
+   raccord existant. Les données manquantes, périmées ou trop coûteuses
+   restent distinguées, avec restitution du détail après refus.
+3. Qualifier au moins un parcours Ground et un parcours Volume à plusieurs
+   régions, avec reprise du transfert sous la même autorité et reçu final.
+   Vérifier que la résidence est bornée indépendamment de la longueur.
+4. Rejouer les contrats directs et documenter les durées de vie et les
+   limites des deux providers dans le binding.
 
 ### Prochaine action
 
-Les quatre critères sont qualifiés dans le
-[contrat de transfert](docs/build.md#java-regional-continuation).
-Commiter et passer au chargement du détail depuis les providers natifs.
+Tracer les allocations et les emprunts de `buildGroundInputs`,
+`buildVolumeInputs` et des deux sources de mouvement. Définir les
+descripteurs régionaux qui réutilisent ces conversions tout en possédant
+leurs dépendances sous la ressource de la fenêtre.
