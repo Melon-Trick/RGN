@@ -5,64 +5,65 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T118 — Recalculer après l'échec prouvé d'un port régional en C et Java
+## Tâche courante — T119 — Exposer les préférences de steering composables en C et Java
 
 ### Contexte et exigences
 
-Les bindings disposent de la recherche régionale, du transfert et du
-[départ depuis l'arrêt observé](docs/build.md#java-regional-restart).
-Le [noyau régional](docs/kernel.md#regional-route-repair) peut exclure un
-port après une recherche physique complète et relancer explicitement le
-guide. Le binding doit donner accès à cette preuve et à ses limites pour
-U04, U07 et U08.
+Le builder natif sait évaluer des termes pondérés et
+[composer plusieurs axes](docs/kernel.md#steering-multi-axis). Ces
+préférences sont indépendantes du choix de trajectoire et de l'autorité
+d'exécution. Les bindings n'ont pas encore d'entrée équivalente.
+Cette tranche met à disposition une première composition exploitable par
+les hôtes C et Java pour U04, U05, U06, U07 et U19.
 
-### P01 — Conserver la provenance du refus et les ports parallèles
+### P01 — Partager le calcul et préserver la distinction entre préférence et mouvement
 
-Raccorder `RegionalRouteRepair` au registre et au raffinement existants.
-La vue est liée au monde, à la topologie, au corps et à un grant explicite.
-Seul un échec physique complet de sa propre tentative peut exclure le
-triplet origine, destination et action. Le binding doit laisser un
-refus de couverture, de fraîcheur ou de ressources visible. Une exclusion
-invalide la recherche précédente et l'hôte demande explicitement la
-nouvelle sélection sous le budget du propriétaire.
+Raccorder les termes pondérés, les cibles cinématiques et la composition
+distance, tangente et cap au registre et au builder natifs. Le résultat
+porte le statut, les vecteurs présents, l'époque, la provenance de
+configuration et les diagnostics de ressources. L'observation et la
+prédiction éventuelle restent des entrées hôtes. Conserver le sens des
+poids nuls, des limites et de la fraîcheur des observations.
 
-Exclure seulement par extrémités supprimerait aussi des ports valides.
-Une relance cachée masquerait la consommation du grant. Retenir des
-géométries de toutes les tentatives rendrait la résidence dépendante du
-nombre d'échecs. Réutiliser la fenêtre et le registre conserve les deux
-plafonds distincts. L'admission reste celle de l'autorité existante.
-[Botea et al., raffinement régional](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
-[Dellin et Srinivasa, évaluation différée des arcs](https://arxiv.org/abs/1603.03490) ·
-[Koenig et Likhachev, recalcul sous changements](https://publications.ri.cmu.edu/d-lite).
+Un algorithme Java créerait un second calcul et des résultats divergents.
+Présenter un vecteur comme une commande donnerait à l'hôte une garantie
+physique que le calcul de préférence ne fournit pas. La validation de
+trajectoire, l'admission et le contrôle de déplacement restent dans leurs
+propriétaires. Le raccord des autres axes et des extensions de registre
+sera vérifié séparément.
+[Reynolds, composition et séparation des niveaux](https://www.red3d.com/cwr/papers/1999/gdc99steer.html) ·
+[van den Berg et al., préférence et contraintes de vitesse](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[OpenJDK, génération et durées de vie FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
-### P02 — Emprunter la vue pour une seule tentative
+### P02 — Borner le transport et garder les clés du registre
 
-Le propriétaire du guide garde la topologie, le monde et la configuration
-physique. Il réutilise une seule recherche et autorise une seule tentative
-physique non transférée. Un plan prêt transfère la fenêtre au propriétaire
-de plan habituel. Une tentative échouée reste lisible pour le contrôle
-d'exclusion du noyau. Le grant reste partagé et peut survivre au guide si
-un plan le retient. Le stockage des exclusions est réservé une fois.
-Changer la révision du guide exige une relance explicite. Le parcours
-ordinaire garde ses grants actuels. Voir les trois sources de P01.
+Ajouter des entrées C typées, des clés de stratégie bornées et des
+enregistrements Java construits par le binding généré. Les paramètres,
+présences et plafonds sont explicites. Les tableaux et observations
+sont empruntés pendant l'appel. Borner et comptabiliser leur conversion
+avant allocation. Renvoyer les refus de stratégie, d'observation ou de
+ressources sans préférence partielle.
+
+Un catalogue fermé de stratégies dans l'ABI imposerait de renuméroter
+ou de faire évoluer deux catalogues à chaque ajout. Un format texte
+générique déplacerait validation et coûts vers un parseur. Le contrat
+typé peut évoluer par ajouts. La vue publique doit préciser les axes et
+les variantes exposés. Voir les trois sources de P01.
 
 ### Critères de fin
 
-1. C et Java peuvent ouvrir une vue de réparation bornée et relier une
-   tentative physique au port exact, au monde et à la recherche.
-2. Un résultat physique complet autorise l'exclusion de ce seul port.
-   Les refus non probants et les preuves périmées ou d'une autre vue
-   laissent les exclusions et la recherche utilisables.
-3. Qualifier un port parallèle Ground et Volume choisi après refus,
-   le transfert sous la même autorité et le reçu observé. Vérifier le
-   plafond d'exclusions, les révisions et le grant cumulé.
-4. Rejouer les contrats directs et les bancs natifs de réparation ciblés.
-   Documenter les durées de vie et la frontière entre absence de chemin
-   prouvée et échec de ressources ou de couverture.
+1. Évaluer en C et Java des termes pondérés avec paramètres explicites,
+   avec les mêmes résultats et diagnostics que le calcul natif.
+2. Composer distance, tangente et cap à partir des observations de
+   l'hôte, y compris une observation cinématique et une orientation.
+3. Vérifier clés inconnues, champs incompatibles, époque périmée et
+   épuisement du budget de calcul ou de conversion.
+4. Vérifier les bancs directs sur Windows et Linux et le paquet Java
+   applicable. Documenter les limites du binding et les durées de vie.
 
 ### Prochaine action
 
-Les critères ont été vérifiés sur Windows et Linux. Les durées de vie,
-plafonds et résultats sont consignés dans le
-[bilan de réalisation](docs/build.md#java-regional-repair). Publier le lot
-avant de remplacer ce bloc par la prochaine tâche.
+Tracer le transport des états, révisions et quotas déjà utilisé par le
+binding et le confronter à SteeringTerm, SteeringComposition et
+SteeringEvaluation. Définir ensuite les variants nécessaires à cette
+tranche avant de les implémenter dans le propriétaire existant.
