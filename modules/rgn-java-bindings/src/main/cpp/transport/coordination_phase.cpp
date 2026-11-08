@@ -15,6 +15,7 @@ RgnStatus proposeWithPermit(RgnPlan* plan,
                             AvoidancePhaseInput avoidance,
                             const RgnPhasePermitInput& input,
                             RgnExecutionProposalDetails& details,
+                            RgnRevision* steeringBoundary,
                             RgnExecutionReport* report) {
     if (!input.peers || !input.peerCount || !input.revision.identity || !input.revision.revision
         || !input.body || !input.observationVersion || !std::isfinite(input.sampledAt)
@@ -93,8 +94,14 @@ RgnStatus proposeWithPermit(RgnPlan* plan,
                                          peers};
         avoidance.commitments = commitments;
         avoidance.permit = &permit;
-        return proposeExecution(
-            plan, observed, step, &avoidance, &details.command, report, &details.coordination);
+        return proposeExecution(plan,
+                                observed,
+                                step,
+                                &avoidance,
+                                &details.command,
+                                report,
+                                &details.coordination,
+                                steeringBoundary);
     } catch (const std::bad_alloc&) {
         return memory.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
     } catch (...) {
@@ -129,24 +136,49 @@ RgnStatus rgnExecutionProposeDetailed(RgnPlan* plan,
                                       const RgnAvoidanceAttempt* attempt,
                                       RgnExecutionProposalDetails* details,
                                       RgnExecutionReport* report) {
+    return rgnExecutionProposeWithBoundary(plan, observed, step, attempt, details, nullptr, report);
+}
+
+RgnStatus rgnExecutionProposeWithBoundary(RgnPlan* plan,
+                                          const RgnObservation* observed,
+                                          double step,
+                                          const RgnAvoidanceAttempt* attempt,
+                                          RgnExecutionProposalDetails* details,
+                                          RgnRevision* steeringBoundary,
+                                          RgnExecutionReport* report) {
+    if (steeringBoundary)
+        *steeringBoundary = {};
     if (!details)
         return rgnInvalid;
     *details = {};
     if (!attempt)
-        return proposeExecution(
-            plan, observed, step, nullptr, &details->command, report, &details->coordination);
+        return proposeExecution(plan,
+                                observed,
+                                step,
+                                nullptr,
+                                &details->command,
+                                report,
+                                &details->coordination,
+                                steeringBoundary);
     const AvoidancePopulation* population{};
     if (const auto status = decodeAvoidance(*attempt, population); status != rgnReady)
         return status;
     const auto avoidance = makeAvoidance(*attempt, *population);
     if (!attempt->permit)
-        return proposeExecution(
-            plan, observed, step, &avoidance, &details->command, report, &details->coordination);
+        return proposeExecution(plan,
+                                observed,
+                                step,
+                                &avoidance,
+                                &details->command,
+                                report,
+                                &details->coordination,
+                                steeringBoundary);
     if (const auto status = access(plan); status != rgnReady)
         return status;
     if (!observed || !valid(*observed) || !report)
         return rgnInvalid;
-    return proposeWithPermit(plan, observed, step, avoidance, *attempt->permit, *details, report);
+    return proposeWithPermit(
+        plan, observed, step, avoidance, *attempt->permit, *details, steeringBoundary, report);
 }
 
 RgnStatus rgnExecutionProposeAvoiding(RgnPlan* plan,

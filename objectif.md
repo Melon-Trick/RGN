@@ -47,10 +47,28 @@ Auditer la commande et le reçu C ABI, la durée de vie des callbacks
 de frontière et le raccord FFM. Documenter le choix d'extension avant
 de l'implémenter. Les commandes et reçus ABI 3 portent déjà les
 révisions régionales, tandis que le chemin coordonné passe sa preuve
-séparément. Examiner une extension additive pour la frontière locale.
+séparément. Ajouter une révision de frontière hors des structures
+ABI 3, distincte des preuves régionales et de coordination. L'entrée
+de proposition qui ne peut pas retourner cette révision refuse avant
+émission pour une phase à frontière. Le reçu appliqué transmet la
+révision observée et le noyau vérifie l'écho. Les reçus inconnus
+conservent le protocole existant.
 Le monde de phase retire ses callbacks après préparation. Déterminer
 comment emprunter ceux de la prochaine phase pendant le seul appel
 de continuation, puis exercer une continuation Ground et une en
 Volume, le reçu inconnu sans rejeu, le refus sous quota et le
 freinage sous la même autorité. Comparer les observations C++ et Java
 avant tout adaptateur de plateforme.
+
+L'[ouverture avec frontière locale](docs/build.md#java-local-steering-boundary)
+fait valider le repli à l'hôte, puis transporte la révision de
+frontière dans les commandes et reçus. Le C et Java observent la
+rétention, l'attente après reçu inconnu ou incorrect et la
+libération au reçu d'arrêt.
+
+Pour la deuxième phase, conserver la configuration native effective
+et le budget de l'exécution. Déterminer comment refuser une
+continuation tant qu'un effet est en attente, avant toute conversion
+ou appel de l'hôte. Emprunter les callbacks de la prochaine phase
+uniquement pendant sa préparation. Réutiliser la continuation native
+pour publier la transition sous le même propriétaire.

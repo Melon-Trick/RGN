@@ -1758,6 +1758,19 @@ typedef struct RgnSteeringPhaseHost {
     RgnValidateSteeringPhase validate;
     void* user;
 } RgnSteeringPhaseHost;
+// Certify the candidate and a bounded physical fallback at its endpoint.
+// The trajectory is borrowed only for this callback, like a phase sweep.
+typedef RgnStatus (*RgnValidateSteeringBoundary)(void* user,
+                                                 const RgnSteeringLocomotion* input,
+                                                 const RgnPhase* phase,
+                                                 uint64_t trajectory,
+                                                 const RgnRevision* permit,
+                                                 uint64_t availableWork,
+                                                 uint64_t* work);
+typedef struct RgnSteeringBoundary {
+    RgnRevision permit;
+    RgnValidateSteeringBoundary validate;
+} RgnSteeringBoundary;
 typedef struct RgnFollowingObservation {
     uint64_t body, version;
     RgnRevision source;
@@ -1951,6 +1964,15 @@ RGN_JAVA_API RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInp
                                                        const RgnSteeringPhaseHost* host,
                                                        RgnPlan** plan,
                                                        RgnSteeringSelectedPhaseReport* output);
+// Supply exactly one composition or selection, with a host-certified boundary.
+RGN_JAVA_API RgnStatus
+rgnSteeringPrepareRetainedPhase(const RgnSteeringPhaseInput* input,
+                                const RgnSteeringExtendedComposition* composition,
+                                const RgnSteeringSelection* selection,
+                                const RgnSteeringPhaseHost* host,
+                                const RgnSteeringBoundary* boundary,
+                                RgnPlan** plan,
+                                RgnSteeringSelectedPhaseReport* output);
 // Publish a newer physical world/frame before proposing further commands.
 RGN_JAVA_API RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision world, RgnRevision frame);
 // Tokens are usable only inside their validator callback on the owner thread.
@@ -2164,6 +2186,15 @@ RGN_JAVA_API RgnStatus rgnExecutionProposeDetailed(RgnPlan* plan,
                                                    const RgnAvoidanceAttempt* attempt,
                                                    RgnExecutionProposalDetails* details,
                                                    RgnExecutionReport* report);
+// The extra output receives the local steering permit for the emitted command.
+// Zero denotes an ordinary command or a call that emits no command.
+RGN_JAVA_API RgnStatus rgnExecutionProposeWithBoundary(RgnPlan* plan,
+                                                       const RgnObservation* observation,
+                                                       double step,
+                                                       const RgnAvoidanceAttempt* attempt,
+                                                       RgnExecutionProposalDetails* details,
+                                                       RgnRevision* steeringBoundary,
+                                                       RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                                const RgnExecutionReceipt* receipt,
                                                RgnExecutionReport* report);
@@ -2173,6 +2204,11 @@ RGN_JAVA_API RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
                                                           const RgnExecutionReceipt* receipt,
                                                           const RgnRevision* coordination,
                                                           RgnExecutionReport* report);
+RGN_JAVA_API RgnStatus rgnExecutionAcknowledgeWithBoundary(RgnPlan* plan,
+                                                           const RgnExecutionReceipt* receipt,
+                                                           const RgnRevision* coordination,
+                                                           const RgnRevision* steeringBoundary,
+                                                           RgnExecutionReport* report);
 enum {
     rgnPermitIdle = 0,
     rgnPermitOffered = 1,

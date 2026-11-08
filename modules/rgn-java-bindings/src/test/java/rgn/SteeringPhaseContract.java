@@ -49,6 +49,7 @@ final class SteeringPhaseContract {
     private static final Revision WORLD = new Revision(21, 1);
     private static final Revision FRAME = new Revision(22, 1);
     private static final Revision GRANT = new Revision(23, 1);
+    private static final Revision BOUNDARY = new Revision(26, 1);
     private static final Epoch EPOCH = new Epoch(FRAME, 0);
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -129,6 +130,8 @@ final class SteeringPhaseContract {
         interrupt(steering);
         conditionalRefusals(steering);
         interrupt(steering, true);
+        retained(steering, true);
+        retained(steering, false);
         System.out.println("Steering Java phase: Ground/Volume, physical refusal, stale world and observed release");
     }
 
@@ -256,9 +259,60 @@ final class SteeringPhaseContract {
         return acquired;
     }
 
+    private static void retained(Steering steering, boolean ground) {
+        var fixture = new Fixture(ground);
+        var initial = fixture.initial();
+        var request = selected(fixture.request(initial, EPOCH, 256, 512), ground);
+        var braking = new ExecutionDriver.Braking(fixture.terminal);
+        var denied = new SteeringPhase.Boundary(BOUNDARY, (permit, input, phase, trajectory, available) ->
+            new SteeringPhase.BoundaryProof(Status.REFUSED, 1));
+        refused(steering.prepareRetainedPhase(request, fixture, denied), Status.REFUSED);
+        var boundary = new SteeringPhase.Boundary(BOUNDARY, (permit, input, phase, trajectory, available) -> {
+            require(permit.equals(BOUNDARY) && input.observed().equals(initial)
+                && trajectory.sample(phase.duration()).value().orElseThrow().hostState() == fixture.terminal.hostState()
+                && braking.bounds(0, braking.duration()).maximum().x() < 3,
+                "host certifies the observed candidate and its bounded braking");
+            return new SteeringPhase.BoundaryProof(Status.READY, 1);
+        });
+        try (var phase = ready(steering.prepareRetainedPhase(request, fixture, boundary))) {
+            var execution = phase.execution();
+            var begin = execution.propose(initial, 1).command().orElseThrow();
+            require(begin.steeringBoundary().orElseThrow().equals(BOUNDARY), "command carries the local permit");
+            var current = new Observation(1, WORLD, 2, 0, fixture.start, Optional.of(GRANT));
+            var unknown = execution.acknowledge(new Receipt(begin.execution(), begin.sequence(), Disposition.UNKNOWN,
+                Issue.NONE, Status.READY, Optional.empty()));
+            require(unknown.pendingSequence() == begin.sequence() && unknown.authority() == Authority.UNKNOWN
+                && execution.propose(initial, 1).command().isEmpty(), "unknown outcome cannot issue another command");
+            var wrong = execution.acknowledge(new Receipt(begin.execution(), begin.sequence(), Disposition.APPLIED,
+                Issue.NONE, Status.READY, Optional.of(current), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.of(new Revision(BOUNDARY.identity(), 2))));
+            require(wrong.pendingSequence() == begin.sequence() && wrong.authority() == Authority.UNKNOWN,
+                "wrong permit leaves the effect unresolved");
+            applied(execution, begin, current);
+            for (var next : List.of(fixture.middle, fixture.terminal)) {
+                var command = execution.propose(current, 1).command().orElseThrow();
+                require(command.kind() == CommandKind.ADVANCE && !command.finalAdvance()
+                    && command.steeringBoundary().orElseThrow().equals(BOUNDARY), "retained phase does not release");
+                current = new Observation(1, WORLD, current.version() + 1, command.end(), next, Optional.of(GRANT));
+                applied(execution, command, current);
+            }
+            require(execution.report().authority() == Authority.OWNED && execution.propose(current, 1).command().isEmpty(),
+                "confirmed boundary waits under the original authority");
+            execution.requestInterruption();
+            var stop = execution.propose(current, 1).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT && stop.steeringBoundary().orElseThrow().equals(BOUNDARY),
+                "stop settles the same permit");
+            applied(execution, stop, new Observation(1, WORLD, current.version() + 1, current.time() + braking.duration(),
+                braking.terminal(), Optional.empty()));
+            require(execution.report().authority() == Authority.FREE && execution.report().phase() == Phase.INTERRUPTED,
+                "receipt releases the retained authority");
+        }
+    }
+
     private static void applied(GroundExecution execution, Command command, Observation observed) {
         execution.acknowledge(new Receipt(command.execution(), command.sequence(), Disposition.APPLIED, Issue.NONE,
-            Status.READY, Optional.of(observed)));
+            Status.READY, Optional.of(observed), Optional.empty(), Optional.empty(), Optional.empty(),
+            command.steeringBoundary()));
     }
 
     private static SteeringPhase ready(Preparation prepared) {

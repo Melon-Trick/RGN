@@ -79,6 +79,10 @@ final class ExecutionWire {
     }
 
     static Command command(MemorySegment value, Optional<Revision> coordination) {
+        return command(value, coordination, Optional.empty());
+    }
+
+    static Command command(MemorySegment value, Optional<Revision> coordination, Optional<Revision> boundary) {
         return new Command(GroundWire.revision(RgnExecutionCommand.execution(value)),
             RgnExecutionCommand.sequence(value), decode(RgnExecutionCommand.kind(value), KINDS),
             observation(RgnExecutionCommand.before(value)),
@@ -86,7 +90,7 @@ final class ExecutionWire {
             RgnExecutionCommand.end(value), RgnExecutionCommand.phaseFinal(value) != 0,
             RgnExecutionCommand.releasesAtPhaseEnd(value) != 0,
             readRevision(RgnExecutionCommand.regionalRevision(value)),
-            readRevision(RgnExecutionCommand.regionalContinuation(value)), coordination);
+            readRevision(RgnExecutionCommand.regionalContinuation(value)), coordination, boundary);
     }
 
     static Report report(MemorySegment value) {

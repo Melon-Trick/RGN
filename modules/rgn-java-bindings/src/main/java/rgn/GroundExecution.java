@@ -159,7 +159,16 @@ public final class GroundExecution {
     public record Command(Revision execution, long sequence, CommandKind kind,
                           Observation before, GroundPlanner.Phase phase, double begin, double end,
                           boolean phaseFinal, boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
-                          Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
+                          Optional<Revision> regionalContinuation, Optional<Revision> coordination,
+                          Optional<Revision> steeringBoundary) {
+        public Command(Revision execution, long sequence, CommandKind kind, Observation before,
+                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
+                       Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
+            this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd,
+                regionalRevision, regionalContinuation, coordination, Optional.empty());
+        }
+
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
                        GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
                        boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
@@ -188,7 +197,14 @@ public final class GroundExecution {
     public record Receipt(Revision execution, long sequence, Disposition disposition,
                           Issue issue, Status movement, Optional<Observation> observation,
                           Optional<Revision> regionalRevision, Optional<Revision> regionalContinuation,
-                          Optional<Revision> coordination) {
+                          Optional<Revision> coordination, Optional<Revision> steeringBoundary) {
+        public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
+                       Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision,
+                       Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
+            this(execution, sequence, disposition, issue, movement, observation, regionalRevision,
+                regionalContinuation, coordination, Optional.empty());
+        }
+
         public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
                        Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision,
                        Optional<Revision> regionalContinuation) {
@@ -234,6 +250,7 @@ public final class GroundExecution {
     private final Plan plan;
     private final MemorySegment handle;
     private final MemorySegment revision;
+    private final MemorySegment boundaryRevision;
     private final MemorySegment observation;
     private final MemorySegment receipt;
     private final MemorySegment command;
@@ -248,6 +265,7 @@ public final class GroundExecution {
         this.plan = plan;
         this.handle = handle;
         revision = RgnRevision.allocate(lifetime);
+        boundaryRevision = RgnRevision.allocate(lifetime);
         observation = RgnObservation.allocate(lifetime);
         receipt = RgnExecutionReceipt.allocate(lifetime);
         proposalDetails = RgnExecutionProposalDetails.allocate(lifetime);
@@ -336,8 +354,10 @@ public final class GroundExecution {
                     RgnAvoidanceAttempt.velocityPlane(attempt, velocityPlane);
                 }
             }
-            return finishProposal(RgnNative.rgnExecutionProposeDetailed(handle, observation, step, attempt,
-                proposalDetails, output), ExecutionWire.readRevision(RgnExecutionProposalDetails.coordination(proposalDetails)));
+            return finishProposal(RgnNative.rgnExecutionProposeWithBoundary(handle, observation, step, attempt,
+                proposalDetails, boundaryRevision, output),
+                ExecutionWire.readRevision(RgnExecutionProposalDetails.coordination(proposalDetails)),
+                ExecutionWire.readRevision(boundaryRevision));
         } finally {
             if (!snapshot.equals(MemorySegment.NULL)) {
                 RgnAvoidanceAttempt.snapshot(avoidance, MemorySegment.NULL);
@@ -396,13 +416,13 @@ public final class GroundExecution {
     }
 
     private Proposal finishProposal(int status) {
-        return finishProposal(status, Optional.empty());
+        return finishProposal(status, Optional.empty(), Optional.empty());
     }
 
-    private Proposal finishProposal(int status, Optional<Revision> coordination) {
+    private Proposal finishProposal(int status, Optional<Revision> coordination, Optional<Revision> boundary) {
         var update = finish(status);
         var issued = RgnExecutionCommand.sequence(command) == 0 ? Optional.<Command>empty()
-            : Optional.of(ExecutionWire.command(command, coordination));
+            : Optional.of(ExecutionWire.command(command, coordination, boundary));
         return new Proposal(update, issued);
     }
 
@@ -464,7 +484,12 @@ public final class GroundExecution {
                 GroundWire.write(revision, result.coordination().orElseThrow());
                 permit = revision;
             }
-            return finish(RgnNative.rgnExecutionAcknowledgeCoordinated(handle, receipt, permit, output));
+            var boundary = MemorySegment.NULL;
+            if (result.steeringBoundary().isPresent()) {
+                GroundWire.write(boundaryRevision, result.steeringBoundary().orElseThrow());
+                boundary = boundaryRevision;
+            }
+            return finish(RgnNative.rgnExecutionAcknowledgeWithBoundary(handle, receipt, permit, boundary, output));
         } finally {
             plan.leaveNative();
         }

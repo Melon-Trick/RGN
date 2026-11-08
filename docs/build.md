@@ -4357,3 +4357,38 @@ le budget cumulé, le refus sur obstacle avec index conservé, puis
 le freinage après un reçu d'avancement. Le propriétaire est libéré
 au reçu d'arrêt.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="java-local-steering-boundary"></a>
+
+### Retenir l'autorité à la fin d'une phase locale
+
+`Steering.prepareRetainedPhase(request, host, boundary)` exige que
+l'hôte valide le candidat et un repli physique borné à son extrémité.
+La vérification emprunte la même trajectoire synchrone que le
+balayage. Le token et le callback expirent après la préparation.
+Un refus du repli empêche l'installation de l'exécution.
+
+L'ABI ajoute des entrées pour proposer et acquitter une commande
+avec sa révision de frontière. Les dispositions et structures
+ABI 3 gardent leur format. La révision de frontière voyage
+séparément des permis régionaux et de coordination. Une entrée
+incapable de retourner la frontière refuse avant émission. Un reçu
+appliqué doit confirmer la bonne révision. Un reçu inconnu ou
+une révision différente laisse la commande en attente.
+
+Le transport d'une révision fixe ajoute O(1) temps et espace par
+commande et reçu, hors coût de la validation hôte. À l'extrémité
+confirmée, l'autorité reste détenue. L'interruption réutilise le
+même propriétaire et le même permis jusqu'au reçu d'arrêt.
+La préparation Java d'une deuxième phase à cette frontière reste
+à raccorder.
+
+Sous Windows et Linux, les deux contrats C de steering, la suite Java
+de steering et la comparaison Ground C++/Java passent. La comparaison
+Ground exerce aussi les propositions et reçus ordinaires, dont le reçu
+inconnu et la perte d'une preuve de pose.
+
+[Contrat de continuation native](kernel.md#local-steering-continuation) ·
+[ROS 2 Actions, progression et fin observables](https://design.ros2.org/articles/actions.html) ·
+[Colledanchise et Ögren, composition réactive](https://arxiv.org/abs/1709.00084) ·
+[LaValle, trajectoires sous contraintes](https://lavalle.pl/planning/ch14.pdf).

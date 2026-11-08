@@ -26,6 +26,22 @@ struct TrajectoryBorrow {
 };
 thread_local TrajectoryBorrow* activeTrajectory{};
 
+class ScopedTrajectory {
+public:
+    ScopedTrajectory(uint64_t token, MovementTrajectory& trajectory) noexcept
+        : borrowed_{token, trajectory} {
+        activeTrajectory = &borrowed_;
+    }
+    ScopedTrajectory(const ScopedTrajectory&) = delete;
+    ScopedTrajectory& operator=(const ScopedTrajectory&) = delete;
+    ~ScopedTrajectory() {
+        activeTrajectory = nullptr;
+    }
+
+private:
+    TrajectoryBorrow borrowed_;
+};
+
 template <class Output, class Read>
 RgnStatus queryTrajectory(uint64_t token, Output* output, Read&& read) noexcept {
     if (!output)
@@ -97,9 +113,12 @@ private:
 
 class SteeringHostWorld final : public SteeringMovementWorld {
 public:
-    SteeringHostWorld(const RgnSteeringPhaseInput& input, const RgnSteeringPhaseHost& host) noexcept
+    SteeringHostWorld(const RgnSteeringPhaseInput& input,
+                      const RgnSteeringPhaseHost& host,
+                      const RgnSteeringBoundary* boundary) noexcept
         : source_(rgn_java::revision(input.world)), frame_(rgn_java::revision(input.frame)),
-          gravity_(vector(input.gravity)), host_(host) {}
+          gravity_(vector(input.gravity)), host_(host),
+          boundary_(boundary ? boundary->validate : nullptr) {}
     SourceRevision revision() const noexcept override {
         return source_;
     }
@@ -121,6 +140,7 @@ public:
 
     void retireCallbacks() noexcept {
         host_ = {};
+        boundary_ = nullptr;
     }
 
     MovementEndpointResult resolveSteering(const SteeringLocomotionInput& input,
@@ -141,10 +161,36 @@ public:
             input, candidate, trajectory, context, source_, frame_, host_.validate, host_.user);
     }
 
+    MovementStatus validateSteeringBoundary(const SteeringLocomotionInput& input,
+                                            const MovementCandidate& candidate,
+                                            MovementTrajectory& trajectory,
+                                            SourceRevision permit,
+                                            WorkContext& context) override {
+        if (!boundary_ || activeTrajectory)
+            return MovementStatus::unsupported;
+        const auto token = borrowToken();
+        if (!token)
+            return MovementStatus::numericRange;
+        const LocomotionWire request(input, frame_);
+        const auto phase = wire(candidate);
+        const auto revision = wireRevision(permit);
+        const ScopedTrajectory borrowed(token, trajectory);
+        uint64_t spent{};
+        const auto status = boundary_(host_.user,
+                                      &request.value,
+                                      &phase,
+                                      token,
+                                      &revision,
+                                      context.work.limit() - context.work.used(),
+                                      &spent);
+        return context.work.consume(spent) ? steeringHostStatus(status) : MovementStatus::workLimit;
+    }
+
 private:
     SourceRevision source_, frame_;
     Vec3 gravity_;
     RgnSteeringPhaseHost host_;
+    RgnValidateSteeringBoundary boundary_;
 };
 
 bool validPhaseInput(const RgnSteeringPhaseInput& input) noexcept {
@@ -257,13 +303,7 @@ MovementBodyCheck rgn_java::validateHostSteering(const SteeringLocomotionInput& 
         return {MovementStatus::numericRange, {}, {}, source};
     const LocomotionWire request(input, frame);
     const auto phase = wire(candidate);
-    TrajectoryBorrow borrowed{token, trajectory};
-    activeTrajectory = &borrowed;
-    struct EndBorrow {
-        ~EndBorrow() {
-            activeTrajectory = nullptr;
-        }
-    } endBorrow;
+    const ScopedTrajectory borrowed(token, trajectory);
     RgnSteeringPhaseProof proof{};
     uint64_t spent{};
     const auto status = validate(user,
@@ -304,6 +344,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        const RgnSteeringExtendedComposition* composition,
                        const RgnSteeringSelection* selection,
                        const RgnSteeringPhaseHost* host,
+                       const RgnSteeringBoundary* boundary,
                        RgnPlan** handle,
                        RgnSteeringPhaseReport* output,
                        RgnSteeringSelectedPhaseReport* selected) {
@@ -314,7 +355,8 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
     output->preferenceStatus = rgnAbsent;
     if (CallGuard::busy())
         return rgnReentrant;
-    if (!input || (!composition && !selection) || !host || !host->resolve || !host->validate
+    if (!input || bool(composition) == bool(selection) || !host || !host->resolve || !host->validate
+        || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
         || !validPhaseInput(*input))
         return rgnInvalid;
     const auto& steering = input->steering;
@@ -324,7 +366,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         return rgnStale;
     const CallGuard call;
     try {
-        auto world = std::make_shared<SteeringHostWorld>(*input, *host);
+        auto world = std::make_shared<SteeringHostWorld>(*input, *host, boundary);
         auto plan = std::make_unique<RgnPlan>(world, *input);
         struct ReportWork {
             const WorkBudget& work;
@@ -382,16 +424,19 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         auto& memory = *std::pmr::new_delete_resource();
         auto builder = NavigationBuilder{};
         builder.body({input->body}, world).configuration(*configured.configuration);
-        const auto built = builder.buildSteeringExecution(plan->execution,
-                                                          *world,
-                                                          model.model,
-                                                          builtInSteeringRegistry(),
-                                                          decoded,
-                                                          observed,
-                                                          steering.interval,
-                                                          revision(input->execution),
-                                                          plan->work,
-                                                          memory);
+        const auto built = builder.buildSteeringExecution(
+            plan->execution,
+            *world,
+            model.model,
+            builtInSteeringRegistry(),
+            decoded,
+            observed,
+            steering.interval,
+            revision(input->execution),
+            plan->work,
+            memory,
+            nullptr,
+            boundary ? std::optional{revision(boundary->permit)} : std::nullopt);
         world->retireCallbacks();
         output->preparationWork = built.preparation.work;
         output->preparationPeakBytes = built.preparation.peakBytes;
@@ -408,6 +453,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         executionReport(
             output->execution, *plan, {ExecutionEvent::none, plan->execution->report()});
         output->hasExecution = 1;
+        plan->steeringBoundaryTransport = boundary != nullptr;
         *handle = plan.release();
         return rgnReady;
     } catch (const std::bad_alloc&) {
@@ -423,7 +469,7 @@ extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
                                              const RgnSteeringPhaseHost* host,
                                              RgnPlan** handle,
                                              RgnSteeringPhaseReport* output) {
-    return preparePhase(input, composition, nullptr, host, handle, output, nullptr);
+    return preparePhase(input, composition, nullptr, host, nullptr, handle, output, nullptr);
 }
 
 extern "C" RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInput* input,
@@ -434,7 +480,28 @@ extern "C" RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInput
     if (!output)
         return rgnInvalid;
     *output = {};
-    return preparePhase(input, nullptr, selection, host, handle, &output->phase, output);
+    return preparePhase(input, nullptr, selection, host, nullptr, handle, &output->phase, output);
+}
+
+extern "C" RgnStatus
+rgnSteeringPrepareRetainedPhase(const RgnSteeringPhaseInput* input,
+                                const RgnSteeringExtendedComposition* composition,
+                                const RgnSteeringSelection* selection,
+                                const RgnSteeringPhaseHost* host,
+                                const RgnSteeringBoundary* boundary,
+                                RgnPlan** handle,
+                                RgnSteeringSelectedPhaseReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (!boundary) {
+        if (handle)
+            *handle = nullptr;
+        output->phase.preferenceStatus = rgnAbsent;
+        return rgnInvalid;
+    }
+    return preparePhase(
+        input, composition, selection, host, boundary, handle, &output->phase, output);
 }
 
 extern "C" RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision source, RgnRevision frame) {

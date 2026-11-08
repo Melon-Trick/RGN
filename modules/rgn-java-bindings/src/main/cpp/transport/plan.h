@@ -229,6 +229,7 @@ struct RgnPlan {
     std::array<std::shared_ptr<const rgn::MovementModel>, 2> smoothingTransfers{};
     std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;
+    bool steeringBoundaryTransport{};
     std::unique_ptr<rgn_java::IncrementalPlan> incremental;
     std::optional<rgn_java::RegionalDestination> regionalDestination;
     std::shared_ptr<rgn::RegionalRouteRepair> regionalRepair;

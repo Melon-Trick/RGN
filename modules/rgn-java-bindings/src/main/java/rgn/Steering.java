@@ -245,6 +245,12 @@ public final class Steering {
         return SteeringPhase.prepare(request, host);
     }
 
+    /** Prepare a phase whose endpoint may retain authority under a certified host fallback. */
+    public SteeringPhase.Preparation prepareRetainedPhase(SteeringPhase.Request request, SteeringPhase.Host host,
+                                                           SteeringPhase.Boundary boundary) {
+        return SteeringPhase.prepare(request, host, Objects.requireNonNull(boundary));
+    }
+
     /** Terms and observations must remain coherent throughout this synchronous call. */
     public Report evaluate(Input input, List<Term> terms) {
         Objects.requireNonNull(terms);

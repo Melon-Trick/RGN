@@ -15,12 +15,15 @@ const rgn::MovementCommand* pendingExecution(const RgnPlan&) noexcept;
 std::optional<rgn::ExecutionReport> executionState(const RgnPlan&) noexcept;
 rgn::MovementWorld& executionWorld(RgnPlan&) noexcept;
 std::optional<rgn::ExecutionReceipt>
-decodeExecutionReceipt(const RgnExecutionReceipt*, const RgnRevision* coordination) noexcept;
+decodeExecutionReceipt(const RgnExecutionReceipt*,
+                       const RgnRevision* coordination,
+                       const RgnRevision* steeringBoundary = nullptr) noexcept;
 RgnStatus proposeExecution(RgnPlan*,
                            const RgnObservation*,
                            double,
                            const rgn::AvoidancePhaseInput*,
                            RgnExecutionCommand*,
                            RgnExecutionReport*,
-                           RgnRevision* coordination = nullptr);
+                           RgnRevision* coordination = nullptr,
+                           RgnRevision* steeringBoundary = nullptr);
 } // namespace rgn_java

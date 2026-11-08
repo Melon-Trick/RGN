@@ -43,6 +43,7 @@ import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnSteeringFacingObservation;
+import rgn.internal.ffm.RgnSteeringBoundary;
 import rgn.internal.ffm.RgnSteeringLocomotion;
 import rgn.internal.ffm.RgnSteeringPhaseHost;
 import rgn.internal.ffm.RgnSteeringPhaseInput;
@@ -50,6 +51,7 @@ import rgn.internal.ffm.RgnSteeringPhaseProof;
 import rgn.internal.ffm.RgnSteeringPhaseReport;
 import rgn.internal.ffm.RgnSteeringSelectedPhaseReport;
 import rgn.internal.ffm.RgnValidateSteeringPhase;
+import rgn.internal.ffm.RgnValidateSteeringBoundary;
 import rgn.internal.ffm.RgnVec3;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
@@ -113,6 +115,22 @@ public final class SteeringPhase implements AutoCloseable {
     public interface Host {
         Endpoint resolve(Locomotion input, long availableWork);
         Proof validate(Locomotion input, Phase phase, Trajectory trajectory, long availableWork);
+    }
+
+    public record BoundaryProof(Status status, long work) {}
+
+    @FunctionalInterface
+    public interface BoundaryValidator {
+        /** Certify the candidate and a bounded physical fallback from its endpoint. */
+        BoundaryProof validate(Revision permit, Locomotion input, Phase phase, Trajectory trajectory,
+                               long availableWork);
+    }
+
+    public record Boundary(Revision permit, BoundaryValidator validator) {
+        public Boundary {
+            Objects.requireNonNull(permit);
+            Objects.requireNonNull(validator);
+        }
     }
 
     public record Diagnostics(Status status, Optional<ExtendedReport> preference, long work,
@@ -200,6 +218,10 @@ public final class SteeringPhase implements AutoCloseable {
     }
 
     static Preparation prepare(Request request, Host host) {
+        return prepare(request, host, null);
+    }
+
+    static Preparation prepare(Request request, Host host, Boundary boundary) {
         Objects.requireNonNull(request);
         Objects.requireNonNull(host);
         try (var arena = Arena.ofConfined()) {
@@ -208,16 +230,25 @@ public final class SteeringPhase implements AutoCloseable {
                 var input = writeRequest(wire, request);
                 boolean conditional = request.selection() != null;
                 var intent = conditional ? wire.selection(request.selection()) : wire.extendedComposition(request.composition());
-                var selected = conditional ? RgnSteeringSelectedPhaseReport.allocate(wire) : MemorySegment.NULL;
-                var output = conditional ? RgnSteeringSelectedPhaseReport.phase(selected) : RgnSteeringPhaseReport.allocate(wire);
+                boolean extended = conditional || boundary != null;
+                var selected = extended ? RgnSteeringSelectedPhaseReport.allocate(wire) : MemorySegment.NULL;
+                var output = extended ? RgnSteeringSelectedPhaseReport.phase(selected) : RgnSteeringPhaseReport.allocate(wire);
                 var callbacks = new HostCallbacks();
                 var nativeHost = host(arena, wire, host, callbacks);
+                var nativeBoundary = boundary == null ? MemorySegment.NULL : boundary(arena, wire, boundary, callbacks);
                 Plan plan;
                 try {
                     plan = GroundPlanner.openNative(false, callbacks, (call, lifetime, ignored, handle, planReport) -> {
-                        int result = conditional
-                            ? RgnNative.rgnSteeringPrepareSelectedPhase(input, intent, nativeHost, handle, selected)
-                            : RgnNative.rgnSteeringPreparePhase(input, intent, nativeHost, handle, output);
+                        int result;
+                        if (boundary != null) {
+                            result = RgnNative.rgnSteeringPrepareRetainedPhase(input,
+                                conditional ? MemorySegment.NULL : intent, conditional ? intent : MemorySegment.NULL,
+                                nativeHost, nativeBoundary, handle, selected);
+                        } else {
+                            result = conditional
+                                ? RgnNative.rgnSteeringPrepareSelectedPhase(input, intent, nativeHost, handle, selected)
+                                : RgnNative.rgnSteeringPreparePhase(input, intent, nativeHost, handle, output);
+                        }
                         RgnPlanReport.status(planReport, result);
                         RgnPlanReport.work(planReport, RgnSteeringPhaseReport.work(output));
                         return result;
@@ -321,6 +352,28 @@ public final class SteeringPhase implements AutoCloseable {
         }, arena));
         RgnSteeringPhaseHost.validate(output, validator(arena, callbacks, host::validate,
             token -> new Trajectory(token, wire)));
+        return output;
+    }
+
+    private static MemorySegment boundary(Arena arena, SteeringWire wire, Boundary boundary, HostCallbacks callbacks) {
+        var output = RgnSteeringBoundary.allocate(wire);
+        GroundWire.write(RgnSteeringBoundary.permit(output), boundary.permit());
+        RgnSteeringBoundary.validate(output, RgnValidateSteeringBoundary.allocate(
+            (user, input, phase, token, permit, available, work) -> {
+                try {
+                    var trajectory = new Trajectory(token, wire);
+                    try {
+                        var proof = boundary.validator().validate(
+                            GroundWire.revision(permit.reinterpret(RgnRevision.sizeof())), readLocomotion(input),
+                            GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())), trajectory, available);
+                        return HostCallbacks.outcome(proof.status(), proof.work(), available, work);
+                    } finally {
+                        trajectory.active = false;
+                    }
+                } catch (Throwable failure) {
+                    return callbacks.failed(failure);
+                }
+            }, arena));
         return output;
     }
 

@@ -378,12 +378,15 @@ RgnStatus rgn_java::proposeExecution(RgnPlan* plan,
                                      const AvoidancePhaseInput* avoidance,
                                      RgnExecutionCommand* command,
                                      RgnExecutionReport* output,
-                                     RgnRevision* coordination) {
+                                     RgnRevision* coordination,
+                                     RgnRevision* steeringBoundary) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
     const auto owner = session(*plan);
     if ((!owner && !plan->execution) || !observed || !valid(*observed) || !command || !output)
         return rgnInvalid;
+    if (plan->steeringBoundaryTransport && !steeringBoundary)
+        return rgnUnsupported;
     const CallGuard call;
     *command = {};
     try {
@@ -394,6 +397,8 @@ RgnStatus rgn_java::proposeExecution(RgnPlan* plan,
             return rgnInvalid;
         if (coordination && result->command)
             *coordination = ::wire(result->command->coordination());
+        if (steeringBoundary && result->command)
+            *steeringBoundary = ::wire(result->command->steeringBoundary());
         return writeProposal(*plan, *result, *command, *output);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
@@ -417,10 +422,12 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
 
 std::optional<ExecutionReceipt>
 rgn_java::decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
-                                 const RgnRevision* coordination) noexcept {
+                                 const RgnRevision* coordination,
+                                 const RgnRevision* steeringBoundary) noexcept {
     if (!receipt || receipt->hasObservation > 1
         || (receipt->hasObservation && !valid(receipt->observation))
         || (coordination && !validOptionalRevision(*coordination))
+        || (steeringBoundary && !validOptionalRevision(*steeringBoundary))
         || !validOptionalRevision(receipt->regionalRevision)
         || !validOptionalRevision(receipt->regionalContinuation) || receipt->issue >= issues.size()
         || receipt->disposition >= dispositions.size())
@@ -436,19 +443,28 @@ rgn_java::decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
         receipt->hasObservation ? std::optional{observation(receipt->observation)} : std::nullopt,
         coordination ? optionalRevision(*coordination) : std::nullopt,
         optionalRevision(receipt->regionalRevision),
-        optionalRevision(receipt->regionalContinuation)};
+        optionalRevision(receipt->regionalContinuation),
+        steeringBoundary ? optionalRevision(*steeringBoundary) : std::nullopt};
 }
 
 RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
                                              const RgnExecutionReceipt* receipt,
                                              const RgnRevision* coordination,
                                              RgnExecutionReport* output) {
+    return rgnExecutionAcknowledgeWithBoundary(plan, receipt, coordination, nullptr, output);
+}
+
+RgnStatus rgnExecutionAcknowledgeWithBoundary(RgnPlan* plan,
+                                              const RgnExecutionReceipt* receipt,
+                                              const RgnRevision* coordination,
+                                              const RgnRevision* steeringBoundary,
+                                              RgnExecutionReport* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
     const auto owner = session(*plan);
     if ((!owner && !plan->execution) || !output)
         return rgnInvalid;
-    const auto received = decodeExecutionReceipt(receipt, coordination);
+    const auto received = decodeExecutionReceipt(receipt, coordination, steeringBoundary);
     if (!received)
         return rgnInvalid;
     const CallGuard call;

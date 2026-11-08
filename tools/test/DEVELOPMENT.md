@@ -108,6 +108,11 @@ Pour la préparation physique T144, cibler
 `^rgn[.]java-steering(-phase)?-contract$` et `:rgn-java-bindings:testSteeringJava`.
 Les cas vérifient l'arrivée Ground, le repli Volume, le refus sur
 obstacle, l'épuisement avant callbacks et l'arrêt sous reçu.
+Pour l'ouverture avec frontière T145, cibler
+`^rgn[.]java-steering(-phase)?-contract$`, `:rgn-java-bindings:testSteeringJava`
+et le corpus de parité Ground. Les cas couvrent la preuve hôte,
+l'entrée ABI qui transporte la révision, le reçu inconnu ou
+incorrect, la rétention et le reçu d'arrêt.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

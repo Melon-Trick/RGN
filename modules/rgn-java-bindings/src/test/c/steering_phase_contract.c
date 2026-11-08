@@ -79,6 +79,86 @@ static void acknowledge(RgnPlan* plan,
             "applied receipt transported");
 }
 
+static RgnStatus validateBoundary(void* user,
+                                  const RgnSteeringLocomotion* input,
+                                  const RgnPhase* phase,
+                                  uint64_t token,
+                                  const RgnRevision* permit,
+                                  uint64_t available,
+                                  uint64_t* work) {
+    Fixture* fixture = user;
+    RgnReferenceSample endpoint;
+    fixture->token = token;
+    require(permit->identity == 26 && permit->revision == 1 && input->observed.body == 1
+                && rgnSteeringTrajectorySample(token, phase->duration, &endpoint) == rgnReady
+                && endpoint.hostState == fixture->terminal.hostState,
+            "boundary proof sees the exact prepared phase");
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    return endpoint.position.x + endpoint.velocity.x * endpoint.velocity.x / 12 < 3 ? rgnReady
+                                                                                    : rgnRefused;
+}
+
+static void retain(const RgnSteeringPhaseInput* input,
+                   const RgnSteeringExtendedComposition* composition,
+                   const RgnSteeringPhaseHost* host,
+                   const RgnObservation* initial) {
+    const RgnSteeringBoundary boundary = {{26, 1}, validateBoundary};
+    RgnSteeringSelectedPhaseReport prepared;
+    RgnPlan* plan = NULL;
+    require(
+        rgnSteeringPrepareRetainedPhase(input, composition, NULL, host, &boundary, &plan, &prepared)
+                == rgnReady
+            && plan && prepared.phase.hasExecution,
+        "retained phase is admitted after host proof");
+    RgnReferenceSample stale;
+    require(rgnSteeringTrajectorySample(((Fixture*)host->user)->token, 0, &stale) == rgnStale,
+            "boundary trajectory expires after preparation");
+    RgnExecutionProposalDetails details;
+    RgnExecutionReport report;
+    require(rgnExecutionPropose(plan, initial, 1, &details.command, &report) == rgnUnsupported,
+            "legacy call cannot publish a command without returning its boundary");
+    RgnRevision permit;
+    require(rgnExecutionProposeWithBoundary(plan, initial, 1, NULL, &details, &permit, &report)
+                    == rgnReady
+                && details.command.kind == rgnCommandBegin && details.command.sequence == 1
+                && permit.identity == boundary.permit.identity
+                && permit.revision == boundary.permit.revision,
+            "the first emitted command carries its boundary");
+    RgnObservation observed = *initial;
+    ++observed.version;
+    observed.owner = details.command.execution;
+    observed.hasOwner = 1;
+    RgnExecutionReceipt receipt = {.observation = observed,
+                                   .execution = details.command.execution,
+                                   .sequence = details.command.sequence,
+                                   .disposition = rgnReceiptApplied,
+                                   .hasObservation = 1};
+    require(rgnExecutionAcknowledge(plan, &receipt, &report) == rgnReady
+                && report.pendingSequence == receipt.sequence
+                && report.authority == rgnAuthorityUnknown,
+            "missing echo leaves the command pending");
+    require(rgnExecutionAcknowledgeWithBoundary(plan, &receipt, NULL, &permit, &report) == rgnReady
+                && !report.pendingSequence && report.authority == rgnAuthorityOwned,
+            "matching echo settles acquisition");
+    require(
+        rgnExecutionInterrupt(plan, &report) == rgnReady
+            && rgnExecutionProposeWithBoundary(plan, &observed, 1, NULL, &details, &permit, &report)
+                   == rgnReady
+            && details.command.kind == rgnCommandInterrupt
+            && permit.identity == boundary.permit.identity,
+        "stop command preserves the permit");
+    ++receipt.observation.version;
+    receipt.observation.hasOwner = 0;
+    receipt.observation.owner = (RgnRevision){0, 0};
+    receipt.sequence = details.command.sequence;
+    require(rgnExecutionAcknowledgeWithBoundary(plan, &receipt, NULL, &permit, &report) == rgnReady
+                && report.phase == rgnExecInterrupted && report.authority == rgnAuthorityFree
+                && rgnPlanDestroy(plan) == rgnReady,
+            "physical stop receipt releases authority");
+}
+
 static void course(int ground) {
     const RgnRevision world = {21, 1}, frame = {22, 1}, grant = {23, 1};
     const RgnSteeringEpoch epoch = {frame, 0};
@@ -228,6 +308,7 @@ static void course(int ground) {
                 && !command.sequence && report.movement == rgnStale
                 && report.authority == rgnAuthorityFree && rgnPlanDestroy(plan) == rgnReady,
             "stale world cannot issue the first effect");
+    retain(&input, &composition, &host, &current);
 }
 
 int main(void) {
