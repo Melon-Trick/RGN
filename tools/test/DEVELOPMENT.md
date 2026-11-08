@@ -1240,6 +1240,14 @@ instrumenté, ainsi que `external-detour`, `external-loss` et le cas
 `external-motion` du binaire de forces instrumenté. Sous Xvfb, vérifier
 `--domain volume --neighbor transition-detour --scenario forward --simulation-delta 0.125 --frames 128`.
 
+Pour T138, cibler `^rgn[.]studio-volume-external-(transition-detour|detour-cancel|detour|no-detour|loss|shifted-stop|shifted-stop-limits)$`
+sous Windows et Linux. Rejouer `external-shifted-stop`,
+`external-shifted-stop-limits`, `external-transition-detour` et
+`external-loss` dans `rgn.studio-volume-sanitized` sous Linux.
+Le cas limité reprend le nombre de crédits effectivement utilisés
+avant la reprise. Le cas de perte coupe l'observation à l'heure
+du premier refus et vérifie que l'autorité initiale reste engagée.
+
 T21b/D109–D110 raccorde la preuve au départ, aux pas et à l'arrêt
 du simulateur avec un voisin indépendant. Cibler
 `^rgn[.]studio-(force-(external-|stopping$|maintenance$|capabilities$|validity$|resources$|mixed-interruption$)|coordinated-(crossing|interruption)$|volume-journeys$)`

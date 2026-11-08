@@ -633,11 +633,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   reprend le même but après un refus avant effet, sous la même observation
   et les grants restants. Le [détour T36b](docs/studio.md#external-transition-detour)
   attend l'arrêt confirmé après un préfixe appliqué, puis repart au même
-  instant depuis la pose observée. T138 reproduit un arrêt qui change
-  la pose et l'heure sous le reçu d'origine. Le prototype ouvre une
-  nouvelle recherche, mais un voisin peut encore refuser la transition
-  suivante. L'arrivée, les refus sous quota et la perte d'observation
-  restent à qualifier pour ce cas, ainsi que les autres hôtes.
+  instant depuis la pose observée. [T138](docs/studio.md#external-shifted-stop)
+  qualifie l'arrivée, l'annulation, le quota épuisé et la perte d'observation
+  après un arrêt qui change la pose et l'heure. Le filtre couvre le voisin
+  affine de Studio. Les autres hôtes et modèles de voisin restent ouverts.
 - [x] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   L'[enveloppe T88](docs/kernel.md#measured-navigation-envelope) fixe les

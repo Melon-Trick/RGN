@@ -103,6 +103,40 @@ public:
         return observeActor(settings_.body, settings_.initial, settings_.velocity, time);
     }
 
+    // Planning exclusion for the single authored affine actor over a bounded
+    // range of possible phase starts. O(1) time and storage. Each start still
+    // gets its own live proof. Enlarge the center sweep by the live guard's
+    // two body radius caps, tracking error, clearance and worst phase reach.
+    std::optional<Aabb> planningExclusion(double first, double last) const noexcept {
+        const auto proof = bounds();
+        if (!proof || !additional_.empty() || !settings_.coverage || !observationsAvailable(first)
+            || last < first || last > proof->validUntil || !validSpeed(settings_.velocity))
+            return {};
+        const auto a = observe(first), b = observe(last);
+        if (!a || !b)
+            return {};
+        using namespace interval_detail;
+        const auto point = [](double value) { return Interval{value, value}; };
+        const auto& options = settings_.population;
+        if (!(options.horizon > 0) || !(options.maximumActorRadius > 0) || !(options.clearance >= 0)
+            || !(settings_.trace.trackingError >= 0))
+            return {};
+        const auto padding = add(
+            add(mul(point(2), point(options.maximumActorRadius)),
+                point(settings_.trace.trackingError)),
+            add(point(options.clearance), mul(point(options.horizon), point(proof->maximumSpeed))));
+        if (!padding.valid())
+            return {};
+        const auto start = a->state.position, end = b->state.position;
+        const auto lower = [&](double x, double y) {
+            return down(down(std::min(x, y)) - padding.hi);
+        };
+        const auto upper = [&](double x, double y) { return up(up(std::max(x, y)) + padding.hi); };
+        return Aabb::fromCorners(
+            {lower(start.x, end.x), lower(start.y, end.y), lower(start.z, end.z)},
+            {upper(start.x, end.x), upper(start.y, end.y), upper(start.z, end.z)});
+    }
+
 private:
     std::optional<MovementObservation>
     observeActor(MovementBody body, Vec3 initial, Vec3 velocity, double time) const noexcept {

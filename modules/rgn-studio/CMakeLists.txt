@@ -204,7 +204,8 @@ if(BUILD_TESTING)
     endforeach()
     foreach(category geometry journeys interruption edits resources compound-body
                      external-passage external-conflict external-loss external-detour external-no-detour
-                     external-transition-detour external-detour-cancel)
+                     external-transition-detour external-detour-cancel external-shifted-stop
+                     external-shifted-stop-limits)
         add_test(NAME "rgn.studio-volume-${category}" COMMAND rgn.studio-volume "${category}")
         set_tests_properties("rgn.studio-volume-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

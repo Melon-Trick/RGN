@@ -622,7 +622,17 @@ void externalDetour(bool available) {
                 directArrival.time);
 }
 
-void externalTransitionDetour(bool cancel) {
+struct ExternalStopScenario {
+    bool cancel{}, displaced{};
+    std::optional<std::uint64_t> navigationWork;
+    std::optional<double> observationsUntil;
+};
+struct ExternalStopReference {
+    std::uint64_t navigationWork;
+    double frontierTime;
+};
+
+ExternalStopReference externalTransitionDetour(ExternalStopScenario scenario) {
     Memory memory;
     const SceneBuilders builders{builder, volumeBuilder};
     const auto definition = defaultExternalPreview(ExternalNeighborScene::transitionDetour);
@@ -630,6 +640,8 @@ void externalTransitionDetour(bool cancel) {
     auto settings = defaultExternalJourneySettings();
     settings.rerouteAfterExternalRefusal = true;
     auto neighbor = defaultExternalNeighbor(ExternalNeighborScene::transitionDetour);
+    settings.navigationWork = scenario.navigationWork.value_or(settings.navigationWork);
+    neighbor.observationsUntil = scenario.observationsUntil;
     SceneJourney journey(world, builders, settings, {1}, memory, neighbor);
     require(journey.plan(), "plan the original Volume course");
     ready(journey);
@@ -660,19 +672,49 @@ void externalTransitionDetour(bool cancel) {
                 && held.time == frontier.time && held.state == frontier.state && pending.proposal
                 && pending.proposal->revision == original->revision,
             "an unresolved stop leaves the old owner and prevents a replacement plan");
-    if (cancel)
+    if (scenario.cancel)
         journey.interrupt();
+    if (scenario.displaced)
+        require(journey.disturb({0, 0, -.625}),
+                "an impulse changes the body during the pending stop");
     journey.step();
     const auto stopped = journey.view().observation;
-    require(!stopped.owner && stopped.version > frontier.version && stopped.time == frontier.time
-                && stopped.state == frontier.state && journey.physicalUsed() > pending.physicalWork
+    const ExternalStopReference reference{pending.navigationWork, frontier.time};
+    if (scenario.observationsUntil) {
+        const auto lost = journey.report();
+        require(lost.phase == JourneyPhase::failed && lost.external && !lost.external->sampled
+                    && lost.external->boundsValid && !lost.external->detourPrepared
+                    && lost.execution.movement == MovementStatus::stale
+                    && stopped.owner == frontier.owner && lost.external->receipt
+                    && lost.external->receipt->status == ExecutionReceiptStatus::unknown
+                    && lost.navigationWork == pending.navigationWork,
+                "observation loss preserves the old authority and prevents a replacement plan");
+        return reference;
+    }
+    const bool expectedStop =
+        scenario.displaced
+            ? stopped.time > frontier.time && stopped.state.position != frontier.state.position
+                  && stopped.state.velocity == Vec3{}
+            : stopped.time == frontier.time && stopped.state == frontier.state;
+    require(!stopped.owner && stopped.version > frontier.version && expectedStop
+                && journey.physicalUsed() > pending.physicalWork
                 && journey.navigationUsed() >= pending.navigationWork,
             "settlement releases authority at the observed frontier without resetting grants");
-    if (cancel) {
+    if (scenario.cancel) {
         require(journey.phase() == JourneyPhase::stopped
                     && !journey.report().external->detourPrepared,
                 "explicit interruption while the receipt is unknown cancels the detour");
-        return;
+        return reference;
+    }
+    if (scenario.navigationWork) {
+        const auto limited = journey.report();
+        require(limited.phase == JourneyPhase::stopped && limited.external
+                    && !limited.external->detourPrepared
+                    && limited.execution.movement == MovementStatus::workLimit
+                    && limited.navigationWork == *scenario.navigationWork && limited.proposal
+                    && limited.proposal->revision == original->revision,
+                "exhausted recovery grant leaves the observed stop in place");
+        return reference;
     }
     require(journey.phase() == JourneyPhase::planning,
             "only the applied stop starts the replacement search");
@@ -687,12 +729,15 @@ void externalTransitionDetour(bool cancel) {
                 && (arrival.state.position - definition.goal).length() < 1e-6
                 && arrival.time > stopped.time,
             "the alternate course reaches the original goal after the confirmed stop");
-    std::printf("external transition detour nav=%llu host=%llu peak=%zu stop=%.17g arrival=%.17g\n",
+    std::printf("external transition %snav=%llu host=%llu peak=%zu stop=%.17g arrival=%.17g\n",
+                scenario.displaced ? "shifted " : "",
                 static_cast<unsigned long long>(journey.navigationUsed()),
                 static_cast<unsigned long long>(journey.physicalUsed()),
                 memory.peak,
                 stopped.time,
                 arrival.time);
+    if (scenario.displaced)
+        return reference;
     Memory directMemory;
     PreviewScene directWorld(definition, builders, {1, 1}, directMemory);
     neighbor.initial.z = 10;
@@ -708,6 +753,7 @@ void externalTransitionDetour(bool cancel) {
                 static_cast<unsigned long long>(direct.physicalUsed()),
                 directMemory.peak,
                 directArrival.time);
+    return reference;
 }
 
 void profile(unsigned count) {
@@ -793,10 +839,19 @@ int main(int argc, char** argv) {
         else if (category == "external-no-detour")
             externalDetour(false);
         else if (category == "external-transition-detour")
-            externalTransitionDetour(false);
+            externalTransitionDetour({});
         else if (category == "external-detour-cancel")
-            externalTransitionDetour(true);
-        else
+            externalTransitionDetour({.cancel = true});
+        else if (category == "external-shifted-stop") {
+            externalTransitionDetour({.displaced = true});
+            externalTransitionDetour({.cancel = true, .displaced = true});
+        } else if (category == "external-shifted-stop-limits") {
+            const auto reference = externalTransitionDetour({.displaced = true});
+            externalTransitionDetour(
+                {.displaced = true, .navigationWork = reference.navigationWork});
+            externalTransitionDetour(
+                {.displaced = true, .observationsUntil = reference.frontierTime});
+        } else
             throw std::runtime_error("Unknown Volume category");
         std::printf("studio Volume %s: passed\n", argv[1]);
         return 0;

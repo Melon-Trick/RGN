@@ -897,6 +897,15 @@ bool SceneJourney::restartExternal() {
     if (!externalRerouteAllowed_ || !currentExternalDeparture() || navigation_->exhausted()
         || physical_->exhausted())
         return false;
+    const auto filter = externalDeparture_->prepareFilter(
+        configured_.movementChoices(), settings_.sequenceLimits.maximumPhases, *navigation_);
+    if (filter != MovementStatus::ready) {
+        executionProblem_ = {ExecutionIssue::movementFailure,
+                             filter,
+                             filter == MovementStatus::unsupported ? MovementRefusal::coverage
+                                                                   : MovementRefusal::none};
+        return false;
+    }
     externalRerouteAllowed_ = false;
     const auto playing = playing_;
     const auto simulating = simulationRunning_;
@@ -908,10 +917,8 @@ bool SceneJourney::restartExternal() {
     return phase_ == JourneyPhase::failed;
 }
 bool SceneJourney::currentExternalDeparture() const noexcept {
-    return externalDeparture_ && neighbor_
-           && sameStop(externalDeparture_->observed(), host_.snapshot())
-           && neighbor_->observationsAvailable(externalDeparture_->observed().time)
-           && neighbor_->boundsRevision() == externalDeparture_->bounds();
+    return externalDeparture_ && sameStop(externalDeparture_->observed(), host_.snapshot())
+           && externalDeparture_->currentBounds();
 }
 void SceneJourney::settleCommand(const ExecutionReceipt& receipt) {
     const auto& pending = *execution_->pending();
@@ -925,7 +932,7 @@ void SceneJourney::settleCommand(const ExecutionReceipt& receipt) {
         && receipt.sequence == pending.sequence() && pending.before().state.velocity == Vec3{}
         && sameObservation(pending.before(), *receipt.observation)) {
         if (const auto bounds = host_.externalDepartureRefusal(receipt))
-            departure.emplace(world_, pending.before(), *bounds, pending.candidate());
+            departure.emplace(world_, *neighbor_, pending.before(), *bounds, pending.candidate());
     }
     const auto update = execution_->acknowledge(receipt);
     if (departure && update.event == ExecutionEvent::declined)
@@ -1044,9 +1051,15 @@ void SceneJourney::interrupt() noexcept {
     }
 }
 bool SceneJourney::disturb(Vec3 impulse) {
-    if (settings_.orientation || !execution_ || execution_->pending() || neighbor_ || requestedEdit_
-        || pendingEdit_ || execution_->report().phase != ExecutionPhase::active || !impulse.finite()
+    if (settings_.orientation || !execution_ || requestedEdit_ || pendingEdit_ || !impulse.finite()
         || impulse.length() > settings_.physics.maximumImpulseSpeed)
+        return false;
+    const bool pendingExternalStop =
+        neighbor_ && host_.stopping() && execution_->pending()
+        && execution_->pending()->kind() == MovementCommandKind::interrupt;
+    if (!pendingExternalStop
+        && (neighbor_ || execution_->pending()
+            || execution_->report().phase != ExecutionPhase::active))
         return false;
     const auto observed = host_.snapshot();
     if (observed.owner != execution_->executionRevision()

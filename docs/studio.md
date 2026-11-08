@@ -4698,6 +4698,57 @@ le propriétaire libéré. Le formatage épinglé et le nommage des dix
 fichiers C++ modifiés passent via cinq unités Linux. Les autres unités
 restent hors périmètre. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
 
+<a id="external-shifted-stop"></a>
+
+### Détour après un arrêt déplacé — T138
+
+Le banc applique une impulsion pendant le règlement du reçu d'arrêt.
+Le freinage déplace le corps et avance son horloge. Le reçu d'origine
+reste inconnu tant que l'hôte ne prouve pas le maintien au repos. Seul
+le reçu corrélé qui confirme la libération permet d'ouvrir un nouveau
+plan depuis cette pose, avec le même but et les budgets restants.
+
+Le reproducer initial vérifiait le voisin au départ du nouveau trajet.
+Le premier segment passait, puis la transition suivante était refusée
+à 4,03125 s. Pour le voisin affine de Studio, la reprise utilise
+maintenant une enveloppe spatiale conservatrice pour toutes les phases
+du trajet. L'intervalle des départs nominaux est borné par le nombre
+de phases autorisé et la plus longue durée déclarée. Le balayage du
+centre du voisin est élargi par les deux rayons maximaux, la marge,
+l'erreur de suivi et le déplacement maximal couvert par le contrôle
+local. Chaque phase passe aussi la validation de géométrie du monde.
+L'hôte vérifie la trajectoire intégrée et son maintien à l'admission
+de chaque commande selon l'observation et l'horloge effectives.
+
+Le filtre se prépare en O(D) crédits pour D durées déclarées et retient
+une seule boîte. Chaque phase ajoute une comparaison de boîtes et un
+appel borné aux limites de sa trajectoire. L'ancienne exclusion exacte
+reste applicable quand la pose, l'heure et la borne du voisin sont
+identiques. Une recherche dans des intervalles sûrs pourrait accepter
+un passage que l'enveloppe conservatrice écarte, avec des états
+temporels et une autre qualification. Un contrôle du seul premier
+segment laisse les transitions suivantes sans contrainte de reprise.
+Cette approche couvre un voisin affine dans Studio. Elle peut refuser
+des détours réalisables et laisse les autres modèles d'observation et
+la planification temporelle dans le backlog.
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., progression physique observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[RFC 5531, corrélation et effet inconnu](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+Sur Windows et Linux, le corps s'arrête à 2,03125 s en
+`(4, 4, 3.990234375)`. La reprise en cinq phases atteint le but
+à 12,03125 s sans propriétaire restant. Le banc mesure 22 763 crédits
+de navigation, 3 423 crédits hôte et 9 288 octets de pic PMR sur ce
+parcours. L'annulation empêche la reprise. Le quota épuisé laisse la
+pose d'arrêt confirmée. Si l'observation disparaît avant la preuve du
+maintien à la nouvelle pose, le reçu reste inconnu et l'autorité
+initiale demeure engagée.
+
+Les sept tests Volume ciblés passent sur les deux plateformes. Les
+deux cas d'arrêt déplacé, l'arrêt sans déplacement et la perte
+d'observation passent aussi sous ASan et UBSan Linux.
+[Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
 <a id="studio-regional-group-course"></a>
 
 ### Parcours régional conjoint avec trois corps — T57
