@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour le renouvellement régional T116, cibler `:rgn-java:testNative`,
+`:rgn-java:testRegionalRouteJava` et les sept contrats natifs
+`^rgn[.]native-regional-(renew-|moving-)` sous Windows et Linux.
+Le banc régional exerce un écart dans le reçu Ground et une observation
+Volume plus récente, l'ancien permis, la révocation, l'écart hors de
+portée, l'observation périmée et le reçu d'arrêt. Rejouer le contrat
+régional depuis le paquet Windows.
+
 Pour les providers régionaux T115, cibler `:rgn-java:testNative`,
 `:rgn-java:testRegionalRouteJava`, `:rgn-java:testMixedJava` et le paquet
 Windows. Sous Linux, rejouer aussi les contrats Java Ground et Volume.

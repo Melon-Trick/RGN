@@ -254,6 +254,10 @@ struct ExecutionProposal {
     ExecutionUpdate update;
     std::optional<MovementCommand> command;
 };
+struct RegionalExecutionFrontier {
+    SourceRevision permit;
+    bool recoveryNeeded;
+};
 struct MovementExecutionSettings {
     MovementExecutionSettings(double positionError,
                               double velocityError,
@@ -364,6 +368,9 @@ public:
     // Combined PMR residence of current and staged windows. Use the remaining
     // allowance when loading a successor. Guides and scratch have own quotas.
     std::size_t regionalResidentBytes() const noexcept;
+    // A settled last phase with a staged successor. recoveryNeeded reflects
+    // the last receipt; a fresher observation may still require renewal.
+    std::optional<RegionalExecutionFrontier> regionalFrontier() const noexcept;
     // A fresh avoidance input can be supplied at a phase boundary. The same
     // borrow reaches target selection and validation. Active commands do not
     // retain it or change their admitted trajectory.

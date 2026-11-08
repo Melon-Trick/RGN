@@ -2796,8 +2796,8 @@ révision de la fenêtre entrante. L'hôte vérifie ces valeurs et les renvoie
 dans le reçu appliqué. Le noyau ne retire l'ancienne fenêtre qu'en
 réglant ce reçu. Une version de bibliothèque incompatible est refusée
 par le JAR. Ce raccord couvre le transfert sous permis inchangé. Le
-renouvellement après déviation et la coordination de groupe restent
-à exposer par leurs propres contrats.
+[renouvellement après déviation](#java-regional-renewal) expose une
+proposition distincte. La coordination de groupe reste à raccorder.
 [HPA*, raffinement régional](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
 [Detour, corridor et passages explicites](https://recastnav.com/classdtPathCorridor.html) ·
 [OpenJDK, mémoire étrangère](https://openjdk.org/jeps/454).
@@ -2867,6 +2867,51 @@ régional, Ground, Volume et mixte passent sur Windows et Linux. Le paquet
 Windows rejoue la navigation régionale. L'audit de nommage atteint 65
 fichiers via la base du binding. Les 329 autres fichiers sont hors de
 cette base. [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="java-regional-renewal"></a>
+
+## Renouvellement du permis régional dans les bindings — T116
+
+`rgnRegionalExecutionFrontier` et `GroundExecution.regionalFrontier`
+exposent la frontière après règlement de la dernière phase et tant qu'un
+successeur est prêt. Le résultat contient le permis courant et le signal
+d'écart du dernier reçu. Une observation plus récente peut révéler un
+écart supplémentaire. Le signal ne décide pas de l'admissibilité du
+raccord. La lecture prend O(1), sans consommer de crédits.
+
+`rgnRegionalExecutionProposeContinuation` et
+`GroundExecution.proposeRegionalContinuation` transmettent l'état observé
+et le permis renouvelé à l'autorité native. Le noyau prépare la première
+phase entrante sous le grant courant, conserve les fenêtres, le suffixe
+et l'horloge, puis publie une commande avec le permis neuf. La commande
+et le reçu gardent la disposition de l'ABI 3. Un reçu à l'ancien permis
+laisse la commande en attente. Le même effet peut être réglé avec le
+reçu correct. Une nouvelle proposition pendant cette attente n'émet
+aucune commande. Le raccord garde O(1) métadonnées et utilise les quotas
+existants pour la préparation physique.
+
+Un refus de raccord, une observation périmée ou une permission révoquée
+laissent l'autorité engagée jusqu'au reçu d'arrêt. À ce point, le noyau
+libère le détail et l'hôte peut engager une opération distincte de
+recalcul. Le binding qualifie ici le raccord et l'arrêt. Le raccordement
+du départ régional après arrêt reste ouvert.
+[Detour, suivi de corridor](https://recastnav.com/classdtPathCorridor.html) ·
+[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, identification des effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf).
+
+Le contrat C vérifie qu'un successeur préparé seul ne publie pas de
+frontière ni d'effet. Java applique un petit écart au reçu Ground et
+observe un écart Volume après le reçu. Les deux scénarios récupèrent
+le suffixe jusqu'à l'arrivée, avec refus de l'ancien permis et règlement
+du bon reçu. Un écart hors de portée, une observation périmée et un refus
+du permis par l'hôte se terminent chacun par un arrêt observé et la
+libération des deux fenêtres. Les neuf contrats C, le contrat régional
+Java et les sept contrats natifs de transfert et de renouvellement
+sont rejoués sur Windows et Linux. Le paquet Windows rejoue les mêmes
+scénarios régionaux. L'audit de nommage couvre 328 fichiers depuis les
+bases du noyau et du binding. Les 66 autres fichiers sont hors de ces
+bases, dont les quatre fichiers du banc de comparaison des bindings.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="minecraft-volume-server"></a>
 

@@ -959,6 +959,10 @@ typedef struct RgnExecutionReport {
     RgnStatus movement;
     uint32_t interruptionRequested, hasArrival, reserved;
 } RgnExecutionReport;
+typedef struct RgnRegionalExecutionFrontier {
+    RgnRevision permit;
+    uint32_t recoveryNeeded, reserved;
+} RgnRegionalExecutionFrontier;
 typedef struct RgnSessionAdmissionReport {
     RgnExecutionReport execution;
     uint32_t committed, hasExecution;
@@ -1088,6 +1092,16 @@ RGN_JAVA_API RgnStatus rgnRegionalExecutionStage(RgnPlan* current,
                                                  const RgnRevision* permit,
                                                  uint64_t maximumRegionalBytes);
 RGN_JAVA_API RgnStatus rgnRegionalExecutionResidentBytes(RgnPlan* plan, uint64_t* bytes);
+// ABSENT means there is no settled frontier with a staged successor.
+RGN_JAVA_API RgnStatus rgnRegionalExecutionFrontier(RgnPlan* plan,
+                                                    RgnRegionalExecutionFrontier* frontier);
+// Revalidate the incoming first phase from the actual observation under the
+// current authority and grant. As with propose, a zero sequence issues no effect.
+RGN_JAVA_API RgnStatus rgnRegionalExecutionProposeContinuation(RgnPlan* plan,
+                                                               const RgnObservation* observation,
+                                                               const RgnRevision* renewedPermit,
+                                                               RgnExecutionCommand* command,
+                                                               RgnExecutionReport* report);
 // References for the pending advance only. Charges the explicit host grant,
 // with the configured sampling byte ceiling. No effect or receipt is produced.
 RGN_JAVA_API RgnStatus rgnExecutionSample(RgnPlan* plan,

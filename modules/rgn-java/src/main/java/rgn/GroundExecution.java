@@ -16,6 +16,7 @@ import rgn.internal.ffm.RgnExecutionReport;
 import rgn.internal.ffm.RgnExecutionSamples;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnObservation;
+import rgn.internal.ffm.RgnRegionalExecutionFrontier;
 import rgn.internal.ffm.RgnRevision;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -189,6 +190,7 @@ public final class GroundExecution {
                          double elapsed, double movementElapsed, boolean interruptionRequested,
                          Optional<Observation> arrival) {}
     public record Proposal(Report report, Optional<Command> command) {}
+    public record RegionalFrontier(Revision permit, boolean recoveryNeeded) {}
     public record Reference(Vec3 position, Vec3 velocity, Vec3 acceleration, long hostState) {}
     public record References(Reference begin, Reference end) {}
     public record SampleResult(Status status, long work, Optional<References> references) {}
@@ -251,13 +253,48 @@ public final class GroundExecution {
         plan.enterNative();
         try {
             ExecutionWire.write(observation, current);
-            var update = finish(RgnNative.rgnExecutionPropose(handle, observation, step, command, output));
-            var issued = RgnExecutionCommand.sequence(command) == 0 ? Optional.<Command>empty()
-                : Optional.of(ExecutionWire.command(command));
-            return new Proposal(update, issued);
+            return finishProposal(RgnNative.rgnExecutionPropose(handle, observation, step, command, output));
         } finally {
             plan.leaveNative();
         }
+    }
+
+    /** Read the settled boundary. A newer observation may differ from the last receipt. */
+    public Optional<RegionalFrontier> regionalFrontier() {
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var frontier = RgnRegionalExecutionFrontier.allocate(call);
+            var status = Status.fromWire(RgnNative.rgnRegionalExecutionFrontier(handle, frontier));
+            return switch (status) {
+                case READY -> Optional.of(new RegionalFrontier(
+                    GroundWire.revision(RgnRegionalExecutionFrontier.permit(frontier)),
+                    RgnRegionalExecutionFrontier.recoveryNeeded(frontier) != 0));
+                case ABSENT -> Optional.empty();
+                default -> throw new ExecutionException(status, plan.callbackFailure());
+            };
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** Reprepare the first incoming phase under the current authority and grant. */
+    public Proposal proposeRegionalContinuation(Observation current, Revision renewedPermit) {
+        plan.enterNative();
+        try {
+            ExecutionWire.write(observation, current);
+            GroundWire.write(revision, renewedPermit);
+            return finishProposal(RgnNative.rgnRegionalExecutionProposeContinuation(handle, observation, revision,
+                command, output));
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    private Proposal finishProposal(int status) {
+        var update = finish(status);
+        var issued = RgnExecutionCommand.sequence(command) == 0 ? Optional.<Command>empty()
+            : Optional.of(ExecutionWire.command(command));
+        return new Proposal(update, issued);
     }
 
     /** Stage one successor. READY transfers its window and closes the consumed plan. */

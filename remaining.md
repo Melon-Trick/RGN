@@ -129,7 +129,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   enchaîne deux transferts sous la même autorité dans l'ABI 3.
   [T115](docs/build.md#java-regional-geometry) charge le détail des providers
   Ground et Volume dans ces fenêtres jusqu'à l'arrivée observée.
-  Le renouvellement du permis reste à raccorder.
+  [T116](docs/build.md#java-regional-renewal) raccorde le renouvellement du permis
+  Ground et Volume après un écart, et vérifie le reçu d'arrêt en cas de refus.
+  Le départ régional depuis un arrêt observé reste à raccorder.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

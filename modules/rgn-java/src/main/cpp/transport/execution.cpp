@@ -165,6 +165,16 @@ void executionReport(RgnExecutionReport& output,
               0};
 }
 
+RgnStatus writeProposal(const RgnPlan& plan,
+                        const ExecutionProposal& proposal,
+                        RgnExecutionCommand& command,
+                        RgnExecutionReport& report) noexcept {
+    if (proposal.command)
+        command = wire(*proposal.command);
+    executionReport(report, plan, proposal.update);
+    return rgnReady;
+}
+
 RgnStatus wireAdmission(const NavigationAdmission& admission) noexcept {
     switch (admission.status) {
         case NavigationAdmissionStatus::ready:
@@ -282,6 +292,42 @@ RgnStatus rgnRegionalExecutionResidentBytes(RgnPlan* plan, uint64_t* bytes) {
     return rgnReady;
 }
 
+RgnStatus rgnRegionalExecutionFrontier(RgnPlan* plan, RgnRegionalExecutionFrontier* output) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    if (!plan->execution || !output)
+        return rgnInvalid;
+    *output = {};
+    const auto frontier = plan->execution->regionalFrontier();
+    if (!frontier)
+        return rgnAbsent;
+    // O(1) read of the settled frontier and staged permit, without credits.
+    *output = {wire(frontier->permit), frontier->recoveryNeeded ? 1U : 0U, 0};
+    return rgnReady;
+}
+
+RgnStatus rgnRegionalExecutionProposeContinuation(RgnPlan* plan,
+                                                  const RgnObservation* observed,
+                                                  const RgnRevision* permit,
+                                                  RgnExecutionCommand* command,
+                                                  RgnExecutionReport* output) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    if (!plan->execution || !observed || !valid(*observed) || !permit || !command || !output)
+        return rgnInvalid;
+    const CallGuard call;
+    *command = {};
+    try {
+        const auto proposal =
+            plan->execution->proposeRegionalContinuation(observation(*observed), revision(*permit));
+        return writeProposal(*plan, proposal, *command, *output);
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
 RgnStatus rgnExecutionPropose(RgnPlan* plan,
                               const RgnObservation* observed,
                               double step,
@@ -300,10 +346,7 @@ RgnStatus rgnExecutionPropose(RgnPlan* plan,
                                   : std::optional{plan->execution->propose(state, step)};
         if (!result)
             return rgnInvalid;
-        if (result->command)
-            *command = wire(*result->command);
-        executionReport(*output, *plan, result->update);
-        return rgnReady;
+        return writeProposal(*plan, *result, *command, *output);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {

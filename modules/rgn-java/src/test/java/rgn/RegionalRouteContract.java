@@ -8,7 +8,9 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.CommandKind;
+import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.Status;
@@ -44,6 +46,7 @@ public final class RegionalRouteContract {
     private static final Vec3 REST = new Vec3(0, 0, 0);
 
     private enum DetailKind { DECLARED, GROUND, VOLUME }
+    private enum RenewalCase { SMALL, LARGE, STALE, REVOKED }
 
     private static final class Host implements RegionalRoute.Host {
         private final boolean blocked;
@@ -424,6 +427,132 @@ public final class RegionalRouteContract {
         }
     }
 
+    private static State withLateralOffset(State state, double offset) {
+        var point = state.position();
+        return new State(new Vec3(point.x(), point.y(), point.z() + offset), state.velocity(),
+            state.support(), state.hostState());
+    }
+
+    private static void reachFrontier(GroundExecution execution, ExecutionDriver host, double offset) {
+        require(execution.regionalFrontier().isEmpty(), "a staged window alone gives no frontier");
+        for (int tick = 0; tick < 32; tick++) {
+            var command = execution.propose(host.current, .25).command().orElseThrow();
+            boolean frontier = command.kind() == CommandKind.ADVANCE && command.regionalContinuation().isPresent();
+            var receipt = host.apply(command, ExecutionDriver.references(execution, command),
+                state -> frontier && offset != 0 ? withLateralOffset(state, offset) : state);
+            var report = execution.acknowledge(receipt);
+            require(report.phase() == Phase.ACTIVE && report.arrival().isEmpty(), "settled effect before transfer");
+            if (frontier) {
+                require(execution.regionalFrontier().orElseThrow().recoveryNeeded() == (offset != 0),
+                    "the binding describes the last settled observation");
+                return;
+            }
+            require(execution.regionalFrontier().isEmpty(), "only the settled last phase exposes the frontier");
+        }
+        throw new AssertionError("no regional frontier");
+    }
+
+    private static void acceptRenewal(GroundExecution execution, ExecutionDriver host, Revision renewed,
+                                      Revision old, long resident, double goal) {
+        var original = host.current;
+        var before = execution.report();
+        var proposal = execution.proposeRegionalContinuation(original, renewed);
+        var command = proposal.command().orElseThrow();
+        require(command.kind() == CommandKind.TRANSITION && command.before().equals(original)
+            && command.phase().initial().equals(original.state()) && command.regionalContinuation().orElseThrow().equals(renewed)
+            && command.execution().equals(original.owner().orElseThrow()) && proposal.report().work() > before.work()
+            && execution.regionalFrontier().isEmpty(), "same authority prepares the real pose under its existing grant");
+        var duplicate = execution.proposeRegionalContinuation(original, renewed);
+        require(duplicate.command().isEmpty() && duplicate.report().pendingSequence() == command.sequence(),
+            "renewal while awaiting a receipt does not republish");
+        var receipt = host.apply(command, null);
+        var obsolete = new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(), receipt.issue(),
+            receipt.movement(), receipt.observation(), receipt.regionalRevision(), Optional.of(old));
+        var rejected = execution.acknowledge(obsolete);
+        require(rejected.phase() == Phase.AWAITING_RECEIPT && rejected.issue() == Issue.INVALID_RECEIPT
+            && execution.regionalResidentBytes() == resident, "old permit cannot settle the renewed effect");
+        var settled = execution.acknowledge(receipt);
+        require(settled.phase() == Phase.ACTIVE && settled.elapsed() == before.elapsed()
+            && execution.regionalResidentBytes() < resident && host.current.owner().equals(original.owner()),
+            "renewed receipt retires the old window and preserves authority and clock");
+        for (int tick = 0; tick < 32 && execution.report().phase() != Phase.COMPLETED; tick++) {
+            var next = execution.propose(host.current, .25).command().orElseThrow();
+            require(next.execution().equals(command.execution()), "suffix stays under the original execution");
+            execution.acknowledge(host.apply(next, ExecutionDriver.references(execution, next)));
+        }
+        var arrival = execution.report().arrival().orElseThrow();
+        require(arrival.equals(host.current) && arrival.owner().isEmpty()
+            && Math.abs(arrival.state().position().x() - goal) < .001
+            && Math.abs(arrival.state().position().z() - .5) < .001,
+            "observed renewal reconnects the suffix and original destination");
+    }
+
+    private static void rejectRenewal(GroundExecution execution, ExecutionDriver host, RenewalCase scenario,
+                                      Revision renewed, long resident) {
+        var actual = host.current;
+        var observed = scenario == RenewalCase.STALE
+            ? new Observation(actual.body(), actual.source(), actual.version() - 1, actual.time(), actual.state(), actual.owner())
+            : actual;
+        var proposal = execution.proposeRegionalContinuation(observed, renewed);
+        var report = proposal.report();
+        if (scenario == RenewalCase.REVOKED) {
+            var command = proposal.command().orElseThrow();
+            require(command.regionalContinuation().orElseThrow().equals(renewed), "host receives the offered permit");
+            report = execution.acknowledge(new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
+                Issue.NONE, Status.READY, Optional.of(actual)));
+            require(report.issue() == Issue.DECLINED, "revocation declines the effect before applying it");
+        } else {
+            require(proposal.command().isEmpty() && (scenario == RenewalCase.STALE
+                ? report.issue() == Issue.STALE_OBSERVATION
+                : report.issue() == Issue.MOVEMENT_FAILURE && report.movement() == Status.REFUSED),
+                "stale observations and unreachable geometry have distinct refusals");
+        }
+        require(report.phase() == Phase.NEEDS_INTERRUPTION && report.authority() == Authority.OWNED
+            && execution.regionalResidentBytes() == resident && execution.regionalFrontier().isEmpty(),
+            "refusal keeps the owner and both windows until a stop is observed");
+        var stop = execution.propose(host.current, .25).command().orElseThrow();
+        require(stop.kind() == CommandKind.INTERRUPT && stop.regionalContinuation().isEmpty(),
+            "stop request uses the existing authority without the refused permit");
+        var stopped = execution.acknowledge(host.apply(stop, null));
+        require(stopped.phase() == Phase.INTERRUPTED && stopped.authority() == Authority.FREE
+            && stopped.arrival().isEmpty() && host.current.owner().isEmpty()
+            && host.current.state().velocity().equals(REST) && execution.regionalResidentBytes() == 0,
+            "actual stop receipt releases the owner and detail without claiming arrival");
+    }
+
+    private static void regionalRenewal(Path library, DetailKind kind, RenewalCase scenario) throws Exception {
+        int first = REGIONS - 3;
+        long sharedLimit = 1 << 21;
+        GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
+        try (var world = RegionalWorld.open(library, WORLD, REST, validator);
+             var route = RegionalRoute.open(library, input(Strategy.A_STAR, true, 2), new Host(false, false, 0L))) {
+            require(finish(route).status() == Status.READY, "guide for regional renewal");
+            try (var initial = loadStep(route, world, first, sharedLimit, kind)) {
+                var execution = initial.plan().admit(new Revision(54, 1));
+                var host = new ExecutionDriver(4, WORLD, tileState(2 * first + .5, kind));
+                stage(route, world, execution, first + 1, sharedLimit, false, kind);
+                route.close();
+                boolean observeAfterReceipt = kind == DetailKind.VOLUME && scenario == RenewalCase.SMALL;
+                double offset = scenario == RenewalCase.LARGE ? 5 : .02;
+                reachFrontier(execution, host, observeAfterReceipt ? 0 : offset);
+                if (observeAfterReceipt) {
+                    var settled = host.current;
+                    host.current = new Observation(settled.body(), settled.source(), settled.version() + 1,
+                        settled.time(), withLateralOffset(settled.state(), offset), settled.owner());
+                }
+                var old = execution.regionalFrontier().orElseThrow().permit();
+                require(old.equals(permitFor(first + 1)), "settled frontier exposes the staged permit");
+                var renewed = new Revision(old.identity(), old.revision() + 1);
+                long resident = execution.regionalResidentBytes();
+                if (scenario == RenewalCase.SMALL) {
+                    acceptRenewal(execution, host, renewed, old, resident, 2 * (first + 2) + .5);
+                } else {
+                    rejectRenewal(execution, host, scenario, renewed, resident);
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var library = Path.of(args[0]);
         journey(library, Strategy.A_STAR);
@@ -439,6 +568,11 @@ public final class RegionalRouteContract {
         observedContinuation(library, DetailKind.DECLARED, REGIONS - 4);
         observedContinuation(library, DetailKind.GROUND, REGIONS - 4);
         observedContinuation(library, DetailKind.VOLUME, 0);
-        System.out.println("Regional Java: declared, Ground and Volume windows with observed rolling transfers");
+        regionalRenewal(library, DetailKind.GROUND, RenewalCase.SMALL);
+        regionalRenewal(library, DetailKind.VOLUME, RenewalCase.SMALL);
+        regionalRenewal(library, DetailKind.VOLUME, RenewalCase.LARGE);
+        regionalRenewal(library, DetailKind.GROUND, RenewalCase.STALE);
+        regionalRenewal(library, DetailKind.VOLUME, RenewalCase.REVOKED);
+        System.out.println("Regional Java: rolling transfers, renewed Ground and Volume permits, and observed stops");
     }
 }

@@ -146,6 +146,13 @@ std::size_t MovementExecution::regionalResidentBytes() const noexcept {
     return (regional_ ? regional_->residentBytes() : 0)
            + (successor_ ? successor_->window.residentBytes() : 0);
 }
+std::optional<RegionalExecutionFrontier> MovementExecution::regionalFrontier() const noexcept {
+    if (busy_ || phase_ != ExecutionPhase::active || !phaseFinished_ || !successor_
+        || movementIndex_ + 1 != movements_->phases().size() || interruptRequested_
+        || problem_.issue != ExecutionIssue::none)
+        return {};
+    return RegionalExecutionFrontier{successor_->permit, recoveryNeeded_};
+}
 std::optional<MovementEngagement> MovementExecution::engagement() const noexcept {
     if (busy_ || pending_ || phase_ != ExecutionPhase::active || phaseFinished_
         || authority_ != ExecutionAuthority::owned || interruptRequested_
@@ -649,9 +656,7 @@ ExecutionProposal MovementExecution::proposeCoordinatedRegionalContinuation(
 ExecutionProposal MovementExecution::continueRegional(const MovementObservation& observation,
                                                       std::optional<SourceRevision> renewedPermit,
                                                       const MovementPhasePermit* coordination) {
-    if (busy_ || phase_ != ExecutionPhase::active || !phaseFinished_ || !successor_
-        || movementIndex_ + 1 != movements_->phases().size() || interruptRequested_
-        || problem_.issue != ExecutionIssue::none)
+    if (!regionalFrontier())
         return {update(ExecutionEvent::ignored), {}};
     busy_ = true;
     Leave leave{*this};

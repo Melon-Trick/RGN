@@ -65,6 +65,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnRegionalWorldCreate", "rgnRegionalWorldDestroy", "rgnRegionalRouteRefineInWorld",
             "rgnRegionalRouteRefineGeometry",
             "rgnRegionalExecutionStage", "rgnRegionalExecutionResidentBytes",
+            "rgnRegionalExecutionFrontier", "rgnRegionalExecutionProposeContinuation",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
@@ -77,7 +78,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSessionAdmissionReport",
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnSampledNode", "RgnSampledEdge",
             "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
-            "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
+            "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnRegionalExecutionFrontier",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
             "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace",
             "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",

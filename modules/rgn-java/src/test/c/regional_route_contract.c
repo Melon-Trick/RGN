@@ -365,6 +365,23 @@ static void continuation(void) {
                 && rgnRegionalExecutionResidentBytes(current, &retained) == rgnReady
                 && retained == limit,
             "successful transfer leaves only a destructible handle and retains both windows");
+    RgnRegionalExecutionFrontier frontier = {.recoveryNeeded = 1};
+    require(rgnRegionalExecutionFrontier(current, &frontier) == rgnAbsent
+                && !frontier.recoveryNeeded,
+            "staging alone does not publish a settled frontier");
+    const RgnObservation initial = {
+        .body = 4, .source = {49, 1}, .version = 1, .state.position = {104, 0, 0}};
+    const RgnRevision renewed = {53, 2};
+    RgnExecutionCommand command = {.sequence = 1};
+    require(rgnRegionalExecutionProposeContinuation(current, &initial, &renewed, &command, &active)
+                    == rgnReady
+                && !command.sequence && active.event == rgnEventIgnored,
+            "early renewal issues no command");
+    const uint64_t work = active.work;
+    require(rgnRegionalExecutionProposeContinuation(current, &initial, &renewed, &command, &active)
+                    == rgnReady
+                && active.work == work,
+            "early renewal spends no execution work");
     require(rgnPlanDestroy(current) == rgnReady && rgnRegionalWorldDestroy(world) == rgnReady,
             "world releases after all plans and their windows");
 }

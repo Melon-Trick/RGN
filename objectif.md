@@ -34,6 +34,16 @@ guide après un arrêt observé reste une opération distincte.
 [Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
 [Birrell et Nelson, identification des effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf).
 
+### P02 — Exposer le signal et la proposition sans modifier l'ABI existante
+
+Une lecture séparée rapporte le permis de la frontière active et l'écart
+déjà observé. La même garde native détermine si la proposition de
+continuation peut être évaluée. L'état peut avoir changé depuis le reçu,
+donc le noyau vérifie à nouveau l'observation fournie. La commande et le
+reçu gardent leur format de l'ABI 3. Aucun budget supplémentaire et aucune
+nouvelle autorité ne sont créés. Une proposition en attente conserve son
+identité jusqu'au règlement. Voir les trois sources de P01.
+
 ### Critères de fin
 
 1. C et Java peuvent proposer une continuation avec une observation et un
@@ -49,7 +59,6 @@ guide après un arrêt observé reste une opération distincte.
 
 ### Prochaine action
 
-Tracer le signal de frontière et la garde de
-`MovementExecution::proposeRegionalContinuation`. Identifier les champs
-déjà présents dans les commandes et reçus de l'ABI 3 et le signal à
-rendre accessible pour que l'hôte choisisse quand renouveler.
+Les quatre critères sont vérifiés dans le
+[contrat de renouvellement](docs/build.md#java-regional-renewal).
+Commiter et passer au départ régional depuis l'arrêt observé.
