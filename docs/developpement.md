@@ -34,6 +34,24 @@ son bloc dans `objectif.md` par la prochaine tâche. Ce fichier ne devient ni
 un journal ni une liste de tâches closes. Regrouper les réalisations par sujet,
 sans nouveau Markdown par essai. Git conserve les versions précédentes.
 
+## Tests du noyau sous Windows
+
+Après configuration de l'arbre natif, CTest transmet aux tests du
+noyau le répertoire du compilateur MinGW configuré. Windows y trouve
+le runtime requis au démarrage. Cette règle couvre aussi un appel
+direct à CTest depuis le terminal ou l'IDE, sans réglage du PATH
+utilisateur. Un lancement direct de l'exécutable hors de CTest suit
+l'environnement de son lanceur.
+
+La propriété par test évite la copie des DLL et la liaison statique
+répétée dans chaque binaire de test. CMake a généré la règle pour les
+616 entrées du noyau Windows. Cinq contrats ciblés ont passé depuis
+un processus parent dont le PATH contenait seulement les répertoires
+système, dont le banc de coordination qui échouait au chargement.
+[CMake, environnement de test](https://cmake.org/cmake/help/v3.23/prop_test/ENVIRONMENT_MODIFICATION.html) ·
+[Microsoft, recherche des DLL](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order) ·
+[GCC, options de liaison statique](https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html).
+
 ## Formatage C++ commun
 
 À la demande de l'utilisateur, le style LLVM existant du dépôt est appliqué par
