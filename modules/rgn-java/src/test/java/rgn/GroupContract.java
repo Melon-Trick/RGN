@@ -6,6 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
@@ -27,6 +30,9 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.Member;
+import rgn.GroupStart.ProofEpoch;
+import rgn.GroupStart.ProofLimits;
+import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
 
@@ -43,6 +49,10 @@ public final class GroupContract {
         new Bounds(new Vec3(-32, -32, -32), new Vec3(32, 32, 32)), 0, 0);
     private static final Separation SEPARATION = new Separation(2, 4, 1, .125);
     private static final Limits LIMITS = limits(65536, 1 << 18);
+    private static final Limits COMPARISON_LIMITS = new Limits(65536, 1 << 18, 66, 2, 2, 3, 12);
+    private static final ProofLimits PROOF_LIMITS = new ProofLimits(65536, 1 << 18, 2, 3, 12);
+    private static final AvoidanceSnapshot.Projection PROJECTION =
+        new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0);
 
     private GroupContract() {}
 
@@ -96,6 +106,80 @@ public final class GroupContract {
         var result = GroupStart.verify(SNAPSHOT, actors, members, SEPARATION, limits);
         require(result.status() == expected && result.work() <= limits.work()
             && result.peakBytes() <= limits.maximumBytes(), "expected group proof " + expected + " got " + result);
+    }
+
+    private static ProofEpoch epoch(Snapshot snapshot) {
+        return new ProofEpoch(snapshot.world(), snapshot.population(), snapshot.frame());
+    }
+
+    private static AvoidanceSnapshot.Build buildShared(Snapshot snapshot, List<Actor> actors) {
+        var limits = new AvoidanceSnapshot.Limits(COMPARISON_LIMITS.work(), COMPARISON_LIMITS.maximumBytes(),
+            COMPARISON_LIMITS.maximumActors(), COMPARISON_LIMITS.maximumLeafActors(), COMPARISON_LIMITS.maximumBytes());
+        var build = AvoidanceSnapshot.build(snapshot, actors, SEPARATION, PROJECTION, limits);
+        require(build.status() == Status.READY && build.residentBytes() <= build.peakBytes(),
+            "bounded native snapshot " + build.status());
+        return build;
+    }
+
+    private static List<Actor> withDistantActors(List<Actor> members, double time) {
+        var actors = new ArrayList<>(members);
+        for (int z = 0; z < 8; ++z) {
+            for (int x = 0; x < 8; ++x) {
+                var state = new State(new Vec3(x * 4 - 14, 24, z * 4 - 14), ZERO, OptionalLong.empty(), 0);
+                actors.add(actor(new Observation(actors.size() + 1, WORLD, 1, time, state, Optional.empty()), false));
+            }
+        }
+        return actors;
+    }
+
+    private static void compareProofs(String label, AvoidanceSnapshot.Build build,
+                                      Supplier<Report> rebuild, Function<AvoidanceSnapshot, Report> borrow) {
+        final int attempts = 4;
+        long rawWork = 0, sharedWork = build.work(), rawPeak = 0, scratchPeak = 0;
+        try (var snapshot = build.snapshot().orElseThrow()) {
+            for (int i = 0; i < attempts; ++i) {
+                var raw = rebuild.get();
+                var shared = borrow.apply(snapshot);
+                require(raw.status() == Status.READY && shared.status() == raw.status(), "proof parity " + label);
+                rawWork += raw.work();
+                sharedWork += shared.work();
+                rawPeak = Math.max(rawPeak, raw.peakBytes());
+                scratchPeak = Math.max(scratchPeak, shared.peakBytes());
+            }
+        }
+        long sharedPeak = Math.max(build.peakBytes(), build.residentBytes() + scratchPeak);
+        require(sharedWork < rawWork && scratchPeak < rawPeak, "reuse avoids repeat index work and scratch");
+        System.out.printf("group %s attempts=%d rawWork=%d sharedWork=%d buildWork=%d rawPeak=%d "
+                + "sharedPeak=%d buildPeak=%d resident=%d scratchPeak=%d%n",
+            label, attempts, rawWork, sharedWork, build.work(), rawPeak, sharedPeak, build.peakBytes(),
+            build.residentBytes(), scratchPeak);
+    }
+
+    private static void expectSnapshotAccessRefusal(Runnable proof) {
+        try {
+            proof.run();
+            throw new AssertionError("Expected snapshot access refusal");
+        } catch (IllegalStateException expected) {
+            require(expected.getMessage().contains("avoidance snapshot"), "snapshot enforces its lifetime");
+        }
+    }
+
+    private static void sharedStarts(List<Actor> actors, List<Member> members) {
+        var populated = withDistantActors(actors, SNAPSHOT.sampledAt());
+        var expected = epoch(SNAPSHOT);
+        compareProofs("start", buildShared(SNAPSHOT, populated),
+            () -> GroupStart.verify(SNAPSHOT, populated, members, SEPARATION, COMPARISON_LIMITS),
+            snapshot -> GroupStart.verify(snapshot, expected, members, PROOF_LIMITS));
+        var handle = buildShared(SNAPSHOT, actors).snapshot().orElseThrow();
+        try (handle) {
+            CompletableFuture.runAsync(() -> expectSnapshotAccessRefusal(
+                () -> GroupStart.verify(handle, expected, members, PROOF_LIMITS))).join();
+            var different = new Revision(expected.population().identity(), expected.population().revision() + 1);
+            var stale = new ProofEpoch(expected.world(), different, expected.frame());
+            require(GroupStart.verify(handle, stale, members, PROOF_LIMITS).status() == Status.STALE,
+                "the same handle cannot certify a different population revision");
+        }
+        expectSnapshotAccessRefusal(() -> GroupStart.verify(handle, expected, members, PROOF_LIMITS));
     }
 
     private record TraceMotion(double accelerationX, double accelerationZ) {
@@ -232,6 +316,9 @@ public final class GroupContract {
                 members.add(new Member(owners.get(i), command.execution(), command.sequence(), i, ERROR));
             }
             verify(actors, members, LIMITS, crossing ? Status.UNSUPPORTED : Status.READY);
+            if (mixed && scenario == Scenario.BRAKING) {
+                sharedStarts(actors, members);
+            }
             if (scenario == Scenario.WORLD_CHANGED) {
                 refuseChangedWorld(session, owners, commands, current, actors, members);
                 return;
@@ -292,6 +379,10 @@ public final class GroupContract {
         require(session.publishWorld(live) == Status.READY && session.report().snapshotWorld().equals(WORLD),
             "only the Session's live world changes");
         verify(actors, members, LIMITS, Status.STALE);
+        try (var handle = buildShared(SNAPSHOT, actors).snapshot().orElseThrow()) {
+            require(GroupStart.verify(handle, epoch(SNAPSHOT), members, PROOF_LIMITS).status() == Status.STALE,
+                "snapshot epoch also requires the Session's current physical world");
+        }
         var pending = owners.get(1).propose(before.get(1), STEP);
         require(pending.command().isEmpty() && pending.report().pendingSequence() == commands.get(1).sequence(),
             "failed proof leaves the same pending effect");
@@ -405,6 +496,21 @@ public final class GroupContract {
             }
         }
         verifyStop(snapshot, actors, members, LIMITS, Status.READY);
+        if (!physics.isEmpty()) {
+            var populated = withDistantActors(actors, time);
+            var expected = epoch(snapshot);
+            compareProofs("stop", buildShared(snapshot, populated),
+                () -> GroupStop.verify(snapshot, populated, members, STOP_DURATION, SEPARATION, COMPARISON_LIMITS),
+                handle -> GroupStop.verify(handle, expected, members, STOP_DURATION, PROOF_LIMITS));
+            var oldActor = actors.getFirst().observation();
+            var stale = new Observation(oldActor.body(), oldActor.source(), oldActor.version() + 1,
+                time, oldActor.state(), oldActor.owner());
+            try (var handle = buildShared(snapshot, List.of(actor(stale, true), actors.get(1)))
+                     .snapshot().orElseThrow()) {
+                require(GroupStop.verify(handle, expected, members, STOP_DURATION, PROOF_LIMITS).status() == Status.STALE,
+                    "the shared proof compares exact observed receipts");
+            }
+        }
         for (int i = 0; i < physics.size(); ++i) {
             var before = current.get(i);
             var trace = members.get(i);

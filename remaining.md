@@ -156,6 +156,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T128](docs/build.md#java-session-group-proof) qualifie les preuves de départ
   et de freinage pour un groupe mixte Plan Ground et Session Volume, avec
   refus sur révision du monde physique et règlement par chaque autorité.
+  [T129](docs/build.md#java-shared-group-population) partage l'index immuable
+  entre tentatives de départ ou de freinage en C et Java, avec parité physique
+  et mesure des crédits, du résident et des octets temporaires.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

@@ -84,8 +84,15 @@ private:
     WorkBudget& work_;
 };
 
-RgnStatus
-checkMember(const RgnGroupStopMember& member, SourceRevision world, double duration) noexcept {
+RgnStatus checkMember(const RgnGroupStopMember& member,
+                      SourceRevision world,
+                      double sampledAt,
+                      double duration) noexcept {
+    if (!std::isfinite(duration) || duration <= 0 || !std::isfinite(sampledAt))
+        return rgnInvalid;
+    const auto deadline = sampledAt + duration;
+    if (!std::isfinite(deadline) || deadline - sampledAt != duration)
+        return rgnNumericRange;
     if (!member.bounds || !member.receiptSequence || !valid(member.terminal))
         return rgnInvalid;
     if (member.receiptSequence == std::numeric_limits<uint64_t>::max())
@@ -114,7 +121,7 @@ checkMember(const RgnGroupStopMember& member, SourceRevision world, double durat
     return terminal.position.finite() && terminal.velocity == Vec3{} ? rgnReady : rgnInvalid;
 }
 
-RgnStatus prove(const RgnGroupStartInput& input,
+RgnStatus prove(const CoordinationLimits& limits,
                 std::span<const RgnGroupStopMember> members,
                 const AvoidancePopulation& population,
                 double duration,
@@ -141,9 +148,7 @@ RgnStatus prove(const RgnGroupStartInput& input,
                                                 context.work);
         continuations.push_back({member.actorIndex, engagement, trace, member.trackingError});
     }
-    return wire(
-        verifyCoordinatedContinuations(population, continuations, groupLimits(input), context)
-            .status);
+    return wire(verifyCoordinatedContinuations(population, continuations, limits, context).status);
 }
 } // namespace
 
@@ -161,19 +166,37 @@ RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
         members,
         memberCount,
         output,
-        [&](const RgnGroupStopMember& member, SourceRevision world) {
-            if (!std::isfinite(duration) || duration <= 0 || !std::isfinite(input->sampledAt))
-                return RgnStatus{rgnInvalid};
-            const auto deadline = input->sampledAt + duration;
-            if (!std::isfinite(deadline) || deadline - input->sampledAt != duration)
-                return RgnStatus{rgnNumericRange};
-            return checkMember(member, world, duration);
+        [duration](const RgnGroupStopMember& member, SourceRevision world, double sampledAt) {
+            return checkMember(member, world, sampledAt, duration);
         },
-        [&](const RgnGroupStartInput& settings,
-            auto group,
-            const AvoidancePopulation& population,
-            WorkContext& context) {
-            return prove(settings, group, population, duration, context);
+        [duration](const CoordinationLimits& limits,
+                   auto group,
+                   const AvoidancePopulation& population,
+                   WorkContext& context) {
+            return prove(limits, group, population, duration, context);
+        });
+}
+
+RgnStatus rgnVerifyGroupStopWithSnapshot(const RgnGroupProofInput* input,
+                                         const RgnAvoidanceSnapshot* snapshot,
+                                         const RgnGroupStopMember* members,
+                                         uint64_t memberCount,
+                                         double duration,
+                                         RgnGroupStartReport* output) {
+    return verifySnapshotProof(
+        input,
+        snapshot,
+        members,
+        memberCount,
+        output,
+        [duration](const RgnGroupStopMember& member, SourceRevision world, double sampledAt) {
+            return checkMember(member, world, sampledAt, duration);
+        },
+        [duration](const CoordinationLimits& limits,
+                   auto group,
+                   const AvoidancePopulation& population,
+                   WorkContext& context) {
+            return prove(limits, group, population, duration, context);
         });
 }
 
@@ -189,13 +212,13 @@ RgnStatus rgnVerifyAvoidanceTrace(const RgnGroupStartInput* input,
         trace,
         1,
         output,
-        [](const RgnAvoidanceTrace& candidate, SourceRevision world) -> RgnStatus {
+        [](const RgnAvoidanceTrace& candidate, SourceRevision world, double) -> RgnStatus {
             if (!candidate.bounds || !valid(candidate.observation) || !valid(candidate.terminal)
                 || !std::isfinite(candidate.duration) || candidate.duration <= 0)
                 return rgnInvalid;
             return revision(candidate.observation.source) == world ? rgnReady : rgnStale;
         },
-        [](const RgnGroupStartInput& settings,
+        [](const CoordinationLimits& settings,
            auto candidates,
            const AvoidancePopulation& population,
            WorkContext& context) {
@@ -210,7 +233,7 @@ RgnStatus rgnVerifyAvoidanceTrace(const RgnGroupStartInput* input,
             const AvoidanceTraceLimits limits{revision(candidate.frame),
                                               candidate.trackingError,
                                               settings.maximumNeighbors,
-                                              settings.maximumBytes,
+                                              settings.maximumScratchBytes,
                                               settings.maximumSubdivision};
             return wire(verifyAvoidanceTrace(
                             population, candidate.actorIndex, observed, trajectory, limits, context)

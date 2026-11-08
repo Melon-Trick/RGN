@@ -73,17 +73,19 @@ RgnStatus buildPopulation(const PopulationBuildInput& input,
 } // namespace rgn_java
 
 struct RgnAvoidanceSnapshot {
-    explicit RgnAvoidanceSnapshot(std::size_t maximumBytes)
-        : memory(maximumBytes, *std::pmr::new_delete_resource()) {}
+    RgnAvoidanceSnapshot(rgn::SourceRevision source, std::size_t maximumBytes)
+        : world(source), memory(maximumBytes, *std::pmr::new_delete_resource()) {}
 
     const std::thread::id owner{std::this_thread::get_id()};
+    const rgn::SourceRevision world;
     rgn::QuotaResource memory;
     // The indexed source releases allocations back to memory on destruction.
     std::optional<rgn::AvoidancePopulation> population;
 };
 
 RgnStatus rgn_java::borrowPopulation(const RgnAvoidanceSnapshot* snapshot,
-                                     const rgn::AvoidancePopulation*& population) noexcept {
+                                     const rgn::AvoidancePopulation*& population,
+                                     rgn::SourceRevision* world) noexcept {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!snapshot)
@@ -91,6 +93,8 @@ RgnStatus rgn_java::borrowPopulation(const RgnAvoidanceSnapshot* snapshot,
     if (snapshot->owner != std::this_thread::get_id())
         return rgnWrongThread;
     population = &*snapshot->population;
+    if (world)
+        *world = snapshot->world;
     return rgnReady;
 }
 
@@ -128,12 +132,12 @@ extern "C" RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput* 
         // Charge the fixed owner and allocate the O(A) conversion and index
         // through its one quota. The conversion vector dies before publication.
         const auto bytes = input->maximumBytes - controlBytes;
-        auto snapshot = std::make_unique<RgnAvoidanceSnapshot>(bytes);
+        auto snapshot = std::make_unique<RgnAvoidanceSnapshot>(revision(input->world), bytes);
         auto& memory = snapshot->memory;
         WorkContext context{work, memory};
         RgnStatus status{};
         try {
-            status = buildPopulation({revision(input->world),
+            status = buildPopulation({snapshot->world,
                                       {revision(input->population),
                                        revision(input->frame),
                                        input->sampledAt,

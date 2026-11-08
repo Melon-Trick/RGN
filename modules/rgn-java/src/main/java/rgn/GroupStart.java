@@ -24,6 +24,20 @@ public final class GroupStart {
     public record Snapshot(Revision world, Revision population, Revision frame, Bounds coverage,
                            double sampledAt, double validUntil) {}
 
+    /** The current revisions under which the host will compare and apply the proved commands. */
+    public record ProofEpoch(Revision world, Revision population, Revision frame) {}
+
+    /** Per-attempt limits. Snapshot construction and resident storage have separate limits. */
+    public record ProofLimits(long work, long maximumBytes, long maximumMembers, long maximumNeighbors,
+                              int maximumSubdivision) {
+        public ProofLimits {
+            if (work < 0 || maximumBytes < 0 || maximumMembers < 0 || maximumNeighbors < 0
+                || maximumSubdivision < 0) {
+                throw new IllegalArgumentException("Group proof limits must be nonnegative");
+            }
+        }
+    }
+
     /** Outside actors stay within the declared displacement bound for the proof horizon. */
     public record Separation(double horizon, double maximumActorSpeed, double maximumActorRadius,
                              double clearance) {}
@@ -55,8 +69,29 @@ public final class GroupStart {
         }
         // O(A + G) time and temporary wire bytes for A actors and G members.
         // The native snapshot index and sweep use the separately bounded native arena.
+        return verifyMembers(members, memberCount, (call, nativeMembers, result) ->
+            RgnNative.rgnVerifyGroupStart(GroupWire.input(call, snapshot, separation, limits),
+                GroupWire.actors(call, actors, actorCount), actorCount, nativeMembers, memberCount, result));
+    }
+
+    /** Borrows the snapshot on its owner thread. Publication and receipts follow the same rules. */
+    public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,
+                                ProofLimits limits) {
+        var handle = snapshot.handle();
+        int memberCount = members.size();
+        var preflight = GroupWire.preflightProof(memberCount, RgnGroupStartMember.sizeof(), limits);
+        if (preflight != Status.READY) {
+            return new Report(preflight, 0, 0);
+        }
+        // O(G) time and temporary wire bytes for members. The resident actor
+        // index is borrowed in O(1) and charged to its owner.
+        return verifyMembers(members, memberCount, (call, nativeMembers, result) ->
+            RgnNative.rgnVerifyGroupStartWithSnapshot(GroupWire.proofInput(call, epoch, limits),
+                handle, nativeMembers, memberCount, result));
+    }
+
+    private static Report verifyMembers(List<Member> members, int memberCount, GroupWire.ProofCall invoke) {
         try (var call = Arena.ofConfined()) {
-            var nativeActors = GroupWire.actors(call, actors, actorCount);
             var nativeMembers = RgnGroupStartMember.allocateArray(memberCount, call);
             int index = 0;
             for (var member : members) {
@@ -68,10 +103,8 @@ public final class GroupStart {
                 RgnGroupStartMember.trackingError(output, member.trackingError());
             }
             GroupWire.requireSize(index, memberCount);
-            var input = GroupWire.input(call, snapshot, separation, limits);
             var result = RgnGroupStartReport.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnVerifyGroupStart(input, nativeActors, actorCount,
-                nativeMembers, memberCount, result));
+            var status = Status.fromWire(invoke.verify(call, nativeMembers, result));
             return GroupWire.report(status, result);
         }
     }

@@ -43,7 +43,7 @@ private:
     WorkContext& context_;
 };
 
-RgnStatus checkMember(const RgnGroupStartMember& member, SourceRevision world) noexcept {
+RgnStatus checkMember(const RgnGroupStartMember& member, SourceRevision world, double) noexcept {
     if (!member.sequence)
         return rgnInvalid;
     if (const auto status = access(member.plan); status != rgnReady)
@@ -74,7 +74,7 @@ RgnStatus checkMember(const RgnGroupStartMember& member, SourceRevision world) n
     return rgnReady;
 }
 
-RgnStatus prove(const RgnGroupStartInput& input,
+RgnStatus prove(const CoordinationLimits& limits,
                 std::span<const RgnGroupStartMember> members,
                 const AvoidancePopulation& population,
                 WorkContext& context) {
@@ -93,10 +93,18 @@ RgnStatus prove(const RgnGroupStartInput& input,
                           trajectory,
                           member.trackingError});
     }
-    const auto result = verifyCoordinatedPhases(population, phases, groupLimits(input), context);
+    const auto result = verifyCoordinatedPhases(population, phases, limits, context);
     return wire(result.status);
 }
 } // namespace
+
+RgnStatus rgnVerifyGroupStartWithSnapshot(const RgnGroupProofInput* input,
+                                          const RgnAvoidanceSnapshot* snapshot,
+                                          const RgnGroupStartMember* members,
+                                          uint64_t memberCount,
+                                          RgnGroupStartReport* output) {
+    return verifySnapshotProof(input, snapshot, members, memberCount, output, checkMember, prove);
+}
 
 RgnStatus rgnVerifyGroupStart(const RgnGroupStartInput* input,
                               const RgnGroupStartActor* actors,

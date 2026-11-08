@@ -9,17 +9,36 @@ import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Status;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
+import rgn.GroupStart.ProofEpoch;
+import rgn.GroupStart.ProofLimits;
 import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
 import rgn.GroupStop.BoundsQuery;
 import rgn.internal.ffm.RgnBounds;
+import rgn.internal.ffm.RgnGroupProofInput;
 import rgn.internal.ffm.RgnGroupStartActor;
 import rgn.internal.ffm.RgnGroupStartInput;
 import rgn.internal.ffm.RgnGroupStartReport;
 
 final class GroupWire {
     private GroupWire() {}
+
+    @FunctionalInterface
+    interface ProofCall {
+        int verify(Arena call, MemorySegment members, MemorySegment report);
+    }
+
+    static Status preflightProof(int memberCount, long memberBytes, ProofLimits limits) {
+        if (memberCount < 2) {
+            return Status.INVALID;
+        }
+        long fixed = RgnGroupProofInput.sizeof() + RgnGroupStartReport.sizeof();
+        if (memberCount > limits.maximumMembers() || fixed + memberBytes * memberCount > limits.maximumBytes()) {
+            return Status.MEMORY_LIMIT;
+        }
+        return Status.READY;
+    }
 
     static Status preflight(int actorCount, int memberCount, int minimumMembers, long memberBytes, Limits limits) {
         if (memberCount < minimumMembers || actorCount < memberCount) {
@@ -106,6 +125,19 @@ final class GroupWire {
         RgnGroupStartInput.maximumMembers(output, limits.maximumMembers());
         RgnGroupStartInput.maximumNeighbors(output, limits.maximumNeighbors());
         RgnGroupStartInput.maximumSubdivision(output, limits.maximumSubdivision());
+        return output;
+    }
+
+    static MemorySegment proofInput(Arena call, ProofEpoch epoch, ProofLimits limits) {
+        var output = RgnGroupProofInput.allocate(call);
+        GroundWire.write(RgnGroupProofInput.world(output), epoch.world());
+        GroundWire.write(RgnGroupProofInput.population(output), epoch.population());
+        GroundWire.write(RgnGroupProofInput.frame(output), epoch.frame());
+        RgnGroupProofInput.work(output, limits.work());
+        RgnGroupProofInput.maximumBytes(output, limits.maximumBytes());
+        RgnGroupProofInput.maximumMembers(output, limits.maximumMembers());
+        RgnGroupProofInput.maximumNeighbors(output, limits.maximumNeighbors());
+        RgnGroupProofInput.maximumSubdivision(output, limits.maximumSubdivision());
         return output;
     }
 }

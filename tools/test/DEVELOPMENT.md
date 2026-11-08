@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour le partage du voisinage T129, cibler `:rgn-java:testGroupJava`,
+les cinq contrats C Ground, Volume, groupe, steering et phase steering,
+ainsi que `^rgn[.]coordination-(crossing|geometry|receipts|epochs|resources|group-)`
+sous Windows et Linux. Rejouer le paquet Windows. Comparer la forme brute et
+la forme à instantané sur les mêmes observations d'un groupe mixte.
+Exercer les limites propres à la tentative, les révisions, la couverture,
+le refus physique, l'accès hors thread et le handle fermé. Mesurer quatre
+preuves identiques par forme et inclure le coût de la construction unique.
+
 Pour les preuves de groupe T128, cibler `:rgn-java:testGroupJava`,
 le contrat C de groupe et les contrats C Ground, Volume et steering
 qui utilisent le même transport d'exécution. Rejouer les régressions

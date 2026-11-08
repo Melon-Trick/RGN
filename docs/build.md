@@ -3470,6 +3470,59 @@ passe. L'audit de nommage couvre 345 fichiers dans 204 unités de
 compilation. Les 66 autres fichiers restent hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-shared-group-population"></a>
+
+## Voisinage partagé entre preuves de groupe en C et Java — T129
+
+`rgnVerifyGroupStartWithSnapshot` et `rgnVerifyGroupStopWithSnapshot`,
+ainsi que les surcharges Java de `GroupStart.verify` et `GroupStop.verify`,
+empruntent l'instantané immuable de T125 sur son thread propriétaire.
+Le monde, la population et le repère attendus sont comparés en O(1).
+Chaque preuve conserve les contrôles de membre et de séparation continue
+de la forme brute. Les observations, l'horloge et la durée doivent toujours
+correspondre. Quand les observations changent, par exemple entre le départ
+et un freinage ultérieur, l'hôte construit l'instantané du nouvel état.
+La comparaison avant publication et le règlement des reçus restent chez
+l'hôte.
+
+Pour G membres, la forme avec handle prépare O(G) vues et données FFM,
+plus le travail et la mémoire du balayage sous les quotas de la tentative.
+Elle emprunte en O(1) les A observations et l'index déjà comptés au quota
+de construction. La forme brute conserve son API et reconstruit ses
+observations et son index dans chaque appel. Un cache partagé implicite
+aurait imposé une durée de vie supplémentaire et un mécanisme d'invalidation.
+[Karras, coût de construction d'un index spatial](https://research.nvidia.com/publication/2012-06_maximizing-parallelism-construction-bvhs-octrees-and-k-d-trees) ·
+[Herlihy et Wing, validation et effets atomiques](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Redon et al., vérification continue](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, génération des bindings FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sur le banc Java à 66 acteurs, un Plan Ground et une Session Volume
+sont membres et 64 observations indépendantes sont hors de leur voisinage
+utile. Quatre preuves de départ sont comparées sous la même révision,
+puis quatre preuves de freinage sous la révision de l'arrêt. Les totaux
+partagés incluent la création d'un instantané par série. Les octets sont
+les allocations natives facturées, hors FFM, piles et métadonnées de
+l'allocateur. Les crédits ne mesurent pas le temps CPU.
+
+| Série Windows et Linux | Travail brut | Travail partagé | Création | Pic brut | Pic total partagé | Résident | Pic temporaire par preuve partagée |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Départ | 8 668 | 2 533 | 2 045 | 33 448 | 33 624 | 19 368 | 216 |
+| Freinage | 8 380 | 2 284 | 2 032 | 33 448 | 33 624 | 19 368 | 1 256 |
+
+Le pic total partagé est le maximum entre la création et la somme du
+résident et du pic de la tentative. Sur ce banc, il est atteint pendant
+la création et dépasse le pic brut de 176 octets. La réutilisation réduit
+le travail cumulé et évite de refaire les allocations d'index. Les
+contrats exercent la parité physique, la couverture, les quotas d'appel,
+la révision du monde physique d'une Session et les refus d'observation
+ou de reçu périmés. Java vérifie aussi l'accès hors thread et après
+fermeture. Les cinq contrats C, le banc Java et 27 régressions natives
+de coordination passent sur les deux plateformes. Le paquet Windows
+rejoue le banc et le formatage épinglé passe. L'audit de nommage couvre
+345 fichiers sans diagnostic dans 204 unités de compilation. Les 66
+autres fichiers sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

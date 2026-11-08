@@ -10,6 +10,8 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
+import rgn.GroupStart.ProofEpoch;
+import rgn.GroupStart.ProofLimits;
 import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
@@ -45,11 +47,31 @@ public final class GroupStop {
         if (preflight != Status.READY) {
             return new Report(preflight, 0, 0);
         }
+        return verifyMembers(members, memberCount, (call, nativeMembers, result) ->
+            RgnNative.rgnVerifyGroupStop(GroupWire.input(call, snapshot, separation, limits),
+                GroupWire.actors(call, actors, actorCount), actorCount, nativeMembers, memberCount, duration, result));
+    }
+
+    /** Borrows the snapshot on its owner thread. The host still validates and publishes the traces. */
+    public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,
+                                double duration, ProofLimits limits) {
+        var handle = snapshot.handle();
+        int memberCount = members.size();
+        long bytesPerMember = RgnGroupStopMember.sizeof() + JAVA_INT.byteSize();
+        var preflight = GroupWire.preflightProof(memberCount, bytesPerMember, limits);
+        if (preflight != Status.READY) {
+            return new Report(preflight, 0, 0);
+        }
+        return verifyMembers(members, memberCount, (call, nativeMembers, result) ->
+            RgnNative.rgnVerifyGroupStopWithSnapshot(GroupWire.proofInput(call, epoch, limits),
+                handle, nativeMembers, memberCount, duration, result));
+    }
+
+    private static Report verifyMembers(List<Member> members, int memberCount, GroupWire.ProofCall invoke) {
         // G members use O(G) wire records and callback references but one
         // upcall stub. An arena slot selects the query in O(1). The native
         // callback and sweep work draw from the same proof grant.
         try (var call = Arena.ofConfined()) {
-            var nativeActors = GroupWire.actors(call, actors, actorCount);
             var nativeMembers = RgnGroupStopMember.allocateArray(memberCount, call);
             var indices = call.allocate(JAVA_INT, memberCount);
             var queries = new ArrayList<BoundsQuery>(memberCount);
@@ -72,10 +94,8 @@ public final class GroupStop {
                 RgnGroupStopMember.user(output, slot);
             }
             GroupWire.requireSize(index, memberCount);
-            var input = GroupWire.input(call, snapshot, separation, limits);
             var result = RgnGroupStartReport.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnVerifyGroupStop(input, nativeActors, actorCount,
-                nativeMembers, memberCount, duration, result));
+            var status = Status.fromWire(invoke.verify(call, nativeMembers, result));
             callbacks.rethrow("RGN group stop bounds callback failed");
             return GroupWire.report(status, result);
         }

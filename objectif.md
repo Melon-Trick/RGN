@@ -50,6 +50,8 @@ O(G) temps et octets temporaires, sur la forme avec handle. La forme
 brute reste disponible pour les appels ponctuels. Comparer le travail
 cumulé et le pic natif total, avec les octets résidents de l'instantané
 comptés pendant chaque preuve qui l'emprunte.
+L'instantané est partagé entre tentatives à observations égales. Le
+freinage après un départ appliqué utilise la nouvelle révision observée.
 
 Modifier les signatures existantes casserait les consommateurs C et
 Java. Laisser deux vérificateurs physiques rendrait leur parité difficile
@@ -74,6 +76,9 @@ Voir P01 pour les sources et les limites.
 
 ### Prochaine action
 
-Raccorder le handle à la vérification commune des deux preuves. Partir
-du banc mixte T128 pour comparer les deux formes avec les mêmes membres,
-les mêmes observations et les mêmes limites physiques.
+Les formes brute et partagée passent en C et Java sur les deux plateformes.
+Le paquet Windows rejoue la comparaison. Sur quatre tentatives à 66 acteurs,
+les séries consomment 71 à 73 % de crédits en moins, création incluse, avec
+176 octets de plus au pic total natif. Publier
+[la qualification](docs/build.md#java-shared-group-population), puis
+étendre le partage aux deux preuves de trace effectuées à chaque pas de Paper.

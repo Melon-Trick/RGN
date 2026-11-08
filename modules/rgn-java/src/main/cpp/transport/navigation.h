@@ -1699,6 +1699,14 @@ typedef struct RgnGroupStartReport {
     uint32_t reserved;
 } RgnGroupStartReport;
 
+// Epoch expected by the host and scratch limits for one proof. Population
+// construction and resident storage are charged by the snapshot owner.
+typedef struct RgnGroupProofInput {
+    RgnRevision world, population, frame;
+    uint64_t work, maximumBytes, maximumMembers, maximumNeighbors;
+    uint32_t maximumSubdivision, reserved;
+} RgnGroupProofInput;
+
 // Verify the complete closed snapshot and single-phase pending begins in actor
 // order. All data is borrowed synchronously on the plans' owner thread. A
 // successful proof covers the native reference paths within the declared
@@ -1712,6 +1720,12 @@ RGN_JAVA_API RgnStatus rgnVerifyGroupStart(const RgnGroupStartInput* input,
                                            const RgnGroupStartMember* members,
                                            uint64_t memberCount,
                                            RgnGroupStartReport* report);
+// Same proof with an immutable snapshot borrowed on its owner thread.
+RGN_JAVA_API RgnStatus rgnVerifyGroupStartWithSnapshot(const RgnGroupProofInput* input,
+                                                       const RgnAvoidanceSnapshot* snapshot,
+                                                       const RgnGroupStartMember* members,
+                                                       uint64_t memberCount,
+                                                       RgnGroupStartReport* report);
 
 // Bounds enclose the reference point over the entire closed interval in world
 // coordinates, including the hold. Times are relative to the applied receipt.
@@ -1738,6 +1752,12 @@ RGN_JAVA_API RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
                                           uint64_t memberCount,
                                           double duration,
                                           RgnGroupStartReport* report);
+RGN_JAVA_API RgnStatus rgnVerifyGroupStopWithSnapshot(const RgnGroupProofInput* input,
+                                                      const RgnAvoidanceSnapshot* snapshot,
+                                                      const RgnGroupStopMember* members,
+                                                      uint64_t memberCount,
+                                                      double duration,
+                                                      RgnGroupStartReport* report);
 
 typedef struct RgnAvoidanceTrace {
     RgnObservation observation;

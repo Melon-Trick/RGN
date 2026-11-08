@@ -16,5 +16,7 @@ RgnStatus buildPopulation(const PopulationBuildInput&,
                           rgn::WorkContext&,
                           std::optional<rgn::AvoidancePopulation>&);
 
-RgnStatus borrowPopulation(const RgnAvoidanceSnapshot*, const rgn::AvoidancePopulation*&) noexcept;
+RgnStatus borrowPopulation(const RgnAvoidanceSnapshot*,
+                           const rgn::AvoidancePopulation*&,
+                           rgn::SourceRevision* world = nullptr) noexcept;
 } // namespace rgn_java

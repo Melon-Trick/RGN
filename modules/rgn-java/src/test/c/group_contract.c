@@ -202,6 +202,55 @@ static RgnGroupStartActor actor(RgnObservation at) {
         .hasVelocity = 1};
 }
 
+static RgnGroupProofInput proofInput(RgnGroupStartInput input) {
+    return (RgnGroupProofInput){.world = input.world,
+                                .population = input.population,
+                                .frame = input.frame,
+                                .work = input.work,
+                                .maximumBytes = input.maximumBytes,
+                                .maximumMembers = input.maximumMembers,
+                                .maximumNeighbors = input.maximumNeighbors,
+                                .maximumSubdivision = input.maximumSubdivision};
+}
+
+static RgnAvoidanceSnapshot*
+buildShared(RgnGroupStartInput input, const RgnGroupStartActor* actors, unsigned actorCount) {
+    const RgnAvoidanceSnapshotInput snapshot = {.world = input.world,
+                                                .population = input.population,
+                                                .frame = input.frame,
+                                                .coverage = input.coverage,
+                                                .sampledAt = input.sampledAt,
+                                                .validUntil = input.validUntil,
+                                                .horizon = input.horizon,
+                                                .maximumActorSpeed = input.maximumActorSpeed,
+                                                .maximumActorRadius = input.maximumActorRadius,
+                                                .clearance = input.clearance,
+                                                .sideAxis = {1, 0, 0},
+                                                .work = input.work,
+                                                .maximumBytes = input.maximumBytes,
+                                                .maximumActors = input.maximumActors,
+                                                .maximumLeafActors = input.maximumLeafActors};
+    RgnAvoidanceSnapshot* handle = NULL;
+    RgnAvoidanceSnapshotReport report;
+    require(rgnAvoidanceSnapshotBuild(&snapshot, actors, actorCount, &handle, &report) == rgnReady
+                && handle && report.work <= input.work && report.residentBytes <= report.peakBytes
+                && report.peakBytes <= input.maximumBytes,
+            "build one bounded native group snapshot");
+    return handle;
+}
+
+static void verifySharedStart(const RgnAvoidanceSnapshot* snapshot,
+                              RgnGroupProofInput input,
+                              const RgnGroupStartMember* members,
+                              RgnStatus expected) {
+    RgnGroupStartReport report;
+    require(rgnVerifyGroupStartWithSnapshot(&input, snapshot, members, memberCount, &report)
+                    == expected
+                && report.status == expected && report.work <= input.work
+                && report.peakBytes <= input.maximumBytes,
+            "bounded shared start proof");
+}
+
 static void verify(const RgnGroupStartInput* input,
                    const RgnGroupStartActor* actors,
                    unsigned actorsSize,
@@ -306,6 +355,19 @@ static void verifyStop(const RgnGroupStartInput* input,
             "bounded stop proof");
 }
 
+static void verifySharedStop(const RgnAvoidanceSnapshot* snapshot,
+                             RgnGroupProofInput input,
+                             const RgnGroupStopMember* members,
+                             RgnStatus expected) {
+    RgnGroupStartReport report;
+    require(rgnVerifyGroupStopWithSnapshot(
+                &input, snapshot, members, memberCount, stopDuration, &report)
+                    == expected
+                && report.status == expected && report.work <= input.work
+                && report.peakBytes <= input.maximumBytes,
+            "bounded shared stop proof");
+}
+
 static void stopGroup(Host* host,
                       RgnPlan** plans,
                       RgnExecutionCommand* commands,
@@ -336,6 +398,22 @@ static void stopGroup(Host* host,
     require(traces[0].initial.velocity.x > 0
                 && (held ? traces[1].initial.velocity.x == 0 : traces[1].initial.velocity.x < 0),
             "observed moving and held boundaries");
+    if (mixed) {
+        const RgnGroupProofInput input = proofInput(snapshot);
+        RgnAvoidanceSnapshot* shared = buildShared(snapshot, actors, memberCount);
+        verifySharedStop(shared, input, members, rgnReady);
+        verifySharedStop(shared, input, members, rgnReady);
+        RgnGroupProofInput limited = input;
+        limited.work = 1;
+        verifySharedStop(shared, limited, members, rgnWorkLimit);
+        limited = input;
+        limited.maximumBytes = 1;
+        verifySharedStop(shared, limited, members, rgnMemoryLimit);
+        ++members[1].receiptSequence;
+        verifySharedStop(shared, input, members, rgnStale);
+        --members[1].receiptSequence;
+        require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release shared stop population");
+    }
     if (!held) {
         ++actors[0].observation.version;
         verifyStop(&snapshot, actors, memberCount, members, rgnStale);
@@ -356,6 +434,11 @@ static void stopGroup(Host* host,
         RgnGroupStartInput narrow = snapshot;
         narrow.coverage = (RgnBounds){{-2, -1, -3}, {mixed ? 8 : 2, mixed ? 5 : 1, mixed ? 5 : 3}};
         verifyStop(&narrow, actors, memberCount, members, rgnUnsupported);
+        if (mixed) {
+            RgnAvoidanceSnapshot* shared = buildShared(narrow, actors, memberCount);
+            verifySharedStop(shared, proofInput(narrow), members, rgnUnsupported);
+            require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release narrow population");
+        }
         RgnObservation outsider = {.source = world,
                                    .body = 3,
                                    .version = 1,
@@ -457,10 +540,29 @@ static void journey(enum Scenario scenario, int mixed) {
     }
 
     verify(&settings, actors, memberCount, members, crossing ? rgnUnsupported : rgnReady);
+    if (mixed) {
+        RgnAvoidanceSnapshot* shared = buildShared(settings, actors, memberCount);
+        const RgnGroupProofInput input = proofInput(settings);
+        verifySharedStart(shared, input, members, rgnReady);
+        verifySharedStart(shared, input, members, rgnReady);
+        RgnGroupProofInput stale = input;
+        ++stale.world.revision;
+        verifySharedStart(shared, stale, members, rgnStale);
+        stale = input;
+        ++stale.population.revision;
+        verifySharedStart(shared, stale, members, rgnStale);
+        stale = input;
+        ++stale.frame.revision;
+        verifySharedStart(shared, stale, members, rgnStale);
+        require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release shared start population");
+    }
     if (scenario == staleWorld) {
+        RgnAvoidanceSnapshot* shared = buildShared(settings, actors, memberCount);
         const RgnRevision live = {1, 2};
         require(rgnSessionPublishWorld(plans[1], live) == rgnReady, "publish only the live world");
         verify(&settings, actors, memberCount, members, rgnStale);
+        verifySharedStart(shared, proofInput(settings), members, rgnStale);
+        require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady, "release stale start population");
         require(rgnExecutionPropose(
                     plans[1], &host.observations[1], step, &(RgnExecutionCommand){0}, &reports[1])
                         == rgnReady
@@ -502,6 +604,12 @@ static void journey(enum Scenario scenario, int mixed) {
     actors[2] = actor(external);
     actors[2].hasVelocity = 0;
     verify(&settings, actors, 3, members, rgnUnsupported);
+    if (mixed) {
+        RgnAvoidanceSnapshot* shared = buildShared(settings, actors, 3);
+        verifySharedStart(shared, proofInput(settings), members, rgnUnsupported);
+        require(rgnAvoidanceSnapshotDestroy(shared) == rgnReady,
+                "release the obstructed population");
+    }
 
     Host staged = host;
     for (unsigned i = 0; i < memberCount; ++i) {
