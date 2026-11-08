@@ -1479,6 +1479,10 @@ l'attribut du corps et confirmer sa trajectoire et son appui.
 Les contrats ciblés passent sous Windows et Linux x64. Le
 serveur Paper Windows rejoue les six scénarios Ground sur blocs
 pleins, dont la fermeture et la reprise.
+La preuve échantillonnée accepte une impulsion suivie d'une
+décélération monotone sur le même nouvel appui. Le test hors
+serveur vérifie aussi le refus d'un changement d'appui en cours
+de freinage ou d'une vitesse terminale non nulle.
 [Paper, VoxelShape](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
 [Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
 [PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).

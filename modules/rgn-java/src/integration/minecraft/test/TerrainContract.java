@@ -190,6 +190,23 @@ final class TerrainContract {
             List.of(new SampledStep(terminal, new Bounds(start, end))), Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
         preparePartialStep(planner, terrain, move, .6, Status.READY);
         preparePartialStep(planner, terrain, move, .49, Status.REFUSED);
+        var rising = new State(end, new Vec3(.125, 0, 0), terminal.support(), 0);
+        var rest = new State(new Vec3(21.25, 80.5, -1.25), Fixture.ZERO, terminal.support(), 0);
+        var lift = new SampledStep(rising, new Bounds(start, end));
+        var coast = new SampledStep(rest, new Bounds(end, rest.position()));
+        var trace = new SampledMove(move.model(), initial, List.of(lift, coast), move.contact(), 0, 0, 4096);
+        preparePartialStep(planner, terrain, trace, .6, Status.READY);
+        var wrongContact = new State(rest.position(), Fixture.ZERO, OptionalLong.of(floor), 0);
+        var lostSupport = new SampledMove(move.model(), initial,
+            List.of(lift, new SampledStep(wrongContact, coast.sweep())), move.contact(), 0, 0, 4096);
+        preparePartialStep(planner, terrain, lostSupport, .6, Status.REFUSED);
+        var stillMoving = new SampledMove(move.model(), initial, List.of(lift), move.contact(), 0, 0, 4096);
+        preparePartialStep(planner, terrain, stillMoving, .6, Status.REFUSED);
+        var prediction = PlayerStepPrediction.trace(terrain, start, end.y(), .375, .25F, .025, 5);
+        require(prediction.initial().equals(initial) && prediction.steps().getFirst().terminal().position().equals(end)
+            && prediction.steps().getLast().terminal().velocity().equals(Fixture.ZERO)
+            && prediction.steps().getLast().terminal().position().x() > end.x(),
+            "one rising impulse retains coast before neutral rest");
         var ceiling = BlockSnapshot.captureVolume(stepWorld(true, false), region, Material.STONE, 64, 4);
         preparePartialStep(planner, new Terrain(ceiling, hitbox, BODY), move, .6, Status.COLLISION);
         var separateSlabs = BlockSnapshot.captureVolume(stepWorld(false, true), region, Material.STONE, 64, 4);
@@ -254,10 +271,11 @@ final class TerrainContract {
 
     private static void preparePartialStep(GroundPlanner planner, Terrain terrain, SampledMove move, double rise,
                                            Status expected) {
-        var end = move.steps().getFirst().terminal();
+        var end = move.steps().getLast().terminal();
+        int duration = move.steps().size();
         var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, Fixture.ZERO,
-            move.initial(), end, List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, end, 1)),
-            new GroundSequenceRequest.Settings(0, 0, 0, 1),
+            move.initial(), end, List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, end, duration)),
+            new GroundSequenceRequest.Settings(0, 0, 0, duration),
             new GroundSequenceRequest.Limits(256, 8192, 1, 1, 4096, 4096, 4096, 4096));
         try (var plan = planner.prepare(request, new SampledGroundStep(terrain, move, rise))) {
             require(expected == Status.READY && plan.phase(0).orElseThrow().terminal().equals(end),
@@ -265,13 +283,13 @@ final class TerrainContract {
             var owner = new Revision(4, 1);
             var execution = plan.admit(owner);
             var start = new Observation(BODY, request.world(), 1, 0, move.initial(), Optional.empty());
-            var begin = execution.propose(start, 1).command().orElseThrow();
+            var begin = execution.propose(start, duration).command().orElseThrow();
             var held = new Observation(BODY, request.world(), 2, 0, move.initial(), Optional.of(owner));
             require(begin.kind() == CommandKind.BEGIN && execution.acknowledge(new Receipt(owner, begin.sequence(),
                 Disposition.APPLIED, Issue.NONE, Status.READY, Optional.of(held))).event() == Event.BEGAN,
                 "partial step begins from an observed support");
-            var advance = execution.propose(held, 1).command().orElseThrow();
-            var settled = new Observation(BODY, request.world(), 3, 1, end, Optional.empty());
+            var advance = execution.propose(held, duration).command().orElseThrow();
+            var settled = new Observation(BODY, request.world(), 3, duration, end, Optional.empty());
             require(advance.kind() == CommandKind.ADVANCE && advance.finalAdvance()
                 && execution.acknowledge(new Receipt(owner, advance.sequence(), Disposition.APPLIED,
                     Issue.NONE, Status.READY, Optional.of(settled))).arrival().orElseThrow().equals(settled),
