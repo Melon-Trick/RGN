@@ -5,59 +5,61 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T102 — Exposer la recherche des transitions déclarées aux bindings
+## Tâche courante — T103 — Exécuter un détour recherché avec le joueur connecté
 
 ### Contexte et exigences
 
-U03, U07, U18 et U19–U22 demandent que l'hôte fournisse les
-mouvements et que RGN compose ses services. Le
-[contrat T101](docs/kernel.md#sampled-movement-search) qualifie le
-détour dans le noyau. Le binding sait déjà préparer une séquence
-déclarée échantillonnée, tandis que son planificateur Volume
-génère des transitions à partir de paramètres continus.
-Paper doit pouvoir soumettre des choix exécutables au noyau
-avant de régler leurs commandes observées.
+U03, U18 et U19–U23 demandent des mouvements fournis par l'hôte
+et un contrôle observé via les entrées et la caméra du joueur.
+Le [vol T100](docs/build.md#minecraft-connected-native-flight)
+valide une commande échantillonnée sous Fabric/Paper. Le
+[binding T102](docs/build.md#sampled-search-binding) accepte
+un graphe fini de ces commandes et transfère le chemin retenu
+à l'autorité native. Relier ces deux tranches sur un obstacle
+dans un monde Paper sous quota.
 
-### P01 — Une source bornée de données sous le plan existant
+### P01 — Des transitions de vol vérifiables à chaque jonction
 
-Pour la première tranche, transmettre un graphe fini figé,
-avec états canoniques, transitions indexées et traces du format
-existant. Étudier les tableaux contigus et les plages sortantes
-par état pour borner l'énumération et garder O(V+A) d'index pour
-V états et A actions. Les bornes de cardinalité, d'octets et de
-travail précèdent les allocations et les accès. Le propriétaire
-natif retient les données nécessaires à l'avance incrémentée
-par tranches. La géométrie reste au callback hôte existant.
+Construire côté hôte une petite famille de fenêtres Creative
+décrites par leurs entrées, suivies de la dérive neutre. Pour
+le premier détour, étudier la montée, l'avance et la descente
+à lacet fixe. Le départ d'une phase réutilise l'état terminal
+exact de la précédente. Vérifier la continuité des jonctions
+avant d'encoder les états canoniques. L'hôte identifie chaque
+trace par la révision de modèle, valide ses balayages sur
+la même capture bornée et laisse le noyau choisir les actions.
 
-Réutiliser le `RgnPlan`, `MovementSource`, le builder, le
-registre de recherche et le transfert d'autorité déjà présents.
-Comparer la représentation compacte à une API de callbacks
-pour générer les choix à chaque expansion. Les callbacks sont
-utiles pour les grands domaines, mais ajoutent une frontière
-de réentrance et de durée de vie à cette première tranche.
-Une matrice dense croît avec le carré des états. La topologie
-reste stable pour la durée d'un plan. Les changements,
-la génération à la demande et la certification du client
-Paper sur un détour sont des étapes distinctes.
-[Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf) ·
-[Boost.Graph, stockage des arêtes en tableaux compacts](https://www.boost.org/doc/libs/1_61_0/libs/graph/doc/compressed_sparse_row.html) ·
-[Java 25, tailles et durées de vie des segments natifs](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+Réutiliser le port Fabric, le rapprochement Paper et l'autorité
+de T100. Observer chaque jonction et régler la commande de
+transition avant d'envoyer la phase suivante. Libérer le port
+à l'arrivée après observation du repos. Une pose prédite
+seule ne règle jamais un reçu. Un itinéraire de contournement
+imposé par le banc supprimerait la décision du solveur.
+Une conversion directe d'un guide géométrique ne vérifierait
+ni l'inertie ni les jonctions. Cette tranche qualifie un graphe
+local fini et le profil Creative épinglé.
+[Mojang, commandes du joueur](https://www.minecraft.net/article/minecraft-controls) ·
+[Paper, réception de fin de tick](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
 
 ### Critères de fin
 
-1. Ouvrir le graphe échantillonné depuis C et Java, conserver
-   ses données après fermeture de l'arène d'entrée et faire
-   sélectionner le détour par le noyau commun.
-2. Récupérer les phases et régler les reçus sous la même
-   autorité. Préserver les identités, les états de jonction
-   et le refus de publication hors couverture.
-3. Exercer les entrées incohérentes, les quotas distincts et
-   la durée de vie des callbacks. Vérifier le binding généré
-   et les consommateurs C et Java sous Windows et Linux x64.
+1. Choisir l'action directe en espace libre et sélectionner le
+   détour quand l'obstacle invalide cette action.
+2. Exécuter les phases du détour sur le joueur connecté sous
+   une seule autorité, puis observer la libération et l'arrivée.
+3. Refuser avant effet une couverture manquante ou une route
+   entièrement bloquée. Conserver l'issue inconnue si le reçu
+   du mouvement se perd.
+4. Rejouer les contrats C/Java et les cas Paper/Fabric touchés.
 
 ### Prochaine action
 
-Comparer `declared_sequence.cpp` et l'ouverture statique Volume.
-Identifier le décodage de traces et le propriétaire de plan
-réutilisables, puis raccorder une source native compacte avec
-un premier contrat C avant d'ouvrir le builder Java.
+Établir les points d'arrivée canoniques des fenêtres de montée,
+d'avance et de descente dans l'arène Paper. Adapter le propriétaire
+de vol de T100 aux transitions et au validateur de plusieurs
+traces, en conservant ses vérifications par tick. À l'altitude
+80, le calcul des fenêtres du profil T100 retrouve déjà la
+même pose finale pour les deux trajets, avec une excursion
+verticale de 5,994 blocs. Vérifier cette égalité sur la
+position initiale réellement observée.
