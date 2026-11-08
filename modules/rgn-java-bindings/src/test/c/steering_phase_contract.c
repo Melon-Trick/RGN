@@ -365,7 +365,66 @@ static void course(int ground) {
     retain(&input, &composition, &host, &current);
 }
 
+static void sidePreferences(void) {
+    const RgnRevision frame = {31, 1}, revision = {32, 1};
+    const RgnObservation observed = {.source = {33, 1}, .body = 1, .version = 1};
+    RgnSteeringSideGuide guide = {.frame = {.forward = {1, 0, 0},
+                                            .upHint = {0, 1, 0},
+                                            .epoch = {frame, 0},
+                                            .observation = revision},
+                                  .expected = {frame, 0},
+                                  .expectedGuide = revision,
+                                  .minimumOffset = -2,
+                                  .maximumOffset = 2,
+                                  .side = rgnSteeringSideLeft};
+    RgnSteeringPassingInput input = {.current = observed,
+                                     .sampled = observed,
+                                     .bodyEnvelope = {{-.2, -.2, -.3}, {.2, .2, .2}},
+                                     .obstacleEnvelope = {{1, -.3, -.4}, {2, .3, .7}},
+                                     .epoch = {frame, 0},
+                                     .minimumOffset = .5,
+                                     .clearance = .1};
+    RgnSteeringSideReport report;
+    require(rgnSteeringResolvePassingSide(&guide, &input, 2, &report) == rgnReady
+                && report.hasNormal && report.work == 2 && report.normal.normal.z == -1
+                && report.normal.signedDistance >= .7 && report.normal.signedDistance < .7 + 1e-12
+                && report.normal.epoch.frame.identity == frame.identity,
+            "left correction sizes asymmetric envelopes along the guide");
+    const RgnSteeringKey expectedKey = key("rgn.maintain-plane");
+    require(report.normal.strategy.bytes == expectedKey.bytes
+                && memcmp(report.normal.strategy.data, expectedKey.data, expectedKey.bytes) == 0,
+            "returned correction carries the native composition key");
+    guide.side = rgnSteeringSideRight;
+    require(rgnSteeringResolvePassingSide(&guide, &input, 2, &report) == rgnReady
+                && report.hasNormal && report.normal.signedDistance <= -1.1
+                && report.normal.signedDistance > -1.1 - 1e-12,
+            "right correction uses the other envelope faces");
+    require(rgnSteeringResolveKeepSide(&guide, .5, 1, &report) == rgnReady && report.hasNormal
+                && report.work == 1 && report.normal.signedDistance == -.5,
+            "keep side uses the requested offset without a sampled obstacle");
+    guide.minimumOffset = -1;
+    require(rgnSteeringResolvePassingSide(&guide, &input, 2, &report) == rgnInvalid
+                && !report.hasNormal && report.issue == rgnSteeringIncompatibleAxis,
+            "offset beyond the guide interval is refused");
+    guide.minimumOffset = -2;
+    require(rgnSteeringResolvePassingSide(&guide, &input, 1, &report) == rgnWorkLimit
+                && report.work == 1 && !report.hasNormal,
+            "a truncated work grant never returns partial guidance");
+    ++input.current.version;
+    require(rgnSteeringResolvePassingSide(&guide, &input, 2, &report) == rgnStale
+                && !report.hasNormal && report.issue == rgnSteeringStaleTarget,
+            "sampled body must match the current observation");
+    ++guide.expectedGuide.revision;
+    require(rgnSteeringResolveKeepSide(&guide, .5, 1, &report) == rgnStale && !report.hasNormal,
+            "guide revision must match even without a sampled obstacle");
+    guide.side = UINT32_MAX;
+    require(rgnSteeringResolveKeepSide(&guide, .5, 1, &report) == rgnInvalid && !report.work
+                && !report.hasNormal,
+            "unknown sides are rejected at the ABI boundary");
+}
+
 int main(void) {
+    sidePreferences();
     course(1);
     course(0);
     return 0;

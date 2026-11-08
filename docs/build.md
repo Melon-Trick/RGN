@@ -5063,3 +5063,45 @@ nommage couvre les deux unités modifiées et leurs dépendances
 analysées, soit 39 fichiers sans diagnostic et 387 hors de la
 base ciblée.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="lateral-steering-binding"></a>
+
+## Préférences latérales sur guide daté en C et Java — T163
+
+`rgnSteeringResolveKeepSide`, `rgnSteeringResolvePassingSide` et
+`SideSteering` appellent les deux résolveurs natifs. L'hôte choisit
+le côté et fournit le guide, ses limites latérales et la référence
+attendue. Pour le passage, il fournit l'observation courante, celle
+du relevé et les enveloppes conservatrices du corps et de l'obstacle.
+Les résolveurs contrôlent l'identité, la révision et l'instant puis
+renvoient la correction normale à composer avec la progression.
+
+Le C renvoie `RgnSteeringPlaneCorrection` avec le nom de stratégie
+immuable de la bibliothèque. Java le copie et restitue directement
+`Steering.PlaneCorrection` avec la géométrie et l'instant d'origine.
+Les deux transports travaillent en O(1) et utilisent O(1) mémoire
+temporaire. Le C n'alloue aucune mémoire de conversion. La préférence
+reste liée au guide observé, à renouveler aux frontières de phase.
+Un décalage constant perdrait l'effet du gabarit. Une décision de
+côté réciproque ou une réservation changerait le contrat d'admission.
+L'hôte choisit le côté puis valide le balayage et le repli.
+[Moussaïd et al.](https://arxiv.org/abs/0908.3131) ·
+[Snape et al.](https://gamma.cs.unc.edu/HRVO/HRVO-T-RO.pdf) ·
+[SUMO](https://sumo.dlr.de/docs/Simulation/Safety.html#lane-changing-model).
+
+Le maintien consomme un crédit et 336 octets de transport Java.
+Le passage consomme deux crédits et 744 octets pour chaque côté.
+Les bancs comparent les signes et les deux faces des enveloppes
+dissymétriques. Ils refusent le décalage impossible, le guide ou
+le corps périmé et les quotas insuffisants. Dans le banc Java
+Volume, la correction préserve la progression longitudinale et
+le validateur refuse le passage obstrué avant la prise d'autorité.
+Les [scénarios natifs](kernel.md#passing-side) couvrent les deux
+côtés et incluent Ground.
+
+Les 23 tests du noyau, les deux scénarios Studio, les trois contrats
+C, le steering Java et le paquet installé passent sous Windows et
+Linux x64. Le formatage épinglé est conforme. Le contrôle de nommage
+analyse les deux unités touchées et leurs dépendances, avec 38 fichiers
+sans diagnostic et 389 hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

@@ -31,7 +31,9 @@ import rgn.Steering.ExtendedComposition;
 import rgn.Steering.Facing;
 import rgn.Steering.FacingObservation;
 import rgn.Steering.FacingSettings;
+import rgn.Steering.Frame;
 import rgn.Steering.Limits;
+import rgn.Steering.PlaneCorrection;
 import rgn.Steering.Settings;
 import rgn.Steering.SpringSettings;
 import rgn.Steering.Target;
@@ -79,10 +81,14 @@ final class SteeringPhaseContract {
         Coverage coverage = Coverage.WHOLE_MOVEMENT;
 
         Fixture(boolean ground) {
+            this(ground, 0);
+        }
+
+        Fixture(boolean ground, double lateralSpeed) {
             var support = ground ? OptionalLong.of(1) : OptionalLong.empty();
             start = new State(ZERO, ZERO, support, 101);
-            middle = new State(new Vec3(.5, 0, 0), new Vec3(1, 0, 0), support, 102);
-            terminal = new State(new Vec3(2, 0, 0), VELOCITY, support, 103);
+            middle = new State(new Vec3(.5, 0, lateralSpeed / 4), new Vec3(1, 0, lateralSpeed / 2), support, 102);
+            terminal = new State(new Vec3(2, 0, lateralSpeed), new Vec3(2, 0, lateralSpeed), support, 103);
             model = new SampledMove(new Revision(24, 1), start, List.of(
                 new SampledStep(middle, new Bounds(start.position(), middle.position())),
                 new SampledStep(terminal, new Bounds(middle.position(), terminal.position()))),
@@ -113,7 +119,7 @@ final class SteeringPhaseContract {
 
         @Override
         public Endpoint resolve(Locomotion input, long available) {
-            require(input.velocity().orElseThrow().equals(VELOCITY) && input.frame().equals(FRAME)
+            require(input.velocity().orElseThrow().equals(terminal.velocity()) && input.frame().equals(FRAME)
                 && Math.abs(input.angularVelocity().orElseThrow().y() - Math.PI / 4) < 1e-11
                 && input.facing().orElseThrow().epoch().equals(EPOCH), "host receives both axes");
             return new Endpoint(Status.READY, terminal, 1);
@@ -142,6 +148,7 @@ final class SteeringPhaseContract {
         flockAdmission(steering, true);
         queueBinding(steering);
         yieldBinding(steering);
+        sideBinding(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -475,6 +482,81 @@ final class SteeringPhaseContract {
         var blocked = steering.preparePhase(physical, fixture);
         require(blocked.diagnostics().status() == Status.COLLISION && blocked.phase().isEmpty(),
             "a valid refuge still requires a valid swept body");
+    }
+
+    private static void sideBinding(Steering steering) {
+        var revision = new Revision(50, 1);
+        var frame = new Frame(ZERO, new Vec3(1, 0, 0), UP, ZERO, ZERO, EPOCH, revision);
+        var guide = new SideSteering.Guide(frame, -2, 2);
+        var expected = new SideSteering.GuideEpoch(EPOCH, revision);
+        var left = SideSteering.Side.LEFT;
+        var right = SideSteering.Side.RIGHT;
+        var observed = new Fixture(false).initial();
+        var hull = new Bounds(new Vec3(-.2, -.2, -.3), new Vec3(.2, .2, .2));
+        var obstacle = new Bounds(new Vec3(1, -.3, -.4), new Vec3(2, .3, .7));
+        var passing = new SideSteering.PassingRequest(observed, observed, hull, obstacle, EPOCH, .5, .1);
+        var limits = new SteeringTargets.FixedLimits(4096, 2);
+        var keep = SideSteering.keep(guide, expected, right, .5, limits);
+        var keepPlane = keep.normal().orElseThrow(() -> new AssertionError(keep));
+        var passLeft = SideSteering.pass(guide, expected, left, passing, limits);
+        var passRight = SideSteering.pass(guide, expected, right, passing, limits);
+        var leftPlane = passLeft.normal().orElseThrow(() -> new AssertionError(passLeft));
+        var rightPlane = passRight.normal().orElseThrow(() -> new AssertionError(passRight));
+        var leftNormal = new Vec3(0, 0, -1);
+        require(keep.status() == Status.READY && keep.work() == 1 && keepPlane.signedDistance() == -.5
+            && keepPlane.normal().equals(leftNormal) && keepPlane.epoch().equals(EPOCH)
+            && passLeft.work() == 2 && passRight.work() == 2 && passLeft.wireBytes() == passRight.wireBytes()
+            && leftPlane.normal().equals(leftNormal) && rightPlane.normal().equals(leftNormal)
+            && leftPlane.signedDistance() >= .7 && leftPlane.signedDistance() < .7 + 1e-12
+            && rightPlane.signedDistance() <= -1.1 && rightPlane.signedDistance() > -1.1 - 1e-12,
+            "both passing sides match the asymmetric native envelope corpus");
+        var reversedFrame = new Frame(ZERO, new Vec3(-1, 0, 0), UP, ZERO, ZERO, EPOCH, revision);
+        var reversed = SideSteering.keep(new SideSteering.Guide(reversedFrame, -2, 2), expected, left, .5, limits);
+        var reversedNormal = reversed.normal().orElseThrow().normal();
+        require(reversedNormal.x() == 0 && reversedNormal.y() == 0 && reversedNormal.z() == 1,
+            "inverting the guide inverts the normal");
+        var impossible = SideSteering.pass(new SideSteering.Guide(frame, -1, 2), expected, right, passing, limits);
+        require(impossible.status() == Status.INVALID && impossible.normal().isEmpty()
+            && impossible.issue() == Steering.Issue.INCOMPATIBLE_AXIS, "guide cannot fit the requested pass");
+        var next = new Observation(observed.body(), observed.source(), observed.version() + 1,
+            observed.time(), observed.state(), observed.owner());
+        var staleSample = new SideSteering.PassingRequest(next, observed, hull, obstacle, EPOCH, .5, .1);
+        var staleGuide = new SideSteering.GuideEpoch(EPOCH, new Revision(50, 2));
+        require(SideSteering.pass(guide, expected, right, staleSample, limits).status() == Status.STALE
+            && SideSteering.keep(guide, staleGuide, right, .5, limits).status() == Status.STALE,
+            "stale body and guide are rejected");
+        var work = SideSteering.pass(guide, expected, right, passing, new SteeringTargets.FixedLimits(4096, 1));
+        var wire = SideSteering.pass(guide, expected, right, passing,
+            new SteeringTargets.FixedLimits(passRight.wireBytes() - 1, 2));
+        require(work.status() == Status.WORK_LIMIT && work.work() == 1 && work.normal().isEmpty()
+            && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0 && wire.normal().isEmpty(),
+            "work and wire caps refuse the whole preference");
+        prepareSidePreference(steering, rightPlane);
+        System.out.printf("Side Java: keepWork=%d passWork=%d keepWireBytes=%d passWireBytes=%d%n",
+            keep.work(), passRight.work(), keep.wireBytes(), passRight.wireBytes());
+    }
+
+    private static void prepareSidePreference(Steering steering, PlaneCorrection normal) {
+        double response = 2;
+        var fixture = new Fixture(false, -normal.signedDistance() / response);
+        var base = fixture.request(fixture.initial(), normal.epoch(), 256);
+        var previous = base.composition();
+        var composition = new ExtendedComposition(previous.axes(), null, normal, previous.drive(),
+            OptionalDouble.empty(), null, null, null, null,
+            new CompositionSettings(OptionalDouble.of(response), OptionalDouble.empty()));
+        var existing = base.limits();
+        var limits = new Limits(3, existing.maximumKeyBytes(), existing.maximumWireBytes(),
+            existing.maximumConversionBytes(), existing.maximumScratchBytes(), existing.work());
+        var physical = new Request(base.world(), base.body(), base.execution(), base.configuration(),
+            base.observed(), base.duration(), base.steering(), limits, base.physical(), base.model(), composition);
+        try (var phase = ready(steering.preparePhase(physical, fixture))) {
+            require(phase.execution().report().authority() == Authority.FREE && fixture.validations == 1,
+                "right correction composes with longitudinal motion before taking authority");
+        }
+        fixture.collision = true;
+        var blocked = steering.preparePhase(physical, fixture);
+        require(blocked.diagnostics().status() == Status.COLLISION && blocked.phase().isEmpty(),
+            "the host can refuse the obstructed side after checking its swept body");
     }
 
     private static void formationPlacement(Steering steering) {

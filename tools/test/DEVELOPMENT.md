@@ -900,6 +900,13 @@ d'approche et de refuge, l'attente et la reprise avec et sans voisin
 extérieur à l'interaction, les refus de couverture/fraîcheur et les
 quotas. Faire vérifier le balayage du corps pour le guidage retourné.
 
+Pour les préférences latérales T163, ajouter `steering-target-side-*`
+au périmètre noyau T162 et cibler `studio-force-side-*` dans Studio.
+Rejouer les trois contrats C, `testSteeringJava` et `testBindingPackage`
+sur Windows et Linux x64. Comparer les deux faces des enveloppes,
+le signe, le maintien, les refus de révision et les budgets. Composer
+la correction avec le guidage longitudinal et vérifier le balayage.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

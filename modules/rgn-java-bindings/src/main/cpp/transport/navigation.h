@@ -1663,6 +1663,42 @@ typedef struct RgnObservation {
     double time;
     uint32_t hasOwner, reserved;
 } RgnObservation;
+typedef uint32_t RgnSteeringSide;
+enum {
+    rgnSteeringSideLeft = 0,
+    rgnSteeringSideRight = 1
+};
+typedef struct RgnSteeringSideGuide {
+    RgnSteeringFrame frame;
+    RgnSteeringEpoch expected;
+    RgnRevision expectedGuide;
+    double minimumOffset, maximumOffset;
+    RgnSteeringSide side;
+    uint32_t reserved;
+} RgnSteeringSideGuide;
+typedef struct RgnSteeringPassingInput {
+    RgnObservation current, sampled;
+    RgnBounds bodyEnvelope, obstacleEnvelope;
+    RgnSteeringEpoch epoch;
+    double minimumOffset, clearance;
+} RgnSteeringPassingInput;
+typedef struct RgnSteeringSideReport {
+    RgnSteeringPlaneCorrection normal;
+    uint64_t work;
+    RgnSteeringIssue issue;
+    uint32_t hasNormal;
+} RgnSteeringSideReport;
+// Offsets are in world units along the guide's left axis. Inputs are borrowed
+// for the call. On READY the correction key is immutable library storage and
+// can be used directly in a composition while the native library is loaded.
+RGN_JAVA_API RgnStatus rgnSteeringResolveKeepSide(const RgnSteeringSideGuide* guide,
+                                                  double offset,
+                                                  uint64_t work,
+                                                  RgnSteeringSideReport* output);
+RGN_JAVA_API RgnStatus rgnSteeringResolvePassingSide(const RgnSteeringSideGuide* guide,
+                                                     const RgnSteeringPassingInput* input,
+                                                     uint64_t work,
+                                                     RgnSteeringSideReport* output);
 typedef struct RgnSessionStoppedDeparture {
     RgnSessionDeparture departure;
     RgnObservation observation;

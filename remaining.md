@@ -467,6 +467,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25c](docs/kernel.md#passing-side) compose les côtés de passage
   et le maintien latéral avec le guidage. Ground et Volume franchissent
   l'obstacle du côté demandé et refusent le côté obstrué.
+  [T163](docs/build.md#lateral-steering-binding) rend la correction
+  normale directement composable en C et Java.
   [T25d](docs/kernel.md#steering-guide-sections) qualifie le suivi
   longitudinal, le recentrage et le passage entre sections de couloir
   sous la même autorité. L'hôte contrôle le corps entier et le repli.
