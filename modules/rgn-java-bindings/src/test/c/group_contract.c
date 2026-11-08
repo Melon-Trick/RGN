@@ -844,6 +844,59 @@ static void flockPreferences(void) {
     require(rgnAvoidanceSnapshotDestroy(snapshot) == rgnReady, "release flock population");
 }
 
+static void queuePreference(RgnAvoidanceSnapshot* snapshot,
+                            const RgnObservation* self,
+                            RgnSteeringEpoch epoch,
+                            RgnRevision population) {
+    const RgnRevision order = {26, 1};
+    RgnQueueInput input = {.observed = *self,
+                           .epoch = epoch,
+                           .order = order,
+                           .expectedOrder = order,
+                           .population = population,
+                           .forward = {1, 0, 0},
+                           .settings = {.minimumGap = .125,
+                                        .responseTime = 1,
+                                        .maximumSpeed = 2,
+                                        .brakingDeceleration = .5},
+                           .rank = 1,
+                           .count = 2,
+                           .predecessorIndex = 1,
+                           .work = 2};
+    RgnQueueReport report;
+    require(rgnSteeringEvaluateQueue(snapshot, &input, &report) == rgnReady && report.hasPreference
+                && report.predecessor == 2 && report.work == 2 && fabs(report.gap - .25) < 1e-12
+                && fabs(report.terminalSpeedLimit - sqrt(.125)) < 1e-12
+                && report.velocity.x == report.terminalSpeedLimit
+                && report.epoch.time == epoch.time,
+            "queue links the immediate predecessor and carries the braking cap");
+    input.work = 1;
+    require(rgnSteeringEvaluateQueue(snapshot, &input, &report) == rgnWorkLimit
+                && !report.hasPreference && report.work == 1,
+            "following cannot spend a second credit");
+    input.work = 2;
+    ++input.expectedOrder.revision;
+    require(rgnSteeringEvaluateQueue(snapshot, &input, &report) == rgnStale
+                && !report.hasPreference,
+            "order revision must match the published link");
+    ++input.order.revision;
+    input.expectedOrder = input.order;
+    input.predecessorIndex = 2;
+    require(rgnSteeringEvaluateQueue(snapshot, &input, &report) == rgnMissingData
+                && report.issue == rgnSteeringMissingTargetMotion && !report.hasPreference,
+            "queue needs an observed predecessor velocity");
+    input.predecessorIndex = UINT64_MAX;
+    require(rgnSteeringEvaluateQueue(snapshot, &input, &report) == rgnInvalid
+                && !report.hasPreference,
+            "invalid predecessor index is rejected");
+    ++input.order.revision;
+    input.expectedOrder = input.order;
+    input.rank = 0;
+    require(rgnSteeringEvaluateQueue(snapshot, &input, &report) == rgnReady && report.work == 1
+                && !report.hasPreference,
+            "head ignores the predecessor field");
+}
+
 static void formationCenter(RgnAvoidanceSnapshot* snapshot,
                             RgnSteeringEpoch epoch,
                             RgnRevision formation,
@@ -918,6 +971,7 @@ static void formationPlacement(void) {
     RgnAvoidanceSnapshot* snapshot = buildShared(snapshotSettings, actors, 3);
     const RgnSteeringEpoch epoch = {frame, 0};
     formationCenter(snapshot, epoch, formation, population);
+    queuePreference(snapshot, &self, epoch, population);
     RgnFormationInput input = {.frame = {.forward = {1, 0, 0},
                                          .upHint = {0, 1, 0},
                                          .linearVelocity = {1, 0, 0},

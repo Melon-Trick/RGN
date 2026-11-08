@@ -140,6 +140,7 @@ final class SteeringPhaseContract {
         flockPreferences();
         flockAdmission(steering, false);
         flockAdmission(steering, true);
+        queueBinding(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -275,6 +276,106 @@ final class SteeringPhaseContract {
                     "peer proof guards publication even when the independent body contributes no steering " + proof);
             }
         }
+    }
+
+    private static void queueBinding(Steering steering) {
+        var fixture = new Fixture(false);
+        var observed = fixture.initial();
+        var forward = new Vec3(1, 0, 0);
+        var order = new Revision(46, 1);
+        var settings = new QueueSteering.Settings(1, 0, 1, 2, 1);
+        var limits = new SteeringTargets.FixedLimits(4096, 2);
+        long expectedWire = 0;
+        for (int count : new int[]{2, 16, 128}) {
+            var actors = new ArrayList<GroupStart.Actor>(count);
+            actors.add(formationActor(observed));
+            actors.add(flockActor(2, new Vec3(4.25, 0, 0), ZERO, true));
+            for (int index = 2; index < count; ++index) {
+                actors.add(flockActor(index + 1, new Vec3(index + 5, 0, 0), ZERO, false));
+            }
+            var population = new Revision(47, count);
+            var region = new Bounds(new Vec3(-8, -8, -8), new Vec3(count + 8, 8, 8));
+            var built = AvoidanceSnapshot.build(new GroupStart.Snapshot(WORLD, population, FRAME, region, 0, 0),
+                actors, new GroupStart.Separation(2, 2, .5, 0),
+                new AvoidanceSnapshot.Projection(forward, 0, 0, 0),
+                new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
+            var link = new QueueSteering.Link(order, population, count, 0, 1);
+            var request = new QueueSteering.Request(observed, count - 1, order, EPOCH, forward, settings);
+            try (var snapshot = built.snapshot().orElseThrow(() -> new AssertionError(built))) {
+                var result = QueueSteering.evaluate(snapshot, link, request, limits);
+                var preference = result.preference().orElseThrow(() -> new AssertionError(result));
+                require(result.status() == Status.READY && result.work() == 2 && preference.predecessor() == 2
+                    && Math.abs(preference.gap() - 4) < 1e-12 && preference.velocity().equals(VELOCITY)
+                    && preference.terminalSpeedLimit() == 2 && preference.epoch().equals(EPOCH),
+                    "published pair yields its capped native velocity");
+                if (expectedWire == 0) {
+                    expectedWire = result.wireBytes();
+                }
+                require(result.wireBytes() == expectedWire, "queue wire bytes independent of order size");
+                if (count == 16) {
+                    queueRefusals(snapshot, link, request, result.wireBytes());
+                    prepareQueuePreference(steering, fixture, preference);
+                }
+                int headIndex = count == 2 ? 1 : 2;
+                var head = new QueueSteering.Link(order, population, count, headIndex, -1);
+                var guidance = new QueueSteering.Request(actors.get(headIndex).observation(), 0, order, EPOCH,
+                    forward, settings);
+                var first = QueueSteering.evaluate(snapshot, head, guidance, limits);
+                require(first.status() == Status.READY && first.work() == 1 && first.preference().isEmpty(),
+                    "head leaves host guidance intact without reading a predecessor");
+            }
+        }
+        System.out.printf("Queue Java: sizes 2/16/128, followerWork=2 wireBytes=%d%n", expectedWire);
+    }
+
+    private static void queueRefusals(AvoidanceSnapshot snapshot, QueueSteering.Link link,
+                                     QueueSteering.Request request, long wireBytes) {
+        var limits = new SteeringTargets.FixedLimits(4096, 2);
+        var stale = new QueueSteering.Request(request.observed(), request.rank(), new Revision(46, 2),
+            request.epoch(), request.forward(), request.settings());
+        var invalid = new QueueSteering.Link(link.order(), link.population(), link.count(), 0, 0);
+        var unknown = new QueueSteering.Link(link.order(), link.population(), link.count(), 0, 2);
+        require(QueueSteering.evaluate(snapshot, link, stale, limits).status() == Status.STALE
+            && QueueSteering.evaluate(snapshot, invalid, request, limits).status() == Status.INVALID,
+            "the link requires a current order and distinct bodies");
+        var missing = QueueSteering.evaluate(snapshot, unknown, request, limits);
+        require(missing.status() == Status.MISSING_DATA && missing.issue() == Steering.Issue.MISSING_TARGET_MOTION
+            && missing.preference().isEmpty(), "a predecessor without observed velocity cannot guide the follower");
+        var work = QueueSteering.evaluate(snapshot, link, request, new SteeringTargets.FixedLimits(4096, 1));
+        var wire = QueueSteering.evaluate(snapshot, link, request, new SteeringTargets.FixedLimits(wireBytes - 1, 2));
+        require(work.status() == Status.WORK_LIMIT && work.work() == 1 && work.preference().isEmpty()
+            && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0, "queue work and wire budgets");
+    }
+
+    private static void prepareQueuePreference(Steering steering, Fixture fixture, QueueSteering.Preference preference) {
+        var base = fixture.request(fixture.initial(), EPOCH, 256);
+        var previous = base.composition();
+        var composition = new ExtendedComposition(previous.axes(), null, null,
+            new Drive("rgn.move-velocity", preference.epoch(), new Velocity(preference.velocity())),
+            OptionalDouble.of(preference.terminalSpeedLimit()), null, null, null, null, previous.settings());
+        var physical = new Request(base.world(), base.body(), base.execution(), base.configuration(),
+            base.observed(), base.duration(), base.steering(), base.limits(), base.physical(), base.model(), composition);
+        var host = new Host() {
+            @Override
+            public Endpoint resolve(Locomotion input, long work) {
+                require(input.terminalSpeedLimit().orElseThrow() == preference.terminalSpeedLimit(),
+                    "locomotion receives the native terminal cap");
+                return fixture.resolve(input, work);
+            }
+
+            @Override
+            public Proof validate(Locomotion input, GroundPlanner.Phase phase, Trajectory trajectory, long work) {
+                return fixture.validate(input, phase, trajectory, work);
+            }
+        };
+        try (var phase = ready(steering.preparePhase(physical, host))) {
+            require(phase.execution().report().authority() == Authority.FREE && fixture.validations == 1,
+                "queue guidance follows normal physical preparation before publication");
+        }
+        fixture.collision = true;
+        var blocked = steering.preparePhase(physical, host);
+        require(blocked.diagnostics().status() == Status.COLLISION && blocked.phase().isEmpty(),
+            "queue terminal speed cap does not replace continuous body proof");
     }
 
     private static void formationPlacement(Steering steering) {

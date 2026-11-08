@@ -980,13 +980,36 @@ void queueOrder() {
     const QueueObservation head{
         actors[3].observation, 0, initial.revision, observed.epoch, observed.forward};
     const auto leading = evaluateQueue(source, initial, head, settings, work);
+    WorkBudget linkWork(3);
+    const auto followingLink =
+        evaluateQueueLink(source,
+                          {initial.revision, population, first.size(), first[2], first[1]},
+                          observed,
+                          settings,
+                          linkWork);
+    const auto leadingLink =
+        evaluateQueueLink(source,
+                          {initial.revision, population, first.size(), first[0], actors.size()},
+                          head,
+                          settings,
+                          linkWork);
     require(
         following.status == SteeringStatus::ready && following.preference
             && following.preference->predecessor.value == 2
             && std::abs(following.preference->gap - 1.75) < 1e-12
             && near(std::get<SteeringVelocityTarget>(following.preference->drive.target).velocity,
                     {.875, 0, 0})
-            && leading.status == SteeringStatus::ready && !leading.preference,
+            && leading.status == SteeringStatus::ready && !leading.preference
+            && followingLink.status == following.status && followingLink.preference
+            && followingLink.preference->predecessor.value
+                   == following.preference->predecessor.value
+            && followingLink.preference->gap == following.preference->gap
+            && followingLink.preference->terminalSpeedLimit
+                   == following.preference->terminalSpeedLimit
+            && std::get<SteeringVelocityTarget>(followingLink.preference->drive.target).velocity
+                   == std::get<SteeringVelocityTarget>(following.preference->drive.target).velocity
+            && leadingLink.status == leading.status && !leadingLink.preference
+            && linkWork.used() == 3,
         "follow the order, ignore a closer outsider and preserve head guidance");
     observed.order = changed.revision;
     observed.rank = 1;

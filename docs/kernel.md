@@ -8219,6 +8219,8 @@ O(1) travail et mémoire locale. Aucune allocation ni
 copie de l'ordre. L'hôte peut partager le même ordre
 et snapshot entre agents. La préparation physique
 et la publication du snapshot ont leurs propres coûts.
+Le [binding C et Java](build.md#local-queue-binding) transporte
+les deux entrées de l'ordre utilisées pour chaque corps.
 
 Les bancs Ground et Volume appliquent un freinage,
 une attente et une reprise sous la même autorité.

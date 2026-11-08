@@ -17,30 +17,31 @@ bool valid(const QueueSettings& settings) noexcept {
            && nonnegative(settings.maximumSpeed) && nonnegative(settings.brakingDeceleration)
            && settings.brakingDeceleration > 0;
 }
-} // namespace
-
-QueueResult evaluateQueue(const NeighborSource& source,
-                          QueueOrder order,
-                          const QueueObservation& observed,
-                          const QueueSettings& settings,
-                          WorkBudget& work) noexcept {
+QueueResult resolveQueue(const NeighborSource& source,
+                         SourceRevision order,
+                         SourceRevision population,
+                         std::size_t count,
+                         const QueueObservation& observed,
+                         const QueueSettings& settings,
+                         WorkBudget& work,
+                         auto readIndex) noexcept {
     if (!work.consume(1))
         return {SteeringStatus::workLimit, {}};
     if (!valid(settings))
         return {SteeringStatus::invalidSettings, {}};
-    if (!steering_detail::validSteeringRevision(order.revision)
+    if (!steering_detail::validSteeringRevision(order)
         || !steering_detail::validSteeringRevision(observed.order) || !observed.self.body.value)
         return {SteeringStatus::invalidInput, {}};
-    const auto snapshot = steering_detail::validateSteeringSnapshot(
-        source.description(), order.population, observed.epoch);
+    const auto snapshot =
+        steering_detail::validateSteeringSnapshot(source.description(), population, observed.epoch);
     if (snapshot != SteeringStatus::ready)
         return {snapshot, {}};
-    if (order.revision != observed.order)
+    if (order != observed.order)
         return {SteeringStatus::staleTarget, {}};
     const auto actors = source.observations();
-    if (order.frontToBack.size() > actors.size() || observed.rank >= order.frontToBack.size())
+    if (count > actors.size() || observed.rank >= count)
         return {SteeringStatus::invalidInput, {}};
-    const auto selfIndex = order.frontToBack[observed.rank];
+    const auto selfIndex = readIndex(observed.rank);
     if (selfIndex >= actors.size())
         return {SteeringStatus::invalidInput, {}};
     const auto& self = actors[selfIndex];
@@ -55,7 +56,7 @@ QueueResult evaluateQueue(const NeighborSource& source,
     // remain with the separate movement preparation/admission.
     if (!work.consume(1))
         return {SteeringStatus::workLimit, {}};
-    const auto previous = order.frontToBack[observed.rank - 1];
+    const auto previous = readIndex(observed.rank - 1);
     if (previous >= actors.size() || previous == selfIndex)
         return {SteeringStatus::invalidInput, {}};
     const auto& predecessor = actors[previous];
@@ -99,5 +100,38 @@ QueueResult evaluateQueue(const NeighborSource& source,
             gap.lo,
             {steeringAlgorithms::moveVelocity, SteeringVelocityTarget{velocity}, observed.epoch},
             cap}};
+}
+} // namespace
+
+QueueResult evaluateQueue(const NeighborSource& source,
+                          QueueOrder order,
+                          const QueueObservation& observed,
+                          const QueueSettings& settings,
+                          WorkBudget& work) noexcept {
+    return resolveQueue(source,
+                        order.revision,
+                        order.population,
+                        order.frontToBack.size(),
+                        observed,
+                        settings,
+                        work,
+                        [&](std::size_t rank) { return order.frontToBack[rank]; });
+}
+
+QueueResult evaluateQueueLink(const NeighborSource& source,
+                              QueueLink link,
+                              const QueueObservation& observed,
+                              const QueueSettings& settings,
+                              WorkBudget& work) noexcept {
+    return resolveQueue(source,
+                        link.revision,
+                        link.population,
+                        link.count,
+                        observed,
+                        settings,
+                        work,
+                        [&](std::size_t rank) {
+                            return rank == observed.rank ? link.selfIndex : link.predecessorIndex;
+                        });
 }
 } // namespace rgn

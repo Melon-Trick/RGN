@@ -2127,6 +2127,31 @@ RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput
                                                  RgnAvoidanceSnapshot** snapshot,
                                                  RgnAvoidanceSnapshotReport* report);
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
+typedef struct RgnQueueSettings {
+    double minimumGap, timeHeadway, responseTime, maximumSpeed, brakingDeceleration;
+} RgnQueueSettings;
+typedef struct RgnQueueInput {
+    RgnObservation observed;
+    RgnSteeringEpoch epoch;
+    RgnRevision order, expectedOrder, population;
+    RgnVec3 forward;
+    RgnQueueSettings settings;
+    uint64_t rank, count, selfIndex, predecessorIndex, work;
+} RgnQueueInput;
+typedef struct RgnQueueReport {
+    RgnVec3 velocity;
+    RgnSteeringEpoch epoch;
+    double gap, terminalSpeedLimit;
+    uint64_t predecessor, work;
+    RgnSteeringIssue issue;
+    uint32_t hasPreference;
+} RgnQueueReport;
+// The host supplies two entries of the declared order. For rank zero the
+// predecessor index is ignored and READY leaves hasPreference clear.
+// Use both velocity and terminalSpeedLimit at the returned epoch.
+RGN_JAVA_API RgnStatus rgnSteeringEvaluateQueue(const RgnAvoidanceSnapshot* snapshot,
+                                                const RgnQueueInput* input,
+                                                RgnQueueReport* output);
 typedef struct RgnFlockInfluence {
     double radius, weight;
 } RgnFlockInfluence;

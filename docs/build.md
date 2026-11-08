@@ -4948,3 +4948,46 @@ snapshot. Le steering Java et le paquet installé passent sous
 Windows et Linux x64, y compris la preuve physique T159 face au
 voisin indépendant.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="local-queue-binding"></a>
+
+## Suivi de file locale en C et Java — T161
+
+`rgnSteeringEvaluateQueue` et `QueueSteering.evaluate` empruntent
+le snapshot. L'hôte transmet la taille déclarée de son ordre et
+les indices du corps et de son prédécesseur immédiat. Le noyau
+partage les validations et le calcul entre la vue de paire et
+l'ordre complet. Les révisions de l'ordre et de la population,
+le repère, l'instant et l'observation du corps sont comparés.
+La tête renvoie `READY` avec une préférence absente.
+
+Copier l'ordre entier coûterait du travail et des octets à chaque
+agent. Une sélection par distance pourrait choisir le corps d'une
+autre file. La paire publiée conserve le lien choisi par l'hôte.
+Le noyau valide les deux entrées utilisées. L'hôte demeure
+responsable de l'ordre complet et de sa publication par révision.
+Le calcul et le transport demandent O(1) travail et mémoire
+temporaire pour un corps, hors construction du snapshot et preuve
+physique. Le C ne fait aucune allocation de conversion.
+[Reynolds](https://www.red3d.com/cwr/steer/LeaderFollow.html) ·
+[Treiber et al.](https://arxiv.org/abs/cond-mat/0002177) ·
+[Seyfried et al.](https://arxiv.org/abs/physics/0506170).
+
+La vue complète et la paire retournent la même préférence, le
+même écart et la même limite terminale dans le banc C++. Le
+suiveur consomme deux crédits et la tête un crédit. Java demande
+400 octets de transport pour 2, 16 et 128 corps. Les bancs refusent
+un ordre périmé, un prédécesseur invalide ou de vitesse inconnue,
+et l'épuisement des plafonds.
+
+La vitesse, l'epoch et la limite terminale sont disponibles
+ensemble. Le banc Java compose la consigne dans `MOVE_VELOCITY`.
+Le callback de locomotion reçoit la limite native et le balayage
+refuse un obstacle avant toute prise d'autorité.
+
+La validation ciblée couvre 19 tests natifs, trois contrats C,
+le steering Java et le paquet installé sous Windows et Linux x64.
+Le formatage épinglé est conforme. L'audit de nommage atteint
+55 fichiers via quatre unités sans diagnostic, avec 370 fichiers
+hors de la base ciblée.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

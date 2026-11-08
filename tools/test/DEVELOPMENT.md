@@ -885,6 +885,13 @@ natif déjà compilé. Comparer les appels individuels et groupés
 pour 4, 16 et 128 acteurs, puis vérifier les statuts, la fermeture
 du snapshot, le préfixe traité et les plafonds indépendants.
 
+Pour la vue de file T161, ajouter `steering-target-queue-*` et
+`steering-execution-speed-limit-*` aux treize tests natifs T159.
+Rejouer les trois contrats C, `testSteeringJava` et `testBindingPackage`
+sur Windows et Linux x64. Comparer la paire à l'ordre complet, mesurer
+les octets pour 2, 16 et 128 corps et vérifier la limite transmise
+au préparateur physique.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

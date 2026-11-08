@@ -9,6 +9,12 @@ struct QueueOrder {
     // The host publishes unique snapshot indices, head first, under this revision.
     std::span<const std::size_t> frontToBack;
 };
+struct QueueLink {
+    SourceRevision revision, population;
+    // The host supplies the size of the full order and its entries at rank
+    // and rank - 1. A head never reads predecessorIndex.
+    std::size_t count, selfIndex, predecessorIndex;
+};
 struct QueueObservation {
     const MovementObservation& self;
     std::size_t rank;
@@ -44,4 +50,9 @@ struct QueueResult {
                                         const QueueObservation&,
                                         const QueueSettings&,
                                         WorkBudget&) noexcept;
+[[nodiscard]] QueueResult evaluateQueueLink(const NeighborSource&,
+                                            QueueLink,
+                                            const QueueObservation&,
+                                            const QueueSettings&,
+                                            WorkBudget&) noexcept;
 } // namespace rgn
