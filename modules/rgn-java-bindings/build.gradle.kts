@@ -55,6 +55,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringEvaluateOvertake", "rgnSteeringEvaluateMerge",
             "rgnSteeringFollowVectorField", "rgnSteeringFollowSurfaceFlow", "rgnSteeringFollowSurface",
             "rgnSteeringFollowTerrain", "rgnSteeringClimbDirection",
+            "rgnDestinationFieldGround", "rgnDestinationFieldVolume", "rgnDestinationFieldShare",
+            "rgnDestinationFieldDestroy", "rgnDestinationFieldLookup", "rgnDestinationFieldState",
+            "rgnDestinationFieldFollow",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
             "rgnSteeringEvaluateQueue", "rgnSteeringEvaluateYield", "rgnSteeringEvaluateFlock", "rgnSteeringResolveFormationCenter",
             "rgnSteeringSelectFormationSlot", "rgnSteeringResolveAssignedFormationMember",
@@ -125,6 +128,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringFieldObservation", "RgnSteeringVectorSample", "RgnSteeringSurfaceSample",
             "RgnSteeringSurfaceReference", "RgnSteeringClimbSupport", "RgnSteeringTerrainSettings",
             "RgnSteeringSampleReport",
+            "RgnDestinationFieldReport", "RgnDestinationLookupReport", "RgnDestinationStateReport",
             "RgnFormationCenterInput", "RgnFormationSlot", "RgnFormationInput", "RgnFormationPlacementReport",
             "RgnSteeringLeadReport", "RgnSteeringInterceptionReport", "RgnSteeringLocalPose", "RgnSteeringPoseReport",
             "RgnSteeringTrailSample", "RgnSteeringTrailInput", "RgnSteeringRegionInput", "RgnSteeringExplorationSample",
@@ -233,7 +237,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContrac
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
     "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
-    "rgn/BindingPackageContract.java")
+    "rgn/DestinationFieldContract.java", "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -359,8 +363,10 @@ val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract"
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
 val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRouteContract")
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
+val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.DestinationFieldContract")
+bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testDimensionJava,
-        testGroundSessionJava, testRegionalRouteJava, testSteeringJava)
+        testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava)
 }

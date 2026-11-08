@@ -95,7 +95,7 @@ public final class FieldSteering {
         }, FieldSteering::readDrive);
     }
 
-    private static void writeObserved(MemorySegment output, Observed input) {
+    static void writeObserved(MemorySegment output, Observed input) {
         ExecutionWire.write(RgnSteeringFieldObservation.body(output), input.body());
         SteeringWire.writeEpoch(RgnSteeringFieldObservation.epoch(output), input.epoch().steering());
         GroundWire.write(RgnSteeringFieldObservation.field(output), input.epoch().guide());

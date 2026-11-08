@@ -108,7 +108,11 @@ RgnStatus create(uint64_t credits,
         // O(1) control ownership. Dynamic source/geometry/table payloads are
         // reported separately; shared_ptr allocator overhead and host-owned
         // callback data are excluded from these byte counts.
-        output->ownerBytes = sizeof(DestinationOwner) + sizeof(RgnDestinationField);
+        // Include the one retained native callback adapter as well as the
+        // initial handle. Extra aliases own another handle each; VM stubs,
+        // model allocations and shared_ptr control blocks remain separate.
+        output->ownerBytes =
+            sizeof(DestinationOwner) + sizeof(HostWorld) + sizeof(RgnDestinationField);
         status = build(*owner, work, *output);
         if (status == rgnReady)
             *handle = new RgnDestinationField{std::move(owner)};

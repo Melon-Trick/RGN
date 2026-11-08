@@ -3034,5 +3034,15 @@ seule table par deux corps compatibles. Les refus couvrent les observations
 et mondes périmés, les données manquantes, la déconnexion physique, les quotas
 de construction et les crédits propres aux lecteurs. Fermer le premier
 handle avant de lire le second. Rejouer `rgn.movement-graph-flow-field` pour
-le service natif consommé. Ce scope C ne qualifie pas encore la façade JVM
-ni son raccord à une admission physique depuis le champ.
+le service natif consommé. Compléter ce scope C avec les contrats JVM
+ci-dessous pour qualifier la préparation physique.
+
+Pour la façade T167, cibler :rgn-java-bindings:testDestinationFieldJava et
+:rgn-java-bindings:testDestinationFieldPackage sur Windows/Linux x64, avec
+FFM régénéré depuis l'en-tête courant et le transport recompilé. La seconde
+tâche réutilise le précontrôle de BindingPackageContract et exécute uniquement
+DestinationFieldContract. Cinq catégories : Ground, Volume, propriétaires/
+callbacks, validité/ressources et préparation physique des deux gabarits.
+Le cas stationnaire distingue le changement de vitesse d'une arrivée.
+Cibler aussi ^rgn[.]incremental-destination-(routes|resources)$ pour les oracles
+natifs exacts. Les tests de préparation n'appliquent aucune commande.

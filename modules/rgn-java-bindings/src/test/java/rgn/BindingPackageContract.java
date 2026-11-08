@@ -10,6 +10,18 @@ public final class BindingPackageContract {
     private BindingPackageContract() {}
 
     public static void main(String[] args) throws Exception {
+        verifyPackage(args);
+        var library = Path.of(args[0]);
+        GroundContract.main(new String[]{library.toString()});
+        GroundSessionContract.main(new String[]{library.toString()});
+        VolumeContract.main(new String[]{library.toString()});
+        GroupContract.main(new String[]{library.toString()});
+        RegionalRouteContract.main(new String[]{library.toString()});
+        SteeringContract.main(new String[]{library.toString()});
+        System.out.println("PASS installed binding with isolated library search");
+    }
+
+    static void verifyPackage(String[] args) throws Exception {
         var library = Path.of(args[0]);
         var jar = Path.of(args[1]);
         var directory = library.getParent().getParent();
@@ -36,13 +48,6 @@ public final class BindingPackageContract {
         if (args.length > 2) {
             rejectBinary(Path.of(args[2]));
         }
-        GroundContract.main(new String[]{library.toString()});
-        GroundSessionContract.main(new String[]{library.toString()});
-        VolumeContract.main(new String[]{library.toString()});
-        GroupContract.main(new String[]{library.toString()});
-        RegionalRouteContract.main(new String[]{library.toString()});
-        SteeringContract.main(new String[]{library.toString()});
-        System.out.println("PASS installed binding with isolated library search");
     }
 
     private static void rejectBinary(Path path) throws IOException {

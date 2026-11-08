@@ -5302,8 +5302,8 @@ racine et l'absence de route, la fermeture du premier handle avant lecture du
 second, les données manquantes et les quotas. Les résultats ne certifient
 ni une compatibilité arbitraire entre profils ni le corps courant : son
 mouvement doit encore passer par la préparation physique et l'autorité existantes.
-La façade JVM, ses callbacks partagés et son paquet installé restent à
-qualifier pour terminer T167. Le backlog global demeure ouvert.
+La façade JVM et le paquet installé sont qualifiés ci-dessous. Le backlog
+global demeure ouvert.
 
 
 Validation de cette unité C : les cinq catégories destination-field et les
@@ -5318,3 +5318,74 @@ Le formatage 22.1.8 passe sur 432 fichiers possédés.
 L'audit de nommage ciblé parse les deux nouvelles unités et 42 fichiers
 avec leurs en-têtes, sans diagnostic ; 390 fichiers sont hors de cet audit.
 Aucun algorithme natif, Studio ou adaptateur de jeu n'est modifié par ce lot.
+
+
+<a id="java-shared-destination-field"></a>
+
+### Champ partagé en Java — fin de T167
+
+
+Une instance Java partage une petite durée de vie locale avec ses copies :
+thread créateur, arena confinée de callbacks, nombre de handles et garde
+commune. Le dernier close détruit le handle natif avant de fermer l'arena.
+Les tableaux et structures d'entrée restent dans une arena d'appel ; les
+conversions GroundWire/VolumeWire et les upcalls existants sont réutilisés.
+Le partage natif demeure celui du service C, sans second graphe Java.
+Les compteurs et identifiants opaques traversent le binding sans calcul de
+navigation. Les crédits natifs, la mémoire temporaire native et les octets
+de conversion FFM ont des limites publiques distinctes.
+
+Une arena globale garderait les stubs indéfiniment ; une arena par copie
+laisserait la source native avec des pointeurs vers la copie fermée. Une
+arena partagée entre threads ne rendrait pas ce service propriétaire-thread
+concurrent. Une libération par GC perdrait le moment explicite demandé.
+Le coût du suivi Java est fixe par lecture, celui du parcours natif reste
+celui déjà documenté ; les stubs VM et objets hôtes ne sont pas des octets
+de table. La responsabilité de close reste explicite, comme AutoCloseable.
+[Arena Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) ·
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+La troisième source décrit l'invariant de vie des callbacks FFI ; elle
+n'introduit ni code Rust ni mécanisme de build supplémentaire.
+
+
+DestinationField.ground/volume réutilisent les deux constructeurs C du noyau.
+lookup, state et follow exposent décisions, états et préférences datées.
+ReadLimits sépare octets FFM, crédits natifs et mémoire du contexte de lecture ;
+les quotas propres à la source restent ceux de sa construction. Les causes
+d'exception hôte sont inspectables dans Build.callbackFailure.
+ownerBytes compte le propriétaire natif, HostWorld et le premier handle.
+Les copies ajoutent leur contrôle de handle ; modèles, blocs de contrôle
+shared_ptr, stubs VM et données hôtes restent hors de ces compteurs.
+
+Cinq catégories Java passent directement et depuis le paquet installé sur
+Windows/Linux x64 : Ground, Volume, propriétaires/callbacks,
+validité/ressources et préparation physique. Les décisions dirigées à coût nul
+concordent avec les traces C : deux actions Ground, trois Volume. Fermer le
+premier handle préserve le second ; réentrance et mauvais thread sont refusés.
+Les lectures gardent leurs propres crédits et refus d'observation/révision.
+
+SteeringPhase vérifie les bornes de la trajectoire pour chaque corps : le corps
+bas est admis, le plus haut refusé sur obstacle, au sol et en volume. Aucune
+commande n'est appliquée par ces tests de préparation. Une action stationnaire
+hors destination retourne REFUSED/UNDEFINED_DIRECTION en suivi de translation ;
+elle conserve une décision originale et ne produit pas une fausse arrivée.
+Localisation et compatibilité des profils restent déclarées par l'hôte.
+Les constructeurs consomment RgnMove/RgnVolumeMove ; sources avancées et
+compteurs fins de traversée restent à examiner dans l'audit de couverture.
+
+Dix CTests ciblés passent par OS : sept C champ/steering, le flow-field physique
+et les oracles destination-routes/resources (coûts, cycles nuls, exhaustivité,
+limites). Les paquets vérifient le JAR chargé, les licences et les refus de
+chargement, avec PATH Windows limité à System32 et sans LD_LIBRARY_PATH/
+LD_PRELOAD sous Linux. Le message Linux stack-guard vient du chargement négatif
+du JAR comme bibliothèque, avant le chargement normal de RGN.
+
+FFM est régénéré avec jextract 25 vérifié puis supprimé de ses dossiers
+temporaires bornés. Les deux paquets existants sont réutilisés. Le formateur
+22.1.8 vérifie 432 fichiers C++ possédés et les deux nouveaux fichiers Java
+(style Java LLVM, quatre espaces, 100 colonnes, imports et caractères non
+blancs préservés) ; l'idempotence est contrôlée. Le nommage parse deux unités
+C/C++ et 42 fichiers avec leurs en-têtes sans diagnostic ; 390 fichiers sont
+hors audit. Aucune nouvelle campagne Studio/Paper/autres familles n'est déduite.
+T167 est terminée dans ce périmètre ; la qualification globale reste ouverte.

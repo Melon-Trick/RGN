@@ -484,6 +484,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   tangent. Le découpage en tuiles et la réparation du champ restent ouverts.
   [T166](docs/build.md#host-field-surface-binding) expose les
   échantillons de champ et de surface en C et Java.
+  [T167](docs/build.md#java-shared-destination-field) partage aussi la table
+  Ground/Volume en C/Java, avec copies, révisions, quotas et préparation
+  physique propre au lecteur sur Windows/Linux x64.
   [T25g](docs/kernel.md#surface-steering) qualifie le maintien d'une
   distance signée, la garde sur une pente et la progression en contact
   continu sur une paroi fixe. Les transitions de contact restent ouvertes.

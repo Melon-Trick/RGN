@@ -65,27 +65,41 @@ Les trois sources ci-dessus ont été revérifiées le 8 novembre ; Dijkstra
 n'est accessible ici qu'en notice éditeur, pas en texte intégral. Ce
 raccord ne change pas l'algorithme natif déjà qualifié T25f.
 
+### Durées de vie et conversion Java
+
+Une instance Java partage une petite durée de vie locale avec ses copies :
+thread créateur, arena confinée de callbacks, nombre de handles et garde
+commune. Le dernier close détruit le handle natif avant de fermer l'arena.
+Les tableaux et structures d'entrée restent dans une arena d'appel ; les
+conversions GroundWire/VolumeWire et les upcalls existants sont réutilisés.
+Le partage natif demeure celui du service C, sans second graphe Java.
+Les compteurs et identifiants opaques traversent le binding sans calcul de
+navigation. Les crédits natifs, la mémoire temporaire native et les octets
+de conversion FFM ont des limites publiques distinctes.
+
+Une arena globale garderait les stubs indéfiniment ; une arena par copie
+laisserait la source native avec des pointeurs vers la copie fermée. Une
+arena partagée entre threads ne rendrait pas ce service propriétaire-thread
+concurrent. Une libération par GC perdrait le moment explicite demandé.
+Le coût du suivi Java est fixe par lecture, celui du parcours natif reste
+celui déjà documenté ; les stubs VM et objets hôtes ne sont pas des octets
+de table. La responsabilité de close reste explicite, comme AutoCloseable.
+[Arena Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) ·
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+La troisième source décrit l'invariant de vie des callbacks FFI ; elle
+n'introduit ni code Rust ni mécanisme de build supplémentaire.
+
 ### Validation et prochaine action
 
-Le [raccord C](docs/build.md#shared-destination-field-transport) est implémenté
-avec les services natifs, dans transport/destination_field.cpp et son contrat
-C à cinq catégories. Sept CTests de transport passent sur Windows/Linux x64,
-ainsi que le contrat natif movement-graph-flow-field sur les deux OS.
-Le formateur 22.1.8 passe et l'audit de nommage ciblé est sans diagnostic.
-La tâche T167 reste ouverte.
+Le [résultat complet de T167](docs/build.md#java-shared-destination-field)
+conserve contexte, choix et limites. Dix CTests passent par OS. Les cinq
+catégories Java passent directement et depuis le paquet installé Windows/Linux
+x64 avec FFM régénéré. Le corps bas est admis et le plus haut refusé sur
+obstacle dans les deux domaines. L'action stationnaire hors destination est
+refusée en translation. Formatage et nommage ciblé vérifiés ; steering
+utilisateur préservé.
 
-Raccorder maintenant la façade Java à ces entrées natives. Réutiliser les
-conversions GroundWire/VolumeWire et les callbacks existants. Plusieurs handles
-Java doivent conserver la même arena de callbacks jusqu'à leur dernière
-fermeture, avec accès propriétaire et garde commune contre la réentrance.
-Ne pas recopier la géométrie, le graphe ou la recherche dans chaque lecteur.
-Exposer les décisions, états, révisions et compteurs sans inférer la
-compatibilité physique des profils ni la localisation depuis une position.
-
-Qualifier le raccord complet C++/C/Java : décisions dirigées à coûts nuls,
-racine, deux corps compatibles, observations/mondes périmés, absence de route,
-source incomplète, quotas, fermeture des propriétaires et conservation des
-callbacks. Faire préparer la préférence du champ avec le corps réellement
-observé et vérifier un refus physique propre au lecteur. Régénérer FFM depuis
-le même en-tête et vérifier les paquets installés sur Windows/Linux x64.
-Ce lot ne clôt pas à lui seul le backlog produit.
+Committer l'unité, puis remplacer le bloc par T168 : auditer la couverture
+C++/C/Java/DSL et ses manques réels avant le prochain correctif. Le backlog
+global et l'objectif Codex demeurent ouverts.

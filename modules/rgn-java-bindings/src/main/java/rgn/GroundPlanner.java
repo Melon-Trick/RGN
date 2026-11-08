@@ -681,6 +681,12 @@ public final class GroundPlanner {
     static final class HostCallbacks {
         private Throwable failure;
 
+        Throwable takeFailure() {
+            var result = failure;
+            failure = null;
+            return result;
+        }
+
         MemorySegment groundHost(Arena call, Validator validator, Arena lifetime) {
             var host = RgnGroundHost.allocate(call);
             RgnGroundHost.validate(host, validator(validator, lifetime));
