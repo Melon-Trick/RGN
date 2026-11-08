@@ -86,4 +86,9 @@ struct SteeringExecutionBuild {
     // Projected terminal velocity, published only after physical admission.
     std::optional<Vec3> avoidedVelocity{};
 };
+
+struct SteeringSelectedExecutionBuild {
+    SteeringExecutionBuild phase;
+    std::optional<std::size_t> branch;
+};
 } // namespace rgn

@@ -81,6 +81,10 @@ final class SteeringPhaseContract {
         }
 
         Request request(Observation observed, Epoch facingEpoch, long work) {
+            return request(observed, facingEpoch, work, 0);
+        }
+
+        Request request(Observation observed, Epoch facingEpoch, long work, long conversionBytes) {
             var facing = new Facing("rgn.face-target", new FacingObservation(FORWARD, ZERO, facingEpoch, UP),
                 UP, null, null, null);
             var axes = new Composition(new Target(new Vec3(4, 0, 0), null), null, null, null, facing);
@@ -90,7 +94,7 @@ final class SteeringPhaseContract {
             var settings = new Settings(4, 10, 0, 1, OptionalDouble.empty(), null, null, OptionalDouble.empty(),
                 new FacingSettings(2, 4, 10));
             return new Request(new World(WORLD, FRAME, ZERO), 1, GRANT, new Revision(25, 1), observed,
-                2, settings, new Limits(2, 32, 4096, 0, 0, work),
+                2, settings, new Limits(2, 32, 4096, conversionBytes, 0, work),
                 new PhysicalLimits(1e-9, 1e-9, 1e-9, 1, 4096, 4096, 4096), new SampledModel(model), composition);
         }
 
@@ -119,15 +123,36 @@ final class SteeringPhaseContract {
     static void run(Steering steering) {
         course(steering, true);
         course(steering, false);
+        course(steering, true, true);
+        course(steering, false, true);
         refusals(steering);
         interrupt(steering);
+        conditionalRefusals(steering);
+        interrupt(steering, true);
         System.out.println("Steering Java phase: Ground/Volume, physical refusal, stale world and observed release");
     }
 
     private static void course(Steering steering, boolean ground) {
+        course(steering, ground, false);
+    }
+
+    private static Request selected(Request request, boolean ground) {
+        var composition = request.composition();
+        var unused = new ExtendedComposition(composition.axes(), "test.unselected", null, null,
+            OptionalDouble.empty(), null, null, null, null, composition.settings());
+        var supported = new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.of(0));
+        return request.withSelection(Steering.selection(1).when(supported, ground ? composition : unused)
+            .otherwise(ground ? unused : composition));
+    }
+
+    private static void course(Steering steering, boolean ground, boolean conditional) {
         var fixture = new Fixture(ground);
         var initial = fixture.initial();
-        try (var phase = ready(steering.preparePhase(fixture.request(initial, EPOCH, 256), fixture))) {
+        var request = fixture.request(initial, EPOCH, 256, conditional ? 512 : 0);
+        var prepared = steering.preparePhase(conditional ? selected(request, ground) : request, fixture);
+        require(prepared.diagnostics().branch().equals(
+            conditional ? OptionalLong.of(ground ? 0 : 1) : OptionalLong.empty()), "reported physical branch");
+        try (var phase = ready(prepared)) {
             try {
                 fixture.borrow.sample(1);
                 throw new AssertionError("escaped trajectory borrow accepted");
@@ -175,16 +200,48 @@ final class SteeringPhaseContract {
     }
 
     private static void interrupt(Steering steering) {
+        interrupt(steering, false);
+    }
+
+    private static void conditionalRefusals(Steering steering) {
+        var fixture = new Fixture(true);
+        var initial = fixture.initial();
+        var noWork = steering.preparePhase(selected(fixture.request(initial, EPOCH, 2, 512), true), fixture);
+        refused(noWork, Status.WORK_LIMIT);
+        require(noWork.diagnostics().branch().orElseThrow() == 0 && noWork.diagnostics().work() == 2
+            && fixture.validations == 0, "selection and transport share the phase grant " + noWork.diagnostics());
+        var noBytes = steering.preparePhase(selected(fixture.request(initial, EPOCH, 256), true), fixture);
+        refused(noBytes, Status.MEMORY_LIMIT);
+        require(noBytes.diagnostics().branch().isEmpty() && fixture.validations == 0, "no conversion before quota");
+        fixture.collision = true;
+        var collision = steering.preparePhase(selected(fixture.request(initial, EPOCH, 256, 512), true), fixture);
+        refused(collision, Status.COLLISION);
+        require(collision.diagnostics().branch().orElseThrow() == 0 && fixture.validations == 1,
+            "obstacle refuses the chosen phase without fallback");
+    }
+
+    private static void interrupt(Steering steering, boolean conditional) {
         var fixture = new Fixture(false);
         var initial = fixture.initial();
-        try (var phase = ready(steering.preparePhase(fixture.request(initial, EPOCH, 256), fixture))) {
+        var request = fixture.request(initial, EPOCH, 256, conditional ? 512 : 0);
+        try (var phase = ready(steering.preparePhase(conditional ? selected(request, false) : request, fixture))) {
             var execution = phase.execution();
             var current = begin(execution, initial);
+            if (conditional) {
+                var advance = execution.propose(current, 1).command().orElseThrow();
+                require(advance.kind() == CommandKind.ADVANCE, "selected phase starts moving");
+                current = new Observation(1, WORLD, current.version() + 1, advance.end(), fixture.middle,
+                    Optional.of(GRANT));
+                applied(execution, advance, current);
+                require(execution.report().authority() == Authority.OWNED, "motion receipt retains authority");
+            }
             execution.requestInterruption();
             var command = execution.propose(current, 1).command().orElseThrow();
             require(command.kind() == CommandKind.INTERRUPT, "existing authority issues stop command");
+            var braking = new ExecutionDriver.Braking(current.state());
             applied(execution, command,
-                new Observation(1, WORLD, current.version() + 1, current.time(), fixture.start, Optional.empty()));
+                new Observation(1, WORLD, current.version() + 1, current.time() + braking.duration(),
+                    braking.terminal(), Optional.empty()));
             require(execution.report().phase() == Phase.INTERRUPTED && execution.report().authority() == Authority.FREE,
                 "stop settles only after its observed receipt");
         }

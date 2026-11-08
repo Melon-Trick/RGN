@@ -185,6 +185,24 @@ static void course(int ground) {
     require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) == rgnCollision
                 && !plan && !built.hasExecution,
             "collision between endpoints prevents authority installation");
+    const RgnSteeringCondition condition = {rgnSteeringSupportPresent, 1, 0};
+    const RgnSteeringExtendedComposition unused = {.linear = key("test.unselected")};
+    const RgnSteeringExtendedComposition choices[] = {ground ? composition : unused,
+                                                      ground ? unused : composition};
+    RgnSteeringSelection selection = {&condition, choices, 1, 2, 1};
+    RgnSteeringSelectedPhaseReport selected;
+    input.steering.maximumConversionBytes = 128;
+    const int checks = fixture.checks;
+    require(rgnSteeringPrepareSelectedPhase(&input, &selection, &host, &plan, &selected)
+                    == rgnCollision
+                && !plan && !selected.phase.hasExecution && selected.hasBranch
+                && selected.branch == (ground ? 0 : 1) && fixture.checks == checks + 1,
+            "physical refusal keeps the chosen branch and never evaluates another");
+    selection.choiceCount = 1;
+    require(rgnSteeringPrepareSelectedPhase(&input, &selection, &host, &plan, &selected)
+                    == rgnInvalid
+                && !plan && !selected.hasBranch && fixture.checks == checks + 1,
+            "a missing fallback prevents host callbacks");
     fixture.blocked = 0;
     fixture.endpointsOnly = 1;
     require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) != rgnReady

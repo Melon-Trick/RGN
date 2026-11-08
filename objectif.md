@@ -64,10 +64,11 @@ invalides, les quotas et le refus de la branche sélectionnée. Le cas
 C++ de réentrance vérifie qu'une tentative imbriquée invalide l'appel
 extérieur avant une préférence exploitable.
 
-Prochaine action : brancher la sélection sur la préparation physique
-d'une phase, avec la même observation et le même budget de bout en bout.
-Réutiliser la conversion C et le propriétaire de phase existants.
-Le rapport doit conserver la branche lors d'un refus physique, sans
-publication d'autorité ni essai d'une autre composition. Qualifier
-l'arrivée sous reçu, le refus sur obstacle et l'arrêt dans les deux
-langages avant tout adaptateur de plateforme.
+La [préparation physique](docs/build.md#conditional-steering-phase)
+réutilise la conversion C et le propriétaire de phase existants.
+L'observation et le budget sont communs à la sélection et à la
+préparation. Le rapport conserve l'index d'une branche physiquement
+refusée. Les contrats C++, C et Java passent sous Windows pour
+l'arrivée sous reçu, le refus sur obstacle, le budget et l'arrêt.
+Terminer le même périmètre sous Linux avant de passer à l'enchaînement
+de phases sous une autorité conservée.

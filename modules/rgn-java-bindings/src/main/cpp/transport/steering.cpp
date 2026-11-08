@@ -491,12 +491,13 @@ SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
         return {status, {}};
     return evaluate(input, {}, &composition, work, extension);
 }
+} // namespace
 
-SteeringEvaluation evaluateSelection(const RgnSteeringInput& input,
-                                     const RgnSteeringSelection* selection,
-                                     WorkBudget& work,
-                                     QuotaResource& conversion,
-                                     RgnSteeringSelectionReport& output) {
+SteeringBranchSelection
+rgn_java::steering_wire::selectComposition(const RgnSteeringInput& input,
+                                           const RgnSteeringSelection* selection,
+                                           WorkBudget& work,
+                                           std::pmr::memory_resource& conversion) {
     if (!selection || !selection->choices || !selection->choiceCount
         || selection->conditionCount != selection->choiceCount - 1
         || (selection->conditionCount && !selection->conditions)
@@ -534,16 +535,9 @@ SteeringEvaluation evaluateSelection(const RgnSteeringInput& input,
         conditions.push_back(
             {support, wire.hasMaximumSpeed ? std::optional{wire.maximumSpeed} : std::nullopt});
     }
-    const auto chosen =
-        selectSteeringBranch(conditions, selection->maximumConditions, state(input.observed), work);
-    if (!chosen.branch)
-        return {chosen.status, {}};
-    output.branch = *chosen.branch;
-    output.hasBranch = 1;
-    const auto& composition = selection->choices[*chosen.branch];
-    return evaluateComposition(input, &composition.axes, work, &composition);
+    return selectSteeringBranch(
+        conditions, selection->maximumConditions, state(input.observed), work);
 }
-} // namespace
 
 extern "C" RgnStatus rgnSteeringEvaluate(const RgnSteeringInput* input,
                                          const RgnSteeringTerm* terms,
@@ -587,8 +581,14 @@ extern "C" RgnStatus rgnSteeringComposeSelection(const RgnSteeringInput* input,
     return call(
         input,
         &output->selected.preference,
-        [&](const auto& value, auto& work, auto& conversion) {
-            return evaluateSelection(value, selection, work, conversion, *output);
+        [&](const auto& value, auto& work, auto& conversion) -> SteeringEvaluation {
+            const auto chosen = selectComposition(value, selection, work, conversion);
+            if (!chosen.branch)
+                return {chosen.status, {}};
+            output->branch = *chosen.branch;
+            output->hasBranch = 1;
+            const auto& composition = selection->choices[*chosen.branch];
+            return evaluateComposition(value, &composition.axes, work, &composition);
         },
         &output->selected);
 }

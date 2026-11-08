@@ -298,7 +298,7 @@ public final class Steering {
             OptionalLong.empty()));
     }
 
-    private static ExtendedReport readExtended(Status status, MemorySegment output, long wireBytes) {
+    static ExtendedReport readExtended(Status status, MemorySegment output, long wireBytes) {
         return new ExtendedReport(SteeringWire.report(status, RgnSteeringExtendedReport.preference(output), wireBytes),
             RgnSteeringExtendedReport.passiveTranslation(output) != 0,
             RgnSteeringExtendedReport.hasTerminalSpeedLimit(output) == 0 ? OptionalDouble.empty()

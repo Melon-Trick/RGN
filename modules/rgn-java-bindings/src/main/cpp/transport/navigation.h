@@ -1933,6 +1933,11 @@ typedef struct RgnSteeringPhaseReport {
     RgnStatus preferenceStatus;
     uint32_t hasExecution;
 } RgnSteeringPhaseReport;
+typedef struct RgnSteeringSelectedPhaseReport {
+    RgnSteeringPhaseReport phase;
+    uint64_t branch;
+    uint32_t hasBranch;
+} RgnSteeringSelectedPhaseReport;
 // The epoch in steering supplies observed time/frame. The interval supplies
 // phase duration. {0,0} is the free observed owner. Callbacks are borrowed
 // through preparation only. Use the returned plan with the execution API.
@@ -1941,6 +1946,11 @@ RGN_JAVA_API RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* inpu
                                                const RgnSteeringPhaseHost* host,
                                                RgnPlan** plan,
                                                RgnSteeringPhaseReport* output);
+RGN_JAVA_API RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInput* input,
+                                                       const RgnSteeringSelection* selection,
+                                                       const RgnSteeringPhaseHost* host,
+                                                       RgnPlan** plan,
+                                                       RgnSteeringSelectedPhaseReport* output);
 // Publish a newer physical world/frame before proposing further commands.
 RGN_JAVA_API RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision world, RgnRevision frame);
 // Tokens are usable only inside their validator callback on the owner thread.

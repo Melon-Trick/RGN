@@ -267,6 +267,10 @@ struct SteeringSelection {
     // One composition per condition, followed by the explicit fallback.
     std::span<const SteeringComposition> choices;
     std::size_t maximumConditions;
+
+    [[nodiscard]] bool hasFallback() const noexcept {
+        return !choices.empty() && conditions.size() == choices.size() - 1;
+    }
 };
 struct SteeringTerm {
     std::string_view strategy;

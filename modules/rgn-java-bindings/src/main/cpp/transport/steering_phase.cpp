@@ -4,6 +4,7 @@
 #include "steering_wire.h"
 #include "steering_phase_host.h"
 #include <rgn/movement/sampled_movement.h>
+#include <rgn/support/quota_resource.h>
 #include <cmath>
 #include <utility>
 
@@ -298,11 +299,14 @@ RgnPlan::RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
                         input.samplingBytes),
       checks(input.checkBytes, input.positionError, input.velocityError) {}
 
-extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
-                                             const RgnSteeringExtendedComposition* composition,
-                                             const RgnSteeringPhaseHost* host,
-                                             RgnPlan** handle,
-                                             RgnSteeringPhaseReport* output) {
+namespace {
+RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
+                       const RgnSteeringExtendedComposition* composition,
+                       const RgnSteeringSelection* selection,
+                       const RgnSteeringPhaseHost* host,
+                       RgnPlan** handle,
+                       RgnSteeringPhaseReport* output,
+                       RgnSteeringSelectedPhaseReport* selected) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -310,7 +314,7 @@ extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
     output->preferenceStatus = rgnAbsent;
     if (CallGuard::busy())
         return rgnReentrant;
-    if (!input || !composition || !host || !host->resolve || !host->validate
+    if (!input || (!composition && !selection) || !host || !host->resolve || !host->validate
         || !validPhaseInput(*input))
         return rgnInvalid;
     const auto& steering = input->steering;
@@ -329,6 +333,20 @@ extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
                 output.work = work.used();
             }
         } reportWork{plan->work, *output};
+        if (selection) {
+            QuotaResource conversion(steering.maximumConversionBytes,
+                                     *std::pmr::new_delete_resource());
+            const auto chosen = selectComposition(steering, selection, plan->work, conversion);
+            output->preference.preference.conversionPeakBytes = conversion.peak();
+            if (!chosen.branch) {
+                output->preferenceStatus =
+                    reportStatus(chosen.status, output->preference.preference.issue);
+                return output->preferenceStatus;
+            }
+            selected->branch = *chosen.branch;
+            selected->hasBranch = 1;
+            composition = &selection->choices[*chosen.branch];
+        }
         CompositionStorage storage;
         SteeringComposition decoded{};
         const auto status = decodeComposition(
@@ -397,6 +415,26 @@ extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
     } catch (...) {
         return rgnNativeFailure;
     }
+}
+} // namespace
+
+extern "C" RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
+                                             const RgnSteeringExtendedComposition* composition,
+                                             const RgnSteeringPhaseHost* host,
+                                             RgnPlan** handle,
+                                             RgnSteeringPhaseReport* output) {
+    return preparePhase(input, composition, nullptr, host, handle, output, nullptr);
+}
+
+extern "C" RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInput* input,
+                                                     const RgnSteeringSelection* selection,
+                                                     const RgnSteeringPhaseHost* host,
+                                                     RgnPlan** handle,
+                                                     RgnSteeringSelectedPhaseReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    return preparePhase(input, nullptr, selection, host, handle, &output->phase, output);
 }
 
 extern "C" RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision source, RgnRevision frame) {

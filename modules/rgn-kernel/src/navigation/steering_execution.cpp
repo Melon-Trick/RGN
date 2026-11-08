@@ -91,6 +91,48 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     return result;
 }
 
+SteeringSelectedExecutionBuild
+NavigationBuilder::buildSteeringExecution(std::optional<MovementExecution>& output,
+                                          SteeringMovementWorld& locomotion,
+                                          const std::shared_ptr<const MovementModel>& model,
+                                          const SteeringRegistry& registry,
+                                          const SteeringSelection& selection,
+                                          const MovementObservation& observed,
+                                          double duration,
+                                          SourceRevision execution,
+                                          WorkBudget& work,
+                                          std::pmr::memory_resource& memory,
+                                          const AvoidancePhaseInput* avoidance,
+                                          std::optional<SourceRevision> boundary) const {
+    if (busy_) {
+        fault_ = true;
+        return {{MovementStatus::invalidInput}, {}};
+    }
+    if (!selection.hasFallback() || output || !execution.identity || !execution.revision
+        || observed.owner)
+        return {{MovementStatus::invalidInput}, {}};
+    const auto chosen = selectSteeringBranch(
+        selection.conditions, selection.maximumConditions, observed.state, work);
+    if (!chosen.branch) {
+        SteeringExecutionBuild result{navigation_detail::movementStatus(chosen.status)};
+        result.preference.status = chosen.status;
+        return {result, {}};
+    }
+    return {buildSteeringExecution(output,
+                                   locomotion,
+                                   model,
+                                   registry,
+                                   selection.choices[*chosen.branch],
+                                   observed,
+                                   duration,
+                                   execution,
+                                   work,
+                                   memory,
+                                   avoidance,
+                                   boundary),
+            chosen.branch};
+}
+
 SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
     MovementExecution& owner,
     SteeringMovementWorld& locomotion,

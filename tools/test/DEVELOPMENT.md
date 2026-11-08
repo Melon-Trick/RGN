@@ -103,6 +103,11 @@ Pour les préférences conditionnelles T144, cibler
 `^rgn[.]java-steering-contract$` et `:rgn-java-bindings:testSteeringJava`.
 Les cas vérifient l'ordre, le seuil inclusif, le support, le budget et
 la conservation du refus de la branche choisie.
+Pour la préparation physique T144, cibler
+`^rgn[.]steering-execution-(conditional-|ground$|volume$|sweep$|authority$)`,
+`^rgn[.]java-steering(-phase)?-contract$` et `:rgn-java-bindings:testSteeringJava`.
+Les cas vérifient l'arrivée Ground, le repli Volume, le refus sur
+obstacle, l'épuisement avant callbacks et l'arrêt sous reçu.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

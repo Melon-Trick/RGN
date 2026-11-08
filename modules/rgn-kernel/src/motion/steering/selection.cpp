@@ -49,7 +49,7 @@ SteeringRegistry::compose(const SteeringSelection& selection,
         fault_ = true;
         return {{SteeringStatus::invalidInput, {}}, {}};
     }
-    if (selection.choices.empty() || selection.conditions.size() != selection.choices.size() - 1)
+    if (!selection.hasFallback())
         return {{SteeringStatus::invalidInput, {}}, {}};
     const auto before = work.used();
     const auto chosen =

@@ -7,6 +7,7 @@ import java.lang.foreign.SegmentAllocator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import java.util.function.LongFunction;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Reference;
@@ -27,6 +28,7 @@ import rgn.Steering.ExtendedReport;
 import rgn.Steering.FacingObservation;
 import rgn.Steering.Input;
 import rgn.Steering.Limits;
+import rgn.Steering.Selection;
 import rgn.Steering.Settings;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnMove;
@@ -40,13 +42,13 @@ import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnState;
-import rgn.internal.ffm.RgnSteeringExtendedReport;
 import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringLocomotion;
 import rgn.internal.ffm.RgnSteeringPhaseHost;
 import rgn.internal.ffm.RgnSteeringPhaseInput;
 import rgn.internal.ffm.RgnSteeringPhaseProof;
 import rgn.internal.ffm.RgnSteeringPhaseReport;
+import rgn.internal.ffm.RgnSteeringSelectedPhaseReport;
 import rgn.internal.ffm.RgnValidateSteeringPhase;
 import rgn.internal.ffm.RgnVec3;
 
@@ -74,7 +76,26 @@ public final class SteeringPhase implements AutoCloseable {
 
     public record Request(World world, long body, Revision execution, Revision configuration,
                           Observation observed, double duration, Settings steering, Limits limits,
-                          PhysicalLimits physical, Model model, ExtendedComposition composition) {}
+                          PhysicalLimits physical, Model model, ExtendedComposition composition,
+                          Selection selection) {
+        public Request {
+            if ((composition == null) == (selection == null)) {
+                throw new IllegalArgumentException("Provide one steering composition or selection");
+            }
+        }
+
+        public Request(World world, long body, Revision execution, Revision configuration,
+                       Observation observed, double duration, Settings steering, Limits limits,
+                       PhysicalLimits physical, Model model, ExtendedComposition composition) {
+            this(world, body, execution, configuration, observed, duration, steering, limits,
+                physical, model, composition, null);
+        }
+
+        public Request withSelection(Selection value) {
+            return new Request(world, body, execution, configuration, observed, duration, steering, limits,
+                physical, model, null, Objects.requireNonNull(value));
+        }
+    }
 
     public record Locomotion(Observation observed, Revision frame, Optional<FacingObservation> facing,
                              Optional<Vec3> velocity, Optional<Vec3> angularVelocity, OptionalDouble terminalSpeedLimit,
@@ -95,7 +116,12 @@ public final class SteeringPhase implements AutoCloseable {
     }
 
     public record Diagnostics(Status status, Optional<ExtendedReport> preference, long work,
-                              long preparationWork, long preparationPeakBytes) {}
+                              long preparationWork, long preparationPeakBytes, OptionalLong branch) {
+        public Diagnostics(Status status, Optional<ExtendedReport> preference, long work,
+                           long preparationWork, long preparationPeakBytes) {
+            this(status, preference, work, preparationWork, preparationPeakBytes, OptionalLong.empty());
+        }
+    }
 
     public record Preparation(Diagnostics diagnostics, Optional<SteeringPhase> phase) {}
 
@@ -180,14 +206,18 @@ public final class SteeringPhase implements AutoCloseable {
             var wire = new SteeringWire(arena, request.limits());
             try {
                 var input = writeRequest(wire, request);
-                var composition = wire.extendedComposition(request.composition());
-                var output = RgnSteeringPhaseReport.allocate(wire);
+                boolean conditional = request.selection() != null;
+                var intent = conditional ? wire.selection(request.selection()) : wire.extendedComposition(request.composition());
+                var selected = conditional ? RgnSteeringSelectedPhaseReport.allocate(wire) : MemorySegment.NULL;
+                var output = conditional ? RgnSteeringSelectedPhaseReport.phase(selected) : RgnSteeringPhaseReport.allocate(wire);
                 var callbacks = new HostCallbacks();
                 var nativeHost = host(arena, wire, host, callbacks);
                 Plan plan;
                 try {
                     plan = GroundPlanner.openNative(false, callbacks, (call, lifetime, ignored, handle, planReport) -> {
-                        int result = RgnNative.rgnSteeringPreparePhase(input, composition, nativeHost, handle, output);
+                        int result = conditional
+                            ? RgnNative.rgnSteeringPrepareSelectedPhase(input, intent, nativeHost, handle, selected)
+                            : RgnNative.rgnSteeringPreparePhase(input, intent, nativeHost, handle, output);
                         RgnPlanReport.status(planReport, result);
                         RgnPlanReport.work(planReport, RgnSteeringPhaseReport.work(output));
                         return result;
@@ -196,12 +226,12 @@ public final class SteeringPhase implements AutoCloseable {
                     if (refused.getCause() != null) {
                         throw refused;
                     }
-                    return new Preparation(readDiagnostics(refused.report().status(), output, wire.used()),
+                    return new Preparation(readDiagnostics(refused.report().status(), output, selected, wire.used()),
                         Optional.empty());
                 }
                 try {
                     var result = plan.adoptExecution(RgnSteeringPhaseReport.execution(output));
-                    return new Preparation(readDiagnostics(Status.READY, output, wire.used()),
+                    return new Preparation(readDiagnostics(Status.READY, output, selected, wire.used()),
                         Optional.of(new SteeringPhase(plan, result)));
                 } catch (RuntimeException | Error failure) {
                     plan.close();
@@ -364,16 +394,15 @@ public final class SteeringPhase implements AutoCloseable {
                                               : Optional.of(GroundWire.point(value.reinterpret(RgnVec3.sizeof())));
     }
 
-    private static Diagnostics readDiagnostics(Status status, MemorySegment output, long wireBytes) {
+    private static Diagnostics readDiagnostics(Status status, MemorySegment output, MemorySegment selected,
+                                               long wireBytes) {
         var preferenceStatus = Status.fromWire(RgnSteeringPhaseReport.preferenceStatus(output));
         var nativePreference = RgnSteeringPhaseReport.preference(output);
         var preference = preferenceStatus == Status.ABSENT ? Optional.<ExtendedReport>empty() :
-            Optional.of(new ExtendedReport(SteeringWire.report(preferenceStatus,
-                RgnSteeringExtendedReport.preference(nativePreference), wireBytes),
-                RgnSteeringExtendedReport.passiveTranslation(nativePreference) != 0,
-                RgnSteeringExtendedReport.hasTerminalSpeedLimit(nativePreference) == 0 ? OptionalDouble.empty()
-                    : OptionalDouble.of(RgnSteeringExtendedReport.terminalSpeedLimit(nativePreference))));
+            Optional.of(Steering.readExtended(preferenceStatus, nativePreference, wireBytes));
+        var branch = selected.equals(MemorySegment.NULL) || RgnSteeringSelectedPhaseReport.hasBranch(selected) == 0
+            ? OptionalLong.empty() : OptionalLong.of(RgnSteeringSelectedPhaseReport.branch(selected));
         return new Diagnostics(status, preference, RgnSteeringPhaseReport.work(output),
-            RgnSteeringPhaseReport.preparationWork(output), RgnSteeringPhaseReport.preparationPeakBytes(output));
+            RgnSteeringPhaseReport.preparationWork(output), RgnSteeringPhaseReport.preparationPeakBytes(output), branch);
     }
 }

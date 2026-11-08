@@ -4312,9 +4312,9 @@ prend O(N) temps et utilise O(1) espace temporaire. Le transport ajoute
 O(N) crédits et octets temporaires pour la conversion des conditions.
 Le décodage et le calcul de la branche s'ajoutent à ce même budget.
 
-La sélection décrit une préférence. Le raccord direct à la préparation
-physique reste à qualifier. Les clauses ordonnées bornent la première
-tranche sans sémantique de reprise ou d'état d'arbre implicite.
+La sélection de préférence et la [préparation d'une phase](#conditional-steering-phase)
+partagent le même sélecteur. Les clauses ordonnées restent sans état
+entre deux observations.
 [Colledanchise et Ögren, composition réactive](https://arxiv.org/abs/1709.00084) ·
 [OMG DMN, règles ordonnées](https://www.omg.org/spec/DMN/1.5/About-DMN) ·
 [Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/).
@@ -4323,4 +4323,37 @@ Sous Windows et Linux, les cinq contrats C++ ciblés, le contrat C
 de steering et la suite Java de steering passent. Les refus de quota
 et de condition invalide précèdent le calcul. Une branche qui échoue
 garde son diagnostic et aucun calcul de repli n'est lancé.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="conditional-steering-phase"></a>
+
+### Préparation physique d'une phase conditionnelle
+
+En C++, `NavigationBuilder::buildSteeringExecution` accepte une
+`SteeringSelection`. En Java, `preparePhase(request.withSelection(selection), host)`
+compose avec le même propriétaire de phase. Les entrées directes
+conservent leur signature. L'ABI expose un nouveau point d'entrée et
+un rapport qui ajoute l'index de branche au rapport de phase existant.
+
+La sélection examine l'état exact qui sert à préparer la phase.
+Le transport garde un seul budget pour convertir les conditions,
+choisir la branche, décoder sa composition et préparer le mouvement.
+Il libère les O(N) octets de conversion des conditions avant les
+callbacks physiques. Les coûts du modèle et de la validation
+s'ajoutent au budget existant.
+
+Un calcul de préférence séparé de la phase aurait demandé de
+revalider son observation et de rapprocher deux budgets. Réutiliser
+le propriétaire de phase préserve la validation du balayage, les
+reçus et la libération de l'autorité. Le refus physique conserve
+l'index choisi et ne publie aucune autorité. La suite de phases
+conditionnelles sous un permis conservé reste un périmètre distinct.
+[Sources et choix de sélection](#conditional-steering-preference) ·
+[Contrat de continuation native](kernel.md#local-steering-continuation).
+
+Sous Windows, les huit contrats C++ ciblés et les deux contrats C
+passent. La suite Java vérifie l'arrivée Ground, le repli Volume,
+le budget cumulé, le refus sur obstacle avec index conservé, puis
+le freinage après un reçu d'avancement. Le propriétaire est libéré
+au reçu d'arrêt.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).

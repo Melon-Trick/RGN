@@ -374,6 +374,21 @@ public:
                            std::pmr::memory_resource&,
                            const AvoidancePhaseInput* = nullptr,
                            std::optional<SourceRevision> boundary = {}) const;
+    // Select once on the observed state, then prepare exactly that phase
+    // with the remaining work. Its refusal never starts a second phase.
+    SteeringSelectedExecutionBuild
+    buildSteeringExecution(std::optional<MovementExecution>&,
+                           SteeringMovementWorld&,
+                           const std::shared_ptr<const MovementModel>&,
+                           const SteeringRegistry&,
+                           const SteeringSelection&,
+                           const MovementObservation&,
+                           double duration,
+                           SourceRevision execution,
+                           WorkBudget&,
+                           std::pmr::memory_resource&,
+                           const AvoidancePhaseInput* = nullptr,
+                           std::optional<SourceRevision> boundary = {}) const;
     // At a confirmed retained endpoint, prepare and propose exactly one
     // transition under the same configuration, work grant and authority.
     // No input is retained. Without a next boundary permit, the new phase

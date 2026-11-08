@@ -118,8 +118,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   compare la pose et la vitesse de commande, l'avancement observé et
   la libération après perte de la preuve.
   La [sélection conditionnelle T144](docs/build.md#conditional-steering-preference)
-  choisit une préférence dans le noyau pour C++ et Java. La préparation
-  physique conditionnelle et les autres opérateurs restent ouverts.
+  choisit une préférence dans le noyau pour C++ et Java. La [préparation
+  physique d'une phase](docs/build.md#conditional-steering-phase) applique
+  le choix avec les preuves et le propriétaire existants.
+  L'enchaînement de phases et les autres opérateurs restent ouverts.
   L'ouverture de sessions mixtes reste à traiter.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)

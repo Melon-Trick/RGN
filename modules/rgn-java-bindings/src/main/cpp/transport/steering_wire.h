@@ -31,6 +31,10 @@ rgn::SteeringStatus decodeComposition(const RgnSteeringInput&,
                                       rgn::WorkBudget&,
                                       CompositionStorage&,
                                       rgn::SteeringComposition&) noexcept;
+rgn::SteeringBranchSelection selectComposition(const RgnSteeringInput&,
+                                               const RgnSteeringSelection*,
+                                               rgn::WorkBudget&,
+                                               std::pmr::memory_resource&);
 RgnStatus writePreference(const rgn::SteeringEvaluation&,
                           RgnSteeringReport&,
                           RgnSteeringExtendedReport* = nullptr) noexcept;

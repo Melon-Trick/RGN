@@ -2996,9 +2996,34 @@ void directAvoidanceConfiguration() {
             "an avoidance section alone cannot enable steering");
 }
 
-void drive(bool ground) {
+SteeringSelectedExecutionBuild conditionalBuild(Fixture& f, bool ground, double duration = .5) {
+    SteeringComposition unused{};
+    unused.linear = "test.unselected";
+    const std::array conditions{SteeringCondition{SteeringSupportCondition::present, 0}};
+    const auto choices =
+        ground ? std::array{f.composition, unused} : std::array{unused, f.composition};
+    return f.builder.buildSteeringExecution(
+        f.execution,
+        f.host,
+        f.model,
+        f.registry,
+        SteeringSelection{conditions, choices, conditions.size()},
+        f.host.current,
+        duration,
+        grant,
+        f.work,
+        f.memory);
+}
+
+void drive(bool ground, bool conditional = false) {
     Fixture f(ground);
-    const auto build = f.build();
+    const auto build = [&] {
+        if (!conditional)
+            return f.build();
+        const auto selected = conditionalBuild(f, ground);
+        require(selected.branch == (ground ? 0 : 1), "supported branch or explicit fallback");
+        return selected.phase;
+    }();
     require(build.status == MovementStatus::ready && f.execution && f.host.sweeps == 1
                 && f.host.ordinaryChecks == 0 && !f.host.current.owner,
             "a single oriented preparation without effects");
@@ -3021,7 +3046,7 @@ void drive(bool ground) {
     require(bool(f.host.current.state.support) == ground, "physical support preserved");
 }
 
-void sweep() {
+void sweep(bool conditional = false) {
     Fixture f;
     f.configure(4096, 4);
     f.composition.radial.reset();
@@ -3029,7 +3054,13 @@ void sweep() {
     f.composition.facing->target = SteeringTarget{forward * -1};
     f.host.wall = .99;
     require(std::sin(2.0) < f.host.wall, "initial and final orientation are clear");
-    const auto blocked = f.build(1);
+    const auto blocked = [&] {
+        if (!conditional)
+            return f.build(1);
+        const auto selected = conditionalBuild(f, true, 1);
+        require(selected.branch == 0, "collision preserves the selected branch");
+        return selected.phase;
+    }();
     require(blocked.status == MovementStatus::refused
                 && blocked.refusal == MovementRefusal::collision && !f.execution
                 && f.host.sweeps == 1 && !f.host.current.owner && !blocked.preference.velocity,
@@ -3045,7 +3076,7 @@ void sweep() {
             "endpoint check never counts as a whole oriented sweep");
 }
 
-void authority() {
+void authority(bool conditional = false) {
     Fixture stale;
     require(stale.build().status == MovementStatus::ready, "bound candidate");
     ++stale.host.current.version;
@@ -3055,7 +3086,8 @@ void authority() {
             "same state under a newer observation cannot start the old program");
 
     Fixture deviate;
-    require(deviate.build().status == MovementStatus::ready, "prepare the physical movement");
+    const auto built = conditional ? conditionalBuild(deviate, true).phase : deviate.build();
+    require(built.status == MovementStatus::ready, "prepare the physical movement");
     require(deviate.build().status == MovementStatus::invalidInput,
             "the builder cannot overwrite an installed execution");
     deviate.tick(ExecutionEvent::began);
@@ -3378,6 +3410,14 @@ int main(int argc, char** argv) {
             sweep();
         else if (category == "authority")
             authority();
+        else if (category == "conditional-ground")
+            drive(true, true);
+        else if (category == "conditional-volume")
+            drive(false, true);
+        else if (category == "conditional-obstacle")
+            sweep(true);
+        else if (category == "conditional-stop")
+            authority(true);
         else if (category == "resources")
             resources();
         else if (category == "guided-ground")

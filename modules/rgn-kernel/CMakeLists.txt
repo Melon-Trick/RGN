@@ -295,6 +295,7 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-execution-contracts tests/steering_execution_tests.cpp)
     target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume sweep authority resources
+            conditional-ground conditional-volume conditional-obstacle conditional-stop
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals
             attitude-align attitude-match attitude-refusals
