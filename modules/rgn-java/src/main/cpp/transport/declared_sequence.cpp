@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "plan.h"
+#include "declared_input.h"
 #include <rgn/movement/sampled_movement.h>
 #include <cmath>
 #include <vector>
@@ -7,8 +7,7 @@
 using namespace rgn;
 using namespace rgn_java;
 
-namespace {
-bool validSequenceInput(const RgnGroundInput& input) noexcept {
+bool rgn_java::validSequenceInput(const RgnGroundInput& input) noexcept {
     const auto nonnegative = [](double value) { return std::isfinite(value) && value >= 0; };
     return valid(input.initial) && valid(input.terminal) && vector(input.gravity).finite()
            && input.world.identity && input.world.revision && input.request.identity
@@ -17,22 +16,17 @@ bool validSequenceInput(const RgnGroundInput& input) noexcept {
            && std::isfinite(input.maximumStep) && input.maximumStep > 0;
 }
 
-bool chargeBytes(uint64_t& remaining, uint64_t count, std::size_t stride) noexcept {
-    if (count > remaining / stride)
+bool rgn_java::chargeBytes(uint64_t& remaining, uint64_t count, std::size_t stride) noexcept {
+    if (count > remaining / stride || count > std::size_t(PTRDIFF_MAX) / stride)
         return false;
     remaining -= count * stride;
     return true;
 }
 
-struct SampledChoices {
-    std::span<const RgnSampledMove> moves;
-    std::span<const RgnSampledStep> steps;
-};
-
-MovementCreation convertSampledMove(const RgnSampledMove& move,
-                                    std::span<const RgnSampledStep> input,
-                                    RgnPlan& plan,
-                                    MovementBody body) {
+MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
+                                              std::span<const RgnSampledStep> input,
+                                              RgnPlan& plan,
+                                              MovementBody body) {
     const auto contact = movementContact(move.contact);
     if (!valid(move.initial) || !contact)
         return {MovementStatus::invalidInput, {}};
@@ -58,6 +52,27 @@ MovementCreation convertSampledMove(const RgnSampledMove& move,
                                *std::pmr::new_delete_resource());
 }
 
+RgnStatus rgn_java::chargeSampledModels(std::span<const RgnSampledMove> moves,
+                                        std::size_t stepCount,
+                                        uint64_t& remaining) noexcept {
+    std::size_t offset{};
+    for (const auto& move : moves) {
+        if (move.firstStep != offset || !move.stepCount || move.stepCount > stepCount - offset)
+            return rgnInvalid;
+        if (move.maximumBytes > remaining)
+            return rgnMemoryLimit;
+        remaining -= move.maximumBytes;
+        offset += move.stepCount;
+    }
+    return offset == stepCount ? rgnReady : rgnInvalid;
+}
+
+namespace {
+struct SampledChoices {
+    std::span<const RgnSampledMove> moves;
+    std::span<const RgnSampledStep> steps;
+};
+
 RgnStatus prepareSequence(RgnPlan& plan,
                           const RgnGroundInput& input,
                           std::span<const RgnMove> moves,
@@ -68,18 +83,10 @@ RgnStatus prepareSequence(RgnPlan& plan,
     // O(M+P+largest trace) temporary storage and O(S) retained tick data.
     // Each model is shared by its phases. Allocator metadata, model control
     // and sequence preparation/validation costs have separate accounting.
-    std::size_t offset{};
-    for (const auto& move : sampled.moves) {
-        if (move.firstStep != offset || !move.stepCount
-            || move.stepCount > sampled.steps.size() - offset)
-            return rgnInvalid;
-        if (move.maximumBytes > remainingBytes)
-            return rgnMemoryLimit;
-        remainingBytes -= move.maximumBytes;
-        offset += move.stepCount;
-    }
-    if (offset != sampled.steps.size())
-        return rgnInvalid;
+    const auto sampledStatus =
+        chargeSampledModels(sampled.moves, sampled.steps.size(), remainingBytes);
+    if (sampledStatus != rgnReady)
+        return sampledStatus;
     std::vector<std::shared_ptr<const MovementModel>> models;
     models.reserve(moves.size() + sampled.moves.size());
     for (const auto& item : moves) {

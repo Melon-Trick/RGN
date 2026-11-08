@@ -52,7 +52,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair", "rgnSessionRepairFrom",
             "rgnSessionCopyPath", "rgnSessionReanchor",
             "rgnSessionCopyPathSteps", "rgnSessionReanchorFromStop",
-            "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanPhase",
+            "rgnPrepareGroundSequenceWithSamples", "rgnOpenSampledSearch", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
             "rgnVerifyGroupStop"))
@@ -65,7 +65,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSessionPath", "RgnSessionDeparture",
             "RgnSessionPathStep", "RgnSessionStoppedDeparture",
             "RgnSessionAdmissionReport",
-            "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
+            "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnSampledNode", "RgnSampledEdge",
+            "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
             "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember")) {
@@ -102,6 +103,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+    "rgn/SampledSearchContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java",
     "rgn/BindingPackageContract.java")

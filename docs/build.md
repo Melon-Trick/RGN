@@ -1329,6 +1329,41 @@ joueur et les transitions entre vol et sol restent à raccorder.
 [Paper, réception du tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
 [LaValle, contraintes différentielles](https://lavalle.pl/planning/ch14.pdf).
 
+<a id="sampled-search-binding"></a>
+
+### Recherche échantillonnée depuis C et Java — T102
+
+`rgnOpenSampledSearch` accepte les états canoniques, les plages
+d'arêtes sortantes et les traces du format échantillonné existant.
+Java expose le même contrat par `GroundPlanner.open` et
+`SampledSearchRequest`. Les indices identifient les états et les
+arêtes sous la révision de la requête. Les phases préparées
+exposent les révisions des modèles retenus avant le transfert
+au même propriétaire d'exécution.
+
+Pour V états, E arêtes, M modèles et S ticks, la construction
+coûte O(V+E+M+S). Le plan retient les tableaux d'états, d'arêtes
+et de références de modèles sous le quota de source. Les modèles
+possèdent leurs traces sous leurs propres plafonds. Le quota
+d'entrée inclut aussi les tableaux C empruntés et la conversion.
+La recherche lit un état ou une action en O(1) et énumère une
+plage en O(degré sortant), avec une charge par arête. Elle
+partage les traces déjà décodées avec les phases préparées.
+Le callback de validation reste dans l'arène de vie du plan.
+
+Les contrats C choisissent le détour de trois phases autour de
+l'arête directe obstruée et règlent l'arrivée avec les reçus
+natifs. Ils distinguent une topologie invalide, un état
+incohérent, une couverture manquante et des quotas insuffisants.
+Le contrat Java vide les listes après l'ouverture et retrouve
+les mêmes modèles, jonctions et reçus. Les trois cas C, la
+régression Ground et le contrat Java avec jextract local passent
+sous Windows et Linux x64. L'hôte Paper doit encore fournir les
+traces et le validateur de son détour réel.
+[Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf) ·
+[Boost.Graph, plages d'arêtes contiguës](https://www.boost.org/doc/libs/1_61_0/libs/graph/doc/compressed_sparse_row.html) ·
+[Java 25, limites des segments natifs](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html).
+
 ## Préparation Volume depuis C
 
 `rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.

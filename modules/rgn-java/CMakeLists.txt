@@ -4,6 +4,7 @@ project(RGNJavaNative LANGUAGES C CXX)
 find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/declared_sequence.cpp
+    src/main/cpp/transport/declared_search.cpp
     src/main/cpp/transport/volume_navigation.cpp src/main/cpp/transport/incremental_navigation.cpp
     src/main/cpp/transport/mixed_navigation.cpp src/main/cpp/transport/group_start.cpp
     src/main/cpp/transport/group_proof.cpp src/main/cpp/transport/group_stop.cpp)
@@ -62,6 +63,13 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_contract PRIVATE rgn_java)
     add_test(NAME rgn.java-ground-contract COMMAND rgn_java_contract)
+    add_executable(rgn_java_sampled_search_contract src/test/c/sampled_search_contract.c)
+    target_compile_features(rgn_java_sampled_search_contract PRIVATE c_std_11)
+    target_link_libraries(rgn_java_sampled_search_contract PRIVATE rgn_java)
+    foreach(category route refusals resources)
+        add_test(NAME "rgn.java-sampled-search-${category}"
+            COMMAND rgn_java_sampled_search_contract "${category}")
+    endforeach()
     add_executable(rgn_java_volume_contract src/test/c/volume_contract.c)
     target_compile_features(rgn_java_volume_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_volume_contract PRIVATE rgn_java)

@@ -771,6 +771,12 @@ Pour T101, cibler les sept cas de `^rgn[.]sampled-movement-` dans
 les arbres existants sous Windows et Linux x64. Les trois cas
 `search-*` vérifient le détour, les jonctions observées, les
 refus de données et d'état, et les quotas de la publication.
+Pour T102, cibler `^rgn[.]java-(sampled-search-|ground-contract$)`
+dans le build natif du binding et `:rgn-java:testGroundJava`
+avec jextract local sous Windows et Linux x64. Lire les phases
+avant l'admission, puis régler les transitions et l'arrivée.
+Le contrat Java vide les listes après l'ouverture et vérifie
+que la recherche appelle toujours le validateur du plan.
 Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
 couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,

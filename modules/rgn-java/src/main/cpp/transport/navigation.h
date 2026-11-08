@@ -169,6 +169,13 @@ typedef struct RgnSampledMove {
     int32_t priority;
     uint32_t contact;
 } RgnSampledMove;
+typedef struct RgnSampledNode {
+    RgnState state;
+    uint64_t firstEdge, edgeCount;
+} RgnSampledNode;
+typedef struct RgnSampledEdge {
+    uint64_t target, moveIndex;
+} RgnSampledEdge;
 typedef struct RgnPhase {
     RgnState initial, terminal;
     RgnRevision model;
@@ -478,6 +485,26 @@ RGN_JAVA_API RgnStatus rgnPrepareGroundSequenceWithSamples(const RgnGroundInput*
                                                            const RgnGroundHost* host,
                                                            RgnPlan** plan,
                                                            RgnPlanReport* report);
+// A finite sampled graph. Node ranges partition edges in order. Targets and
+// move indexes refer to the supplied arrays. Node/edge ordinals identify
+// states/actions within the request revision. Each edge must agree with both
+// canonical states. Uses the sequence and search limits from input, plus
+// sourceStates/sourceBytes for the owned graph. No mesh or sampler is needed.
+// Input arrays are borrowed for this call. The validator lives with the plan.
+RGN_JAVA_API RgnStatus rgnOpenSampledSearch(const RgnGroundInput* input,
+                                            const RgnSampledNode* nodes,
+                                            uint64_t nodeCount,
+                                            uint64_t start,
+                                            uint64_t goal,
+                                            const RgnSampledEdge* edges,
+                                            uint64_t edgeCount,
+                                            const RgnSampledMove* moves,
+                                            uint64_t moveCount,
+                                            const RgnSampledStep* steps,
+                                            uint64_t stepCount,
+                                            const RgnGroundHost* host,
+                                            RgnPlan** plan,
+                                            RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase);
 RGN_JAVA_API RgnStatus rgnPlanDestroy(RgnPlan* plan);

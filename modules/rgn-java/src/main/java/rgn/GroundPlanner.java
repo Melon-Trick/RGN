@@ -23,6 +23,8 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnSampledMove;
+import rgn.internal.ffm.RgnSampledEdge;
+import rgn.internal.ffm.RgnSampledNode;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnValidateGroundAnchor;
@@ -150,6 +152,69 @@ public final class GroundPlanner {
     public GroundSession openSession(GroundSession.Input input, NavigationSession.Strategy strategy,
                                      GroundHost snapshot, Validator live) {
         return GroundSession.open(input, strategy, snapshot, live);
+    }
+
+    /** Search host-declared sampled actions without constructing or sampling a mesh. */
+    public Plan open(SampledSearchRequest request, Validator validator) {
+        Objects.requireNonNull(validator);
+        var nodes = request.nodes();
+        var moves = request.moves();
+        int nodeCount = nodes.size();
+        int moveCount = moves.size();
+        if (request.start() < 0 || request.start() >= nodeCount || request.goal() < 0 || request.goal() >= nodeCount) {
+            throw new PlanningException(new Report(Status.INVALID, 0, 0, 0, 0), null);
+        }
+        var limits = request.limits().sequence();
+        long wireBytes = RgnSampledNode.sizeof() * nodeCount + RgnSampledMove.sizeof() * moveCount;
+        if (wireBytes > limits.inputBytes() || nodeCount > request.limits().sourceStates()
+            || moveCount > limits.movementChoices()) {
+            throw inputLimit();
+        }
+        long remaining = limits.inputBytes() - wireBytes;
+        long edgeCount = 0;
+        for (var node : nodes) {
+            long count = node.edges().size();
+            if (count > remaining / RgnSampledEdge.sizeof()) {
+                throw inputLimit();
+            }
+            remaining -= count * RgnSampledEdge.sizeof();
+            edgeCount += count;
+        }
+        long stepCount = sampledStepCount(moves, remaining);
+        long totalEdges = edgeCount;
+        return openNative(false, (call, lifetime, callback, result, report) -> {
+            var input = GroundWire.input(call, request);
+            var callbacks = callback.groundHost(call, validator, lifetime);
+            var nodeData = RgnSampledNode.allocateArray(nodeCount, call);
+            var edgeData = RgnSampledEdge.allocateArray(totalEdges, call);
+            var moveData = RgnSampledMove.allocateArray(moveCount, call);
+            var stepData = RgnSampledStep.allocateArray(stepCount, call);
+            writeSampledGraph(nodes, nodeData, nodeCount, edgeData, totalEdges);
+            writeSampled(moves, moveData, moveCount, stepData, stepCount);
+            return RgnNative.rgnOpenSampledSearch(input, nodeData, nodeCount, request.start(), request.goal(),
+                edgeData, totalEdges, moveData, moveCount, stepData, stepCount, callbacks, result, report);
+        });
+    }
+
+    // O(V+E) to write the contiguous node ranges and edges, with O(1) scratch.
+    private static void writeSampledGraph(List<SampledSearchRequest.Node> nodes, MemorySegment nodeData,
+                                          int nodeCount, MemorySegment edgeData, long edgeCount) {
+        int index = 0;
+        long offset = 0;
+        for (var node : nodes) {
+            var encoded = RgnSampledNode.asSlice(nodeData, index++);
+            GroundWire.write(RgnSampledNode.state(encoded), node.state());
+            long first = offset;
+            for (var edge : node.edges()) {
+                var encodedEdge = RgnSampledEdge.asSlice(edgeData, offset++);
+                RgnSampledEdge.target(encodedEdge, edge.target());
+                RgnSampledEdge.moveIndex(encodedEdge, edge.moveIndex());
+            }
+            RgnSampledNode.firstEdge(encoded, first);
+            RgnSampledNode.edgeCount(encoded, offset - first);
+        }
+        GroundWire.requireSize(index, nodeCount);
+        GroundWire.requireSize(offset, edgeCount);
     }
 
     /** Prepare a host-described sequence without running route search or sampling a mesh. */

@@ -1511,9 +1511,9 @@ Le résultat porte sur le graphe fini fourni par l'hôte.
 Les sept cas ciblés passent sous Windows et Linux x64. Le
 [vol connecté T100](build.md#minecraft-connected-native-flight)
 utilise la préparation directe d'une séquence échantillonnée.
-Le binding expose cette préparation et la recherche Volume sur
-ses modèles paramétriques. Le raccord d'une source de transitions
-échantillonnées à la recherche C et Java reste ouvert.
+Le [raccord T102](build.md#sampled-search-binding) qualifie ensuite
+la recherche d'une source de transitions échantillonnées en C
+et Java.
 [LaValle, trajectoires d'actions](https://lavalle.pl/planning/ch14.pdf) ·
 [Pivtoraiko, Knepper et Kelly, continuité des primitives](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf) ·
 [Hart, Nilsson et Raphael, recherche sur graphe](https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/PublishedPapers/astar.pdf).

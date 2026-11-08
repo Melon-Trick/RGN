@@ -17,6 +17,8 @@ import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.GroundSequenceRequest.Limits;
+import rgn.GroundSequenceRequest.Settings;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
@@ -153,15 +155,34 @@ final class GroundWire {
     }
 
     static MemorySegment input(Arena arena, GroundSequenceRequest request) {
-        var output = RgnGroundInput.allocate(arena);
-        var settings = request.settings();
+        return sequenceInput(arena, request.world(), request.request(), request.gravity(), request.start(),
+            request.goal(), request.body(), request.settings(), request.limits());
+    }
+
+    static MemorySegment input(Arena arena, SampledSearchRequest request) {
         var limits = request.limits();
-        write(RgnGroundInput.world(output), request.world());
-        write(RgnGroundInput.request(output), request.request());
-        write(RgnGroundInput.gravity(output), request.gravity());
-        write(RgnGroundInput.initial(output), request.start());
-        write(RgnGroundInput.terminal(output), request.goal());
-        RgnGroundInput.body(output, request.body());
+        var output = sequenceInput(arena, request.world(), request.request(), request.gravity(),
+            request.nodes().get(request.start()).state(), request.nodes().get(request.goal()).state(),
+            request.body(), request.settings(), limits.sequence());
+        RgnGroundInput.strategy(output, request.strategy().wire);
+        RgnGroundInput.sourceStates(output, limits.sourceStates());
+        RgnGroundInput.sourceBytes(output, limits.sourceBytes());
+        RgnGroundInput.searchStates(output, limits.searchStates());
+        RgnGroundInput.queueEntries(output, limits.queueEntries());
+        RgnGroundInput.searchBytes(output, limits.searchBytes());
+        RgnGroundInput.pathBytes(output, limits.pathBytes());
+        return output;
+    }
+
+    private static MemorySegment sequenceInput(Arena arena, Revision world, Revision request, Vec3 gravity,
+                                               State start, State goal, long body, Settings settings, Limits limits) {
+        var output = RgnGroundInput.allocate(arena);
+        write(RgnGroundInput.world(output), world);
+        write(RgnGroundInput.request(output), request);
+        write(RgnGroundInput.gravity(output), gravity);
+        write(RgnGroundInput.initial(output), start);
+        write(RgnGroundInput.terminal(output), goal);
+        RgnGroundInput.body(output, body);
         RgnGroundInput.positionError(output, settings.positionError());
         RgnGroundInput.velocityError(output, settings.velocityError());
         RgnGroundInput.timeError(output, settings.timeError());

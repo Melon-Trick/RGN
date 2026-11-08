@@ -95,6 +95,7 @@ public final class GroundContract {
         }
         System.out.println("PASS Java Ground parity, physics, quotas, callbacks, ownership");
         GroundExecutionContract.run(planner);
+        SampledSearchContract.run(planner);
         if (args.length == 2 && args[1].equals("measure")) {
             GroundExecutionContract.measure(planner);
         }

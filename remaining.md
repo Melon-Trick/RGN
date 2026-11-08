@@ -731,8 +731,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les refus pour collision et couverture et le reçu inconnu.
   La [recherche de traces T101](docs/kernel.md#sampled-movement-search)
   qualifie le détour et ses jonctions dans le noyau C++.
-  Le raccord C/Java de cette recherche, le détour sur le joueur
-  connecté, ses transitions et les autres gabarits restent ouverts.
+  Le [raccord C/Java T102](docs/build.md#sampled-search-binding)
+  qualifie le même détour, les quotas et la durée de vie du plan.
+  Le détour sur le joueur connecté, ses transitions et les autres
+  gabarits restent ouverts.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec
