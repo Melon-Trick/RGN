@@ -169,9 +169,13 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   Prévoir des opérateurs de composition et des conditions sur les
   observations. Organiser le vocabulaire natif en catalogues par famille.
   Java expose une façade fluide et de véritables appels aux propriétaires
-  natifs. Chaque tranche se qualifie en C++ et en Java sur un hôte de test
-  générique avant une intégration Minecraft. Une syntaxe textuelle peut
-  être étudiée ultérieurement au-dessus du même contrat.
+  natifs. La parité porte sur les choix, les réglages, les quotas, les
+  callbacks de l'hôte, le pilotage et les diagnostics du contrat public C++.
+  Pour une capacité avancée que la chaîne fluide ne couvre pas encore,
+  documenter l'entrée Java directe ou inscrire l'écart au backlog. Chaque
+  tranche se qualifie en C++ et en Java sur un hôte de test générique avant
+  une intégration Minecraft. Une syntaxe textuelle peut être étudiée
+  ultérieurement au-dessus du même contrat.
 
 ### Portée du brainstorm conservée
 
