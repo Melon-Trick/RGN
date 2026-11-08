@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour les pages de spans T135, reprendre les expressions CTest
+de T133 et les deux catégories instrumentées de T134. `aborts`
+vérifie aussi la dernière case, le réemploi après fusion et le
+refus de la prochaine page. Comparer les empreintes avant filtres,
+les demandes de pages et les crédits du raster sur le parcours
+Ground régional long, le relief et l'OBJ irrégulier. Exécuter
+les parcours régionaux long et limité avec le binaire normal.
+
 Pour les mises à jour du watershed Ground T134, reprendre les deux
 expressions CTest de T133 sous Windows et Linux. Rejouer `generation`
 et `aborts` avec `rgn.backend-sanitized` sous Linux. Les étapes et les

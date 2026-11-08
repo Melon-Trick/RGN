@@ -71,10 +71,12 @@ sur l'OBJ irrégulier (2 builds). Les empreintes sont calculées sur
 le champ brut avant filtres. Les 48 empreintes de référence sont
 disponibles pour la comparaison.
 
-Comparer d'abord un curseur à la demande sur la page courante
-avec réemploi prioritaire des spans libérés. Cette variante retire
-les liaisons anticipées et maintient la taille des pages, ce qui
-isole l'effet sur le travail. Les écarts d'occupation justifient
-d'évaluer séparément la taille des pages. Vérifier sur le banc
-qu'aucune page supplémentaire n'est demandée et que les refus
-préservent la propriété des allocations.
+Le curseur à la demande retire les liaisons anticipées en gardant
+la taille des pages. Les 48 empreintes et les demandes de pages
+concordent. Le coût du curseur est de 8 octets par champ sur les
+plateformes testées. Le parcours complet économise 202 488 crédits
+et le plafond standard atteint 29 passages. Les 22 cas par OS et
+les deux catégories ASan/UBSan passent.
+[Résultats, alternatives, limites et preuves](docs/kernel.md#ground-raster-span-pool).
+Après commit et push, ouvrir le lot sur les deux fenêtres finales
+qui désignent les mêmes données géométriques.

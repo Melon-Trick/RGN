@@ -8,7 +8,7 @@
       "path": "Recast.h",
       "upstream_blob": "9def8fd2ae460b1b3eed2e69d2dd23fc9f4931b1",
       "upstream_sha256": "dea734c3ae3b0f436c7734ea2c911e2f5d9e333243d541204b9181d054cf90d2",
-      "sha256": "6087886a7a91841d988bc9cd52147fe79fe6e31ffe83e2f737ac965c87d7c153",
+      "sha256": "463037db972cfa664f183dba0c06e81444daab69e21fb9527041c827f2adc2e0",
       "loop_checkpoints": 0
     },
     {
@@ -64,8 +64,8 @@
       "path": "RecastRasterization.cpp",
       "upstream_blob": "2a4f619fb817ade833a7d64f71954ce1a457fd05",
       "upstream_sha256": "d01d16045c0b0c9fca6201b66574ccbcbc31ad071ea2360f36fdb5d12a074f2e",
-      "sha256": "a7833afdeebc56293b977138655b7894ede80c88f008ae58d2f3a8a07a7a78a5",
-      "loop_checkpoints": 11
+      "sha256": "ec0aa8d87e52134ff8a8607c90b2c7c33c8daad3388a5a688abeb754b2c78b02",
+      "loop_checkpoints": 10
     },
     {
       "path": "RecastRegion.cpp",
@@ -96,6 +96,7 @@
     "Successful contour capacity growth is progress; incomplete geometry diagnostics still refuse",
     "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
     "Commit watershed expansion updates in consumed queue slots without separate storage",
+    "Issue raster span slots on demand, reusing merged spans before growing the pool",
     "No global allocator/assert override APIs",
     "Loop credits in cpp, cleanup excluded",
     "Initialize contour ownership before publishing its count, including interrupted builds",

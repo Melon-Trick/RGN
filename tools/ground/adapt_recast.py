@@ -114,6 +114,33 @@ def adapt(name, text):
         old = "/// @param[out]\t\tcompactHeightfield\tThe resulting compact heightfield."
         assert text.count(old) == 1
         text = text.replace(old, "/// @param[in]      spanCount           Count from rcFilterAndCountWalkableSpans on this unchanged field.\n" + old)
+        old = "\trcSpan* freelist;\t///< The next free span.\n"
+        assert text.count(old) == 1
+        text = text.replace(old, old + "\tint usedPoolSlots{};\t///< Issued slots in the current span pool.\n")
+    if name == "RecastRasterization.cpp":
+        start = text.index("\t// If necessary, allocate new page and update the freelist.")
+        end = text.index("\n}\n", start)
+        text = text[:start] + """\t// RGN: recycle merged spans before issuing a fresh slot. Each issue or
+	// reuse is O(1) time and scratch outside the charged page allocation.
+	// For P pages of B spans, storage is still O(P*B), with no O(B) writes
+	// or traversal of unused slots when a page is acquired.
+	if (hf.freelist)
+	{
+		rcSpan* span = hf.freelist;
+		hf.freelist = span->next;
+		return span;
+	}
+	if (!hf.pools || hf.usedPoolSlots == RC_SPANS_PER_POOL)
+	{
+		rcSpanPool* pool = (rcSpanPool*)rcAlloc(sizeof(rcSpanPool), RC_ALLOC_PERM);
+		if (!pool)
+			return NULL;
+
+		pool->next = hf.pools;
+		hf.pools = pool;
+		hf.usedPoolSlots = 0;
+	}
+	return &hf.pools->items[hf.usedPoolSlots++];""" + text[end:]
     if name in {"RecastContour.cpp", "RecastRegion.cpp"}:
         entry = "tracePolygonContour" if name == "RecastContour.cpp" else "traceRegionContour"
         text, declarations = re.subn(r"static void walkContour\(", f"void {entry}(", text)
@@ -270,6 +297,7 @@ def main():
                     "Successful contour capacity growth is progress; incomplete geometry diagnostics still refuse",
                     "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
                     "Commit watershed expansion updates in consumed queue slots without separate storage",
+                    "Issue raster span slots on demand, reusing merged spans before growing the pool",
                     "No global allocator/assert override APIs", "Loop credits in cpp, cleanup excluded",
                     "Initialize contour ownership before publishing its count, including interrupted builds",
                     "Validate and count compact spans in the last height filter; compaction reuses that count"],

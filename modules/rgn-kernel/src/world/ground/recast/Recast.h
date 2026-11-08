@@ -326,6 +326,7 @@ struct rcHeightfield
 	rcSpan** spans;		///< Heightfield of spans (width*height).
 	rcSpanPool* pools;	///< Linked list of span pools.
 	rcSpan* freelist;	///< The next free span.
+	int usedPoolSlots{};	///< Issued slots in the current span pool.
 
 private:
 	// Explicitly-disabled copy constructor and copy assignment operator.

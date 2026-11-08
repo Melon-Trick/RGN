@@ -279,7 +279,50 @@ void ownership() {
     }
     require(upA.live == 0 && upB.live == 0, "owner did not reclaim orphan");
 }
+void spanPoolBoundary() {
+    TrackingResource upstream;
+    rgn::WorkBudget work(workLimit);
+    {
+        RecastMemory memory(memoryLimit, work, upstream);
+        RecastScope scope(memory);
+        backend::rcContext context(false);
+        constexpr int pageSize = backend::RC_SPANS_PER_POOL;
+        constexpr float minimum[]{0, 0, 0}, maximum[]{pageSize + 1, 4, 1};
+        auto field = owned(backend::rcAllocHeightfield(), backend::rcFreeHeightField);
+        require(
+            backend::rcCreateHeightfield(&context, *field, pageSize + 1, 1, minimum, maximum, 1, 1),
+            "span pool heightfield");
+        const auto insert = [&](int column, unsigned short height, unsigned char area) {
+            return backend::rcAddSpan(&context, *field, column, 0, 0, height, area, 1);
+        };
+        for (int column = 0; column < pageSize - 1; ++column)
+            require(insert(column, 1, backend::RC_WALKABLE_AREA), "first page span");
+        const auto* firstPage = field->pools;
+        auto* recycled = field->spans[0];
+        const auto firstPageAllocations = upstream.allocations;
+        require(insert(0, 2, backend::RC_NULL_AREA)
+                    && insert(pageSize - 1, 1, backend::RC_WALKABLE_AREA)
+                    && field->spans[0]->smax == 2
+                    && field->spans[0]->area == backend::RC_WALKABLE_AREA && !field->spans[0]->next
+                    && field->spans[pageSize - 1] == recycled && field->pools == firstPage
+                    && upstream.allocations == firstPageAllocations,
+                "the last virgin slot and one recycled slot fill a single page");
+
+        upstream.successfulLimit = firstPageAllocations;
+        try {
+            static_cast<void>(insert(pageSize, 1, backend::RC_WALKABLE_AREA));
+            throw std::runtime_error("span page growth unexpectedly succeeded");
+        } catch (const std::bad_alloc&) {
+            require(memory.allocationFailed() && field->pools == firstPage
+                        && !field->spans[pageSize] && field->spans[pageSize - 1] == recycled,
+                    "refused page growth leaves the owned page and columns intact");
+        }
+    }
+    require(!upstream.live, "span page refusal releases the owned page");
+}
+
 void aborts() {
+    spanPoolBoundary();
     TrackingResource reference;
     rgn::WorkBudget ample(workLimit);
     std::size_t peak{};

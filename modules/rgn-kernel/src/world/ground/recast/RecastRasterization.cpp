@@ -52,39 +52,27 @@ static bool overlapBounds(const float* aMin, const float* aMax, const float* bMi
 /// @returns A pointer to the allocated or re-used span memory. 
 static rcSpan* allocSpan(rcHeightfield& hf)
 {
-	// If necessary, allocate new page and update the freelist.
-	if (hf.freelist == NULL || hf.freelist->next == NULL)
+	// RGN: recycle merged spans before issuing a fresh slot. Each issue or
+	// reuse is O(1) time and scratch outside the charged page allocation.
+	// For P pages of B spans, storage is still O(P*B), with no O(B) writes
+	// or traversal of unused slots when a page is acquired.
+	if (hf.freelist)
 	{
-		// Create new page.
-		// Allocate memory for the new pool.
-		rcSpanPool* spanPool = (rcSpanPool*)rcAlloc(sizeof(rcSpanPool), RC_ALLOC_PERM);
-		if (spanPool == NULL)
-		{
-			return NULL;
-		}
-
-		// Add the pool into the list of pools.
-		spanPool->next = hf.pools;
-		hf.pools = spanPool;
-		
-		// Add new spans to the free list.
-		rcSpan* freeList = hf.freelist;
-		rcSpan* head = &spanPool->items[0];
-		rcSpan* it = &spanPool->items[RC_SPANS_PER_POOL];
-		do
-		{
-			--it;
-			it->next = freeList;
-			freeList = it;
-		}
-		while ((::rgn::ground_detail::recastCheckpoint(), (it != head)));
-		hf.freelist = it;
+		rcSpan* span = hf.freelist;
+		hf.freelist = span->next;
+		return span;
 	}
+	if (!hf.pools || hf.usedPoolSlots == RC_SPANS_PER_POOL)
+	{
+		rcSpanPool* pool = (rcSpanPool*)rcAlloc(sizeof(rcSpanPool), RC_ALLOC_PERM);
+		if (!pool)
+			return NULL;
 
-	// Pop item from the front of the free list.
-	rcSpan* newSpan = hf.freelist;
-	hf.freelist = hf.freelist->next;
-	return newSpan;
+		pool->next = hf.pools;
+		hf.pools = pool;
+		hf.usedPoolSlots = 0;
+	}
+	return &hf.pools->items[hf.usedPoolSlots++];
 }
 
 /// Releases the memory used by the span back to the heightfield, so it can be re-used for new spans.

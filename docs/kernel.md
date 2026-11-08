@@ -207,7 +207,7 @@ remboursement de travail. Les ressources natives sélectionnées ne portent pas
 d'autres handles à fermer dans ces blocs. Comptabilité O(1) par bloc, O(A)
 headers retenus et O(A) nettoyage pour A blocs ; coût de l'amont exclu.
 
-Les 280 conditions de boucle des `.cpp` consomment des crédits, ainsi que les
+Les 279 conditions de boucle des `.cpp` consomment des crédits, ainsi que les
 octets alloués. Destruction/libération restent inconditionnelles. Les helpers
 inline et opérations de bibliothèque ne sont pas des cycles CPU comptés ; ce
 n'est pas une garantie de délai temps réel. Fondements S21/S18/S03 et S18/S07/S03
@@ -366,6 +366,59 @@ et libère les fenêtres. Les deux OS donnent les mêmes crédits.
 Les 22 cas ciblés passent par OS, avec la catégorie de compaction
 lancée directement depuis l'arbre Linux existant. Les catégories
 `generation` et `aborts` passent sous ASan et UBSan Linux.
+[Portée de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="ground-raster-span-pool"></a>
+
+### Pages de spans rasterisées à la demande — T135
+
+Le champ de hauteur réemploie en priorité les spans retirés par la
+fusion. Quand la liste de réemploi est vide, il délivre la prochaine
+case de la page courante ou demande une page sous le quota existant.
+Une page reste possédée par le champ avant toute délivrance de case.
+Le curseur retire la boucle qui reliait d'avance chaque case neuve.
+Pour P pages de B cases, il économise O(P×B) écritures et vérifications
+de boucle. Chaque délivrance ou réemploi est en O(1), hors coût de
+l'allocateur amont. Le stockage des pages reste O(P×B), avec O(1)
+état de curseur par champ. La taille des pages et les règles de fusion
+restent identiques. Une arène monotone retiendrait aussi les spans
+retirés. Des pages plus petites modifieraient le nombre de demandes,
+alors que le pic observé varie de 513 à 39 065 spans selon le corpus.
+[Recast épinglé, rasterisation](https://github.com/recastnavigation/recastnavigation/blob/6dc1667f580357e8a2154c28b7867bea7e8ad3a7/Recast/Source/RecastRasterization.cpp) ·
+[WG21, arène monotone](https://eel.is/c++draft/mem.res.monotonic.buffer.mem) ·
+[Johnstone et Wilson, fragmentation et surcoûts](https://doi.org/10.1145/301589.286864).
+
+La sonde Linux Debug couvre l'appel raster. Les octets sont facturés
+dans les crédits de pages. Le coût hors pages de l'insertion couvre
+les visites et fusions de spans. Le reste couvre l'appel raster et
+le découpage des triangles. Le temps CPU provient d'une capture par
+version et sert à situer les coûts.
+
+| Corpus | Pages | Octets de pages | Crédits de pages avant → après | Insertion hors pages | Reste du raster | CPU (ms) avant → après |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 passages, 9 builds | 27 | 884 952 | 940 248 → 884 952 | 87 939 | 967 797 | 14,495 → 12,858 |
+| 32 passages, 33 builds | 99 | 3 244 824 | 3 447 576 → 3 244 824 | 322 443 | 3 548 589 | 57,733 → 48,672 |
+| Relief, 4 builds | 4 | 131 104 | 139 296 → 131 104 | 2 048 | 32 788 | 0,672 → 0,425 |
+| OBJ irrégulier, 2 builds | 36 | 1 179 936 | 1 253 664 → 1 179 936 | 240 466 | 2 966 463 | 53,553 → 44,758 |
+
+Les 48 empreintes des colonnes, des intervalles ordonnés et des zones
+avant filtres concordent. Le nombre de pages, le pic de spans vivants et
+le nombre de fusions concordent aussi. Le curseur augmente de 8 octets
+la taille du champ et son pic de construction sur les deux plateformes.
+Les 32 passages passent de 33 089 003 à 32 886 515 crédits, soit
+202 488 économisés après le coût du curseur. Sous 30 millions, les huit
+corps atteignent 29 passages et 232 transferts contre 28 et 224. Ils
+s'arrêtent au repos et libèrent les fenêtres. Au grant de comparaison,
+les 256 transferts, l'arrivée et les preuves sont identiques.
+[Captures et scripts T135](evidence/t135-ground-raster.zip) ·
+[Kalibera et Jones, répétitions et variabilité](https://kar.kent.ac.uk/33611/).
+
+Les 22 cas ciblés passent sur chaque OS, avec le contrat de
+compaction lancé directement sous Linux. Le scénario de refus remplit
+la première page, force le réemploi du span fusionné à capacité
+exacte, puis vérifie le refus de la seconde page et la libération
+des blocs. `generation` et `aborts` passent sous ASan et UBSan Linux.
+Le formatage et le contrôle de nommage du test modifié passent.
 [Portée de validation](../tools/test/DEVELOPMENT.md).
 
 ## Ground public T08
