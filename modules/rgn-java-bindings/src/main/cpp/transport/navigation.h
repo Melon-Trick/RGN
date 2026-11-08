@@ -2267,6 +2267,52 @@ typedef struct RgnYieldReport {
 RGN_JAVA_API RgnStatus rgnSteeringEvaluateYield(const RgnAvoidanceSnapshot* snapshot,
                                                 const RgnYieldInput* input,
                                                 RgnYieldReport* output);
+typedef uint32_t RgnTrafficStage;
+enum {
+    rgnTrafficShiftToPass = 0,
+    rgnTrafficPass = 1,
+    rgnTrafficReturnToLane = 2,
+    rgnTrafficMatchFlow = 3,
+    rgnTrafficJoinFlow = 4
+};
+typedef struct RgnTrafficInput {
+    RgnSteeringFrame frame;
+    RgnObservation observed;
+    RgnSteeringEpoch expected;
+    RgnRevision expectedGuide, population;
+    double minimumOffset, maximumOffset;
+    uint64_t selfIndex, work;
+} RgnTrafficInput;
+typedef struct RgnOvertakeInput {
+    uint64_t slower;
+    double cruiseSpeed, minimumSpeedAdvantage, returnGap, minimumOffset, clearance;
+    RgnSteeringSide side;
+    uint32_t reserved;
+} RgnOvertakeInput;
+typedef struct RgnMergeInput {
+    uint64_t front, rear;
+    double minimumGap, maximumSpeed, speedTolerance, horizon;
+} RgnMergeInput;
+typedef struct RgnTrafficReport {
+    RgnSteeringDrive drive;
+    RgnSteeringPlaneCorrection normal;
+    uint64_t work;
+    RgnSteeringIssue issue;
+    RgnTrafficStage stage;
+    uint32_t hasPreference, hasNormal;
+} RgnTrafficReport;
+// READY without a preference means no usable maneuver at this observation.
+// Keys in the returned drive and normal are immutable library storage.
+// Re-evaluate at phase boundaries and prove motion against the complete
+// population. A merge phase must fit inside the configured horizon.
+RGN_JAVA_API RgnStatus rgnSteeringEvaluateOvertake(const RgnAvoidanceSnapshot* snapshot,
+                                                   const RgnTrafficInput* input,
+                                                   const RgnOvertakeInput* maneuver,
+                                                   RgnTrafficReport* output);
+RGN_JAVA_API RgnStatus rgnSteeringEvaluateMerge(const RgnAvoidanceSnapshot* snapshot,
+                                                const RgnTrafficInput* input,
+                                                const RgnMergeInput* maneuver,
+                                                RgnTrafficReport* output);
 typedef struct RgnFlockInfluence {
     double radius, weight;
 } RgnFlockInfluence;

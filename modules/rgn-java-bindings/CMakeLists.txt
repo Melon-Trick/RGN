@@ -11,6 +11,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/yield.cpp
     src/main/cpp/transport/passing_side.cpp
     src/main/cpp/transport/steering_section.cpp
+    src/main/cpp/transport/traffic_steering.cpp
     src/main/cpp/transport/steering_phase.cpp
     src/main/cpp/transport/following.cpp
     src/main/cpp/transport/oriented_following.cpp

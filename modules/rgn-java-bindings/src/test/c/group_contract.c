@@ -1175,7 +1175,134 @@ static void formationPlacement(void) {
             "release shared formation population");
 }
 
+static void trafficPreferences(void) {
+    const RgnRevision frame = {36, 1}, guide = {37, 1};
+    RgnGroupStartInput settings = {.world = world,
+                                   .population = {38, 1},
+                                   .frame = frame,
+                                   .coverage = {{-8, -8, -8}, {8, 8, 8}},
+                                   .horizon = 2,
+                                   .maximumActorSpeed = 2,
+                                   .maximumActorRadius = .5,
+                                   .work = 4096,
+                                   .maximumBytes = 16384,
+                                   .maximumActors = 3,
+                                   .maximumLeafActors = 2};
+    RgnTrafficInput input = {.frame = {.forward = {1, 0, 0},
+                                       .upHint = {0, 1, 0},
+                                       .epoch = {frame, 0},
+                                       .observation = guide},
+                             .expected = {frame, 0},
+                             .expectedGuide = guide,
+                             .minimumOffset = -1.5,
+                             .maximumOffset = 1.5,
+                             .work = 4};
+    const RgnOvertakeInput overtake = {.slower = 1,
+                                       .cruiseSpeed = 1.25,
+                                       .minimumSpeedAdvantage = .25,
+                                       .returnGap = .25,
+                                       .minimumOffset = .75,
+                                       .clearance = .125,
+                                       .side = rgnSteeringSideLeft};
+    const RgnVec3 positions[] = {{0}, {.25, 0, -.75}, {1.125, 0, -.75}, {1.625, 0, -.75}};
+    const RgnTrafficStage stages[] = {
+        rgnTrafficShiftToPass, rgnTrafficPass, rgnTrafficPass, rgnTrafficReturnToLane};
+    RgnTrafficReport result;
+    for (unsigned index = 0; index < 4; ++index) {
+        settings.population.revision = index + 1;
+        const RgnObservation self = {
+            .source = world, .body = 1, .version = 1, .state.position = positions[index]};
+        RgnGroupStartActor actors[] = {
+            actor(self),
+            actor((RgnObservation){.source = world,
+                                   .body = 2,
+                                   .version = 1,
+                                   .state = {.position = {1, 0, 0}, .velocity = {.25, 0, 0}}})};
+        RgnAvoidanceSnapshot* snapshot = buildShared(settings, actors, 2);
+        input.observed = self;
+        input.population = settings.population;
+        require(rgnSteeringEvaluateOvertake(snapshot, &input, &overtake, &result) == rgnReady
+                    && result.hasPreference && result.hasNormal && result.stage == stages[index]
+                    && result.drive.kind == rgnSteeringDriveVelocity
+                    && result.drive.value.velocity.x == (index == 0 ? .25 : 1.25)
+                    && result.work == (index == 3 ? 2 : 4),
+                "overtake preserves native shift, pass and full-body return stages");
+        input.work = 1;
+        require(rgnSteeringEvaluateOvertake(snapshot, &input, &overtake, &result) == rgnWorkLimit
+                    && !result.hasPreference && result.work == 1,
+                "overtake respects the shared work grant");
+        input.work = 4;
+        require(rgnAvoidanceSnapshotDestroy(snapshot) == rgnReady, "release overtake snapshot");
+    }
+    const RgnMergeInput merge = {.front = 1,
+                                 .rear = 2,
+                                 .minimumGap = 1,
+                                 .maximumSpeed = 1.5,
+                                 .speedTolerance = .125,
+                                 .horizon = 1};
+    for (unsigned index = 0; index < 4; ++index) {
+        settings.population.revision = index + 5;
+        const RgnObservation self = {
+            .source = world,
+            .body = 1,
+            .version = 1,
+            .state = {.position = {0, 0, .5}, .velocity = {index ? .75 : .25, 0, 0}}};
+        RgnGroupStartActor actors[] = {
+            actor(self),
+            actor((RgnObservation){.source = world,
+                                   .body = 2,
+                                   .version = 1,
+                                   .state = {.position = {2, 0, 0}, .velocity = {.5, 0, 0}}}),
+            actor((RgnObservation){.source = world,
+                                   .body = 3,
+                                   .version = 1,
+                                   .state = {.position = {-2, 0, 0}, .velocity = {1, 0, 0}}})};
+        if (index >= 2) {
+            actors[1] = actor(
+                (RgnObservation){.source = world,
+                                 .body = 2,
+                                 .version = 1,
+                                 .state = {.position = {1.375, 0, 0}, .velocity = {.125, 0, 0}}});
+            actors[2] = actor(
+                (RgnObservation){.source = world,
+                                 .body = 3,
+                                 .version = 1,
+                                 .state = {.position = {-1.375, 0, 0}, .velocity = {1.75, 0, 0}}});
+        }
+        actors[2].hasVelocity = index != 3;
+        RgnAvoidanceSnapshot* snapshot = buildShared(settings, actors, 3);
+        input.observed = self;
+        input.population = settings.population;
+        const RgnStatus status = rgnSteeringEvaluateMerge(snapshot, &input, &merge, &result);
+        require(index == 3 ? status == rgnMissingData && !result.hasPreference
+                           : status == rgnReady && result.hasPreference == (index < 2),
+                "merge refuses an unknown rear velocity and leaves a closing opening unused");
+        if (index < 2)
+            require(result.stage == (index ? rgnTrafficJoinFlow : rgnTrafficMatchFlow)
+                        && result.hasNormal == (index != 0) && result.drive.value.velocity.x == .75
+                        && result.work == 3,
+                    "merge matches speed before joining the lane");
+        ++input.population.revision;
+        require(rgnSteeringEvaluateMerge(snapshot, &input, &merge, &result) == rgnStale
+                    && !result.hasPreference,
+                "traffic revision must match the observed population");
+        input.population = settings.population;
+        input.expected.time = .5;
+        require(rgnSteeringEvaluateMerge(snapshot, &input, &merge, &result) == rgnStale
+                    && !result.hasPreference,
+                "a traffic preference requires the exact guide time");
+        input.expected.time = 0;
+        RgnMergeInput invalid = merge;
+        invalid.front = invalid.rear;
+        require(rgnSteeringEvaluateMerge(snapshot, &input, &invalid, &result) == rgnInvalid
+                    && !result.hasPreference,
+                "an opening requires two distinct ends");
+        require(rgnAvoidanceSnapshotDestroy(snapshot) == rgnReady, "release merge snapshot");
+    }
+}
+
 int main(void) {
+    trafficPreferences();
     journey(arrival, 0);
     journey(conflict, 0);
     journey(braking, 0);

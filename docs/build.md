@@ -5150,3 +5150,47 @@ Windows et Linux x64. Le formatage est conforme. L'audit de
 nommage vérifie les six unités touchées et leurs dépendances,
 avec 51 fichiers sans diagnostic et 377 hors de la base ciblée.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="observed-traffic-binding"></a>
+
+## Dépassement et insertion observés en C et Java — T165
+
+`rgnSteeringEvaluateOvertake`, `rgnSteeringEvaluateMerge` et
+`TrafficSteering` empruntent le snapshot existant. L'hôte désigne
+le corps plus lent ou les deux extrémités de l'ouverture et fournit
+le guide, les réglages et l'observation exacte du corps courant.
+Le rapport retourne l'étape, la consigne de vitesse datée et la
+correction normale éventuelle. Prêt sans préférence signifie
+qu'aucune manœuvre n'est utilisable à cet instant.
+
+La conversion utilise O(1) travail et mémoire temporaire, sans
+copier la population ni allouer de mémoire C. Le décalage et le
+passage prennent quatre crédits, le retour deux et l'insertion
+trois. Le transport Java utilise 640 octets pour le dépassement
+et 632 pour l'insertion.
+
+L'estimation d'insertion considère les deux écarts à vitesse
+constante. L'hôte borne la phase par l'horizon configuré et
+réévalue les rôles aux frontières. La population complète sert
+à la preuve physique et au repli. Un prédécesseur seul omettrait
+l'arrière de l'ouverture. Une réservation ou un modèle complet
+de conducteur demanderait un autre contrat.
+[Kesting et al.](https://akesting.de/download/MOBIL_TRR_2007.pdf) ·
+[FHWA](https://www.fhwa.dot.gov/publications/research/safety/16057/index.cfm) ·
+[van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/).
+
+Les bancs comparent les cinq étapes, l'avantage insuffisant et
+l'ouverture qui se referme. Ils refusent les vitesses inconnues,
+indices invalides, observations et populations périmées et
+quotas insuffisants. Le banc Java prépare la consigne dans
+le service physique existant, puis la preuve sur le même
+snapshot refuse un voisin indépendant sur la trajectoire
+avant publication. Les [scénarios natifs](kernel.md#traffic-steering)
+incluent Ground.
+
+Les 27 tests du noyau, trois scénarios Studio, trois contrats C,
+le steering Java et le paquet installé passent sous Windows et
+Linux x64. Le formatage est conforme. L’audit de nommage couvre
+40 fichiers via les deux unités touchées, sans diagnostic. Les
+389 fichiers hors de la base ciblée restent explicitement exclus.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).

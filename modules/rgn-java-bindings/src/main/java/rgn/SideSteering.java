@@ -29,6 +29,10 @@ public final class SideSteering {
         Side(int wire) {
             this.wire = wire;
         }
+
+        int wire() {
+            return wire;
+        }
     }
 
     /** Allowed signed offsets along the frame's left axis, in world units. */

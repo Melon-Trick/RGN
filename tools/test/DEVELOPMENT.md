@@ -914,6 +914,13 @@ dans Studio et rejouer les trois contrats C, `testSteeringJava` et
 le recentrage et le recouvrement, puis vérifier l'expiration de la
 cible décodée, les quotas et le refus du balayage du corps.
 
+Pour les manœuvres T165, ajouter `steering-target-(overtaking-stages|merge-openings)`
+au périmètre T164. Cibler `studio-force-(overtaking-motion|merge-motion|merge-blocked)`.
+Rejouer les trois contrats C, `testSteeringJava` et `testBindingPackage`
+sous Windows et Linux x64. Comparer les cinq étapes, l'absence de
+manœuvre et les refus d'indices, observations, révisions et quotas.
+Faire vérifier la trajectoire choisie face à un voisin hors de l'ouverture.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.
