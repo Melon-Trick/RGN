@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour la topologie locale Ground T137, reprendre l'expression du
+noyau de T133 et celle de Studio T136 sous Windows et Linux.
+Rejouer `generation`, `precision` et `resources` avec
+`rgn.ground-sanitized` sous Linux. Pour Studio instrumenté, cibler
+`native-details`, `joint-course-long-ground`,
+`joint-course-long-volume`, `joint-course-long-ground-work-limit`
+et `joint-edit-ground`. Le scénario de limite teste l'arrivée
+sous le plafond standard et le refus sous un grant inférieur.
+Comparer les résultats avec et sans réemploi dans la sonde sur
+les deux longueurs, l'édition et le refus sur collision.
+
 Pour le détail régional partagé T136, cibler
 `^rgn[.]studio-force-regional-(native-details|(ground-)?course-(residence|unknown|quota|fallback|locality|index-quota)|rolling-detail-(ground|volume|budget|cancel)|handoff-detail-quota|availability-(wait|early|cancel|budget)|joint-course-(ground|volume|partial|triple|quota|conflict|scale-(ground|volume|conflict)|long-(ground(-work-limit)?|volume))|joint-edit-(ground|volume|collision|quota|connector-refused))$`
 sous Windows et Linux. Rejouer `native-details`,

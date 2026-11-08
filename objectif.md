@@ -73,7 +73,16 @@ identique reste la référence pour le contrôle de parité.
 
 ### Prochaine action
 
-Lire les dépendances du calcul Ground et découper une preuve
-d'égalité des entrées préparées avec le plus petit état retenu.
-Comparer un premier prototype à la reconstruction normale et
-archiver la sonde avec les captures comparables.
+Le builder compare les entrées effectives exactes sous le même
+propriétaire mémoire, après validation dans le repère demandé.
+Les tableaux de topologie restent immuables et les offres sont
+reconstruites. Le témoin peut être omis au quota de travail ou
+de mémoire retenue. Le chemin ordinaire ne le conserve pas.
+Les 32 passages terminent à 4 646 500 crédits sous le quota
+standard, avec 38 réemplois sur les 40 demandes des deux longueurs.
+Le quota d'essai de 3,5 millions arrête les huit corps au repos
+après 22 passages. Les 51 cas par OS et huit catégories sous
+ASan/UBSan passent.
+[Résultats, limites, alternatives et preuves](docs/kernel.md#ground-local-topology-reuse).
+Après commit et push, reprendre les départs après freinage devant
+un voisin autonome, avec pose ou heure modifiée.

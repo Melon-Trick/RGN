@@ -421,6 +421,79 @@ des blocs. `generation` et `aborts` passent sous ASan et UBSan Linux.
 Le formatage et le contrôle de nommage du test modifié passent.
 [Portée de validation](../tools/test/DEVELOPMENT.md).
 
+<a id="ground-local-topology-reuse"></a>
+
+### Topologie Ground commune aux repères distincts — T137
+
+`RecastGroundBuilder::buildWithTopologyReuse` accepte un seul mesh
+résident du même propriétaire mémoire. Le builder vérifie le repère,
+les bornes, la précision d'aller-retour, les triangles dégénérés et
+les limites de grille avant toute comparaison. Le témoin conserve
+les sommets convertis, ordonnés par triangle, et les paramètres
+effectifs de Recast. L'égalité est bit à bit pour les flottants,
+y compris les zéros signés. L'ordre et l'orientation des triangles
+participent à la comparaison. Le chemin de réemploi exige le
+mode d'arrondi au plus proche et un environnement flottant commun.
+Le constructeur ordinaire garde son contrat et ne retient aucun
+témoin. Un témoin est aussi omis s'il dépasse le reste du quota de
+travail ou d'octets retenus après la construction.
+[Recast, entrée et configuration](https://recastnav.com/group__recast.html) ·
+[WG21, propriété partagée](https://eel.is/c++draft/util.smartptr.shared) ·
+[Bazel, réemploi à partir des entrées effectives](https://bazel.build/remote/caching).
+
+Les vues conservent chacune les paramètres physiques demandés, le
+repère et la révision. Le quota retenu du propriétaire porte une
+seule fois les tableaux immuables. Le résultat indique les octets
+de topologie accessibles, y compris ceux déjà facturés. Le contrôle
+fixe est compté séparément de la mémoire PMR. Pour le sol natif,
+le contrôle déclaré d'une construction ordinaire passe de 272
+à 408 octets avec le propriétaire de topologie séparé. Studio examine seulement
+l'autre case de ses fenêtres vivantes et prépare les offres dans le
+nouveau repère. La preuve de mouvement reste liée à sa propre scène
+et à son propre ticket. Un cache global élargirait la rétention et
+l'invalidation. Une empreinte seule ne permettrait pas de vérifier
+l'identité des entrées.
+
+Pour T triangles, la préparation et la comparaison facturée
+prennent O(T) travail. Le témoin occupe O(T) octets, soit neuf
+flottants par triangle. La comparaison ajoute O(1) état, hors
+tableaux de préparation, et chaque vue ajoute O(1) contrôle. En cas
+de différence, le travail normal de Recast reste dû. La préparation
+à la demande conserve le quota des tableaux temporaires.
+
+| Banc | Mesure | Construction → réemploi |
+| --- | --- | ---: |
+| Sol natif, deux triangles | Crédits du builder | 391 667 → 103 |
+| Sol natif, deux triangles | Allocations PMR | 54 → 3 |
+| Sol natif, deux triangles | Pic temporaire, octets | 74 006 → 194 |
+| Ground régional, douze triangles | Crédits du builder | 883 041 → 613 |
+| Ground régional, douze triangles | Pic temporaire, octets | 153 816 → 684 |
+| Ground régional, huit passages | Navigation, crédits | 7 997 784 → 1 820 800 |
+| Ground régional, 32 passages | Navigation, crédits | 32 001 756 → 4 646 500 |
+| Ground régional, 32 passages | Pic PMR hôte, octets | 433 272 → 385 248 |
+
+Sur 40 demandes Ground à repères distincts, 38 réemploient une
+topologie et deux la construisent. Un premier build de douze
+triangles paie 12 crédits et 432 octets pour son témoin. L'édition
+de collision introduit une tuile à 24 triangles et déclenche sa
+reconstruction. Cette tuile ajoute 24 crédits et 864 octets à
+son build de référence. Les trois tableaux d'une vue réutilisée
+concordent avec une reconstruction indépendante dans le repère
+translaté. Les tests vérifient qu'un changement d'un ULP du
+sommet, l'ordre, la grille ou les réglages suffisent à reconstruire.
+[Sondes et captures T137](evidence/t137-ground-local-topology.zip) ·
+[Kalibera et Jones, portée des comparaisons](https://kar.kent.ac.uk/33611/).
+
+Le parcours Ground de 32 passages termine les 256 transferts sous
+le quota standard de 30 millions, avec les mêmes arrivées, le même
+reçu différé et les mêmes compteurs de preuve physique. Sous un
+quota d'essai de 3,5 millions, il s'arrête au repos après 22
+passages et 176 transferts, sans fenêtre retenue. Le Volume conserve
+les mêmes résultats sur le corpus. Les 51 cas ciblés par OS et
+les huit catégories sous ASan/UBSan Linux passent. Le formatage
+épinglé et le contrôle de nommage des quatre unités modifiées passent.
+[Portée de validation](../tools/test/DEVELOPMENT.md).
+
 ## Ground public T08
 
 ### Contrats réalisés

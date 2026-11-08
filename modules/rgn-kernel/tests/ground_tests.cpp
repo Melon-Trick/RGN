@@ -118,7 +118,147 @@ std::pair<std::uint32_t, std::uint32_t> extremes(const GroundMesh& mesh) {
             static_cast<std::uint32_t>(std::max_element(polygons.begin(), polygons.end(), order)
                                        - polygons.begin())};
 }
+void topologyReuse() {
+    TrackingResource resource;
+    WorkBudget work(credits);
+    RecastGroundBuilder builder;
+    const auto source = floor();
+    const GroundBuildInput original{source, frame(), bounds(), {17, 1}};
+    const GroundBuildLimits limits{bytes, bytes, cells};
+    const auto config = settings();
+    auto first = builder.buildWithTopologyReuse(original, config, limits, work, resource, nullptr);
+    require(first.mesh && !first.statistics.topologyReused, "build a local topology witness");
+
+    const Vec3 offset{1024, 32, -64};
+    auto translated = source;
+    for (auto& triangle : translated) {
+        triangle.a = triangle.a + offset;
+        triangle.b = triangle.b + offset;
+        triangle.c = triangle.c + offset;
+    }
+    const GroundBuildInput moved{
+        translated, {offset, GroundUpAxis::positiveY}, original.localBounds, {18, 2}};
+    const auto attempt = [&](const GroundBuildInput& input, const GroundSettings& options) {
+        return builder.buildWithTopologyReuse(
+            input, options, limits, work, resource, first.mesh.get());
+    };
+    const auto allocations = resource.allocations;
+    const auto retained = resource.live;
+    auto second = attempt(moved, config);
+    require(second.mesh && second.statistics.topologyReused
+                && second.mesh->vertices().data() == first.mesh->vertices().data()
+                && second.mesh->polygons().data() == first.mesh->polygons().data()
+                && second.mesh->corners().data() == first.mesh->corners().data()
+                && second.mesh->frame().origin == offset
+                && second.mesh->revision() == moved.revision && resource.live == retained
+                && resource.allocations > allocations
+                && second.statistics.work < first.statistics.work,
+            "exact topology sharing publishes a fresh frame and does not duplicate retained bytes");
+    const auto reuseAllocations = resource.allocations - allocations;
+    const auto beforeRebuild = resource.allocations;
+    auto rebuilt = builder.build(moved, config, limits, work, resource);
+    require(rebuilt.mesh && !rebuilt.statistics.topologyReused
+                && std::ranges::equal(rebuilt.mesh->vertices(), second.mesh->vertices())
+                && std::ranges::equal(rebuilt.mesh->polygons(),
+                                      second.mesh->polygons(),
+                                      [](const GroundPolygon& a, const GroundPolygon& b) {
+                                          return a.firstCorner == b.firstCorner
+                                                 && a.cornerCount == b.cornerCount
+                                                 && a.center == b.center;
+                                      })
+                && std::ranges::equal(rebuilt.mesh->corners(),
+                                      second.mesh->corners(),
+                                      [](const GroundCorner& a, const GroundCorner& b) {
+                                          return a.vertex == b.vertex && a.neighbor == b.neighbor;
+                                      }),
+            "a translated hit has the same complete topology as a fresh build");
+    std::printf(
+        "ground-topology-probe triangles=%zu work=%llu/%llu alloc=%zu/%zu temporary=%zu/%zu retained=%zu/%zu\n",
+        source.size(),
+        static_cast<unsigned long long>(rebuilt.statistics.work),
+        static_cast<unsigned long long>(second.statistics.work),
+        resource.allocations - beforeRebuild,
+        reuseAllocations,
+        rebuilt.statistics.peakTemporaryBytes,
+        second.statistics.peakTemporaryBytes,
+        rebuilt.statistics.retainedBytes,
+        second.statistics.retainedBytes);
+
+    auto reordered = source;
+    std::ranges::reverse(reordered);
+    auto differentlyOrdered = original;
+    differentlyOrdered.triangles = reordered;
+    auto changedOrder = attempt(differentlyOrdered, config);
+    auto changedBounds = original;
+    changedBounds.localBounds = bounds({-2, -1, -2}, {22.5, 8, 22});
+    auto changedGrid = attempt(changedBounds, config);
+    auto changedSlope = config;
+    changedSlope.maximumSlopeDegrees += 1;
+    auto changedSettings = attempt(original, changedSlope);
+    auto shiftedVertex = source;
+    shiftedVertex.front().c.x = std::nextafter(20.0F, 21.0F);
+    auto changedVertexInput = original;
+    changedVertexInput.triangles = shiftedVertex;
+    auto changedVertex = attempt(changedVertexInput, config);
+    require(changedOrder.mesh && !changedOrder.statistics.topologyReused && changedGrid.mesh
+                && !changedGrid.statistics.topologyReused && changedSettings.mesh
+                && !changedSettings.statistics.topologyReused && changedVertex.mesh
+                && !changedVertex.statistics.topologyReused,
+            "ordering, bounds, settings and a one-ULP vertex change each require a fresh build");
+
+    auto wrongFrame = moved;
+    wrongFrame.frame = frame();
+    require(attempt(wrongFrame, config).status == GroundBuildStatus::invalidInput,
+            "a witness cannot bypass validation in the new frame");
+    auto tightPrecision = config;
+    tightPrecision.maximumInputError = 0;
+    require(attempt(moved, tightPrecision).statistics.topologyReused,
+            "a tighter precision policy can reuse topology after exact round-trip validation");
+    auto imprecise = source;
+    imprecise.front().a.x = .1;
+    auto impreciseInput = original;
+    impreciseInput.triangles = imprecise;
+    require(attempt(impreciseInput, tightPrecision).status == GroundBuildStatus::precisionLoss,
+            "a witness cannot bypass float conversion limits");
+
+    TrackingResource isolated;
+    auto otherOwner =
+        builder.buildWithTopologyReuse(moved, config, limits, work, isolated, first.mesh.get());
+    require(otherOwner.mesh && !otherOwner.statistics.topologyReused,
+            "a different upstream resource builds an independently owned topology");
+
+    WorkBudget noComparison(1);
+    require(builder.buildWithTopologyReuse(
+                       moved, config, limits, noComparison, resource, first.mesh.get())
+                        .status
+                    == GroundBuildStatus::workLimit
+                && builder.buildWithTopologyReuse(
+                              moved, config, {1, bytes, cells}, work, resource, first.mesh.get())
+                           .status
+                       == GroundBuildStatus::temporaryMemoryLimit
+                && builder.buildWithTopologyReuse(
+                              moved, config, {bytes, bytes, 0}, work, resource, first.mesh.get())
+                           .status
+                       == GroundBuildStatus::cellLimit,
+            "work, temporary storage and cell caps apply before reuse");
+    const auto meshBytes = rebuilt.statistics.retainedBytes;
+    auto noWitnessRoom = builder.buildWithTopologyReuse(
+        moved, config, {bytes, meshBytes, cells}, work, resource, first.mesh.get());
+    require(noWitnessRoom.mesh && !noWitnessRoom.statistics.topologyReused
+                && noWitnessRoom.statistics.retainedBytes == meshBytes,
+            "a topology witness cannot exceed the new retained cap");
+    WorkBudget buildOnly(rebuilt.statistics.work);
+    auto noWitnessWork =
+        builder.buildWithTopologyReuse(moved, config, limits, buildOnly, resource, nullptr);
+    require(noWitnessWork.mesh && !buildOnly.exhausted()
+                && noWitnessWork.statistics.retainedBytes == meshBytes,
+            "a topology witness cannot exhaust a grant sufficient for the ordinary build");
+    first.mesh.reset();
+    topology(*second.mesh);
+}
+
 void generation() {
+    topologyReuse();
     TrackingResource resource;
     auto input = floor();
     auto result = build(input, resource);

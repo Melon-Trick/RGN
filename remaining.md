@@ -657,6 +657,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T136](docs/studio.md#studio-equivalent-regional-detail) partage le
   détail des deux fenêtres finales. Le parcours Ground complet
   revient à 32 001 756 crédits et les tickets restent indépendants.
+  [T137](docs/kernel.md#ground-local-topology-reuse) partage la
+  topologie locale sous égalité exacte des entrées. Les huit
+  corps terminent les 32 passages sous le plafond standard, à
+  4 646 500 crédits, avec les mêmes preuves et les mêmes reçus.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)

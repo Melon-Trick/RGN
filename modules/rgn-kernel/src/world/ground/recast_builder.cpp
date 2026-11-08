@@ -4,7 +4,10 @@
 #include "Recast.h"
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cfenv>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <vector>
 
@@ -51,39 +54,89 @@ private:
     }
     RecastMemory& memory_;
 };
-class Mesh final : public GroundMesh {
-public:
-    Mesh(const GroundBuildInput& input,
-         GroundSettings settings,
-         std::size_t bytes,
-         std::pmr::memory_resource& upstream)
-        : quota(bytes, upstream), vertexData(&quota), polygonData(&quota), cornerData(&quota),
-          frameData(input.frame), settingsData(settings), revisionData(input.revision) {}
-    std::span<const Vec3> vertices() const noexcept override {
-        return vertexData;
-    }
-    std::span<const GroundPolygon> polygons() const noexcept override {
-        return polygonData;
-    }
-    std::span<const GroundCorner> corners() const noexcept override {
-        return cornerData;
-    }
-    GroundFrame frame() const noexcept override {
-        return frameData;
-    }
-    GroundSettings settings() const noexcept override {
-        return settingsData;
-    }
-    SourceRevision revision() const noexcept override {
-        return revisionData;
-    }
+struct Configuration {
+    float cs, ch;
+    std::array<float, 3> low, high;
+    int width, depth, height, radius, climb;
+};
+
+struct TopologyKey {
+    std::array<std::uint32_t, 10> floatBits;
+    std::array<int, 9> integers;
+    bool operator==(const TopologyKey&) const = default;
+};
+
+TopologyKey topologyKey(const Configuration& c, const GroundSettings& settings) noexcept {
+    const auto bits = [](float value) { return std::bit_cast<std::uint32_t>(value); };
+    return {{bits(c.cs),
+             bits(c.ch),
+             bits(c.low[0]),
+             bits(c.low[1]),
+             bits(c.low[2]),
+             bits(c.high[0]),
+             bits(c.high[1]),
+             bits(c.high[2]),
+             bits(settings.maximumSlopeDegrees),
+             bits(settings.maximumContourErrorCells)},
+            {c.width,
+             c.depth,
+             c.height,
+             c.radius,
+             c.climb,
+             settings.minimumRegionAreaCells,
+             settings.mergeRegionAreaCells,
+             settings.maximumEdgeLengthCells,
+             settings.maximumVerticesPerPolygon}};
+}
+
+struct Topology {
+    Topology(std::size_t bytes, std::pmr::memory_resource& upstream)
+        : upstream(upstream), quota(bytes, upstream), vertexData(&quota), polygonData(&quota),
+          cornerData(&quota), inputVertices(&quota) {}
+
+    std::pmr::memory_resource& upstream;
     QuotaResource quota;
     std::pmr::vector<Vec3> vertexData;
     std::pmr::vector<GroundPolygon> polygonData;
     std::pmr::vector<GroundCorner> cornerData;
-    GroundFrame frameData;
-    GroundSettings settingsData;
-    SourceRevision revisionData;
+    std::pmr::vector<float> inputVertices;
+    std::optional<TopologyKey> key;
+};
+
+class Mesh final : public GroundMesh {
+public:
+    Mesh(const GroundBuildInput& input,
+         GroundSettings settings,
+         std::shared_ptr<const Topology> topology)
+        : topology_(std::move(topology)), frame_(input.frame), settings_(settings),
+          revision_(input.revision) {}
+    std::span<const Vec3> vertices() const noexcept override {
+        return topology_->vertexData;
+    }
+    std::span<const GroundPolygon> polygons() const noexcept override {
+        return topology_->polygonData;
+    }
+    std::span<const GroundCorner> corners() const noexcept override {
+        return topology_->cornerData;
+    }
+    GroundFrame frame() const noexcept override {
+        return frame_;
+    }
+    GroundSettings settings() const noexcept override {
+        return settings_;
+    }
+    SourceRevision revision() const noexcept override {
+        return revision_;
+    }
+    const std::shared_ptr<const Topology>& topology() const noexcept {
+        return topology_;
+    }
+
+private:
+    std::shared_ptr<const Topology> topology_;
+    GroundFrame frame_;
+    GroundSettings settings_;
+    SourceRevision revision_;
 };
 template <class T>
 auto owned(T* value, void (*free)(T*)) {
@@ -102,11 +155,6 @@ int integer(double value) {
             Status::numericRange);
     return static_cast<int>(value);
 }
-struct Configuration {
-    float cs, ch;
-    std::array<float, 3> low, high;
-    int width, depth, height, radius, climb;
-};
 Configuration
 configure(const GroundBuildInput& input, const GroundSettings& s, GroundBuildLimits limits) {
     require(std::isfinite(s.cellSize) && s.cellSize > 0 && std::isfinite(s.cellHeight)
@@ -178,7 +226,7 @@ configure(const GroundBuildInput& input, const GroundSettings& s, GroundBuildLim
             Status::numericRange); // compact field expands this bound.
     return c;
 }
-void exportMesh(const backend::rcPolyMesh& source, Mesh& target, RecastMemory& memory) {
+void exportMesh(const backend::rcPolyMesh& source, Topology& target, RecastMemory& memory) {
     require(source.nverts >= 0 && source.nverts < backend::RC_MESH_NULL_IDX && source.npolys > 0
                 && source.npolys < backend::RC_BORDER_REG && source.nvp >= 3,
             Status::numericRange);
@@ -230,17 +278,17 @@ void exportMesh(const backend::rcPolyMesh& source, Mesh& target, RecastMemory& m
         target.polygonData.push_back({first, count, center});
     }
 }
-} // namespace
-
-GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input,
-                                             const GroundSettings& settings,
-                                             GroundBuildLimits limits,
-                                             WorkBudget& work,
-                                             std::pmr::memory_resource& upstream) const {
+GroundBuildResult buildGround(const GroundBuildInput& input,
+                              const GroundSettings& settings,
+                              GroundBuildLimits limits,
+                              WorkBudget& work,
+                              std::pmr::memory_resource& upstream,
+                              bool retainWitness,
+                              const Mesh* resident) {
     GroundBuildResult result{Status::backendFailure, {}, {}};
     const auto before = work.used();
     RecastMemory memory(limits.maximumTemporaryBytes, work, upstream);
-    std::unique_ptr<Mesh> candidate;
+    std::shared_ptr<Topology> candidate;
     try {
         ground_detail::RecastScope scope(memory);
         memory.charge(1);
@@ -296,6 +344,34 @@ GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input,
             const auto squared =
                 normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2];
             require(std::isfinite(squared) && squared > 0, Status::numericRange);
+        }
+        auto effective = settings;
+        effective.cellSize = c.cs;
+        effective.cellHeight = c.ch;
+        const auto key = retainWitness ? std::optional{topologyKey(c, settings)} : std::nullopt;
+        if (resident && key) {
+            const auto& existing = resident->topology();
+            if (&existing->upstream == &upstream && existing->key == key
+                && existing->inputVertices.size() == vertices.size()
+                && existing->quota.resident() <= limits.maximumRetainedBytes) {
+                // O(T) bitwise comparison for T prepared triangles, O(1)
+                // comparison scratch. Preserve winding, order and signed zero.
+                memory.charge(input.triangles.size());
+                if (std::memcmp(existing->inputVertices.data(),
+                                vertices.data(),
+                                vertices.size() * sizeof(float))
+                    == 0) {
+                    result.mesh = std::make_unique<Mesh>(input, effective, existing);
+                    result.status = Status::built;
+                    result.statistics.work = work.used() - before;
+                    result.statistics.peakTemporaryBytes = memory.peak();
+                    result.statistics.retainedBytes = existing->quota.resident();
+                    result.statistics.peakRetainedBytes = existing->quota.resident();
+                    result.statistics.controlBytes = sizeof(Mesh);
+                    result.statistics.topologyReused = true;
+                    return result;
+                }
+            }
         }
         BuildContext context;
         auto field = owned(backend::rcAllocHeightfield(), backend::rcFreeHeightField);
@@ -365,11 +441,18 @@ GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input,
                   &context, *contours, settings.maximumVerticesPerPolygon, *mesh),
               context);
         require(mesh->npolys > 0, Status::empty);
-        auto effective = settings;
-        effective.cellSize = c.cs;
-        effective.cellHeight = c.ch;
-        candidate = std::make_unique<Mesh>(input, effective, limits.maximumRetainedBytes, upstream);
+        candidate = std::make_shared<Topology>(limits.maximumRetainedBytes, upstream);
         exportMesh(*mesh, *candidate, memory);
+        if (key && input.triangles.size() <= work.limit() - work.used()
+            && vertices.size()
+                   <= (limits.maximumRetainedBytes - candidate->quota.resident()) / sizeof(float)) {
+            // O(T) copy and retained floats for T triangles. A normal build
+            // keeps no witness. Tight work or retained quotas can omit it.
+            memory.charge(input.triangles.size());
+            candidate->inputVertices.assign(vertices.begin(), vertices.end());
+            candidate->key = key;
+        }
+        result.mesh = std::make_unique<Mesh>(input, effective, candidate);
         result.status = Status::built;
     } catch (Status status) {
         result.status = status;
@@ -388,13 +471,36 @@ GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input,
     result.statistics.work = work.used() - before;
     result.statistics.peakTemporaryBytes = memory.peak();
     if (candidate) {
-        result.statistics.controlBytes = sizeof(Mesh);
+        result.statistics.controlBytes = sizeof(Topology) + (result.mesh ? sizeof(Mesh) : 0);
         result.statistics.peakRetainedBytes = candidate->quota.peak();
         if (result.status == Status::built) {
             result.statistics.retainedBytes = candidate->quota.resident();
-            result.mesh = std::move(candidate);
         }
     }
     return result;
+}
+} // namespace
+
+GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input,
+                                             const GroundSettings& settings,
+                                             GroundBuildLimits limits,
+                                             WorkBudget& work,
+                                             std::pmr::memory_resource& upstream) const {
+    return buildGround(input, settings, limits, work, upstream, false, nullptr);
+}
+
+GroundBuildResult RecastGroundBuilder::buildWithTopologyReuse(const GroundBuildInput& input,
+                                                              const GroundSettings& settings,
+                                                              GroundBuildLimits limits,
+                                                              WorkBudget& work,
+                                                              std::pmr::memory_resource& upstream,
+                                                              const GroundMesh* resident) const {
+    return buildGround(input,
+                       settings,
+                       limits,
+                       work,
+                       upstream,
+                       std::fegetround() == FE_TONEAREST,
+                       dynamic_cast<const Mesh*>(resident));
 }
 } // namespace rgn

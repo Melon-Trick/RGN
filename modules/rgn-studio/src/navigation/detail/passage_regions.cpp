@@ -13,7 +13,8 @@ Status buildGround(PassageDetail& detail,
                    Vec3 origin,
                    SourceRevision revision,
                    WorkBudget& work,
-                   QuotaResource& memory) {
+                   QuotaResource& memory,
+                   const GroundMesh* resident) {
     std::pmr::vector<Triangle> triangles(&memory);
     // Clip only intersecting solids. P platform visits and the charged
     // index traversal produce K clipped boxes, O(K) triangle scratch.
@@ -45,12 +46,13 @@ Status buildGround(PassageDetail& detail,
         Aabb::fromCorners(detail.bounds.minimum() - origin, detail.bounds.maximum() - origin);
     if (!local)
         return Status::numericRange;
-    auto built = RecastGroundBuilder().build(
+    auto built = RecastGroundBuilder().buildWithTopologyReuse(
         {triangles, {origin, GroundUpAxis::positiveY}, *local, revision},
         definition.ground,
         definition.groundLimits,
         work,
-        memory);
+        memory,
+        resident);
     if (built.mesh) {
         detail.ground = std::move(built.mesh);
         return Status::ready;
@@ -230,8 +232,16 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
         PassageDetail detail{*bounds, {}, {}, {}};
         auto status = Status::ready;
         if (definition.domain == SceneDomain::ground) {
-            status = buildGround(
-                detail, definition, obstacleIndex_, offset, physicalRevision, work, memory_);
+            const auto& peer = slots_[(region % slots_.size() + 1) % slots_.size()];
+            const auto neighbor = borrowResident(peer.revision);
+            status = buildGround(detail,
+                                 definition,
+                                 obstacleIndex_,
+                                 offset,
+                                 physicalRevision,
+                                 work,
+                                 memory_,
+                                 neighbor ? neighbor->ground.get() : nullptr);
             if (status == Status::ready) {
                 // Same immutable state-offer policy as every actor built
                 // from this scene/profile. Build O(N) samples once per live

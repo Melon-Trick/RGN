@@ -109,6 +109,7 @@ struct GroundBuildStatistics {
     std::uint64_t work{};
     std::size_t peakTemporaryBytes{}, retainedBytes{}, peakRetainedBytes{}, controlBytes{};
     int cellsX{}, cellsZ{}, heightVoxels{}, radiusVoxels{}, climbVoxels{};
+    bool topologyReused{};
 };
 struct GroundBuildResult {
     GroundBuildStatus status;
@@ -138,5 +139,16 @@ public:
                             GroundBuildLimits,
                             WorkBudget&,
                             std::pmr::memory_resource&) const override;
+    // One optional resident from this builder and the same upstream resource.
+    // Exact validated local input permits sharing topology, with a new frame
+    // and revision. Each result reports the retained topology it can access.
+    // The ordinary build does not retain a reuse witness. Under a different
+    // floating-point environment, use the ordinary build.
+    GroundBuildResult buildWithTopologyReuse(const GroundBuildInput&,
+                                             const GroundSettings&,
+                                             GroundBuildLimits,
+                                             WorkBudget&,
+                                             std::pmr::memory_resource&,
+                                             const GroundMesh* resident) const;
 };
 } // namespace rgn

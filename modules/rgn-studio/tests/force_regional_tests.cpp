@@ -3858,13 +3858,18 @@ int main(int argc, char** argv) {
             compareLongCourses(rgn::studio::SceneDomain::ground);
         else if (name == "joint-course-long-volume")
             compareLongCourses(rgn::studio::SceneDomain::volume);
-        else if (name == "joint-course-long-ground-work-limit")
+        else if (name == "joint-course-long-ground-work-limit") {
+            scaledCourse(
+                rgn::studio::SceneDomain::ground, 8, {}, false, ScaledCourseLength{32, 16});
+            // This smaller fixture grant still reaches the delayed receipt
+            // and stops before the last passage with topology reuse active.
+            constexpr std::uint64_t limitedGrant = 3'500'000;
             scaledCourse(rgn::studio::SceneDomain::ground,
                          8,
                          {},
                          false,
-                         ScaledCourseLength{32, 16, {}, true});
-        else if (name == "joint-course-scale-conflict") {
+                         ScaledCourseLength{32, 16, limitedGrant, true});
+        } else if (name == "joint-course-scale-conflict") {
             scaledCourse(rgn::studio::SceneDomain::ground, 8, {}, true);
             scaledCourse(rgn::studio::SceneDomain::volume, 8, {}, true);
         } else if (name == "joint-course-partial")
