@@ -3930,6 +3930,40 @@ Le banc Java ouvre avec un seul handle un trajet direct Volume, un
 détour Volume et un trajet Ground. Les trois plans continuent après la
 fermeture du profil. Le quota nul refuse avant classification. Une
 accélération de contrôle de 1 avec une gravité de norme 10 refuse la
-préparation avant toute approbation du validateur hôte. La comparaison
-directe des traces et reçus avec un client C++ reste à compléter.
+préparation avant toute approbation du validateur hôte.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+Le corpus Volume utilise cinq scénarios partagés. La sonde C++ appelle
+directement le catalogue, le résolveur, le provider sparse et le builder.
+La suite Java passe par `VolumeNavigation` et les bindings générés.
+Le trajet direct et le détour partagent un seul profil, libéré après
+les ouvertures et avant l'avancement des plans. Le corpus vérifie aussi
+le refus avant classification sous budget nul, le refus physique sous
+la borne d'accélération et le refus d'une sélection absente.
+
+Les traces comparent les coûts, les phases, les positions et vitesses aux
+jonctions, le nombre de classifications et de validations, les séquences
+de commandes et l'arrivée observée. Le premier reçu d'avance est inconnu.
+Les deux propriétaires conservent la commande en attente puis la règlent
+avec un reçu appliqué avant de poursuivre. L'hôte intègre les accélérations de
+référence et soumet sa propre observation. Le test exige la libération
+du corps à l'arrivée et vérifie le budget séparément par interface,
+car le transport comptabilise aussi ses conversions. Le harnais Ground
+et Volume compare les traces en mémoire avec un délai et une sortie
+bornés. Des résultats figés masqueraient les différences de plateforme.
+[CMake, sondes CTest](https://cmake.org/cmake/help/latest/command/add_test.html) ·
+[Gradle, suites JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
+[Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).
+
+Les cinq traces concordent sur Windows et Linux avec FFM régénéré.
+Le trajet direct se termine après 17 commandes à 2 s simulées. Le
+détour compte 11 phases, 10 jonctions et 187 commandes sur 22 s
+simulées. Ses 329 classifications restent stables pendant l'exécution,
+et les validations passent de 881 à 891. Le reçu final confirme la
+position locale `(14, 4, 4)`, la vitesse `(0.25, 0, 0)` et la libération
+de l'autorité. Les contrats C, C++ et JVM Ground et Volume ont été rejoués.
+Les deux tâches Gradle de parité passent sur Windows avec le build natif
+existant. Sous Linux, les sondes CTest et les suites JVM ont été lancées
+directement après génération avec jextract 25.
+T140 est qualifiée pour les ouvertures statiques Ground et Volume.
+Les ouvertures mixtes et incrémentales conservent leurs API directes.

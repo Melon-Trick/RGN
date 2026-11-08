@@ -32,6 +32,12 @@ et les suites JVM `testGroundJava`, `testVolumeJava`, `testSteeringJava`
 avec les liaisons régénérées sur les deux plateformes. Le contrat Volume
 couvre deux mondes, un détour, la fermeture anticipée du profil, le
 quota nul et le refus physique par la borne d'accélération.
+Pour la comparaison directe, cibler `rgn.java-volume-parity-native`
+et `:rgn-java:testVolumeParityJava` avec le corpus `volume_parity.tsv`.
+Rejouer `rgn.java-ground-parity-native` et `:rgn-java:testGroundParityJava`
+après toute modification du harnais partagé. Le corpus Volume vérifie
+le reçu inconnu suivi du reçu appliqué sur la même commande et les
+observations de jonction jusqu'à la libération finale.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

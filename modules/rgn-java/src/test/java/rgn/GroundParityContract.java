@@ -1,13 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
@@ -31,6 +27,9 @@ import rgn.PathFollowing.Request;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundProfile;
+
+import static rgn.ParityTrace.check;
+import static rgn.ParityTrace.units;
 
 public final class GroundParityContract {
     private static final Revision EXECUTION = new Revision(5, 1);
@@ -56,33 +55,8 @@ public final class GroundParityContract {
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
         var corpus = Path.of(args[2]);
-        var expected = nativeTrace(args[1], corpus);
-        var actual = new ArrayList<String>();
-        for (var line : Files.readAllLines(corpus)) {
-            if (!line.isBlank() && !line.startsWith("#")) {
-                actual.add(run(planner, Scenario.read(line)));
-            }
-        }
-        check(!actual.isEmpty() && expected.size() == actual.size(), "scenario count");
-        for (int index = 0; index < actual.size(); ++index) {
-            check(expected.get(index).equals(actual.get(index)),
-                "C++ " + expected.get(index) + "\nJava " + actual.get(index));
-            System.out.println(actual.get(index));
-        }
-    }
-
-    private static List<String> nativeTrace(String executable, Path corpus) throws Exception {
-        var process = new ProcessBuilder(executable, corpus.toString()).redirectError(ProcessBuilder.Redirect.INHERIT)
-            .start();
-        try (var output = process.getInputStream()) {
-            check(process.waitFor(30, TimeUnit.SECONDS), "native probe timed out");
-            check(process.exitValue() == 0, "native probe failed");
-            return new String(output.readNBytes(4096), StandardCharsets.UTF_8).lines().toList();
-        } finally {
-            if (process.isAlive()) {
-                process.destroyForcibly();
-            }
-        }
+        var actual = ParityTrace.scenarios(corpus).stream().map(line -> run(planner, Scenario.read(line))).toList();
+        ParityTrace.compare(args[1], corpus, actual);
     }
 
     private static String run(GroundPlanner planner, Scenario scenario) {
@@ -214,14 +188,4 @@ public final class GroundParityContract {
         return command;
     }
 
-    private static long units(double value) {
-        double scaled = value * 1_000_000;
-        return scaled < 0 ? -Math.round(-scaled) : Math.round(scaled);
-    }
-
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-    }
 }

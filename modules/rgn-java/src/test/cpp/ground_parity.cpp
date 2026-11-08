@@ -2,6 +2,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/world/ground.h>
+#include "parity_support.h"
 #include <array>
 #include <cmath>
 #include <fstream>
@@ -12,6 +13,8 @@
 
 namespace {
 using namespace rgn;
+using rgn_parity::require;
+using rgn_parity::units;
 constexpr SourceRevision worldRevision{1, 1}, requestRevision{2, 1}, modelRevision{3, 1},
     executionRevision{5, 1}, profileRevision{110, 1}, catalogueRevision{111, 1};
 constexpr MovementBody body{42};
@@ -27,11 +30,6 @@ struct Scenario {
         return name == "follow";
     }
 };
-
-void require(bool condition, const char* failure) {
-    if (!condition)
-        throw std::runtime_error(failure);
-}
 
 MovementState onFloor(double x, double z = 0) {
     return {{x, .5, z}, {}, MovementSupport{1}, 0};
@@ -137,10 +135,6 @@ NavigationConfigurationResult profile(const Scenario& scenario, std::pmr::memory
         .resolve(profileRevision, resolution, work, memory);
 }
 
-long long units(double value) {
-    return std::llround(value * 1'000'000);
-}
-
 void observeStop(MovementExecution& execution,
                  Host& host,
                  std::ostringstream& out,
@@ -170,18 +164,7 @@ void observeStop(MovementExecution& execution,
     require(acknowledge(begin).report.authority == ExecutionAuthority::owned,
             "confirmed ownership");
     const auto advance = command(MovementCommandKind::advance);
-    WorkBudget sampleWork(16);
-    const auto a = sampleMovement(
-        *advance.model(), advance.candidate(), advance.begin(), host, 1 << 18, sampleWork, memory);
-    const auto b = sampleMovement(
-        *advance.model(), advance.candidate(), advance.end(), host, 1 << 18, sampleWork, memory);
-    require(a.status == MovementStatus::ready && b.status == MovementStatus::ready, "sampling");
-    const auto dt = advance.end() - advance.begin();
-    observed.state.position = observed.state.position + observed.state.velocity * dt
-                              + (a.sample.acceleration * 2 + b.sample.acceleration) * (dt * dt / 6);
-    observed.state.velocity =
-        observed.state.velocity + (a.sample.acceleration + b.sample.acceleration) * (dt / 2);
-    observed.time += dt;
+    rgn_parity::advance(observed, advance, host, 1 << 18, memory);
     require(acknowledge(advance).report.authority == ExecutionAuthority::owned,
             "confirmed advance");
     require(observed.state.velocity.length() > 0, "interrupt during motion");

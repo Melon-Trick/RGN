@@ -99,7 +99,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   conditions restent ouverts.
   [T140](docs/build.md#shared-native-navigation-profile) raccorde Volume
   et Ground au même profil résolu dans le transport et les bindings.
-  Le corpus de comparaison directe C++/Java Volume reste à compléter.
+  La parité C++/Java Volume est qualifiée jusqu'au reçu d'arrivée.
+  La composition mixte et les sessions incrémentales restent à raccorder.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis

@@ -1,0 +1,6 @@
+# case revision solid selected-key control-acceleration setup-work attempt-work expected
+direct	1	0	volume	100	1024	4000000	READY
+detour	2	1	volume	100	1024	4000000	READY
+attempt-limit	3	0	volume	100	1024	0	WORK_LIMIT
+control-limit	4	0	volume	1	1024	4000000	NO_PATH
+incompatible	5	0	missing	100	1024	4000000	INVALID

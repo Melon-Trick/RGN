@@ -945,6 +945,14 @@ public final class VolumeContract {
         private SmoothingPass lastPass;
         private int physicalRefusals;
 
+        long classifications() {
+            return classifications;
+        }
+
+        long validations() {
+            return validations;
+        }
+
         @Override
         public Classification classify(Bounds bounds, long availableWork) {
             classifications++;
