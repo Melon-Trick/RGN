@@ -10,8 +10,11 @@ import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.PhaseCoordination.Permit;
+import rgn.internal.ffm.RgnAvoidanceAttempt;
 import rgn.internal.ffm.RgnAvoidanceVelocityPlane;
 import rgn.internal.ffm.RgnExecutionCommand;
+import rgn.internal.ffm.RgnExecutionProposalDetails;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnExecutionReport;
 import rgn.internal.ffm.RgnExecutionSamples;
@@ -156,7 +159,15 @@ public final class GroundExecution {
     public record Command(Revision execution, long sequence, CommandKind kind,
                           Observation before, GroundPlanner.Phase phase, double begin, double end,
                           boolean phaseFinal, boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
-                          Optional<Revision> regionalContinuation) {
+                          Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
+        public Command(Revision execution, long sequence, CommandKind kind, Observation before,
+                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
+                       Optional<Revision> regionalContinuation) {
+            this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd,
+                regionalRevision, regionalContinuation, Optional.empty());
+        }
+
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
                        GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
                        boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision) {
@@ -176,7 +187,15 @@ public final class GroundExecution {
     }
     public record Receipt(Revision execution, long sequence, Disposition disposition,
                           Issue issue, Status movement, Optional<Observation> observation,
-                          Optional<Revision> regionalRevision, Optional<Revision> regionalContinuation) {
+                          Optional<Revision> regionalRevision, Optional<Revision> regionalContinuation,
+                          Optional<Revision> coordination) {
+        public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
+                       Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision,
+                       Optional<Revision> regionalContinuation) {
+            this(execution, sequence, disposition, issue, movement, observation, regionalRevision,
+                regionalContinuation, Optional.empty());
+        }
+
         public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
                        Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision) {
             this(execution, sequence, disposition, issue, movement, observation, regionalRevision, Optional.empty());
@@ -192,6 +211,7 @@ public final class GroundExecution {
                          double elapsed, double movementElapsed, boolean interruptionRequested,
                          Optional<Observation> arrival) {}
     public record Proposal(Report report, Optional<Command> command) {}
+    public record CoordinatedProposal(Proposal proposal, long conversionWork, long conversionPeakBytes) {}
     public record RegionalFrontier(Revision permit, boolean recoveryNeeded) {}
     public record RegionalStop(Observation observation, long topologyIdentity, long destination) {}
     public record Reference(Vec3 position, Vec3 velocity, Vec3 acceleration, long hostState) {}
@@ -201,7 +221,7 @@ public final class GroundExecution {
     public static final class ExecutionException extends IllegalStateException {
         private final Status status;
 
-        private ExecutionException(Status status, Throwable cause) {
+        ExecutionException(Status status, Throwable cause) {
             super("Ground execution: " + status, cause);
             this.status = status;
         }
@@ -217,6 +237,9 @@ public final class GroundExecution {
     private final MemorySegment observation;
     private final MemorySegment receipt;
     private final MemorySegment command;
+    private final MemorySegment proposalDetails;
+    private final MemorySegment avoidance;
+    private final MemorySegment velocityPlane;
     private final MemorySegment output;
     private final MemorySegment samples;
     private Report report;
@@ -227,7 +250,10 @@ public final class GroundExecution {
         revision = RgnRevision.allocate(lifetime);
         observation = RgnObservation.allocate(lifetime);
         receipt = RgnExecutionReceipt.allocate(lifetime);
-        command = RgnExecutionCommand.allocate(lifetime);
+        proposalDetails = RgnExecutionProposalDetails.allocate(lifetime);
+        command = RgnExecutionProposalDetails.command(proposalDetails);
+        avoidance = RgnAvoidanceAttempt.allocate(lifetime);
+        velocityPlane = RgnAvoidanceVelocityPlane.allocate(lifetime);
         output = RgnExecutionReport.allocate(lifetime);
         samples = RgnExecutionSamples.allocate(lifetime);
     }
@@ -253,7 +279,7 @@ public final class GroundExecution {
     }
 
     public Proposal propose(Observation current, double step) {
-        return propose(current, step, MemorySegment.NULL, 0, false, MemorySegment.NULL);
+        return propose(current, step, MemorySegment.NULL, 0, false, null, MemorySegment.NULL);
     }
 
     /**
@@ -270,33 +296,53 @@ public final class GroundExecution {
     /** Restrict the proposed terminal velocity to an optional host capability plane. */
     public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
                                     long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane) {
-        if (selfIndex < 0) {
-            throw new IllegalArgumentException("Avoidance actor index must be nonnegative");
-        }
+        return propose(current, step, snapshot.handle(), selfIndex, selfHullCoversPhase, plane, MemorySegment.NULL);
+    }
+
+    /** Prepare one phase using applied peer programs. The host protects the permit before applying an effect. */
+    public CoordinatedProposal proposeCoordinated(Observation current, double step, AvoidanceSnapshot snapshot,
+                                                   long selfIndex, boolean selfHullCoversPhase,
+                                                   AvoidancePlane plane, Permit permit) {
+        plan.requireOpen();
         var population = snapshot.handle();
-        if (plane == null) {
-            return propose(current, step, population, selfIndex, selfHullCoversPhase, MemorySegment.NULL);
-        }
         try (var call = Arena.ofConfined()) {
-            var wire = RgnAvoidanceVelocityPlane.allocate(call);
-            GroundWire.write(RgnAvoidanceVelocityPlane.normal(wire), plane.normal());
-            RgnAvoidanceVelocityPlane.offset(wire, plane.offset());
-            RgnAvoidanceVelocityPlane.maximumResidual(wire, plane.maximumResidual());
-            return propose(current, step, population, selfIndex, selfHullCoversPhase, wire);
+            var input = PhaseCoordination.write(call, permit);
+            var proposal = propose(current, step, population, selfIndex, selfHullCoversPhase, plane, input);
+            return new CoordinatedProposal(proposal, RgnExecutionProposalDetails.conversionWork(proposalDetails),
+                RgnExecutionProposalDetails.conversionPeakBytes(proposalDetails));
         }
     }
 
     private Proposal propose(Observation current, double step, MemorySegment snapshot,
-                             long selfIndex, boolean selfHullCoversPhase, MemorySegment plane) {
+                             long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane, MemorySegment permit) {
+        if (selfIndex < 0) {
+            throw new IllegalArgumentException("Avoidance actor index must be nonnegative");
+        }
         plan.enterNative();
         try {
             ExecutionWire.write(observation, current);
-            int status = snapshot.equals(MemorySegment.NULL)
-                ? RgnNative.rgnExecutionPropose(handle, observation, step, command, output)
-                : RgnNative.rgnExecutionProposeAvoiding(handle, observation, step, snapshot, selfIndex,
-                    selfHullCoversPhase ? 1 : 0, plane, command, output);
-            return finishProposal(status);
+            var attempt = MemorySegment.NULL;
+            if (!snapshot.equals(MemorySegment.NULL)) {
+                attempt = avoidance;
+                RgnAvoidanceAttempt.snapshot(attempt, snapshot);
+                RgnAvoidanceAttempt.selfIndex(attempt, selfIndex);
+                RgnAvoidanceAttempt.selfHullCoversPhase(attempt, selfHullCoversPhase ? 1 : 0);
+                RgnAvoidanceAttempt.permit(attempt, permit);
+                RgnAvoidanceAttempt.velocityPlane(attempt, MemorySegment.NULL);
+                if (plane != null) {
+                    GroundWire.write(RgnAvoidanceVelocityPlane.normal(velocityPlane), plane.normal());
+                    RgnAvoidanceVelocityPlane.offset(velocityPlane, plane.offset());
+                    RgnAvoidanceVelocityPlane.maximumResidual(velocityPlane, plane.maximumResidual());
+                    RgnAvoidanceAttempt.velocityPlane(attempt, velocityPlane);
+                }
+            }
+            return finishProposal(RgnNative.rgnExecutionProposeDetailed(handle, observation, step, attempt,
+                proposalDetails, output), ExecutionWire.readRevision(RgnExecutionProposalDetails.coordination(proposalDetails)));
         } finally {
+            if (!snapshot.equals(MemorySegment.NULL)) {
+                RgnAvoidanceAttempt.snapshot(avoidance, MemorySegment.NULL);
+                RgnAvoidanceAttempt.permit(avoidance, MemorySegment.NULL);
+            }
             plan.leaveNative();
         }
     }
@@ -350,9 +396,13 @@ public final class GroundExecution {
     }
 
     private Proposal finishProposal(int status) {
+        return finishProposal(status, Optional.empty());
+    }
+
+    private Proposal finishProposal(int status, Optional<Revision> coordination) {
         var update = finish(status);
         var issued = RgnExecutionCommand.sequence(command) == 0 ? Optional.<Command>empty()
-            : Optional.of(ExecutionWire.command(command));
+            : Optional.of(ExecutionWire.command(command, coordination));
         return new Proposal(update, issued);
     }
 
@@ -409,7 +459,12 @@ public final class GroundExecution {
         plan.enterNative();
         try {
             ExecutionWire.write(receipt, result);
-            return finish(RgnNative.rgnExecutionAcknowledge(handle, receipt, output));
+            var permit = MemorySegment.NULL;
+            if (result.coordination().isPresent()) {
+                GroundWire.write(revision, result.coordination().orElseThrow());
+                permit = revision;
+            }
+            return finish(RgnNative.rgnExecutionAcknowledgeCoordinated(handle, receipt, permit, output));
         } finally {
             plan.leaveNative();
         }

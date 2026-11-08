@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour les permis de phase T126, cibler les contrats C Ground, Volume,
+groupe et steering, `:rgn-java:testSteeringJava` et les contrats natifs
+`^rgn[.](oriented-following|navigation-following|path-following|coordination-permits|execution)-`
+sous Windows et Linux. Rejouer le paquet Windows. Exercer la population
+avec un pair engagé et un voisin indépendant, les quotas et la preuve
+périmée, l'identité de coordination distincte des preuves régionales,
+la réconciliation du reçu, les avances et l'arrêt observé.
+
 Pour l'évitement partagé T125, cibler les contrats C Ground, Volume,
 groupe et steering, `:rgn-java:testSteeringJava` et les contrats natifs
 `^rgn[.](oriented-following|navigation-following|path-following|neighbor|orca|velocity-projection|coordination-permits|execution)-`

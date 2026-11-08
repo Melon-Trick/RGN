@@ -149,6 +149,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Ground, la prévision Volume et le balayage de la pose jusqu'au reçu observé.
   [T125](docs/build.md#java-shared-avoidance) qualifie le voisinage indépendant
   partagé entre deux autorités et les arrêts sur preuve périmée ou insuffisante.
+  [T126](docs/build.md#java-phase-permit) qualifie l'emprunt des engagements
+  confirmés et l'écho distinct du permis de phase dans les reçus.
   La parité des autres capacités du kernel reste à qualifier.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

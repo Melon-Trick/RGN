@@ -1794,9 +1794,49 @@ RGN_JAVA_API RgnStatus rgnExecutionProposeAvoiding(RgnPlan* plan,
                                                    const RgnAvoidanceVelocityPlane* velocityPlane,
                                                    RgnExecutionCommand* command,
                                                    RgnExecutionReport* report);
+typedef struct RgnPhasePermitPeer {
+    RgnPlan* owner;
+    RgnRevision execution;
+    uint64_t actorIndex, body, observationVersion, receiptSequence;
+    double trackingError;
+} RgnPhasePermitPeer;
+typedef struct RgnPhasePermitInput {
+    RgnRevision revision, population, frame;
+    uint64_t body, observationVersion;
+    double sampledAt, duration;
+    const RgnPhasePermitPeer* peers;
+    uint64_t peerCount, work, maximumBytes;
+} RgnPhasePermitInput;
+typedef struct RgnAvoidanceAttempt {
+    const RgnAvoidanceSnapshot* snapshot;
+    const RgnAvoidanceVelocityPlane* velocityPlane;
+    const RgnPhasePermitInput* permit;
+    uint64_t selfIndex;
+    uint32_t selfHullCoversPhase, reserved;
+} RgnAvoidanceAttempt;
+typedef struct RgnExecutionProposalDetails {
+    RgnExecutionCommand command;
+    RgnRevision coordination; // {0, 0} for commands without a phase permit.
+    uint64_t conversionWork, conversionPeakBytes;
+} RgnExecutionProposalDetails;
+// An absent attempt proposes the next ordinary effect, including an advance
+// or stop of a phase already using a permit. A permit and peer owner handles
+// are borrowed for phase preparation only, in strictly increasing actor order.
+RGN_JAVA_API RgnStatus rgnExecutionProposeDetailed(RgnPlan* plan,
+                                                   const RgnObservation* observation,
+                                                   double step,
+                                                   const RgnAvoidanceAttempt* attempt,
+                                                   RgnExecutionProposalDetails* details,
+                                                   RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                                const RgnExecutionReceipt* receipt,
                                                RgnExecutionReport* report);
+// Echo the host-confirmed phase permit of an applied effect, independent of
+// regional proofs. Null has the same meaning as an uncoordinated receipt.
+RGN_JAVA_API RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
+                                                          const RgnExecutionReceipt* receipt,
+                                                          const RgnRevision* coordination,
+                                                          RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionInterrupt(RgnPlan* plan, RgnExecutionReport* report);
 // Transfers the prepared successor under a single authority and a combined
 // window quota. On success the successor retains only a destructible handle.

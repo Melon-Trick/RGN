@@ -658,7 +658,8 @@ static int followingGround(int fenced, FollowingCase mode) {
     RgnGroundHost host = {sample, validate, &world};
     RgnMove local = motion;
     local.generationDistance = 3.25;
-    const int avoiding = mode == avoidingFollowing || mode == uncoveredFollowing;
+    const int avoiding =
+        mode == avoidingFollowing || mode == uncoveredFollowing || mode == coordinatedFollowing;
     RgnFollowingSettings settings = followingSettings();
     OrientedFixture steering = {0};
     const RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &steering);
@@ -683,6 +684,9 @@ static int followingGround(int fenced, FollowingCase mode) {
         status = rgnPlanAdvance(plan, 8, &report);
     const RgnObservation observed = {
         .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
+    if (mode == coordinatedFollowing)
+        return status == rgnReady && plan && coordinateAtStart(plan, observed, 1)
+               && rgnPlanDestroy(plan) == rgnReady;
     if (avoiding)
         return followingCheck(status == rgnReady && plan, "Ground avoidance plan is ready")
                && avoidAtStart(plan, observed, 1, mode == uncoveredFollowing)
@@ -699,7 +703,8 @@ int main(void) {
     if (rgnAbiVersion() != 3 || !planarControls() || !declaredSequence() || !sampledSequence()
         || !exercise(&world, fixture, motion, rgnReady) || !followingGround(0, linearFollowing)
         || !followingGround(1, linearFollowing) || !followingGround(0, orientedFollowing)
-        || !followingGround(0, avoidingFollowing) || !followingGround(0, uncoveredFollowing))
+        || !followingGround(0, avoidingFollowing) || !followingGround(0, uncoveredFollowing)
+        || !followingGround(0, coordinatedFollowing))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

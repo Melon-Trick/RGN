@@ -1168,7 +1168,8 @@ static void followingVolume(int blocked, FollowingCase mode) {
                                    .searchScratchBytes = 1 << 20,
                                    .changedStates = 512};
     input.volume.strategy = rgnLpaStar;
-    const int avoiding = mode == avoidingFollowing || mode == uncoveredFollowing;
+    const int avoiding =
+        mode == avoidingFollowing || mode == uncoveredFollowing || mode == coordinatedFollowing;
     RgnFollowingSettings settings = followingSettings();
     OrientedFixture steering = {.predict = mode == orientedFollowing};
     const RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &steering);
@@ -1202,6 +1203,12 @@ static void followingVolume(int blocked, FollowingCase mode) {
     settleSession(plan, rgnReady, &report);
     const RgnObservation observed = {
         .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
+    if (mode == coordinatedFollowing) {
+        require(coordinateAtStart(plan, observed, 0),
+                "Volume permit settles through the observed stop");
+        require(rgnPlanDestroy(plan) == rgnReady, "closed stopped Volume coordinated session");
+        return;
+    }
     if (avoiding) {
         require(avoidAtStart(plan, observed, 0, 0), "Volume avoidance prepares an observed phase");
         require(rgnPlanDestroy(plan) == rgnReady, "closed stopped Volume avoidance session");
@@ -1225,6 +1232,7 @@ int main(void) {
     followingVolume(1, linearFollowing);
     followingVolume(0, orientedFollowing);
     followingVolume(0, avoidingFollowing);
+    followingVolume(0, coordinatedFollowing);
     rejected(fixture, (Host){.unknown = 1}, rgnMissingData);
     rejected(fixture, (Host){.classifyStatus = rgnStale}, rgnStale);
     rejected(fixture, (Host){.validateStatus = rgnStale}, rgnStale);

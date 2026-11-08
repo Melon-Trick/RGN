@@ -66,7 +66,7 @@ final class ExecutionWire {
         revision.ifPresent(value -> GroundWire.write(output, value));
     }
 
-    private static Optional<Revision> readRevision(MemorySegment value) {
+    static Optional<Revision> readRevision(MemorySegment value) {
         return RgnRevision.identity(value) == 0 ? Optional.empty() : Optional.of(GroundWire.revision(value));
     }
 
@@ -78,7 +78,7 @@ final class ExecutionWire {
             RgnObservation.time(value), GroundWire.state(RgnObservation.state(value)), owner);
     }
 
-    static Command command(MemorySegment value) {
+    static Command command(MemorySegment value, Optional<Revision> coordination) {
         return new Command(GroundWire.revision(RgnExecutionCommand.execution(value)),
             RgnExecutionCommand.sequence(value), decode(RgnExecutionCommand.kind(value), KINDS),
             observation(RgnExecutionCommand.before(value)),
@@ -86,7 +86,7 @@ final class ExecutionWire {
             RgnExecutionCommand.end(value), RgnExecutionCommand.phaseFinal(value) != 0,
             RgnExecutionCommand.releasesAtPhaseEnd(value) != 0,
             readRevision(RgnExecutionCommand.regionalRevision(value)),
-            readRevision(RgnExecutionCommand.regionalContinuation(value)));
+            readRevision(RgnExecutionCommand.regionalContinuation(value)), coordination);
     }
 
     static Report report(MemorySegment value) {

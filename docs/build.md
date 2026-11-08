@@ -3337,6 +3337,52 @@ les plafonds. Le formatage épinglé passe. L'audit de nommage couvre
 Les 66 autres sont hors des bases utilisées.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-phase-permit"></a>
+
+## Permis de phase et reçus des pairs en C et Java — T126
+
+`rgnExecutionProposeDetailed` et `GroundExecution.proposeCoordinated`
+peuvent emprunter l'instantané de T125 et une preuve de pairs ordonnée
+par index. Les références aux exécutions de pairs servent à lire
+leurs engagements appliqués. Le binding compare le corps, la version,
+l'exécution et le numéro de reçu. Le noyau vérifie ensuite les
+observations de l'instantané, la durée, le repère, les marges et
+la séparation sur la phase. Les voisins sans preuve restent
+indépendants.
+
+Pour P pairs, la conversion ajoute O(P) travail et mémoire temporaire.
+Elle réserve trois tableaux sous un quota commun et ne conserve
+aucune référence d'engagement après le retour. Le rapport détaillé
+sépare les crédits et le pic de conversion du travail de phase,
+imputé au grant de l'exécution. Java borne aussi la taille des
+données de transport avant d'encoder les pairs.
+
+Les effets coordonnés sont lus via la proposition détaillée
+jusqu'à la fin de la phase, y compris les avances et l'arrêt.
+L'identité de coordination reste distincte des deux révisions
+régionales. La décision de protéger l'engagement et d'appliquer
+la commande appartient à la transaction hôte. Après application,
+`rgnExecutionAcknowledgeCoordinated` et le reçu Java transmettent
+l'écho confirmé. Un écho absent ou divergent garde l'effet en
+réconciliation. Le binding laisse à l'hôte la protection du
+programme du pair et l'arbitrage de sa libération physique.
+[Van den Berg et al., réciprocité et observations](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Phillips et Likhachev, occupation dans le temps](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
+[Redon et al., balayage continu](https://gamma-web.iacs.umd.edu/ARTICULATE/) ·
+[OpenJDK, transport FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les cinq contrats C, le banc Java et les 52 régressions natives
+ciblées passent sous Windows et Linux. Le paquet installé Windows
+rejoue le banc. Ground et Volume exercent un pair engagé et un
+voisin indépendant, le balayage orienté et les avances simultanées
+jusqu'à la jonction. Le banc vérifie le refus de la version de
+population, de l'observation ou du reçu de pair périmé, de l'index
+dupliqué et des quotas. L'écho absent ou incorrect bloque le même
+effet jusqu'au reçu corrigé. Le reçu d'arrêt libère l'autorité.
+Le formatage épinglé passe. L'audit de nommage couvre 344 fichiers
+sans diagnostic. Les 66 autres sont hors des bases utilisées.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

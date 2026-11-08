@@ -58,6 +58,27 @@ la confirmation de l'hôte. Le raccord suit le cycle natif sans
 introduire de deuxième propriétaire du mouvement. Voir P01
 pour les sources et les limites du modèle.
 
+### P03 — Partager le transport des effets et borner la conversion
+
+Une proposition détaillée retourne l'effet et son permis dans
+un même appel. Les avances et arrêts d'une exécution coordonnée
+utilisent cette entrée même lorsque le noyau rejoue une phase
+déjà préparée. Les structures C existantes gardent leur disposition.
+Les propriétaires Java réutilisent leurs tampons fixes. Un reçu
+appliqué transporte le permis confirmé par l'hôte.
+
+Pour P pairs, la conversion contrôle l'ordre et copie les engagements
+natifs dans trois tableaux temporaires sous quotas explicites.
+Le coût est O(P) en temps et en octets de conversion, hors vérification
+native et balayage. Le travail de phase relève du grant de l'exécution.
+Une erreur de transport peut être corrigée avant de reproposer.
+La décision de phase du noyau garde ses propres règles d'arrêt.
+Une lecture séparée du permis ajouterait une traversée de la frontière
+FFM par commande et une seconde opération à synchroniser avec l'effet.
+[Van den Berg et al., hypothèses des preuves de pairs](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Phillips et Likhachev, bornes temporelles de l'occupation](https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments) ·
+[OpenJDK, structures et appels FFM](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 ### Critères de fin
 
 1. Raccorder un permis ordonné et des engagements de pairs
@@ -75,8 +96,7 @@ pour les sources et les limites du modèle.
 
 ### Prochaine action
 
-Tracer `MovementEngagement`, `MovementPhasePermit` et
-`CoordinationPermitRegistration` avec la conversion des
-propositions et reçus. Identifier les points d'emprunt
-communs au Plan et à la Session et les extensions additives
-nécessaires au binding.
+Les cinq contrats C, le banc Java et les 52 régressions natives
+passent sous Windows et Linux. Le paquet Windows rejoue le banc.
+Publier le [lot qualifié](docs/build.md#java-phase-permit) puis
+ouvrir le raccordement de la protection du permis chez l'hôte.

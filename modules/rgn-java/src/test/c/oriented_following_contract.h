@@ -6,7 +6,8 @@ typedef enum FollowingCase {
     linearFollowing,
     orientedFollowing,
     avoidingFollowing,
-    uncoveredFollowing
+    uncoveredFollowing,
+    coordinatedFollowing
 } FollowingCase;
 
 typedef struct OrientedFixture {
@@ -188,6 +189,25 @@ static RgnBounds around(RgnVec3 point, double radius) {
                        {point.x + radius, point.y + radius, point.z + radius}};
 }
 
+static int admitFollowing(RgnPlan* plan, RgnRevision execution) {
+    RgnFollowingGuide guide;
+    if (rgnFollowingGuide(plan, &guide) != rgnReady)
+        return 0;
+    const uint64_t model = 0;
+    const RgnFollowingAdmissionInput admission = {.guide = guide.revision,
+                                                  .episode = guide.episode,
+                                                  .permissions = {193, 1},
+                                                  .policy = {194, 1},
+                                                  .execution = execution,
+                                                  .modelPhases = &model,
+                                                  .modelCount = 1,
+                                                  .maximumPermissionBytes = 4096,
+                                                  .work = 65536};
+    RgnFollowingAdmissionReport admitted;
+    return rgnFollowingAdmit(plan, &admission, &admitted) == rgnReady
+           && admitted.admission.committed;
+}
+
 static int avoidAtStart(RgnPlan* plan, RgnObservation self, int ground, int uncovered) {
     const RgnVec3 position = self.state.position;
     const RgnVec3 neighbor = {position.x + 4, position.y, position.z - 4.5};
@@ -236,26 +256,12 @@ static int avoidAtStart(RgnPlan* plan, RgnObservation self, int ground, int unco
             "bounded immutable avoidance snapshot"))
         return 0;
 
-    RgnFollowingGuide guide;
-    if (rgnFollowingGuide(plan, &guide) != rgnReady)
-        return 0;
-    const uint64_t model = 0;
     const RgnRevision execution = {192, 1};
-    const RgnFollowingAdmissionInput admission = {.guide = guide.revision,
-                                                  .episode = guide.episode,
-                                                  .permissions = {193, 1},
-                                                  .policy = {194, 1},
-                                                  .execution = execution,
-                                                  .modelPhases = &model,
-                                                  .modelCount = 1,
-                                                  .maximumPermissionBytes = 4096,
-                                                  .work = 65536};
-    RgnFollowingAdmissionReport admitted;
     RgnExecutionCommand command;
     RgnExecutionReport report;
     const RgnAvoidanceVelocityPlane support = {{0, 1, 0}, 0, 0};
     const int proposed =
-        rgnFollowingAdmit(plan, &admission, &admitted) == rgnReady
+        admitFollowing(plan, execution)
         && rgnExecutionProposeAvoiding(
                plan, &self, .125, snapshot, 0, 1, ground ? &support : NULL, &command, &report)
                == rgnReady;
@@ -292,4 +298,260 @@ static int avoidAtStart(RgnPlan* plan, RgnObservation self, int ground, int unco
                               && report.phase == rgnExecInterrupted
                               && report.authority == rgnAuthorityFree,
                           "observed stop releases authority after snapshot destruction");
+}
+
+static RgnStatus validatePeer(void* user,
+                              uint64_t body,
+                              const RgnPhase* phase,
+                              const RgnBounds* bounds,
+                              uint64_t available,
+                              uint64_t* work) {
+    (void)phase;
+    (void)bounds;
+    if (body != *(const uint64_t*)user)
+        return rgnInvalid;
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    return rgnReady;
+}
+
+static int startPeer(RgnPlan** plan, RgnObservation* observation, RgnRevision execution) {
+    const RgnState start = observation->state;
+    RgnState goal = start;
+    goal.position.x += .2;
+    const RgnGroundInput input = {.world = observation->source,
+                                  .request = {219, 1},
+                                  .gravity = {0, -10, 0},
+                                  .initial = start,
+                                  .terminal = goal,
+                                  .body = observation->body,
+                                  .positionError = 1e-6,
+                                  .velocityError = 1e-6,
+                                  .timeError = 1e-6,
+                                  .maximumStep = .125,
+                                  .work = 4096,
+                                  .inputBytes = 4096,
+                                  .checkBytes = 4096,
+                                  .sequencePhases = 1,
+                                  .sequenceScratchBytes = 4096,
+                                  .sequenceBytes = 4096,
+                                  .samplingBytes = 4096,
+                                  .movementChoices = 1};
+    const RgnMove move = {.model = {218, 1},
+                          .speed = 2,
+                          .acceleration = 8,
+                          .range = 4,
+                          .maximumDuration = 2,
+                          .generationDistance = 4,
+                          .duration = 2,
+                          .costPerSecond = 1,
+                          .metric = rgnSpatial,
+                          .contact = rgnEndpointSupport,
+                          .endpoints = rgnSupportForbidden};
+    const RgnDeclaredPhase phase = {.terminal = goal, .duration = 2};
+    const RgnGroundHost host = {.validate = validatePeer, .user = &observation->body};
+    RgnPlanReport prepared;
+    RgnExecutionReport report;
+    RgnExecutionCommand command;
+    if (rgnPrepareGroundSequence(&input, &move, 1, &phase, 1, &host, plan, &prepared) != rgnReady
+        || rgnExecutionAdmit(*plan, &execution, &report) != rgnReady
+        || rgnExecutionPropose(*plan, observation, .125, &command, &report) != rgnReady
+        || !command.sequence || command.kind != rgnCommandBegin)
+        return 0;
+    observation->owner = execution;
+    observation->hasOwner = 1;
+    ++observation->version;
+    const RgnExecutionReceipt receipt = {.observation = *observation,
+                                         .execution = execution,
+                                         .sequence = command.sequence,
+                                         .disposition = rgnReceiptApplied,
+                                         .hasObservation = 1};
+    return rgnExecutionAcknowledge(*plan, &receipt, &report) == rgnReady
+           && report.authority == rgnAuthorityOwned;
+}
+
+static int coordinatedAdvance(RgnPlan* plan,
+                              RgnObservation* current,
+                              const RgnRevision* permit,
+                              int* finished) {
+    RgnExecutionProposalDetails details;
+    RgnExecutionReport report;
+    if (rgnExecutionProposeDetailed(plan, current, .125, NULL, &details, &report) != rgnReady)
+        return 0;
+    const RgnExecutionCommand command = details.command;
+    if (!command.sequence || command.kind != rgnCommandAdvance
+        || details.coordination.identity != (permit ? permit->identity : 0)
+        || details.coordination.revision != (permit ? permit->revision : 0))
+        return 0;
+    RgnExecutionSamples samples;
+    if (rgnExecutionSample(plan, command.sequence, &current->source, 32, &samples) != rgnReady)
+        return 0;
+    const double step = command.end - command.begin;
+    followingAdvanceAxis(&current->state.position.x,
+                         &current->state.velocity.x,
+                         samples.begin.acceleration.x,
+                         samples.end.acceleration.x,
+                         step);
+    followingAdvanceAxis(&current->state.position.y,
+                         &current->state.velocity.y,
+                         samples.begin.acceleration.y,
+                         samples.end.acceleration.y,
+                         step);
+    followingAdvanceAxis(&current->state.position.z,
+                         &current->state.velocity.z,
+                         samples.begin.acceleration.z,
+                         samples.end.acceleration.z,
+                         step);
+    current->state.hostState = followingPoseAt(
+        command.phase.initial, command.phase.terminal, command.phase.duration, command.end);
+    if (current->state.hostState != samples.end.hostState)
+        return 0;
+    current->time += step;
+    ++current->version;
+    if (command.phaseFinal && command.releasesAtPhaseEnd)
+        current->hasOwner = 0;
+    const RgnExecutionReceipt receipt = {.observation = *current,
+                                         .execution = command.execution,
+                                         .sequence = command.sequence,
+                                         .disposition = rgnReceiptApplied,
+                                         .hasObservation = 1};
+    *finished = command.phaseFinal;
+    return rgnExecutionAcknowledgeCoordinated(plan, &receipt, permit, &report) == rgnReady
+           && !report.pendingSequence && report.issue == rgnIssueNone;
+}
+
+static int coordinateAtStart(RgnPlan* plan, RgnObservation self, int ground) {
+    const RgnVec3 p = self.state.position;
+    RgnObservation peer = {.source = self.source,
+                           .body = 97,
+                           .version = 1,
+                           .time = self.time,
+                           .state = {.position = {p.x, p.y, p.z - 5}}};
+    const RgnRevision peerExecution = {217, 1}, execution = {192, 1}, permit = {216, 1};
+    RgnPlan* peerOwner = NULL;
+    if (!followingCheck(startPeer(&peerOwner, &peer, peerExecution), "confirmed peer program"))
+        return 0;
+    const RgnVec3 mob = {p.x + 4, p.y, p.z - 4.5};
+    const RgnGroupStartActor actors[] = {
+        {.observation = self, .envelope = around(p, .08), .hasVelocity = 1},
+        {.observation = peer, .envelope = around(peer.state.position, .08), .hasVelocity = 1},
+        {.observation = {.source = self.source,
+                         .body = 99,
+                         .version = 1,
+                         .time = self.time,
+                         .state = {.position = mob}},
+         .envelope = around(mob, .08)}};
+    const RgnAvoidanceSnapshotInput settings = {.world = self.source,
+                                                .population = {199, 2},
+                                                .frame = orientationFrame,
+                                                .coverage = around(p, 32),
+                                                .sampledAt = self.time,
+                                                .validUntil = self.time,
+                                                .horizon = 2,
+                                                .maximumActorSpeed = 2,
+                                                .maximumActorRadius = .5,
+                                                .clearance = .01,
+                                                .sideAxis = {1, 0, 0},
+                                                .perpendicularTolerance = 1e-8,
+                                                .normalInset = 1e-8,
+                                                .maximumViolation = 1e-9,
+                                                .work = 1000,
+                                                .maximumBytes = 65536,
+                                                .maximumActors = 4,
+                                                .maximumLeafActors = 2};
+    RgnAvoidanceSnapshot* snapshot = NULL;
+    RgnAvoidanceSnapshotReport snapshotReport;
+    if (rgnAvoidanceSnapshotBuild(&settings, actors, 3, &snapshot, &snapshotReport) != rgnReady
+        || !admitFollowing(plan, execution))
+        return 0;
+    RgnPhasePermitPeer evidence = {.owner = peerOwner,
+                                   .execution = peerExecution,
+                                   .actorIndex = 1,
+                                   .body = peer.body,
+                                   .observationVersion = peer.version,
+                                   .receiptSequence = 2};
+    const RgnPhasePermitInput input = {.revision = permit,
+                                       .population = settings.population,
+                                       .frame = settings.frame,
+                                       .body = self.body,
+                                       .observationVersion = self.version,
+                                       .sampledAt = self.time,
+                                       .duration = 2,
+                                       .peers = &evidence,
+                                       .peerCount = 1,
+                                       .work = 1,
+                                       .maximumBytes = 4096};
+    const RgnAvoidanceVelocityPlane support = {{0, 1, 0}, 0, 0};
+    const RgnAvoidanceAttempt attempt = {.snapshot = snapshot,
+                                         .velocityPlane = ground ? &support : NULL,
+                                         .permit = &input,
+                                         .selfHullCoversPhase = 1};
+    RgnExecutionProposalDetails details;
+    RgnExecutionReport report;
+    if (!followingCheck(rgnExecutionProposeDetailed(plan, &self, .125, &attempt, &details, &report)
+                                == rgnStale
+                            && !details.command.sequence,
+                        "stale peer receipt yields no command"))
+        return 0;
+    evidence.receiptSequence = 1;
+    const RgnStatus status =
+        rgnExecutionProposeDetailed(plan, &self, .125, &attempt, &details, &report);
+    if (rgnAvoidanceSnapshotDestroy(snapshot) != rgnReady || status != rgnReady
+        || !followingCheck(
+            details.command.sequence && details.coordination.identity == permit.identity
+                && details.coordination.revision == permit.revision && details.conversionWork == 1
+                && details.conversionPeakBytes <= input.maximumBytes,
+            "bounded coordinated proposal stamps the applied permit"))
+        return 0;
+    self.owner = execution;
+    self.hasOwner = 1;
+    ++self.version;
+    RgnExecutionReceipt receipt = {.observation = self,
+                                   .execution = execution,
+                                   .sequence = details.command.sequence,
+                                   .disposition = rgnReceiptApplied,
+                                   .hasObservation = 1};
+    if (!followingCheck(rgnExecutionAcknowledge(plan, &receipt, &report) == rgnReady
+                            && report.pendingSequence == receipt.sequence
+                            && report.authority == rgnAuthorityUnknown
+                            && rgnExecutionAcknowledgeCoordinated(plan, &receipt, &permit, &report)
+                                   == rgnReady
+                            && !report.pendingSequence && report.authority == rgnAuthorityOwned,
+                        "the applied effect waits for the explicit coordination echo"))
+        return 0;
+    for (unsigned tick = 0; tick < 128; ++tick) {
+        int peerFinished = 0, selfFinished = 0;
+        if (!coordinatedAdvance(peerOwner, &peer, NULL, &peerFinished)
+            || !coordinatedAdvance(plan, &self, &permit, &selfFinished)
+            || peerFinished != selfFinished)
+            return followingCheck(
+                0, "both owners preserve the checked programs to the phase boundary");
+        if (selfFinished) {
+            RgnExecutionCommand stop;
+            if (rgnExecutionInterrupt(plan, &report) != rgnReady
+                || rgnExecutionProposeDetailed(plan, &self, .125, NULL, &details, &report)
+                       != rgnReady)
+                return 0;
+            stop = details.command;
+            if (!stop.sequence || stop.kind != rgnCommandInterrupt
+                || details.coordination.identity != permit.identity)
+                return 0;
+            self.hasOwner = 0;
+            const RgnVec3 velocity = self.state.velocity;
+            const double braking = hypot(hypot(velocity.x, velocity.y), velocity.z) / 6;
+            self.state.position.x += velocity.x * braking / 2;
+            self.state.position.y += velocity.y * braking / 2;
+            self.state.position.z += velocity.z * braking / 2;
+            self.time += braking;
+            self.state.velocity = (RgnVec3){0};
+            ++self.version;
+            receipt.observation = self;
+            receipt.sequence = stop.sequence;
+            return rgnExecutionAcknowledgeCoordinated(plan, &receipt, &permit, &report) == rgnReady
+                   && report.phase == rgnExecInterrupted && report.authority == rgnAuthorityFree
+                   && rgnPlanDestroy(peerOwner) == rgnReady;
+        }
+    }
+    return 0;
 }
