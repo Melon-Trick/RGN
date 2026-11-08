@@ -4,6 +4,7 @@ package rgn;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.CommandKind;
@@ -17,6 +18,7 @@ import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
 import rgn.GroundPlanner.Status;
+import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
@@ -32,11 +34,16 @@ import rgn.GroundRequest.Up;
 import rgn.GroundRequest.Vec3;
 import rgn.MixedRequest.Port;
 import rgn.MixedRequest.Frame;
+import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.Volume;
+import rgn.MixedRequest.VolumeGeometry;
+import rgn.NavigationProfile.NamedMove;
+import rgn.NavigationProfile.SetupLimits;
 import rgn.VolumeHost.Classification;
 import rgn.VolumeHost.Region;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
+import rgn.dsl.MixedNavigation;
 
 import static rgn.ExecutionDriver.expectRetained;
 import static rgn.ExecutionDriver.references;
@@ -63,7 +70,9 @@ public final class MixedContract {
         journey(planner, true, FrameCase.NONCARDINAL);
         for (var mode : FrameCase.values()) {
             journey(planner, false, mode, true);
+            journey(planner, false, mode, false, true);
         }
+        profileFailures();
         frameFailures(planner);
         failures(planner);
         System.out.println("mixed Java: arrival, airborne receipt reconciliation, callbacks, ports, quotas");
@@ -212,6 +221,11 @@ public final class MixedContract {
     }
 
     private static void journey(MixedPlanner planner, boolean stop, FrameCase mode, boolean smoothing) {
+        journey(planner, stop, mode, smoothing, false);
+    }
+
+    private static void journey(MixedPlanner planner, boolean stop, FrameCase mode, boolean smoothing,
+                                boolean resolved) {
         var request = orient(fixture(4096, 4_000_000, 4), mode);
         if (smoothing) {
             request = smoothingFixture(request);
@@ -219,7 +233,8 @@ public final class MixedContract {
         var ground = request.ground();
         var world = new Host();
         world.localBounds = request.volume().domain().localBounds();
-        try (var plan = smoothing ? openSmoothed(planner, request, world, mode) : switch (mode) {
+        try (var plan = resolved ? openResolved(request, world, mode)
+            : smoothing ? openSmoothed(planner, request, world, mode) : switch (mode) {
             case TRANSLATED -> planner.open(request, world, world::classify);
             case CARDINAL -> planner.open(request, world, world::classify, CARDINAL);
             case NONCARDINAL -> planner.open(request, world, world::classify, NONCARDINAL);
@@ -304,6 +319,101 @@ public final class MixedContract {
                     && arrival.state().support().equals(ground.goal().support()), "observed landing and arrival");
             }
         }
+    }
+
+    private static NavigationProfile resolve(MixedRequest request) {
+        var ground = request.ground();
+        var caps = ground.limits();
+        var settings = ground.settings();
+        var air = request.volume().moves().getFirst();
+        return NavigationProfile.profile().routing(settings.strategy())
+            .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+                settings.timeError(), settings.maximumStep()))
+            .limits(new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(),
+                caps.pathBytes(), caps.checkBytes(), caps.sequencePhases(), caps.sequenceScratchBytes(),
+                caps.sequenceBytes(), caps.samplingBytes()))
+            .movements(List.of(
+                new NamedMove("ground", ground.moves().getFirst(), OptionalDouble.empty()),
+                new NamedMove("volume", air.movement(), OptionalDouble.of(air.maximumControlAcceleration())),
+                new NamedMove("out", request.departure().transfer(), OptionalDouble.empty()),
+                new NamedMove("in", request.arrival().transfer(), OptionalDouble.empty()),
+                new NamedMove("private", move(7, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY, 5),
+                    OptionalDouble.empty())), List.of("ground", "volume", "out", "in"))
+            .resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(2048, 4096, 5, 64, 8192, 8192));
+    }
+
+    private static ProfilePort select(Port port, String key, double duration) {
+        return new ProfilePort(port.ground(), port.volume(), key, duration);
+    }
+
+    private static MixedNavigation.Request chain(NavigationProfile profile, MixedRequest request) {
+        var ground = request.ground();
+        var air = request.volume();
+        var caps = ground.limits();
+        var settings = ground.settings();
+        var geometry = new VolumeGeometry(air.domain(), air.variants(), air.temporaryBytes(), air.retainedBytes(),
+            air.cells(), air.sourceBytes(), air.sourceScratchBytes(), air.proposalsPerState());
+        return new MixedNavigation().agent(ground.body()).usingProfile(profile)
+            .in(new MixedNavigation.World(ground.world(), ground.mesh(), geometry, ground.gravity()))
+            .groundSource(new NavigationProfile.GroundSource(settings.edgeSpacing(), settings.projectionDistance(),
+                caps.sourceStates(), caps.sourceBytes()))
+            .groundMovements(List.of("ground")).volumeMovements(List.of("volume"))
+            .through(select(request.departure(), "out", request.departure().transfer().duration()),
+                select(request.arrival(), "in", request.arrival().transfer().duration()))
+            .from(ground.start()).goal(ground.goal());
+    }
+
+    private static Plan openResolved(MixedRequest request, Host host, FrameCase mode) {
+        try (var profile = resolve(request)) {
+            var chain = chain(profile, request);
+            switch (mode) {
+                case CARDINAL -> chain.volumeFrame(CARDINAL);
+                case NONCARDINAL -> chain.volumeFrame(NONCARDINAL);
+                case TRANSLATED -> { }
+            }
+            return chain.open(request.ground().request(), host, host::classify,
+                AttemptLimits.from(request.ground().limits()));
+        }
+    }
+
+    private static void profileFailures() {
+        var request = fixture(4096, 4_000_000, 4);
+        var revision = request.ground().request();
+        var limits = AttemptLimits.from(request.ground().limits());
+        var host = new Host();
+        try (var profile = resolve(request)) {
+            var arrival = select(request.arrival(), "in", 2);
+            var requestChain = chain(profile, request);
+            rejectResolved(requestChain.volumeMovements(List.of("unknown")), revision, host, limits, Status.INVALID);
+            requestChain.volumeMovements(List.of("volume"));
+            rejectResolved(requestChain.through(select(request.departure(), "private", 2), arrival),
+                revision, host, limits, Status.INVALID);
+            rejectResolved(requestChain.through(select(request.departure(), "out", 1), arrival),
+                revision, host, limits, Status.INVALID);
+            var valid = chain(profile, request);
+            rejectResolved(valid, revision, host, new AttemptLimits(0, limits.inputBytes(),
+                limits.meshTemporaryBytes(), limits.meshRetainedBytes(), limits.meshCells()), Status.WORK_LIMIT);
+            rejectResolved(valid, revision, host, new AttemptLimits(limits.work(), 1,
+                limits.meshTemporaryBytes(), limits.meshRetainedBytes(), limits.meshCells()), Status.MEMORY_LIMIT);
+            host.refuseTransfer = true;
+            try (var plan = valid.open(revision, host, host::classify, limits)) {
+                var report = plan.report();
+                for (int i = 0; report.status() == Status.PLANNING && i < 128; ++i) {
+                    report = plan.advance(32);
+                }
+                require(report.status() == Status.NO_PATH && report.phases() == 0, "profile does not bypass port physics");
+            }
+        }
+    }
+
+    private static void rejectResolved(MixedNavigation.Request chain, Revision revision, Host host,
+                                       AttemptLimits limits, Status expected) {
+        try (var unexpected = chain.open(revision, host, host::classify, limits)) {
+            throw new AssertionError("Expected profile refusal " + expected + ", got " + unexpected.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == expected, "mixed profile refusal " + expected + ", got " + error.report());
+        }
+        require(host.samples == 0 && host.classifications == 0 && host.validations == 0, "refusal precedes host queries");
     }
 
     private static void frameFailures(MixedPlanner planner) {

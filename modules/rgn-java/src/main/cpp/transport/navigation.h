@@ -868,6 +868,20 @@ typedef struct RgnMixedInput {
     RgnVolumeRegionInput volume;
     RgnMixedPort departure, arrival;
 } RgnMixedInput;
+typedef struct RgnMixedProfilePort {
+    RgnState ground, volume;
+    RgnSteeringKey movement;
+    double duration;
+} RgnMixedProfilePort;
+typedef struct RgnMixedProfileRequest {
+    RgnGroundProfileRequest ground;
+    RgnGroundProfileSource groundSource;
+    RgnVolumeRegionInput volume;
+    RgnMixedProfilePort departure, arrival;
+    const RgnSteeringKey* groundMovements;
+    const RgnSteeringKey* volumeMovements;
+    uint64_t groundMovementCount, volumeMovementCount;
+} RgnMixedProfileRequest;
 typedef struct RgnMixedFrame {
     double scalar;
     RgnVec3 vector;
@@ -1222,6 +1236,18 @@ RGN_JAVA_API RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
 // A null frame selects the translated contract. Transfer phases cannot be
 // selected as smoothing models. Their boundaries count towards the fixed
 // junction and input memory limits, even if omitted from the caller's list.
+/* Each key names an entry in the resolved profile selection. A port duration
+   must be among that entry's declared durations. Source roles are ordered. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
+                                                     const RgnMixedProfileRequest* input,
+                                                     const RgnMixedFrame* frame,
+                                                     const RgnTriangle* triangles,
+                                                     uint64_t triangleCount,
+                                                     const RgnVolumeVariant* variants,
+                                                     uint64_t variantCount,
+                                                     const RgnMixedHost* host,
+                                                     RgnPlan** plan,
+                                                     RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
                                                  const RgnMixedFrame* frame,
                                                  const RgnTriangle* triangles,

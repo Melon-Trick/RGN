@@ -693,6 +693,44 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
 }
 } // namespace
 
+RgnGroundInput rgn_java::profileGroundInput(const RgnGroundProfileRequest& request,
+                                            const RgnGroundProfileSource& source,
+                                            const NavigationConfiguration& configuration) noexcept {
+    RgnGroundInput input{};
+    applyProfilePhysics(input, configuration);
+    input.edgeSpacing = source.edgeSpacing;
+    input.projectionDistance = source.projectionDistance;
+    input.sourceStates = source.sourceStates;
+    input.sourceBytes = source.sourceBytes;
+    input.world = request.world;
+    input.request = request.request;
+    input.origin = request.origin;
+    input.gravity = request.gravity;
+    input.localBounds = request.localBounds;
+    input.initial = request.initial;
+    input.terminal = request.terminal;
+    input.body = request.body;
+    input.up = request.up;
+    input.cellSize = request.cellSize;
+    input.cellHeight = request.cellHeight;
+    input.bodyHeight = request.bodyHeight;
+    input.bodyRadius = request.bodyRadius;
+    input.climb = request.climb;
+    input.inputError = request.inputError;
+    input.slopeDegrees = request.slopeDegrees;
+    input.contourErrorCells = request.contourErrorCells;
+    input.edgeLengthCells = request.edgeLengthCells;
+    input.minimumRegionCells = request.minimumRegionCells;
+    input.mergeRegionCells = request.mergeRegionCells;
+    input.verticesPerPolygon = request.verticesPerPolygon;
+    input.work = request.work;
+    input.inputBytes = request.inputBytes;
+    input.meshTemporaryBytes = request.meshTemporaryBytes;
+    input.meshRetainedBytes = request.meshRetainedBytes;
+    input.meshCells = request.meshCells;
+    return input;
+}
+
 RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
                                          const RgnGroundProfileSource* source,
                                          const RgnGroundProfileRequest* request,
@@ -708,38 +746,7 @@ RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
     if (!request || request->reserved || !source
         || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
         return refuseProfileOpen(rgnInvalid, handle, report);
-    RgnGroundInput input{};
-    applyProfilePhysics(input, profile->configuration);
-    input.edgeSpacing = source->edgeSpacing;
-    input.projectionDistance = source->projectionDistance;
-    input.sourceStates = source->sourceStates;
-    input.sourceBytes = source->sourceBytes;
-    input.world = request->world;
-    input.request = request->request;
-    input.origin = request->origin;
-    input.gravity = request->gravity;
-    input.localBounds = request->localBounds;
-    input.initial = request->initial;
-    input.terminal = request->terminal;
-    input.body = request->body;
-    input.up = request->up;
-    input.cellSize = request->cellSize;
-    input.cellHeight = request->cellHeight;
-    input.bodyHeight = request->bodyHeight;
-    input.bodyRadius = request->bodyRadius;
-    input.climb = request->climb;
-    input.inputError = request->inputError;
-    input.slopeDegrees = request->slopeDegrees;
-    input.contourErrorCells = request->contourErrorCells;
-    input.edgeLengthCells = request->edgeLengthCells;
-    input.minimumRegionCells = request->minimumRegionCells;
-    input.mergeRegionCells = request->mergeRegionCells;
-    input.verticesPerPolygon = request->verticesPerPolygon;
-    input.work = request->work;
-    input.inputBytes = request->inputBytes;
-    input.meshTemporaryBytes = request->meshTemporaryBytes;
-    input.meshRetainedBytes = request->meshRetainedBytes;
-    input.meshCells = request->meshCells;
+    const auto input = profileGroundInput(*request, *source, profile->configuration);
     return openGroundPlan(&input,
                           triangles,
                           triangleCount,

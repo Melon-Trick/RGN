@@ -16,6 +16,9 @@ struct RgnGroundProfile {
 namespace rgn_java {
 RgnStatus access(const RgnNavigationProfile*) noexcept;
 RgnStatus refuseProfileOpen(RgnStatus, RgnPlan**, RgnPlanReport*) noexcept;
+RgnGroundInput profileGroundInput(const RgnGroundProfileRequest&,
+                                  const RgnGroundProfileSource&,
+                                  const rgn::NavigationConfiguration&) noexcept;
 
 inline bool validProfileGroundSpacing(double edgeSpacing, double projectionDistance) noexcept {
     return std::isfinite(edgeSpacing) && edgeSpacing > 0 && std::isfinite(projectionDistance)

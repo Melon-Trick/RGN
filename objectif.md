@@ -11,6 +11,9 @@ L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
 U18–U25 demandent une composition native unique pour les domaines, avec
 des mouvements fournis par l'hôte et la même maîtrise côté Java.
+Le contrôle Java couvre les paramètres et opérations du contrat public
+C++, avec une entrée directe documentée si la chaîne fluide ne couvre
+pas encore une capacité avancée.
 [T140](docs/build.md#shared-native-navigation-profile) a qualifié le
 profil partagé par Ground et Volume. Le transport mixte prépare déjà
 un trajet sol–volume–sol et conserve une seule autorité. Il reçoit
@@ -44,12 +47,14 @@ valide à un port que l'hôte n'a jamais autorisé.
 
 ### Validation et prochaine action
 
-Auditer les limites, la conversion des ports, les transformations et
-les permissions de lissage du transport mixte avant de définir l'entrée
-commune. Qualifier un trajet sol–volume–sol avec les états exacts aux
-jonctions et un reçu d'arrivée. Exercer une clé ou durée incompatible,
-un refus physique de liaison et un budget de tentative insuffisant.
-Comparer les traces des clients C++ et Java sur Windows et Linux.
-Rejouer les contrats mixtes directs et les régressions du profil
-commun. Documenter la matrice, l'exemple et les limites dans
-[docs/build.md](docs/build.md).
+Le [transport C et la façade Java](docs/build.md#mixed-navigation-profile)
+ouvrent le trajet avec le profil résolu. La suite Java vérifie trois
+repères, les états exacts aux jonctions et l'arrivée après fermeture
+du profil, les refus de clé ou durée, l'obstacle sur le port et les
+quotas. La vérification historique couvre aussi la protection des ports
+contre le lissage et l'interruption avec reçu en attente.
+
+Prochaine action. Comparer les traces du client C++ direct et du client
+Java sur Windows et Linux, avec le harnais de parité existant. Vérifier
+aussi le lissage sur un profil mixte résolu et documenter les écarts de
+contrôle public éventuels avant de clore T141.

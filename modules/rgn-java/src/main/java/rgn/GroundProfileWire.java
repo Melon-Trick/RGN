@@ -11,6 +11,7 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Settings;
 import rgn.internal.ffm.RgnGroundProfileInput;
 import rgn.internal.ffm.RgnGroundProfileRequest;
+import rgn.internal.ffm.RgnGroundProfileSource;
 
 final class GroundProfileWire {
     private GroundProfileWire() {}
@@ -49,6 +50,18 @@ final class GroundProfileWire {
 
     static MemorySegment request(Arena call, Attempt attempt, AttemptLimits limits) {
         var output = RgnGroundProfileRequest.allocate(call);
+        writeRequest(output, attempt, limits);
+        return output;
+    }
+
+    static void writeSource(MemorySegment output, NavigationProfile.GroundSource source) {
+        RgnGroundProfileSource.edgeSpacing(output, source.edgeSpacing());
+        RgnGroundProfileSource.projectionDistance(output, source.projectionDistance());
+        RgnGroundProfileSource.sourceStates(output, source.states());
+        RgnGroundProfileSource.sourceBytes(output, source.bytes());
+    }
+
+    static void writeRequest(MemorySegment output, Attempt attempt, AttemptLimits limits) {
         var mesh = attempt.mesh();
         GroundWire.write(RgnGroundProfileRequest.world(output), attempt.world());
         GroundWire.write(RgnGroundProfileRequest.request(output), attempt.request());
@@ -76,6 +89,5 @@ final class GroundProfileWire {
         RgnGroundProfileRequest.meshTemporaryBytes(output, limits.meshTemporaryBytes());
         RgnGroundProfileRequest.meshRetainedBytes(output, limits.meshRetainedBytes());
         RgnGroundProfileRequest.meshCells(output, limits.meshCells());
-        return output;
     }
 }

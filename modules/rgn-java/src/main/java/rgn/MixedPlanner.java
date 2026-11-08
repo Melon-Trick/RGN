@@ -2,10 +2,12 @@
 package rgn;
 
 import java.io.IOException;
+import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
 import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.HostCallbacks;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.Port;
 import rgn.VolumeHost.Classifier;
@@ -77,22 +79,12 @@ public final class MixedPlanner {
             writePort(RgnMixedInput.departure(input), request.departure());
             writePort(RgnMixedInput.arrival(input), request.arrival());
 
-            var callbacks = RgnMixedHost.allocate(call);
-            RgnMixedHost.sample(callbacks, callback.sampler(host, call));
-            RgnMixedHost.classify(callbacks, VolumePlanner.classifier(call, callback, classifier));
-            RgnMixedHost.validate(callbacks, callback.validator(host::validate, lifetime));
+            var callbacks = mixedHost(call, lifetime, callback, host, classifier);
             var triangles = ground.triangles(call);
             var groundMoves = ground.moves(call);
             var variants = air.variants(call);
             var volumeMoves = air.moves(call);
-            var orientation = MemorySegment.NULL;
-            if (frame != null) {
-                orientation = RgnMixedFrame.allocate(call);
-                RgnMixedFrame.scalar(orientation, frame.scalar());
-                GroundWire.write(RgnMixedFrame.vector(orientation), frame.vector());
-                RgnMixedFrame.maximumPositionError(orientation, frame.maximumPositionError());
-                RgnMixedFrame.maximumVelocityError(orientation, frame.maximumVelocityError());
-            }
+            var orientation = writeFrame(call, frame);
             if (smoothing != null) {
                 return RgnNative.rgnMixedPlanWithSmoothing(input, orientation, triangles, ground.triangleCount(), groundMoves,
                     ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks,
@@ -105,6 +97,27 @@ public final class MixedPlanner {
             return RgnNative.rgnMixedPlanInFrame(input, orientation, triangles, ground.triangleCount(), groundMoves,
                 ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
         });
+    }
+
+    static MemorySegment mixedHost(Arena call, Arena lifetime, HostCallbacks callback,
+                                   GroundHost host, Classifier classifier) {
+        var output = RgnMixedHost.allocate(call);
+        RgnMixedHost.sample(output, callback.sampler(host, call));
+        RgnMixedHost.classify(output, VolumePlanner.classifier(call, callback, classifier));
+        RgnMixedHost.validate(output, callback.validator(host::validate, lifetime));
+        return output;
+    }
+
+    static MemorySegment writeFrame(Arena call, Frame frame) {
+        if (frame == null) {
+            return MemorySegment.NULL;
+        }
+        var output = RgnMixedFrame.allocate(call);
+        RgnMixedFrame.scalar(output, frame.scalar());
+        GroundWire.write(RgnMixedFrame.vector(output), frame.vector());
+        RgnMixedFrame.maximumPositionError(output, frame.maximumPositionError());
+        RgnMixedFrame.maximumVelocityError(output, frame.maximumVelocityError());
+        return output;
     }
 
     private static void writePort(MemorySegment output, Port port) {

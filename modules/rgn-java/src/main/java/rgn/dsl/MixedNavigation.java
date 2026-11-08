@@ -1,0 +1,114 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.dsl;
+
+import java.util.List;
+import java.util.Objects;
+import rgn.GroundHost;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundProfileHandle.Attempt;
+import rgn.GroundProfileHandle.AttemptLimits;
+import rgn.GroundRequest.Mesh;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.MixedRequest;
+import rgn.MixedRequest.Frame;
+import rgn.MixedRequest.ProfilePort;
+import rgn.MixedRequest.VolumeGeometry;
+import rgn.NavigationProfile;
+import rgn.NavigationProfile.GroundSource;
+import rgn.VolumeHost.Classifier;
+
+/** Compose a Ground–Volume–Ground attempt around a shared native profile. */
+public final class MixedNavigation {
+    public record World(Revision revision, Mesh ground, VolumeGeometry volume, Vec3 gravity) {
+        public World {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(ground);
+            Objects.requireNonNull(volume);
+            Objects.requireNonNull(gravity);
+        }
+    }
+
+    public Request agent(long body) {
+        return new Request(body);
+    }
+
+    public static final class Request {
+        private final long body;
+        private NavigationProfile profile;
+        private World world;
+        private GroundSource groundSource;
+        private State initial;
+        private State destination;
+        private ProfilePort departure;
+        private ProfilePort arrival;
+        private List<String> groundMovements;
+        private List<String> volumeMovements;
+        private Frame frame;
+
+        private Request(long body) {
+            this.body = body;
+        }
+
+        public Request usingProfile(NavigationProfile value) {
+            profile = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request in(World value) {
+            world = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request groundSource(GroundSource value) {
+            groundSource = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request groundMovements(List<String> value) {
+            groundMovements = List.copyOf(value);
+            return this;
+        }
+
+        public Request volumeMovements(List<String> value) {
+            volumeMovements = List.copyOf(value);
+            return this;
+        }
+
+        public Request through(ProfilePort outbound, ProfilePort inbound) {
+            Objects.requireNonNull(outbound);
+            arrival = Objects.requireNonNull(inbound);
+            departure = outbound;
+            return this;
+        }
+
+        public Request volumeFrame(Frame value) {
+            frame = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request from(State value) {
+            initial = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Request goal(State value) {
+            destination = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Plan open(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits) {
+            if (profile == null || world == null || groundSource == null || initial == null || destination == null
+                || departure == null || groundMovements == null || volumeMovements == null) {
+                throw new IllegalStateException("Mixed request requires profile, world, source, roles, ports, start and goal");
+            }
+            var ground = new Attempt(world.revision(), Objects.requireNonNull(revision), body, world.ground(),
+                world.gravity(), initial, destination);
+            var attempt = new MixedRequest.Attempt(ground, groundSource, limits, world.volume(), departure, arrival,
+                groundMovements, volumeMovements);
+            return frame == null ? profile.openMixed(attempt, host, classifier)
+                : profile.openMixed(attempt, host, classifier, frame);
+        }
+    }
+}

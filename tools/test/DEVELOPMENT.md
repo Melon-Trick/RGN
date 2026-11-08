@@ -32,6 +32,11 @@ et les suites JVM `testGroundJava`, `testVolumeJava`, `testSteeringJava`
 avec les liaisons régénérées sur les deux plateformes. Le contrat Volume
 couvre deux mondes, un détour, la fermeture anticipée du profil, le
 quota nul et le refus physique par la borne d'accélération.
+Pour l'ouverture mixte depuis le profil T141, cibler les mêmes contrats C
+et les suites JVM `testMixedJava`, `testGroundJava` et `testVolumeJava` avec FFM
+régénéré. Le corpus mixte vérifie les jonctions et l'arrivée après fermeture
+du profil dans trois repères, l'autorisation des clés et des durées, les
+quotas avant callback et le refus physique sur une liaison.
 Pour la comparaison directe, cibler `rgn.java-volume-parity-native`
 et `:rgn-java:testVolumeParityJava` avec le corpus `volume_parity.tsv`.
 Rejouer `rgn.java-ground-parity-native` et `:rgn-java:testGroundParityJava`

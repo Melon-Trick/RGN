@@ -17,6 +17,8 @@ import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
+import rgn.MixedRequest.Frame;
+import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNative;
@@ -25,7 +27,7 @@ import rgn.internal.ffm.RgnSteeringKey;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-/** Resolved, owner-thread-confined native profile shared by Ground and Volume attempts. */
+/** Resolved, owner-thread-confined native profile shared by Ground, Volume and mixed attempts. */
 public final class NavigationProfile implements AutoCloseable {
     /** An empty acceleration limit leaves that bound to the host validator. */
     public record NamedMove(String key, Move movement, OptionalDouble maximumControlAcceleration) {
@@ -207,15 +209,24 @@ public final class NavigationProfile implements AutoCloseable {
         }
         return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
             var routing = RgnGroundProfileSource.allocate(call);
-            RgnGroundProfileSource.edgeSpacing(routing, source.edgeSpacing());
-            RgnGroundProfileSource.projectionDistance(routing, source.projectionDistance());
-            RgnGroundProfileSource.sourceStates(routing, source.states());
-            RgnGroundProfileSource.sourceBytes(routing, source.bytes());
+            GroundProfileWire.writeSource(routing, source);
             return RgnNative.rgnNavigationProfileOpenGround(handle, routing,
                 GroundProfileWire.request(call, attempt, limits), geometry.triangles(call), geometry.triangleCount(),
                 callbacks.groundHost(call, host, lifetime), anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call),
                 result, report);
         });
+    }
+
+    /** Open a mixed attempt with Volume axes aligned to world axes. */
+    public Plan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier) {
+        requireOpen();
+        return MixedProfileWire.open(handle, attempt, host, classifier, null);
+    }
+
+    /** Open a mixed attempt with an explicit Volume-to-world rotation. */
+    public Plan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame) {
+        requireOpen();
+        return MixedProfileWire.open(handle, attempt, host, classifier, Objects.requireNonNull(frame));
     }
 
     @Override

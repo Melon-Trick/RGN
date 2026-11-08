@@ -87,7 +87,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
   U25 ajoute le DSL robotique fluide C++ et sa façade Java. Les
-  profils, demandes et sessions partagent le même contrat natif.
+  profils, demandes et sessions partagent le même contrat natif. Suivre
+  explicitement la couverture des réglages, quotas, callbacks, diagnostics
+  et opérations d'exécution, y compris via les entrées Java directes.
   La qualification de chaque chaîne passe par un hôte de test générique
   en C++ et via le binding Java, puis par les adaptateurs de jeu concernés.
   La [première demande Ground T139](docs/build.md#java-robotics-dsl-control)
@@ -100,7 +102,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T140](docs/build.md#shared-native-navigation-profile) raccorde Volume
   et Ground au même profil résolu dans le transport et les bindings.
   La parité C++/Java Volume est qualifiée jusqu'au reçu d'arrivée.
-  La composition mixte et les sessions incrémentales restent à raccorder.
+  [T141](docs/build.md#mixed-navigation-profile) ouvre aussi les demandes
+  mixtes depuis le profil résolu. Comparer les traces C++ et Java du
+  parcours mixte et raccorder les sessions incrémentales.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis

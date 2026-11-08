@@ -3966,4 +3966,63 @@ Les deux tâches Gradle de parité passent sur Windows avec le build natif
 existant. Sous Linux, les sondes CTest et les suites JVM ont été lancées
 directement après génération avec jextract 25.
 T140 est qualifiée pour les ouvertures statiques Ground et Volume.
-Les ouvertures mixtes et incrémentales conservent leurs API directes.
+Les ouvertures mixtes et incrémentales conservaient leurs API directes
+à la fin de cette tranche.
+
+<a id="mixed-navigation-profile"></a>
+### Profil résolu pour une navigation mixte
+
+La composition mixte utilise le même profil résolu que Ground et
+Volume. L'hôte sélectionne les clés par domaine et associe une clé et
+une durée déclarée à chaque port dirigé. Une clé du catalogue absente
+de la sélection du profil est refusée. Le profil fixe les réglages de
+recherche et d'exécution. L'hôte garde la maîtrise des géométries,
+des états aux ports, des repères, des variantes et des quotas par
+tentative, ainsi que des requêtes de classification et de validation.
+
+`rgnNavigationProfileOpenMixed` est un ajout à l'ABI 3.
+`NavigationProfile.openMixed` expose l'entrée Java directe, avec ou
+sans rotation. La façade `MixedNavigation` prépare les mêmes données.
+Le plan conserve l'interface de progression, de lecture des phases,
+d'annulation, d'admission et de règlement des reçus.
+
+```java
+try (var plan = new MixedNavigation().agent(body).usingProfile(profile)
+        .in(world).groundSource(groundSource)
+        .groundMovements(groundKeys).volumeMovements(volumeKeys)
+        .through(departure, arrival).volumeFrame(frame)
+        .from(observedStart).goal(goal)
+        .open(requestRevision, host, classifier, attemptLimits)) {
+    var report = plan.advance(maximumExpansions);
+}
+```
+
+Les deux sources gardent les modèles et leurs durées. Le plan conserve
+la provenance de la configuration de navigation. Le stockage du
+catalogue peut être libéré dès l'ouverture. Le même assemblage natif
+protège les phases de liaison lors du lissage. Si un même modèle sert
+aussi ailleurs dans le trajet, la protection par identité s'applique
+également à ces phases. Les clés et durées sont contrôlées avant les
+premiers appels hôte. La recherche valide ensuite le corps sur les
+liaisons avec les mêmes requêtes hôte que sur l'API mixte directe.
+
+La sélection fait au pire O(R × M × K) comparaisons d'octets pour
+R clés de rôle et de port, M entrées du profil et K octets par clé.
+Elle utilise O(R) choix temporaires en plus des conversions des
+géométries, sans index conservé par profil. Le parcours des durées
+des ports et les conversions ont leur propre débit sur le quota de
+travail de la tentative. Les buffers FFM d'entrée sont confinés à
+l'ouverture, et le validateur reste vivant avec le plan.
+[Fowler et Evans, composition fluide](https://martinfowler.com/bliki/FluentInterface.html) ·
+[C++ Core Guidelines, propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) ·
+[Oracle, durées de vie des arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+La suite Java exerce les repères translaté, cardinal et non cardinal
+avec les mêmes cinq phases que la voie mixte directe. Elle vérifie la
+continuité, les vitesses aux ports, quatre transitions, le reçu
+d'arrivée, le refus des clés inconnues ou non sélectionnées, la
+durée incompatible, l'obstacle sur un port et les quotas. La
+comparaison de traces avec un client C++ direct reste ouverte.
+Les contrats C et les suites JVM Ground, Volume et mixte passent
+sous Windows et Linux x64 avec les liaisons FFM régénérées.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
