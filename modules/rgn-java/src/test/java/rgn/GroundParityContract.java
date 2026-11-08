@@ -24,6 +24,10 @@ import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.PathFollowing.Admission;
+import rgn.PathFollowing.Guide;
+import rgn.PathFollowing.Permissions;
+import rgn.PathFollowing.Request;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundProfile;
@@ -34,13 +38,18 @@ public final class GroundParityContract {
 
     private GroundParityContract() {}
 
-    private record Scenario(String name, String selection, double bodyTop, double goal, long setupWork,
-                            long attemptWork, Status expected) {
+    private record Scenario(String name, String selection, double bodyTop, double goal, double generationDistance,
+                            double maximumDuration, long setupWork, long attemptWork, Status expected) {
         static Scenario read(String line) {
             var values = line.split("\\s+");
-            check(values.length == 7, "fixture fields");
+            check(values.length == 9, "fixture fields");
             return new Scenario(values[0], values[1], Double.parseDouble(values[2]), Double.parseDouble(values[3]),
-                Long.parseLong(values[4]), Long.parseLong(values[5]), Status.valueOf(values[6]));
+                Double.parseDouble(values[4]), Double.parseDouble(values[5]), Long.parseLong(values[6]),
+                Long.parseLong(values[7]), Status.valueOf(values[8]));
+        }
+
+        boolean following() {
+            return name.equals("follow");
         }
     }
 
@@ -77,15 +86,20 @@ public final class GroundParityContract {
     }
 
     private static String run(GroundPlanner planner, Scenario scenario) {
-        var request = GroundContract.request(12, 1024, scenario.attemptWork());
+        var request = GroundContract.request(12, 1024, scenario.attemptWork(), scenario.generationDistance(),
+            scenario.maximumDuration());
         var terminal = new State(new Vec3(scenario.goal(), request.goal().position().y(), 0),
             request.goal().velocity(), request.goal().support(), request.goal().hostState());
         var catalogue = List.of(new NamedMove("surface", request.moves().getFirst()));
         var host = new GroundContract.Host(scenario.bodyTop());
         var setup = new SetupLimits(scenario.setupWork(), 1024, 32, 4096, 4096);
-        try (var profile = GroundProfile.profile().movements(catalogue, List.of(scenario.selection()))
-                 .routing(request.settings()).limits(request.limits())
-                 .resolve(planner, new Revision(110, 1), new Revision(111, 1), setup);
+        var builder = GroundProfile.profile().movements(catalogue, List.of(scenario.selection()))
+            .routing(request.settings()).limits(request.limits());
+        if (scenario.following()) {
+            var options = FollowingContract.options(true);
+            builder.smoothing(options.smoothing()).following(options.following());
+        }
+        try (var profile = builder.resolve(planner, new Revision(110, 1), new Revision(111, 1), setup);
              var plan = new GroundNavigation(planner).agent(request.body()).usingProfile(profile)
                  .in(new World(request.world(), request.mesh(), request.gravity()))
                  .from(request.start()).goal(terminal).open(request.request(), host)) {
@@ -99,12 +113,16 @@ public final class GroundParityContract {
             var trace = new StringBuilder(prefix(scenario, report.status(), host));
             if (report.status() == Status.READY) {
                 var phase = plan.phase(0).orElseThrow();
-                check(report.phases() == 1 && phase.initial().equals(request.start())
-                    && phase.terminal().equals(terminal), "published phase endpoints");
+                var last = plan.phase(report.phases() - 1).orElseThrow();
+                check((scenario.following() ? report.phases() >= 3 : report.phases() == 1)
+                    && phase.initial().equals(request.start()) && last.terminal().equals(terminal),
+                    "published phase endpoints");
                 trace.append(' ').append(report.phases()).append(' ').append(phase.model().identity()).append(' ')
-                    .append(phase.model().revision()).append(' ').append(units(phase.terminal().position().x()))
+                    .append(phase.model().revision()).append(' ').append(units(last.terminal().position().x()))
                     .append(' ').append(units(report.cost())).append(' ').append(units(report.duration()));
-                observeStop(plan, request, trace);
+                var execution = scenario.following() ? admitFollowed(plan, trace) : plan.admit(EXECUTION);
+                observeStop(plan, execution, request, trace);
+                trace.append(' ').append(host.validations());
             } else {
                 check(report.phases() == 0 && plan.phase(0).isEmpty(), "no phase on terminal refusal");
             }
@@ -121,8 +139,48 @@ public final class GroundParityContract {
         return scenario.name() + " " + status + " " + host.samples() + " " + host.validations();
     }
 
-    private static void observeStop(Plan plan, GroundRequest request, StringBuilder trace) {
-        var execution = plan.admit(EXECUTION);
+    private static GroundExecution admitFollowed(Plan plan, StringBuilder trace) {
+        var original = plan.followingGuide().orElseThrow();
+        var junction = plan.phase(0).orElseThrow().terminal();
+        var revised = new Revision(original.revision().identity(), original.revision().revision() + 1);
+        var published = plan.smooth(new PlanSmoothing.Input(original.revision(), new Revision(68, 1), revised,
+            List.of(0L), List.of(1L), true, 65_536, 65_536));
+        var guide = plan.followingGuide().orElseThrow();
+        check(published.committed() && published.status() == Status.READY && guide.revision().equals(revised)
+            && published.changed() && guide.phaseCount() < original.phaseCount()
+            && guide.phaseCount() >= 2 && plan.phase(0).orElseThrow().terminal().equals(junction),
+            "published smoothing revision and protected junction");
+        trace.append(" SMOOTH ").append(revised.identity()).append(' ').append(revised.revision()).append(' ')
+            .append(guide.phaseCount()).append(' ').append(published.changed() ? 1 : 0).append(' ')
+            .append(published.completedPasses());
+        var permissions = new Revision(66, 1);
+        var policy = new Revision(67, 1);
+        refused(plan.follow(followRequest(original, permissions, policy, 65_536)), Status.STALE);
+        refused(plan.follow(followRequest(guide, permissions, policy, 0)), Status.WORK_LIMIT);
+        check(plan.followingGuide().orElseThrow().equals(guide), "refusals preserve the published guide");
+        var admitted = plan.follow(followRequest(guide, permissions, policy, 65_536));
+        var report = admitted.policy().orElseThrow();
+        check(admitted.committed() && admitted.status() == Status.READY && report.status() == Status.READY
+            && report.guide().equals(revised) && report.permissions().equals(permissions)
+            && report.revision().equals(policy) && report.configuration().equals(new Revision(110, 1)),
+            "admit the revised guide under explicit permission");
+        trace.append(" STALE WORK_LIMIT FOLLOW ").append(report.guide().identity()).append(' ')
+            .append(report.guide().revision()).append(' ').append(report.permissions().identity()).append(' ')
+            .append(report.revision().identity()).append(' ').append(report.configuration().identity());
+        return admitted.execution().orElseThrow();
+    }
+
+    private static Request followRequest(Guide guide, Revision permissions, Revision policy, long work) {
+        return new Request(new Permissions(guide, permissions, List.of(0L), List.of()), policy, EXECUTION,
+            4096, 4096, work);
+    }
+
+    private static void refused(Admission admission, Status expected) {
+        check(admission.status() == expected && !admission.committed() && admission.execution().isEmpty(),
+            "admission refused without transferring authority " + admission);
+    }
+
+    private static void observeStop(Plan plan, GroundExecution execution, GroundRequest request, StringBuilder trace) {
         var driver = new ExecutionDriver(request.body(), request.world(), request.start());
         var begin = command(execution, driver, CommandKind.BEGIN, trace);
         var stale = execution.acknowledge(new Receipt(begin.execution(), begin.sequence() + 1,
@@ -135,14 +193,17 @@ public final class GroundParityContract {
         var advance = command(execution, driver, CommandKind.ADVANCE, trace);
         check(execution.acknowledge(driver.apply(advance, ExecutionDriver.references(execution, advance)))
             .authority() == Authority.OWNED, "confirmed advance");
-        check(driver.current.state().velocity().x() > 0, "interrupt during motion");
+        var velocity = driver.current.state().velocity();
+        check(Math.hypot(Math.hypot(velocity.x(), velocity.y()), velocity.z()) > 0, "interrupt during motion");
         execution.requestInterruption();
         var stop = command(execution, driver, CommandKind.INTERRUPT, trace);
         var settled = execution.acknowledge(driver.apply(stop, null));
         check(settled.phase() == Phase.INTERRUPTED && settled.authority() == Authority.FREE
             && driver.current.owner().isEmpty(), "observed release");
-        trace.append(" INTERRUPTED ").append(driver.current.version()).append(' ')
-            .append(units(driver.current.state().position().x())).append(' ').append(units(driver.current.time()));
+        var position = driver.current.state().position();
+        trace.append(" INTERRUPTED ").append(driver.current.version()).append(' ').append(units(position.x()))
+            .append(' ').append(units(position.y())).append(' ').append(units(position.z())).append(' ')
+            .append(units(driver.current.time()));
     }
 
     private static Command command(GroundExecution execution, ExecutionDriver driver, CommandKind kind,
@@ -154,7 +215,8 @@ public final class GroundParityContract {
     }
 
     private static long units(double value) {
-        return Math.round(value * 1_000_000);
+        double scaled = value * 1_000_000;
+        return scaled < 0 ? -Math.round(-scaled) : Math.round(scaled);
     }
 
     private static void check(boolean condition, String message) {

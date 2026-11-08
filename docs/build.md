@@ -3830,7 +3830,7 @@ indépendants, la fermeture du profil avant les plans, le lissage, le
 suivi et l'arrêt observé.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
-Le corpus Ground charge cinq scénarios dans les deux langages. La sonde
+Le corpus Ground charge six scénarios dans les deux langages. La sonde
 C++ appelle directement `MovementCatalogueBuilder`,
 `NavigationConfigurationBuilder`, `NavigationBuilder` et
 `MovementExecution`. Le test Java ouvre la bibliothèque FFM avec la
@@ -3843,18 +3843,35 @@ Chaque côté vérifie son plafond de travail. Le total inclut les coûts
 propres à son interface. La trace compare les positions, durées et
 coûts arrondis au millionième pour les données de ce banc.
 
-Les cinq traces concordent sous Windows et Linux avec FFM régénéré
-depuis l'en-tête courant. `GroundContract` et `SteeringContract` passent
-sur les deux plateformes. La tâche Gradle a été vérifiée hors ligne
-en simulation. Les comparaisons ont été exécutées directement via CTest
-et Java 25.
+Le scénario de suivi prépare un trajet en plusieurs phases puis publie
+un raccourci en conservant la première jonction protégée. La durée
+maximale du modèle autorise la fusion. Les deux interfaces vérifient
+que la publication change la révision et réduit le trajet de quatre à
+deux phases.
+Une permission liée à l'ancien guide est refusée, puis un budget nul
+refuse l'admission du guide courant. Le même guide reste consultable
+jusqu'à l'admission avec un grant valide. Les traces comparent ensuite
+les révisions du guide, de la permission, de la politique et du profil,
+les callbacks, les commandes et le reçu de libération après freinage.
+Le test C++ lit aussi `MovementExecution::stopped()` et compare la pose
+et l'heure conservées par le noyau. En Java, le scénario Ground statique
+vérifie l'observation soumise dans le reçu et le rapport d'interruption.
+Le getter natif de l'arrêt est exposé en Java pour l'exécution régionale.
+
+Les six traces concordent sous Windows et Linux. `GroundContract` et
+`SteeringContract` passent également avec les liaisons FFM régénérées
+sur les deux plateformes. Le graphe de la tâche Gradle a été vérifié
+hors ligne en simulation. Les comparaisons ont été exécutées via CTest
+et Java 25. Les critères de T139 sont qualifiés sur ce parcours Ground,
+avec le profil réutilisable et le suivi linéaire.
 
 Le test compare les deux sorties en mémoire, avec un délai maximal pour
 la sonde native. Des traces de référence figées auraient enregistré les
 résultats propres à une plateforme. Des tests séparés avec le même
 statut attendu auraient laissé passer des divergences de callbacks ou
-de reçus. Le lissage et le suivi ont leur qualification Java existante.
-Leur comparaison directe C++/Java reste à ajouter au corpus.
+de reçus. Le scénario commun exerce le suivi linéaire. Le suivi orienté,
+l'évitement, les autres domaines et les opérateurs ont leurs périmètres
+propres dans le backlog.
 [CMake, exécution de sondes CTest](https://cmake.org/cmake/help/latest/command/add_test.html) ·
 [Gradle, tests JVM](https://docs.gradle.org/current/userguide/java_testing.html) ·
 [Software Engineering at Google, tests du comportement public](https://abseil.io/resources/swe-book/html/ch12.html).

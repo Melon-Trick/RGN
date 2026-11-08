@@ -1,6 +1,7 @@
-# case selected-key body-top goal-x setup-work attempt-work expected
-stop	surface	0.5	7	1024	4000000	READY
-obstacle	surface	1	7	1024	4000000	NO_PATH
-attempt-limit	surface	0.5	7	1024	0	WORK_LIMIT
-incompatible	missing	0.5	7	1024	4000000	INVALID
-cancel	surface	0.5	7	1024	4000000	CANCELLED
+# case selected-key body-top goal-x generation-distance maximum-duration setup-work attempt-work expected
+stop	surface	0.5	7	8	2	1024	4000000	READY
+obstacle	surface	1	7	8	2	1024	4000000	NO_PATH
+attempt-limit	surface	0.5	7	8	2	1024	0	WORK_LIMIT
+incompatible	missing	0.5	7	8	2	1024	4000000	INVALID
+cancel	surface	0.5	7	8	2	1024	4000000	CANCELLED
+follow	surface	0.5	7	2.25	8	65536	4000000	READY

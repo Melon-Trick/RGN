@@ -93,9 +93,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [première demande Ground T139](docs/build.md#java-robotics-dsl-control)
   ouvre le plan natif, expose son annulation et conserve le contrôle de
   l'exécution. Le profil natif résolu se réutilise entre demandes Ground.
-  Le corpus Ground compare les phases, les refus, les callbacks et les reçus
-  d'exécution. La comparaison directe du lissage et du suivi et le raccord
-  des autres domaines restent ouverts.
+  T139 est qualifiée sur le parcours Ground. Le corpus compare les phases,
+  les refus, les callbacks, le lissage, le suivi linéaire et les reçus
+  d'exécution. Le raccord des autres domaines, les opérateurs et les
+  conditions restent ouverts.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
   et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis

@@ -19,9 +19,13 @@ constexpr double step = .125;
 
 struct Scenario {
     std::string name, selected;
-    double bodyTop{}, goal{};
+    double bodyTop{}, goal{}, generationDistance{}, maximumDuration{};
     std::uint64_t setupWork{}, attemptWork{};
     std::string expected;
+
+    bool following() const noexcept {
+        return name == "follow";
+    }
 };
 
 void require(bool condition, const char* failure) {
@@ -90,7 +94,7 @@ private:
 
 NavigationConfigurationResult profile(const Scenario& scenario, std::pmr::memory_resource& memory) {
     WorkBudget work(scenario.setupWork);
-    const MovementDescription motion{{12, 32, 8, 2},
+    const MovementDescription motion{{12, 32, 8, scenario.maximumDuration},
                                      MovementMetric::spatial,
                                      {1, 0, 0},
                                      MovementContact::continuousSupport,
@@ -98,40 +102,52 @@ NavigationConfigurationResult profile(const Scenario& scenario, std::pmr::memory
                                      {},
                                      {}};
     const double duration = 2;
-    const std::array entries{
-        MovementCatalogueInput{"surface", modelRevision, motion, {8, {&duration, 1}}}};
+    const std::array entries{MovementCatalogueInput{
+        "surface", modelRevision, motion, {scenario.generationDistance, {&duration, 1}}}};
     const MovementCatalogueLimits limits{4, 32, 4, 4096};
     auto catalogue =
         MovementCatalogueBuilder().entries(entries).build(catalogueRevision, limits, work, memory);
     require(bool(catalogue.catalogue), "catalogue");
     const std::array<std::string_view, 1> selected{scenario.selected};
-    const NavigationSettings settings{std::string(searchAlgorithms::aStar),
-                                      {1024, 2048, 1 << 22},
-                                      {1 << 18, 1e-6, 1e-6},
-                                      {64, 1 << 20, 1 << 20},
-                                      {1e-6, 1e-6, 1e-6, step, 1 << 18},
-                                      1 << 20};
+    NavigationSettings settings{std::string(searchAlgorithms::aStar),
+                                {1024, 2048, 1 << 22},
+                                {1 << 18, 1e-6, 1e-6},
+                                {64, 1 << 20, 1 << 20},
+                                {1e-6, 1e-6, 1e-6, step, 1 << 18},
+                                1 << 20};
+    NavigationResolutionLimits resolution{settings.strategy.size(), limits};
+    const std::array weights{1., .5, 0.};
+    if (scenario.following()) {
+        settings.smoothing = SmoothingSettings{
+            {}, 32, 64, 4, 4, 65536, 65536, {std::string(smoothingAlgorithms::greedyShortcut)}, 1};
+        settings.steering = SteeringSettings{3, 8, 0, 1, 1, 0, {}, {}, {}};
+        settings.following = NavigationFollowingSettings{
+            {std::string(steeringAlgorithms::seek), 1, 64, 2, 4, 8, 3, 32, 65536, {}, 2},
+            weights,
+            65536};
+        resolution.maximumStrategyKeyLength = 32;
+        resolution.maximumFollowingCandidates = 3;
+        resolution.maximumFollowingBytes = 65536;
+    }
     return NavigationConfigurationBuilder()
         .common(settings, profileRevision)
         .requestPolicy({})
         .movements(*catalogue.catalogue, selected, profileRevision)
         .movementRequestPolicy({})
-        .resolve(profileRevision, {settings.strategy.size(), limits}, work, memory);
+        .resolve(profileRevision, resolution, work, memory);
 }
 
 long long units(double value) {
     return std::llround(value * 1'000'000);
 }
 
-void observeStop(NavigationPlan& plan,
+void observeStop(MovementExecution& execution,
                  Host& host,
                  std::ostringstream& out,
                  std::pmr::memory_resource& memory) {
-    auto execution = plan.execution(executionRevision);
-    require(bool(execution), "execution admission");
     MovementObservation observed{body, worldRevision, 1, 0, onFloor(1), {}};
     const auto command = [&](MovementCommandKind kind) {
-        auto proposal = execution->propose(observed, step);
+        auto proposal = execution.propose(observed, step);
         require(proposal.command && proposal.command->kind() == kind
                     && proposal.command->execution() == executionRevision,
                 "command and grant");
@@ -140,16 +156,16 @@ void observeStop(NavigationPlan& plan,
     };
     const auto acknowledge = [&](const MovementCommand& issued) {
         ++observed.version;
-        return execution->acknowledge(
+        return execution.acknowledge(
             {issued.execution(), issued.sequence(), ExecutionReceiptStatus::applied, {}, observed});
     };
     const auto begin = command(MovementCommandKind::begin);
-    const auto stale = execution->acknowledge(
+    const auto stale = execution.acknowledge(
         {begin.execution(), begin.sequence() + 1, ExecutionReceiptStatus::applied, {}, observed});
-    require(stale.event == ExecutionEvent::ignored && execution->pending()
-                && execution->pending()->sequence() == begin.sequence(),
+    require(stale.event == ExecutionEvent::ignored && execution.pending()
+                && execution.pending()->sequence() == begin.sequence(),
             "mismatched receipt preserves command");
-    out << " IGNORED " << execution->pending()->sequence();
+    out << " IGNORED " << execution.pending()->sequence();
     observed.owner = executionRevision;
     require(acknowledge(begin).report.authority == ExecutionAuthority::owned,
             "confirmed ownership");
@@ -168,8 +184,8 @@ void observeStop(NavigationPlan& plan,
     observed.time += dt;
     require(acknowledge(advance).report.authority == ExecutionAuthority::owned,
             "confirmed advance");
-    require(observed.state.velocity.x > 0, "interrupt during motion");
-    execution->requestInterruption();
+    require(observed.state.velocity.length() > 0, "interrupt during motion");
+    execution.requestInterruption();
     const auto stop = command(MovementCommandKind::interrupt);
     const auto duration =
         std::hypot(std::hypot(observed.state.velocity.x, observed.state.velocity.y),
@@ -180,12 +196,69 @@ void observeStop(NavigationPlan& plan,
     observed.time += duration;
     observed.owner.reset();
     const auto settled = acknowledge(stop).report;
+    const auto confirmed = execution.stopped();
     require(settled.phase == ExecutionPhase::interrupted
-                && settled.authority == ExecutionAuthority::notOwned && execution->stopped()
-                && execution->stopped()->version == observed.version,
+                && settled.authority == ExecutionAuthority::notOwned && confirmed
+                && confirmed->version == observed.version && confirmed->state == observed.state
+                && confirmed->time == observed.time && !confirmed->owner,
             "observed release");
     out << " INTERRUPTED " << observed.version << ' ' << units(observed.state.position.x) << ' '
+        << units(observed.state.position.y) << ' ' << units(observed.state.position.z) << ' '
         << units(observed.time);
+}
+
+void admitFollowed(NavigationPlan& plan,
+                   std::optional<MovementExecution>& execution,
+                   std::ostringstream& out) {
+    const auto original = plan.prepared()->revision();
+    const SourceRevision revised{original.identity, original.revision + 1};
+    const auto junction = plan.prepared()->phases().front().candidate.request().terminal;
+    const auto originalCount = plan.prepared()->phases().size();
+    const std::array models{plan.prepared()->phases().front().model};
+    const std::array<std::size_t, 1> fences{1};
+    const SmoothingRegistry smoothing;
+    WorkBudget smoothingWork(65536);
+    const auto published =
+        plan.smooth(smoothing, {{68, 1}, models, fences, original, true}, revised, smoothingWork);
+    require(published.committed && published.report.status == MovementStatus::ready
+                && published.report.changed && plan.prepared()->phases().size() < originalCount
+                && plan.prepared()->revision() == revised && plan.prepared()->phases().size() >= 2
+                && plan.prepared()->phases().front().candidate.request().terminal == junction,
+            "published smoothing revision and protected junction");
+    out << " SMOOTH " << revised.identity << ' ' << revised.revision << ' '
+        << plan.prepared()->phases().size() << ' ' << published.report.changed << ' '
+        << published.report.statistics.completedPasses;
+
+    auto registry = std::make_shared<const SteeringRegistry>();
+    constexpr SourceRevision permissions{66, 1}, policy{67, 1};
+    WorkBudget oldWork(65536);
+    const auto stale = plan.follow(execution,
+                                   executionRevision,
+                                   {registry, {permissions, original, models, {}}, policy},
+                                   oldWork);
+    require(!stale.committed && !execution && stale.problem.issue == NavigationIssue::stale
+                && plan.prepared()->revision() == revised,
+            "reject permission for previous guide");
+    WorkBudget noWork(0);
+    const NavigationFollowingInput current{registry, {permissions, revised, models, {}}, policy};
+    const auto exhausted = plan.follow(execution, executionRevision, current, noWork);
+    require(!exhausted.committed && !execution
+                && exhausted.problem.issue == NavigationIssue::workLimit
+                && plan.prepared()->revision() == revised,
+            "refused policy preparation preserves guide");
+    WorkBudget admissionWork(65536);
+    const auto admitted = plan.follow(execution, executionRevision, current, admissionWork);
+    require(admitted.committed && admitted.status == NavigationAdmissionStatus::ready && execution
+                && admitted.following && admitted.following->status == MovementStatus::ready
+                && admitted.following->input == revised
+                && admitted.following->permissions == permissions
+                && admitted.following->policy == policy
+                && admitted.following->configuration == profileRevision,
+            "admit the revised guide under explicit permission");
+    out << " STALE WORK_LIMIT FOLLOW " << admitted.following->input.identity << ' '
+        << admitted.following->input.revision << ' ' << admitted.following->permissions.identity
+        << ' ' << admitted.following->policy.identity << ' '
+        << admitted.following->configuration.identity;
 }
 
 std::string run(const Scenario& scenario) {
@@ -245,20 +318,26 @@ std::string run(const Scenario& scenario) {
                 "whole-body no-path");
     } else {
         require(report.phase == NavigationPhase::ready && prepared
-                    && prepared->phases().size() == 1,
+                    && (scenario.following() ? prepared->phases().size() >= 3
+                                             : prepared->phases().size() == 1),
                 "ready phase");
     }
     out << ' ' << scenario.expected << ' ' << host.samples << ' ' << host.validations;
     if (prepared) {
         const auto& candidate = prepared->phases().front().candidate;
-        require(candidate.request().initial == onFloor(1)
-                    && candidate.request().terminal == onFloor(scenario.goal),
+        const auto terminal = prepared->phases().back().candidate.request().terminal;
+        require(candidate.request().initial == onFloor(1) && terminal == onFloor(scenario.goal),
                 "published phase endpoints");
         out << ' ' << prepared->phases().size() << ' ' << candidate.modelRevision().identity << ' '
-            << candidate.modelRevision().revision << ' '
-            << units(candidate.request().terminal.position.x) << ' ' << units(prepared->cost())
-            << ' ' << units(prepared->duration());
-        observeStop(plan, host, out, memory);
+            << candidate.modelRevision().revision << ' ' << units(terminal.position.x) << ' '
+            << units(prepared->cost()) << ' ' << units(prepared->duration());
+        std::optional<MovementExecution> execution;
+        if (scenario.following())
+            admitFollowed(plan, execution, out);
+        else
+            require(plan.execution(execution, executionRevision), "execution admission");
+        observeStop(*execution, host, out, memory);
+        out << ' ' << host.validations;
     }
     return out.str();
 }
@@ -277,8 +356,8 @@ int main(int argc, char** argv) {
             Scenario scenario;
             std::istringstream input(line);
             require(bool(input >> scenario.name >> scenario.selected >> scenario.bodyTop
-                         >> scenario.goal >> scenario.setupWork >> scenario.attemptWork
-                         >> scenario.expected),
+                         >> scenario.goal >> scenario.generationDistance >> scenario.maximumDuration
+                         >> scenario.setupWork >> scenario.attemptWork >> scenario.expected),
                     "scenario fields");
             std::cout << run(scenario) << '\n';
             ++count;

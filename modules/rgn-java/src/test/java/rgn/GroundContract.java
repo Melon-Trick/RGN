@@ -289,6 +289,11 @@ public final class GroundContract {
     }
 
     static GroundRequest request(double speed, long inputBytes, long work, double generationDistance) {
+        return request(speed, inputBytes, work, generationDistance, 2);
+    }
+
+    static GroundRequest request(double speed, long inputBytes, long work, double generationDistance,
+                                 double maximumDuration) {
         var a = new Vec3(0, 0, -3);
         var b = new Vec3(0, 0, 3);
         var c = new Vec3(8, 0, 3);
@@ -296,7 +301,7 @@ public final class GroundContract {
         var mesh = new Mesh(List.of(new Triangle(a, b, c), new Triangle(a, c, d)), ZERO,
             Up.POSITIVE_Y, new Bounds(new Vec3(-1, -1, -4), new Vec3(9, 4, 4)),
             .25, .125, 1, .125, .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
-        var move = new Move(new Revision(3, 1), speed, 32, 8, 2, generationDistance, 2, 1, 0, 0,
+        var move = new Move(new Revision(3, 1), speed, 32, 8, maximumDuration, generationDistance, 2, 1, 0, 0,
             Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         var settings = new Settings(Strategy.A_STAR, 1, 1, 1e-6, 1e-6, 1e-6, .125);
         var limits = new Limits(work, inputBytes, 1 << 24, 1 << 22, 1 << 20, 1024, 1 << 22,

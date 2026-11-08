@@ -23,6 +23,9 @@ et `:rgn-java:testGroundParityJava` sur chaque plateforme. Les deux
 utilisent `modules/rgn-java/src/test/fixtures/ground_parity.tsv`.
 La tâche Java lance la sonde C++ du build courant et compare les traces
 par scénario, sans exporter de fichier de résultat.
+Le scénario `follow` compare la fusion de phases et la jonction protégée,
+les refus sur ancien guide et budget nul, l'admission versionnée et
+l'arrêt observé sous la politique de suivi linéaire.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

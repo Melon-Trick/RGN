@@ -42,7 +42,7 @@ final class FollowingContract {
         System.out.println("Following Java: revision-bound admission, observed Ground/Volume recovery and stop");
     }
 
-    private static NavigationOptions options(boolean smooth) {
+    static NavigationOptions options(boolean smooth) {
         var following = new Settings("rgn.seek", 1, 64, List.of(1.0, .5, 0.0),
             new VelocityLimits(3, 8, 0, 1, OptionalDouble.empty(), 1, 0),
             new Limits(2, 4, 8, 3, 32, 65_536, 2, 65_536, 65_536, 4096));
