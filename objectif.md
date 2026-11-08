@@ -5,57 +5,46 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T152 — Guidage en tête et escorte latérale
+## Tâche courante — T153 — Garde de proximité et point d'ancrage
 
 ### Contexte et exigences
 
-U06 demande les intentions `LEAD` et `ESCORT` du
-[catalogue utilisateur](docs/edgn/steering.txt). LEAD doit
-maintenir une position devant une cible mobile. ESCORT doit
-rester proche et accompagner son mouvement. Le
-[suivi relatif](docs/kernel.md#moving-target-follow-offset)
-résout déjà le point et la vitesse d'un décalage dans un
-repère observé. Les deux intentions restent différées dans
-le catalogue, faute de recettes et de qualification propres.
+U06 demande `GUARD` autour d'une cible ou d'un lieu et
+`ANCHOR` près d'un point fixe. Les deux intentions restent
+différées dans le [catalogue](docs/steering_coverage.csv).
+Le registre possède déjà l'arrivée et la régulation de bande.
+Il faut qualifier leur composition avec les mouvements,
+les contacts et les reçus actuels.
 
 ### Décisions à éprouver
 
-Composer LEAD avec un décalage longitudinal positif,
-ESCORT avec un emplacement latéral choisi par l'hôte.
-Le repère daté de la cible fournit ses axes ainsi que les
-vitesses linéaire et angulaire. Comparer le rendez-vous
-avec le ressort amorti si le terme de vitesse relative
-est utile. Employer le même calcul de point décalé dans
-les deux cas et préserver l'autorité, le balayage du corps
-et les limites de profil. Le côté d'escorte et les distances
-appartiennent à la demande ou au profil hôte.
+Pour ANCHOR, composer l'arrivée vers un point fixe avec
+les rayons d'arrêt et de ralentissement configurés.
+Pour GUARD, éprouver une bande radiale à borne basse nulle
+autour d'une cible observée. À l'intérieur, conserver sa
+dérive si elle bouge. À l'extérieur, corriger vers le rayon
+configuré. Réutiliser le contrôle de vitesse, le balayage
+et les replis du pipeline. La cible et les limites restent
+fournies par l'hôte et le profil.
 
-Un décalage en axes du monde perdrait sa signification
-au virage. Déduire l'avant de la vitesse échouerait au
-repos ou en recul. Une escorte tactique qui choisit un
-côté selon une menace exige des données de perception
-et une politique hôte. Qualifier ici le maintien d'un
-emplacement demandé et le refus sûr, avec les limites
-du suivi local et sans garantie de placement global.
+Un maintien à distance fixe repousserait inutilement un corps
+déjà à l'intérieur. Une attractivité vers le centre ne laisserait
+pas la même liberté dans la zone. Si l'hôte exige un rayon
+inviolable, il lui faut une preuve d'invariance ou une admission
+géométrique distincte sur toute la phase. La préférence seule
+vise le retour dans la zone sous limites. La perception des
+menaces et les décisions tactiques de garde restent côté hôte.
 
-Le rendez-vous suffit pour suivre la position et la vitesse
-du point décalé sous les limites existantes. Le ressort offre
-un amortissement réglable si l'hôte le demande. Garder les
-recettes comme compositions du résolveur et du rendez-vous
-en C++ et Java. Une nouvelle clé de stratégie ne ferait
-qu'ajouter un alias au calcul déjà disponible.
-
-[Reynolds, suivi à point décalé](https://www.red3d.com/cwr/steer/LeaderFollow.html) ·
-[Lynch et Park, vitesse d'un repère mobile](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
-[Desai, Ostrowski et Kumar, géométrie relative des formations](https://repository.upenn.edu/bitstreams/4d6d3f32-2d5f-46f3-992c-2cae37685cb2/download).
+[Reynolds, arrivée et ralentissement](https://www.red3d.com/cwr/steer/Arrival.html) ·
+[Khatib, champs de préférence et environnement](https://khatib.stanford.edu/publications/pdfs/Khatib_1986_IJRR.pdf) ·
+[Ames et al., invariance d'un ensemble sûr](https://ames.caltech.edu/ames2017cbf.pdf).
 
 ### Validation et prochaine action
 
-Lire les contrats de suivi relatif et leur transport Java.
-Isoler les deux recettes par une cible qui tourne, avec
-une avance ou un côté observé, puis vérifier la conservation
-du décalage demandé au repos ou en co-mouvement.
-Exercer la réalisation Ground et Volume, la référence
-expirée et l'obstacle. Utiliser les reçus et le mécanisme de
-repli existants. Documenter les recettes et mettre à jour
-les deux lignes du catalogue quand les preuves sont acquises.
+Lire les tests d'arrivée et de bande. Vérifier le retour vers
+l'ancre et le repos dans son rayon, puis la garde au bord,
+le retour depuis l'extérieur et le maintien avec une cible
+mobile. Exercer Ground et Volume, le refus physique et la
+perte de fraîcheur d'une cible mobile. Comparer les préférences
+du binding aux contrats natifs et documenter les conditions
+d'usage avant de mettre à jour le catalogue.
