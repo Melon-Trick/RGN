@@ -126,6 +126,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   budget d'ouverture. [T147](docs/build.md#composable-steering-guards)
   combine les prédicats de support et de vitesse avec `all`, `any`
   et `not` pour la préférence, l'ouverture et la continuation.
+  [T151](docs/build.md#spring-steering-binding) ajoute les réglages
+  du ressort aux évaluations, compositions et phases locales C/Java.
+  Les continuations réutilisent les valeurs retenues à l'ouverture.
   Le [join natif révisable T146](docs/kernel.md#mixed-revisable-source)
   répare une liaison Ground–Volume avec le propriétaire existant.
   La [session mixte C et Java](docs/build.md#java-mixed-revisable-profile)

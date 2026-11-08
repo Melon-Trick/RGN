@@ -35,6 +35,15 @@ Un format de configuration entièrement nouveau dépasse le lot.
 Garder les diagnostics et quotas du transport commun. Aucun
 réglage par défaut ni adaptation physique côté Java.
 
+Le descripteur additif `RgnSteeringSpringRequest` contient
+un seul type d'intention et un bloc commun à toutes les branches.
+L'évaluation pondérée reçoit les mêmes réglages sans descripteur
+de choix. Le Java conserve les surcharges existantes et ajoute
+`SpringSettings` et `Request.withSpring`. L'arène FFM borne
+les octets de transport. La préparation résout puis conserve
+les valeurs natives par copie, donc les continuations existantes
+ne reçoivent aucun pointeur ni nouveau gain.
+
 [Java 25, MemoryLayout](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemoryLayout.html) ·
 [Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
 [AOSP, compatibilité de taille et d'alignement ABI](https://source.android.com/docs/core/architecture/vndk/abi-stability).

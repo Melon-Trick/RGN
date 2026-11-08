@@ -424,7 +424,8 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        const RgnSteeringBoundary* boundary,
                        RgnPlan** handle,
                        RgnSteeringPhaseReport* output,
-                       RgnSteeringSelectedPhaseReport* selected) {
+                       RgnSteeringSelectedPhaseReport* selected,
+                       const RgnSteeringSpringSettings* spring = nullptr) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -459,14 +460,18 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                                         plan->executionSettings,
                                         0,
                                         {},
-                                        settings(steering, composition),
+                                        settings(steering, composition, spring),
                                         {},
                                         {}};
         auto configured = configuration(values, steering.configuration);
-        if (!configured.configuration)
+        if (!configured.configuration) {
+            if (spring && configured.status != ConfigurationStatus::allocationFailure)
+                output->preferenceStatus = reportStatus(SteeringStatus::invalidSettings,
+                                                        output->preference.preference.issue);
             return configured.status == ConfigurationStatus::allocationFailure
                        ? rgnAllocationFailure
                        : rgnInvalid;
+        }
         auto model = makePhaseModel(*input,
                                     revision(input->world),
                                     {input->body},
@@ -575,6 +580,32 @@ extern "C" RgnStatus rgnSteeringPrepareGuardPhase(const RgnSteeringPhaseInput* i
     *output = {};
     return preparePhase(
         input, nullptr, {.guards = selection}, host, boundary, handle, &output->phase, output);
+}
+
+extern "C" RgnStatus rgnSteeringPreparePhaseWithSpring(const RgnSteeringPhaseInput* input,
+                                                       const RgnSteeringSpringRequest* request,
+                                                       const RgnSteeringPhaseHost* host,
+                                                       const RgnSteeringBoundary* boundary,
+                                                       RgnPlan** handle,
+                                                       RgnSteeringSelectedPhaseReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (!request || !validSpringIntent(*request)) {
+        if (handle)
+            *handle = nullptr;
+        output->phase.preferenceStatus = rgnAbsent;
+        return rgnInvalid;
+    }
+    return preparePhase(input,
+                        request->composition,
+                        {request->selection, request->guards},
+                        host,
+                        boundary,
+                        handle,
+                        &output->phase,
+                        output,
+                        &request->settings);
 }
 
 extern "C" RgnStatus rgnSteeringReadFrontier(const RgnPlan* plan, RgnSteeringFrontier* output) {

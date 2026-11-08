@@ -67,6 +67,57 @@ static void conditional(RgnSteeringInput input) {
             "conversion, validation and evaluation share work");
 }
 
+static void springModes(RgnSteeringInput input) {
+    RgnSteeringTargetMotion motion = {
+        .frame = {1, 1}, .observation = {2, 1}, .sampledAt = 2, .validUntil = 2};
+    const RgnSteeringTarget target = {{3, 0, 0}, &motion};
+    const RgnSteeringExtendedComposition choices[] = {
+        {.axes = {.target = target}, .linear = key("rgn.spring")},
+        {.axes = {.target = target, .radial = key("rgn.elastic-follow")}}};
+    const RgnSteeringTerm term = {key("rgn.spring"), target, 1};
+    const double distance = 2;
+    const RgnSteeringCondition condition = {rgnSteeringSupportPresent, 0, 0};
+    const RgnSteeringSelection selection = {&condition, choices, 1, 2, 1};
+    const RgnSteeringGuardNode node = {.end = 1, .predicate = condition};
+    const RgnSteeringGuardSelection guards = {&node, choices, 1, 2, 1, 1, 1};
+    RgnSteeringSpringRequest request = {.composition = choices, .settings = {4, 4, .5, &distance}};
+    RgnSteeringReport weighted;
+    RgnSteeringSelectionReport report;
+    require(rgnSteeringEvaluateWithSpring(&input, &term, 1, &request.settings, &weighted)
+                    == rgnReady
+                && weighted.hasVelocity && near(weighted.velocity, 3 / 2.125, 0, 0),
+            "weighted spring matches the implicit native preference");
+    require(rgnSteeringComposeWithSpring(&input, &request, &report) == rgnReady && !report.hasBranch
+                && near(report.selected.preference.velocity, weighted.velocity.x, 0, 0),
+            "direct composition uses the same spring gains");
+    request.composition = NULL;
+    request.selection = &selection;
+    require(rgnSteeringComposeWithSpring(&input, &request, &report) == rgnReady && report.hasBranch
+                && report.branch == 1 && near(report.selected.preference.velocity, 1 / 2.125, 0, 0),
+            "ordinary selection keeps the original choice stride");
+    request.selection = NULL;
+    request.guards = &guards;
+    require(rgnSteeringComposeWithSpring(&input, &request, &report) == rgnReady && report.hasBranch
+                && report.branch == 1 && near(report.selected.preference.velocity, 1 / 2.125, 0, 0),
+            "guard selection shares the same spring settings");
+    input.interval = 1;
+    require(rgnSteeringComposeWithSpring(&input, &request, &report) == rgnInvalid
+                && report.selected.preference.issue == rgnSteeringIncompatibleInterval
+                && report.hasBranch && !report.selected.preference.hasVelocity,
+            "selected branch preserves the interval refusal");
+    input.interval = .25;
+    request.settings.damping = -1;
+    require(rgnSteeringComposeWithSpring(&input, &request, &report) == rgnInvalid
+                && report.selected.preference.issue == rgnSteeringInvalidSettings
+                && !report.selected.preference.hasVelocity,
+            "invalid gain is rejected by the native configuration");
+    request.settings.damping = 4;
+    request.selection = &selection;
+    require(rgnSteeringComposeWithSpring(&input, &request, &report) == rgnInvalid
+                && !report.hasBranch && !report.selected.preference.hasVelocity,
+            "multiple intent kinds cannot publish a partial preference");
+}
+
 static void extendedDrive(RgnSteeringInput input) {
     const RgnVec3 up = {0, 1, 0};
     const RgnSteeringFacingObservation observed = {
@@ -347,6 +398,7 @@ int main(void) {
                               .maximumConversionBytes = 512,
                               .work = 256};
     conditional(input);
+    springModes(input);
     extendedDrive(input);
     extendedNormalAndFacing(input);
     extendedOrbit(input);

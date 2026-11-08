@@ -325,6 +325,18 @@ typedef struct RgnSteeringGuardSelection {
     const RgnSteeringExtendedComposition* choices;
     uint64_t nodeCount, choiceCount, maximumConditions, maximumNodes, maximumDepth;
 } RgnSteeringGuardSelection;
+typedef struct RgnSteeringSpringSettings {
+    double stiffness, damping, maximumInterval;
+    const double* preferredDistance;
+} RgnSteeringSpringSettings;
+// Exactly one intent. Settings are shared by all branches and copied by
+// physical preparation. The existing composition and choice layouts apply.
+typedef struct RgnSteeringSpringRequest {
+    const RgnSteeringExtendedComposition* composition;
+    const RgnSteeringSelection* selection;
+    const RgnSteeringGuardSelection* guards;
+    RgnSteeringSpringSettings settings;
+} RgnSteeringSpringRequest;
 typedef struct RgnSteeringSelectionReport {
     RgnSteeringExtendedReport selected;
     uint64_t branch;
@@ -1045,6 +1057,14 @@ RGN_JAVA_API RgnStatus rgnSteeringComposeSelection(const RgnSteeringInput* input
 RGN_JAVA_API RgnStatus rgnSteeringComposeGuardSelection(const RgnSteeringInput* input,
                                                         const RgnSteeringGuardSelection* selection,
                                                         RgnSteeringSelectionReport* output);
+RGN_JAVA_API RgnStatus rgnSteeringEvaluateWithSpring(const RgnSteeringInput*,
+                                                     const RgnSteeringTerm*,
+                                                     uint64_t termCount,
+                                                     const RgnSteeringSpringSettings*,
+                                                     RgnSteeringReport*);
+RGN_JAVA_API RgnStatus rgnSteeringComposeWithSpring(const RgnSteeringInput*,
+                                                    const RgnSteeringSpringRequest*,
+                                                    RgnSteeringSelectionReport*);
 // Inputs and arrays are borrowed. The reports own their values. Epoch may
 // be absent only for interception. Failed exploration preserves the input offset.
 RGN_JAVA_API RgnStatus rgnSteeringPredictLead(const RgnSteeringTarget* target,
@@ -2039,6 +2059,14 @@ RGN_JAVA_API RgnStatus rgnSteeringPrepareGuardPhase(const RgnSteeringPhaseInput*
                                                     const RgnSteeringBoundary*,
                                                     RgnPlan**,
                                                     RgnSteeringSelectedPhaseReport*);
+// A null boundary releases at the endpoint. A retained phase reuses the
+// copied spring settings through the existing continuation entry points.
+RGN_JAVA_API RgnStatus rgnSteeringPreparePhaseWithSpring(const RgnSteeringPhaseInput*,
+                                                         const RgnSteeringSpringRequest*,
+                                                         const RgnSteeringPhaseHost*,
+                                                         const RgnSteeringBoundary*,
+                                                         RgnPlan**,
+                                                         RgnSteeringSelectedPhaseReport*);
 // No callbacks or work debit. An unsettled frontier has no observation.
 RGN_JAVA_API RgnStatus rgnSteeringReadFrontier(const RgnPlan*, RgnSteeringFrontier*);
 // Continue a settled retained phase with exactly one composition or selection.

@@ -21,6 +21,7 @@ import rgn.Steering.FacingObservation;
 import rgn.Steering.Frame;
 import rgn.Steering.Lead;
 import rgn.Steering.PredictionSettings;
+import rgn.Steering.SpringSettings;
 import rgn.Steering.Input;
 import rgn.Steering.Issue;
 import rgn.Steering.Limits;
@@ -66,6 +67,8 @@ import rgn.internal.ffm.RgnSteeringPlaneCorrection;
 import rgn.internal.ffm.RgnSteeringPredictionSettings;
 import rgn.internal.ffm.RgnSteeringRadiusProgram;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
+import rgn.internal.ffm.RgnSteeringSpringRequest;
+import rgn.internal.ffm.RgnSteeringSpringSettings;
 import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringSelection;
 import rgn.internal.ffm.RgnSteeringTarget;
@@ -190,6 +193,29 @@ final class SteeringWire implements SegmentAllocator {
         var output = RgnSteeringPredictionSettings.allocate(this);
         RgnSteeringPredictionSettings.maximumTime(output, value.maximumTime());
         RgnSteeringPredictionSettings.maximumAcceleration(output, optionalScalar(value.maximumAcceleration()));
+        return output;
+    }
+
+    private void writeSpringSettings(MemorySegment output, SpringSettings value) {
+        RgnSteeringSpringSettings.stiffness(output, value.stiffness());
+        RgnSteeringSpringSettings.damping(output, value.damping());
+        RgnSteeringSpringSettings.maximumInterval(output, value.maximumInterval());
+        RgnSteeringSpringSettings.preferredDistance(output, optionalScalar(value.preferredDistance()));
+    }
+
+    MemorySegment springSettings(SpringSettings value) {
+        var output = RgnSteeringSpringSettings.allocate(this);
+        writeSpringSettings(output, value);
+        return output;
+    }
+
+    MemorySegment springRequest(SpringSettings value, MemorySegment composition,
+                                MemorySegment selection, MemorySegment guards) {
+        var output = RgnSteeringSpringRequest.allocate(this);
+        RgnSteeringSpringRequest.composition(output, composition);
+        RgnSteeringSpringRequest.selection(output, selection);
+        RgnSteeringSpringRequest.guards(output, guards);
+        writeSpringSettings(RgnSteeringSpringRequest.settings(output), value);
         return output;
     }
 

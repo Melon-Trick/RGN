@@ -142,6 +142,14 @@ Rejouer `^rgn[.]java-steering(-phase)?-contract$` et
 Vérifier la conversion des gardes, la sélection à l'ouverture et
 à la continuation, ainsi que le refus sous reçu non réglé.
 
+Pour le transport du ressort T151, cibler les deux contrats C
+`^rgn[.]java-steering(-phase)?-contract$`, `testSteeringJava` et
+`testBindingPackage` sur Windows et Linux x64. Régénérer les
+layouts FFM avec jextract local. Vérifier la préférence directe,
+les choix simples et à gardes, les refus typés, le balayage,
+et la continuation sous les gains retenus. Rejouer les entrées
+précédentes dans les mêmes contrats.
+
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
 Rejouer `generation`, `precision` et `resources` avec

@@ -48,6 +48,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "--output", generated.get().asFile.absolutePath)
         for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnSteeringEvaluate", "rgnSteeringCompose",
             "rgnSteeringComposeExtended", "rgnSteeringComposeSelection", "rgnSteeringComposeGuardSelection",
+            "rgnSteeringEvaluateWithSpring", "rgnSteeringComposeWithSpring", "rgnSteeringPreparePhaseWithSpring",
             "rgnSteeringPredictLead", "rgnSteeringPredictInterception", "rgnSteeringResolveOffset", "rgnSteeringResolvePose",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
             "rgnSteeringPreparePhase", "rgnSteeringPrepareSelectedPhase", "rgnSteeringPrepareRetainedPhase",
@@ -107,6 +108,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringExtendedComposition", "RgnSteeringExtendedReport",
             "RgnSteeringCondition", "RgnSteeringSelection", "RgnSteeringSelectionReport",
             "RgnSteeringGuardNode", "RgnSteeringGuardSelection",
+            "RgnSteeringSpringSettings", "RgnSteeringSpringRequest",
             "RgnSteeringTargetLimits", "RgnSteeringTargetDiagnostics", "RgnSteeringOwnedTarget", "RgnSteeringTargetReport",
             "RgnSteeringLeadReport", "RgnSteeringInterceptionReport", "RgnSteeringLocalPose", "RgnSteeringPoseReport",
             "RgnSteeringTrailSample", "RgnSteeringTrailInput", "RgnSteeringRegionInput", "RgnSteeringExplorationSample",

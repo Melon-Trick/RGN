@@ -4626,3 +4626,49 @@ parité mixte et Volume. La marche réorientée est qualifiée en C++.
 La rotation générale d'un support Ground, les corps à enveloppe
 tournante dans ces bancs et les jonctions dans les autres hôtes
 restent hors de cette qualification.
+
+<a id="spring-steering-binding"></a>
+
+### Réglages du ressort en C et Java — T151
+
+Le transport ajoute trois entrées pour l'évaluation pondérée, la
+composition et la préparation physique. `RgnSteeringSpringRequest`
+emprunte exactement une composition, une sélection simple ou une
+sélection à gardes. Le bloc de gains est commun à toutes les branches.
+Le décodage fixe des gains utilise O(1) temps et stockage temporaire,
+hors conversion des choix, résolution et évaluation. Le Java compte
+le bloc et la distance optionnelle dans le quota de l'arène FFM.
+Les vérifications et le calcul de préférence restent natifs.
+
+En Java, les surcharges de `Steering` acceptent `SpringSettings`.
+`SteeringPhase.Request.withSpring` fournit les mêmes valeurs à
+l'ouverture. Le propriétaire retenu conserve la configuration
+résolue par valeur. Les continuations existantes peuvent alors
+sélectionner le ressort sans retransmettre les gains, et leurs
+reçus restent liés au même propriétaire.
+
+Ajouter des champs aux compositions existantes aurait changé le
+stride des tableaux de choix et le layout généré. Les gains
+réunis dans une requête additive préservent les entrées et les
+constructeurs Java existants. La comparaison de l'en-tête
+préserve 56 structures de steering et les 149 déclarations C
+préexistantes. Le raccord expose les phases locales et les
+préférences. Les profils de navigation persistés suivent leur
+propre contrat.
+[Java 25, MemoryLayout](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemoryLayout.html) ·
+[Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
+[AOSP, compatibilité ABI](https://source.android.com/docs/core/architecture/vndk/abi-stability).
+
+Les deux contrats C, `testSteeringJava` et `testBindingPackage`
+passent sous Windows et Linux x64 avec les layouts jextract
+régénérés. C et Java retrouvent les vitesses analytiques
+`3 / 2,125` pour le ressort et `1 / 2,125` pour le suivi
+élastique dans le banc au repos. Les choix simples et à gardes
+conservent l'indice de branche. Les gains invalides, la cible
+expirée et le pas trop long refusent la préférence. Le balayage
+refuse l'obstacle avant publication. Sur support et en volume,
+les continuations exploitent les gains de l'ouverture sous le
+même propriétaire, avec règlement du reçu et arrêt sur refus.
+Le formatage épinglé passe. L'audit de nommage couvre 45 fichiers
+via quatre unités sans diagnostic. Les 377 autres fichiers sont
+hors de sa base ciblée.

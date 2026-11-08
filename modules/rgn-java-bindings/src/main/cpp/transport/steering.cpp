@@ -74,7 +74,8 @@ SteeringFrameObservation frameObservation(const RgnSteeringFrame& value) noexcep
             revision(value.observation)};
 }
 SteeringSettings settings(const RgnSteeringInput& value,
-                          const RgnSteeringExtendedComposition* extension) noexcept {
+                          const RgnSteeringExtendedComposition* extension,
+                          const RgnSteeringSpringSettings* spring) noexcept {
     SteeringSettings result{value.maximumSpeed,
                             value.maximumAcceleration,
                             value.arrivalRadius,
@@ -101,6 +102,11 @@ SteeringSettings settings(const RgnSteeringInput& value,
             result.plane = SteeringPlaneSettings{*extension->planeResponseTime};
         result.rendezvousResponseTime = optionalScalar(extension->rendezvousResponseTime);
     }
+    if (spring)
+        result.spring = SteeringSpringSettings{spring->stiffness,
+                                               spring->damping,
+                                               spring->maximumInterval,
+                                               optionalScalar(spring->preferredDistance)};
     return result;
 }
 
@@ -222,10 +228,11 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                             std::span<const SteeringTerm> terms,
                             const SteeringComposition* composition,
                             WorkBudget& work,
-                            const RgnSteeringExtendedComposition* extension = nullptr) {
+                            const RgnSteeringExtendedComposition* extension,
+                            const RgnSteeringSpringSettings* spring) {
     // Disable unused search/physical resources. The interval provides a valid
     // time unit for configuration validation; execution is never constructed.
-    const auto profile = settings(input, extension);
+    const auto profile = settings(input, extension, spring);
     const NavigationSettings values{std::string(searchAlgorithms::aStar),
                                     {0, 0, 0},
                                     {0, 0, 0},
@@ -292,7 +299,8 @@ SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
                                  const RgnSteeringTerm* terms,
                                  std::size_t count,
                                  WorkBudget& work,
-                                 QuotaResource& conversion) {
+                                 QuotaResource& conversion,
+                                 const RgnSteeringSpringSettings* spring) {
     if ((count && !terms)
         || count > static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max())
                        / sizeof(RgnSteeringTerm))
@@ -332,7 +340,7 @@ SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
                              term.weight,
                              term.target.motion ? &motions.back() : nullptr});
     }
-    return evaluate(input, converted, nullptr, work);
+    return evaluate(input, converted, nullptr, work, nullptr, spring);
 }
 
 SteeringFacingObservation facingObservation(const RgnSteeringFacingObservation& value) noexcept {
@@ -484,13 +492,14 @@ namespace {
 SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
                                        const RgnSteeringComposition* value,
                                        WorkBudget& work,
-                                       const RgnSteeringExtendedComposition* extension = nullptr) {
+                                       const RgnSteeringExtendedComposition* extension = nullptr,
+                                       const RgnSteeringSpringSettings* spring = nullptr) {
     CompositionStorage storage;
     SteeringComposition composition{};
     const auto status = decodeComposition(input, value, extension, work, storage, composition);
     if (status != SteeringStatus::ready)
         return {status, {}};
-    return evaluate(input, {}, &composition, work, extension);
+    return evaluate(input, {}, &composition, work, extension, spring);
 }
 } // namespace
 
@@ -604,8 +613,16 @@ extern "C" RgnStatus rgnSteeringEvaluate(const RgnSteeringInput* input,
                                          const RgnSteeringTerm* terms,
                                          uint64_t termCount,
                                          RgnSteeringReport* output) {
+    return rgnSteeringEvaluateWithSpring(input, terms, termCount, nullptr, output);
+}
+
+extern "C" RgnStatus rgnSteeringEvaluateWithSpring(const RgnSteeringInput* input,
+                                                   const RgnSteeringTerm* terms,
+                                                   uint64_t termCount,
+                                                   const RgnSteeringSpringSettings* spring,
+                                                   RgnSteeringReport* output) {
     return call(input, output, [&](const auto& value, auto& work, auto& conversion) {
-        return evaluateTerms(value, terms, termCount, work, conversion);
+        return evaluateTerms(value, terms, termCount, work, conversion, spring);
     });
 }
 
@@ -636,7 +653,9 @@ extern "C" RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
 namespace {
 RgnStatus composeSelection(const RgnSteeringInput* input,
                            Selection selection,
-                           RgnSteeringSelectionReport* output) {
+                           RgnSteeringSelectionReport* output,
+                           const RgnSteeringSpringSettings* spring = nullptr,
+                           const RgnSteeringExtendedComposition* direct = nullptr) {
     if (!output)
         return rgnInvalid;
     *output = {};
@@ -644,13 +663,15 @@ RgnStatus composeSelection(const RgnSteeringInput* input,
         input,
         &output->selected.preference,
         [&](const auto& value, auto& work, auto& conversion) -> SteeringEvaluation {
+            if (direct)
+                return evaluateComposition(value, &direct->axes, work, direct, spring);
             const auto chosen = selectComposition(value, selection, work, conversion);
             if (!chosen.branch)
                 return {chosen.status, {}};
             output->branch = *chosen.branch;
             output->hasBranch = 1;
             const auto& composition = selection.choices()[*chosen.branch];
-            return evaluateComposition(value, &composition.axes, work, &composition);
+            return evaluateComposition(value, &composition.axes, work, &composition, spring);
         },
         &output->selected);
 }
@@ -666,4 +687,20 @@ extern "C" RgnStatus rgnSteeringComposeGuardSelection(const RgnSteeringInput* in
                                                       const RgnSteeringGuardSelection* selection,
                                                       RgnSteeringSelectionReport* output) {
     return composeSelection(input, {.guards = selection}, output);
+}
+
+extern "C" RgnStatus rgnSteeringComposeWithSpring(const RgnSteeringInput* input,
+                                                  const RgnSteeringSpringRequest* request,
+                                                  RgnSteeringSelectionReport* output) {
+    if (!output)
+        return rgnInvalid;
+    if (!request || !validSpringIntent(*request)) {
+        *output = {};
+        return reportStatus(SteeringStatus::invalidInput, output->selected.preference.issue);
+    }
+    return composeSelection(input,
+                            {request->selection, request->guards},
+                            output,
+                            &request->settings,
+                            request->composition);
 }

@@ -22,7 +22,12 @@ struct CompositionStorage {
     std::optional<rgn::SteeringFrameObservation> orbitFrame;
 };
 rgn::SteeringSettings settings(const RgnSteeringInput&,
-                               const RgnSteeringExtendedComposition* = nullptr) noexcept;
+                               const RgnSteeringExtendedComposition* = nullptr,
+                               const RgnSteeringSpringSettings* = nullptr) noexcept;
+inline bool validSpringIntent(const RgnSteeringSpringRequest& request) noexcept {
+    return unsigned(bool(request.composition)) + bool(request.selection) + bool(request.guards)
+           == 1;
+}
 const rgn::SteeringRegistry& builtInSteeringRegistry();
 const std::shared_ptr<const rgn::SteeringRegistry>& sharedBuiltInSteeringRegistry();
 rgn::SteeringStatus decodeComposition(const RgnSteeringInput&,

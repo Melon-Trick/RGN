@@ -33,6 +33,7 @@ import rgn.Steering.Input;
 import rgn.Steering.Limits;
 import rgn.Steering.Selection;
 import rgn.Steering.Settings;
+import rgn.Steering.SpringSettings;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnMove;
@@ -85,9 +86,17 @@ public final class SteeringPhase implements AutoCloseable {
     public record Request(World world, long body, Revision execution, Revision configuration,
                           Observation observed, double duration, Settings steering, Limits limits,
                           PhysicalLimits physical, Model model, ExtendedComposition composition,
-                          Selection selection, SteeringGuard.Selection guards) {
+                          Selection selection, SteeringGuard.Selection guards, SpringSettings spring) {
         public Request {
             requireIntent(composition, selection, guards);
+        }
+
+        public Request(World world, long body, Revision execution, Revision configuration,
+                       Observation observed, double duration, Settings steering, Limits limits,
+                       PhysicalLimits physical, Model model, ExtendedComposition composition,
+                       Selection selection, SteeringGuard.Selection guards) {
+            this(world, body, execution, configuration, observed, duration, steering, limits,
+                physical, model, composition, selection, guards, null);
         }
 
         public Request(World world, long body, Revision execution, Revision configuration,
@@ -106,12 +115,18 @@ public final class SteeringPhase implements AutoCloseable {
 
         public Request withSelection(Selection value) {
             return new Request(world, body, execution, configuration, observed, duration, steering, limits,
-                physical, model, null, Objects.requireNonNull(value));
+                physical, model, null, Objects.requireNonNull(value), null, spring);
         }
 
         public Request withGuards(SteeringGuard.Selection value) {
             return new Request(world, body, execution, configuration, observed, duration, steering, limits,
-                physical, model, null, null, Objects.requireNonNull(value));
+                physical, model, null, null, Objects.requireNonNull(value), spring);
+        }
+
+        /** The opening settings apply to every choice and remain fixed during continuation. */
+        public Request withSpring(SpringSettings value) {
+            return new Request(world, body, execution, configuration, observed, duration, steering, limits,
+                physical, model, composition, selection, guards, Objects.requireNonNull(value));
         }
     }
 
@@ -386,7 +401,12 @@ public final class SteeringPhase implements AutoCloseable {
                 var input = writeRequest(wire, request);
                 boolean conditional = request.selection() != null;
                 var intent = writeIntent(wire, request.composition(), request.selection(), request.guards(), request.limits().work());
-                boolean extended = conditional || request.guards() != null || boundary != null;
+                boolean guarded = request.guards() != null;
+                var spring = request.spring();
+                boolean extended = conditional || guarded || boundary != null || spring != null;
+                var springRequest = spring == null ? MemorySegment.NULL : wire.springRequest(spring,
+                    request.composition() == null ? MemorySegment.NULL : intent,
+                    conditional ? intent : MemorySegment.NULL, guarded ? intent : MemorySegment.NULL);
                 var selected = extended ? RgnSteeringSelectedPhaseReport.allocate(wire) : MemorySegment.NULL;
                 var output = extended ? RgnSteeringSelectedPhaseReport.phase(selected) : RgnSteeringPhaseReport.allocate(wire);
                 var callbacks = new HostCallbacks();
@@ -396,7 +416,10 @@ public final class SteeringPhase implements AutoCloseable {
                 try {
                     plan = GroundPlanner.openNative(false, callbacks, (call, lifetime, ignored, handle, planReport) -> {
                         int result;
-                        if (request.guards() != null) {
+                        if (spring != null) {
+                            result = RgnNative.rgnSteeringPreparePhaseWithSpring(input, springRequest, nativeHost,
+                                nativeBoundary, handle, selected);
+                        } else if (guarded) {
                             result = RgnNative.rgnSteeringPrepareGuardPhase(input, intent, nativeHost, nativeBoundary,
                                 handle, selected);
                         } else if (boundary != null) {

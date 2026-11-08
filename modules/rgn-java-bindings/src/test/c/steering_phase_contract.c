@@ -310,6 +310,34 @@ static void course(int ground) {
                 && fixture.checks == checks + 2,
             "guarded phase preserves a physical refusal and its chosen branch");
     fixture.blocked = 0;
+    const RgnSteeringTargetMotion springTarget = {
+        .velocity = {2, 0, 0}, .frame = frame, .observation = {27, 1}};
+    RgnSteeringExtendedComposition springComposition = composition;
+    RgnSteeringFacing springFacing = facing;
+    springFacing.target = &composition.axes.target;
+    springComposition.drive = NULL;
+    springComposition.linear = key("rgn.spring");
+    springComposition.axes.target = (RgnSteeringTarget){{0, 0, 0}, &springTarget};
+    springComposition.axes.facing = &springFacing;
+    RgnSteeringSpringRequest springRequest = {.composition = &springComposition,
+                                              .settings = {.5, 1, 2, NULL}};
+    require(rgnSteeringPreparePhaseWithSpring(&input, &springRequest, &host, NULL, &plan, &selected)
+                    == rgnReady
+                && plan && selected.phase.hasExecution && !selected.hasBranch
+                && rgnPlanDestroy(plan) == rgnReady,
+            "spring reaches the same checked physical preparation");
+    fixture.blocked = 1;
+    require(rgnSteeringPreparePhaseWithSpring(&input, &springRequest, &host, NULL, &plan, &selected)
+                    == rgnCollision
+                && !plan && !selected.phase.hasExecution,
+            "spring cannot bypass the host sweep");
+    fixture.blocked = 0;
+    springRequest.settings.stiffness = -1;
+    require(rgnSteeringPreparePhaseWithSpring(&input, &springRequest, &host, NULL, &plan, &selected)
+                    == rgnInvalid
+                && !plan
+                && selected.phase.preference.preference.issue == rgnSteeringInvalidSettings,
+            "bad spring gains reach phase diagnostics");
     fixture.endpointsOnly = 1;
     require(rgnSteeringPreparePhase(&input, &composition, &host, &plan, &built) != rgnReady
                 && !plan,

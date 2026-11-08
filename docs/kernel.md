@@ -11792,5 +11792,6 @@ Les 28 contrats ciblés passent sous Windows et Linux x64.
 Le formatage épinglé passe. L'audit de nommage couvre 49
 fichiers via huit unités sans diagnostic. Les 373 autres
 fichiers sont hors de sa base ciblée.
-Le transport C et Java des nouveaux réglages reste ouvert.
+Le [transport T151](build.md#spring-steering-binding) expose les
+réglages aux évaluations et aux phases locales C et Java.
 [Portée des tests](../tools/test/DEVELOPMENT.md).

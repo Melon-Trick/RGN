@@ -43,6 +43,7 @@ import rgn.Steering.Report;
 import rgn.Steering.Settings;
 import rgn.Steering.Target;
 import rgn.Steering.TargetMotion;
+import rgn.Steering.SpringSettings;
 import rgn.Steering.Term;
 import rgn.Steering.TimeModel;
 import rgn.Steering.Velocity;
@@ -73,6 +74,7 @@ public final class SteeringContract {
         resources(steering);
         conditional(steering);
         guards(steering);
+        springModes(steering);
         drives(steering);
         normalAndFacing(steering);
         orbitsAndLead(steering);
@@ -91,6 +93,39 @@ public final class SteeringContract {
         var axes = new Composition(new Target(new Vec3(10, 0, 0), null), null, null, null, null);
         return new ExtendedComposition(axes, key, null, null, OptionalDouble.empty(), null, null,
             null, null, NO_EXTENDED_SETTINGS);
+    }
+
+    private static void springModes(Steering steering) {
+        var input = input(new Limits(3, 32, 4096, 512, 0, 256));
+        var motion = new TargetMotion(ZERO, EPOCH.frame(), new Revision(2, 1),
+            EPOCH.time(), EPOCH.time(), TimeModel.INSTANTANEOUS);
+        var target = new Target(new Vec3(3, 0, 0), motion);
+        var spring = new ExtendedComposition(new Composition(target, null, null, null, null),
+            "rgn.spring", null, null, OptionalDouble.empty(), null, null, null, null, NO_EXTENDED_SETTINGS);
+        var elastic = new ExtendedComposition(new Composition(target, "rgn.elastic-follow", null, null, null),
+            null, null, null, OptionalDouble.empty(), null, null, null, null, NO_EXTENDED_SETTINGS);
+        var gains = new SpringSettings(4, 4, .5, OptionalDouble.of(2));
+        var weighted = steering.evaluate(input, List.of(new Term("rgn.spring", target, 1)), gains);
+        var direct = steering.composeExtended(input, spring, gains);
+        velocity(direct, new Vec3(3 / 2.125, 0, 0));
+        require(weighted.status() == Status.READY && weighted.velocity().equals(direct.preference().velocity()),
+            "weighted and composed spring agree");
+        var supported = new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty());
+        var selection = Steering.selection(1).when(supported, spring).otherwise(elastic);
+        var guarded = SteeringGuard.selection(new SteeringGuard.Limits(1, 1, 1))
+            .when(SteeringGuard.test(supported), spring).otherwise(elastic);
+        for (var selected : List.of(steering.composeSelection(input, selection, gains),
+                                    steering.composeGuards(input, guarded, gains))) {
+            require(selected.branch().orElseThrow() == 1, "spring request preserves the selected branch");
+            velocity(selected.selected(), new Vec3(1 / 2.125, 0, 0));
+        }
+        rejected(steering.composeExtended(input, spring, new SpringSettings(4, -1, .5, OptionalDouble.empty()))
+            .preference(), Status.INVALID, Issue.INVALID_SETTINGS);
+        rejected(steering.composeExtended(input, spring, new SpringSettings(4, 4, .125, OptionalDouble.empty()))
+            .preference(), Status.INVALID, Issue.INCOMPATIBLE_INTERVAL);
+        var expired = new Input(input.observed(), PROFILE, new Epoch(EPOCH.frame(), EPOCH.time() + .25),
+            input.interval(), input.settings(), input.limits());
+        rejected(steering.composeExtended(expired, spring, gains).preference(), Status.STALE, Issue.STALE_TARGET);
     }
 
     private static void conditional(Steering steering) {

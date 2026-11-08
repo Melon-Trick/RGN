@@ -43,6 +43,14 @@ public final class Steering {
 
     public record FacingSettings(double responseTime, double maximumSpeed, double maximumAcceleration) {}
 
+    /** Gains in inverse host time squared and inverse host time, with an optional distance in host units. */
+    public record SpringSettings(double stiffness, double damping, double maximumInterval,
+                                 OptionalDouble preferredDistance) {
+        public SpringSettings {
+            Objects.requireNonNull(preferredDistance);
+        }
+    }
+
     /** Null prediction, range or facing settings disable that block. All limits are literal. */
     public record Settings(double maximumSpeed, double maximumAcceleration,
                            double arrivalRadius, double slowingRadius, OptionalDouble fleeDistance,
@@ -253,6 +261,14 @@ public final class Steering {
 
     /** Terms and observations must remain coherent throughout this synchronous call. */
     public Report evaluate(Input input, List<Term> terms) {
+        return evaluateTerms(input, terms, null);
+    }
+
+    public Report evaluate(Input input, List<Term> terms, SpringSettings spring) {
+        return evaluateTerms(input, terms, Objects.requireNonNull(spring));
+    }
+
+    private Report evaluateTerms(Input input, List<Term> terms, SpringSettings spring) {
         Objects.requireNonNull(terms);
         int count = terms.size();
         if (count > input.limits().maximumTerms()) {
@@ -270,7 +286,8 @@ public final class Steering {
             if (index != count) {
                 return RgnNative.rgnInvalid();
             }
-            return RgnNative.rgnSteeringEvaluate(request, nativeTerms, count, output);
+            return spring == null ? RgnNative.rgnSteeringEvaluate(request, nativeTerms, count, output)
+                : RgnNative.rgnSteeringEvaluateWithSpring(request, nativeTerms, count, wire.springSettings(spring), output);
         });
     }
 
@@ -290,6 +307,14 @@ public final class Steering {
         }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()));
     }
 
+    public ExtendedReport composeExtended(Input input, ExtendedComposition composition, SpringSettings spring) {
+        Objects.requireNonNull(composition);
+        Objects.requireNonNull(spring);
+        return composeSelection(input, (wire, request, output) -> RgnNative.rgnSteeringComposeWithSpring(request,
+            wire.springRequest(spring, wire.extendedComposition(composition), MemorySegment.NULL, MemorySegment.NULL),
+            output)).selected();
+    }
+
     /** Evaluate one selected composition. The fallback index equals the branch count. */
     public SelectionReport composeSelection(Input input, Selection selection) {
         Objects.requireNonNull(selection);
@@ -297,10 +322,25 @@ public final class Steering {
             RgnNative.rgnSteeringComposeSelection(request, wire.selection(selection), output));
     }
 
+    public SelectionReport composeSelection(Input input, Selection selection, SpringSettings spring) {
+        Objects.requireNonNull(selection);
+        Objects.requireNonNull(spring);
+        return composeSelection(input, (wire, request, output) -> RgnNative.rgnSteeringComposeWithSpring(request,
+            wire.springRequest(spring, MemorySegment.NULL, wire.selection(selection), MemorySegment.NULL), output));
+    }
+
     public SelectionReport composeGuards(Input input, SteeringGuard.Selection selection) {
         Objects.requireNonNull(selection);
         return composeSelection(input, (wire, request, output) ->
             RgnNative.rgnSteeringComposeGuardSelection(request, wire.guardSelection(selection, input.limits().work()), output));
+    }
+
+    public SelectionReport composeGuards(Input input, SteeringGuard.Selection selection, SpringSettings spring) {
+        Objects.requireNonNull(selection);
+        Objects.requireNonNull(spring);
+        return composeSelection(input, (wire, request, output) -> RgnNative.rgnSteeringComposeWithSpring(request,
+            wire.springRequest(spring, MemorySegment.NULL, MemorySegment.NULL,
+                wire.guardSelection(selection, input.limits().work())), output));
     }
 
     private static SelectionReport composeSelection(Input input, NativeCall operation) {

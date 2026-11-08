@@ -31,7 +31,10 @@ import rgn.Steering.FacingObservation;
 import rgn.Steering.FacingSettings;
 import rgn.Steering.Limits;
 import rgn.Steering.Settings;
+import rgn.Steering.SpringSettings;
 import rgn.Steering.Target;
+import rgn.Steering.TargetMotion;
+import rgn.Steering.TimeModel;
 import rgn.Steering.Velocity;
 import rgn.SteeringPhase.Coverage;
 import rgn.SteeringPhase.Endpoint;
@@ -140,6 +143,9 @@ final class SteeringPhaseContract {
         continuation(steering, true, Status.READY, true);
         continuation(steering, false, Status.READY, true);
         continuation(steering, true, Status.COLLISION, true);
+        continuation(steering, true, Status.READY, true, true);
+        continuation(steering, false, Status.READY, true, true);
+        continuation(steering, true, Status.COLLISION, true, true);
         System.out.println("Steering Java phase: retained Ground/Volume continuation, refusals and observed release");
     }
 
@@ -322,9 +328,17 @@ final class SteeringPhaseContract {
     }
 
     private static void continuation(Steering steering, boolean ground, Status outcome, boolean guarded) {
+        continuation(steering, ground, outcome, guarded, false);
+    }
+
+    private static void continuation(Steering steering, boolean ground, Status outcome, boolean guarded,
+                                     boolean spring) {
         var fixture = new Fixture(ground);
         var initial = fixture.initial();
         var request = fixture.request(initial, EPOCH, 256, 512);
+        if (spring) {
+            request = request.withSpring(new SpringSettings(4, 4, 2, OptionalDouble.empty()));
+        }
         var support = SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty()));
         var atRest = SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(0)));
         var quotas = new SteeringGuard.Limits(1, 4, 3);
@@ -358,9 +372,12 @@ final class SteeringPhaseContract {
             var model = new SampledModel(new SampledMove(new Revision(24, 2), current.state(),
                 List.of(new SampledStep(end, new Bounds(current.state().position(), end.position()))),
                 contact, 1, 0, 2048));
-            var composition = new ExtendedComposition(new Composition(new Target(end.position(), null), null, null,
-                null, null), null, null,
-                new Drive("rgn.move-velocity", new Epoch(FRAME, current.time()), new Velocity(VELOCITY)),
+            var target = spring ? new Target(current.state().position(), new TargetMotion(VELOCITY, FRAME,
+                new Revision(27, 1), current.time(), current.time(), TimeModel.INSTANTANEOUS))
+                : new Target(end.position(), null);
+            var composition = new ExtendedComposition(new Composition(target, null, null, null, null),
+                spring ? "rgn.spring" : null, null,
+                spring ? null : new Drive("rgn.move-velocity", new Epoch(FRAME, current.time()), new Velocity(VELOCITY)),
                 OptionalDouble.empty(), null, null, null, null, request.composition().settings());
             var unused = new ExtendedComposition(composition.axes(), "test.unselected", null, null,
                 OptionalDouble.empty(), null, null, null, null, composition.settings());
