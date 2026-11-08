@@ -5,56 +5,51 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T141 — Chaîne mixte et mouvements de liaison sélectionnés
+## Tâche courante — T142 — Profil résolu des sessions Ground et Volume
 
 ### Contexte et exigences
 
-U18–U25 demandent une composition native unique pour les domaines, avec
-des mouvements fournis par l'hôte et la même maîtrise côté Java.
-Le contrôle Java couvre les paramètres et opérations du contrat public
-C++, avec une entrée directe documentée si la chaîne fluide ne couvre
-pas encore une capacité avancée.
-[T140](docs/build.md#shared-native-navigation-profile) a qualifié le
-profil partagé par Ground et Volume. Le transport mixte prépare déjà
-un trajet sol–volume–sol et conserve une seule autorité. Il reçoit
-encore des tableaux de mouvements anonymes et construit à chaque
-ouverture les deux modèles de liaison. Les sessions incrémentales,
-opérateurs et conditions restent dans le backlog.
+U18–U25 demandent une composition native commune, un choix explicite
+de la stratégie de réparation et la même maîtrise du pilotage en Java.
+[T141](docs/build.md#mixed-navigation-profile) qualifie l'ouverture
+statique mixte. Ground et Volume proposent déjà des sessions
+incrémentales via les entrées directes. Elles assemblent leurs
+mouvements et résolvent leur configuration à chaque ouverture.
+Le contrat T15 impose des instantanés de planning et de monde courant
+distincts, des quotas explicites et une seule autorité d'exécution.
 
 ### Décisions à éprouver
 
-Composer Ground, Volume et ports dirigés à partir du profil résolu.
-L'hôte choisit explicitement les clés compatibles avec chaque source,
-ainsi que le mouvement et la durée de chaque liaison. La configuration
-résolue reste immuable. Les états des ports, les repères, les variantes,
-la géométrie, les callbacks et les quotas de tentative restent propres
-à la demande. Conserver la validation de l'ensemble du corps, les
-tolérances de transformation et la protection des liaisons au lissage.
+Raccorder les sessions Ground et Volume au profil résolu et réutiliser
+l'ouverture de session, le propriétaire du mouvement, les réparations
+et les reçus existants. Le profil doit pouvoir déclarer explicitement
+la stratégie statique et la stratégie incrémentale, avec leurs quotas.
+Les états, sources, révisions, géométries, callbacks de planning et
+d'exécution et budgets de tentative restent propres à l'ouverture.
+Préserver les appels directs déjà utilisés par les intégrations.
 
-`mixed_navigation.cpp` assemble déjà deux sources via
-`JoinedMovementSource`. Le builder refuse actuellement une sélection
-résolue associée directement à une source avancée. Vérifier la voie
-existante `withoutMovementSelection()` après la résolution des rôles,
-en conservant les modèles autorisés dans les sources et la provenance
-nécessaire au diagnostic. Reprendre le même chemin de composition et
-d'exécution dans les appels historiques et dans la nouvelle chaîne.
-Un second moteur mixte doublerait les validations et les durées de vie.
-Une sélection implicite des rôles pourrait attribuer un mouvement
-valide à un port que l'hôte n'a jamais autorisé.
-[Fowler et Evans, composition fluide](https://martinfowler.com/bliki/FluentInterface.html) ·
+Auditer une vue de configuration incrémentale résolue à la création du
+profil, avec partage des mouvements et des sections immuables. Comparer
+au remplacement typé par tentative à travers le résolveur existant.
+Le premier choix évite de reconstruire la politique à chaque ouverture.
+Le second expose une flexibilité supplémentaire qui doit rester
+soumise à une autorisation explicite et à des quotas de résolution.
+Écarter la reconstruction implicite d'un profil à partir des anciens
+tableaux, qui perd la sélection et la provenance. Vérifier le coût
+résident et les durées de vie avant de choisir le transport.
+[Koenig, Likhachev et Furcy, LPA* et changements de graphe](https://idm-lab.org/bib/abstracts/Koen04a.html) ·
 [C++ Core Guidelines, propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) ·
-[Oracle, arènes FFM et durée de vie](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+[Oracle, durées de vie des arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
 
 ### Validation et prochaine action
 
-Le [transport C et la façade Java](docs/build.md#mixed-navigation-profile)
-ouvrent le trajet avec le profil résolu. La suite Java vérifie trois
-repères, les états exacts aux jonctions et l'arrivée après fermeture
-du profil, les refus de clé ou durée, l'obstacle sur le port et les
-quotas. La vérification historique couvre aussi la protection des ports
-contre le lissage et l'interruption avec reçu en attente.
-
-Prochaine action. Comparer les traces du client C++ direct et du client
-Java sur Windows et Linux, avec le harnais de parité existant. Vérifier
-aussi le lissage sur un profil mixte résolu et documenter les écarts de
-contrôle public éventuels avant de clore T141.
+Cartographier les champs et les propriétaires de
+`finishSession`, `NavigationProfile`, `GroundSession` et du transport Volume.
+Vérifier comment partager les configurations sans contourner les limites
+de résolution ni changer le contrat de réparation T15.
+Qualifier l'ouverture, la réparation sur changement stable, le refus
+ou redémarrage explicite sur changement incompatible, les quotas et
+la conservation des reçus en cours, jusqu'à l'arrivée observée.
+Comparer des traces natives et Java sur Windows et Linux et documenter
+les capacités avancées encore exposées seulement via les entrées
+directes. Les sessions mixtes et les opérateurs du DSL restent au backlog.
