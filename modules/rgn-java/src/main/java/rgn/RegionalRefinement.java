@@ -1,0 +1,50 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.util.List;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Move;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Strategy;
+import rgn.GroundRequest.Vec3;
+
+/** Explicit physical grant for one step of a regional guide. */
+public record RegionalRefinement(Revision world, Revision window, Vec3 gravity, Settings settings, Limits limits) {
+    public record Settings(Strategy strategy, double positionError, double velocityError,
+                           double timeError, double maximumStep) {}
+
+    public record Limits(long work, long maximumLookupBytes, long maximumTransferBytes, long maximumLoadBytes,
+                         long searchStates, long queueEntries, long searchBytes, long pathBytes, long checkBytes,
+                         long sequencePhases, long sequenceScratchBytes, long sequenceBytes, long samplingBytes) {
+        public Limits {
+            if (work < 0 || maximumLookupBytes < 0 || maximumTransferBytes < 0 || maximumLoadBytes < 0
+                || searchStates < 0 || queueEntries < 0 || searchBytes < 0 || pathBytes < 0 || checkBytes < 0
+                || sequencePhases < 0 || sequenceScratchBytes < 0 || sequenceBytes < 0 || samplingBytes < 0) {
+                throw new IllegalArgumentException("Regional refinement limits must be nonnegative");
+            }
+        }
+    }
+
+    public record Node(State state, long firstEdge, long edgeCount) {}
+    public record Edge(long target, Move movement) {}
+    public record Region(Revision revision, Bounds bounds, List<Node> nodes, List<Edge> edges, boolean complete) {}
+    public record Load(Status status, Region region, long work) {}
+
+    @FunctionalInterface
+    public interface Provider {
+        /** READY lends a complete, stable view of the selected revision until the next load or return. */
+        Load load(Revision region, long transferBytes, long availableWork);
+    }
+
+    /** Closing the result releases the ordinary native plan. finalStep describes only the guide. */
+    public record Result(Plan plan, boolean finalStep, long detailResidentBytes, long detailPeakBytes)
+        implements AutoCloseable {
+        @Override
+        public void close() {
+            plan.close();
+        }
+    }
+}

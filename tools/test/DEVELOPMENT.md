@@ -4,6 +4,11 @@ Pour le guide régional T113, cibler `:rgn-java:testNative` et
 `:rgn-java:testRegionalRouteJava` sous Windows et Linux x64 avec jextract 25.
 Exercer A* et Dijkstra, les actions parallèles, la copie sous quota,
 la résolution du seul pas demandé, la couverture et la révision périmée.
+Le raffinement vérifie les deux régions chargées, les plafonds de transfert
+et de fenêtre, l'usage du plan après fermeture du guide, le refus d'un reçu
+avec une mauvaise révision et l'arrivée observée au pas intermédiaire.
+Après le changement de version ABI, vérifier aussi `:rgn-java:testBindingPackage`
+sur le paquet Windows.
 
 Pour la passe hôte T112, cibler `:rgn-java:testNative`,
 `:rgn-java:testVolumeJava`, `:rgn-java:testMixedJava` et

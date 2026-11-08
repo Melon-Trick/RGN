@@ -61,7 +61,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSessionSmoothingRevision", "rgnSessionSmooth",
             "rgnPlanSmoothWithHost", "rgnSessionSmoothWithHost", "rgnSmoothingPassRead",
             "rgnRegionalRouteOpen", "rgnRegionalRouteAdvance", "rgnRegionalRouteCopy",
-            "rgnRegionalRouteResolve", "rgnRegionalRoutePublishRevision", "rgnRegionalRouteDestroy",
+            "rgnRegionalRouteResolve", "rgnRegionalRouteRefine", "rgnRegionalRoutePublishRevision", "rgnRegionalRouteDestroy",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
@@ -80,12 +80,13 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
             "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial",
             "RgnRegionalRouteInput", "RgnRegionalRouteEdge", "RgnRegionalAnchor", "RgnRegionalPort",
-            "RgnRegionalRouteReport", "RgnRegionalRouteStep", "RgnRegionalRouteHost")) {
+            "RgnRegionalRouteReport", "RgnRegionalRouteStep", "RgnRegionalRouteHost", "RgnRegionalPlanInput",
+            "RgnRegionalLocalNode", "RgnRegionalLocalEdge", "RgnRegionalLocalView", "RgnRegionalPlanReport")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
             "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
-            "RgnRegionalLookupAnchor", "RgnRegionalLookupPort"))
+            "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
             "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",

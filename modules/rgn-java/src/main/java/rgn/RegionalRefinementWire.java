@@ -1,0 +1,124 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import rgn.GroundPlanner.HostCallbacks;
+import rgn.GroundPlanner.Status;
+import rgn.RegionalRefinement.Provider;
+import rgn.internal.ffm.RgnRegionalLocalEdge;
+import rgn.internal.ffm.RgnRegionalLocalNode;
+import rgn.internal.ffm.RgnRegionalLocalView;
+import rgn.internal.ffm.RgnRegionalLoad;
+import rgn.internal.ffm.RgnRegionalPlanInput;
+import rgn.internal.ffm.RgnRevision;
+
+final class RegionalRefinementWire implements AutoCloseable {
+    private final Provider provider;
+    private final HostCallbacks callbacks;
+    private Arena transfer;
+
+    RegionalRefinementWire(Provider provider, HostCallbacks callbacks) {
+        this.provider = provider;
+        this.callbacks = callbacks;
+    }
+
+    MemorySegment stub(Arena call) {
+        return RgnRegionalLoad.allocate(this::load, call);
+    }
+
+    private int load(MemorySegment user, MemorySegment region, MemorySegment output,
+                     long bytes, long available, MemorySegment work) {
+        try {
+            close();
+            var requested = GroundWire.revision(region.reinterpret(RgnRevision.sizeof()));
+            var result = provider.load(requested, bytes, available);
+            int status = HostCallbacks.outcome(result.status(), result.work(), available, work);
+            if (status != Status.READY.wire) {
+                return status;
+            }
+            var value = result.region();
+            if (!requested.equals(value.revision())) {
+                return Status.STALE.wire;
+            }
+            int nodeCount = value.nodes().size();
+            int edgeCount = value.edges().size();
+            long nodeBytes = nodeCount * RgnRegionalLocalNode.sizeof();
+            if (nodeBytes > bytes || edgeCount > (bytes - nodeBytes) / RgnRegionalLocalEdge.sizeof()) {
+                return Status.MEMORY_LIMIT.wire;
+            }
+            long encodeWork = (long) nodeCount + edgeCount;
+            if (encodeWork > available - result.work()) {
+                return Status.WORK_LIMIT.wire;
+            }
+            HostCallbacks.outcome(Status.READY, result.work() + encodeWork, available, work);
+            // O(N+E) wire payload for one region. Its arena is released before
+            // the next host call, after native conversion into the window.
+            transfer = Arena.ofConfined();
+            var nodes = nodeCount == 0 ? MemorySegment.NULL : RgnRegionalLocalNode.allocateArray(nodeCount, transfer);
+            var edges = edgeCount == 0 ? MemorySegment.NULL : RgnRegionalLocalEdge.allocateArray(edgeCount, transfer);
+            int index = 0;
+            for (var node : value.nodes()) {
+                var item = RgnRegionalLocalNode.asSlice(nodes, index++);
+                GroundWire.write(RgnRegionalLocalNode.state(item), node.state());
+                RgnRegionalLocalNode.firstEdge(item, node.firstEdge());
+                RgnRegionalLocalNode.edgeCount(item, node.edgeCount());
+            }
+            GroundWire.requireSize(index, nodeCount);
+            index = 0;
+            for (var edge : value.edges()) {
+                var item = RgnRegionalLocalEdge.asSlice(edges, index++);
+                RgnRegionalLocalEdge.target(item, edge.target());
+                GroundWire.write(RgnRegionalLocalEdge.movement(item), edge.movement());
+            }
+            GroundWire.requireSize(index, edgeCount);
+            var wire = output.reinterpret(RgnRegionalLocalView.sizeof());
+            GroundWire.write(RgnRegionalLocalView.region(wire), value.revision());
+            GroundWire.write(RgnRegionalLocalView.bounds(wire), value.bounds());
+            RgnRegionalLocalView.nodes(wire, nodes);
+            RgnRegionalLocalView.edges(wire, edges);
+            RgnRegionalLocalView.nodeCount(wire, nodeCount);
+            RgnRegionalLocalView.edgeCount(wire, edgeCount);
+            RgnRegionalLocalView.complete(wire, value.complete() ? 1 : 0);
+            return status;
+        } catch (Throwable error) {
+            return callbacks.failed(error);
+        }
+    }
+
+    static MemorySegment input(Arena call, RegionalRefinement input) {
+        var wire = RgnRegionalPlanInput.allocate(call);
+        GroundWire.write(RgnRegionalPlanInput.world(wire), input.world());
+        GroundWire.write(RgnRegionalPlanInput.window(wire), input.window());
+        GroundWire.write(RgnRegionalPlanInput.gravity(wire), input.gravity());
+        var settings = input.settings();
+        RgnRegionalPlanInput.strategy(wire, settings.strategy().wire);
+        RgnRegionalPlanInput.positionError(wire, settings.positionError());
+        RgnRegionalPlanInput.velocityError(wire, settings.velocityError());
+        RgnRegionalPlanInput.timeError(wire, settings.timeError());
+        RgnRegionalPlanInput.maximumStep(wire, settings.maximumStep());
+        var limits = input.limits();
+        RgnRegionalPlanInput.work(wire, limits.work());
+        RgnRegionalPlanInput.maximumLookupBytes(wire, limits.maximumLookupBytes());
+        RgnRegionalPlanInput.maximumTransferBytes(wire, limits.maximumTransferBytes());
+        RgnRegionalPlanInput.maximumLoadBytes(wire, limits.maximumLoadBytes());
+        RgnRegionalPlanInput.searchStates(wire, limits.searchStates());
+        RgnRegionalPlanInput.queueEntries(wire, limits.queueEntries());
+        RgnRegionalPlanInput.searchBytes(wire, limits.searchBytes());
+        RgnRegionalPlanInput.pathBytes(wire, limits.pathBytes());
+        RgnRegionalPlanInput.checkBytes(wire, limits.checkBytes());
+        RgnRegionalPlanInput.sequencePhases(wire, limits.sequencePhases());
+        RgnRegionalPlanInput.sequenceScratchBytes(wire, limits.sequenceScratchBytes());
+        RgnRegionalPlanInput.sequenceBytes(wire, limits.sequenceBytes());
+        RgnRegionalPlanInput.samplingBytes(wire, limits.samplingBytes());
+        return wire;
+    }
+
+    @Override
+    public void close() {
+        if (transfer != null) {
+            transfer.close();
+            transfer = null;
+        }
+    }
+}

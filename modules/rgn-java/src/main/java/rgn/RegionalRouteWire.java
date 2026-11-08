@@ -43,6 +43,12 @@ final class RegionalRouteWire {
         }
     }
 
+    void forwardFailure(HostCallbacks callbacks) {
+        if (failure != null) {
+            callbacks.failed(failure);
+        }
+    }
+
     private int failed(Throwable error) {
         failure = error;
         return Status.CALLBACK_FAILURE.wire;

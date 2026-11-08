@@ -1,15 +1,14 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "plan.h"
+#include "regional_input.h"
 #include <rgn/planning/regional_route.h>
 #include <algorithm>
 #include <limits>
 
-namespace {
 using namespace rgn;
 using namespace rgn_java;
 using Status = SearchSourceStatus;
 
-Status sourceStatus(RgnStatus status) noexcept {
+Status rgn_java::regionalSourceStatus(RgnStatus status) noexcept {
     switch (status) {
         case rgnReady:
             return Status::ready;
@@ -34,6 +33,7 @@ Status sourceStatus(RgnStatus status) noexcept {
     }
 }
 
+namespace {
 bool validRevision(RgnRevision value) noexcept {
     return value.identity && value.revision;
 }
@@ -117,7 +117,7 @@ public:
             return {Status::ready, {}};
         const auto model = makeModel(value.move);
         if (!model.model)
-            return {sourceStatus(wire(model.status)), {}};
+            return {regionalSourceStatus(wire(model.status)), {}};
         return {Status::ready,
                 RegionalMovementPort{
                     {value.departure}, {value.arrival}, model.model, value.move.duration}};
@@ -129,7 +129,7 @@ private:
             return Status::workLimit;
         uint64_t used{};
         const auto status = callback(host_.user, arguments..., work.limit() - work.used(), &used);
-        return work.consume(used) ? sourceStatus(status) : Status::workLimit;
+        return work.consume(used) ? regionalSourceStatus(status) : Status::workLimit;
     }
 
     const RgnRegionalRouteHost host_;
@@ -156,7 +156,7 @@ struct RgnRegionalRoute {
 };
 
 namespace {
-RgnStatus access(const RgnRegionalRoute* route) noexcept {
+RgnStatus accessRoute(const RgnRegionalRoute* route) noexcept {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!route)
@@ -256,7 +256,7 @@ RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
 RgnStatus rgnRegionalRouteAdvance(RgnRegionalRoute* route,
                                   uint64_t expansions,
                                   RgnRegionalRouteReport* output) {
-    if (const auto status = access(route); status != rgnReady)
+    if (const auto status = accessRoute(route); status != rgnReady)
         return status;
     if (!output)
         return rgnInvalid;
@@ -278,7 +278,7 @@ RgnStatus rgnRegionalRouteCopy(RgnRegionalRoute* route,
                                RgnSessionPathStep* path,
                                uint64_t capacity,
                                RgnRegionalRouteReport* output) {
-    if (const auto status = access(route); status != rgnReady)
+    if (const auto status = accessRoute(route); status != rgnReady)
         return status;
     if (!output || (capacity && !path))
         return rgnInvalid;
@@ -312,52 +312,37 @@ RgnStatus rgnRegionalRouteCopy(RgnRegionalRoute* route,
     }
 }
 
-RgnStatus rgnRegionalRouteResolve(RgnRegionalRoute* route,
-                                  uint64_t index,
-                                  const RgnRevision* window,
-                                  uint64_t maximumLookupBytes,
-                                  RgnRegionalRouteStep* step,
-                                  RgnRegionalRouteReport* output) {
-    if (const auto status = access(route); status != rgnReady)
+RgnStatus rgn_java::regionalRequest(RgnRegionalRoute* route,
+                                    uint64_t index,
+                                    const RgnRevision* window,
+                                    uint64_t maximumLookupBytes,
+                                    std::optional<RegionalMovementRequest>& request,
+                                    RgnRegionalRouteReport& output) {
+    if (const auto status = accessRoute(route); status != rgnReady)
         return status;
-    if (!step || !output)
-        return rgnInvalid;
-    *step = {};
-    if (const auto status = report(*route, *output); status != rgnReady)
+    if (const auto status = report(*route, output); status != rgnReady)
         return status == rgnPlanning ? rgnAbsent : status;
-    if (!window || !validRevision(*window) || !output->pathSteps
-        || index >= (output->pathSteps == 1 ? 1 : output->pathSteps - 1))
+    if (!window || !validRevision(*window) || !output.pathSteps
+        || index >= (output.pathSteps == 1 ? 1 : output.pathSteps - 1))
         return rgnInvalid;
     const CallGuard call;
     try {
-        if (const auto status = cachePath(*route, output->pathSteps); status != rgnReady) {
-            report(*route, *output);
+        if (const auto status = cachePath(*route, output.pathSteps); status != rgnReady) {
+            report(*route, output);
             return status;
         }
-        const auto resolved = resolveRegionalStep(route->topology,
-                                                  route->query->report(),
-                                                  route->path,
-                                                  index,
-                                                  route->body,
-                                                  revision(*window),
-                                                  maximumLookupBytes,
-                                                  route->work,
-                                                  *std::pmr::new_delete_resource());
-        report(*route, *output);
-        if (!resolved.request)
-            return wire(resolved.status);
-        const auto& request = *resolved.request;
-        step->initial = wireAnchor(request.initial);
-        step->terminal = wireAnchor(request.terminal);
-        step->window = wireRevision(request.revision);
-        if (request.port) {
-            step->hasPort = 1;
-            step->model = wireRevision(request.port->model->revision());
-            step->departure = request.port->departure.value;
-            step->arrival = request.port->arrival.value;
-            step->duration = request.port->duration;
-        }
-        return rgnReady;
+        auto resolved = resolveRegionalStep(route->topology,
+                                            route->query->report(),
+                                            route->path,
+                                            index,
+                                            route->body,
+                                            revision(*window),
+                                            maximumLookupBytes,
+                                            route->work,
+                                            *std::pmr::new_delete_resource());
+        report(*route, output);
+        request = std::move(resolved.request);
+        return wire(resolved.status);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
@@ -365,8 +350,38 @@ RgnStatus rgnRegionalRouteResolve(RgnRegionalRoute* route,
     }
 }
 
+RgnStatus rgnRegionalRouteResolve(RgnRegionalRoute* route,
+                                  uint64_t index,
+                                  const RgnRevision* window,
+                                  uint64_t maximumLookupBytes,
+                                  RgnRegionalRouteStep* step,
+                                  RgnRegionalRouteReport* output) {
+    if (const auto status = accessRoute(route); status != rgnReady)
+        return status;
+    if (!step || !output)
+        return rgnInvalid;
+    *step = {};
+    std::optional<RegionalMovementRequest> resolved;
+    const auto status =
+        regionalRequest(route, index, window, maximumLookupBytes, resolved, *output);
+    if (!resolved)
+        return status;
+    const auto& request = *resolved;
+    step->initial = wireAnchor(request.initial);
+    step->terminal = wireAnchor(request.terminal);
+    step->window = wireRevision(request.revision);
+    if (request.port) {
+        step->hasPort = 1;
+        step->model = wireRevision(request.port->model->revision());
+        step->departure = request.port->departure.value;
+        step->arrival = request.port->arrival.value;
+        step->duration = request.port->duration;
+    }
+    return rgnReady;
+}
+
 RgnStatus rgnRegionalRoutePublishRevision(RgnRegionalRoute* route, const RgnRevision* topology) {
-    if (const auto status = access(route); status != rgnReady)
+    if (const auto status = accessRoute(route); status != rgnReady)
         return status;
     if (!topology || !validRevision(*topology))
         return rgnInvalid;
@@ -379,7 +394,7 @@ RgnStatus rgnRegionalRoutePublishRevision(RgnRegionalRoute* route, const RgnRevi
 }
 
 RgnStatus rgnRegionalRouteDestroy(RgnRegionalRoute* route) {
-    if (const auto status = access(route); status != rgnReady)
+    if (const auto status = accessRoute(route); status != rgnReady)
         return status;
     const CallGuard call;
     delete route;

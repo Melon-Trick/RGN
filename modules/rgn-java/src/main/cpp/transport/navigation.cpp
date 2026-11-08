@@ -607,7 +607,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
 } // namespace
 
 uint32_t rgnAbiVersion(void) {
-    return 1;
+    return 2;
 }
 RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                         const RgnTriangle* triangles,

@@ -2704,8 +2704,7 @@ hors des plafonds de tableaux. Le travail hôte est déclaré par callback.
 Le raccord réutilise le noyau au lieu de recopier le graphe en Java
 ou de charger chaque région rencontrée. La séparation entre guide et
 détail permet de différer les évaluations physiques. Le guide et son
-coût abstrait laissent l'admission et l'arrivée à l'autorité du plan
-physique, encore à raccorder dans T113.
+coût abstrait laissent l'admission et l'arrivée à l'autorité du plan physique.
 [Botea et al., HPA*](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
 [Dellin et Srinivasa, évaluation différée](https://arxiv.org/abs/1603.03490) ·
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
@@ -2719,6 +2718,52 @@ et le contrat les exerce. Sous Linux, le banc réutilise le noyau construit
 et nettoie son dossier temporaire. Clang-tidy couvre 62 fichiers depuis
 la base du binding. Les 329 autres fichiers sont hors de cette base.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+### Raffinement local et reçu observé
+
+`rgnRegionalRouteRefine` et `RegionalRoute.refine` ouvrent un plan natif
+pour le seul pas choisi. Le fournisseur rend une vue versionnée du graphe
+local, en coordonnées du monde. Les états sont des ordinaux et les arêtes
+sont regroupées par état de départ. Le noyau rejoint une ou deux régions,
+leurs ancres et le port exact. La préparation et l'admission emploient le
+même validateur de corps que le plan ordinaire. Le guide conserve son
+budget cumulé et la demande de plan donne ses propres crédits explicites.
+
+Pour N états et E transitions d'une région, le transfert et la copie
+prennent O(N + E) en temps et en mémoire. En Java, l'arène de transfert
+est fermée avant le chargement suivant. Les deux copies natives au maximum
+partagent le plafond de la fenêtre. Le détail réside dans le plan, qui
+peut survivre au guide et à l'emprunt du fournisseur. Le validateur reste
+emprunté jusqu'à la fermeture du plan. Les plafonds distinguent les vues
+transférées, le détail retenu, les opérations de recherche et les séquences.
+Les caches et la physique propres à l'hôte restent sous sa responsabilité.
+Une configuration de modèle est conservée par arête. Le modèle fixe est
+reconstruit à la demande en O(1) avant le coût de la validation physique.
+
+L'ABI passe en version 2. La commande expose la révision de sa fenêtre
+et le reçu appliqué renvoie celle que l'hôte a vérifiée. Le JAR vérifie
+la version de l'ABI au chargement. Le noyau laisse le reçu en attente
+si la preuve ne correspond pas. `finalStep` situe la fenêtre dans le guide.
+L'arrivée du plan est la dernière observation réglée dans cette fenêtre.
+[HPA*, abstraction et raffinement](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[OpenJDK, mémoire étrangère](https://openjdk.org/jeps/454) ·
+[RFC 9110, contrôle conditionnel de version](https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match).
+
+Sur douze régions, le contrat C mesure le même pic de détail pour un pas
+intermédiaire et le dernier pas, chacun limité à deux régions. Il exerce
+la couverture absente, la version erronée et le plafond natif. Java exerce
+aussi le plafond de transfert. Après fermeture du guide, l'hôte exécute
+les trois phases du pas intermédiaire et observe sa libération au bon
+point. Le premier reçu porte une mauvaise révision et reste en attente.
+Le reçu valide règle le même effet, sans deuxième application. Les neuf
+contrats C et le contrat régional Java passent sur Windows et Linux x64.
+Le contrat de paquet Windows rejoue le scénario régional depuis le JAR
+et la DLL installés. L'audit de nommage couvre 64 fichiers depuis la base
+du binding. Les 329 autres fichiers sont hors de cette base.
+La fenêtre accepte des graphes locaux déclaratifs.
+La génération directe du détail par les providers Ground/Volume et le
+passage sous une autorité continue entre deux fenêtres restent à raccorder.
 
 <a id="minecraft-volume-server"></a>
 

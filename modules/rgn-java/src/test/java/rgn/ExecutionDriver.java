@@ -95,7 +95,7 @@ final class ExecutionDriver {
         current = new Observation(current.body(), current.source(), current.version() + 1,
             time, state, owner);
         return new Receipt(command.execution(), command.sequence(), Disposition.APPLIED,
-            Issue.NONE, Status.READY, Optional.of(current));
+            Issue.NONE, Status.READY, Optional.of(current), command.regionalRevision());
     }
 
     static References references(GroundExecution execution, Command command) {

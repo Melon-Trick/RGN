@@ -88,7 +88,8 @@ RgnExecutionCommand wire(const MovementCommand& value) noexcept {
             code(value.kind(), commandKinds),
             value.phaseFinal() ? 1U : 0U,
             value.releasesAtPhaseEnd() ? 1U : 0U,
-            0};
+            0,
+            value.regionalRevision() ? wire(*value.regionalRevision()) : RgnRevision{}};
 }
 RgnReferenceSample wire(const MovementSample& value) noexcept {
     return {wire(value.position), wire(value.velocity), wire(value.acceleration), value.hostState};
@@ -271,6 +272,7 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
     const auto owner = session(*plan);
     if ((!owner && !plan->execution) || !receipt || !output || receipt->hasObservation > 1
         || (receipt->hasObservation && !valid(receipt->observation))
+        || bool(receipt->regionalRevision.identity) != bool(receipt->regionalRevision.revision)
         || receipt->issue >= issues.size() || receipt->disposition >= dispositions.size())
         return rgnInvalid;
     const auto movement = receiptMovement(receipt->movement);
@@ -278,13 +280,16 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
         return rgnInvalid;
     const CallGuard call;
     try {
-        const ExecutionReceipt received{revision(receipt->execution),
-                                        receipt->sequence,
-                                        dispositions[receipt->disposition],
-                                        {issues[receipt->issue], *movement},
-                                        receipt->hasObservation
-                                            ? std::optional{observation(receipt->observation)}
-                                            : std::nullopt};
+        const ExecutionReceipt received{
+            revision(receipt->execution),
+            receipt->sequence,
+            dispositions[receipt->disposition],
+            {issues[receipt->issue], *movement},
+            receipt->hasObservation ? std::optional{observation(receipt->observation)}
+                                    : std::nullopt,
+            {},
+            receipt->regionalRevision.identity ? std::optional{revision(receipt->regionalRevision)}
+                                               : std::nullopt};
         const auto update = owner ? owner->acknowledge(received)
                                   : std::optional{plan->execution->acknowledge(received)};
         if (!update)

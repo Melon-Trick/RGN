@@ -2,15 +2,24 @@
 package rgn;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
+import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Phase;
+import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
 import rgn.GroundRequest.Strategy;
+import rgn.GroundRequest.Vec3;
 import rgn.RegionalRoute.Anchor;
 import rgn.RegionalRoute.AnchorLookup;
 import rgn.RegionalRoute.Edge;
@@ -26,16 +35,24 @@ public final class RegionalRouteContract {
     private static final long FIRST_ACTION = 90;
     private static final Revision TOPOLOGY = new Revision(3, 1);
     private static final Revision WINDOW = new Revision(50, 1);
+    private static final Revision WORLD = new Revision(49, 1);
+    private static final Vec3 REST = new Vec3(0, 0, 0);
 
     private static final class Host implements RegionalRoute.Host {
         private final boolean blocked;
         private final boolean missingPort;
+        private final boolean physical;
         private int anchorCalls;
         private int portCalls;
 
         private Host(boolean blocked, boolean missingPort) {
+            this(blocked, missingPort, false);
+        }
+
+        private Host(boolean blocked, boolean missingPort, boolean physical) {
             this.blocked = blocked;
             this.missingPort = missingPort;
+            this.physical = physical;
         }
 
         @Override
@@ -66,7 +83,7 @@ public final class RegionalRouteContract {
             }
             var movement = new Move(new Revision(action, 1), 2, 4, 4, 2, 0, 2, 0, 0, 0,
                 Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
-            return new PortLookup(Status.READY, Optional.of(new Port(1, 2, movement)), 1);
+            return new PortLookup(Status.READY, Optional.of(new Port(1, physical ? 1 : 2, movement)), 1);
         }
     }
 
@@ -120,6 +137,103 @@ public final class RegionalRouteContract {
         require(host.anchorCalls == 0 && host.portCalls == 0, "no lookup on a refused guide");
     }
 
+    private static State stateAt(double x) {
+        return new State(new Vec3(x, 0, 0), REST, OptionalLong.empty(), 0);
+    }
+
+    private static RegionalRefinement.Load region(Revision revision) {
+        double x = revision.identity();
+        var bounds = new Bounds(new Vec3(x - .5, -1, -1), new Vec3(x + .5, 1, 1));
+        var move = new Move(revision, 2, 4, 4, 2, 0, 2, 0, 0, 0,
+            Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
+        var nodes = List.of(new RegionalRefinement.Node(stateAt(x), 0, 1),
+            new RegionalRefinement.Node(stateAt(x + .25), 1, 1));
+        var edges = List.of(new RegionalRefinement.Edge(1, move), new RegionalRefinement.Edge(0, move));
+        return new RegionalRefinement.Load(Status.READY,
+            new RegionalRefinement.Region(revision, bounds, nodes, edges, true), 1);
+    }
+
+    private static RegionalRefinement physicalInput(long transferBytes) {
+        return new RegionalRefinement(WORLD, WINDOW, REST,
+            new RegionalRefinement.Settings(Strategy.A_STAR, .001, .001, .001, .25),
+            new RegionalRefinement.Limits(100000, 0, transferBytes, 4096, 32, 32, 65536,
+                4096, 4096, 8, 65536, 65536, 4096));
+    }
+
+    private static RegionalRefinement.Result refine(Path library) throws Exception {
+        var loaded = new ArrayList<Long>();
+        RegionalRefinement.Provider provider = (revision, bytes, work) -> {
+            loaded.add(revision.identity());
+            return region(revision);
+        };
+        GroundHost.Validator world = (body, phase, bounds, work) -> {
+            require(body == 4, "the plan validates the same body as the guide");
+            return new GroundHost.Validation(Status.READY, 1);
+        };
+        try (var route = RegionalRoute.open(library, input(Strategy.DIJKSTRA, true, 2),
+            new Host(false, false, true))) {
+            require(finish(route).status() == Status.READY && loaded.isEmpty(), "no physical loads during search");
+            try (var ignored = route.refine(4, physicalInput(0), provider, world)) {
+                throw new AssertionError("accepted an empty transfer grant");
+            } catch (GroundPlanner.PlanningException failure) {
+                require(failure.report().status() == Status.MEMORY_LIMIT && loaded.equals(List.of(104L)),
+                    "transfer quota stops before loading a second region");
+            }
+            loaded.clear();
+            var physical = physicalInput(4096);
+            try (var last = route.refine(10, physical, provider, world)) {
+                require(last.finalStep() && loaded.equals(List.of(110L, 111L)),
+                    "last step describes the guide only");
+            }
+            loaded.clear();
+            var result = route.refine(4, physical, provider, world);
+            require(!result.finalStep() && result.detailResidentBytes() > 0
+                && result.detailResidentBytes() <= result.detailPeakBytes()
+                && result.detailPeakBytes() <= physical.limits().maximumLoadBytes()
+                && loaded.equals(List.of(104L, 105L)), "bounded detail for only the selected step");
+            return result;
+        }
+    }
+
+    private static void observedStep(Path library) throws Exception {
+        try (var refined = refine(library)) {
+            var plan = refined.plan();
+            for (int i = 0; i < 32 && plan.report().status() == Status.PLANNING; ++i) {
+                plan.advance(1);
+            }
+            var prepared = plan.report();
+            require(prepared.status() == Status.READY && prepared.phases() == 3,
+                "the plan owns the two local edges and the cross-region port");
+            var driver = new ExecutionDriver(4, WORLD, stateAt(104));
+            var execution = plan.admit(new Revision(52, 1));
+            double step = .25;
+            long maximumTicks = (long) (prepared.duration() / step) + prepared.phases() + 1;
+            for (long tick = 0; tick < maximumTicks && execution.report().phase() != Phase.COMPLETED; ++tick) {
+                var proposal = execution.propose(driver.current, step);
+                require(proposal.report().arrival().isEmpty(), "publication alone confirms no arrival");
+                require(proposal.command().isPresent(), "regional command at tick " + tick + " " + proposal.report());
+                var command = proposal.command().orElseThrow();
+                require(command.regionalRevision().orElseThrow().equals(WINDOW), "command carries the checked window");
+                var receipt = driver.apply(command, ExecutionDriver.references(execution, command));
+                if (tick == 0) {
+                    var unqualified = new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(),
+                        receipt.issue(), receipt.movement(), receipt.observation(), Optional.of(new Revision(50, 2)));
+                    var rejected = execution.acknowledge(unqualified);
+                    require(rejected.phase() == Phase.AWAITING_RECEIPT && rejected.issue() == Issue.INVALID_RECEIPT
+                        && rejected.pendingSequence() == command.sequence(), "wrong window cannot settle the effect");
+                }
+                var acknowledged = execution.acknowledge(receipt);
+                require(acknowledged.phase() == Phase.ACTIVE || acknowledged.phase() == Phase.COMPLETED,
+                    "qualified host observation settles the effect");
+            }
+            var report = execution.report();
+            var arrival = report.arrival().orElseThrow();
+            require(report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
+                && arrival.equals(driver.current) && Math.abs(arrival.state().position().x() - 105) < .001
+                && !refined.finalStep(), "observed arrival at this step, with more guide steps ahead");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var library = Path.of(args[0]);
         journey(library, Strategy.A_STAR);
@@ -131,6 +245,7 @@ public final class RegionalRouteContract {
             require(finish(route).status() == Status.READY && route.resolve(0, WINDOW, 0).status() == Status.MISSING_DATA,
                 "a missing port is an explicit detail refusal");
         }
-        System.out.println("Regional Java: strategies, exact ports, bounded callbacks and revision refusals");
+        observedStep(library);
+        System.out.println("Regional Java: exact ports, bounded windows and observed regional receipt");
     }
 }

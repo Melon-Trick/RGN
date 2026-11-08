@@ -654,7 +654,7 @@ static int incrementalGround(uint32_t strategy) {
 
 int main(void) {
     Host world = {.bodyTop = .5};
-    if (rgnAbiVersion() != 1 || !planarControls() || !declaredSequence() || !sampledSequence()
+    if (rgnAbiVersion() != 2 || !planarControls() || !declaredSequence() || !sampledSequence()
         || !exercise(&world, fixture, motion, rgnReady))
         return 1;
     world = (Host){.bodyTop = 1};

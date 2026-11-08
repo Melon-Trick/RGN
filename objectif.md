@@ -44,6 +44,44 @@ et le travail déclaré par l'hôte. La publication d'une révision rend le guid
 caduc sans le réparer implicitement. Voir les trois sources de P01 et le
 [contrat du guide](docs/build.md#java-regional-route).
 
+### P03 — Charger une fenêtre de déclarations locales sous deux plafonds
+
+Le fournisseur hôte livre les états et les transitions déclarées d'une
+région révisée, dans le repère commun. Les IDs locaux sont les ordinaux
+des états. Une fenêtre ne demande que les régions du pas choisi. Les
+déclarations sont empruntées pendant la conversion et copiées dans la
+ressource bornée de la fenêtre. Le plan possède la fenêtre et valide les
+propositions avec le même monde que l'exécution. Un plafond séparé limite
+les octets transférés par consultation. Chaque essai physique reçoit un
+grant explicite distinct du budget cumulé du guide. Le monde et la
+révision du guide sont fournis séparément. La fin du guide est une
+information structurelle, distincte du reçu de l'autorité.
+
+Un cache hôte peut préparer les déclarations sans les reconstruire à
+chaque demande. Emprunter durablement ses tableaux prolongerait la vie du
+fournisseur jusqu'à la destruction du plan. Matérialiser les autres régions
+augmenterait le coût avec la distance. Le premier raccord accepte des
+graphes locaux déclaratifs finis et des mouvements interprétables par
+le binding. Il laisse la construction automatique de leurs déclarations
+depuis les providers Ground et Volume hors de ce format.
+[Botea et al., abstraction par régions](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html) ·
+[OpenJDK, modèle de durée de vie FFM](https://openjdk.org/jeps/454).
+
+### P04 — Faire traverser au reçu la révision de la fenêtre
+
+Le premier banc d'exécution a révélé la perte de la révision régionale
+dans le transport de la commande et du reçu. Le noyau refuse déjà de
+régler un effet appliqué sans cette preuve. L'ABI passe en version 2
+pour transporter la révision, et le JAR vérifie la version au chargement.
+L'hôte compare la fenêtre au moment d'appliquer la commande, puis renvoie
+la révision vérifiée. Déduire le champ du plan au retour ferait passer
+un reçu qui n'a pas fourni cette preuve. Un reçu mal qualifié reste en
+attente et le reçu de la même commande peut le régler sans rejouer l'effet.
+[OpenJDK, disposition des structures C](https://openjdk.org/jeps/454) ·
+[RFC 9110, comparaison forte d'une version](https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match) ·
+[OMPL, frontière de validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html).
+
 ### Critères de fin
 
 1. C et Java peuvent rechercher et lire un itinéraire de
@@ -61,7 +99,6 @@ caduc sans le réparer implicitement. Voir les trois sources de P01 et le
 
 ### Prochaine action
 
-Raccorder un fournisseur borné au chargement natif de la fenêtre du seul
-pas choisi. Rendre ses données et son budget valides jusqu'au transfert vers
-le propriétaire de plan existant. Qualifier ensuite l'exécution et le reçu
-observé du pas, puis distinguer ce reçu de l'arrivée globale.
+Les quatre critères sont vérifiés dans le [banc de douze régions](docs/build.md#java-regional-route)
+sur Windows et Linux. Commiter cette réalisation et passer au transfert
+entre fenêtres sous la même autorité.

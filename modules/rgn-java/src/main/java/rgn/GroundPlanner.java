@@ -57,7 +57,7 @@ public final class GroundPlanner {
         } else if (!library.equals(resolved)) {
             throw new IllegalStateException("Another RGN native library is already loaded");
         }
-        if (RgnNative.rgnAbiVersion() != 1) {
+        if (RgnNative.rgnAbiVersion() != 2) {
             throw new LinkageError("Unsupported RGN native ABI");
         }
     }

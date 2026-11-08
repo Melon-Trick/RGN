@@ -149,13 +149,25 @@ public final class GroundExecution {
                               State state, Optional<Revision> owner) {}
     public record Command(Revision execution, long sequence, CommandKind kind,
                           Observation before, GroundPlanner.Phase phase, double begin, double end,
-                          boolean phaseFinal, boolean releasesAtPhaseEnd) {
+                          boolean phaseFinal, boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision) {
+        public Command(Revision execution, long sequence, CommandKind kind, Observation before,
+                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd) {
+            this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd, Optional.empty());
+        }
+
         public boolean finalAdvance() {
             return phaseFinal && releasesAtPhaseEnd;
         }
     }
     public record Receipt(Revision execution, long sequence, Disposition disposition,
-                          Issue issue, Status movement, Optional<Observation> observation) {}
+                          Issue issue, Status movement, Optional<Observation> observation,
+                          Optional<Revision> regionalRevision) {
+        public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
+                       Status movement, Optional<Observation> observation) {
+            this(execution, sequence, disposition, issue, movement, observation, Optional.empty());
+        }
+    }
     public record Report(Event event, Phase phase, Authority authority, Issue issue,
                          Status movement, long work, long movementIndex, long pendingSequence,
                          double elapsed, double movementElapsed, boolean interruptionRequested,

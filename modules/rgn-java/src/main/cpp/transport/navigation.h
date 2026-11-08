@@ -390,6 +390,47 @@ RGN_JAVA_API RgnStatus rgnRegionalRouteResolve(RgnRegionalRoute* route,
 RGN_JAVA_API RgnStatus rgnRegionalRoutePublishRevision(RgnRegionalRoute* route,
                                                        const RgnRevision* topology);
 RGN_JAVA_API RgnStatus rgnRegionalRouteDestroy(RgnRegionalRoute* route);
+
+typedef struct RgnRegionalPlanInput {
+    RgnRevision world, window;
+    RgnVec3 gravity;
+    double positionError, velocityError, timeError, maximumStep;
+    uint64_t work, maximumLookupBytes, maximumTransferBytes, maximumLoadBytes;
+    uint64_t searchStates, queueEntries, searchBytes, pathBytes, checkBytes;
+    uint64_t sequencePhases, sequenceScratchBytes, sequenceBytes, samplingBytes;
+    uint32_t strategy, reserved;
+} RgnRegionalPlanInput;
+typedef struct RgnRegionalLocalNode {
+    RgnState state;
+    uint64_t firstEdge, edgeCount;
+} RgnRegionalLocalNode;
+typedef struct RgnRegionalLocalEdge {
+    uint64_t target;
+    RgnMove movement;
+} RgnRegionalLocalEdge;
+typedef struct RgnRegionalLocalView {
+    RgnRevision region;
+    RgnBounds bounds;
+    const RgnRegionalLocalNode* nodes;
+    const RgnRegionalLocalEdge* edges;
+    uint64_t nodeCount, edgeCount;
+    uint32_t complete, reserved;
+} RgnRegionalLocalView;
+// Ordinals identify states and actions within region. Node ranges partition
+// the edges in order. The callback lends the arrays until the next load call
+// or return from refine. Only the currently requested region is transferred.
+typedef RgnStatus (*RgnRegionalLoad)(void* user,
+                                     const RgnRevision* region,
+                                     RgnRegionalLocalView* view,
+                                     uint64_t transferBytes,
+                                     uint64_t availableWork,
+                                     uint64_t* work);
+typedef struct RgnRegionalPlanReport {
+    RgnRegionalRouteReport route;
+    RgnPlanReport plan;
+    uint64_t detailResidentBytes, detailPeakBytes;
+    uint32_t finalStep, reserved;
+} RgnRegionalPlanReport;
 typedef struct RgnSessionDeparture {
     RgnRevision source, graph, fromRequest, request;
     uint64_t initial, work;
@@ -418,6 +459,18 @@ typedef struct RgnGroundHost {
     RgnValidatePhase validate;
     void* user;
 } RgnGroundHost;
+// Loads at most two immutable local views under one native window quota.
+// The validator remains borrowed for the returned plan's full lifetime.
+// finalStep describes the guide only. Arrival is observed by the ordinary
+// execution protocol of the returned plan, which owns the loaded window.
+RGN_JAVA_API RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
+                                              uint64_t index,
+                                              const RgnRegionalPlanInput* input,
+                                              RgnRegionalLoad load,
+                                              void* loadUser,
+                                              const RgnGroundHost* host,
+                                              RgnPlan** plan,
+                                              RgnRegionalPlanReport* report);
 typedef RgnStatus (*RgnValidateGroundAnchor)(
     void* user, uint64_t body, const RgnState* state, uint64_t available, uint64_t* work);
 enum {
@@ -462,7 +515,7 @@ typedef struct RgnMixedHost {
     void* user;
 } RgnMixedHost;
 
-// ABI v1. Triangles are world-space; localBounds uses the mesh frame.
+// Triangles are world-space; localBounds uses the mesh frame.
 // Callbacks and user must remain valid until the plan is destroyed.
 // The output handle is null on failure. Plan handles are uniquely owned and
 // may only be used/destroyed on their creating thread, outside callbacks.
@@ -827,6 +880,7 @@ typedef struct RgnExecutionCommand {
     uint64_t sequence;
     double begin, end;
     uint32_t kind, phaseFinal, releasesAtPhaseEnd, reserved;
+    RgnRevision regionalRevision; // {0, 0} for a nonregional command.
 } RgnExecutionCommand;
 typedef struct RgnExecutionReceipt {
     RgnObservation observation;
@@ -834,6 +888,7 @@ typedef struct RgnExecutionReceipt {
     uint64_t sequence;
     uint32_t disposition, hasObservation, issue;
     RgnStatus movement;
+    RgnRevision regionalRevision; // Applied effects echo the checked window revision.
 } RgnExecutionReceipt;
 typedef struct RgnExecutionReport {
     RgnObservation arrival;

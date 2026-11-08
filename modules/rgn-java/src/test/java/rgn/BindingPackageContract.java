@@ -39,6 +39,7 @@ public final class BindingPackageContract {
         GroundContract.main(new String[]{library.toString()});
         GroundSessionContract.main(new String[]{library.toString()});
         VolumeContract.main(new String[]{library.toString()});
+        RegionalRouteContract.main(new String[]{library.toString()});
         System.out.println("PASS installed binding with isolated library search");
     }
 

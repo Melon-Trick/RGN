@@ -17,12 +17,14 @@ import rgn.GroundExecution.Report;
 import rgn.GroundExecution.SampleResult;
 import rgn.GroundExecution.WireValue;
 import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Revision;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnExecutionReport;
 import rgn.internal.ffm.RgnExecutionSamples;
 import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnReferenceSample;
+import rgn.internal.ffm.RgnRevision;
 
 final class ExecutionWire {
     private static final Authority[] AUTHORITIES = Authority.values();
@@ -55,6 +57,9 @@ final class ExecutionWire {
         if (value.observation().isPresent()) {
             write(RgnExecutionReceipt.observation(output), value.observation().get());
         }
+        var regional = RgnExecutionReceipt.regionalRevision(output);
+        regional.fill((byte) 0);
+        value.regionalRevision().ifPresent(revision -> GroundWire.write(regional, revision));
     }
 
     private static Observation observation(MemorySegment value) {
@@ -66,12 +71,15 @@ final class ExecutionWire {
     }
 
     static Command command(MemorySegment value) {
+        var regional = RgnExecutionCommand.regionalRevision(value);
+        var revision = RgnRevision.identity(regional) == 0 ? Optional.<Revision>empty()
+            : Optional.of(GroundWire.revision(regional));
         return new Command(GroundWire.revision(RgnExecutionCommand.execution(value)),
             RgnExecutionCommand.sequence(value), decode(RgnExecutionCommand.kind(value), KINDS),
             observation(RgnExecutionCommand.before(value)),
             GroundWire.phase(RgnExecutionCommand.phase(value)), RgnExecutionCommand.begin(value),
             RgnExecutionCommand.end(value), RgnExecutionCommand.phaseFinal(value) != 0,
-            RgnExecutionCommand.releasesAtPhaseEnd(value) != 0);
+            RgnExecutionCommand.releasesAtPhaseEnd(value) != 0, revision);
     }
 
     static Report report(MemorySegment value) {

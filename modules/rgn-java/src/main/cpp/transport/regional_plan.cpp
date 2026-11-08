@@ -1,0 +1,245 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "regional_input.h"
+#include "declared_input.h"
+#include <cmath>
+
+namespace {
+using namespace rgn;
+using namespace rgn_java;
+using Status = SearchSourceStatus;
+
+class LocalSource final : public MovementSource {
+    struct Node {
+        MovementState state;
+        std::size_t firstEdge;
+    };
+    struct Edge {
+        SearchState from, target;
+        RgnMove movement;
+    };
+
+public:
+    LocalSource(SourceRevision revision,
+                MovementBody body,
+                bool complete,
+                std::pmr::memory_resource& memory)
+        : revision_(revision), body_(body), complete_(complete), nodes_(&memory), edges_(&memory) {}
+
+    Status copy(std::span<const RgnRegionalLocalNode> nodes,
+                std::span<const RgnRegionalLocalEdge> edges,
+                WorkBudget& work) {
+        if (nodes.empty())
+            return Status::invalid;
+        if (!work.consume(nodes.size()) || !work.consume(edges.size()))
+            return Status::workLimit;
+        // N nodes and E edges take O(N+E) time and payload in the shared
+        // window quota. No conversion array or per-edge model is retained.
+        nodes_.reserve(nodes.size());
+        edges_.reserve(edges.size());
+        for (const auto& node : nodes) {
+            const auto first = edges_.size();
+            if (!valid(node.state) || node.firstEdge != first
+                || node.edgeCount > edges.size() - first)
+                return Status::invalid;
+            const SearchState from{nodes_.size()};
+            nodes_.push_back({rgn_java::state(node.state), first});
+            for (const auto& edge : edges.subspan(first, node.edgeCount)) {
+                if (edge.target >= nodes.size() || !std::isfinite(edge.movement.duration)
+                    || edge.movement.duration <= 0)
+                    return Status::invalid;
+                edges_.push_back({from, {edge.target}, edge.movement});
+            }
+        }
+        return edges_.size() == edges.size() ? Status::ready : Status::invalid;
+    }
+
+    SourceRevision revision() const noexcept override {
+        return revision_;
+    }
+    Status exhaustionStatus() const noexcept override {
+        return complete_ ? Status::ready : Status::missingData;
+    }
+    MovementNodeResult state(SearchState id, WorkContext& context) override {
+        if (!context.work.consume(1))
+            return {Status::workLimit, {}};
+        if (id.value >= nodes_.size())
+            return {Status::invalid, {}};
+        return {Status::ready, nodes_[id.value].state};
+    }
+    MovementLookup describe(SearchAction action, WorkContext& context) override {
+        if (!context.work.consume(1))
+            return {Status::workLimit, {}};
+        if (action.value >= edges_.size())
+            return {Status::invalid, {}};
+        const auto& edge = edges_[action.value];
+        const auto model = makeModel(edge.movement);
+        if (!model.model)
+            return {regionalSourceStatus(wire(model.status)), {}};
+        return {Status::ready,
+                MovementTransition{edge.from,
+                                   edge.target,
+                                   action,
+                                   model.model,
+                                   {nodes_[edge.from.value].state,
+                                    nodes_[edge.target.value].state,
+                                    body_,
+                                    edge.movement.duration}}};
+    }
+    Status expand(SearchState from, MovementTransitionSink& sink, WorkContext& context) override {
+        if (from.value >= nodes_.size())
+            return Status::invalid;
+        const auto next = from.value + 1;
+        const auto end = next == nodes_.size() ? edges_.size() : nodes_[next].firstEdge;
+        // O(out-degree) work, O(1) scratch outside downstream validation.
+        // Reconstruct one fixed-size model per offer; describe is O(1).
+        for (auto id = nodes_[from.value].firstEdge; id < end; ++id) {
+            auto lookup = describe({id}, context);
+            if (lookup.status != Status::ready)
+                return lookup.status;
+            if (!sink.offer(*lookup.transition))
+                break;
+        }
+        return Status::ready;
+    }
+
+private:
+    const SourceRevision revision_;
+    const MovementBody body_;
+    const bool complete_;
+    std::pmr::vector<Node> nodes_;
+    std::pmr::vector<Edge> edges_;
+};
+
+class LocalProvider final : public RegionalMovementProvider {
+public:
+    LocalProvider(RgnRegionalLoad load, void* user, uint64_t transferBytes, MovementBody body)
+        : load_(load), user_(user), transferBytes_(transferBytes), body_(body) {}
+
+    RegionalMovementLoad
+    load(SourceRevision region, WorkBudget& work, std::pmr::memory_resource& memory) override {
+        const RgnRevision requested{region.identity, region.revision};
+        RgnRegionalLocalView view{};
+        uint64_t used{};
+        const auto result =
+            load_(user_, &requested, &view, transferBytes_, work.limit() - work.used(), &used);
+        if (!work.consume(used))
+            return {Status::workLimit, {}};
+        if (result != rgnReady)
+            return {regionalSourceStatus(result), {}};
+        if (revision(view.region) != region)
+            return {Status::stale, {}};
+        const auto bounds =
+            Aabb::fromCorners(vector(view.bounds.minimum), vector(view.bounds.maximum));
+        if (!bounds || !view.nodes || (view.edgeCount && !view.edges) || view.complete > 1
+            || view.reserved)
+            return {Status::invalid, {}};
+        auto bytes = transferBytes_;
+        if (!chargeBytes(bytes, view.nodeCount, sizeof(RgnRegionalLocalNode))
+            || !chargeBytes(bytes, view.edgeCount, sizeof(RgnRegionalLocalEdge)))
+            return {Status::memoryLimit, {}};
+        auto source =
+            std::allocate_shared<LocalSource>(std::pmr::polymorphic_allocator<LocalSource>(&memory),
+                                              region,
+                                              body_,
+                                              view.complete != 0,
+                                              memory);
+        const auto status =
+            source->copy({view.nodes, view.nodeCount}, {view.edges, view.edgeCount}, work);
+        if (status != Status::ready)
+            return {status, {}};
+        return {Status::ready, LoadedMovementRegion{std::move(source), *bounds}};
+    }
+
+private:
+    const RgnRegionalLoad load_;
+    void* const user_;
+    const uint64_t transferBytes_;
+    const MovementBody body_;
+};
+
+RgnGroundInput planInput(const RgnRegionalPlanInput& input) noexcept {
+    RgnGroundInput result{};
+    result.world = input.world;
+    result.request = input.window;
+    result.gravity = input.gravity;
+    result.positionError = input.positionError;
+    result.velocityError = input.velocityError;
+    result.timeError = input.timeError;
+    result.maximumStep = input.maximumStep;
+    result.work = input.work;
+    result.searchStates = input.searchStates;
+    result.queueEntries = input.queueEntries;
+    result.searchBytes = input.searchBytes;
+    result.pathBytes = input.pathBytes;
+    result.checkBytes = input.checkBytes;
+    result.sequencePhases = input.sequencePhases;
+    result.sequenceScratchBytes = input.sequenceScratchBytes;
+    result.sequenceBytes = input.sequenceBytes;
+    result.samplingBytes = input.samplingBytes;
+    return result;
+}
+} // namespace
+
+RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
+                                 uint64_t index,
+                                 const RgnRegionalPlanInput* input,
+                                 RgnRegionalLoad load,
+                                 void* loadUser,
+                                 const RgnGroundHost* host,
+                                 RgnPlan** output,
+                                 RgnRegionalPlanReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output || !report)
+        return rgnInvalid;
+    *output = nullptr;
+    *report = {};
+    if (!input || !load || !host || !host->validate || input->reserved)
+        return report->plan.status = rgnInvalid;
+    const auto strategy = strategyKey(input->strategy);
+    auto physical = planInput(*input);
+    if (strategy.empty())
+        return report->plan.status = rgnInvalid;
+    std::optional<RegionalMovementRequest> request;
+    const auto resolved = regionalRequest(
+        route, index, &input->window, input->maximumLookupBytes, request, report->route);
+    if (resolved != rgnReady || !request)
+        return report->plan.status = resolved == rgnReady ? rgnNativeFailure : resolved;
+    physical.body = request->body.value;
+    if (!validSequenceInput(physical))
+        return report->plan.status = rgnInvalid;
+    report->finalStep = report->route.pathSteps <= 1 || index == report->route.pathSteps - 2;
+    const CallGuard call;
+    try {
+        auto plan = std::make_unique<RgnPlan>(*host, physical);
+        auto& memory = *std::pmr::new_delete_resource();
+        const SearchRegistry search;
+        const auto settings = groundSettings(*plan, physical, strategy);
+        auto resolvedConfig = configuration(settings, input->window);
+        if (!resolvedConfig.configuration)
+            return planReport(report->plan, *plan, rgnInvalid);
+        LocalProvider provider(load, loadUser, input->maximumTransferBytes, request->body);
+        auto loaded = RegionalMovementWindow::build(
+            provider, *request, input->maximumLoadBytes, plan->work, memory);
+        report->detailResidentBytes = loaded.statistics.residentBytes;
+        report->detailPeakBytes = loaded.statistics.peakBytes;
+        if (!loaded.window)
+            return planReport(report->plan, *plan, wire(loaded.status));
+        auto built = NavigationBuilder()
+                         .body(request->body, plan->world)
+                         .configuration(*resolvedConfig.configuration)
+                         .search(search)
+                         .buildRegional(std::move(*loaded.window), plan->work, memory);
+        if (!built.plan)
+            return planReport(report->plan, *plan, wire(built.problem));
+        plan->plan = std::move(built.plan);
+        const auto status = planReport(report->plan, *plan, wire(plan->plan->report()));
+        if (status == rgnReady || status == rgnPlanning)
+            *output = plan.release();
+        return status;
+    } catch (const std::bad_alloc&) {
+        return report->plan.status = rgnAllocationFailure;
+    } catch (...) {
+        return report->plan.status = rgnNativeFailure;
+    }
+}

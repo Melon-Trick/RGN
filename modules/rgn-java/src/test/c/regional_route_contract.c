@@ -10,7 +10,7 @@ enum {
 
 typedef struct Topology {
     uint64_t anchorCalls, portCalls;
-    uint32_t blocked, missingPort, overspend;
+    uint32_t blocked, missingPort, overspend, physical;
 } Topology;
 
 static void require(int condition, const char* detail) {
@@ -78,7 +78,7 @@ static RgnStatus port(void* user,
     if (topology->missingPort)
         return rgnMissingData;
     *output = (RgnRegionalPort){.departure = 1,
-                                .arrival = 2,
+                                .arrival = topology->physical ? 1 : 2,
                                 .present = 1,
                                 .move = {.model = {action, 1},
                                          .speed = 2,
@@ -160,6 +160,142 @@ static void refusal(RgnRegionalRouteInput input, Topology topology, RgnStatus ex
         require(rgnRegionalRouteDestroy(route) == rgnReady, "destroy the refused route");
 }
 
+typedef struct Detail {
+    RgnRegionalLocalNode nodes[2];
+    RgnRegionalLocalEdge edges[2];
+    uint64_t first, calls;
+    RgnStatus failure;
+} Detail;
+
+static RgnStatus load(void* user,
+                      const RgnRevision* region,
+                      RgnRegionalLocalView* output,
+                      uint64_t bytes,
+                      uint64_t available,
+                      uint64_t* work) {
+    Detail* detail = user;
+    (void)bytes;
+    (void)available;
+    require(region->identity == detail->first + detail->calls++ && region->revision == 1,
+            "load exactly the selected region revisions in order");
+    require(rgnRegionalRouteDestroy(NULL) == rgnReentrant, "load callback guard");
+    *work = 1;
+    if (detail->failure == rgnMissingData)
+        return rgnMissingData;
+    const double x = (double)region->identity;
+    const RgnMove model = {.model = {region->identity, 1},
+                           .speed = 2,
+                           .acceleration = 4,
+                           .range = 4,
+                           .maximumDuration = 2,
+                           .duration = 2,
+                           .metric = rgnSpatial,
+                           .contact = rgnEndpointSupport};
+    detail->nodes[0] = (RgnRegionalLocalNode){.state.position = {x, 0, 0}, .edgeCount = 1};
+    detail->nodes[1] =
+        (RgnRegionalLocalNode){.state.position = {x + .25, 0, 0}, .firstEdge = 1, .edgeCount = 1};
+    detail->edges[0] = (RgnRegionalLocalEdge){1, model};
+    detail->edges[1] = (RgnRegionalLocalEdge){0, model};
+    *output = (RgnRegionalLocalView){.region = *region,
+                                     .bounds = {{x - .5, -1, -1}, {x + .5, 1, 1}},
+                                     .nodes = detail->nodes,
+                                     .edges = detail->edges,
+                                     .nodeCount = 2,
+                                     .edgeCount = 2,
+                                     .complete = 1};
+    if (detail->failure == rgnStale)
+        ++output->region.revision;
+    return rgnReady;
+}
+
+static RgnStatus validate(void* user,
+                          uint64_t body,
+                          const RgnPhase* phase,
+                          const RgnBounds* bounds,
+                          uint64_t available,
+                          uint64_t* work) {
+    (void)user;
+    (void)phase;
+    (void)bounds;
+    (void)available;
+    require(body == 4, "physical plan uses the guide body");
+    *work = 1;
+    return rgnReady;
+}
+
+static void physical(void) {
+    Topology topology = {.physical = 1};
+    const RgnRegionalRouteHost host = {evaluate, expand, anchor, port, &topology};
+    const RgnRegionalRouteInput input = settings(rgnDijkstra);
+    RgnRegionalRouteReport guide;
+    RgnRegionalRoute* route = NULL;
+    const RgnStatus opened = rgnRegionalRouteOpen(&input, &host, &route, &guide);
+    require(route && finish(route, opened, &guide) == rgnReady, "guide for physical step");
+    RgnRegionalPlanInput physical = {.world = {49, 1},
+                                     .window = {50, 1},
+                                     .maximumStep = .25,
+                                     .positionError = .001,
+                                     .velocityError = .001,
+                                     .timeError = .001,
+                                     .work = 100000,
+                                     .maximumTransferBytes = 4096,
+                                     .maximumLoadBytes = 4096,
+                                     .searchStates = 32,
+                                     .queueEntries = 32,
+                                     .searchBytes = 65536,
+                                     .pathBytes = 4096,
+                                     .checkBytes = 4096,
+                                     .sequencePhases = 8,
+                                     .sequenceScratchBytes = 65536,
+                                     .sequenceBytes = 65536,
+                                     .samplingBytes = 4096,
+                                     .strategy = rgnAStar};
+    const RgnGroundHost world = {.validate = validate};
+    Detail detail = {.first = 104};
+    RgnRegionalPlanReport result;
+    RgnPlan* plan = NULL;
+    RgnStatus status =
+        rgnRegionalRouteRefine(route, 4, &physical, load, &detail, &world, &plan, &result);
+    require((status == rgnPlanning || status == rgnReady) && plan && detail.calls == 2
+                && !result.finalStep && result.detailResidentBytes > 0
+                && result.detailResidentBytes <= result.detailPeakBytes
+                && result.detailPeakBytes <= physical.maximumLoadBytes,
+            "one bounded native window and no global arrival");
+    const uint64_t detailPeak = result.detailPeakBytes;
+    RgnPlanReport planReport;
+    RgnPlan* final = NULL;
+    detail = (Detail){.first = 110};
+    const RgnStatus last =
+        rgnRegionalRouteRefine(route, 10, &physical, load, &detail, &world, &final, &result);
+    require((last == rgnPlanning || last == rgnReady) && final && detail.calls == 2
+                && result.finalStep && detailPeak == result.detailPeakBytes,
+            "detail peak is independent of the selected region index");
+    require(rgnPlanDestroy(final) == rgnReady, "release final step");
+    detail = (Detail){.first = 104, .failure = rgnMissingData};
+    require(rgnRegionalRouteRefine(route, 4, &physical, load, &detail, &world, &final, &result)
+                    == rgnMissingData
+                && !final && detail.calls == 1,
+            "missing detail stops after first load");
+    detail = (Detail){.first = 104, .failure = rgnStale};
+    require(rgnRegionalRouteRefine(route, 4, &physical, load, &detail, &world, &final, &result)
+                    == rgnStale
+                && !final && detail.calls == 1,
+            "stale detail stops after first load");
+    physical.maximumLoadBytes = 0;
+    detail = (Detail){.first = 104};
+    require(rgnRegionalRouteRefine(route, 4, &physical, load, &detail, &world, &final, &result)
+                    == rgnMemoryLimit
+                && !final && detail.calls == 1,
+            "window memory limit is explicit");
+    require(rgnRegionalRouteDestroy(route) == rgnReady, "release guide before plan search");
+    for (unsigned step = 0; status == rgnPlanning && step < 32; ++step)
+        status = rgnPlanAdvance(plan, 1, &planReport);
+    require(status == rgnReady && rgnPlanAdvance(plan, 0, &planReport) == rgnReady
+                && planReport.phases == 3,
+            "owned plan keeps both local edges and the port after guide and transfer expire");
+    require(rgnPlanDestroy(plan) == rgnReady, "destroy the physical plan");
+}
+
 int main(void) {
     journey(rgnAStar);
     journey(rgnDijkstra);
@@ -170,5 +306,6 @@ int main(void) {
     input.maximumEdgesPerExpansion = 1;
     refusal(input, (Topology){0}, rgnMemoryLimit);
     refusal(input, (Topology){.overspend = 1}, rgnWorkLimit);
+    physical();
     puts("regional C: two strategies, parallel ports, copy, lookup and revision refusals");
 }
