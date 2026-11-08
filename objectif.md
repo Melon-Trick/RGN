@@ -5,84 +5,66 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T137 — Partager la topologie locale Ground entre repères distincts
+## Tâche courante — T138 — Replanifier après un arrêt déplacé devant un voisin autonome
 
 ### Contexte et exigences
 
-[T136](docs/studio.md#studio-equivalent-regional-detail) retire la
-reconstruction de la dernière fenêtre. Le parcours Ground de huit
-corps sur 32 passages consomme encore 32 001 756 crédits. Le quota
-standard de 30 millions s'arrête après 29 passages. Chaque région
-précédente construit encore un mesh complet. U07–U09 demandent
-un coût et une résidence bornés, avec des contrôles de précision,
-de révision et de mouvement conservés.
+[T137](docs/kernel.md#ground-local-topology-reuse) qualifie les
+32 passages Ground sous le plafond standard. Le chantier
+multi-agent de [remaining.md](remaining.md) garde un cas ouvert
+dans [T36b](docs/studio.md#external-transition-detour).
+Après une transition refusée par la preuve sur un voisin autonome,
+le conducteur Studio replannifie si le reçu d'arrêt confirme la
+même pose et la même heure. Un freinage qui change cette frontière
+rend le refus initial impropre à filtrer le nouveau départ.
+La reprise doit préserver l'autorité d'arrêt, les observations,
+le budget cumulé et le but du déplacement.
 
-Une sonde Linux mesure 40 entrées sur les parcours de 8 et 32
-passages. Les 40 possèdent 12 triangles ordonnés et une même
-empreinte après passage au repère local. L'édition Ground produit
-aussi une entrée à 24 triangles et une autre empreinte dans la
-nouvelle époque. L'empreinte est un diagnostic de ce corpus.
-L'admission d'un réemploi demandera une égalité exacte.
+### P01 — Exercer un arrêt dont la frontière change
 
-### P01 — Définir l'identité du calcul topologique
+Construire un cas Volume où l'arrêt est d'abord inconnu et son
+règlement confirme une pose ou une heure différente. Enregistrer
+le reçu initial, la version de l'observation finale, le voisin
+courant et les crédits avant toute recherche. Comparer un voisin
+qui libère le passage et un voisin qui le bloque encore. Lier
+chaque preuve à son instant et à sa couverture. Les tests gardent
+le même propriétaire jusqu'à la confirmation d'arrêt.
+[Hönig et al., exécution observée de plans multi-agents](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Phillips et Likhachev, dépendance temporelle des collisions](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[RFC 5531, corrélation du reçu et de la commande](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
 
-Distinguer les entrées effectives de Recast, la topologie locale
-immuable et le contexte de publication par tuile. Mesurer le
-coût de préparation, de comparaison et de rétention du témoin.
-Conserver la validation des coordonnées, le contrôle d'aller-retour
-dans chaque repère, les limites de cellules et les paramètres
-effectifs du calcul. Définir un comparateur exact des triangles
-orientés, bornes et réglages effectifs dans leur ordre utile.
-Une approximation, un nombre de triangles ou une empreinte seuls
-n'autorisent aucun partage. Vérifier les différences minimales,
-les limites de précision et les éditions.
-[Recast, données locales et configuration](https://recastnav.com/group__recast.html) ·
-[WG21, égalité de deux séquences](https://eel.is/c++draft/alg.equal) ·
-[Bazel, réutilisation à partir des entrées d'une action](https://bazel.build/remote/caching).
+### P02 — Reprendre sous observation et preuve courantes
 
-### P02 — Comparer un réemploi borné à la construction actuelle
-
-Comparer une topologie partagée derrière des vues qui possèdent
-chacune leur repère et leur révision. Rechercher le témoin parmi
-les détails Ground déjà résidents du propriétaire courant.
-Préparer les offres dans le repère et le monde de la demande.
-Vérifier qu'une égalité de topologie ne vaut jamais preuve de
-collision, de capacité ou de révision de la source. Le refus
-sous quota doit rester explicite. Mesurer les scènes sans
-réemploi pour éviter de pénaliser les géométries différentes.
-Un cache global de meshes ferait croître la rétention et
-compliquerait l'invalidation. La réutilisation d'un mesh monde
-ferait perdre l'identité de chaque repère. Une reconstruction
-identique reste la référence pour le contrôle de parité.
-[Recast, représentation locale](https://recastnav.com/group__recast.html) ·
-[WG21, dernière propriété et libération](https://eel.is/c++draft/util.smartptr.shared) ·
-[Bazel, correspondance des entrées et des résultats](https://bazel.build/remote/caching) ·
-[Kalibera et Jones, mesure comparative](https://kar.kent.ac.uk/33611/).
+Comparer une reprise depuis le nouvel arrêt observé avec
+l'arrêt définitif actuel. L'ancien refus peut expliquer la
+demande de reprise. Le filtrage d'un départ différent exige une
+nouvelle preuve de couverture et de collision au départ réellement
+observé. Réutiliser le constructeur et le contrôle hôte existants,
+puis soumettre la nouvelle commande à l'admission normale.
+Préserver le but, les quotas cumulés et la limite d'une tentative.
+L'annulation, un reçu incohérent, un voisin périmé ou un quota
+épuisé conservent un refus ou un arrêt explicite. Un filtre
+conservé après changement de pose ou d'heure bloquerait des
+départs valides et pourrait ignorer une nouvelle interception.
+Une recherche temporelle complète ajoute une famille et dépasse
+ce raccord de sécurité.
+[Hönig et al., exécution et réconciliation](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Phillips et Likhachev, configuration et instant](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[RFC 5531, distinction entre transport et effet](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
 
 ### Critères de fin
 
-1. Qualifier les entrées équivalentes et différentes, la précision
-   des repères, les limites et les refus avec et sans réemploi.
-2. Vérifier la topologie, les offres et les preuves physiques sur
-   les parcours de 8 et 32 passages, l'édition et des tuiles
-   non répétées. Mesurer crédits, allocations, rétention et
-   progression sous 30 millions. Garder les contrôles Volume.
-3. Rejouer les catégories directes sous Windows et Linux, dont les
-   refus, et ASan/UBSan sous Linux. Documenter les limites de
-   comparaison, l'identité et la complexité des données conservées.
+1. Vérifier un nouveau départ après arrêt déplacé ou tardif,
+   une obstruction qui persiste et un départ redevenu possible.
+2. Vérifier le reçu incertain, l'annulation, l'observation externe
+   périmée, les quotas et l'arrivée au but initial sans
+   publication partielle.
+3. Rejouer les catégories Volume et les régressions directes du
+   suivi et de l'évitement sous Windows et Linux, avec les cas
+   directs sous ASan/UBSan. Documenter le domaine et les limites.
 
 ### Prochaine action
 
-Le builder compare les entrées effectives exactes sous le même
-propriétaire mémoire, après validation dans le repère demandé.
-Les tableaux de topologie restent immuables et les offres sont
-reconstruites. Le témoin peut être omis au quota de travail ou
-de mémoire retenue. Le chemin ordinaire ne le conserve pas.
-Les 32 passages terminent à 4 646 500 crédits sous le quota
-standard, avec 38 réemplois sur les 40 demandes des deux longueurs.
-Le quota d'essai de 3,5 millions arrête les huit corps au repos
-après 22 passages. Les 51 cas par OS et huit catégories sous
-ASan/UBSan passent.
-[Résultats, limites, alternatives et preuves](docs/kernel.md#ground-local-topology-reuse).
-Après commit et push, reprendre les départs après freinage devant
-un voisin autonome, avec pose ou heure modifiée.
+Tracer `RefusedDeparture::confirmStop`, `SceneJourney::synchronize`
+et la preuve hôte. Construire le cas d'arrêt modifié avant de
+dissocier le motif de reprise et la preuve du nouveau départ.
