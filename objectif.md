@@ -5,53 +5,52 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T104 — Qualifier les formes de blocs non cubiques en Volume Paper
+## Tâche courante — T105 — Qualifier les appuis partiels Ground sur Paper
 
 ### Contexte et exigences
 
-U03, U07 et U19–U22 demandent de valider le mouvement et le
-corps sur la géométrie fournie par l'hôte, sous quotas. Le
-[détour T103](docs/build.md#minecraft-connected-flight-route)
-utilise une capture de blocs pleins. Paper expose aussi des
-formes composées de plusieurs boîtes. Un plafond partiel doit
-laisser passer le corps lorsqu'il reste réellement dégagé.
+U03, U07, U18 et U19–U23 demandent un trajet validé avec la
+géométrie et les capacités déclarées du corps. La
+[capture T104](docs/build.md#minecraft-partial-volume)
+conserve les composantes d'une dalle et d'un escalier en Volume.
+Le banc Ground actuel identifie ses appuis sur les faces
+supérieures de blocs pleins à des hauteurs entières.
 
-### P01 — Capturer les composantes de collision sous quota
+### P01 — Séparer l'appui proposé de la marche réellement admissible
 
-Étudier le contrat de `VoxelShape` dans le build Paper épinglé
-et vérifier son repère avec une forme translatée. Conserver
-le traitement compact des cellules pleines ou vides et
-stocker les composantes seulement pour les cellules partielles.
-Distinguer les plafonds de cellules et de boîtes, les régions
-inconnues et les géométries dont le contrat reste à qualifier.
-Valider les balayages par intersection des boîtes fermées et
-reprendre la vérification de fraîcheur de la capture.
+Réutiliser les boîtes Paper capturées et étudier la génération
+de surfaces candidates depuis leurs faces supérieures exposées.
+Conserver le chemin compact pour les appuis pleins. Pour les
+formes partielles, résoudre une hauteur et un appui canoniques
+depuis l'empreinte observée et la révision de capture. Déclarer
+les contacts ambigus ou inconnus et contrôler le dégagement du
+corps et le pas autorisé avant admission. La hauteur de marche
+appartient au profil ou au modèle mesuré de l'hôte.
 
-Une seule boîte englobante perd les dégagements entre les
-composantes. Une décomposition uniforme densifie les cellules
-pleines et augmente le travail. Le premier corpus couvre les
-formes contenues dans leur bloc, dont dalles et escaliers.
-Une forme débordante ou dépendante d'un contexte inconnu doit
-recevoir un statut explicite. Les règles de support Ground
-gardent leur validation physique dédiée.
-[Paper, VoxelShape et boîtes de collision](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
-[Ericson, intersection et balayage d'AABB](https://realtimecollisiondetection.net/books/rtcd/toc/index.html) ·
-[Box2D, séparation des requêtes de candidats et de collision](https://box2d.org/documentation/md_collision.html)
+Une approximation par la hauteur entière de la colonne
+effacerait les demi-marches et les volumes libres. La présence
+d'un polygone navigable ne certifie pas le pas réel. Le corpus
+initial vise une dalle sèche puis un escalier avec des appuis
+et des dégagements contrôlés. Garder les budgets de capture,
+d'assemblage et de validation distincts.
+[Paper, VoxelShape](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
+[Recast, hauteur de marche et dégagement](https://recastnav.com/structrcConfig.html) ·
+[PhysX, marche et contacts du contrôleur](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html)
 
 ### Critères de fin
 
-1. Vérifier le repère des boîtes d'une forme Paper réelle et
-   conserver les composantes sous leurs quotas.
-2. Admettre le passage dans le dégagement d'une forme partielle
-   et refuser un trajet qui touche la même forme.
-3. Distinguer changement de forme, couverture manquante,
-   forme hors contrat et ressources épuisées.
-4. Rejouer les contrats Volume et les scénarios connectés
-   directement concernés, sur les hôtes déjà disponibles.
+1. Résoudre l'appui et la hauteur sur les composantes réelles
+   d'une dalle ou d'un escalier en conservant la voie pleine.
+2. Vérifier une transition sur appui et ses observations
+   sous le corps et les capacités du profil.
+3. Refuser un corps sans dégagement, un pas hors capacité
+   et une capture manquante ou périmée.
+4. Rejouer les contrats ciblés Ground, Volume et les cas
+   Paper directement concernés.
 
 ### Prochaine action
 
-Lire `BlockSnapshot`, `VolumeTerrain` et les bancs Paper.
-Vérifier les composantes renvoyées pour une dalle et un
-escalier, puis définir leur représentation bornée dans la
-capture existante.
+Auditer `Terrain`, `FloorSupports` et `BlockCollision`.
+Vérifier l'appui Paper et la hauteur de pas du profil épinglé,
+puis choisir la représentation des surfaces partielles sans
+dupliquer le propriétaire de capture.
