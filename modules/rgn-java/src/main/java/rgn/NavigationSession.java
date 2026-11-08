@@ -176,7 +176,12 @@ public class NavigationSession implements AutoCloseable {
 
     /** Smooth the future proposal under its exact episode and sequence. */
     public PlanSmoothing.Report smooth(long episode, PlanSmoothing.Input input) {
-        return plan.smooth(input, OptionalLong.of(episode));
+        return plan.smooth(input, OptionalLong.of(episode), null);
+    }
+
+    /** Bind the configured HOST pass to the future proposal for this transaction. */
+    public PlanSmoothing.Report smooth(long episode, PlanSmoothing.Input input, SmoothingPass.Strategy strategy) {
+        return plan.smooth(input, OptionalLong.of(episode), Objects.requireNonNull(strategy));
     }
 
     /** Publish the revision already observed by the live validator. */

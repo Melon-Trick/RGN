@@ -8,6 +8,9 @@ typedef struct Host {
     int solid, unknown, omitRegion, overspend;
     uint64_t classifications, validations;
     RgnStatus classifyStatus, validateStatus;
+    uint64_t smoothingToken, lastToken;
+    unsigned physicalRefusals;
+    int failSmoothing, overspendSmoothing;
 } Host;
 
 static const RgnVolumeInput fixture = {
@@ -110,6 +113,13 @@ static RgnStatus validate(void* user,
     if (!available)
         return rgnWorkLimit;
     *work = 1;
+    if (host->smoothingToken && phase->duration > 2) {
+        RgnSmoothingPassInfo info;
+        require(rgnSmoothingPassRead(host->smoothingToken, &info) == rgnReentrant,
+                "a physical callback cannot enter the running trial");
+        ++host->physicalRefusals;
+        return rgnCollision;
+    }
     if (host->validateStatus != rgnReady)
         return host->validateStatus;
     return host->solid && intersects(bounds, .1) ? rgnCollision : rgnReady;
@@ -381,10 +391,109 @@ static RgnPlan* prepareSmoothed(Host* world, RgnPlanReport* prepared) {
     return plan;
 }
 
-static void arrival(int smoothing) {
+static RgnStatus hostSmoothing(void* user, uint64_t token, uint64_t available, uint64_t* work) {
+    Host* host = user;
+    RgnSmoothingPassInfo info;
+    if (host->lastToken)
+        require(rgnSmoothingPassRead(host->lastToken, &info) == rgnStale,
+                "old pass token stays stale");
+    host->lastToken = token;
+    *work = host->overspendSmoothing ? available + 1 : 1;
+    if (host->overspendSmoothing)
+        return rgnReady;
+    if (host->failSmoothing)
+        return rgnCallbackFailure;
+    require(rgnPlanDestroy(NULL) == rgnReentrant, "host strategy has no plan mutation authority");
+    int reshaped = 0;
+    for (;;) {
+        require(rgnSmoothingPassRead(token, &info) == rgnReady, "read the borrowed cursor");
+        if (info.position == info.phases)
+            return rgnReady;
+        if (info.windowEnd > info.position + 1) {
+            RgnSmoothingTrial trial;
+            if (!reshaped) {
+                RgnSmoothingPhase phase;
+                require(rgnSmoothingPassPhase(token, info.position, &phase) == rgnReady,
+                        "read a copied, timed phase");
+                const RgnSmoothingKnot knot = {
+                    phase.phase.terminal.position, phase.phase.terminal.velocity, phase.end};
+                require(rgnSmoothingPassReshape(token, &knot, 1, &trial) == rgnReady
+                            && !trial.accepted,
+                        "unchanged knot is not a new proposal");
+                reshaped = 1;
+            }
+            host->smoothingToken = token;
+            const RgnStatus status = rgnSmoothingPassShortcut(token, info.position + 2, &trial);
+            host->smoothingToken = 0;
+            require(status == rgnReady && !trial.accepted, "physical refusal preserves the cursor");
+        }
+        require(rgnSmoothingPassKeep(token) == rgnReady,
+                "host covers the input after trial refusal");
+    }
+}
+
+static RgnPlan* prepareHostSmoothed(Host* world, RgnPlanReport* prepared, int chain) {
+    const uint32_t passes[] = {rgnSmoothHost, rgnSmoothGreedyShortcut};
+    RgnSmoothingSettings settings = smoothingSettings;
+    settings.strategies = passes;
+    settings.strategyCount = chain ? 2 : 1;
+    const RgnVolumeHost host = {classify, validate, world};
+    RgnPlan* plan = NULL;
+    RgnStatus status = rgnVolumePlanWithSmoothing(
+        &fixture, &variant, 1, &move, 1, &host, &settings, &plan, prepared);
+    for (int tick = 0; status == rgnPlanning && tick < 128; ++tick)
+        status = rgnPlanAdvance(plan, 32, prepared);
+    require(status == rgnReady && prepared->phases > 1, "host chain opens on a detour");
+    RgnRevision sequence;
+    require(rgnPlanSmoothingRevision(plan, &sequence) == rgnReady, "host chain revision");
+    const uint64_t model = 0;
+    const RgnSmoothingInput input = {.sequence = sequence,
+                                     .permissions = {8, 1},
+                                     .output = {sequence.identity, sequence.revision + 1},
+                                     .modelPhases = &model,
+                                     .modelCount = 1,
+                                     .work = 1 << 20,
+                                     .maximumInputBytes = 1024,
+                                     .allowReshape = 1};
+    RgnSmoothingReport report;
+    require(rgnPlanSmooth(plan, &input, &report) == rgnUnsupported && !report.committed,
+            "configured host slot requires an explicit callback");
+    world->failSmoothing = 1;
+    require(rgnPlanSmoothWithHost(plan, &input, hostSmoothing, world, &report) == rgnCallbackFailure
+                && !report.committed && report.plan.phases == prepared->phases,
+            "callback failure preserves the original sequence");
+    world->failSmoothing = 0;
+    world->overspendSmoothing = 1;
+    require(rgnPlanSmoothWithHost(plan, &input, hostSmoothing, world, &report) == rgnWorkLimit
+                && !report.committed && report.plan.phases == prepared->phases,
+            "callback work is charged to the same grant");
+    world->overspendSmoothing = 0;
+    require(rgnPlanSmoothWithHost(plan, &input, hostSmoothing, world, &report) == rgnReady
+                && report.committed && report.changed == (unsigned)chain
+                && report.completedPasses == settings.strategyCount && world->physicalRefusals > 0
+                && report.work <= input.work,
+            "host pass and native shortcut publish through the same registry");
+    RgnSmoothingPassInfo ended;
+    require(rgnSmoothingPassRead(world->lastToken, &ended) == rgnStale,
+            "pass expires after return");
+    *prepared = report.plan;
+    return plan;
+}
+
+enum SmoothingCase {
+    withoutSmoothing,
+    nativeSmoothing,
+    hostSmoothingSingle,
+    hostSmoothingChain
+};
+
+static void arrival(enum SmoothingCase smoothing) {
     Host world = {.solid = 1};
     RgnPlanReport prepared;
-    RgnPlan* plan = smoothing ? prepareSmoothed(&world, &prepared) : prepare(&world, &prepared);
+    RgnPlan* plan = smoothing >= hostSmoothingSingle
+                        ? prepareHostSmoothed(&world, &prepared, smoothing == hostSmoothingChain)
+                        : (smoothing == nativeSmoothing ? prepareSmoothed(&world, &prepared)
+                                                        : prepare(&world, &prepared));
     require(prepared.phases > 1, "execute the multi-phase detour");
     const uint64_t validated = world.validations, classified = world.classifications;
     Driver host = driver();
@@ -1069,8 +1178,10 @@ int main(void) {
     input = fixture;
     input.volumeCells = 1;
     rejected(input, (Host){.solid = 1}, rgnMemoryLimit);
-    arrival(0);
-    arrival(1);
+    arrival(withoutSmoothing);
+    arrival(nativeSmoothing);
+    arrival(hostSmoothingSingle);
+    arrival(hostSmoothingChain);
     stopAfterUnknown();
     staleBeforeEffect();
     incrementalVolume(rgnLpaStar);

@@ -191,7 +191,8 @@ typedef struct RgnPlanReport {
 enum {
     rgnSmoothGreedyShortcut,
     rgnSmoothCatmullRom,
-    rgnSmoothGradientDescent
+    rgnSmoothGradientDescent,
+    rgnSmoothHost
 };
 typedef struct RgnSmoothingSettings {
     const uint32_t* strategies;
@@ -220,6 +221,51 @@ typedef struct RgnSessionSmoothingRevision {
     RgnRevision sequence;
     uint64_t episode;
 } RgnSessionSmoothingRevision;
+typedef struct RgnSmoothingPassInfo {
+    uint64_t phases, position, windowEnd, attemptsRemaining, availableWork, maximumScratchBytes;
+    uint32_t allowReshape, reserved;
+} RgnSmoothingPassInfo;
+typedef struct RgnSmoothingPhase {
+    RgnPhase phase;
+    double begin, end;
+} RgnSmoothingPhase;
+typedef struct RgnSmoothingKnot {
+    RgnVec3 position, velocity;
+    double time;
+} RgnSmoothingKnot;
+typedef struct RgnSmoothingTrial {
+    RgnStatus status;
+    uint32_t accepted;
+} RgnSmoothingTrial;
+// The token belongs to this synchronous call and the calling thread.
+// Report only host work outside the pass operations, which charge separately.
+typedef RgnStatus (*RgnSmoothingCallback)(void* user,
+                                          uint64_t token,
+                                          uint64_t available,
+                                          uint64_t* work);
+RGN_JAVA_API RgnStatus rgnSmoothingPassRead(uint64_t token, RgnSmoothingPassInfo* output);
+RGN_JAVA_API RgnStatus rgnSmoothingPassPhase(uint64_t token,
+                                             uint64_t index,
+                                             RgnSmoothingPhase* output);
+RGN_JAVA_API RgnStatus rgnSmoothingPassKeep(uint64_t token);
+RGN_JAVA_API RgnStatus rgnSmoothingPassShortcut(uint64_t token,
+                                                uint64_t end,
+                                                RgnSmoothingTrial* output);
+RGN_JAVA_API RgnStatus rgnSmoothingPassReshape(uint64_t token,
+                                               const RgnSmoothingKnot* knots,
+                                               uint64_t count,
+                                               RgnSmoothingTrial* output);
+RGN_JAVA_API RgnStatus rgnPlanSmoothWithHost(RgnPlan* plan,
+                                             const RgnSmoothingInput* input,
+                                             RgnSmoothingCallback callback,
+                                             void* user,
+                                             RgnSmoothingReport* report);
+RGN_JAVA_API RgnStatus rgnSessionSmoothWithHost(RgnPlan* plan,
+                                                uint64_t episode,
+                                                const RgnSmoothingInput* input,
+                                                RgnSmoothingCallback callback,
+                                                void* user,
+                                                RgnSmoothingReport* report);
 typedef struct RgnSessionReport {
     RgnPlanReport plan;
     RgnRevision source, graph, request, snapshotWorld, liveWorld;

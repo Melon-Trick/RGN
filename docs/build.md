@@ -2626,6 +2626,58 @@ L'audit clang-tidy 22 couvre les 57 fichiers atteints depuis la
 base du binding. Les 330 autres fichiers sont hors de cette base.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-host-smoothing"></a>
+
+## Passe de lissage hôte dans les bindings C et Java — T112
+
+La sélection `rgnSmoothHost` ou `PlanSmoothing.Strategy.HOST`
+place une passe hôte dans la chaîne du propriétaire. L'hôte
+fournit sa fonction à `rgnPlanSmoothWithHost` ou
+`rgnSessionSmoothWithHost`. Les méthodes Java `smooth`
+acceptent la stratégie dans une surcharge. Une transaction
+emprunte une seule fonction pour ses occurrences HOST.
+La configuration durable ne retient ni callback ni arène.
+Une passe HOST sans fonction fournie reçoit `UNSUPPORTED`.
+
+Le registre natif vérifie la couverture de la séquence et contrôle
+les essais de raccourci, de déformation ou de conservation.
+L'hôte lit des copies des phases et le curseur. Le jeton expire
+au retour et vaut seulement sur le thread de l'appel. La garde
+refuse la réentrée depuis une validation de corps. L'arène FFM
+de la vue Java ferme avec le callback. Le plan et l'autorité
+restent protégés par leurs gardes existantes.
+
+Les accès au curseur et à une phase prennent O(1) avant le coût
+de la validation. Pour N nœuds, la conversion de déformation
+coûte O(N) et réutilise le tampon temporaire de la passe sous
+le plafond natif. Le callback facture son propre travail en
+plus des appels natifs. Cette comptabilité est coopérative.
+Les essais et leurs quotas restent vérifiés par le noyau.
+Une liste de points finale contournerait cette frontière.
+Une liste d'essais préconstruite retirerait à l'hôte la
+possibilité de réagir au refus d'une tentative.
+[MoveIt 2](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Java 25, arènes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+Le contrat Volume exerce une passe seule en C et une chaîne
+hôte puis raccourci natif en C et Java. Le validateur refuse
+un essai de l'hôte. La passe conserve alors l'entrée et laisse
+le raccourci natif ramener le détour de onze à trois phases
+avant l'arrivée observée. Les refus pour callback absent,
+faute, réentrée, jeton périmé et travail dépassé sont vérifiés.
+La session Ground exerce la passe hôte seule et l'arrivée.
+Le banc mixte rejoue les protections de ses transferts avec
+les passes natives.
+Les huit contrats C et les contrats Java Volume, mixte et
+session Ground passent sous Windows et Linux x64 avec jextract 25.
+Le test Linux réutilise le noyau construit et la sélection jextract
+de Gradle dans un répertoire temporaire nettoyé. L'audit clang-tidy
+22 couvre les 59 fichiers atteints depuis la base du binding.
+Les 330 autres fichiers sont hors de cette base.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-volume-server"></a>
 
 ## Parcours Volume observé sur Paper — T97

@@ -23,7 +23,8 @@ public final class PlanSmoothing {
     public enum Strategy {
         GREEDY_SHORTCUT(RgnNative.rgnSmoothGreedyShortcut()),
         CATMULL_ROM(RgnNative.rgnSmoothCatmullRom()),
-        GRADIENT_DESCENT(RgnNative.rgnSmoothGradientDescent());
+        GRADIENT_DESCENT(RgnNative.rgnSmoothGradientDescent()),
+        HOST(RgnNative.rgnSmoothHost());
 
         private final int wire;
         Strategy(int wire) { this.wire = wire; }

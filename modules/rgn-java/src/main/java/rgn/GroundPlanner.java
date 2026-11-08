@@ -435,18 +435,31 @@ public final class GroundPlanner {
 
         /** Prepare and publish the configured passes before transferring the plan to execution. */
         public PlanSmoothing.Report smooth(PlanSmoothing.Input input) {
-            return smooth(input, OptionalLong.empty());
+            return smooth(input, OptionalLong.empty(), null);
         }
 
-        PlanSmoothing.Report smooth(PlanSmoothing.Input input, OptionalLong episode) {
+        /** Bind the configured HOST pass for this transaction. */
+        public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy strategy) {
+            return smooth(input, OptionalLong.empty(), Objects.requireNonNull(strategy));
+        }
+
+        PlanSmoothing.Report smooth(PlanSmoothing.Input input, OptionalLong episode, SmoothingPass.Strategy strategy) {
             Objects.requireNonNull(input);
             enterNative();
             try (var call = Arena.ofConfined()) {
                 var output = RgnSmoothingReport.allocate(call);
                 var wire = PlanSmoothing.write(call, input);
-                var status = Status.fromWire(episode.isPresent()
-                    ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
-                    : RgnNative.rgnPlanSmooth(handle, wire, output));
+                int code;
+                if (strategy == null) {
+                    code = episode.isPresent() ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
+                        : RgnNative.rgnPlanSmooth(handle, wire, output);
+                } else {
+                    var callback = SmoothingPass.callback(call, callbacks, strategy);
+                    code = episode.isPresent()
+                        ? RgnNative.rgnSessionSmoothWithHost(handle, episode.getAsLong(), wire, callback, MemorySegment.NULL, output)
+                        : RgnNative.rgnPlanSmoothWithHost(handle, wire, callback, MemorySegment.NULL, output);
+                }
+                var status = Status.fromWire(code);
                 if (RgnSmoothingReport.hasPlanReport(output) != 0) {
                     var planReport = RgnSmoothingReport.plan(output);
                     report = readReport(Status.fromWire(RgnPlanReport.status(planReport)), planReport);

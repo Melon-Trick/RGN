@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
+#include "smoothing_callback.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <array>
@@ -10,7 +11,8 @@ using namespace rgn_java;
 
 constexpr std::array smoothingKeys{smoothingAlgorithms::greedyShortcut,
                                    smoothingAlgorithms::catmullRom,
-                                   smoothingAlgorithms::gradientDescent};
+                                   smoothingAlgorithms::gradientDescent,
+                                   hostSmoothingKey};
 constexpr auto maximumKeyLength =
     std::ranges::max(smoothingKeys, {}, &std::string_view::size).size();
 
@@ -143,8 +145,12 @@ RgnStatus smoothingJunctions(const RgnPlan& plan,
     return rgnReady;
 }
 
-RgnStatus
-smooth(RgnPlan& plan, auto& owner, const RgnSmoothingInput* input, RgnSmoothingReport& output) {
+RgnStatus smooth(RgnPlan& plan,
+                 auto& owner,
+                 const RgnSmoothingInput* input,
+                 RgnSmoothingCallback callback,
+                 void* user,
+                 RgnSmoothingReport& output) {
     const auto finish = [&](RgnStatus status) {
         planReport(output.plan, plan, wire(owner.report()));
         output.hasPlanReport = 1;
@@ -204,7 +210,9 @@ smooth(RgnPlan& plan, auto& owner, const RgnSmoothingInput* input, RgnSmoothingR
                                                    junctions);
             status != rgnReady)
             return complete(status);
-        const SmoothingRegistry registry;
+        SmoothingRegistry registry;
+        if (callback && !addHostSmoothing(registry, callback, user))
+            return complete(rgnInvalid);
         const auto result = owner.smooth(
             registry,
             {revision(input->permissions), models, junctions, current, input->allowReshape != 0},
@@ -227,18 +235,35 @@ smooth(RgnPlan& plan, auto& owner, const RgnSmoothingInput* input, RgnSmoothingR
 } // namespace
 
 RgnStatus rgnPlanSmooth(RgnPlan* plan, const RgnSmoothingInput* input, RgnSmoothingReport* output) {
+    return rgnPlanSmoothWithHost(plan, input, nullptr, nullptr, output);
+}
+
+RgnStatus rgnPlanSmoothWithHost(RgnPlan* plan,
+                                const RgnSmoothingInput* input,
+                                RgnSmoothingCallback callback,
+                                void* user,
+                                RgnSmoothingReport* output) {
     if (!output)
         return rgnInvalid;
     *output = {};
     if (const auto status = planSmoothingAccess(plan); status != rgnReady)
         return output->status = status;
-    return smooth(*plan, *plan->plan, input, *output);
+    return smooth(*plan, *plan->plan, input, callback, user, *output);
 }
 
 RgnStatus rgnSessionSmooth(RgnPlan* plan,
                            uint64_t episode,
                            const RgnSmoothingInput* input,
                            RgnSmoothingReport* output) {
+    return rgnSessionSmoothWithHost(plan, episode, input, nullptr, nullptr, output);
+}
+
+RgnStatus rgnSessionSmoothWithHost(RgnPlan* plan,
+                                   uint64_t episode,
+                                   const RgnSmoothingInput* input,
+                                   RgnSmoothingCallback callback,
+                                   void* user,
+                                   RgnSmoothingReport* output) {
     if (!output)
         return rgnInvalid;
     *output = {};
@@ -250,5 +275,5 @@ RgnStatus rgnSessionSmooth(RgnPlan* plan,
         return output->status = rgnStale;
     if (status != rgnReady)
         return output->status = status;
-    return smooth(*plan, session, input, *output);
+    return smooth(*plan, session, input, callback, user, *output);
 }

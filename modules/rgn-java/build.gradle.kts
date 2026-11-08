@@ -58,7 +58,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnVerifyGroupStop", "rgnVerifyAvoidanceTrace", "rgnGroundPlanWithSmoothing",
             "rgnVolumePlanWithSmoothing", "rgnMixedPlanWithSmoothing", "rgnPlanSmoothingRevision", "rgnPlanSmooth",
             "rgnGroundSessionWithSmoothing", "rgnVolumeSessionWithSmoothing",
-            "rgnSessionSmoothingRevision", "rgnSessionSmooth"))
+            "rgnSessionSmoothingRevision", "rgnSessionSmooth",
+            "rgnPlanSmoothWithHost", "rgnSessionSmoothWithHost", "rgnSmoothingPassRead",
+            "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
@@ -73,13 +75,14 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
             "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace",
-            "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision")) {
+            "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
+            "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
-            "RgnValidateGroundAnchor"))
+            "RgnValidateGroundAnchor", "RgnSmoothingCallback"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent",
+        for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
             "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
             "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",

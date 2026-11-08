@@ -1,0 +1,10 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "navigation.h"
+#include <rgn/motion/smoothing.h>
+
+namespace rgn_java {
+inline constexpr std::string_view hostSmoothingKey = "rgn.binding-host";
+
+bool addHostSmoothing(rgn::SmoothingRegistry&, RgnSmoothingCallback, void*);
+}

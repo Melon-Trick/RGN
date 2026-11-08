@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour la passe hôte T112, cibler `:rgn-java:testNative`,
+`:rgn-java:testVolumeJava`, `:rgn-java:testMixedJava` et
+`:rgn-java:testGroundSessionJava` sous Windows et Linux x64.
+Exercer l'emprunt expiré, la réentrée depuis la validation,
+le quota du callback, le refus physique, la faute de callback,
+la composition et l'arrivée. Ground exerce la passe hôte seule
+dans une session.
+
 Pour le lissage mixte T111, cibler `:rgn-java:testNative`,
 `:rgn-java:testMixedJava` et `:rgn-java:testVolumeJava`
 sous Windows et Linux x64 avec jextract 25. Exercer les repères

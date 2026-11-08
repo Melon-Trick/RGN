@@ -55,8 +55,9 @@ public final class VolumeContract {
         journey(planner, false);
         journey(planner, true);
         failures(planner);
-        observedArrival(planner, false);
-        observedArrival(planner, true);
+        for (var smoothing : SmoothingCase.values()) {
+            observedArrival(planner, smoothing);
+        }
         stopAfterUnknown(planner);
         staleBeforeEffect(planner);
         for (var strategy : Strategy.values()) {
@@ -221,10 +222,85 @@ public final class VolumeContract {
         }
     }
 
-    private static void observedArrival(VolumePlanner planner, boolean smoothing) {
+    private enum SmoothingCase { NONE, NATIVE, HOST_CHAIN }
+
+    private static SmoothingPass.Result runHostPass(Host host, SmoothingPass pass) {
+        host.lastPass = pass;
+        boolean reshaped = false;
+        for (;;) {
+            var info = pass.inspect();
+            require(info.status() == Status.READY, "read the borrowed cursor");
+            if (info.position() == info.phases()) {
+                return new SmoothingPass.Result(Status.READY, 1);
+            }
+            if (info.windowEnd() > info.position() + 1) {
+                if (!reshaped) {
+                    var phase = pass.phase(info.position()).value().orElseThrow();
+                    var state = phase.phase().terminal();
+                    var result = pass.reshape(List.of(new SmoothingPass.Knot(
+                        state.position(), state.velocity(), phase.end())));
+                    require(result.status() == Status.READY && !result.accepted(), "unchanged knot leaves the input");
+                    reshaped = true;
+                }
+                host.trialPass = pass;
+                var rejected = pass.shortcut(info.position() + 2);
+                host.trialPass = null;
+                require(rejected.status() == Status.READY && !rejected.accepted(), "physical refusal preserves the cursor");
+            }
+            require(pass.keep() == Status.READY, "cover the input after a refused trial");
+        }
+    }
+
+    private static Plan prepareHostSmoothed(VolumePlanner planner, VolumeRequest request, Host host) {
+        host.solid = true;
+        var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.HOST,
+            PlanSmoothing.Strategy.GREEDY_SHORTCUT), new PlanSmoothing.Limits(2, 1024, 64, 8, 1, 0, 1 << 18, 1 << 18),
+            Optional.empty());
+        var plan = planner.openWithSmoothing(request, host, settings);
+        boolean prepared = false;
+        try {
+            var original = finish(plan);
+            require(original.status() == Status.READY && original.phases() > 1, "host chain detour is ready");
+            var sequence = plan.smoothingRevision().orElseThrow();
+            var input = sessionSmoothingInput(sequence, 1 << 20);
+            require(plan.smooth(input).status() == Status.UNSUPPORTED && plan.report().equals(original),
+                "configured host slot requires an explicit callback");
+            var fault = new IllegalArgumentException("host pass failed");
+            try {
+                plan.smooth(input, (pass, available) -> {
+                    host.lastPass = pass;
+                    throw fault;
+                });
+                throw new AssertionError("callback failure was lost");
+            } catch (IllegalStateException error) {
+                require(error.getCause() == fault && plan.report().equals(original)
+                    && host.lastPass.inspect().status() == Status.STALE, "callback cause and expiration are observable");
+            }
+            var excessive = plan.smooth(input, (pass, available) -> new SmoothingPass.Result(Status.READY, available + 1));
+            require(excessive.status() == Status.WORK_LIMIT && !excessive.committed() && plan.report().equals(original),
+                "host work shares the smoothing grant");
+            var result = plan.smooth(input, (pass, available) -> runHostPass(host, pass));
+            require(result.status() == Status.READY && result.changed() && result.committed()
+                && result.completedPasses() == 2 && result.work() <= input.work()
+                && host.physicalRefusals > 0 && host.lastPass.keep() == Status.STALE,
+                "host pass and native shortcut compose with physical validation");
+            prepared = true;
+            return plan;
+        } finally {
+            if (!prepared) {
+                plan.close();
+            }
+        }
+    }
+
+    private static void observedArrival(VolumePlanner planner, SmoothingCase smoothing) {
         var request = fixture(1024, 1 << 20, GOAL);
         var world = new Host();
-        try (var plan = smoothing ? prepareSmoothed(planner, request, world) : prepareDetour(planner, request, world)) {
+        try (var plan = switch (smoothing) {
+            case NONE -> prepareDetour(planner, request, world);
+            case NATIVE -> prepareSmoothed(planner, request, world);
+            case HOST_CHAIN -> prepareHostSmoothed(planner, request, world);
+        }) {
             var prepared = plan.report();
             var validated = world.validations;
             var classified = world.classifications;
@@ -780,6 +856,9 @@ public final class VolumeContract {
         private Status validateStatus = Status.READY;
         private RuntimeException classifyFailure;
         private RuntimeException validateFailure;
+        private SmoothingPass trialPass;
+        private SmoothingPass lastPass;
+        private int physicalRefusals;
 
         @Override
         public Classification classify(Bounds bounds, long availableWork) {
@@ -812,6 +891,12 @@ public final class VolumeContract {
             require(phase.initial().support().isEmpty() && phase.terminal().support().isEmpty()
                 && phase.initial().position().x() >= 0 && phase.terminal().position().x() <= 16,
                 "validator sees free-space local states");
+            if (trialPass != null && phase.duration() > 2) {
+                require(trialPass.inspect().status() == Status.REENTRANT,
+                    "a physical callback cannot enter the running trial");
+                physicalRefusals++;
+                return new Validation(Status.COLLISION, 1);
+            }
             if (validateFailure != null) {
                 throw validateFailure;
             }

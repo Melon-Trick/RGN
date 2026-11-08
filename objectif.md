@@ -35,6 +35,25 @@ mélangerait les durées de vie. Comparer la vue empruntée à un
 [OMPL, simplification et vérification du mouvement](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
 [OpenJDK, upcalls jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+### P02 — Séparer le choix durable et le callback synchrone
+
+Une entrée HOST choisit la passe hôte dans la chaîne. Le
+propriétaire ne retient que la sélection. L'appel fournit une
+fonction pour toutes les occurrences HOST de cette transaction.
+Le registre natif éphémère conserve les passes natives et inscrit
+la fonction empruntée. Un lot de décisions préconstruit
+empêcherait l'hôte d'adapter l'essai suivant au refus du noyau.
+Le jeton de passe donne accès au curseur, aux phases copiées et
+aux essais. Il est propre à l'appel et au thread, sans pointeur
+vers le propriétaire. L'arène Java ferme la vue au retour.
+La garde native bloque une entrée pendant une validation
+physique déjà engagée. Les opérations débitent le budget
+commun. Le travail effectué par le callback lui-même reste
+déclaratif et coopératif.
+[MoveIt 2, composition de passes](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL, essais avec validation](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[Java 25, durée de vie des arènes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
 ### Critères de fin
 
 1. C et Java peuvent sélectionner une passe hôte seule ou
@@ -51,7 +70,7 @@ mélangerait les durées de vie. Comparer la vue empruntée à un
 
 ### Prochaine action
 
-Tracer les opérations de `SmoothingPass` et la garde FFM
-des callbacks existants. Définir comment qualifier l'identité
-de la passe, son travail et sa durée de vie dans le transport
-commun des plans et sessions.
+T112 est validée sous Windows et Linux x64. Les
+[résultats](docs/build.md#java-host-smoothing) décrivent la passe
+seule, la composition, l'arrivée et les limites du callback.
+Après le commit, remplacer ce bloc par la prochaine tâche.
