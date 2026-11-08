@@ -651,7 +651,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)
   réduit les crédits de recherche à 512 de 69,6 % et conserve la validation
-  physique. La [fenêtre régionale](docs/kernel.md#regional-movement-window)
+  physique. [T132](docs/kernel.md#ground-proposal-gap-threshold) réduit
+  de 16 à 20 % le temps isolé des offres sans ajouter d'octets ni
+  modifier les crédits. La [fenêtre régionale](docs/kernel.md#regional-movement-window)
   charge deux sources et prépare un passage physique sous quota. Le
   [raccord à l'exécution](docs/kernel.md#regional-movement-execution)
   libère les régions après reçu résolu et mesure une résidence stable sur

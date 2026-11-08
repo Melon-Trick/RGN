@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+Pour le parcours des propositions Ground T132, cibler
+`^rgn[.](ground-proposal-|ground-levels-|movement-graph-(ground|repair|resources|validity)$|long-distance-ground$)` dans le noyau,
+et `^rgn[.]studio-force-regional-joint-course-(long-(ground(-work-limit)?|volume)|scale-ground)$` dans Studio sous Windows et Linux.
+Rejouer `parity`, `boundaries`, `resources`, `revisions` et `shared`
+avec `rgn.ground-proposal-sanitized` sous Linux.
+Mesurer séparément `rgn.ground-proposal-contracts profile` et
+`rgn.studio-force-regional joint-course-long-ground`, cinq processus
+par version et par plateforme, sans compilation ou mesure en parallèle.
+Le premier mesure un puits sans validation et décompose les crédits
+par géométrie de référence. Le second inclut la construction et la
+validation physique. Conserver le même oracle et le même corpus.
+
 Pour la résidence régionale T131, reconstruire `rgn.studio-force-regional`
 et cibler `^rgn[.]studio-force-regional-(joint-course-(long-(ground(-work-limit)?|volume)|scale-(ground|volume|conflict)|quota)|rolling-detail-(ground|volume)|ground-course-unknown|course-residence)$`
 sous Windows et Linux. Les deux cas longs comparent huit corps sur huit et

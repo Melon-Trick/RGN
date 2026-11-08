@@ -9745,6 +9745,77 @@ Formatage et nommage sont vérifiés. Le banc utilise un monde déjà fourni
 et prépare encore tout le chemin. Le chargement régional et le
 raffinement restent à qualifier. Voir les [commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="ground-proposal-gap-threshold"></a>
+
+### Seuil axial calculé une fois par requête Ground — T132
+
+L'index compare les écarts axiaux à un seuil préparé une fois
+par requête. En binary64, le double exact de la portée normale
+conserve la décision de l'ancienne division par deux. Sous la plage
+normale, le premier flottant suivant le double est conservé si sa
+moitié s'arrondit encore dans la portée. Une portée trop grande pour
+être doublée sature au maximum fini, car les écarts indexés sont finis.
+Les comparaisons s'arrêtent au premier axe séparateur. La distance
+exacte, l'ordre des offres, les actions et les rappels restent ceux
+du contrat Ground.
+[Goldberg, arrondi et sous-normaux](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
+[WG14 N1570, flottant représentable suivant](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) ·
+[Guttman, rejet de boîtes](https://www.cs.princeton.edu/courses/archive/fall08/cos597B/papers/rtrees.pdf).
+
+Pour V boîtes visitées et L feuilles, la préparation du seuil
+coûte O(1). Le parcours reste en O(V) hors états et rappels,
+avec une pile O(log L) et les mêmes allocations. Le banc isolé
+effectue 49 152 requêtes sur 512 états pour chaque densité. Les
+états examinés sont dérivés de la géométrie des feuilles et les
+choix d'un oracle linéaire hors chronométrage. Les boîtes sont
+déduites du solde des crédits. Le puits garde un témoin d'ordre
+sans allouer de trajectoire et sans valider la physique.
+
+| Corpus isolé | Boîtes visitées | États testés | Choix testés | Offres | Crédits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Espacé | 814 080 | 1 167 360 | 1 032 192 | 995 328 | 3 013 632 |
+| Dense | 2 743 296 | 9 498 624 | 14 213 376 | 10 935 552 | 26 455 296 |
+
+Les compteurs, le témoin d'ordre et les octets sont identiques
+entre versions sur les deux systèmes. Chaque source isolée
+retient 43 088 octets et son pic de construction est de 55 424
+octets. Le rejeu physique régional garde ses 256 transferts à
+32 passages, le verdict du plafond standard, les crédits et le
+pic PMR hôte de 433 264 octets.
+
+Les durées ci-dessous sont les médianes et étendues en millisecondes
+de cinq processus par version, en Debug MinGW et GCC sous WSL.
+Le rejeu Studio utilise une géométrie différente du banc isolé et
+inclut construction, recherche, validation physique et reçus.
+Les deux mesures ne donnent pas le temps de validation par soustraction.
+
+| Plateforme et banc | Référence | Seuil unique |
+| --- | ---: | ---: |
+| Windows, espacé | 256,2 [246,5–266,0] | 210,5 [198,7–214,5] |
+| Windows, dense | 2 373,3 [2 258,6–2 427,6] | 1 964,1 [1 948,0–1 970,1] |
+| Linux, espacé | 208,2 [197,2–236,8] | 167,1 [151,7–207,8] |
+| Linux, dense | 1 766,8 [1 650,1–1 891,4] | 1 485,1 [1 388,5–1 697,4] |
+| Windows, Studio | 4 505,9 [4 467,0–4 982,2] | 4 181,5 [4 137,7–4 373,4] |
+| Linux, Studio | 3 394,3 [3 299,6–3 465,0] | 3 637,9 [3 543,3–4 097,8] |
+
+Les bancs isolés réduisent leurs médianes de 16 à 20 %. Studio
+gagne 7,2 % dans le lot Windows. Le premier lot Linux mesure
+une hausse de 7,2 %. Le contrôle Linux alterne ensuite les deux
+binaires sur le même cœur après échauffement, avec sortie et
+compteurs identiques. Les cinq écarts CPU appariés vont de
+−16,7 % à +8,3 % pour une médiane de −5,1 %. Ils restent trop
+variables pour conclure au gain ou à la régression de bout en
+bout sous Linux. Les mesures ne qualifient pas un build Release.
+[Mesures et commandes reproduites](evidence/t132-ground-proposals.zip) ·
+[Kalibera et Jones, répétitions et variabilité](https://kar.kent.ac.uk/33611/).
+
+Les 15 contrats Ground et quatre cas Studio ciblés passent sous
+Windows et Linux. Les cinq catégories de propositions passent
+sous ASan et UBSan Linux. L'oracle couvre l'ordre, la révision,
+les ressources et les portées limites, dont les sous-normales et
+la saturation. Le formatage et le nommage ciblé Linux passent.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="ground-shared-sample-set"></a>
 
 ### Table Ground immuable et vues ancrées — T65

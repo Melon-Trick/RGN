@@ -52,7 +52,7 @@ public:
     SearchSourceStatus visit(
         std::size_t count, Vec3 origin, double reach, WorkBudget& work, const Offer& offer) const {
         if (canPrune_)
-            return walk(0, 0, leafCount(count), count, origin, reach, work, offer);
+            return walk(0, 0, leafCount(count), count, origin, maximumGap(reach), work, offer);
         for (std::size_t target = 0; target < count; ++target) {
             const auto status = offer(target);
             if (status != SearchSourceStatus::ready)
@@ -63,6 +63,26 @@ public:
 
 private:
     static constexpr std::size_t leafSize = 8;
+
+    static double maximumGap(double reach) noexcept {
+        using Limits = std::numeric_limits<double>;
+        static_assert(Limits::is_iec559 && Limits::radix == 2);
+        // For a finite nonnegative reach, doubling is exact up to max().
+        // Indexed extents make all gap subtractions finite, so saturation
+        // preserves the old no-pruning result without overflowing.
+        if (reach >= Limits::max() / 2)
+            return Limits::max();
+        const auto doubled = reach * 2;
+        if (reach < Limits::min()) {
+            // Halving the very next gap can round back to a subnormal
+            // reach (or zero). The second successor is at least two
+            // subnormal steps away, so it cannot round back.
+            const auto next = std::nextafter(doubled, Limits::max());
+            if (next / 2 <= reach)
+                return next;
+        }
+        return doubled;
+    }
 
     static bool safeExtent(const Aabb& bounds) noexcept {
         constexpr auto safeSpan = std::numeric_limits<double>::max() / 4;
@@ -102,19 +122,21 @@ private:
                             std::size_t begin,
                             std::size_t end,
                             std::size_t stateCount,
-                            Vec3 origin,
-                            double reach,
+                            const Vec3& origin,
+                            double gapLimit,
                             WorkBudget& work,
                             const Offer& offer) const {
         if (!work.consume(1))
             return SearchSourceStatus::workLimit;
-        const auto low = bounds_[node].minimum() - origin;
-        const auto high = origin - bounds_[node].maximum();
-        const auto gap = std::max({low.x, low.y, low.z, high.x, high.y, high.z});
-        // A single axis separates the box from origin by at least gap. Use
-        // half that bound to stay clear of the floating-point norm boundary.
-        // The unchanged per-state norm remains the only final range test.
-        if (gap / 2 > reach)
+        const auto low = bounds_[node].minimum(), high = bounds_[node].maximum();
+        // For V visited boxes, replace V six-way reductions and divisions
+        // with one O(1) threshold and up to six comparisons per box. The
+        // same boxes are charged and visited in order, using the same
+        // O(log L) stack for L leaves and no added temporary or retained
+        // storage. Exact distance and callback costs are separate.
+        if (low.x - origin.x > gapLimit || origin.x - high.x > gapLimit
+            || low.y - origin.y > gapLimit || origin.y - high.y > gapLimit
+            || low.z - origin.z > gapLimit || origin.z - high.z > gapLimit)
             return SearchSourceStatus::ready;
         if (end - begin == 1) {
             const auto first = begin * leafSize;
@@ -127,13 +149,13 @@ private:
             return SearchSourceStatus::ready;
         }
         const auto middle = begin + (end - begin) / 2;
-        const auto left = walk(node + 1, begin, middle, stateCount, origin, reach, work, offer);
+        const auto left = walk(node + 1, begin, middle, stateCount, origin, gapLimit, work, offer);
         if (left != SearchSourceStatus::ready)
             return left;
         // Preorder with a full binary left subtree containing 2*(middle-begin)-1
         // nodes. The right child offset needs no stored child IDs or pointers.
         return walk(
-            node + 2 * (middle - begin), middle, end, stateCount, origin, reach, work, offer);
+            node + 2 * (middle - begin), middle, end, stateCount, origin, gapLimit, work, offer);
     }
 
     std::pmr::vector<Aabb> bounds_;

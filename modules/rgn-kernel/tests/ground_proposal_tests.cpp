@@ -4,6 +4,7 @@
 #include "support/tracking_resource.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -189,7 +190,16 @@ void boundaries() {
         state.position.x += 0x1p53;
     compare(fixture, anchors);
 
+    const auto tiny = std::numeric_limits<double>::denorm_min();
+    Fixture subnormal(0, tiny);
+    std::vector<MovementState> tinyAnchors;
+    for (std::uint64_t id = 0; id < 40; ++id)
+        tinyAnchors.push_back(anchor({static_cast<double>(id / 8) * tiny, 0, 0}, id));
+    compare(subnormal, tinyAnchors);
+
     const auto maximum = std::numeric_limits<double>::max();
+    Fixture wide(5, maximum);
+    compare(wide, std::span(anchors).first(16));
     anchors.front().position = {-maximum, 0, 0};
     anchors[1].position = anchors.front().position;
     anchors.back().position = {maximum, 0, 0};
@@ -417,6 +427,86 @@ void shared() {
         static_cast<unsigned long long>(ownedQuery.used()),
         static_cast<unsigned long long>(viewQuery.used()));
 }
+
+struct CountingSink final : MovementTransitionSink {
+    std::uint64_t offered{}, digest{};
+
+    bool offer(const MovementTransition& transition) override {
+        ++offered;
+        // Keep an order-dependent witness without retaining any transitions.
+        constexpr std::uint64_t hashPrime = 1099511628211ULL;
+        digest = (digest ^ transition.action.value) * hashPrime;
+        return true;
+    }
+};
+
+void profileProposals(bool dense) {
+    constexpr std::size_t states = 512, repetitions = 48, blockSize = 8;
+    const double spacing = dense ? 2 : 20;
+    Fixture fixture(5, 13);
+    std::vector<MovementState> anchors;
+    anchors.reserve(states);
+    for (std::size_t id = 0; id < states; ++id)
+        anchors.push_back(anchor(
+            {static_cast<double>(id / blockSize) * spacing, 0, static_cast<double>(id % blockSize)},
+            id));
+    WorkBudget construction(credits);
+    auto built = fixture.build(anchors, construction);
+    require(built.status == Status::ready, "profile source constructed");
+    WorkBudget work(std::numeric_limits<std::uint64_t>::max());
+    WorkContext context{work, *std::pmr::null_memory_resource()};
+    CountingSink sink;
+    const auto start = std::chrono::steady_clock::now();
+    for (std::size_t round = 0; round < repetitions; ++round) {
+        for (std::size_t focus = 0; focus < states; ++focus) {
+            require(built.source->expand({focus}, sink, context) == Status::ready
+                        && built.source->incoming({focus}, sink, context) == Status::ready,
+                    "profile enumerates both directions without scratch");
+        }
+    }
+    const auto elapsed =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    require(fixture.memory.live == built.statistics.residentBytes, "queries retain no new bytes");
+    std::uint64_t stateTests{}, optionTests{}, expectedOffers{};
+    const double maximumReach = fixture.choices.back().maximumDistance;
+    // Each eight-ID leaf has a constant X and the same Y and Z bounds.
+    // Derive leaf state visits from X alone, outside the measured loop.
+    for (const auto& from : anchors) {
+        for (const auto& to : anchors) {
+            if (std::abs(to.position.x - from.position.x) / 2 <= maximumReach)
+                ++stateTests;
+            if (&from == &to)
+                continue;
+            const auto distance = (to.position - from.position).length();
+            if (distance <= maximumReach) {
+                for (const auto& choice : fixture.choices) {
+                    optionTests += choice.durations.size();
+                    if (distance <= choice.maximumDistance)
+                        expectedOffers += choice.durations.size();
+                }
+            }
+        }
+    }
+    constexpr auto sweeps = 2 * repetitions;
+    stateTests *= sweeps;
+    optionTests *= sweeps;
+    require(work.used() >= stateTests + optionTests && sink.offered == expectedOffers * sweeps,
+            "profile accounting matches the grid oracle");
+    const auto boxVisits = work.used() - stateTests - optionTests;
+    std::printf("ground-proposal-profile dense=%d queries=%zu offers=%llu digest=%llu work=%llu "
+                "boxes=%llu states=%llu options=%llu resident=%zu peak=%zu ms=%.3f\n",
+                dense,
+                2 * states * repetitions,
+                static_cast<unsigned long long>(sink.offered),
+                static_cast<unsigned long long>(sink.digest),
+                static_cast<unsigned long long>(work.used()),
+                static_cast<unsigned long long>(boxVisits),
+                static_cast<unsigned long long>(stateTests),
+                static_cast<unsigned long long>(optionTests),
+                built.statistics.residentBytes,
+                built.statistics.peakBytes,
+                elapsed);
+}
 }
 
 int main(int argc, char** argv) {
@@ -434,7 +524,10 @@ int main(int argc, char** argv) {
             revisions();
         else if (category == "shared")
             shared();
-        else
+        else if (category == "profile") {
+            profileProposals(false);
+            profileProposals(true);
+        } else
             return 2;
     } catch (const std::exception& error) {
         std::fprintf(stderr, "Ground proposals: %s\n", error.what());

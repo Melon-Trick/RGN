@@ -48,6 +48,28 @@ gain reproductible et documenter leur coût.
 [Guttman, filtrage par boîtes](https://www.cs.princeton.edu/courses/archive/fall08/cos597B/papers/rtrees.pdf) ·
 [Kalibera et Jones, comparaison expérimentale](https://kar.kent.ac.uk/33611/).
 
+### P03 — Calculer une fois le seuil de la même règle de rejet
+
+L'essai conserve la règle d'origine qui écarte une boîte si la moitié
+d'un écart axial dépasse la portée. Pour une portée normale, doubler
+la portée déplace le seuil sans changer la décision. Sous la plage
+normale, tester le premier flottant suivant le double avec l'ancienne
+division conserve son arrondi. Saturer au maximum évite un débordement
+de seuil, car l'index ne s'active que pour des écarts finis.
+Le parcours compare alors chaque écart au seuil et s'arrête au premier
+axe séparateur. Le seuil coûte O(1) par requête. Les V boîtes, l'ordre,
+la pile et les crédits restent identiques. Le test exact de distance
+et les rappels physiques sont inchangés.
+
+Un seuil géométrique plus serré aurait demandé une nouvelle preuve sur
+la norme calculée et sur les limites. Le banc vérifie le seuil proposé
+contre les offres ordonnées et mesure séparément un puits sans
+allocation et le rejeu Studio avec validation physique. Les deux
+mesures gardent chacune leurs propres entrées entre versions.
+[Goldberg, arrondi et sous-normaux](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
+[WG14 N1570, flottant représentable suivant](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) ·
+[Guttman, rejet de boîtes](https://www.cs.princeton.edu/courses/archive/fall08/cos597B/papers/rtrees.pdf).
+
 ### Critères de fin
 
 1. Rejouer les mêmes propositions entrantes et sortantes avec un
@@ -64,5 +86,9 @@ gain reproductible et documenter leur coût.
 
 ### Prochaine action
 
-Lire l'oracle de `rgn.ground-proposal-contracts` et établir la mesure
-séparée avant de modifier `ProposalIndex`.
+Les 19 contrôles ciblés passent sur les deux systèmes et les cinq
+catégories instrumentées passent sous Linux. Les corpus isolés gagnent
+16 à 20 % à crédits et octets égaux. L'effet du rejeu complet Linux
+reste variable dans les cinq paires. Publier
+[les mesures et la qualification](docs/kernel.md#ground-proposal-gap-threshold)
+puis examiner le coût de construction du détail Ground.
