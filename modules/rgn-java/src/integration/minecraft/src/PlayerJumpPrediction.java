@@ -156,7 +156,7 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
             var end = moved.position();
             long support = moved.support();
             var next = state(end, vx * (ground ? groundDrag : airDrag),
-                ((support != 0 ? 0 : vy) - gravity) * verticalDrag, support);
+                verticalVelocity(vy, support != 0), support);
             var low = new Vec3(position.x(), Math.min(position.y(), end.y()), position.z());
             var high = new Vec3(end.x(), Math.max(position.y(), end.y()), end.z());
             result.add(new SampledStep(next, new Bounds(low, high)));
@@ -170,6 +170,10 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
             throw new Unreachable(ticks);
         }
         return new Trace(initial, List.copyOf(result), landing, rise, gravity);
+    }
+
+    double verticalVelocity(double step, boolean supported) {
+        return ((supported ? 0 : step) - gravity) * verticalDrag;
     }
 
     private static Motion resolve(Terrain terrain, Vec3 start, double dx, double dy, int tick) {
@@ -208,7 +212,7 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
         return support;
     }
 
-    private double filtered(double velocity) {
+    double filtered(double velocity) {
         return Math.abs(velocity) < deadZone ? 0 : velocity;
     }
 

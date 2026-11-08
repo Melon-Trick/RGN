@@ -743,10 +743,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie la montée et l'arrêt d'un joueur connecté sur une dalle
   et sur la marche basse d'un escalier droit, ainsi que le refus
   sans effet sous plafond ou avec une hauteur de marche réduite.
-  Le [calibrage T106](docs/build.md#minecraft-player-mode-boundaries)
-  observe le passage sol–vol–sol d'un joueur avec les entrées
-  vanilla. L'admission native unique de ce parcours, ses refus
-  et les autres gabarits restent ouverts.
+  Le [trajet T106](docs/build.md#minecraft-player-mode-boundaries)
+  qualifie les trois phases sol–vol–sol du joueur sous une
+  autorité native, les refus avant effet et le reçu inconnu
+  après retour au repos. Les autres gabarits restent ouverts.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec

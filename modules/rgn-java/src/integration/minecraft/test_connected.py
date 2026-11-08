@@ -168,10 +168,16 @@ class ConnectedContract(unittest.TestCase):
         over_limit = rising_step.replace("rise=0.5", "rise=0.75")
         self.assertNotEqual(evidence([*ready, over_limit, probe("DONE")])[1], SCENARIOS["step-slab"])
         self.assertNotEqual(evidence([*ready, rising_step, probe("DONE")])[1], SCENARIOS["step-stair"])
-        round_trip = probe("MODE_ROUND_TRIP takeoffTicks=4 rise=1.5 cruise=2.0 landingTicks=7 quiet=24")
+        round_trip = probe("MODE_ROUND_TRIP takeoffTicks=4 rise=1.5 cruise=2.0 landingTicks=7 work=600 quiet=24")
         self.assertEqual(evidence([*ready, round_trip, probe("DONE")]), (True, SCENARIOS["mode-round-trip"]))
         no_cruise = round_trip.replace("cruise=2.0", "cruise=0.0")
         self.assertNotEqual(evidence([*ready, no_cruise, probe("DONE")])[1], SCENARIOS["mode-round-trip"])
+        for case, result in {
+            "mode-ceiling": probe("MODE_BLOCKED reason=COLLISION clientTicks=24 serverTicks=24"),
+            "mode-no-capability": probe("MODE_BLOCKED reason=NO_CAPABILITY clientTicks=24 serverTicks=24"),
+            "mode-lost": probe("MODE_LOST sequence=6 quiet=24"),
+        }.items():
+            self.assertEqual(evidence([*ready, result, probe("DONE")]), (True, SCENARIOS[case]))
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

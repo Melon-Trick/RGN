@@ -79,7 +79,10 @@
     "mode-takeoff-ticks": 4,
     "mode-cruise-drive": 4,
     "mode-maximum-landing": 24,
-    "mode-coverage-rise": 4.0
+    "mode-coverage-rise": 4.0,
+    "mode-observation-lag": 2,
+    "ground-input-bytes": 98304,
+    "ground-trace-bytes": 16384
   },
   "nativeFlightRoute": {
     "flight-work": 32768,

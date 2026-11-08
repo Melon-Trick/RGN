@@ -70,6 +70,37 @@ de terrain ou de gabarit restent distingués.
 [Mojang, entrées de descente et d'accroupissement](https://www.minecraft.net/en-us/article/minecraft-controls) ·
 [PhysX, dimensions et dégagement du corps](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html).
 
+### P04 — Trois phases préparées, une seule autorité
+
+Placer le tick de bascule dans l'ordre d'entrée. Le neutre
+qui suit la seconde pression ou le contact reste dans cet
+ordre. Une fenêtre distincte laisserait la dérive dépendre du
+temps de transmission. Les reçus déclarent le mode réellement
+observé et Paper valide les contacts. Les nouveaux ordres
+gardent leur largeur sur `player_order_v6`.
+
+Composer le saut initial, la stabilisation Creative, le
+déplacement horizontal et la descente depuis les modèles de
+l'hôte. Préparer les trois phases immuables et leur balayage
+avant le premier ordre. Les jonctions au repos passent par
+les commandes `BEGIN`, `ADVANCE` et `TRANSITION` d'une seule
+admission. Une séquence d'ordres calibrés seule ne relie pas
+leurs reçus au plan. Le même propriétaire règle le reçu final
+après la libération des entrées et le repos observé.
+[Mojang, entrées Creative](https://www.minecraft.net/en-us/article/minecraft-controls) ·
+[Fabric, messages ordonnés du banc](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[W3C, transitions gardées](https://www.w3.org/TR/scxml/#microstep).
+
+### P05 — Refus et reçu perdu
+
+Refuser l'absence de capacité avant la préparation et un
+balayage obstrué avant l'admission. Un reçu terminal manquant
+après engagement laisse le grant inconnu, même si Paper
+confirme le retour sur appui et l'immobilité. La fermeture du
+plan doit alors être refusée. Réutiliser le contrat observé
+du [vol connecté](docs/build.md#minecraft-connected-native-flight)
+et les garde-fous des sources de P01.
+
 ### Critères de fin
 
 1. Décoller depuis un appui réel, exécuter un mouvement en
@@ -91,10 +122,9 @@ observe les deux bascules sur Paper et Fabric, le déplacement
 horizontal et le repos après libération. Le décollage bascule
 au quatrième tick, la descente au septième.
 
-Préparer la trace entière avant effet. Après la bascule de
-décollage, le corps conserve une vitesse verticale. Enchaîner
-la stabilisation au neutre dans la même fenêtre ordonnée,
-pour éviter une durée libre dépendante de l'aller-retour Paper.
-Relier ensuite les jonctions au plan et aux reçus d'une seule
-autorité native, puis qualifier le dégagement, la capacité et
-la perte d'observation.
+Le rejeu natif confirme les trois phases et les deux jonctions
+sous une seule autorité. La préparation refuse le plafond.
+Le joueur sans capacité ne reçoit aucun ordre. Le reçu perdu
+laisse l'autorité inconnue après la libération et le repos.
+Les rejeux ciblés de la dalle, du saut natif et du vol
+passent. Ouvrir la qualification des gabarits connectés.

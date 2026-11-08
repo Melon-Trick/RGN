@@ -1533,15 +1533,25 @@ touche de saut, puis transmet la progression et la descente.
 Le client vanilla fait les bascules de mode. Paper compare la
 capacité, le mode, la pose et l'appui indépendamment. La
 descente vise un tick de contact calculé à partir de l'altitude
-de repos et du modèle vertical épinglé. L'enveloppe contrôlée
+prévue au repos et du modèle vertical épinglé. L'enveloppe contrôlée
 du corps debout contient aussi la pose accroupie à la réception.
 
-Les canaux `player_order_v5` et `player_applied_v6` distinguent
+Les canaux `player_order_v6` et `player_applied_v6` distinguent
 le mode d'application de l'entrée et celui attendu ou observé
-à la fin du tick. Une bascule prématurée ou absente est refusée.
+à la fin du tick. L'ordre fixe le tick de bascule. Le neutre
+qui stabilise la montée ou la réception suit dans la même
+fenêtre. Une bascule prématurée ou absente est refusée.
 Les formats gardent leur largeur et les ordres ordinaires
-gardent un mode constant. Le calibrage n'admet pas encore
-une séquence native pour la totalité du parcours.
+gardent un mode constant.
+
+Le banc prépare trois phases échantillonnées avant le premier
+ordre. Chaque phase borne le balayage du corps contre la même
+capture. Le banc plafonne l'entrée à 96 Kio et chaque trace
+à 16 Kio. Les deux jonctions au repos sont réglées par la même
+autorité native. Paper peut être rapproché d'une pose déjà
+appliquée avec au plus deux ticks de retard, sur le même mode
+et le même appui. Les diagnostics client sont comparés au tick
+exact.
 
 Sous Linux x64, le joueur quitte son appui et bascule en vol
 au quatrième tick, à 1,316109 bloc au-dessus du départ.
@@ -1550,10 +1560,23 @@ sol au septième tick de descente. Paper confirme le contact,
 la libération du port et 24 ticks au repos. Le test utilise
 un sol plat sec et un joueur Creative. Le trajet s'effectue
 par les entrées vanilla, sans téléportation ni impulsion
-externe après connexion.
-Les rejeux connectés `step-slab` et `flight-native` passent
-avec les mêmes canaux. Le contrat hors serveur rejette une
-bascule anticipée et une bascule absente au tick attendu.
+externe après connexion. L'arrivée native utilise 502 crédits
+de travail sur le rejeu.
+
+`mode-ceiling` refuse le balayage avant admission avec
+`COLLISION`. `mode-no-capability` refuse avant préparation
+si le joueur n'a pas le droit de voler. Les deux cas
+gardent le joueur neutre et immobile sur l'appui de départ
+pendant 24 ticks observés côté client et côté serveur.
+`mode-lost` supprime le dernier diagnostic client après
+engagement. Paper constate la libération et 24 ticks au
+repos sur l'appui final. L'autorité de la commande 6 reste
+inconnue. Elle ne publie aucune arrivée, refuse une nouvelle
+commande et empêche la fermeture du plan.
+Les rejeux connectés `step-slab`, `jump-native` et
+`flight-native` passent avec les mêmes canaux. Le contrat
+hors serveur prépare et exécute les trois phases et rejette
+le plafond, une bascule anticipée et une bascule absente.
 [Mojang, commandes Creative](https://www.minecraft.net/en-us/article/minecraft-controls) ·
 [Paper, poses du corps](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Pose.html) ·
 [Fabric, réseau 26.1.2](https://docs.fabricmc.net/26.1.2/develop/networking).

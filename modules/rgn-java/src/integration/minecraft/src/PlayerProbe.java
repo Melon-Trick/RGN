@@ -25,6 +25,7 @@ import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.minecraft.probe.NativePlayerFlight.Refusal;
 import rgn.minecraft.probe.NativePlayerStep.StepScenario;
+import rgn.minecraft.probe.PlayerModeProbe.ModeScenario;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;
@@ -96,6 +97,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final boolean obstructedJump;
     private final PlayerFlight flight;
     private final PlayerFlight modeFlight;
+    private final ModeScenario modeScenario;
     private final Scenario flightScenario;
     private long startTick = -1;
     private long lastObservedTick;
@@ -156,7 +158,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             default -> throw new IllegalStateException("Invalid flight probe case");
         };
         flight = flightCase == null ? null : new PlayerFlight(flightCase.equals("wrong-mode"));
-        modeFlight = Boolean.getBoolean("rgn.minecraft.player.mode-probe") ? new PlayerFlight(false) : null;
+        var modeCase = System.getProperty("rgn.minecraft.player.mode-probe");
+        modeScenario = modeCase == null ? null : ModeScenario.valueOf(modeCase);
+        modeFlight = modeScenario == null ? null : new PlayerFlight(false);
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         require(flight == null || nativeCase == null && jumpSettings == null, "Conflicting flight probe case");
         require(stepScenario == null || nativeCase == null && jumpSettings == null && flight == null,
@@ -188,6 +192,12 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             require(Bukkit.isPrimaryThread() && window != null, "unexpected application");
             if (PlayerWire.REVOKE_CHANNEL.equals(channel)) {
                 var confirmation = PlayerWire.revoke(message);
+                if (modeScenario == ModeScenario.LOST && stop == null) {
+                    var sample = observe(lastObservedTick + 1);
+                    modeProbe.loseFinal(confirmation, sample, window.appliedSteps());
+                    stop = new PlayerStop(sample, confirmation, settings.timeoutTicks, settings.stopSteps,
+                        settings.motion.packetDistance());
+                }
                 if (flightScenario != null && flightScenario.lost() && stop == null) {
                     nativeFlight.loseFinalApplication(confirmation);
                     var sample = observe(lastObservedTick + 1);
@@ -208,7 +218,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             if (modeProbe != null) {
                 modeProbe.accept(application, reading);
                 if (modeProbe.resting() && window.allApplied()) {
-                    stop = new PlayerStop(reading.sample(), new Revoke(owner, application.sequence()),
+                    require(modeScenario != ModeScenario.LOST, "Expected the final mode application to be lost");
+                    stop = new PlayerStop(reading.sample(), modeProbe.release(),
                         settings.timeoutTicks, settings.stopSteps, settings.motion.packetDistance());
                 }
                 return;
@@ -348,8 +359,17 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                     NativePlayerStep.place(candidate, stepScenario, PlayerGroundMotion.Drive.load(),
                         Double.parseDouble(System.getProperty("rgn.minecraft.player.step-edge-fraction")));
                 }
-                if (modeFlight != null) {
+                if (modeFlight != null && modeScenario != ModeScenario.NO_CAPABILITY) {
                     modeFlight.configure(candidate);
+                }
+                if (modeScenario == ModeScenario.CEILING) {
+                    var box = candidate.getBoundingBox();
+                    var terrain = candidate.getWorld();
+                    int x = (int) Math.floor(box.getCenterX()), z = (int) Math.floor(box.getCenterZ());
+                    int floor = (int) Math.floor(Math.nextDown(box.getMinY()));
+                    var roof = terrain.getBlockAt(x, (int) Math.ceil(box.getMaxY()), z);
+                    require(roof.getType().isAir(), "Mode fixture needs a clear departure cell above the player");
+                    roof.setType(terrain.getBlockAt(x, floor, z).getType(), false);
                 }
                 player = candidate;
                 world = player.getWorld();
@@ -359,6 +379,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 }
             }
             var sample = observe(tick);
+            if (blockedAt != null) {
+                observeBlocked(sample);
+                return;
+            }
             if (modeFlight != null) {
                 observeMode(sample);
                 return;
@@ -369,10 +393,6 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             }
             if (flight != null) {
                 observeFlight(sample);
-                return;
-            }
-            if (blockedAt != null) {
-                observeBlocked(sample);
                 return;
             }
             if (nativePhase != null) {
@@ -463,26 +483,41 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void observeMode(Sample sample) {
         if (modeProbe == null) {
-            modeProbe = new PlayerModeProbe(player, owner, sample, modeFlight, settings.motion, settings.stopSteps);
+            if (modeScenario == ModeScenario.NO_CAPABILITY) {
+                require(!player.getAllowFlight(), "Expected a player without flight capability");
+                blockedAt = sample;
+                return;
+            }
+            try {
+                modeProbe = new PlayerModeProbe(player, owner, sample, modeFlight, settings.motion,
+                    settings.stopSteps, settings.surfaceCells);
+                require(modeScenario != ModeScenario.CEILING, "Native mode sequence unexpectedly accepted the ceiling");
+            } catch (PlanningException error) {
+                if (modeScenario != ModeScenario.CEILING || error.report().status() != Status.COLLISION) {
+                    throw error;
+                }
+                blockedAt = sample;
+                return;
+            }
+            send(modeProbe.begin(), 0, sample);
+            return;
         }
         modeProbe.verify(sample);
         if (stop != null) {
             if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral())) {
-                plugin.getLogger().info("RGN_PLAYER_MODE_ROUND_TRIP" + modeProbe.result(sample)
-                    + " quiet=" + stop.quietTicks());
+                var evidence = modeScenario == ModeScenario.LOST
+                    ? "RGN_PLAYER_MODE_LOST sequence=" + modeProbe.completeUnknown(sample)
+                    : "RGN_PLAYER_MODE_ROUND_TRIP" + modeProbe.result(sample);
+                plugin.getLogger().info(evidence + " quiet=" + stop.quietTicks());
                 finishProbe();
             }
             return;
         }
-        if (window != null) {
-            require(!window.expired(sample.tick()), "The mode probe lost its observed input");
-            window.observe(sample);
-            if (!window.complete()) {
-                return;
-            }
-            modeProbe.advance(window, sample);
+        require(!window.expired(sample.tick()), "The mode probe lost its observed input");
+        window.observe(sample);
+        if (window.complete()) {
+            send(modeProbe.next(window, sample), modeProbe.expectedActions(), sample);
         }
-        send(modeProbe.order(sample), modeProbe.expectedActions(), sample);
     }
 
     private void logFlight(PlayerFlight.Step step, Sample sample, String suffix) {
@@ -619,10 +654,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private void observeBlocked(Sample sample) {
         require(window == null && sample.position().equals(blockedAt.position()) && neutral(),
             "Player moved after native refusal");
-        require(stepScenario == null || supported(player), "Player lost the departure support after step refusal");
+        require(stepScenario == null && modeScenario == null || supported(player),
+            "Player lost the departure support after refusal");
         require(sample.tick() - blockedAt.tick() <= settings.timeoutTicks, "No live client after native refusal");
         if (blockedClientTicks >= settings.stopSteps && sample.tick() - blockedAt.tick() >= settings.stopSteps) {
-            String event = stepScenario != null ? "RGN_PLAYER_NATIVE_STEP_BLOCKED status=" + stepScenario.status
+            String event = modeScenario != null
+                ? "RGN_PLAYER_MODE_BLOCKED reason=" + (modeScenario == ModeScenario.CEILING ? "COLLISION" : "NO_CAPABILITY")
+                : stepScenario != null ? "RGN_PLAYER_NATIVE_STEP_BLOCKED status=" + stepScenario.status
                 : jumpReceptionHeight != 0 ? "RGN_PLAYER_NATIVE_HEIGHT_BLOCKED"
                 : jumpGapColumns > 0
                     ? "RGN_PLAYER_NATIVE_GAP_BLOCKED reason=" + (unreachableJump ? "unreachable" : "collision")
@@ -955,6 +993,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         if (nativeFlight != null) {
             try {
                 nativeFlight.unresolved();
+            } catch (RuntimeException failure) {
+                error.addSuppressed(failure);
+            }
+        }
+        if (modeProbe != null) {
+            try {
+                modeProbe.unresolved();
             } catch (RuntimeException failure) {
                 error.addSuppressed(failure);
             }

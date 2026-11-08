@@ -93,21 +93,23 @@ final class PlayerWindow {
     void accept(Applied applied, int paperActions, Reading reading) {
         long serverTick = reading.sample().tick();
         int nextStep = latest == null ? 1 : latest.step() + 1;
+        var mode = order.modeAt(nextStep);
         int expected = (order.drivesAt(nextStep) ? expectedActions : 0) | (order.jumpsAt(nextStep) ? JUMP : 0);
         if (serverTick <= start.tick() || serverTick > deadline
             || !order.owner().equals(applied.owner()) || order.sequence() != applied.sequence()
             || applied.step() != nextStep || nextStep > order.steps()
             || (latest != null && (applied.tick() - 1 != latest.tick()
                 || serverTick < applicationReading.sample().tick()))
-            || applied.mode() != order.mode() || applied.endMode() != order.endModeAt(nextStep)
+            || applied.mode() != mode || applied.endMode() != order.endModeAt(nextStep)
             || applied.actions() != expected || paperActions != expected
-            || (order.mode() == Mode.GROUND && order.jumpStep() == 0 && !sampledRise && applied.displacement().y() != 0)) {
+            || (mode == Mode.GROUND && order.modeChangeStep() == 0 && order.jumpStep() == 0
+                && !sampledRise && applied.displacement().y() != 0)) {
             throw new IllegalStateException("Input application does not match the active order");
         }
         if (latest != null) {
-            if (order.mode() == Mode.FLIGHT) {
+            if (mode == Mode.FLIGHT && latest.mode() == mode) {
                 compareFlight(applied, reading);
-            } else if (order.jumpStep() == 0 && !sampledRise) {
+            } else if (order.modeChangeStep() == 0 && order.jumpStep() == 0 && !sampledRise) {
                 compareApplication(applied, reading);
             }
         }
@@ -219,7 +221,6 @@ final class PlayerWindow {
     Sample previous() { return previous; }
     Sample observed() { return observed; }
     Reading latestReading() { return applicationReading; }
-    Applied latestApplication() { return latest; }
     int observations() { return observations; }
     int appliedSteps() { return latest == null ? 0 : latest.step(); }
 

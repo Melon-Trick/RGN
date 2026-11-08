@@ -68,7 +68,12 @@ STEP_REFUSED = re.compile(r"RGN_PLAYER_NATIVE_STEP_BLOCKED status=(COLLISION|REF
 STEP_CASES = {"step-slab": ("STEP_SLAB", "DONE"), "step-stair": ("STEP_STAIR", "DONE"),
               "step-ceiling": ("STEP_COLLISION", "DONE"), "step-limited": ("STEP_REFUSED", "DONE")}
 MODE_ROUND_TRIP = re.compile(r"RGN_PLAYER_MODE_ROUND_TRIP takeoffTicks=[1-9]\d* rise=(\d+\.\d+)"
-                             r" cruise=(\d+\.\d+) landingTicks=[1-9]\d* quiet=[1-9]\d*")
+                             r" cruise=(\d+\.\d+) landingTicks=[1-9]\d* work=[1-9]\d* quiet=[1-9]\d*")
+MODE_BLOCKED = re.compile(r"RGN_PLAYER_MODE_BLOCKED reason=(COLLISION|NO_CAPABILITY)"
+                          r" clientTicks=[1-9]\d* serverTicks=[1-9]\d*")
+MODE_LOST = re.compile(r"RGN_PLAYER_MODE_LOST sequence=[1-9]\d* quiet=[1-9]\d*")
+MODE_CASES = {"mode-round-trip": ("MODE_ROUND_TRIP", "DONE"), "mode-ceiling": ("MODE_COLLISION", "DONE"),
+              "mode-no-capability": ("MODE_NO_CAPABILITY", "DONE"), "mode-lost": ("MODE_LOST", "DONE")}
 NATIVE_FLIGHT_CASES = {"flight-native": "native", "flight-blocked": "blocked",
                        "flight-missing": "missing", "flight-lost": "lost",
                        "slab-pass": "slab-pass", "slab-hit": "slab-hit"}
@@ -94,7 +99,7 @@ SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "route-sealed": ("FLIGHT_SEALED", "DONE"), "route-missing": ("FLIGHT_MISSING", "DONE"),
              "route-lost": ("NATIVE_ROUTE_LOST", "DONE"),
              "slab-pass": ("SLAB_FLIGHT", "DONE"), "slab-hit": ("FLIGHT_SLAB", "DONE"),
-             "mode-round-trip": ("MODE_ROUND_TRIP", "DONE"), **STEP_CASES}
+             **MODE_CASES, **STEP_CASES}
 TAIL_LINES = 70
 
 
@@ -166,6 +171,10 @@ class Output:
             elif level == "INFO" and (mode := MODE_ROUND_TRIP.fullmatch(message)) and (
                     float(mode[1]) > 0 and float(mode[2]) > 0):
                 self.events.append("MODE_ROUND_TRIP")
+            elif level == "INFO" and (blocked := MODE_BLOCKED.fullmatch(message)):
+                self.events.append("MODE_" + blocked[1])
+            elif level == "INFO" and MODE_LOST.fullmatch(message):
+                self.events.append("MODE_LOST")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -256,10 +265,11 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
         case_args = [*native_args, f"-Drgn.minecraft.player.native-step={step}",
                      *(f"-Drgn.minecraft.player.{key}={value}"
                        for key, value in (settings["sampledGround"] | settings["nativeStep"]).items())]
-    elif scenario == "mode-round-trip":
-        case_args = [*native_args, "-Drgn.minecraft.player.mode-probe=true",
+    elif scenario in MODE_CASES:
+        mode = scenario.removeprefix("mode-").replace("-", "_").upper()
+        case_args = [*native_args, f"-Drgn.minecraft.player.mode-probe={mode}",
                      *(f"-Drgn.minecraft.player.{key}={value}"
-                       for key, value in (settings["flight"] | settings["modeProbe"]).items())]
+                       for key, value in (settings["jump"] | settings["flight"] | settings["modeProbe"]).items())]
     elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable", *HEIGHT_CASES):
         case_args = [*jump_args, *native_args, "-Drgn.minecraft.player.native-jump=true",
                      *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["sampledGround"].items())]
@@ -318,7 +328,7 @@ def client_command(java, client, assets, asset_index, libraries, mod, native, po
             "-Dminecraft.launcher.version=1", "-DFabricMcEmu= net.minecraft.client.main.Main ",
             f"-Drgn.minecraft.player.native={native}", f"-Drgn.minecraft.player.server-port={port}",
             *(('-Drgn.minecraft.player.drop-advance=true',)
-              if scenario in ("lost", "flight-lost", "route-lost") else ()),
+              if scenario in ("lost", "flight-lost", "route-lost", "mode-lost") else ()),
             f"-Drgn.minecraft.player.planar={settings['minimumPlanarFraction']}",
             f"-Drgn.minecraft.player.tie={settings['tieTolerance']}",
             "-cp", os.pathsep.join(map(str, libraries)), CLIENT_MAIN,

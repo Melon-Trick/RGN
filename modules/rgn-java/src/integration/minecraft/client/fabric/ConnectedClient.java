@@ -149,7 +149,9 @@ public final class ConnectedClient implements ClientModInitializer {
         if (active == null || !eligible(client)) {
             return;
         }
-        if (active.mode() != Mode.observed(client.player.getAbilities().flying)) {
+        int nextStep = steps + 1;
+        var mode = active.modeAt(nextStep);
+        if (mode != Mode.observed(client.player.getAbilities().flying)) {
             invalidate();
             return;
         }
@@ -168,9 +170,8 @@ public final class ConnectedClient implements ClientModInitializer {
             attached.setYRot(active.yaw());
             attached.setXRot(active.pitch());
         }
-        int nextStep = steps + 1;
         var direction = active.drivesAt(nextStep) ? active.direction() : NEUTRAL;
-        if (!port.stage(new Intent(owner, tick, direction, active.jumpsAt(nextStep), active.mode()))) {
+        if (!port.stage(new Intent(owner, tick, direction, active.jumpsAt(nextStep), mode))) {
             invalidate();
             return;
         }
@@ -197,7 +198,7 @@ public final class ConnectedClient implements ClientModInitializer {
             ClientPlayNetworking.send(new Application(new Applied(owner, sequence, steps, tick, actions,
                 new Vec3(velocity.x, velocity.y, velocity.z),
                 new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ),
-                active.mode(), endMode)));
+                active.modeAt(steps), endMode)));
         }
         if (steps == active.steps()) {
             if (active.release()) {

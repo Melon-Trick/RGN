@@ -59,6 +59,7 @@ final class TerrainContract {
         exerciseVolumeCapture();
         exercisePartialCapture();
         exercisePartialStep(planner);
+        exercisePlayerModes(planner);
         FlightTraceContract.run(planner);
         var terrain = slab();
         var region = Fixture.REGION;
@@ -73,6 +74,31 @@ final class TerrainContract {
         require(terrain.triangles().size() == region.area() * 2, "captured floor faces");
         System.out.println("PASS fixture terrain geometry, body clearance, coverage and work");
         TickContract.run(planner);
+    }
+
+    private static void exercisePlayerModes(GroundPlanner planner) {
+        var terrain = slab();
+        var start = new Vec3(6.5, 80, 8.5);
+        var air = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
+        var ground = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
+        var program = PlayerModeProgram.build(start, ground, air, terrain::supportAt, 4, 4, 80, 24, 24);
+        var limits = new GroundSequenceRequest.Limits(4096, 98304, 3, 3, 4096, 4096, 4096, 4096);
+        var request = program.request(new Revision(1, 1), new Revision(2, 1), BODY, ground.gravity(), .0004,
+            limits, 16384);
+        try (var unexpected = planner.prepare(request, PlayerModeProgram.clearance(slab(Barrier.OVERHANG, SHAPE)))) {
+            throw new AssertionError("Mixed trajectory unexpectedly admitted through an overhang");
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.COLLISION, "mixed clearance refusal: " + error.report());
+        }
+        var batch = new NativeGroundBatch(planner, new Revision(3, 1), request, PlayerModeProgram.clearance(terrain));
+        require(batch.begin() == 1 && batch.advance(program.takeoff().initial()) == 2
+            && batch.transition(program.takeoff().terminal(), program.takeoff().duration()) == 3
+            && batch.advance(program.cruise().initial()) == 4
+            && batch.transition(program.cruise().terminal(), program.cruise().duration()) == 5
+            && batch.advance(program.landing().initial()) == 6
+            && batch.complete(program.landing().terminal(), program.landing().duration()) > 0,
+            "one authority completes both physical mode junctions");
+        System.out.println("PASS three sampled mode phases, one authority and mixed clearance refusal");
     }
 
     private static void exerciseVolumeCapture() {

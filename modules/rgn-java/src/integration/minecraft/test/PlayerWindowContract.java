@@ -39,11 +39,12 @@ public final class PlayerWindowContract {
     }
 
     private static void modeBoundary() {
-        var lift = new Order(OWNER, 1, 4, ZERO, -90, 0, 1, 1, false, Mode.GROUND, Mode.FLIGHT);
+        var lift = new Order(OWNER, 1, 5, ZERO, -90, 0, 1, 1, false, Mode.GROUND, 4);
         require(PlayerWire.order(PlayerWire.encode(lift)).equals(lift)
             && lift.jumpsAt(1) && !lift.jumpsAt(2) && !lift.jumpsAt(3) && lift.jumpsAt(4),
             "mode change retains two distinct jump presses");
-        refuses(() -> new Order(OWNER, 1, 2, ZERO, -90, 0, 1, 1, false, Mode.GROUND, Mode.FLIGHT));
+        refuses(() -> new Order(OWNER, 1, 2, ZERO, -90, 0, 1, 1, false, Mode.GROUND, 2));
+        refuses(() -> new Order(OWNER, 1, 5, ZERO, -90, 0, 1, 1, false, Mode.GROUND, 6));
         var rising = new PlayerWindow(lift, 0, new Sample(10, ZERO), 10, MOTION);
         var early = new Applied(OWNER, 1, 1, 41, PlayerWire.JUMP, ZERO, ZERO, Mode.GROUND, Mode.FLIGHT);
         refuses(() -> rising.accept(early, PlayerWire.JUMP, airborne(11, 1)));
@@ -56,21 +57,34 @@ public final class PlayerWindowContract {
         refuses(() -> rising.accept(new Applied(OWNER, 1, 4, 44, PlayerWire.JUMP, ZERO, ZERO),
             PlayerWire.JUMP, airborne(14, 1)));
         rising.accept(terminal, PlayerWire.JUMP, airborne(14, 1));
-        rising.observe(new Sample(14, new Vec3(0, 1, 0)));
+        refuses(() -> rising.accept(new Applied(OWNER, 1, 5, 45, 0, ZERO, ZERO), 0, airborne(15, 1)));
+        rising.accept(new Applied(OWNER, 1, 5, 45, 0, ZERO, ZERO, Mode.FLIGHT), 0, airborne(15, 1));
+        rising.observe(new Sample(15, new Vec3(0, 1, 0)));
         require(rising.complete(), "Paper confirms the ordered takeoff");
 
         var down = new Vec3(0, -1, 0);
-        var land = new Order(OWNER, 2, 1, down, -90, 0, 0, 1, false, Mode.FLIGHT, Mode.GROUND);
-        var falling = new PlayerWindow(land, PlayerWire.DESCEND, new Sample(14, new Vec3(0, 1, 0)), 10, MOTION);
-        refuses(() -> new Applied(OWNER, 2, 1, 45, 0, ZERO, down, Mode.FLIGHT, Mode.GROUND));
-        var touch = new Applied(OWNER, 2, 1, 45, PlayerWire.DESCEND, ZERO, down, Mode.FLIGHT, Mode.GROUND);
-        falling.accept(touch, PlayerWire.DESCEND, reading(15));
-        falling.observe(new Sample(15, ZERO));
+        var land = new Order(OWNER, 2, 2, down, -90, 0, 0, 1, true, Mode.FLIGHT, 1);
+        var falling = new PlayerWindow(land, PlayerWire.DESCEND, new Sample(15, new Vec3(0, 1, 0)), 10, MOTION);
+        refuses(() -> new Applied(OWNER, 2, 1, 46, 0, ZERO, down, Mode.FLIGHT, Mode.GROUND));
+        var touch = new Applied(OWNER, 2, 1, 46, PlayerWire.DESCEND, ZERO, down, Mode.FLIGHT, Mode.GROUND);
+        falling.accept(touch, PlayerWire.DESCEND, reading(16));
+        falling.accept(new Applied(OWNER, 2, 2, 47, 0, ZERO, ZERO), 0, reading(17));
+        falling.observe(new Sample(17, ZERO));
         require(falling.complete() && PlayerWire.applied(PlayerWire.encode(touch)).equals(touch),
             "the landing tick retains its flight input and reports the Ground result");
-        var prediction = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
-        require(prediction.landingTick(1.2, 0, 5) == 5, "descent reaches the floor on a bounded tick");
-        refuses(() -> prediction.landingTick(1.2, 0, 4));
+        var air = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
+        var ground = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
+        var program = PlayerModeProgram.build(ZERO, ground, air, position -> 1, 4, 4, 80, 24, 24);
+        var liftAtToggle = program.takeoff().at(4);
+        require(program.takeoff().duration() == 84 && Math.abs(liftAtToggle.position().y() - 1.3161092669) < 1e-8
+            && liftAtToggle.hostState() != program.takeoff().at(3).hostState()
+            && program.takeoff().terminal().equals(program.cruise().initial())
+            && program.cruise().terminal().equals(program.landing().initial())
+            && program.landing().modeChangeStep() == 7 && program.landing().terminal().velocity().equals(ZERO)
+            && program.landing().terminal().support().orElseThrow() == 1, "three exact trajectory junctions");
+        refuses(() -> PlayerModeProgram.build(ZERO, ground, air, position -> 1, 4, 4, 80, 6, 24));
+        refuses(() -> PlayerModeProgram.build(ZERO, ground, air, position -> position.x() == 0 ? 1 : 0,
+            4, 4, 80, 24, 24));
         System.out.println("PASS ordered mode boundaries, early or missing toggle refusal and bounded descent");
     }
 

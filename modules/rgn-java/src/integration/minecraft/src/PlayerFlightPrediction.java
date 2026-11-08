@@ -56,7 +56,7 @@ record PlayerFlightPrediction(float speed, float inputScale, float horizontalRet
             if (!finite(end)) {
                 throw new IllegalArgumentException("Flight trace exceeded its coordinate range");
             }
-            var next = state(end, new Vec3(dx * horizontalRetention, dy * VERTICAL_RETENTION, 0));
+            var next = state(end, new Vec3(dx * horizontalRetention, verticalVelocity(dy), 0));
             result.add(new SampledStep(next, Terrain.between(origin, end, REFERENCE_POINT)));
             before = next;
         }
@@ -66,26 +66,12 @@ record PlayerFlightPrediction(float speed, float inputScale, float horizontalRet
         return new Trace(initial, List.copyOf(result));
     }
 
-    int landingTick(double from, double floor, int maximumTicks) {
-        if (!(Double.isFinite(from) && Double.isFinite(floor) && from > floor)
-            || maximumTicks <= 0 || maximumTicks > PlayerWire.MAXIMUM_STEPS) {
-            throw new IllegalArgumentException("Invalid vertical reception envelope");
-        }
-        double velocity = 0;
-        // O(N) time and O(1) memory for N bounded descent ticks.
-        for (int tick = 1; tick <= maximumTicks; ++tick) {
-            double step = verticalStep(velocity, -1);
-            from += step;
-            if (from < floor) {
-                return tick;
-            }
-            velocity = step * VERTICAL_RETENTION;
-        }
-        throw new IllegalStateException("Flight did not reach support within the declared descent horizon");
+    double verticalStep(double velocity, int input) {
+        return filtered(velocity + input * (double) verticalInput(speed));
     }
 
-    private double verticalStep(double velocity, int input) {
-        return filtered(velocity + input * (double) verticalInput(speed));
+    static double verticalVelocity(double step) {
+        return step * VERTICAL_RETENTION;
     }
 
     private static float verticalInput(float speed) {
