@@ -61,5 +61,20 @@ partiel. Régénérer l'adaptation à partir de la source épinglée.
 
 ### Prochaine action
 
-Reprendre la sonde T134 pour isoler les demandes et les passages
-de la rasterisation, avec une empreinte du champ brut avant filtres.
+La sonde de référence isole l'appel raster du reste de la
+préparation. Sur 9 puis 33 builds, il coûte 1 995 984 puis
+7 318 608 crédits. Sur 33 builds, il demande 3 244 824 octets en
+99 pages et initialise 202 752 liaisons. Il fusionne 27 588 spans
+et laisse 743 places inutilisées au pic dans chacun de ces builds.
+Le pic atteint 513 spans sur le relief (4 builds), puis 39 065
+sur l'OBJ irrégulier (2 builds). Les empreintes sont calculées sur
+le champ brut avant filtres. Les 48 empreintes de référence sont
+disponibles pour la comparaison.
+
+Comparer d'abord un curseur à la demande sur la page courante
+avec réemploi prioritaire des spans libérés. Cette variante retire
+les liaisons anticipées et maintient la taille des pages, ce qui
+isole l'effet sur le travail. Les écarts d'occupation justifient
+d'évaluer séparément la taille des pages. Vérifier sur le banc
+qu'aucune page supplémentaire n'est demandée et que les refus
+préservent la propriété des allocations.
