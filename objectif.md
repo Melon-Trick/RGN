@@ -5,78 +5,65 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T135 — Réduire le coût de la rasterisation Ground
+## Tâche courante — T136 — Partager le détail physique des fenêtres régionales équivalentes
 
 ### Contexte et exigences
 
-[T134](docs/kernel.md#ground-watershed-updates) ramène le cas de
-huit corps sur 32 passages à 33 089 003 crédits. Le quota standard
-de 30 millions atteint 28 passages et s'arrête au repos. La sonde
-[T133](docs/kernel.md#ground-compact-span-count) attribue 8 039 229
-crédits à la rasterisation, dont 3 965 016 aux demandes d'allocation.
-U07–U09 demandent de réduire le travail et la mémoire en conservant
-la fidélité physique et les limites explicites du moteur.
+[T135](docs/kernel.md#ground-raster-span-pool) ramène le parcours
+Ground de huit corps à 32 886 515 crédits. Le plafond standard
+atteint 29 passages. Les 32 passages complets construisent 33
+détails. Dans `PassageMap::load`, la fenêtre terminale et la
+précédente calculent le même indice de tuile, le même repère et
+les mêmes bornes. Elles ont des tickets régionaux distincts.
+U07–U09 demandent un coût faible et borné sans changer le contrat
+de révision ni les preuves physiques.
 
-### P01 — Attribuer le coût raster
+### P01 — Vérifier ce que les deux fenêtres peuvent partager
 
-Mesurer séparément la préparation des pages de spans, la fusion
-dans les colonnes et le découpage des triangles. Relever le nombre
-de pages, le maximum de spans vivants, les réemplois et les places
-inutilisées. Garder les mêmes parcours à 8 et 32 passages, le
-relief et l'OBJ irrégulier. Comparer l'ordre des intervalles et
-leurs zones avant les filtres. La sonde reste temporaire et la
-sortie bornée. Les crédits et les octets distinguent une opération
-retirée d'un déplacement de coût entre étapes.
-[Recast épinglé, rasterisation et réemploi](https://github.com/recastnavigation/recastnavigation/blob/6dc1667f580357e8a2154c28b7867bea7e8ad3a7/Recast/Source/RecastRasterization.cpp) ·
-[Johnstone et Wilson, mesure de la fragmentation](https://doi.org/10.1145/301589.286864) ·
-[Kalibera et Jones, comparaison de mesures](https://kar.kent.ac.uk/33611/).
+Mesurer, sur les parcours Ground et Volume à 8 et 32 passages,
+le coût et la résidence des deux derniers détails. Suivre
+l'identité logique de la fenêtre, la révision du monde physique,
+les leases des deux cases et la provenance des offres. Inclure
+un reçu différé et une édition de collision. Confirmer que
+l'identité physique d'un détail couvre aussi le repère, les
+bornes, la scène et la configuration de son propriétaire.
+Les identités de polygones et les révisions d'offres gardent leur
+portée actuelle.
+[Detour, tuiles et identités de polygones](https://recastnav.com/classdtNavMesh.html) ·
+[WG21, durée de vie sous propriété partagée](https://eel.is/c++draft/util.smartptr.shared) ·
+[RFC 9111, identité et validité avant réutilisation](https://www.rfc-editor.org/rfc/rfc9111.html#section-4).
 
-### P02 — Comparer une amélioration sous les quotas existants
+### P02 — Réutiliser un détail physique déjà résident
 
-La liste libre relie actuellement chaque case d'une page dès son
-allocation. Comparer une avance à la demande qui conserve le
-réemploi des spans fusionnés. Une arène monotone standard conserve
-les spans libérés jusqu'à la fin du build et pourrait augmenter
-le pic. Réduire la taille des pages peut diminuer les places
-inutilisées et multiplier les demandes sur les cas denses. Une
-optimisation du découpage n'est admissible que si les intervalles
-de hauteur et les zones restent identiques, y compris aux frontières
-de cellules. Choisir selon P01. Garder les checkpoints du travail
-effectué, les allocations facturées et le refus sans résultat
-partiel. Régénérer l'adaptation à partir de la source épinglée.
-[Recast, source épinglée](https://github.com/recastnavigation/recastnavigation/blob/6dc1667f580357e8a2154c28b7867bea7e8ad3a7/Recast/Source/RecastRasterization.cpp) ·
-[WG21, croissance et libération monotones](https://eel.is/c++draft/mem.res.monotonic.buffer.mem) ·
-[Lea, compromis entre réemploi et taille des blocs](https://www.cs.princeton.edu/courses/archive/fall19/cos217/asgts/06heapmgr/LeaMalloc.html) ·
-[Johnstone et Wilson, séparation des surcoûts](https://doi.org/10.1145/301589.286864).
+Comparer le partage d'une lease existante sous les deux tickets
+à la reconstruction actuelle. La réutilisation exige les mêmes
+entrées physiques dans le propriétaire courant, après les contrôles
+de ticket, de disponibilité et d'époque. Conserver les fenêtres,
+ancres et autorisations de chaque agent. Le ticket manquant ne
+peut être rétabli par la présence de la tuile, et une édition
+reste soumise au refus si une ancienne lease est vivante.
+Limiter le partage aux deux cases existantes. Un cache global
+allongerait la rétention et devrait définir une autre invalidation.
+Fusionner les identités de fenêtre changerait le protocole
+d'exécution. Garder une reconstruction réelle lorsque les entrées
+diffèrent ou qu'aucune lease n'est disponible.
+[Detour, références dépendantes de la tuile](https://recastnav.com/classdtNavMesh.html) ·
+[WG21, propriété partagée](https://eel.is/c++draft/util.smartptr.shared) ·
+[RFC 9111, validation avant réemploi](https://www.rfc-editor.org/rfc/rfc9111.html#section-4).
 
 ### Critères de fin
 
-1. Mesurer le raster sur les deux longueurs, le relief et l'OBJ
-   irrégulier avec les coûts et l'occupation attribués.
-2. Réduire un coût observé et comparer les intervalles, les zones,
-   le résultat physique, les pics et la progression sous 30 millions.
-3. Rejouer les contrats Recast et les fixtures OBJ, le groupe Ground,
-   les refus de ressources et ASan/UBSan Linux. Comparer les cas
-   ciblés Windows/Linux et documenter le périmètre du gain.
+1. Attribuer le coût et les octets de la dernière reconstruction
+   sur Ground et Volume, puis comparer avec le partage.
+2. Rejouer les parcours longs et les cas d'identité, d'édition,
+   de disponibilité différée et de quota sur les deux OS. Vérifier
+   les arrivées, les reçus, l'arrêt au repos, les pics et le nombre
+   réel de builds. Rejouer les catégories directes sous ASan/UBSan.
+3. Comparer les crédits et la progression sous 30 millions
+   et documenter la portée du partage et ses limites.
 
 ### Prochaine action
 
-La sonde de référence isole l'appel raster du reste de la
-préparation. Sur 9 puis 33 builds, il coûte 1 995 984 puis
-7 318 608 crédits. Sur 33 builds, il demande 3 244 824 octets en
-99 pages et initialise 202 752 liaisons. Il fusionne 27 588 spans
-et laisse 743 places inutilisées au pic dans chacun de ces builds.
-Le pic atteint 513 spans sur le relief (4 builds), puis 39 065
-sur l'OBJ irrégulier (2 builds). Les empreintes sont calculées sur
-le champ brut avant filtres. Les 48 empreintes de référence sont
-disponibles pour la comparaison.
-
-Le curseur à la demande retire les liaisons anticipées en gardant
-la taille des pages. Les 48 empreintes et les demandes de pages
-concordent. Le coût du curseur est de 8 octets par champ sur les
-plateformes testées. Le parcours complet économise 202 488 crédits
-et le plafond standard atteint 29 passages. Les 22 cas par OS et
-les deux catégories ASan/UBSan passent.
-[Résultats, alternatives, limites et preuves](docs/kernel.md#ground-raster-span-pool).
-Après commit et push, ouvrir le lot sur les deux fenêtres finales
-qui désignent les mêmes données géométriques.
+Mesurer les deux dernières acquisitions et vérifier les usages
+de `GroundMesh::revision()` et `Volume::revision()` avant
+de séparer le ticket de fenêtre et le propriétaire du détail.
