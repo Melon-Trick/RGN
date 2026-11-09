@@ -5984,3 +5984,80 @@ natif existant, avec modèle sélectionné, observation, couverture/identité de
 population et quotas explicites, puis prouver les effets. Ne pas déduire cet
 effet de la lecture d'un champ. Catalogue autonome, plugins et DSL général
 gardent les autres écarts de l'audit.
+
+
+<a id="profile-local-steering-native"></a>
+
+### Phases locales depuis le profil résolu — transport C de T170
+
+**Contexte.** La section steeringAvoidance était résolue et inspectable,
+mais la préparation locale utilisait une configuration autonome et aucune
+population. Le C++ possédait déjà le protocole correct ; le raccord transporte
+ses entrées jusqu'à lui. Il ne duplique ni ORCA ni une autorité d'exécution.
+
+**Contrat.** rgnNavigationProfilePrepareSteeringPhase reçoit une observation,
+les révisions monde/repère/exécution, la gravité, une clé explicitement sélectionnée
+et une durée, puis exactement une composition/sélection/garde. Les réglages
+checks, execution, steering et steeringAvoidance viennent du snapshot. Une
+intention ne peut remplacer ses temps de réponse plane/rendezvous.
+Une frontière hôte optionnelle conserve l'autorité à son extrémité.
+rgnSteeringContinueProfilePhase utilise le snapshot retenu, une clé de sa
+sélection et le travail restant. Les entrées historiques à modèle libre
+refusent ce mode ; les anciennes dispositions ABI restent identiques.
+
+preparePhase/continuePhase et SteeringHostWorld sont les seuls protocoles.
+Le modèle sélectionné reste partagé et le profil peut être fermé. Les checks
+et tolérances d'exécution sont conservés séparément. Le lookup de M entrées
+avec K octets de clé coûte O(M × K) au pire et O(1) stockage temporaire,
+comparaisons débitées avant lecture ; le coût des modèles et du builder est
+séparé. Aucun gain de performance n'est annoncé pour ce raccord.
+
+**Observations et callbacks.** Le snapshot d'évitement est emprunté uniquement
+pendant la tentative, sous contrôle de thread, monde, repère, version et
+couverture. Le hull propre et l'éventuel plan de vitesse sont explicites.
+Une phase suivante exige une population fraîche ; elle ne réutilise pas celle
+de l'ouverture. Un effet en attente interdit la continuation avant conversion.
+Un RgnAvoidanceAttempt contenant un permis de pairs retourne UNSUPPORTED :
+ce raccord local conservateur ne fabrique pas d'engagement réciproque.
+L'ORCA modifie la préférence, puis la trajectoire entière du corps reste
+soumise à la validation physique existante. Les garanties restent limitées
+aux observations, bornes de déplacement et attestations hôtes fournies.
+
+Resolve/validate/frontière sont empruntés par appel ; le sampler de pose
+optionnel reste associé au monde jusqu'à destruction du plan. sampleHostPose
+réutilise le dispatch et le débit de travail de la pose du suivi orienté.
+La configuration retenue partage les tables ; les allocations fixes de
+contrôle/chaînes et celles du runtime hôte restent hors plafonds de payload.
+Aucun nouveau rapport/fichier/cache de production n'est créé.
+
+**Alternatives.** Réencoder le profil en paramètres autonomes perdrait le lien
+aux permissions ; ouvrir une autre autorité dupliquerait reçus et arrêt ;
+conserver les voisins sur toute la session autoriserait des données périmées ;
+présumer une coopération sans engagement serait incorrect.
+Sources indépendantes revérifiées :
+[ORCA, auteurs UNC](https://gamma-web.iacs.umd.edu/ORCA/) pour les hypothèses de responsabilité,
+[OMPL, validation des états/mouvements](https://ompl.kavrakilab.org/stateValidation.html)
+pour la distinction endpoint/trajectoire et ses limites,
+[Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour l'ABI et la durée de vie des callbacks. Les
+[Core Guidelines I.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+et [AIP-180](https://google.aip.dev/180) motivent types/propriété et ajouts ABI.
+
+**Qualification C.** Cinq catégories profile-steering passent sous Windows
+et Linux x64 : sélection, physique, ressources, durée de vie, continuation.
+Sept régressions directes passent aussi par OS : cinq section-request,
+steering-contract et steering-phase-contract. Les scénarios refusent le
+mouvement non sélectionné, le changement de réponse, l'absence de population,
+un snapshot d'un autre monde, le hull non attesté, la preuve endpoint seule,
+une collision et les plafonds insuffisants. La continuation ferme le profil
+et l'ancien snapshot, règle les reçus, prépare avec une population fraîche,
+puis règle un refus et l'arrêt sur le propriétaire initial. La réentrance et
+l'expiration du token de trajectoire sont contrôlées.
+
+Format 22.1.8 : 439 sources possédées, aucun format restant. Nommage ciblé :
+trois unités, 47 fichiers couverts, aucun diagnostic ; 392 fichiers hors cette
+base ciblée, sans prétention d'audit global. Les sélections FFM additives
+conservent 172 fonctions, 237 structs, 18 callbacks et 200 constantes ;
+génération Windows/Linux avec SDK temporaire vérifié puis retiré.
+La preuve de façade Java et du paquet installé est documentée séparément
+après qualification ; T170 ne se ferme pas sur le seul transport C.

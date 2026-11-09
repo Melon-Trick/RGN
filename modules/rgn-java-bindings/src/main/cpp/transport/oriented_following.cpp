@@ -19,12 +19,14 @@ SteeringTargetObservation ownedTarget(const RgnSteeringOwnedTarget& value) noexc
     return {target.position, motion};
 }
 
-MovementPoseSample queryPose(RgnSampleFollowingPose sample,
-                             void* user,
-                             SourceRevision model,
-                             const MovementRequest& request,
-                             double time,
-                             WorkContext& context) {
+} // namespace
+
+MovementPoseSample sampleHostPose(RgnSampleFollowingPose sample,
+                                  void* user,
+                                  SourceRevision model,
+                                  const MovementRequest& request,
+                                  double time,
+                                  WorkContext& context) {
     const RgnFollowingPoseRequest query{{model.identity, model.revision},
                                         wire(request.initial),
                                         wire(request.terminal),
@@ -38,6 +40,7 @@ MovementPoseSample queryPose(RgnSampleFollowingPose sample,
     return {steeringHostStatus(result), hostState};
 }
 
+namespace {
 class HostPoseSampler final : public MovementPoseSampler {
 public:
     HostPoseSampler(RgnSampleFollowingPose sample, void* user) noexcept
@@ -47,7 +50,7 @@ public:
                               const MovementRequest& request,
                               double time,
                               WorkContext& context) const override {
-        return queryPose(sample_, user_, model, request, time, context);
+        return sampleHostPose(sample_, user_, model, request, time, context);
     }
 
 private:
@@ -77,9 +80,10 @@ MovementPoseSample HostWorld::samplePose(SourceRevision model,
                                          double time,
                                          WorkContext& context) {
     if (snapshotPose_)
-        return queryPose(snapshotPose_->sample, snapshotPose_->user, model, request, time, context);
+        return sampleHostPose(
+            snapshotPose_->sample, snapshotPose_->user, model, request, time, context);
     return following_ && following_->samplePose
-               ? queryPose(
+               ? sampleHostPose(
                      following_->samplePose, following_->poseUser, model, request, time, context)
                : MovementPoseSample{MovementStatus::unsupported, {}};
 }

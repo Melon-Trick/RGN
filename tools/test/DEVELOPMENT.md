@@ -3107,3 +3107,12 @@ après résolution doit détruire le fils et conserver le travail natif.
 Pas de campagne Studio/Paper ni de solveurs hors des réparations directement
 affectées. Le paquet installé rejoue uniquement le nouveau contrat et son
 précontrôle, avec les mêmes produits installés réutilisés.
+
+Pour le dernier raccord T170 des phases locales depuis profil, cibler les
+cinq catégories `^rgn[.]java-profile-steering-` et les deux contrats
+`^rgn[.]java-steering(-phase)?-contract$`, ainsi que les cinq
+`^rgn[.]java-section-request-`. Vérifier le modèle sélectionné, les réglages
+résolus, l'effet d'une population courante, les refus physiques/quotas,
+la fermeture du profil, la réentrance et les continuations de l'autorité
+existante. Reprendre ensuite les tâches JVM ciblées correspondantes avec
+les déclarations FFM régénérées ; aucune campagne Studio/Paper globale.

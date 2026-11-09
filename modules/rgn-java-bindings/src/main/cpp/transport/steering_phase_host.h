@@ -5,6 +5,12 @@
 
 namespace rgn_java {
 rgn::MovementStatus steeringHostStatus(RgnStatus) noexcept;
+rgn::MovementPoseSample sampleHostPose(RgnSampleFollowingPose,
+                                       void*,
+                                       rgn::SourceRevision,
+                                       const rgn::MovementRequest&,
+                                       double,
+                                       rgn::WorkContext&);
 rgn::MovementEndpointResult resolveHostSteering(const rgn::SteeringLocomotionInput&,
                                                 rgn::SourceRevision frame,
                                                 rgn::WorkContext&,

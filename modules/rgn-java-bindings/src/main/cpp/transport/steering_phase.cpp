@@ -1,4 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "avoidance_snapshot.h"
+#include "navigation_profile.h"
 #include "borrow_token.h"
 #include "declared_input.h"
 #include "execution_proposal.h"
@@ -113,14 +115,18 @@ public:
     struct Continuation {
         NavigationConfiguration configuration;
         uint64_t modelBytes, keyBytes, conversionBytes;
+        bool profile{};
+        uint64_t movementKeyBytes{};
     };
 
     SteeringHostWorld(const RgnSteeringPhaseInput& input,
                       const RgnSteeringPhaseHost& host,
-                      const RgnSteeringBoundary* boundary) noexcept
+                      const RgnSteeringBoundary* boundary,
+                      const RgnSnapshotPoseHost* pose = nullptr) noexcept
         : source_(rgn_java::revision(input.world)), frame_(rgn_java::revision(input.frame)),
           gravity_(vector(input.gravity)), host_(host),
-          boundary_(boundary ? boundary->validate : nullptr) {}
+          boundary_(boundary ? boundary->validate : nullptr),
+          pose_(pose ? std::optional{*pose} : std::nullopt) {}
     SourceRevision revision() const noexcept override {
         return source_;
     }
@@ -129,6 +135,14 @@ public:
     }
     Vec3 gravity() const noexcept override {
         return gravity_;
+    }
+
+    MovementPoseSample samplePose(SourceRevision model,
+                                  const MovementRequest& request,
+                                  double time,
+                                  WorkContext& context) override {
+        return pose_ ? sampleHostPose(pose_->sample, pose_->user, model, request, time, context)
+                     : MovementPoseSample{MovementStatus::unsupported, {}};
     }
 
     bool publish(SourceRevision source, SourceRevision frame) noexcept {
@@ -203,6 +217,7 @@ private:
     Vec3 gravity_;
     RgnSteeringPhaseHost host_;
     RgnValidateSteeringBoundary boundary_;
+    std::optional<RgnSnapshotPoseHost> pose_;
 };
 
 bool validPhaseModel(const auto& input) noexcept {
@@ -211,13 +226,13 @@ bool validPhaseModel(const auto& input) noexcept {
            && (input.model || !input.maximumControlAcceleration);
 }
 
-bool validPhaseInput(const RgnSteeringPhaseInput& input) noexcept {
+bool validPhaseInput(const RgnSteeringPhaseInput& input, bool requireModel = true) noexcept {
     return validRevision(input.world) && validRevision(input.frame)
            && validRevision(input.execution) && validRevision(input.observedSource)
            && validRevision(input.steering.configuration) && input.body && input.observedBody
            && input.observationVersion && input.steering.epoch && valid(input.steering.observed)
            && vector(input.gravity).finite() && !input.observedOwner.identity
-           && !input.observedOwner.revision && validPhaseModel(input);
+           && !input.observedOwner.revision && (!requireModel || validPhaseModel(input));
 }
 
 MovementCreation makePhaseModel(const auto& input,
@@ -348,14 +363,18 @@ MovementBodyCheck rgn_java::validateHostSteering(const SteeringLocomotionInput& 
 }
 
 RgnPlan::RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
-                 const RgnSteeringPhaseInput& input)
+                 const RgnSteeringPhaseInput& input,
+                 const rgn::NavigationConfiguration* profile)
     : worldStorage(std::move(world)), work(input.steering.work),
-      executionSettings(input.positionError,
-                        input.velocityError,
-                        input.timeError,
-                        input.maximumStep,
-                        input.samplingBytes),
-      checks(input.checkBytes, input.positionError, input.velocityError) {}
+      executionSettings(profile ? profile->values().execution
+                                : MovementExecutionSettings(input.positionError,
+                                                            input.velocityError,
+                                                            input.timeError,
+                                                            input.maximumStep,
+                                                            input.samplingBytes)),
+      checks(profile ? profile->values().checks
+                     : MovementChecks(input.checkBytes, input.positionError, input.velocityError)) {
+}
 
 namespace {
 struct ReportWork {
@@ -413,6 +432,51 @@ RgnStatus preparationStatus(const SteeringExecutionBuild& built) noexcept {
     return built.refusal == MovementRefusal::collision ? rgnCollision : wire(built.status);
 }
 
+struct ProfilePhase {
+    const NavigationConfiguration* configuration{};
+    RgnSteeringKey movement{};
+    uint64_t movementKeyBytes{};
+    const AvoidancePhaseInput* avoidance{};
+    const RgnSnapshotPoseHost* pose{};
+};
+
+MovementCreation selectedPhaseModel(const NavigationConfiguration& configuration,
+                                    RgnSteeringKey input,
+                                    uint64_t maximumKeyBytes,
+                                    WorkBudget& work) {
+    std::string_view key;
+    const auto status = profileKey(input, maximumKeyBytes, key);
+    if (status != rgnReady)
+        return {status == rgnMemoryLimit ? MovementStatus::memoryLimit
+                                         : MovementStatus::invalidInput,
+                {}};
+    // M selected entries and K key bytes: O(M*K) worst-case time, O(1)
+    // temporary storage. Charge metadata and equal-length comparisons before
+    // reading keys. Shared model ownership and the builder's physical checks
+    // are separate; no catalogue copy or unbounded string allocation here.
+    for (const auto& movement : configuration.movements()) {
+        if (!work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        const auto candidate = movement.entry->key();
+        if (candidate.size() == key.size()) {
+            if (!work.consume(key.size()))
+                return {MovementStatus::workLimit, {}};
+            if (candidate == key)
+                return {MovementStatus::ready, movement.entry->choice().model};
+        }
+    }
+    return {MovementStatus::unsupported, {}};
+}
+
+bool matchingResponseSettings(const RgnSteeringExtendedComposition& composition,
+                              const SteeringSettings& settings) noexcept {
+    return (!composition.planeResponseTime
+            || (settings.plane && *composition.planeResponseTime == settings.plane->responseTime))
+           && (!composition.rendezvousResponseTime
+               || (settings.rendezvousResponseTime
+                   && *composition.rendezvousResponseTime == *settings.rendezvousResponseTime));
+}
+
 RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        const RgnSteeringExtendedComposition* composition,
                        Selection selection,
@@ -421,7 +485,8 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        RgnPlan** handle,
                        RgnSteeringPhaseReport* output,
                        RgnSteeringSelectedPhaseReport* selected,
-                       const RgnSteeringSpringSettings* spring = nullptr) {
+                       const RgnSteeringSpringSettings* spring = nullptr,
+                       const ProfilePhase* profile = nullptr) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -431,7 +496,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         return rgnReentrant;
     if (!input || bool(composition) == bool(selection) || !host || !host->resolve || !host->validate
         || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
-        || !validPhaseInput(*input))
+        || !validPhaseInput(*input, !profile))
         return rgnInvalid;
     const auto& steering = input->steering;
     const auto when = epoch(*steering.epoch);
@@ -440,8 +505,10 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         return rgnStale;
     const CallGuard call;
     try {
-        auto world = std::make_shared<SteeringHostWorld>(*input, *host, boundary);
-        auto plan = std::make_unique<RgnPlan>(world, *input);
+        auto world = std::make_shared<SteeringHostWorld>(
+            *input, *host, boundary, profile ? profile->pose : nullptr);
+        auto plan =
+            std::make_unique<RgnPlan>(world, *input, profile ? profile->configuration : nullptr);
         const ReportWork reportWork{plan->work, *output};
         CompositionStorage storage;
         SteeringComposition decoded{};
@@ -449,31 +516,43 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
             steering, composition, selection, plan->work, storage, decoded, *output, selected);
         if (status != rgnReady)
             return status;
-        const NavigationSettings values{std::string(searchAlgorithms::aStar),
-                                        {0, 0, 0},
-                                        plan->checks,
-                                        {0, 0, 0},
-                                        plan->executionSettings,
-                                        0,
-                                        {},
-                                        settings(steering, composition, spring),
-                                        {},
-                                        {}};
-        auto configured = configuration(values, steering.configuration);
-        if (!configured.configuration) {
-            if (spring && configured.status != ConfigurationStatus::allocationFailure)
-                output->preferenceStatus = reportStatus(SteeringStatus::invalidSettings,
-                                                        output->preference.preference.issue);
-            return configured.status == ConfigurationStatus::allocationFailure
-                       ? rgnAllocationFailure
-                       : rgnInvalid;
+        std::optional<NavigationConfiguration> standalone;
+        if (!profile) {
+            const NavigationSettings values{std::string(searchAlgorithms::aStar),
+                                            {0, 0, 0},
+                                            plan->checks,
+                                            {0, 0, 0},
+                                            plan->executionSettings,
+                                            0,
+                                            {},
+                                            settings(steering, composition, spring),
+                                            {},
+                                            {}};
+            auto configured = configuration(values, steering.configuration);
+            if (!configured.configuration) {
+                if (spring && configured.status != ConfigurationStatus::allocationFailure)
+                    output->preferenceStatus = reportStatus(SteeringStatus::invalidSettings,
+                                                            output->preference.preference.issue);
+                return configured.status == ConfigurationStatus::allocationFailure
+                           ? rgnAllocationFailure
+                           : rgnInvalid;
+            }
+            standalone = std::move(configured.configuration);
         }
-        auto model = makePhaseModel(*input,
-                                    revision(input->world),
-                                    {input->body},
-                                    input->maximumStep,
-                                    input->maximumModelBytes,
-                                    plan->work);
+        const auto& effective = profile ? *profile->configuration : *standalone;
+        if (!effective.values().steering)
+            return rgnMissingData;
+        if (profile && !matchingResponseSettings(*composition, *effective.values().steering))
+            return rgnInvalid;
+        auto model = profile
+                         ? selectedPhaseModel(
+                               effective, profile->movement, profile->movementKeyBytes, plan->work)
+                         : makePhaseModel(*input,
+                                          revision(input->world),
+                                          {input->body},
+                                          input->maximumStep,
+                                          input->maximumModelBytes,
+                                          plan->work);
         if (!model.model)
             return wire(model.status);
         const MovementObservation observed{{input->observedBody},
@@ -484,7 +563,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                                            {}};
         auto& memory = *std::pmr::new_delete_resource();
         auto builder = NavigationBuilder{};
-        builder.body({input->body}, world).configuration(*configured.configuration);
+        builder.body({input->body}, world).configuration(effective);
         const auto built = builder.buildSteeringExecution(
             plan->execution,
             *world,
@@ -496,7 +575,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
             revision(input->execution),
             plan->work,
             memory,
-            nullptr,
+            profile ? profile->avoidance : nullptr,
             boundary ? std::optional{revision(boundary->permit)} : std::nullopt);
         world->retireCallbacks();
         writePreparation(*output, built);
@@ -507,10 +586,12 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         }
         if (boundary)
             world->continuation = std::make_unique<const SteeringHostWorld::Continuation>(
-                std::move(*configured.configuration),
+                effective,
                 input->maximumModelBytes,
                 steering.maximumKeyBytes,
-                steering.maximumConversionBytes);
+                steering.maximumConversionBytes,
+                profile != nullptr,
+                profile ? profile->movementKeyBytes : 0);
         executionReport(
             output->execution, *plan, {ExecutionEvent::none, plan->execution->report()});
         output->hasExecution = 1;
@@ -633,7 +714,8 @@ RgnStatus continuePhase(RgnPlan* plan,
                         const RgnSteeringBoundary* boundary,
                         RgnExecutionCommand* command,
                         RgnRevision* steeringBoundary,
-                        RgnSteeringSelectedPhaseReport* output) {
+                        RgnSteeringSelectedPhaseReport* output,
+                        const ProfilePhase* profile = nullptr) {
     if (!command || !steeringBoundary || !output)
         return rgnInvalid;
     *command = {};
@@ -651,7 +733,8 @@ RgnStatus continuePhase(RgnPlan* plan,
     executionReport(phase.execution, *plan, {ExecutionEvent::none, owner.report()});
     if (!input || bool(composition) == bool(selection) || !host || !host->resolve || !host->validate
         || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
-        || !validPhaseModel(*input) || !std::isfinite(input->duration) || input->duration <= 0)
+        || (!profile && !validPhaseModel(*input)) || !std::isfinite(input->duration)
+        || input->duration <= 0)
         return rgnInvalid;
     if (revision(input->frame) != revision(frontier.frame)
         || revision(input->execution) != owner.executionRevision()
@@ -663,6 +746,8 @@ RgnStatus continuePhase(RgnPlan* plan,
     const CallGuard call;
     auto* world = static_cast<SteeringHostWorld*>(plan->steeringWorld());
     const auto& retained = *world->continuation;
+    if (retained.profile != bool(profile))
+        return rgnUnsupported;
     try {
         RgnSteeringInput steering{};
         steering.observed = frontier.observed.state;
@@ -675,20 +760,19 @@ RgnStatus continuePhase(RgnPlan* plan,
         if (status != rgnReady)
             return status;
         const auto& settings = *retained.configuration.values().steering;
-        if ((composition->planeResponseTime
-             && (!settings.plane
-                 || *composition->planeResponseTime != settings.plane->responseTime))
-            || (composition->rendezvousResponseTime
-                && (!settings.rendezvousResponseTime
-                    || *composition->rendezvousResponseTime != *settings.rendezvousResponseTime)))
+        if (!matchingResponseSettings(*composition, settings))
             return rgnInvalid;
         const auto observed = observation(frontier.observed);
-        auto model = makePhaseModel(*input,
-                                    observed.source,
-                                    observed.body,
-                                    plan->executionSettings.maximumStep,
-                                    retained.modelBytes,
-                                    plan->work);
+        auto model = profile ? selectedPhaseModel(retained.configuration,
+                                                  profile->movement,
+                                                  retained.movementKeyBytes,
+                                                  plan->work)
+                             : makePhaseModel(*input,
+                                              observed.source,
+                                              observed.body,
+                                              plan->executionSettings.maximumStep,
+                                              retained.modelBytes,
+                                              plan->work);
         if (!model.model)
             return wire(model.status);
         world->borrowCallbacks(*host, boundary);
@@ -708,7 +792,7 @@ RgnStatus continuePhase(RgnPlan* plan,
             decoded,
             observed,
             input->duration,
-            nullptr,
+            profile ? profile->avoidance : nullptr,
             boundary ? std::optional{revision(boundary->permit)} : std::nullopt);
         writePreparation(phase, continued.preparation);
         writeExecutionProposal(
@@ -790,4 +874,146 @@ rgnSteeringTrajectoryBounds(uint64_t token, double begin, double end, RgnBounds*
             out = {wire(result.bounds->minimum()), wire(result.bounds->maximum())};
         return wire(result.status);
     });
+}
+
+namespace {
+RgnStatus borrowPhaseAvoidance(const RgnAvoidanceAttempt* input,
+                               RgnRevision world,
+                               std::optional<AvoidancePhaseInput>& output) noexcept {
+    if (!input)
+        return rgnReady;
+    if (input->reserved || input->selfHullCoversPhase > 1)
+        return rgnInvalid;
+    if (input->permit)
+        return rgnUnsupported;
+    const AvoidancePopulation* population{};
+    SourceRevision source{};
+    const auto status = borrowPopulation(input->snapshot, population, &source);
+    if (status != rgnReady)
+        return status;
+    if (source != revision(world))
+        return rgnStale;
+    std::optional<AvoidanceVelocityPlane> plane;
+    if (input->velocityPlane)
+        plane = AvoidanceVelocityPlane{vector(input->velocityPlane->normal),
+                                       input->velocityPlane->offset,
+                                       input->velocityPlane->maximumResidual};
+    output.emplace(*population,
+                   input->selfIndex,
+                   std::span<const AvoidanceCommitment>{},
+                   nullptr,
+                   input->selfHullCoversPhase != 0,
+                   plane);
+    return rgnReady;
+}
+
+bool validProfileIntent(const RgnSteeringExtendedComposition* composition,
+                        const RgnSteeringSelection* selection,
+                        const RgnSteeringGuardSelection* guards) noexcept {
+    return unsigned(bool(composition)) + bool(selection) + bool(guards) == 1;
+}
+}
+
+extern "C" RgnStatus
+rgnNavigationProfilePrepareSteeringPhase(const RgnNavigationProfile* profile,
+                                         const RgnProfileSteeringPhaseInput* input,
+                                         const RgnSteeringExtendedComposition* composition,
+                                         const RgnSteeringSelection* selection,
+                                         const RgnSteeringGuardSelection* guards,
+                                         const RgnSteeringPhaseHost* host,
+                                         const RgnSnapshotPoseHost* pose,
+                                         const RgnAvoidanceAttempt* avoidance,
+                                         const RgnSteeringBoundary* boundary,
+                                         RgnPlan** handle,
+                                         RgnSteeringSelectedPhaseReport* output) {
+    if (!handle || !output)
+        return rgnInvalid;
+    *handle = nullptr;
+    *output = {};
+    output->phase.preferenceStatus = rgnAbsent;
+    if (const auto status = access(profile); status != rgnReady)
+        return status;
+    if (!input || !validProfileIntent(composition, selection, guards) || !valid(input->observed)
+        || input->observed.hasOwner || (pose && !pose->sample))
+        return rgnInvalid;
+    std::optional<AvoidancePhaseInput> population;
+    if (const auto status = borrowPhaseAvoidance(avoidance, input->world, population);
+        status != rgnReady)
+        return status;
+    const auto& configuration = profile->configuration;
+    const RgnSteeringEpoch when{input->frame, input->observed.time};
+    RgnSteeringPhaseInput carrier{};
+    carrier.world = input->world;
+    carrier.frame = input->frame;
+    carrier.execution = input->execution;
+    carrier.observedSource = input->observed.source;
+    carrier.observedOwner = input->observed.owner;
+    carrier.gravity = input->gravity;
+    carrier.body = carrier.observedBody = input->observed.body;
+    carrier.observationVersion = input->observed.version;
+    carrier.steering.observed = input->observed.state;
+    carrier.steering.configuration = wireRevision(configuration.provenance().effective);
+    carrier.steering.epoch = &when;
+    carrier.steering.interval = input->duration;
+    carrier.steering.work = input->work;
+    carrier.steering.maximumKeyBytes = input->maximumKeyBytes;
+    carrier.steering.maximumConversionBytes = input->maximumConversionBytes;
+    const ProfilePhase resolved{&configuration,
+                                input->movement,
+                                input->maximumMovementKeyBytes,
+                                population ? &*population : nullptr,
+                                pose};
+    return preparePhase(&carrier,
+                        composition,
+                        {selection, guards},
+                        host,
+                        boundary,
+                        handle,
+                        &output->phase,
+                        output,
+                        nullptr,
+                        &resolved);
+}
+
+extern "C" RgnStatus
+rgnSteeringContinueProfilePhase(RgnPlan* plan,
+                                const RgnProfileSteeringNextPhase* input,
+                                const RgnSteeringExtendedComposition* composition,
+                                const RgnSteeringSelection* selection,
+                                const RgnSteeringGuardSelection* guards,
+                                const RgnSteeringPhaseHost* host,
+                                const RgnAvoidanceAttempt* avoidance,
+                                const RgnSteeringBoundary* boundary,
+                                RgnExecutionCommand* command,
+                                RgnRevision* permit,
+                                RgnSteeringSelectedPhaseReport* output) {
+    if (!command || !permit || !output)
+        return rgnInvalid;
+    *command = {};
+    *permit = {};
+    *output = {};
+    output->phase.preferenceStatus = rgnAbsent;
+    RgnSteeringFrontier frontier{};
+    if (const auto status = rgnSteeringReadFrontier(plan, &frontier); status != rgnReady)
+        return status;
+    if (!input || !validProfileIntent(composition, selection, guards))
+        return rgnInvalid;
+    std::optional<AvoidancePhaseInput> population;
+    if (const auto status = borrowPhaseAvoidance(avoidance, frontier.observed.source, population);
+        status != rgnReady)
+        return status;
+    const RgnSteeringNextPhase carrier{
+        input->frame, input->execution, input->observationVersion, input->duration};
+    const ProfilePhase resolved{
+        nullptr, input->movement, 0, population ? &*population : nullptr, nullptr};
+    return continuePhase(plan,
+                         &carrier,
+                         composition,
+                         {selection, guards},
+                         host,
+                         boundary,
+                         command,
+                         permit,
+                         output,
+                         &resolved);
 }

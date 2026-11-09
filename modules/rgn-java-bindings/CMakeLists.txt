@@ -81,6 +81,13 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(rgn_java_profile_steering_contract src/test/c/profile_steering_contract.c)
+    target_compile_features(rgn_java_profile_steering_contract PRIVATE c_std_11)
+    target_link_libraries(rgn_java_profile_steering_contract PRIVATE rgn_java)
+    foreach(category selection physics resources lifetime continuation)
+        add_test(NAME "rgn.java-profile-steering-${category}"
+            COMMAND rgn_java_profile_steering_contract "${category}")
+    endforeach()
     add_executable(rgn_java_section_request_contract src/test/c/section_request_contract.c)
     target_compile_features(rgn_java_section_request_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_section_request_contract PRIVATE rgn_java)

@@ -228,6 +228,71 @@ avant de coder cette entrée, avec les sources de contrats ci-dessus et les sour
 d'évitement natives déjà documentées. T170 ne se ferme pas sur un champ seulement
 inspectable quand son critère exige un effet physique.
 
+### Raccord des phases locales depuis un profil — décision T170
+
+Le point d'entrée additif `rgnNavigationProfilePrepareSteeringPhase` emprunte
+le profil propriétaire, une observation complète, le monde/repère/gravité,
+une clé de mouvement sélectionnée, une durée et les quotas de transport/travail.
+Il reçoit exactement une composition, sélection simple ou sélection à gardes,
+les callbacks hôtes, une pose hôte optionnelle et une frontière optionnelle.
+Les réglages physiques, steering et steeringAvoidance proviennent exclusivement
+du snapshot résolu. Aucun modèle ni réglage alternatif n'est fourni par cet appel.
+Les champs de réponse plane/rendezvous des intentions doivent correspondre à
+ceux du profil : ils ne sont pas un contournement de ses permissions.
+
+Réutiliser preparePhase et continuePhase, SteeringHostWorld et MovementExecution.
+La sélection de clé empruntée fait O(M × K) travail maximal pour M entrées et
+K octets comparés, O(1) mémoire temporaire ; débiter les comparaisons dans le
+grant commun. Partager le modèle sélectionné et conserver la configuration
+résolue pour une frontière retenue, sans conserver le handle du profil.
+Le transport conserve séparément checks/execution, comme les plans résolus.
+Les anciens DTO/fonctions gardent leur disposition et leur comportement.
+
+La continuation additive `rgnSteeringContinueProfilePhase` réutilise ce snapshot,
+la même autorité et le grant restant. Elle choisit explicitement une nouvelle
+clé de la sélection conservée, et emprunte une population fraîche pour la
+nouvelle phase. Les entrées historiques à modèle libre refusent les phases
+issues d'un profil ; elles ne peuvent substituer un modèle hors sélection.
+Un effet non réglé refuse la continuation avant conversion.
+
+La population et son repère/monde sont vérifiés avant la garde de callback,
+puis empruntés uniquement pendant la préparation. L'attestation du hull propre
+et l'éventuel plan de vitesse sont explicites. L'entrée RgnAvoidanceAttempt est
+réutilisée ; un permis de pairs y est refusé UNSUPPORTED explicitement dans ce
+raccord local, jamais ignoré ou converti en réciprocité non prouvée. Les voisins
+indépendants suivent le contrat conservateur déjà implémenté. L'évitement
+projette la préférence puis le corps entier doit être validé par le même hôte ;
+ce n'est pas une garantie pour des voisins dont le mouvement sort des bornes
+annoncées. Ce raccord n'ajoute pas de protocole de coordination de groupe.
+
+Resolve/validate/frontière sont empruntés par appel. Le sampler de pose est
+conservé par la vue monde jusqu'à destruction du plan : Java doit allouer son
+stub dans l'arène du plan, pas dans celle de la préparation. La population
+n'est pas conservée après la préparation. Les quotas bornent les payloads
+documentés, pas les allocations fixes C++/FFM/VM ou le RSS.
+
+Alternatives rejetées : réencoder un profil en paramètres autonomes reproduit
+le défaut ; ajouter une deuxième autorité duplique reçus/arrêt ; conserver le
+snapshot de voisins pour toute la session réemploierait une observation périmée ;
+présumer une responsabilité réciproque sans preuve serait incorrect.
+
+Sources indépendantes revérifiées pour ce raccord :
+- [ORCA, auteurs UNC](https://gamma-web.iacs.umd.edu/ORCA/) : responsabilité
+  réciproque et hypothèses cinématiques ; motive le refus de permis non
+  transportés, ne certifie ni notre corps complet ni l'hôte.
+- [OMPL, validation des états et mouvements](https://ompl.kavrakilab.org/stateValidation.html) :
+  distinction endpoint/mouvement, dépendance aux validateurs hôtes et limites
+  d'un contrôle discret ; conserver la validation entière déjà exigée.
+- [Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  ABI et durée de vie des upcalls ; le sampler doit survivre au retour.
+Les Core Guidelines et AIP-180 ci-dessus motivent aussi la propriété explicite
+et les fonctions/DTO additifs plutôt qu'une modification des anciens layouts.
+
+Valider cinq catégories : sélection/permissions, effet d'évitement et validation
+physique, quotas/refus avant effet, durée de vie/thread/réentrance, puis
+continuation observée avec population fraîche et refus sous reçu pendant.
+Qualifier C et Java Windows/Linux et les régressions directes historiques.
+
 ### État qualifié et prochaine action
 
 Le [raccord C](docs/build.md#native-request-sections) et la [façade Java](docs/build.md#java-request-sections)
@@ -238,12 +303,15 @@ qualifient l'unité native inchangée. Les dix fichiers Java sont formatés en
 170 fonctions, 235 structs, 18 callbacks et 200 constantes ; argfile Windows
 39 242 octets sous le plafond existant. Les SDK temporaires sont retirés.
 
-Le dernier critère non prouvé est le consommateur local de steeringAvoidance,
-décrit ci-dessus. Auditer buildSteeringExecution, SteeringHostWorld,
-AvoidanceSnapshot et les préparations retenues avant d'établir le DTO additif
-de préparation depuis profil. Réutiliser le même protocole/autorité, avec un
-modèle de la sélection du profil, les observations/monde courants, une
-population et sa couverture explicites. Documenter interfaces, lifetimes,
-quotas et sources d'évitement, puis implémenter et qualifier C/Java sur les
-deux OS. Ne pas reconstruire un nouveau résolveur ou une autorité parallèle.
-T170 et l'objectif global restent ouverts ; aucune case globale n'est fermée.
+Le transport C du [raccord local](docs/build.md#profile-local-steering-native) est
+implémenté et qualifié : cinq catégories et sept régressions directes passent
+sur Windows/Linux. Les fonctions additives rejoignent preparePhase/continuePhase,
+le profil résolu et l'autorité existante. Les modèles restent sélectionnés,
+la population courante est explicite et le sampler peut survivre au profil.
+
+La façade Java est implémentée ; sa qualification finale Linux et les paquets
+installés restent à terminer avant archivage/clôture. Vérifier la composition,
+la sélection conditionnelle/à gardes, l'arrivée Ground/Volume, les quotas,
+la pose changeante après fermeture du profil et la continuation finale sans
+nouveau grant. Ne pas fermer l'objectif global : catalogue autonome, plugins,
+DSL général et spline naturelle restent des écarts distincts.

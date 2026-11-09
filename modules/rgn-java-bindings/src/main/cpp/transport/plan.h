@@ -224,7 +224,9 @@ struct RgnPlan {
     RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
             const RgnGroundInput& input,
             const rgn::NavigationConfiguration* profile = nullptr);
-    RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world, const RgnSteeringPhaseInput& input);
+    RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
+            const RgnSteeringPhaseInput& input,
+            const rgn::NavigationConfiguration* profile = nullptr);
 
     const std::thread::id owner = std::this_thread::get_id();
     std::variant<rgn_java::HostWorld,

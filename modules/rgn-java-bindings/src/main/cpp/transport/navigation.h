@@ -3020,6 +3020,50 @@ typedef struct RgnAvoidanceAttempt {
     uint64_t selfIndex;
     uint32_t selfHullCoversPhase, reserved;
 } RgnAvoidanceAttempt;
+// No independent model/settings: the immutable profile owns them. The key and
+// population are borrowed through this attempt; pose callbacks outlive the plan.
+typedef struct RgnProfileSteeringPhaseInput {
+    RgnRevision world, frame, execution;
+    RgnObservation observed;
+    RgnVec3 gravity;
+    RgnSteeringKey movement;
+    double duration;
+    uint64_t work, maximumKeyBytes, maximumMovementKeyBytes, maximumConversionBytes;
+} RgnProfileSteeringPhaseInput;
+typedef struct RgnProfileSteeringNextPhase {
+    RgnRevision frame, execution;
+    uint64_t observationVersion;
+    RgnSteeringKey movement;
+    double duration;
+} RgnProfileSteeringNextPhase;
+// Exactly one intent. Null boundary makes the phase final. Missing avoidance
+// input when configured fails; peer permits currently return UNSUPPORTED.
+RGN_JAVA_API RgnStatus
+rgnNavigationProfilePrepareSteeringPhase(const RgnNavigationProfile*,
+                                         const RgnProfileSteeringPhaseInput*,
+                                         const RgnSteeringExtendedComposition*,
+                                         const RgnSteeringSelection*,
+                                         const RgnSteeringGuardSelection*,
+                                         const RgnSteeringPhaseHost*,
+                                         const RgnSnapshotPoseHost*,
+                                         const RgnAvoidanceAttempt*,
+                                         const RgnSteeringBoundary*,
+                                         RgnPlan**,
+                                         RgnSteeringSelectedPhaseReport*);
+// Uses the retained profile, original work grant, and a fresh population.
+// Pending effects refuse before decoding. Legacy free models cannot substitute.
+RGN_JAVA_API RgnStatus rgnSteeringContinueProfilePhase(RgnPlan*,
+                                                       const RgnProfileSteeringNextPhase*,
+                                                       const RgnSteeringExtendedComposition*,
+                                                       const RgnSteeringSelection*,
+                                                       const RgnSteeringGuardSelection*,
+                                                       const RgnSteeringPhaseHost*,
+                                                       const RgnAvoidanceAttempt*,
+                                                       const RgnSteeringBoundary*,
+                                                       RgnExecutionCommand*,
+                                                       RgnRevision*,
+                                                       RgnSteeringSelectedPhaseReport*);
+
 typedef struct RgnExecutionProposalDetails {
     RgnExecutionCommand command;
     RgnRevision coordination; // {0, 0} for commands without a phase permit.
