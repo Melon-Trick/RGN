@@ -1,0 +1,168 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.nio.file.Path;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.Steering.Composition;
+import rgn.Steering.CompositionSettings;
+import rgn.Steering.Drive;
+import rgn.Steering.Epoch;
+import rgn.Steering.ExtendedComposition;
+import rgn.Steering.Facing;
+import rgn.Steering.FacingObservation;
+import rgn.Steering.FacingSettings;
+import rgn.Steering.Input;
+import rgn.Steering.Issue;
+import rgn.Steering.Settings;
+import rgn.Steering.SpringSettings;
+import rgn.Steering.Target;
+import rgn.Steering.TargetMotion;
+import rgn.Steering.TimeModel;
+import rgn.Steering.Velocity;
+
+public final class SteeringRecipeContract {
+    private static final Vec3 ZERO = new Vec3(0, 0, 0), TARGET = new Vec3(10, 0, 0);
+    private static final Epoch EPOCH = new Epoch(new Revision(1, 1), 2);
+    private static final SteeringRecipe.Limits SETUP = new SteeringRecipe.Limits(128, 8192, 4096, 2048);
+    private static final Steering.Limits USE = new Steering.Limits(3, 64, 8192, 0, 0, 2048);
+    private static final CompositionSettings NO_SETTINGS =
+        new CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty());
+    private SteeringRecipeContract() {}
+    public static void main(String[] args) throws Exception {
+        if (args.length == 2) BindingPackageContract.verifyPackage(args);
+        var steering = Steering.load(Path.of(args[0]));
+        axes(steering); ownership(); validity(); resources(); composition(steering);
+        System.out.println("PASS recipe: axes, ownership/thread, validity, resources, composition");
+    }
+    private static Input input(Steering.Limits limits) {
+        return new Input(new State(ZERO, ZERO, OptionalLong.empty(), 0), new Revision(5, 2), EPOCH, .25,
+            new Settings(10, 100, 0, 1, OptionalDouble.empty(), null, null, OptionalDouble.empty(),
+                new FacingSettings(2, 4, 100)), limits);
+    }
+    private static ExtendedComposition intent(String linear) {
+        return new ExtendedComposition(new Composition(new Target(TARGET, null), null, null, null, null),
+            linear, null, null, OptionalDouble.empty(), null, null, null, null, NO_SETTINGS);
+    }
+    private static SteeringRecipe open() {
+        return SteeringRecipe.builder(SETUP).linear(new String("rgn.seek")).build().recipe().orElseThrow();
+    }
+    private static void axes(Steering steering) {
+        try (var recipe = open()) {
+            require(recipe.axes().linear().orElseThrow().equals("rgn.seek")
+                && recipe.axes().radial().isEmpty() && !recipe.axes().normalVelocity(), "native inspection");
+            var actual = recipe.compose(input(USE), intent(null));
+            var expected = steering.composeExtended(input(USE), intent("rgn.seek"));
+            require(actual.preference().status() == Status.READY
+                && actual.preference().velocity().equals(expected.preference().velocity()), "native parity");
+        }
+    }
+    private static void ownership() throws Exception {
+        var builder = SteeringRecipe.builder(SETUP).linear("rgn.seek");
+        var built = builder.build();
+        try { builder.linear("rgn.flee"); throw new AssertionError("sealed builder accepted"); }
+        catch (IllegalStateException expected) {}
+        var recipe = built.recipe().orElseThrow();
+        var snapshot = recipe.axes();
+        var failure = new AtomicReference<Throwable>();
+        var thread = new Thread(() -> {
+            try {
+                try { recipe.compose(input(USE), intent(null)); throw new AssertionError("foreign compose"); }
+                catch (IllegalStateException expected) {}
+                try { recipe.close(); throw new AssertionError("foreign close"); }
+                catch (IllegalStateException expected) {}
+            } catch (Throwable thrown) { failure.set(thrown); }
+        });
+        thread.start(); thread.join();
+        if (failure.get() != null) throw new AssertionError(failure.get());
+        require(recipe.compose(input(USE), intent(null)).preference().status() == Status.READY, "preserved owner");
+        recipe.close(); recipe.close();
+        require(snapshot.linear().orElseThrow().equals("rgn.seek"), "owned inspection survives close");
+        try { recipe.compose(input(USE), intent(null)); throw new AssertionError("closed compose"); }
+        catch (IllegalStateException expected) {}
+    }
+    private static void validity() {
+        try (var recipe = open()) {
+            var conflict = recipe.compose(input(USE), intent("rgn.flee"));
+            require(conflict.preference().status() == Status.INVALID && conflict.preference().velocity().isEmpty(),
+                    "no overwrite");
+            require(recipe.compose(input(USE), intent("")).preference().status() == Status.INVALID, "empty is invalid");
+        }
+        var unknown = SteeringRecipe.builder(SETUP).linear("unknown").build();
+        require(unknown.recipe().isEmpty() && unknown.report().issue() == Issue.UNKNOWN_STRATEGY, "unknown");
+        var incompatible = SteeringRecipe.builder(SETUP).linear("rgn.seek").radial("rgn.seek").build();
+        require(incompatible.recipe().isEmpty() && incompatible.report().status() == Status.INVALID, "bases");
+        var malformed = SteeringRecipe.builder(SETUP).linear("\ud800").build();
+        require(malformed.recipe().isEmpty() && malformed.report().status() == Status.INVALID, "UTF16 refusal");
+    }
+    private static void resources() {
+        var baseline = SteeringRecipe.builder(SETUP).linear("rgn.seek").build();
+        var measured = baseline.report(); baseline.recipe().orElseThrow().close();
+        var exactLimits = new SteeringRecipe.Limits(128, measured.peakBytes(), measured.wireBytes(), measured.work());
+        var exact = SteeringRecipe.builder(exactLimits).linear("rgn.seek").build();
+        try (var recipe = exact.recipe().orElseThrow()) {
+            require(exact.report().status() == Status.READY && measured.handleBytes() > 0
+                && measured.quotaControlBytes() > 0, "exact native and wire limits");
+            var composed = recipe.compose(input(USE), intent(null));
+            long work = composed.preference().work();
+            var exactUse = new Steering.Limits(3, 64, 8192, 0, 0, work);
+            require(recipe.compose(input(exactUse), intent(null)).preference().status() == Status.READY, "exact use");
+            var lessUse = new Steering.Limits(3, 64, 8192, 0, 0, work - 1);
+            require(recipe.compose(input(lessUse), intent(null)).preference().status() == Status.WORK_LIMIT, "one less use");
+        }
+        var lessWork = new SteeringRecipe.Limits(128, 8192, 4096, measured.work() - 1);
+        require(SteeringRecipe.builder(lessWork).linear("rgn.seek").build().report().status() == Status.WORK_LIMIT,
+            "one less setup credit");
+        var lessBytes = new SteeringRecipe.Limits(128, measured.peakBytes() - 1, 4096, 2048);
+        require(SteeringRecipe.builder(lessBytes).linear("rgn.seek").build().report().status() == Status.MEMORY_LIMIT,
+            "one less payload byte");
+        var lessWire = new SteeringRecipe.Limits(128, 8192, measured.wireBytes() - 1, 2048);
+        var refused = SteeringRecipe.builder(lessWire).linear("rgn.seek").build();
+        require(refused.recipe().isEmpty() && refused.report().status() == Status.MEMORY_LIMIT
+            && refused.report().work() == 0, "wire refuses before native publication");
+        System.out.println("recipe setup " + measured);
+    }
+    private static ExtendedComposition facingIntent(String faceKey, String driveKey, Epoch observedEpoch) {
+        return new ExtendedComposition(
+            new Composition(new Target(TARGET, null), null, null, null,
+                new Facing(faceKey, new FacingObservation(new Vec3(0,0,1), ZERO, observedEpoch, null),
+                    null, null, null, null)),
+            null, null, new Drive(driveKey, EPOCH, new Velocity(new Vec3(2,0,0))),
+            OptionalDouble.empty(), null, null, null, null, NO_SETTINGS);
+    }
+    private static void composition(Steering steering) {
+        try (var recipe = SteeringRecipe.builder(SETUP).drive("rgn.move-velocity")
+                             .facing("rgn.face-target").build().recipe().orElseThrow()) {
+            var actual = recipe.compose(input(USE), facingIntent(null, null, EPOCH));
+            var expected = steering.composeExtended(input(USE), facingIntent("rgn.face-target", "rgn.move-velocity", EPOCH));
+            require(actual.preference().status() == Status.READY && actual.preference().angularVelocity().isPresent()
+                && actual.preference().velocity().equals(expected.preference().velocity())
+                && actual.preference().angularVelocity().equals(expected.preference().angularVelocity()), "two axes");
+            var stale = recipe.compose(input(USE), facingIntent(null, null, new Epoch(EPOCH.frame(), 1.75)));
+            require(stale.preference().status() == Status.STALE && stale.preference().issue() == Issue.STALE_FACING
+                && stale.preference().velocity().isEmpty(), "no refreshing epoch");
+            require(recipe.compose(input(USE), intent(null)).preference().status() != Status.READY, "no fake blocks");
+        }
+        var gains = new SpringSettings(4, 4, .5, OptionalDouble.empty());
+        try (var recipe = SteeringRecipe.builder(SETUP).linear("rgn.spring").build().recipe().orElseThrow()) {
+            var motion = new TargetMotion(ZERO, EPOCH.frame(), new Revision(2,1), 2, 3, TimeModel.LINEAR);
+            var axes = new Composition(new Target(TARGET, motion), null, null, null, null);
+            var borrowed = new ExtendedComposition(axes, null, null, null, OptionalDouble.empty(),
+                null, null, null, null, NO_SETTINGS);
+            var explicit = new ExtendedComposition(axes, "rgn.spring", null, null, OptionalDouble.empty(),
+                null, null, null, null, NO_SETTINGS);
+            var actual = recipe.compose(input(USE), borrowed, gains);
+            var expected = steering.composeExtended(input(USE), explicit, gains);
+            require(actual.preference().status() == Status.READY
+                && actual.preference().velocity().equals(expected.preference().velocity()), "native spring");
+        }
+    }
+    private static void require(boolean value, String message) {
+        if (!value) throw new AssertionError(message);
+    }
+}

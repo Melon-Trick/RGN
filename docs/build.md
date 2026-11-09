@@ -5396,7 +5396,7 @@ T167 est terminée dans ce périmètre ; la qualification globale reste ouverte.
 ## Couverture des contrats C++ / C / Java / chaînes — T168
 
 Audit initial du 9 novembre 2026, sur les déclarations et consommateurs du
-commit `2fd4951fa`, actualisé après les raccords T168–T170 ci-dessous. Les preuves
+commit `2fd4951fa`, actualisé après les raccords T168–T172 ci-dessous. Les preuves
 citées sont celles des lots concernés : cet inventaire ne les rejoue pas et
 ne qualifie pas une parité exhaustive. Le C
 ci-dessous est le transport `src/main/cpp/transport/navigation.h` du module
@@ -5407,6 +5407,7 @@ du transport reste un écart U25.
 
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
+| SteeringRecipeBuilder / SteeringRecipe.bind | rgnSteeringRecipeCreate/Inspect/Destroy/Compose ; SteeringRecipe.Builder/AutoCloseable | [Recette C/Java possédée](#owned-steering-recipe-binding), cinq catégories direct/paquet Windows/Linux | Préférence seulement ; phase/profil/continuation et gardes de recette non raccordés, registre builtin du binding uniquement |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `RgnGroundInput`, `RgnVolumeInput`, repères mixtes ; `GroundRequest`, `VolumeRequest`, `MixedRequest`, `RegionalGeometry` | Mondes des trois chaînes ; [dimensions](#dimensional-qualification), [profil commun](#shared-native-navigation-profile) | Les demandes ordinaires reconstruisent leur vue ; pas de handle Java générique pour chaque ressource géométrique |
 | Déclarations, samples, séquences, catalogue `movement/` | `RgnMove`, sampled search, séquences, `RgnNamedProfileMove` ; requests et `NavigationProfile` | Catalogue + sélection explicite ; [profil](#shared-native-navigation-profile), [pose hôte](#resolved-oriented-following) | Pas toute extension opaque `MovementModel` C++, ni catalogue autonome partageable Java |
@@ -6239,3 +6240,73 @@ et 391 hors de cette base ciblée. Le document utilisateur steering.txt est
 inchangé. Aucun gain de performance/RSS n'est annoncé. La portée reproductible
 figure dans [le guide des tests](../tools/test/DEVELOPMENT.md).
 **T171 est close pour ce contrat.** Le backlog global et le DSL général restent ouverts.
+
+
+<a id="owned-steering-recipe-binding"></a>
+
+## Recette de steering native exposée C/Java — T172 P07–P09
+
+U19/U25 : le builder fluide Java SteeringRecipe.builder(limits).linear(key).build()
+publie un vrai propriétaire C++ SteeringRecipe ; aucune formule/registry de
+steering n'est dupliquée en Java. Six axes possibles et normalVelocity,
+inspection copiée côté Java, fermeture explicite AutoCloseable sur le thread
+créateur. La recette conserve seulement les choix, jamais observations, corps,
+monde ou autorité. Les snapshots d'inspection Java restent lisibles après close ;
+le C emprunte les clés jusqu'à destruction du handle. Pas de finalizer.
+
+Le C ajoute les DTO RecipeInput/Report/Info et quatre fonctions
+rgnSteeringRecipeCreate/Inspect/Destroy/Compose. L'ABI reste 4 : les vieux
+layouts/signatures sont conservés et jextract 25 régénère les deux plateformes.
+Un client utilisant ces nouveaux symboles nécessite le binaire mis à jour ;
+ABI 4 signifie ici compatibilité des layouts existants, pas présence de toutes
+les futures extensions dans un ancien binaire.
+
+L'overlay de taille fixe remplit uniquement les clés {NULL,0} depuis la recette.
+Il ne remplace ni chaîne vide explicite, ni longueur malformée, ni autre clé.
+Les blocs facing/normal/drive requis restent fournis par l'hôte. Le décodeur
+existant, SteeringRecipe.bind puis NavigationBuilder.composeSteering consomment
+le même grant ; spring réutilise ses paramètres typés et son calcul existants.
+La liaison ne remet aucune observation à l'heure et ne certifie aucun mouvement.
+Les arènes d'appel ne survivent pas au retour et aucun pointeur de celles-ci
+n'est retenu par la recette.
+
+Ressources distinctes : maximumBytes borne le payload alloué par le builder
+natif, maximumKeyBytes ses caractères totaux ; contrôleur et handle fixes sont
+rapportés séparément. Le transport Java a maximumWireBytes, débité avant
+publication (buffer d'inspection inclus). Ces compteurs excluent VM, allocateur,
+blocs de contrôle standards et RSS. Pour une clé rgn.seek, mêmes mesures sur
+Windows/Linux x64 : 13 crédits de création, 8 caractères, 320 octets de
+payload/pic, contrôle 48, handle 24, wire Java 272. Ce sont des octets demandés
+et des unités de travail, pas une mesure de performance CPU.
+
+Décisions/alternatives : handle possédé plutôt que pointeurs d'arène ou
+reconstruction par appel ; snapshot plutôt que référence de membre pendante ;
+ajouts plutôt que modification des DTO. Sources indépendantes revérifiées :
+[Oracle FFM 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html),
+[Core Guidelines R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership),
+[SWIG 4.3, ownership des proxies/références](https://www.swig.org/Doc4.3/Java.html).
+Ces références orientent ownership/interop, pas un remplacement de jextract.
+
+Qualification ciblée : cinq catégories axes, ownership/thread, validité,
+ressources, composition multi-axes/spring ; cinq CTests C ABI plus deux
+régressions C steering/phase par OS. Java testSteeringRecipeJava et
+testSteeringRecipePackage passent les cinq catégories, puis testSteeringJava
+passe les consommateurs du wire, sur les deux OS. Sont vérifiés notamment
+mutation/destruction des clés d'entrée, thread étranger, close répété/refus
+après close, clé/axe contraire, observation périmée, grants/octet exacts et
+un de moins, refus wire avant publication. Le nouveau test C++ du transport
+utilise le même lien runtime statique MinGW que les probes existantes pour ne
+pas réintroduire les DLL de toolchain manquantes. Les tests C existants
+continuent aussi à compiler le header ajouté.
+
+Les phases/profils physiques/continuations de recette et la composition
+conditionnelle durable restent ouverts dans T172. Les régressions de phases
+existantes ne prouvent pas le raccord de cette nouvelle API à ces phases.
+Pas de qualification Studio/Paper déduite, backlog global inchangé à 17/22.
+
+
+Clang-format 22.1.8 : 453 fichiers possédés conformes. Audit de nommage
+ciblé via trois unités C++, 41 fichiers couverts, 412 hors de cette base
+ciblée, aucun diagnostic/échec de parsing. Ce scope n'est pas un nouvel
+audit de tout le dépôt. Arbres/paquets réutilisés ; jextract temporaire
+supprimé après génération. Document utilisateur steering.txt inchangé.

@@ -92,12 +92,22 @@ final class SteeringWire implements SegmentAllocator {
     private final long maximumWireBytes;
     private final long maximumKeyBytes;
     private long used;
+    private final boolean recipeKeys;
 
     SteeringWire(Arena arena, Limits limits) {
-        this(arena, limits.maximumWireBytes(), limits.maximumKeyBytes());
+        this(arena, limits, false);
+    }
+
+    SteeringWire(Arena arena, Limits limits, boolean recipeKeys) {
+        this(arena, limits.maximumWireBytes(), limits.maximumKeyBytes(), recipeKeys);
     }
 
     SteeringWire(Arena arena, long maximumWireBytes, long maximumKeyBytes) {
+        this(arena, maximumWireBytes, maximumKeyBytes, false);
+    }
+
+    private SteeringWire(Arena arena, long maximumWireBytes, long maximumKeyBytes, boolean recipeKeys) {
+        this.recipeKeys = recipeKeys;
         this.arena = arena;
         this.maximumWireBytes = maximumWireBytes;
         this.maximumKeyBytes = maximumKeyBytes;
@@ -392,7 +402,7 @@ final class SteeringWire implements SegmentAllocator {
 
     private MemorySegment facing(Facing value) {
         var output = RgnSteeringFacing.allocate(this);
-        writeKey(RgnSteeringFacing.strategy(output), value.strategy(), true);
+        writeKey(RgnSteeringFacing.strategy(output), value.strategy(), !recipeKeys);
         if (value.observed() != null) {
             RgnSteeringFacing.observed(output, facingObservation(value.observed()));
         }
@@ -518,7 +528,7 @@ final class SteeringWire implements SegmentAllocator {
         if (value.normal() != null) {
             var input = value.normal();
             var normal = RgnSteeringPlaneCorrection.allocate(this);
-            writeKey(RgnSteeringPlaneCorrection.strategy(normal), input.strategy(), true);
+            writeKey(RgnSteeringPlaneCorrection.strategy(normal), input.strategy(), !recipeKeys);
             GroundWire.write(RgnSteeringPlaneCorrection.origin(normal), input.origin());
             GroundWire.write(RgnSteeringPlaneCorrection.normal(normal), input.normal());
             RgnSteeringPlaneCorrection.signedDistance(normal, input.signedDistance());
@@ -561,7 +571,7 @@ final class SteeringWire implements SegmentAllocator {
 
     private MemorySegment drive(Drive value) {
         var output = RgnSteeringDrive.allocate(this);
-        writeKey(RgnSteeringDrive.strategy(output), value.strategy(), true);
+        writeKey(RgnSteeringDrive.strategy(output), value.strategy(), !recipeKeys);
         writeEpoch(RgnSteeringDrive.epoch(output), value.epoch());
         var payload = RgnSteeringDrive.value(output);
         RgnSteeringDrive.kind(output, switch (value.target()) {

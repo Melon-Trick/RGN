@@ -308,6 +308,18 @@ public final class Steering {
         }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()));
     }
 
+    static ExtendedReport composeRecipe(MemorySegment recipe, Input input,
+                                         ExtendedComposition observations, SpringSettings spring) {
+        Objects.requireNonNull(observations);
+        return withWire(input, (wire, request) -> {
+            var output = RgnSteeringExtendedReport.allocate(wire);
+            var status = Status.fromWire(RgnNative.rgnSteeringRecipeCompose(recipe, request,
+                wire.extendedComposition(observations),
+                spring == null ? MemorySegment.NULL : wire.springSettings(spring), output));
+            return readExtended(status, output, wire.used());
+        }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()), true);
+    }
+
     public ExtendedReport composeExtended(Input input, ExtendedComposition composition, SpringSettings spring) {
         Objects.requireNonNull(composition);
         Objects.requireNonNull(spring);
@@ -379,8 +391,13 @@ public final class Steering {
     }
 
     private static <T> T withWire(Input input, WireCall<T> operation, Function<Report, T> onFailure) {
+        return withWire(input, operation, onFailure, false);
+    }
+
+    private static <T> T withWire(Input input, WireCall<T> operation, Function<Report, T> onFailure,
+                                   boolean recipeKeys) {
         try (var arena = Arena.ofConfined()) {
-            var wire = new SteeringWire(arena, input.limits());
+            var wire = new SteeringWire(arena, input.limits(), recipeKeys);
             try {
                 return operation.run(wire, wire.input(input));
             } catch (SteeringWire.Failure failure) {

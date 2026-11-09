@@ -3188,3 +3188,18 @@ rgn.steering-execution-contracts dans les arbres existants. Scope final :
 Vingt-quatre CTests par OS. resources/ownership du binaire recette affichent
 les octets/crédits et la taille inline ; ce n'est pas du temps CPU ou du RSS.
 Pas de qualification Java de recette déduite de cette unité native.
+
+Pour P07–P09 (première unité transport) cibler cinq catégories C/Java des
+recettes : axes/valeurs, ownership/thread, validité/fraîcheur, ressources
+exactes, composition multi-axes/spring. Tester refus des clés contradictoires
+ou malformées, bloc manquant, travail/octet de moins et survie des inputs.
+Scopes CTest : ^rgn[.]java-steering-recipe- et régression
+^rgn[.]java-steering(-phase)?-contract$. Java : testSteeringRecipeJava et
+testSteeringRecipePackage, puis testSteeringJava. Réutiliser arbres et paquets
+Windows/Linux ; régénérer FFM pour les ajouts ABI. La préférence seule ne
+qualifie pas les phases/profils physiques, qui restent au lot suivant.
+
+P07–P09 transport qualifié via rgn_java_steering_recipe_contract (C++ consommant
+l'ABI C, dont thread étranger), cinq CTests et les deux régressions C existantes
+par OS ; testSteeringRecipeJava/Package + testSteeringJava Windows/Linux.
+Pas de nouveau scope physique tant que cette recette n'atteint pas preparePhase.

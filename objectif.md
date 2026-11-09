@@ -113,18 +113,20 @@ avec cinq catégories et 24 tests ciblés par OS, dont les parcours physiques
 gardés Ground/Volume et le refus sur obstacle. Les autres écarts de la table
 restent ouverts.
 
-Priorité suivante : raccorder la recette au binding C/Java avant d'ajouter
-d'autres familles natives au DSL. L'audit du transport a identifié
-steering_wire::decodeComposition, CompositionStorage, extendComposition et
-evaluateComposition comme chemin existant ; le réutiliser plutôt que copier le
-calcul ou un propriétaire. Les clés dynamiques normal/drive/facing sont
-actuellement exigées par le decoder : définir explicitement comment la recette
-les fournit quand le payload de liaison les omet, sans masquer une clé ou un
-axe contraire à la recette. Définir handles/quotas/thread/lifetimes, inspection
-et intégration au profil, puis documenter les sources et implémenter des
-ajouts ABI cohérents. Qualifier C/Java direct et paquets sur les deux OS ;
-T172 ne peut être close par le seul résultat natif. Aucune nouvelle validation
-d'architecture demandée dans ce périmètre délégué.
+Le [premier raccord C/Java de recette](docs/build.md#owned-steering-recipe-binding)
+P07–P09 est qualifié : création/inspection/fermeture et préférence multi-axes,
+cinq catégories en direct/paquet sur les deux OS, avec régressions du wire.
+Priorité suivante : intégrer cette même recette aux phases physiques,
+profils et continuations existants avant d'ajouter d'autres familles natives
+au DSL. Réutiliser bindRecipe/decodeComposition et preparePhase ; ne pas
+composer une préférence puis la réévaluer comme un nouveau drive (double
+pipeline/grant). Garder observations et sélection par phase, unique autorité,
+mouvement autorisé par le profil, réglages résolus et grant restant. Définir
+la propriété d'une recette refermée pendant un callback et les intentions
+conditionnelles ; aucun pointeur/handle fermé ne doit être retenu dans la phase.
+Qualifier les effets observés Ground/Volume et refus physiques via Java direct
+et paquets sur les deux OS. T172 reste ouverte, sans nouvelle validation
+d'architecture dans le périmètre délégué.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 
@@ -135,7 +137,7 @@ ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Terminal possédé, préparation empruntée |
 | Routing/réparation | registres et NavigationBuilder | routing/repair et sessions | Pas de sous-chaîne native possédée commune |
 | Smoothing | SmoothingSettings.chain et SmoothingRegistry | PlanSmoothing.Settings | Assemblage fluide de famille absent |
-| Steering/gardes | Composition/Selection/GuardProgram et sélecteur | Steering, SteeringGuard, SteeringPhase | all/any/not possédés en Java ; forêt d'indices empruntée en C++ |
+| Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Recette possédée C/Java qualifiée ; raccord durable des gardes/profils/phases restant |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
@@ -237,3 +239,53 @@ build reçoit le registre et vérifie existence/rôle de chaque clé sans exécu
 les callbacks. Une recette inconnue ne doit pas sembler disponible. Le registre
 n'est pas retenu : une évaluation dans un autre registre reste contrôlée par
 celui-ci. Les coûts de lookup standard s'ajoutent à la copie des caractères.
+
+### P07–P09 — Transport des recettes natives
+
+P07 — Un handle C opaque possède exactement la SteeringRecipe native et son
+thread créateur ; création/inspection/destruction et composition synchrones
+passent par le garde de réentrance existant. Java expose un builder fluide et
+AutoCloseable, jamais un calcul d'algorithme. La fermeture est explicite sur
+le thread propriétaire ; pas de finalizer ni de partage implicite. Les clés
+d'inspection C sont empruntées jusqu'à destruction, Java en copie un snapshot
+borné. Le résultat de préférence n'est pas une admission physique.
+
+P08 — Un overlay de taille fixe complète seulement les clés canoniquement
+absentes {null,0} depuis la recette. Les six axes restent soumis au décodeur
+existant puis à SteeringRecipe.bind, avec un même WorkBudget ; aucune clé
+explicite ou malformée n'est remplacée. Les blocs d'observation normal/facing/
+drive restent obligatoires si sélectionnés ; aucune observation synthétique,
+aucun timestamp renouvelé. Le remplissage et la copie sont O(1) en axes,
+la validation et les comparaisons O(B) en octets de clés. Les deux lectures
+(décodage puis liaison) sont débitées, pas de grant renouvelé.
+
+P09 — Ajouts de symboles/DTO uniquement : ABI 4 et anciens layouts conservés.
+Le plafond natif maximumBytes vise les allocations demandées du payload du
+builder existant ; handle fixe et contrôle de quota sont rapportés séparément,
+sans prétention de borne RSS. Le wire Java possède sa limite distincte.
+Les registres builtin déjà exposés sont utilisés ; les callbacks arbitraires
+de registre C++ ne deviennent pas disponibles par cette façade.
+Première unité transport : création, inspection et préférence composée C/Java,
+avec et sans spring. Raccord physique/profil/continuation reste à réaliser
+ensuite dans les propriétaires existants, sans nouvelle autorité. Ne pas
+déclarer T172 finie sur cette seule unité.
+
+Alternatives : sérialiser/reconstruire la recette à chaque agent (copies et
+budgets de setup répétés), conserver les pointeurs de l'arène Java (dangling),
+réécrire les axes en Java (deux comportements), modifier les vieux DTO
+(rupture ABI inutile), laisser le GC décider du nettoyage (quota nondéterministe).
+Le handle natif et l'overlay canonique évitent ces chemins, au prix d'une
+fermeture explicite et d'un coût fixe de handle visible.
+
+Sources indépendantes relues pour ce raccord :
+- [Oracle Java 25 FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html) :
+  arènes confinées et durée de vie des buffers d'appel ; une arène Java ne
+  possède pas automatiquement un objet C++ créé par une fonction native.
+- [Core Guidelines R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) :
+  ownership explicite et partage seulement nécessaire ; le handle possède la
+  recette qui partage déjà son stockage immuable, sans nouveau graphe.
+- [SWIG 4.3, ownership et références de membres](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  comparaison avec les proxies générés et leur gestion de mémoire ; le chapitre
+  sur les membres montre le risque d'un enfant survivant à son parent natif.
+  Aucun changement de générateur ni reprise de code SWIG ; jextract reste
+  le générateur du transport FFM et Java copie les inspections.
