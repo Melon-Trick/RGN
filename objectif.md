@@ -202,6 +202,64 @@ et le compteur global reste 17/22 tant que les obligations ouvertes ne sont pas 
 Première action : cartographier les blocs du profil C/Java vers les deux modes
 natifs et choisir la voie de composition qui préserve leur sémantique complète.
 
+### P33 — décision de raccord instruite avant code
+
+L'audit du transport confirme douze sections natives : strategy, search, checks,
+sequence, execution, path, incremental, steering, smoothing, following,
+steeringAvoidance et steeringRecipe. Les options communes et la couche profil
+restent distinctes ; la réparation possède sa révision et son snapshot. Les
+catalogues/sélections ont déjà leur capture bornée. Le transport ne doit pas
+transformer une section de profil en réglage commun pour satisfaire le builder.
+
+Premier complément nécessaire : le constructeur composé accepte aussi un input
+capturé common + profile, seulement lorsque sa révision profil correspond
+exactement à celle du constructeur. Ses sous-chaînes complètent cette UNIQUE
+couche avec des sections disjointes. Deux déclarations du même bloc sont une
+erreur, même si leurs valeurs paraissent égales : pas de priorité implicite,
+fusion récursive ou valeur invalide masquée. Base, requête et movementRequest
+restent refusés. L'ancien cas de refus pour deux révisions de profil reste refusé.
+Les origines communes/profil et les permissions de requête restent celles du
+résolveur canonique. Une absence hérite ; zéro est conservé.
+
+L'assemblage privé transfère les sections déjà possédées, sans nouveau catalogue
+de sections ni propriétaire. Les douze champs typés sont parcourus une fois sous
+le grant de résolution : O(F), F fixé par NavigationOverrides, et O(1) mémoire
+auxiliaire ; capture/adaptation des clés, passes, poids et publication gardent
+leurs coûts et plafonds distincts. Les snapshots ne retiennent pas le grant.
+Les PMR et modèles partagés gardent leurs durées de vie existantes. Aucun ABI C
+ni layout public n'est ajouté dans ce premier complément ; le raccord C/Java
+suivant devra publier des quotas de capture/composition explicites, sans inventer
+de plafonds dérivés cachés à partir du nombre de sections.
+
+Alternatives écartées : rabattre les surcharges dans common perd les origines ;
+laisser C/Java fusionner créerait une deuxième sémantique ; conserver un snapshot
+déjà résolu comme base du nouveau constructeur masque le rôle et ne transmet pas
+les entrées capturées ; une priorité last-wins entre deux déclarations du même
+profil rend les erreurs dépendantes de l'ordre d'adaptation. La complétion
+disjointe est un choix RGN, pas une règle universelle des sources suivantes.
+
+Trois travaux primaires indépendants revérifiés pour ce raccord :
+
+- [C++ Core Guidelines, I.1/I.4/I.5 et R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés, préconditions explicites et propriété gérée par les ressources.
+  Motive le même record natif et le refus explicite des collisions ; ne prescrit
+  ni nos révisions ni la stratégie de fusion choisie.
+- [OMPL, Planner, setup/checkValidity/setProblemDefinition](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
+  distingue paramètres, problème, préparation et recherche ; changer un problème
+  peut exiger de vider l'état. Motive la conservation des rôles et validations
+  du propriétaire existant ; OMPL n'apporte pas nos quotas ou profils immuables.
+- [Oracle Java 25, Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  portée temporelle, fermeture et confinement des segments. Le prochain binding
+  doit capturer avant fermeture et respecter les propriétaires ; une référence
+  Java ou un proxy fluent ne prolonge pas automatiquement un pointeur C. Cette
+  source ne définit pas la composition des sections natives.
+
+Qualification de ce complément avant raccord : étendre les cinq catégories
+fluent existantes, garder les cinq capture et les consommateurs smoothing
+directs. Vérifier toutes les sections, collisions, révisions/rôles, durées de vie,
+permissions et limites atomiques, puis recherches/préparations Ground/Volume
+avec ces inputs. Ce résultat ne qualifiera pas encore une nouvelle façade Java.
+
 ### Critères de fin et suite de T172
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs

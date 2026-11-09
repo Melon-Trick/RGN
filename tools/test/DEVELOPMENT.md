@@ -3740,3 +3740,13 @@ qualifient le setup natif et les vrais registres/parcours Ground/Volume ; les
 contrôles C/JVM couvrent la compatibilité existante, pas la façade de ce nouvel
 API. Compteurs, défauts de fixtures, commandes/outils et limites dans
 docs/build.md#native-profile-subchains. Aucun Studio/Paper ou gain CPU/RSS.
+
+T172 P33, complément natif avant raccord C/Java : étendre les cinq catégories
+fluent existantes (composition, lifetime, permissions, resources, consumers)
+avec une couche profil capturée, sans nouvelle cible. Couvrir la conservation
+des douze sections, collisions de blocs, révisions/rôles, PMR/durées de vie,
+permissions et refus atomiques, puis Ground/Volume réellement préparés.
+Régressions directes navigation-profile, configuration-capture et
+navigation-smoothing, soit le même scope de 29 contrôles natifs par OS.
+Pas de nouveau layout public, ABI C ou génération FFM ; les résultats de ce
+complément ne qualifient pas la façade C/Java qui reste à raccorder.
