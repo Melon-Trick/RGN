@@ -7505,3 +7505,67 @@ conventionnel en classpath, sans isolation JPMS ; recompilation requise.
 Les références/guards/quotas existants sont conservés, aucun gain CPU/RSS
 annoncé. Steering utilisateur préservé et exclu du commit. T172 reste ouverte
 pour la composition durable et le DSL ; compteur global inchangé (17/22).
+
+<a id="native-profile-steering-recipe"></a>
+## Recette portée par le profil — T172 P30, qualification native
+
+Raccord C++ dans le résolveur existant, NavigationBuilder.composeSteering et
+la préparation commune des phases/continuations. Les algorithmes, modèles et
+contrats physiques restent ceux des services existants.
+[Contrat, décisions, alternatives et trois sources](kernel.md#profile-steering-recipe).
+
+Cinq catégories nouvelles passent sur Windows x64 et Linux x64 :
+
+    rgn.navigation-steering-recipe-resolution
+    rgn.navigation-steering-recipe-permissions
+    rgn.navigation-steering-recipe-lifetime
+    rgn.navigation-steering-recipe-resources
+    rgn.steering-execution-configured-recipe
+
+Douze régressions directes passent sur les deux OS : navigation-configuration,
+configuration-incremental-resolution/permissions/snapshot ; cinq catégories
+steering-recipe axes/ownership/validity/resources/composition ; phases
+steering-execution ground/volume/continuation-refusals. Dix-sept contrôles
+distincts par OS ; seule la catégorie physique est relancée après son extension.
+
+La catégorie physique couvre Ground/Volume avec translation seule et
+translation + orientation (radial, tangentiel, facing), fermeture des
+configurations/recettes avant effet, arrivée observée, continuation sur une
+cible fraîche sous la même autorité/grant, et refus d'un mode contradictoire
+sans nouvel endpoint puis arrêt physique explicite. Les quatre catégories
+de configuration vérifient les trois couches/origines, absence/héritage,
+recette moved-from invalide même remplacée, permissions indépendantes et
+non extensibles, copies/base partageant la même allocation jusqu'à sa dernière
+référence, cap des clés de toutes les couches, quota de travail nul, refus
+du chemin weighted-terms et compte exact du bind dans la préférence.
+
+Commande de construction ciblée, dans chaque arbre existant :
+
+    cmake --build build/gradle/products/rgn-kernel/native/<OS> --target rgn.navigation-steering-recipe-contracts rgn.navigation-contracts rgn.steering-execution-contracts rgn.steering-recipe-contracts --parallel 2
+
+Windows : PATH du compilateur MinGW configuré fourni à ses sous-processus.
+La première invocation sans ce répertoire échouait sans diagnostic ; avec
+son PATH, le compilateur a signalé un paramètre en collision, corrigé en
+requestedComposition. Aucun assouplissement du contrat ou du test.
+
+Sous Linux, contrôle complémentaire de la catégorie physique seule :
+cible existante rgn.steering-execution-sanitized, ASAN_OPTIONS=detect_leaks=1,
+UBSAN_OPTIONS=halt_on_error=1, argument configured-recipe. Sortie zéro,
+sans diagnostic ASan/UBSan. Arbre sanitized existant réutilisé ; ses objets
+dépendants sont recompilés, aucune nouvelle copie SDK ou arbre ajouté.
+
+Formatter 22.1.8 : write puis check, 454 fichiers détenus, zéro écart final.
+Nommage : tools/check_cpp_naming.py et clang-tidy 22 sur les commandes de la
+base Linux existante, sous-ensemble temporaire inchangé des cinq unités
+modifiées, sept chemins changés parsés (deux en-têtes inclus), zéro diagnostic.
+Unité physique revérifiée après extension, zéro diagnostic. Aucun chemin
+changé non parsé ; 399 autres chemins d'inventaire sont hors de l'audit initial
+(419 après la seule revérification physique), couverture globale non revendiquée.
+Aucun rapport/capture persistant ou copie de cache créé.
+
+Limites : modèle physique analytique de ces contrats, pas de nouvelle scène
+Studio/Paper/Minecraft, profilage ou qualification de tout le produit.
+Les bindings C/Java et packages ne sont ni étendus ni reconstruits pour P30 ;
+ne pas y annoncer encore la sélection détenue par profil. C++ : recompiler
+ses consommateurs. Le compteur global reste 17/22 et T172/P30 restent ouverts
+pour le raccord C/Java, les gardes durables et la composition fluide entière.

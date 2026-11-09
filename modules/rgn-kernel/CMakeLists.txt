@@ -315,7 +315,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.steering-execution-contracts tests/steering_execution_tests.cpp)
     target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
-    foreach(category ground volume sweep authority resources
+    foreach(category ground volume sweep authority resources configured-recipe
             conditional-ground conditional-volume conditional-obstacle conditional-stop guarded-phase
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals
@@ -467,6 +467,13 @@ if(BUILD_TESTING)
     foreach(category ground volume repair resources validity flow-field)
         add_test(NAME "rgn.movement-graph-${category}" COMMAND rgn.movement-graph-contracts "${category}")
         set_tests_properties("rgn.movement-graph-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.navigation-steering-recipe-contracts tests/navigation_steering_recipe_tests.cpp)
+    target_link_libraries(rgn.navigation-steering-recipe-contracts PRIVATE RGN::Kernel)
+    foreach(category resolution permissions lifetime resources)
+        add_test(NAME "rgn.navigation-steering-recipe-${category}"
+            COMMAND rgn.navigation-steering-recipe-contracts "${category}")
+        set_tests_properties("rgn.navigation-steering-recipe-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     target_link_libraries(rgn.navigation-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")

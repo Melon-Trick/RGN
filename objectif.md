@@ -133,10 +133,10 @@ Les décisions et qualifications terminées sont dans leurs documents propriéta
 - [Audit de couverture](docs/build.md#binding-contract-coverage) et backlog
   global : les services accessibles en direct ne prouvent pas le DSL entier.
 
-La possession durable des recettes par le profil, les choix conditionnels et
-les autres sous-chaînes restent à réaliser après cette remise en ordre.
-Le choix de recette peut encore être fourni à l'appel ; ne pas le présenter
-comme une sélection persistante complètement configurée par profil.
+Le raccord C++ de la possession des recettes par le profil est qualifié ;
+son exposition C/Java, les choix conditionnels et les autres sous-chaînes
+restent à réaliser. Dans les bindings, le choix est encore fourni à l'appel ;
+ne pas y présenter une sélection persistante complètement configurée.
 
 Cartographie de composition à poursuivre (les services réels et limites
 restent ceux des documents propriétaires, pas une nouvelle architecture) :
@@ -146,7 +146,7 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Terminal possédé, préparation empruntée |
 | Routing/réparation | registres et NavigationBuilder | routing/repair et sessions | Pas de sous-chaîne native possédée commune |
 | Smoothing | SmoothingSettings.chain et SmoothingRegistry | PlanSmoothing.Settings | Assemblage fluide de famille absent |
-| Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Recette possédée C/Java qualifiée ; raccord durable des gardes/profils/phases restant |
+| Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Recette possédée et choix C++ détenu ; mapping C/Java du choix et gardes durables restant |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
@@ -157,8 +157,9 @@ au champ ; il n'y a plus de source de production directement sous rgn.
 Les contrats publics, owners et codecs sont séparés sans changer les calculs
 natifs. Revenir maintenant à U19/U25 : la recette native/Java existe et sa
 réalisation physique est qualifiée, mais les ouvertures de phase reçoivent
-encore le choix à chaque appel. Le profil ne possède pas encore ce choix
-durable et le DSL n'assemble pas encore toutes les sous-chaînes demandées.
+encore le choix à chaque appel dans les bindings. Le raccord C++ du choix
+durable est désormais qualifié ; le DSL n'assemble pas encore toutes les
+sous-chaînes demandées.
 
 Première unité à instruire, puis implémenter sans nouvelle validation :
 
@@ -235,8 +236,24 @@ Trois sources primaires indépendantes revérifiées :
 de notre implémentation). Ces travaux motivent les mécanismes, pas la forme
 de nos méthodes ni des garanties de navigation universelles.
 
-Première action : examiner le mapping et les durées de vie ci-dessus, écrire
-la décision sourcée et un périmètre de réalisation limité avant toute extension.
+État courant : [raccord natif et cinq catégories qualifiés](docs/build.md#native-profile-steering-recipe).
+Le contrat et les alternatives sont aussi archivés dans
+[le document propriétaire](docs/kernel.md#profile-steering-recipe).
+P30 reste ouverte ; aucune parité des bindings déduite du C++ seul.
+
+Prochaine action : instruire puis réaliser le mapping C/Java de la même
+section dans les owners, builders et demandes existants. Le mapping observé
+a deux points à résoudre explicitement : RgnNavigationProfileOptions ne
+reçoit pas les sections typées de création, et NavigationProfile.Builder
+n'a pas de réglages steering autonomes (ceux-ci viennent aujourd'hui du
+following ou d'une section de demande). Ne pas imposer un following fictif
+pour configurer une phase locale. Utiliser le résolveur natif pour le tout ;
+une ouverture intermédiaire puis un patch de profil serait une publication
+supplémentaire à éviter. Définir limites/ABI, propriété et pin de recette
+avant encodage, origines/permission et coexistence des entrées ad hoc,
+avec les sources requises, puis coder et qualifier le raccord réellement
+consommé jusqu'à l'effet Ground/Volume/continuation et fermeture des sources.
+
 Conserver l'unique autorité et les grants ; ni renouvellement implicite,
 paramètre comportemental caché, wrapper par preset ou compatibilité factice.
 Réutiliser arbres/paquets/probes ; aucun profil/report/copie SDK automatique.

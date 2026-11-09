@@ -346,6 +346,8 @@ public:
                              WorkBudget&,
                              std::pmr::memory_resource&,
                              std::optional<SteeringEpoch> = {}) const noexcept;
+    // A configured recipe binds current inputs and rejects conflicting axes.
+    // Weighted terms cannot bypass that choice. No recipe preserves direct input.
     SteeringEvaluation composeSteering(const SteeringRegistry&,
                                        const SteeringComposition&,
                                        const MovementState&,

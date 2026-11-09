@@ -3577,3 +3577,20 @@ steering-recipe et steering-execution (ground/volume/continuation-refusals).
 Arbres Windows/Linux existants, builds des seules cibles concernées ; pas de
 campagne Studio, package neuf ou C/Java avant mapping de la même section.
 La tranche native ne qualifie pas les bindings ni ne conclut P30/T172.
+
+P30 contrôle mémoire complémentaire : cible existante steering-execution-sanitized,
+catégorie configured-recipe seule sous Linux ASan/UBSan, après extension
+translation + orientation. Aucun nouveau build tree ou cible sanitized ajouté.
+
+P30 raccord natif qualifié : cinq catégories nouvelles et douze régressions
+directes passent sur Windows/Linux ; seule configured-recipe est relancée
+après ajout du multi-axes. Configuration commune/profil/requête, permissions,
+partage jusqu'au dernier close, quotas/modes contradictoires/weighted-terms
+refusés, travail du bind compté ; translation et orientation physiques,
+fermeture avant effet et continuation/arrêt observés dans les hôtes de contrat.
+configured-recipe passe aussi sous ASan/UBSan Linux (leaks=1, halt_on_error=1).
+Formatter 22.1.8 check zéro sur 454 fichiers ; audit naming ciblé cinq unités,
+sept chemins changés parsés, zéro diagnostic, puis unité physique revérifiée.
+Aucun chemin changé non parsé ; 399 autres chemins hors audit initial,
+couverture globale non revendiquée. C/Java/packages non reconstruits pour P30,
+pas de campagne Studio/Paper ou copie SDK. Le raccord binding reste à faire.

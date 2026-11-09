@@ -3668,13 +3668,106 @@ void guidedObservation() {
                 && quota.host.sweeps == 0,
             "callback scratch exhaustion prevents admission");
 }
+void configuredRecipe() {
+    const auto select = [](Fixture& f) {
+        auto settings = f.configuration->values();
+        auto recipe = SteeringRecipeBuilder({128, 4096}, f.work, f.memory)
+                          .linear(steeringAlgorithms::seek)
+                          .build(f.registry);
+        require(bool(recipe.recipe), "profile recipe source");
+        settings.steeringRecipe = std::move(recipe.recipe);
+        f.configure(settings);
+        seekDirect(f);
+        f.composition.linear.reset();
+    };
+    for (const bool ground : {true, false}) {
+        Fixture multi(ground);
+        {
+            auto settings = multi.configuration->values();
+            auto recipe = SteeringRecipeBuilder({128, 4096}, multi.work, multi.memory)
+                              .radial(steeringAlgorithms::maintainRange)
+                              .tangential(steeringAlgorithms::strafe)
+                              .facing(steeringAlgorithms::faceTarget)
+                              .build(multi.registry);
+            require(bool(recipe.recipe), "multi-axis profile recipe source");
+            settings.steeringRecipe = std::move(recipe.recipe);
+            multi.configure(settings);
+        }
+        multi.composition.radial.reset();
+        multi.composition.tangential.reset();
+        multi.composition.facing->strategy = {};
+        const auto composite = multi.build();
+        require(composite.status == MovementStatus::ready && composite.preference.velocity
+                    && composite.preference.angularVelocity,
+                "profile axes compose translation and current facing before physical admission");
+        multi.configuration.reset();
+        multi.tick(ExecutionEvent::began);
+        multi.tick(ExecutionEvent::advanced);
+        multi.tick(ExecutionEvent::completed);
+        require(multi.execution->arrival() && !multi.host.current.owner
+                    && multi.host.current.state.position.length() > 0
+                    && std::abs(pose(multi.host.current.state.hostState).angle) > 0
+                    && bool(multi.host.current.state.support) == ground,
+                "multi-axis phase moves and faces after releasing profile and recipe");
+
+        Fixture f(ground);
+        select(f);
+        const auto built = f.build();
+        require(built.status == MovementStatus::ready && built.preference.velocity
+                    && built.preference.velocity->x > 0,
+                "keyless input selects the profile recipe through physical admission");
+        f.configuration.reset();
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        require(f.execution->arrival() && !f.host.current.owner
+                    && f.host.current.state.position.x > 0
+                    && bool(f.host.current.state.support) == ground,
+                "prepared movement survives closed profile/recipe until observed arrival");
+
+        Fixture continuation(ground);
+        select(continuation);
+        retainLocalPhase(continuation);
+        const auto confirmed = continuation.host.current;
+        const auto before = continuation.work.used();
+        seekDirect(continuation, ground ? Vec3{0, 0, 1} : Vec3{0, 1, 0});
+        continuation.composition.linear.reset();
+        const auto next = continueLocal(continuation, confirmed);
+        require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                    && next.proposal.command->execution() == grant
+                    && continuation.work.used() > before,
+                "fresh target uses retained recipe and remaining grant under the same authority");
+        continuation.configuration.reset();
+        continuation.settle(*next.proposal.command, ExecutionEvent::began);
+        continuation.tick(ExecutionEvent::advanced);
+        continuation.tick(ExecutionEvent::completed);
+        require(continuation.execution->arrival() && !continuation.host.current.owner
+                    && continuation.host.current.time == confirmed.time + .5,
+                "continued physical phase completes after closing its configuration");
+
+        Fixture conflict(ground);
+        select(conflict);
+        retainLocalPhase(conflict);
+        conflict.composition.linear = steeringAlgorithms::arrive;
+        const auto resolutions = conflict.host.resolutions;
+        const auto refused = continueLocal(conflict, conflict.host.current);
+        require(refused.preparation.status == MovementStatus::invalidInput
+                    && !refused.proposal.command && conflict.host.resolutions == resolutions
+                    && conflict.host.current.owner == grant,
+                "conflicting continuation never starts another endpoint or releases authority");
+        checkBoundaryStop(conflict);
+    }
+}
+
 }
 
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "choose one contract category");
         const std::string_view category(argv[1]);
-        if (category == "ground") {
+        if (category == "configured-recipe")
+            configuredRecipe();
+        else if (category == "ground") {
             drive(true);
             anchorMotion(true);
             guardMotion(true);

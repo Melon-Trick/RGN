@@ -42,11 +42,29 @@ bool valid(const MovementExecutionSettings& settings) {
            && nonnegative(settings.timeTolerance) && std::isfinite(settings.maximumStep)
            && settings.maximumStep > 0;
 }
+// Six fixed axes: O(1) size/shape checks and stack storage; no key copy or
+// registry lookup. Recipe construction owns/charges its immutable payload.
+// shared_ptr control operations and other sections' work/storage are separate.
+bool valid(const SteeringRecipe& recipe) {
+    const auto axes = recipe.axes();
+    return axes.radial || axes.tangential || axes.linear || axes.normal || axes.facing || axes.drive
+           || axes.normalVelocity;
+}
+bool recipeKeysFit(const SteeringRecipe& recipe, std::size_t maximum) {
+    const auto axes = recipe.axes();
+    for (const auto key :
+         {axes.radial, axes.tangential, axes.linear, axes.normal, axes.facing, axes.drive}) {
+        if (key && key->size() > maximum)
+            return false;
+    }
+    return true;
+}
 bool valid(const NavigationOverrides& values, std::size_t maximum) {
     return (!values.strategy || (!values.strategy->empty() && values.strategy->size() <= maximum))
            && (!values.checks || valid(*values.checks))
            && (!values.execution || valid(*values.execution))
            && (!values.steering || validSteeringSettings(*values.steering))
+           && (!values.steeringRecipe || valid(*values.steeringRecipe))
            && (!values.steeringAvoidance
                || navigation_detail::validPhaseAvoidance(*values.steeringAvoidance))
            && (!values.smoothing
@@ -56,7 +74,8 @@ bool valid(const NavigationOverrides& values, std::size_t maximum) {
 bool keyLimit(const NavigationOverrides* layer, std::size_t maximum) {
     return layer
            && ((layer->strategy && layer->strategy->size() > maximum)
-               || (layer->smoothing && !smoothingKeysFit(*layer->smoothing, maximum)));
+               || (layer->smoothing && !smoothingKeysFit(*layer->smoothing, maximum))
+               || (layer->steeringRecipe && !recipeKeysFit(*layer->steeringRecipe, maximum)));
 }
 bool forbidden(const NavigationOverrides& patch, NavigationOverridePolicy allowed) {
     return (patch.strategy && !allowed.strategy) || (patch.search && !allowed.search)
@@ -64,7 +83,8 @@ bool forbidden(const NavigationOverrides& patch, NavigationOverridePolicy allowe
            || (patch.execution && !allowed.execution) || (patch.maximumPathBytes && !allowed.path)
            || (patch.incremental && !allowed.incremental) || (patch.steering && !allowed.steering)
            || (patch.smoothing && !allowed.smoothing) || (patch.following && !allowed.following)
-           || (patch.steeringAvoidance && !allowed.steeringAvoidance);
+           || (patch.steeringAvoidance && !allowed.steeringAvoidance)
+           || (patch.steeringRecipe && !allowed.steeringRecipe);
 }
 void apply(NavigationSettings& values,
            NavigationOrigins& origins,
@@ -113,6 +133,10 @@ void apply(NavigationSettings& values,
     if (patch.steeringAvoidance) {
         values.steeringAvoidance = *patch.steeringAvoidance;
         origins.steeringAvoidance = origin;
+    }
+    if (patch.steeringRecipe) {
+        values.steeringRecipe = *patch.steeringRecipe;
+        origins.steeringRecipe = origin;
     }
 }
 }
@@ -226,15 +250,18 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                 || (p.execution && !allowed.execution) || (p.path && !allowed.path)
                 || (p.incremental && !allowed.incremental) || (p.steering && !allowed.steering)
                 || (p.smoothing && !allowed.smoothing) || (p.following && !allowed.following)
-                || (p.steeringAvoidance && !allowed.steeringAvoidance))
+                || (p.steeringAvoidance && !allowed.steeringAvoidance)
+                || (p.steeringRecipe && !allowed.steeringRecipe))
                 return {ConfigurationStatus::forbiddenOverride, {}};
         }
         if (common->strategy.size() > maximum
             || (common->smoothing && !smoothingKeysFit(*common->smoothing, maximum))
+            || (common->steeringRecipe && !recipeKeysFit(*common->steeringRecipe, maximum))
             || keyLimit(profile_, maximum) || keyLimit(request_, maximum))
             return {ConfigurationStatus::keyLimit, {}};
         if (common->strategy.empty() || !valid(common->checks) || !valid(common->execution)
             || (common->steering && !validSteeringSettings(*common->steering))
+            || (common->steeringRecipe && !valid(*common->steeringRecipe))
             || (common->steeringAvoidance
                 && !navigation_detail::validPhaseAvoidance(*common->steeringAvoidance))
             || (common->smoothing && !validSmoothingSettings(*common->smoothing))
@@ -297,12 +324,14 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                         common->steering ? std::optional{fromCommon} : std::nullopt,
                         common->smoothing ? std::optional{fromCommon} : std::nullopt,
                         common->following ? std::optional{fromCommon} : std::nullopt,
-                        common->steeringAvoidance ? std::optional{fromCommon} : std::nullopt};
+                        common->steeringAvoidance ? std::optional{fromCommon} : std::nullopt,
+                        common->steeringRecipe ? std::optional{fromCommon} : std::nullopt};
         if (profile_)
             apply(values, origins, *profile_, ConfigurationOrigin::profile);
         if (request_)
             apply(values, origins, *request_, ConfigurationOrigin::request);
-        if ((values.following || values.steeringAvoidance) && !values.steering)
+        if ((values.following || values.steeringAvoidance || values.steeringRecipe)
+            && !values.steering)
             return {ConfigurationStatus::invalidSettings, {}};
         if (values.following && values.following->oriented && !values.steering->facing)
             return {ConfigurationStatus::invalidSettings, {}};

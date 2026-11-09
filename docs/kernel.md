@@ -12278,3 +12278,68 @@ réutilisés, aucun rapport ou SDK nouveau n'est conservé. steering.txt est int
 recette, son incorporation aux profils ou le DSL robotique complet. Le format
 C/Java existant est inchangé ; son raccord est la prochaine action avant
 d'ajouter d'autres familles natives au DSL.
+
+<a id="profile-steering-recipe"></a>
+## Choix de steering détenu par la configuration — T172 P30, raccord C++
+
+Le résolveur possède maintenant une section optionnelle steeringRecipe dans
+NavigationSettings/NavigationOverrides, sa permission NavigationOverridePolicy
+et son origine NavigationOrigins. Il partage par valeur la recette immuable
+existante, sans nouveau registry, table ou owner. Les réglages steering
+restent une section indépendante et sont requis dans la configuration finale.
+
+Comme les autres sections, absence signifie héritage ; une recette vide ou
+moved-from est invalide, même remplacée plus tard. Les six clés sont bornées
+par maximumStrategyKeyLength dans toutes les couches. Remplacement atomique,
+common puis profile puis request ; une demande sans permission dédiée est
+refusée même pour une valeur égale. La permission steering des paramètres
+n'accorde pas celle des axes, et base ne peut élargir la permission du profil.
+
+    NavigationOverrides profile;
+    profile.steeringRecipe = chosenRecipe;
+    auto configured = NavigationConfigurationBuilder()
+        .common(commonSettings, commonRevision)
+        .profile(profile, profileRevision)
+        .requestPolicy({.steeringRecipe = true})
+        .resolve(effectiveRevision, maximumStrategyKeyLength);
+
+La construction initiale de chosenRecipe garde ses quotas/work/PMR et ses
+statistiques. La configuration partage cette allocation, avec un handle fixe ;
+l'upstream doit survivre à sa dernière référence/binding. Validation de six
+axes en O(1), sans recopier leurs caractères. Les autres sections, atomiques,
+contrôles/allocation de la recette et overhead d'allocateur sont séparés ;
+aucune affirmation de mémoire totale nulle ou de gain CPU/RSS.
+
+NavigationBuilder.composeSteering et la préparation physique commune des
+phases/continuations appliquent ce choix aux observations courantes. Les clés
+peuvent être omises, vides ou identiques ; un remplacement contradictoire est
+refusé. Le chemin weighted-terms est refusé en présence d'une recette fixe.
+Sans recette, les calculs directs existants restent inchangés. Un binding
+unique sous le grant courant alimente préférence et endpoint/validation,
+avec un snapshot inline : O(B) comparaisons chargées pour B caractères fournis,
+O(1) stockage, aucune allocation de clés ; coût des services natifs/hôtes séparé.
+Son travail rejoint le rapport de préférence, sans renouveler le grant.
+
+Le modèle, le corps, les requêtes de monde, le sweep, l'admission, les reçus
+et l'unique autorité restent ceux des services physiques existants. Gardes :
+le choix d'une branche ne peut remplacer les axes fixes du profil. Une
+préférence ne certifie aucune phase ; la recette peut disparaître après
+préparation, les valeurs physiques préparées restent sous leur autorité.
+La continuation exige toujours le même snapshot/révision et le grant restant.
+
+Ce raccord C++ ne conclut pas P30 : transport C et builders/sections Java
+restent à étendre et qualifier. Les entrées ad hoc recevant une recette
+existent encore ; contrôler leur coexistence avec un profil configuré avant
+l'exposition de cette section aux bindings. Pas de nouvelle qualification
+Studio, de DSL complet, de gardes durables ou de mouvements hôtes génériques
+annoncée par ce lot. Recompilation des consommateurs C++ requise.
+
+Alternatives écartées : pointeur de recette emprunté, copie des clés par appel,
+propriétaire de sélection parallèle et permission confondue avec les paramètres
+physiques. Le partage typé dans la configuration conserve un propriétaire
+identifiable et le remplacement atomique existant, sans mutation en cours.
+Trois références primaires indépendantes revérifiées :
+[WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[Core Guidelines I.4/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
+[ROS 2 paramètres](https://design.ros2.org/articles/ros_parameters.html)
+(texte de conception pour validation/autorité, pas preuve de nos résultats).

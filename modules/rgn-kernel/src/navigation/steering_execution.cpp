@@ -227,7 +227,7 @@ SteeringExecutionBuild
 NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
                                         SteeringMovementWorld& locomotion,
                                         const SteeringRegistry& registry,
-                                        const SteeringComposition& composition,
+                                        const SteeringComposition& requestedComposition,
                                         const MovementObservation& observation,
                                         double duration,
                                         WorkBudget& work,
@@ -309,6 +309,25 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     if (result.status != MovementStatus::ready)
         return result;
 
+    std::optional<BoundSteeringComposition> bound;
+    std::uint64_t bindingWork{};
+    if (values.steeringRecipe) {
+        auto binding = values.steeringRecipe->bind(requestedComposition, work);
+        bindingWork = binding.work;
+        if (!binding.composition) {
+            result.status = navigation_detail::movementStatus(binding.status);
+            result.preference.status = binding.status;
+            result.preference.statistics.work = bindingWork;
+            result.preference.configuration = config.provenance().effective;
+            return result;
+        }
+        bound = std::move(binding.composition);
+    }
+    // The same fixed-size snapshot feeds preference AND physical endpoint
+    // validation. O(B) charged comparison for B supplied key characters, O(1)
+    // inline storage/no allocation; model/world/evaluation work is separate.
+    // Retain it through preparation, never rebind or renew the execution grant.
+    const auto composition = bound ? bound->view() : requestedComposition;
     result.preference = registry.compose(composition,
                                          observation.state,
                                          duration,
@@ -316,6 +335,7 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
                                          work,
                                          memory,
                                          SteeringEpoch{frame, observation.time});
+    result.preference.statistics.work += bindingWork;
     result.preference.configuration = config.provenance().effective;
     result.status = health();
     if (result.status != MovementStatus::ready)
