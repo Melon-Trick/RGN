@@ -209,6 +209,86 @@ Première action : lire les records et la résolution common/profile/request,
 cartographier chaque emprunt et chaque copie avant de proposer la capture
 typée la plus petite qui rapproche le grand chaînage C++ demandé.
 
+
+#### Décision P31c2 — capture de la composition, avant code
+
+Audit des données : strategy, smoothing.strategy/chain et following.selection.strategy
+sont des strings/vecteurs standard possédés par les records d'entrée ; leurs
+copies allouent. following.weights et les trois clés oriented sont empruntés.
+MovementGeneration emprunte durations ; sélections et MovementOverride empruntent
+clés/listes/durées. MovementDescription et les limites sont fixes ; les extensions
+MovementModel, SteeringRecipe, MovementCatalogue et le snapshot base ont déjà
+des owners partageables. Corps, monde, observations et registres ne sont pas ici.
+
+Choix :
+- Ajouter capture(limits, work, upstream) au builder existant. Elle produit une
+  NavigationConfigurationInput immuable stockable, qui détient toutes les
+  couches/common/profile/request et listes actuellement fournies. Les emprunts
+  doivent être valides JUSQU'À capture ; capture ne répare pas un temporaire
+  déjà détruit. Une expression fluide peut appeler capture dans la même expression.
+- Pas de second résolveur : input.resolve recompose un builder local puis invoque
+  resolve existant. Capture vérifie uniquement formes/ressources de copie ;
+  permissions, révisions, validité physique et modèles restent au terminal.
+  Une capture ready n'est donc ni une configuration validée ni une admission.
+- Données variables capturées dans des conteneurs PMR, état/contrôle sous
+  QuotaResource + SharedResourceAllocator existants. Coquilles des records
+  ne copient que leurs champs fixes, avec strings/vecteurs standard VIDES.
+  Catalogue/base/recette/modèles sont partagés, sans chaîne de parents ajoutée.
+- Limites publiques cumulées sur TOUTES les couches capturées : octets de clés,
+  passes (stratégie simple comprise), poids, items de mouvements (sélections
+  et patches), durées, octets vivants/pic alloués au nouveau stockage. Vérifier
+  les nombres et charger le grant avant reserve/copie/parcours. Zéro reste zéro.
+  Le contrôle de QuotaResource est upstream-owned et rapporté séparément,
+  comme pour les propriétaires existants ; un upstream borné couvre ce coût.
+- Temps O(K+P+W+M+D), stockage retenu O(K+P+W+M+D) plus état fixe, pour caractères,
+  passes, poids, items et durées. Captures copiées en O(1) par partage immuable.
+  Les ressources externes héritées et coûts allocateur/modèles sont exclus.
+  Dernière libération non annoncée O(1), upstream vivant jusqu'au dernier owner.
+- Au terminal, matérialiser les strings/vecteurs standard attendus par le
+  résolveur actuel dans des temporaires locaux, en chargeant chaque caractère/
+  élément AVANT copie. Ils sont bornés en taille logique par la capture mais
+  restent hors de son compteur PMR : capacité/métadonnées standard et publication
+  finale ne sont PAS un plafond de mémoire agrégé du moteur. Dette explicite,
+  pas une mesure RSS ni un claim d'optimisation ; partager des vues de résolution
+  pourra éliminer cette adaptation après preuve, sans dupliquer les validations.
+- Préparation locale puis publication constante seulement au succès complet.
+  Échec : source intacte, aucun input partiel, crédits consommés non remboursés.
+  Garde busy du builder pendant capture, y compris callbacks d'allocateur ;
+  faute réentrante ou grant épuisé refusés avant publication. Les terminaux
+  d'un input constant ont leurs états locaux et ressources explicitement fournis.
+- Les setters synchrones existants restent disponibles ; le DSL durable doit
+  utiliser la capture avant de laisser disparaître les entrées. Aucun DSL Java
+  concurrent et aucun nouveau comportement de navigation. Smoothing/gardes,
+  agent/monde/but et opérateurs restent dans le grand chaînage T172.
+
+Alternatives : copies directes des records laissent les spans empruntés et des
+allocations standard avant contrôle. Capturer des lambdas par référence prolonge
+l'ambiguïté. Un arbre d'expressions général ne résout pas ces owners et n'est pas
+requis pour ces couches fixes. Une réécriture immédiate de tous les records publics
+en types PMR casserait leurs consommateurs et leurs agrégats sans preuve de parité.
+Une adaptation privée de données réutilise la résolution canonique ; ne pas la
+présenter comme la fin des limites de publication/capture du produit entier.
+
+Sources primaires indépendantes revérifiées :
+- [Abseil, Strings Library](https://abseil.io/docs/cpp/guides/strings) :
+  une vue ne possède pas ses caractères et ne prolonge pas un temporaire ;
+  appuie la capture réelle, sans ajouter Abseil au produit.
+- [WG21, memory_resource et polymorphic_allocator](https://eel.is/c++draft/mem.res) :
+  ressource d'allocation/désallocation et propagation aux conteneurs PMR.
+  La source ne définit ni nos compteurs ni nos quotas et ne rend pas le PMR
+  thread-safe. Réutiliser les adaptateurs existants, pas un nouvel allocateur.
+- [David Abrahams, Exception-Safety in Generic Components](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication tout-ou-rien et injection à chaque allocation ; garantie conditionnée
+  aux contrats des destructeurs/allocateurs et entrées immuables. Pas de Boost.
+
+Qualification prévue avant code : cinq catégories capture (layers, lifetime,
+movements, resources, consumers). Capturer des strings longues et SSO, plusieurs
+passes/axes/poids et patches ; détruire les entrées puis résoudre, comparer
+permissions/révisions/effets ; tester limites agrégées, budget exact/moins un,
+chaque faute d'allocation et réentrance ; régressions directes du résolveur.
+Pas de modification de l'ABI C ni campagne générale/Studio imposée par ce seul
+ajout d'API. Formatter et nommage ciblés ; documenter les limites restantes.
+
 ### Critères de fin et suite de T172
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs

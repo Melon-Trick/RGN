@@ -3708,3 +3708,10 @@ graphique/Paper. Micro-sonde comparée trois fois/OS, deux FlameGraphs bornés
 et métadonnées dans test/benchmarks/reports/configuration-capture ; preuve et
 limites dans docs/build.md#shared-navigation-configuration. La portée de la
 prochaine capture non résolue devra être déclarée avant ses tests.
+
+
+T172 P31c2 : cinq catégories dans une cible configuration-capture, layers, lifetime,
+movements, resources, consumers. Tester la capture native et sa résolution canonique,
+puis les régressions directes navigation-profile et configuration/selection/validity/resources,
+profils de mouvements et following-configuration. Pas de campagne générale,
+ABI C inchangée et layout existant inchangé ; aucun Java/Studio modifié.
