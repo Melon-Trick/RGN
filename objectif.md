@@ -146,160 +146,61 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Chaînage | Propriétaire C++ | Java actuel | Écart |
 | --- | --- | --- | --- |
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Capture native disponible ; vocabulaire de famille à composer |
-| Routing/réparation | NavigationProfile et registres/NavigationBuilder | routing/repair et sessions | Terminaux natifs possédés qualifiés ; entrées capturables ; vocabulaire routing à composer |
-| Smoothing | SmoothingSettings.chain et SmoothingRegistry | PlanSmoothing.Settings | Passes capturables ; assemblage fluide de famille absent |
+| Routing/réparation | NavigationProfile et registres/NavigationBuilder | routing/repair et sessions | Sous-chaîne native bornée qualifiée ; façade C/Java à raccorder |
+| Smoothing | SmoothingSettings.chain et SmoothingRegistry | PlanSmoothing.Settings | Sous-chaîne native then qualifiée ; façade C/Java à raccorder |
 | Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Choix fixe C++/C/Java qualifié ; chaînage possédé global et gardes durables restant |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P32 : sous-chaînes natives de routing et smoothing
+### Action courante — P33 : parité C/Java de la composition native
 
-Contexte : le [snapshot résolu partagé](docs/kernel.md#shared-navigation-configuration)
-et la [capture native des entrées non résolues](docs/kernel.md#captured-navigation-input)
-donnent des propriétaires durables aux données. La résolution canonique conserve
-permissions, révisions et validation physique. Ce socle ne fournit pas encore le
-vocabulaire de grands chaînages demandé. U19/U24/U25 imposent sa définition C++
-avant sa façade Java ; T172 et les cinq obligations globales restent ouverts.
+Contexte : [les sous-chaînes natives routing/smoothing](docs/kernel.md#native-profile-subchains)
+sont qualifiées sur les registres/parcours Ground et Volume et leur propriétaire
+reste NavigationProfileBuilder. Le [transport reconstruit et ses consommateurs](docs/build.md#native-profile-subchains)
+restent compatibles, mais ne proposent pas encore ce nouveau contrat. U25 exige
+C++ comme source et le même contrôle accessible depuis les bindings.
 
-Cible de cette action : rendre lisible et stockable la composition recherche/
-réparation et l'ordre des passes de smoothing, en la raccordant au profil natif
-et à sa résolution existante. Exemple produit à rejoindre : routing choisit
-A*/Dijkstra et éventuellement LPA*/D* Lite/D* ; smoothing enchaîne explicitement
-shortcut, Catmull–Rom, gradient ou spline naturelle. Ces clés sélectionnent les
-vrais registres/algorithmes ; aucune fabrique par alias ou option factice.
-Le profil complet, steering/gardes, reprise et agent/monde/but restent la cible
-de T172, sans réduction à ces deux familles.
+Le périmètre reste T172 entier : profil complet avec corps/mouvements/domaines,
+recherche/réparation, smoothing/steering, conditions/évitement/reprise, limites,
+agent/monde/but et réalisation. La parité de cette tranche ne réduit pas ce but.
 
-Décisions à instruire AVANT code :
-1. Lire NavigationProfileBuilder, NavigationRepairSettings, SmoothingSettings et
-   les registres. Définir le raccord d'un input capturé au profil, sans exiger
-   que l'utilisateur résolve manuellement chaque section ni recopier les règles.
-2. Choisir un assemblage typé et des owners de clés/passes dès leur acquisition.
-   Les quotas donnés seulement après les setters ne couvrent pas des copies
-   antérieures. Comparer valeurs, contexte de composition et expressions bornées,
-   avec au moins trois sources primaires indépendantes, alternatives et limites.
-   Réutiliser la capture/résolution disponibles ; pas de moteur de profils parallèle.
-3. Préserver ordre/absence/zéro, paramétrage de chaque famille, stratégies
-   extensibles et erreurs exactes du terminal. Les préférences de stratégie ne
-   prouvent aucune capacité physique. Garder conditions et observations actives
-   séparées des valeurs de profil ; pas d'autorité/grant retenu ou renouvelé.
-4. Produire un usage C++ fluide réellement consommé par le profil et un parcours.
-   La syntaxe finale peut évoluer dans le périmètre délégué, avec justification ;
-   ne pas ajouter le chaînage dans Java pour contourner une lacune native.
-5. Déclarer les tests ciblés avant implémentation : valeurs/ordre/couches,
-   temporaires/partage, substitutions/permissions, quotas/refus et réalisation
-   des consommateurs directs. Mesurer tout hot path effectivement changé, sans
-   confondre compteur logique, PMR, RSS et vitesse globale.
+Audit à poursuivre AVANT code :
+1. Lire resolveProfile dans le transport et les builders Java de familles.
+   L'actuel C traduit un commun et des NavigationOverrides profil, résout le
+   snapshot, puis utilise le mode historique du builder natif. Le nouveau mode
+   natif attend un common capturé et possède sa couche de profil : ne pas perdre
+   les blocs typés existants ni contourner son refus des doubles rôles.
+2. Définir le raccord natif minimal qui préserve TOUS les blocs déjà exposés,
+   permissions, origines, versions et quotas, sans assembler un profil parallèle
+   dans C/Java ou appliquer les surcharges dans le commun pour les masquer.
+   Instruire tout complément natif nécessaire au même propriétaire, avec
+   alternatives, limites et trois sources primaires indépendantes avant code.
+3. Capturer les données/owners lors des appels fluent, protéger pins/arènes/
+   fermetures/réentrance et lier chaque PMR durable au bon owner. Pas de span
+   temporel retenu, perte de précision, quota uniquement déclaratif ou source
+   de défauts Java séparée du C++. Distinguer setup, tables et publication standard.
+4. Raccorder les chaînes Java par famille au contrat C issu du kernel ; même
+   contrôle disponible en direct si la façade fluide ne le couvre pas encore.
+   Retirer seulement les chemins remplacés avec tous leurs consommateurs
+   après audit builds/CI/scripts/tests. Aucun calcul de recherche/lissage en Java.
+5. Déclarer une qualification ciblée de trois à cinq catégories : valeurs/ordre/
+   couches, propriété/fermetures, permissions/versions/substitution, ressources/
+   refus atomiques, effets physiques/direct et package. Rebuild complet des seuls
+   consommateurs de toute ABI/layout modifié ; pas de campagne générale ou Paper.
 
-Limites existantes à ne pas masquer : la matérialisation de settings standard
-et leur publication restent hors du compteur PMR de capture ; les algorithmes
-et le profil résolu gardent leurs propres ressources. Le nouveau vocabulaire
-doit expliciter ses coûts et borner ses acquisitions, puis préparer le même
-contrat pour C/Java. Ne pas présenter une sous-chaîne comme le DSL entier.
+Les sous-chaînes actuelles sont des proxies empruntés à un parent nommé ; leurs
+retours sont des valeurs, leurs clés sont possédées. Les grants setup et build
+ne deviennent pas des autorisations physiques. Les copies/capacités standard de
+publication restent hors des compteurs PMR spécialisés ; aucune promesse mémoire
+globale ou de naturalité générale ne peut être déduite des tests actuels.
 
-Préserver le document steering utilisateur, les licences et intégrations ;
-réutiliser les arbres/outils. Consigner décisions ici avant code, qualifier
-trois à cinq catégories, documenter dans les propriétaires puis commit/push
-par unité. Remplacer ce bloc à la fin, sans journal d'actions closes.
+Préserver steering utilisateur, licences et intégrations ; réutiliser arbres,
+caches et paquets. Consigner les choix ici avant code, documenter les résultats
+dans les propriétaires puis commit/push segmentés. L'objectif reste actif
+et le compteur global reste 17/22 tant que les obligations ouvertes ne sont pas prouvées.
 
-Première action : lire les deux familles et le profil, puis écrire leur
-composition et les limites d'acquisition à partir des owners désormais disponibles.
-
-
-#### Décision P32 — un propriétaire de profil, deux sous-chaînes, avant code
-
-Audit : les registres portent déjà les vrais calculs. SmoothingSettings possède
-une sélection/chaîne standard ; son validateur et SmoothingRegistry garantissent
-ordre, ressources et réalisation. NavigationProfileBuilder assemble déjà le
-statique et la réparation ; NavigationConfigurationInput possède les données
-hôtes mais ne peut pas encore recevoir la couche fluide d'un nouveau profil.
-Le seul consommateur externe du layout de NavigationProfileBuilder est le
-transport C navigation_profile.cpp ; Studio n'utilise pas ce builder.
-
-Choix :
-- Enrichir NavigationProfileBuilder, sans second moteur ni classe par preset.
-  Un constructeur de composition reçoit un input commun capturé, les révisions
-  de profil/effective, limites, grant de setup et upstream durables.
-  routing().search(key, SearchLimits).repair(key, resources, revision).end()
-  et smoothing(settings).then(key).then(key).end() écrivent dans SON stockage.
-  Les proxies de famille empruntent ce builder, sans données/autorité autonome ;
-  le builder doit leur survivre. Les clés sont copiées immédiatement sous quota,
-  y compris depuis des temporaires. Un profil publié ne retient aucun proxy/grant.
-- Cette syntaxe end() est un choix local de composition pour un seul owner, pas
-  une norme prescrite par les sources. Les valeurs publiées restent celles du
-  profil natif. Pas d'AST/callback général ou d'interpréteur supplémentaire.
-  Les opérateurs/conditions et le grand agent/monde/but restent dans T172.
-- Le nouvel input de composition accepte un common capturé (catalogue et sélection
-  possibles), sans base/profil/requête déjà attachés. Insérer exactement UNE
-  couche de profil au terminal ; refuser les doubles rôles, plutôt que masquer
-  une couche invalide ou refaire un merge implicite. L'entrée resolve publique
-  existante garde ses trois couches. Le raccord de profil est privé aux owners.
-- La recherche et les passes héritent si la sous-chaîne n'est pas utilisée ;
-  chaque search remplace sa section entière, chaque repair sa paire clé/ressources,
-  then ajoute une passe dans l'ordre, doublons conservés. Une déclaration
-  smoothing exige settings sans sélection préalable et un maximumPasses explicite ;
-  zéro passe après sa sélection est invalide. Pas de defaults comportementaux.
-  Pas de consultation/création de solveur au setup : les clés restent extensibles
-  et l'absence d'un plugin est refusée par le registre au moment réel d'utilisation.
-- Un seul nouveau bloc privé PMR, avec QuotaResource/SharedResourceAllocator
-  existants : limite de caractères pour recherche/réparation/passes cumulées,
-  limite de passes et octets vivants/pic, contrôle de quota rapporté séparément.
-  Les settings copiés au setup sont fixes, leurs strings/vector restent vides.
-  Partager l'adaptation fixe du smoothing avec la capture existante.
-  Changer une clé remplace ses caractères dans la somme ; croissance et
-  capacité réelles restent dans la limite d'allocation.
-- Setup : O(K+P) en caractères/passages ajoutés et O(K+P) mémoire plus état fixe.
-  Régler une clé remplaçante charge tous ses nouveaux caractères, pas seulement
-  la différence. Grant chargé AVANT copie/croissance ; faute latching, garde
-  busy et refus des réentrances. Le grant setup survit au premier build, qui
-  scelle ce mode de builder (même en échec), sans retry ou renouvellement caché.
-  Le mode historique configuration(snapshot)/repair garde son contrat existant.
-  Mélanger un setter historique et le nouveau mode est refusé explicitement.
-- Build matérialise les clés/passes vers les records canoniques sous SON grant
-  explicite, ajoute la couche native de profil, puis reprend l'assemblage existant
-  de réparation. Les permissions de stratégie/incrémental ne sont pas accordées
-  implicitement. Réserver les tables du second résultat avec le restant après le
-  premier et réutiliser le calcul de pic/totaux existant ; aucune publication
-  partielle. Source, grant et les réglages standard gardent leurs contrats.
-- Les capacités/métadonnées standard de matérialisation/publication, blocs
-  hérités et coûts allocateurs restent hors du compteur PMR de setup. Ce n'est
-  ni une borne RSS agrégée, ni un gain CPU annoncé. Dernière libération non O(1).
-  Les profils/sessions et phases physiques continuent d'utiliser les owners actuels.
-- Le layout du builder C++ change : rebuild du transport et de ses témoins C/JVM
-  directs/paquet avant exécution ; ABI C opaque inchangée, pas de génération FFM.
-  Aucun Studio/Paper qualifié par cette tranche ; Java ne définit aucun DSL nouveau.
-
-Alternatives : plusieurs sous-builders propriétaires dupliqueraient états/quotas
-pour deux familles simples ; des clés empruntées ou copiées dans std::string avant
-limites perdraient la garantie d'acquisition. Réécrire les solveurs ou ajouter des
-alias par algorithme serait hors besoin. Un arbre d'expressions et des callbacks
-peuvent servir aux opérateurs futurs, mais ne remplacent pas l'ownership des données.
-Le coût est une syntaxe de retour end() et une durée de vie explicite des proxies ;
-ne pas les annoncer comme des sous-expressions autonomes stockables.
-
-Sources primaires indépendantes revérifiées :
-- [Nav2 Smoother Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_smoother_server/)
-  et [Simple Smoother](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/smoother_plugins/configuring_simple_smoother/) :
-  plugins C++ partageant les ressources ; un smoothing géométrique peut casser
-  une faisabilité cinématique. RGN garde sa réalisation physique obligatoire.
-  Deux pages d'UN même projet, aucune dépendance Nav2 ajoutée.
-- [OMPL PathSimplifier](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) :
-  plusieurs opérations de simplification, chacune avec validité et limites,
-  raccourcissement distinct du lissage. Appui à l'ordre explicite dans le même
-  service ; ni preuve de nos mouvements déclarés ni autorisation de retirer leurs tests.
-- [WG21 memory_resource](https://eel.is/c++draft/mem.res) :
-  allocation et propagation PMR, owner de ressource durable. N'impose ni end(),
-  ni nos unités de travail ; ne rend pas les callbacks/allocateurs thread-safe.
-- [David Abrahams, Exception-Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  préparation puis publication tout-ou-rien et fautes à chaque allocation.
-  Les crédits ne sont pas remboursés ; aucun Boost ajouté.
-
-Qualification prévue : cinq catégories fluent (composition, lifetime, permissions,
-resources, consumers), sous-chaînes sans défaut, deux recherches et trois réparations,
-ordre réel de passes et substitutions, temporaires et fermetures, plafonds exacts
-puis réduits, chaque allocation fautive, busy/réentrance/seal et effets des services
-physiques existants. Régressions directes du profil, capture et smoothing, puis
-23 C et 13 tâches JVM/OS après rebuild du layout concerné. Arbres/paquets réutilisés.
+Première action : cartographier les blocs du profil C/Java vers les deux modes
+natifs et choisir la voie de composition qui préserve leur sémantique complète.
 
 ### Critères de fin et suite de T172
 

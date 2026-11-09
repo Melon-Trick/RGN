@@ -91,7 +91,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [capture partagée des snapshots C++](docs/build.md#shared-navigation-configuration)
   est qualifiée avec ses consommateurs ; la [capture des entrées non résolues](docs/build.md#captured-navigation-input)
   est maintenant native et bornée sur ses nouveaux blocs. Le vocabulaire fluent,
-  sa parité Java et les limites de mémoire/travail de publication restent ouverts. Suivre
+  sa parité Java et les limites de mémoire/travail de publication restent ouverts.
+  [Routing/smoothing natifs](docs/build.md#native-profile-subchains) disposent
+  maintenant de sous-chaînes bornées sur le profil ; le raccord C/Java de ce
+  vocabulaire reste à réaliser. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics
   et opérations d'exécution, y compris via les entrées Java directes.
   L'[audit T168](docs/build.md#binding-contract-coverage) distingue les chemins
