@@ -6,9 +6,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroupStart.Actor;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.steering.modes.Flock.ActorRequest;
 import rgn.motion.steering.modes.Flock.BatchLimits;
@@ -61,8 +61,8 @@ final class FlockBatchContract {
         var shared = new Limits(8192, 8L * actorCount, 64, 8, 4096);
         var limits = new BatchLimits(shared, requestCount);
         var region = new Bounds(new Vec3(-16, -16, -16), new Vec3(actorCount + 16, 16, 16));
-        var snapshotInput = new GroupStart.Snapshot(WORLD, population, FRAME, region, 0, 0);
-        var built = AvoidanceSnapshot.build(snapshotInput, actors, new GroupStart.Separation(1, 2, .5, 0),
+        var snapshotInput = new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, region, 0, 0);
+        var built = AvoidanceSnapshot.build(snapshotInput, actors, new AvoidanceSnapshot.Separation(1, 2, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(65536, 1 << 18, actorCount, 4, 1 << 18));
         var snapshot = built.snapshot().orElseThrow(() -> new AssertionError(built));

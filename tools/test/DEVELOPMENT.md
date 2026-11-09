@@ -3382,3 +3382,24 @@ Owner complet et codecs préservés par audit normalisé, 26 corps consommateurs
 conservés. Trois anciennes familles et leurs classes imbriquées absentes des
 deux JAR ; huit fichiers Java substantiels formatés. Sources platform-test
 inchangées, sans campagne C++/Studio/Minecraft ou reconstruction native.
+
+
+T172 P21 coordination : huit tâches Java ciblées distinctes/OS.
+BindingRuntimeJava/Package, GroupJava/Package, CoordinationJava/Package,
+FollowingOwnersJava/Package. Cinq catégories valeurs/API, physique/refus,
+ownership/thread, ressources/erreurs, composition/reçus. Coordination réutilise
+FormationGroup et vérifie l'owner de protection ; Group garde ses parcours
+Ground/Volume/Mixed et FollowingOwners les permis/protections physiques.
+Anciennes familles/classes imbriquées absentes des JAR, signatures publiques
+sans FFM ; corps de preuve/owner/codecs conservés. Minecraft modifié : trois
+flags client/contract/adapters hors serveur. Arbres/paquets existants ; pas de
+campagne C++/Studio ou reconstruction native.
+
+
+P21 qualifié : huit tâches distinctes passent Windows/Linux après propriété
+commune des populations/preuves. Évitement et son adaptation sans dépendance
+coordination ; contrats publics/imbriqués sans FFM, anciens noms et classes
+imbriquées absents des deux JAR. Corps de preuve/trace/owners/conversions et
+huit autres consommateurs conservés ; quatre codes C d'état explicites.
+Minecraft hors serveur et compilation adaptateurs passent sur les deux OS.
+Douze fichiers Java substantiels formatés ; aucun rebuild C++/Studio.

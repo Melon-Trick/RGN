@@ -2,19 +2,19 @@
 package rgn.minecraft.probe;
 
 import java.util.List;
-import rgn.support.Status;
+import rgn.coordination.GroupStop.Member;
+import rgn.coordination.GroupStop;
 import rgn.geometry.Bounds;
-import rgn.movement.State;
 import rgn.geometry.Vec3;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Limits;
-import rgn.GroupStart.Report;
-import rgn.GroupStart.Separation;
-import rgn.GroupStart.Snapshot;
-import rgn.GroupStop;
-import rgn.GroupStop.BoundsResult;
-import rgn.GroupStop.Member;
 import rgn.minecraft.probe.TickJourney.Reading;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
+import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
+import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
+import rgn.motion.avoidance.SeparationProof.BoundsResult;
+import rgn.motion.avoidance.SeparationProof.Limits;
+import rgn.motion.avoidance.SeparationProof.Report;
+import rgn.movement.State;
+import rgn.support.Status;
 
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.STOP_ERROR;
@@ -83,7 +83,7 @@ final class PaperGroupBrake {
         rightSpeed = horizontal(lanes.get(1).trace().initial().velocity());
     }
 
-    Report verify(Snapshot snapshot, List<Actor> actors, Separation separation, Limits limits) {
+    Report verify(Metadata snapshot, List<Actor> actors, Separation separation, Limits limits) {
         return GroupStop.verify(snapshot, actors, List.of(lanes.get(0).member(0, duration),
             lanes.get(1).member(1, duration)), duration, separation, limits);
     }

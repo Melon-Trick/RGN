@@ -6889,3 +6889,67 @@ en classpath. 39 fichiers restent directement sous rgn : providers/profils,
 demandes, régions, coordination et codecs historiques attendent leur migration.
 T172 reste ouverte : recettes durables possédées par profil et chaînage général
 ne sont pas terminés par ce rangement. Backlog global 17/22 inchangé.
+
+
+<a id="java-coordination-proof-contracts"></a>
+
+## Coordination et preuves communes Java — T172 P21
+
+GroupStart/GroupStop sont sous coordination : Member et vérifications typées,
+transport groupé dans GroupWire. PermitProtection est un contrat avec State/
+Report purs ; NativePermitProtection déplace l'enregistrement existant, ses
+six buffers, handle/arène et thread. Les quatre états C sont décodés
+explicitement sans ordinal transmis ou tableau alloué à chaque lecture.
+
+L'audit des consommateurs corrige aussi la propriété des données partagées :
+Actor/Metadata (ancien Snapshot)/Separation appartiennent à AvoidanceSnapshot ;
+SeparationProof possède les epochs/limites/résultats et la requête de bornes.
+SeparationWire possède les conversions/préflights/callbacks communs et le
+transport d'AvoidanceTrace. Évitement public/adaptation n'importent plus
+coordination ; GroupWire consomme ce socle. Les anciens types/classes racine
+et leurs classes imbriquées sont retirés, sans alias. Les groupes ne gardent
+que leur Member, pas les records empruntés par l'évitement.
+
+Audit normalisé : opérations complètes des preuves start/stop, trace indépendante,
+préflights, quotas, conversions/erreurs/callbacks, contrôle des owners et cleanup
+conservés. Corps de l'owner snapshot et de l'owner protection, données/champs/
+ordre/unités/validations et quatre associations d'état C conservés. Huit
+autres corps de consommateurs ne changent que par les types/imports communs ;
+GroupContract ajoute uniquement l'entrée de vérification de paquet.
+
+Huit tâches distinctes passent Windows/Linux x64 : BindingRuntime, Group,
+Coordination, FollowingOwners en direct/paquet. Le nouveau runner figure dans
+la liste explicite bindingContract et la vérification Gradle. Cinq catégories :
+valeurs/API, physique/refus, ownership/thread, ressources/erreurs et
+composition/reçus. Aucun paramètre/retour FFM dans les contrats publics et
+leurs valeurs/callbacks imbriqués ; les anciennes familles sont absentes des
+deux JAR, y compris les classes imbriquées. Les classes de groupe n'abritent
+plus de copie des métadonnées communes.
+
+Coordination réutilise les anneaux à trois corps Ground/Volume de FormationGroup.
+La protection est refusée pour identité/cap invalide et manque de mémoire ;
+lecture/close depuis un thread tiers sont refusés sans changer le rapport ;
+close est idempotent au repos et la lecture après close est rejetée.
+FollowingOwners conserve les cas d'offre/engagement/révocation, close refusé
+en présence d'effets, perte de preuve et freinage confirmé par reçus.
+
+Les groupes couvrent arrivées/croisements, maintien, freinage, révisions,
+voisin indépendant et trace hôte, raw/shared, Ground et Ground Plan/Volume Session.
+Mesures conservées sur quatre tentatives : start rawWork=8668/sharedWork=2533,
+stop rawWork=8380/sharedWork=2284 ; résidence du snapshot=19368 octets,
+scratch start=216/stop=1256. Anneaux Ground/Volume : quatre phases,
+gap=2.593003, lookupWork=48, wire=5184/conversion=384/pic=32 octets.
+Ces crédits et octets de banc ne prouvent pas un gain CPU ou mémoire JVM.
+
+Les deux adaptateurs Minecraft groupés migrent leurs imports. Contrats
+client/Paper hors serveur et compilation Paper/Fabric passent sur les deux OS
+avec le JAR courant ; pas de session de jeu ou nouvelle qualification serveur.
+Douze fichiers Java substantiels formatés/vérifiés avec 22.1.8, tokens conservés.
+Arbres/probes/paquets/dépendances existants réutilisés, C++ et ABI 4 inchangés.
+Document utilisateur steering préservé et exclu des commits.
+
+[Décisions, trois sources indépendantes, alternatives et limites](architecture.md#java-family-packages).
+Recompilation Java requise ; internal demeure conventionnel en classpath.
+36 fichiers restent sous rgn ; demandes/profils/providers et régions attendent
+leur migration, puis les recettes durables et sous-chaînes de T172.
+Le backlog global reste à 17/22 ; aucune obligation large close par ce rangement.

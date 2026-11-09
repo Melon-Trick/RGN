@@ -19,22 +19,22 @@ import org.bukkit.event.Listener;
 import org.bukkit.util.BoundingBox;
 import rgn.GroundPlanner;
 import rgn.GroundSequenceRequest;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Limits;
-import rgn.GroupStart.Member;
-import rgn.GroupStart.ProofEpoch;
-import rgn.GroupStart.ProofLimits;
-import rgn.GroupStart.Separation;
-import rgn.GroupStart.Snapshot;
-import rgn.GroupStart;
-import rgn.GroupStop.BoundsResult;
+import rgn.coordination.GroupStart.Member;
+import rgn.coordination.GroupStart;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Prepared;
 import rgn.minecraft.probe.TickJourney.Reading;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
+import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
+import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace.Trace;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.SeparationProof.BoundsResult;
+import rgn.motion.avoidance.SeparationProof.Limits;
+import rgn.motion.avoidance.SeparationProof.ProofEpoch;
+import rgn.motion.avoidance.SeparationProof.ProofLimits;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
@@ -300,7 +300,7 @@ final class PaperGroupProbe implements Listener {
             journeys = List.of(leftJourney, rightJourney);
             return true;
         }
-        var snapshot = new Snapshot(revision, new Revision(3, scenario + 1), new Revision(4, 1), COVERAGE, 0, 0);
+        var snapshot = new Metadata(revision, new Revision(3, scenario + 1), new Revision(4, 1), COVERAGE, 0, 0);
         var rightObserved = currentCase() == Scenario.GROUP_STALE
             ? new Observation(second.body(), second.source(), 2, second.time(), second.state(), second.owner()) : second;
         var actors = other == null ? List.of(actor(left, first, true), actor(right, rightObserved, true))
@@ -356,8 +356,8 @@ final class PaperGroupProbe implements Listener {
         return readings;
     }
 
-    private Snapshot brakingSnapshot(Observation first) {
-        return new Snapshot(first.source(), new Revision(3, scenario + 1), new Revision(4, 1), COVERAGE,
+    private Metadata brakingSnapshot(Observation first) {
+        return new Metadata(first.source(), new Revision(3, scenario + 1), new Revision(4, 1), COVERAGE,
             first.time(), first.time());
     }
 
@@ -531,7 +531,7 @@ final class PaperGroupProbe implements Listener {
         var externalState = new State(other.position(), other.velocity(), OptionalLong.of(Terrain.SUPPORT), 0);
         var external = new Observation(other.identity(), first.source(), tick, first.time(),
             externalState, Optional.empty());
-        var snapshot = new Snapshot(first.source(), new Revision(3, tick), new Revision(4, 1), COVERAGE,
+        var snapshot = new Metadata(first.source(), new Revision(3, tick), new Revision(4, 1), COVERAGE,
             first.time(), first.time());
         var actors = List.of(actor(readings.get(0), first, true), actor(readings.get(1), second, true),
             actor(other, external, false));

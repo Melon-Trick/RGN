@@ -7,15 +7,15 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Separation;
-import rgn.GroupStart.Snapshot;
 import rgn.NavigationSections.Avoidance;
 import rgn.NavigationSections.Checks;
 import rgn.NavigationSections.Execution;
 import rgn.NavigationSections.SteeringSettings;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
+import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
+import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.motion.following.OrientedFollowing;
@@ -182,7 +182,7 @@ public final class ProfileSteeringContract {
     }
     static AvoidanceSnapshot snapshot(Observation observed, boolean neighbor,
                                               Revision world) {
-        var source = new Snapshot(world, new Revision(194, observed.version()), FRAME,
+        var source = new Metadata(world, new Revision(194, observed.version()), FRAME,
                                   new Bounds(new Vec3(-100, -100, -100), new Vec3(100, 100, 100)),
                                   observed.time(), observed.time());
         var self = new Actor(observed, box(observed.state().position()), true);

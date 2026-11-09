@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
+import rgn.coordination.GroupStart;
+import rgn.coordination.GroupStop;
+import rgn.coordination.PermitProtection;
 import rgn.coordination.PhaseCoordination;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
@@ -24,6 +27,7 @@ import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.SeparationProof;
 import rgn.motion.controls.PlanarControls;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
@@ -114,7 +118,8 @@ public final class BindingRuntimeContract {
                  PathFollowing.class, PhaseCoordination.class, CubicMovement.class,
                  MovementMetric.class, EndpointSupport.class, SampledMovement.class,
                  SampledMovementStep.class, SteeringPhase.class, SteeringPhase.Trajectory.class,
-                 OrientedFollowing.class, NavigationOptions.class})
+                 OrientedFollowing.class, NavigationOptions.class, GroupStart.class,
+                 GroupStop.class, PermitProtection.class, SeparationProof.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
@@ -129,14 +134,17 @@ public final class BindingRuntimeContract {
                  "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
                  "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
                  "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
-                 "NavigationOptions"})
+                 "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
+        require(
+            PermitProtection.class.isInterface(), "permit protection exposes an owner contract");
         require(SteeringPhase.class.isInterface() && SteeringPhase.Trajectory.class.isInterface(),
             "physical phase and borrowed trajectory expose contracts");
-        for (var type :
-            new Class<?>[] {SteeringPhase.class, OrientedFollowing.class, NavigationOptions.class})
+        for (var type : new Class<?>[] {SteeringPhase.class, OrientedFollowing.class,
+                 NavigationOptions.class, GroupStart.class, GroupStop.class, PermitProtection.class,
+                 AvoidanceSnapshot.class, AvoidanceTrace.class, SeparationProof.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {

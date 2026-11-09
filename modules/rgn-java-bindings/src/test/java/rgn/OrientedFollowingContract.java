@@ -10,10 +10,9 @@ import java.util.OptionalLong;
 import java.util.function.Supplier;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundSession.Change;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Separation;
 import rgn.NavigationProfile.RepairSettings;
 import rgn.NavigationProfile.SessionRevisions;
+import rgn.coordination.PermitProtection;
 import rgn.coordination.PhaseCoordination.Peer;
 import rgn.coordination.PhaseCoordination.Permit;
 import rgn.coordination.PhaseCoordination;
@@ -21,8 +20,11 @@ import rgn.dsl.GroundNavigation;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
+import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.SeparationProof;
 import rgn.motion.following.OrientedFollowing.Avoidance;
 import rgn.motion.following.OrientedFollowing.Axes;
 import rgn.motion.following.OrientedFollowing.Binding;
@@ -592,7 +594,7 @@ final class OrientedFollowingContract {
             var peer = independent(self, new Vec3(5, .5, -4.5));
             var actors = List.of(actor(self), actor(flying), peer);
             var coverage = new Bounds(new Vec3(-32, -32, -32), new Vec3(64, 64, 64));
-            var snapshot = new GroupStart.Snapshot(self.source(), new Revision(199, 1), FRAME, coverage, 0, 0);
+            var snapshot = new AvoidanceSnapshot.Metadata(self.source(), new Revision(199, 1), FRAME, coverage, 0, 0);
             var separation = new Separation(2, 2, .5, .01);
             var projection = new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 1e-8, 1e-8, 1e-9);
             if (coordinatedIndex >= 0) {
@@ -688,7 +690,7 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static void coordinate(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot snapshot,
+    private static void coordinate(ActorExecution dependent, ActorExecution peer, AvoidanceSnapshot.Metadata snapshot,
                                    List<Actor> actors, Separation separation, AvoidanceSnapshot.Projection projection,
                                    boolean earlyStop) {
         var budget = new AvoidanceSnapshot.Limits(1000, 65_536, 8, 2, 4096);
@@ -700,7 +702,7 @@ final class OrientedFollowingContract {
         }
         var applied = peer.driver().current;
         var self = dependent.driver().current;
-        var current = new GroupStart.Snapshot(snapshot.world(), new Revision(snapshot.population().identity(), 2),
+        var current = new AvoidanceSnapshot.Metadata(snapshot.world(), new Revision(snapshot.population().identity(), 2),
             snapshot.frame(), snapshot.coverage(), snapshot.sampledAt(), snapshot.validUntil());
         var liveActors = new ArrayList<>(actors);
         liveActors.set(peer.index(), actor(applied));
@@ -720,7 +722,7 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static void protectBegin(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot current,
+    private static void protectBegin(ActorExecution dependent, ActorExecution peer, AvoidanceSnapshot.Metadata current,
                                      List<Actor> liveActors, Separation separation, AvoidanceSnapshot.Projection projection,
                                      Permit offered, PermitProtection protection) {
         var limits = offered.limits();
@@ -803,7 +805,7 @@ final class OrientedFollowingContract {
 
     }
 
-    private static void driveProtected(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot current,
+    private static void driveProtected(ActorExecution dependent, ActorExecution peer, AvoidanceSnapshot.Metadata current,
                                        List<Actor> liveActors, boolean earlyStop, Revision permitId,
                                        PermitProtection protection) {
         var retiring = protection.revoke(permitId);
@@ -855,11 +857,11 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static void verifyAndStop(ActorExecution dependent, ActorExecution peer, GroupStart.Snapshot original,
+    private static void verifyAndStop(ActorExecution dependent, ActorExecution peer, AvoidanceSnapshot.Metadata original,
                                       List<Actor> actors, PermitProtection protection, Command phase, Command peerPhase) {
         var self = dependent.driver().current;
         var other = peer.driver().current;
-        var sample = new GroupStart.Snapshot(original.world(), new Revision(original.population().identity(), 3),
+        var sample = new AvoidanceSnapshot.Metadata(original.world(), new Revision(original.population().identity(), 3),
             FRAME, original.coverage(), self.time(), self.time());
         var mob = actors.get(2).observation().state().position();
         var live = new ArrayList<>(actors);
@@ -904,7 +906,7 @@ final class OrientedFollowingContract {
             "both physical stop receipts release their authorities");
     }
 
-    private static void verifyBrake(GroupStart.Snapshot snapshot, List<Actor> actors, ActorExecution actor,
+    private static void verifyBrake(AvoidanceSnapshot.Metadata snapshot, List<Actor> actors, ActorExecution actor,
                                     Command command, ExecutionDriver.Braking brake, double horizon) {
         var before = actor.driver().current;
         var phase = new MovementPhase(before.state(), brake.terminal(), command.phase().model(),
@@ -912,9 +914,9 @@ final class OrientedFollowingContract {
         require(actor.physics().validate(before.body(), phase, brake.bounds(0, horizon), 4096).status() == Status.READY,
             "host validates geometry and contacts for the brake");
         var trace = new AvoidanceTrace.Trace(before, FRAME, brake.terminal(), actor.index(), horizon, 0,
-            (begin, end, available) -> new GroupStop.BoundsResult(Status.READY, brake.bounds(begin, end), 1));
+            (begin, end, available) -> new SeparationProof.BoundsResult(Status.READY, brake.bounds(begin, end), 1));
         var proof = AvoidanceTrace.verify(snapshot, actors, trace, new Separation(horizon, 2, .5, .01),
-            new GroupStart.Limits(4096, 65_536, 8, 2, 2, 8, 6));
+            new SeparationProof.Limits(4096, 65_536, 8, 2, 2, 8, 6));
         require(proof.status() == Status.READY, "continuous separation for each conservative braking trace " + proof);
     }
 
@@ -962,7 +964,7 @@ final class OrientedFollowingContract {
                     ? new Observation(current.body(), source, current.version() - 1, current.time(),
                         current.state(), current.owner())
                     : current;
-                var snapshot = new GroupStart.Snapshot(source, new Revision(199, current.version()), FRAME, coverage,
+                var snapshot = new AvoidanceSnapshot.Metadata(source, new Revision(199, current.version()), FRAME, coverage,
                     current.time(), current.time());
                 var built = AvoidanceSnapshot.build(snapshot, List.of(actor(observed)), separation, projection,
                     new AvoidanceSnapshot.Limits(1000, 65_536, 8, 2, 4096));

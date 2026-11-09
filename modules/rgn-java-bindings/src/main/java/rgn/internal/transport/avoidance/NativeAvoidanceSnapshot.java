@@ -5,16 +5,16 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Optional;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Separation;
-import rgn.GroupStart.Snapshot;
 import rgn.internal.ffm.RgnAvoidanceSnapshotInput;
 import rgn.internal.ffm.RgnAvoidanceSnapshotReport;
 import rgn.internal.ffm.RgnGroupStartActor;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.coordination.GroupWire;
+import rgn.internal.transport.avoidance.SeparationWire;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
+import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
+import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.support.Status;
 
@@ -30,7 +30,7 @@ public final class NativeAvoidanceSnapshot implements AvoidanceSnapshot {
     }
 
     /** The actor order supplies snapshot-local indices. The input list is borrowed during this call. */
-    public static Build build(Snapshot snapshot, List<Actor> actors, Separation separation,
+    public static Build build(Metadata snapshot, List<Actor> actors, Separation separation,
         Projection projection, Limits limits) {
         int count = actors.size();
         if (count == 0) {
@@ -52,7 +52,7 @@ public final class NativeAvoidanceSnapshot implements AvoidanceSnapshot {
             var report = RgnAvoidanceSnapshotReport.allocate(call);
             var result = call.allocate(ADDRESS);
             var status = NativeStatus.decode(RgnNative.rgnAvoidanceSnapshotBuild(
-                input, GroupWire.actors(call, actors, count), count, result, report));
+                input, SeparationWire.actors(call, actors, count), count, result, report));
             var handle = result.get(ADDRESS, 0);
             try {
                 return new Build(status,
@@ -74,7 +74,7 @@ public final class NativeAvoidanceSnapshot implements AvoidanceSnapshot {
         return new Build(status, Optional.empty(), 0, 0, 0);
     }
 
-    private static MemorySegment input(Arena call, Snapshot snapshot, Separation separation,
+    private static MemorySegment input(Arena call, Metadata snapshot, Separation separation,
         Projection projection, Limits limits) {
         var input = RgnAvoidanceSnapshotInput.allocate(call);
         GeometryWire.write(RgnAvoidanceSnapshotInput.world(input), snapshot.world());

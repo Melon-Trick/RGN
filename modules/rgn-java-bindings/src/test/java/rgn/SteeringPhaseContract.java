@@ -12,6 +12,7 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.SeparationProof;
 import rgn.motion.steering.Steering.Composition;
 import rgn.motion.steering.Steering.CompositionSettings;
 import rgn.motion.steering.Steering.Drive;
@@ -243,35 +244,35 @@ final class SteeringPhaseContract {
             "Steering Java phase: retained Ground/Volume continuation, refusals and observed release");
     }
 
-    private static GroupStart.Actor formationActor(Observation observed) {
+    private static AvoidanceSnapshot.Actor formationActor(Observation observed) {
         var half = new Vec3(.125, .125, .125);
         var point = observed.state().position();
-        return new GroupStart.Actor(observed,
+        return new AvoidanceSnapshot.Actor(observed,
             new Bounds(new Vec3(point.x() - half.x(), point.y() - half.y(), point.z() - half.z()),
                 new Vec3(point.x() + half.x(), point.y() + half.y(), point.z() + half.z())),
             true);
     }
 
-    private static GroupStart.Actor flockActor(
+    private static AvoidanceSnapshot.Actor flockActor(
         long body, Vec3 position, Vec3 velocity, boolean hasVelocity) {
         var observed = new Observation(body, WORLD, 1, 0,
             new State(position, velocity, OptionalLong.empty(), 0), Optional.empty());
         var actor = formationActor(observed);
-        return new GroupStart.Actor(observed, actor.envelope(), hasVelocity);
+        return new AvoidanceSnapshot.Actor(observed, actor.envelope(), hasVelocity);
     }
 
     private static AvoidanceSnapshot steeringSnapshot(
-        GroupStart.Snapshot snapshot, List<GroupStart.Actor> actors, double maximumActorSpeed) {
+        AvoidanceSnapshot.Metadata snapshot, List<AvoidanceSnapshot.Actor> actors, double maximumActorSpeed) {
         var built = AvoidanceSnapshot.build(snapshot, actors,
-            new GroupStart.Separation(2, maximumActorSpeed, .5, 0),
+            new AvoidanceSnapshot.Separation(2, maximumActorSpeed, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(4096, 16384, actors.size(), 2, 4096));
         return built.snapshot().orElseThrow(() -> new AssertionError(built));
     }
 
-    private static GroupStart.Snapshot steeringSnapshotDescription(Revision population) {
+    private static AvoidanceSnapshot.Metadata steeringSnapshotDescription(Revision population) {
         var coverage = new Bounds(new Vec3(-64, -64, -64), new Vec3(64, 64, 64));
-        return new GroupStart.Snapshot(WORLD, population, FRAME, coverage, 0, 0);
+        return new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0);
     }
 
     private static void flockPreferences() {
@@ -367,10 +368,10 @@ final class SteeringPhaseContract {
                 var bounds = new Bounds(fixture.start.position(), fixture.terminal.position());
                 var trace = new AvoidanceTrace.Trace(observed, FRAME, fixture.terminal, 0,
                     base.duration(), 0,
-                    (begin, end, work) -> new GroupStop.BoundsResult(Status.READY, bounds, 1));
+                    (begin, end, work) -> new SeparationProof.BoundsResult(Status.READY, bounds, 1));
                 var proof = AvoidanceTrace.verify(snapshot,
-                    new GroupStart.ProofEpoch(WORLD, population, FRAME), trace,
-                    new GroupStart.ProofLimits(8192, 8192, 1, 2, 10));
+                    new SeparationProof.ProofEpoch(WORLD, population, FRAME), trace,
+                    new SeparationProof.ProofLimits(8192, 8192, 1, 2, 10));
                 require(proof.status() == (blocked ? Status.UNSUPPORTED : Status.READY)
                         && phase.execution().report().authority() == Authority.FREE,
                     "peer proof guards publication even when the independent body contributes no steering "
@@ -388,7 +389,7 @@ final class SteeringPhaseContract {
         var limits = new SteeringTargets.FixedLimits(4096, 2);
         long expectedWire = 0;
         for (int count : new int[] {2, 16, 128}) {
-            var actors = new ArrayList<GroupStart.Actor>(count);
+            var actors = new ArrayList<AvoidanceSnapshot.Actor>(count);
             actors.add(formationActor(observed));
             actors.add(flockActor(2, new Vec3(4.25, 0, 0), ZERO, true));
             for (int index = 2; index < count; ++index) {
@@ -397,8 +398,8 @@ final class SteeringPhaseContract {
             var population = new Revision(47, count);
             var region = new Bounds(new Vec3(-8, -8, -8), new Vec3(count + 8, 8, 8));
             var built = AvoidanceSnapshot.build(
-                new GroupStart.Snapshot(WORLD, population, FRAME, region, 0, 0), actors,
-                new GroupStart.Separation(2, 2, .5, 0),
+                new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, region, 0, 0), actors,
+                new AvoidanceSnapshot.Separation(2, 2, .5, 0),
                 new AvoidanceSnapshot.Projection(forward, 0, 0, 0),
                 new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
             var link = new QueueSteering.Link(order, population, count, 0, 1);
@@ -518,7 +519,7 @@ final class SteeringPhaseContract {
             var clear = steeringSnapshot(
                 steeringSnapshotDescription(clearPopulation), List.of(self, priority), 2);
             var narrow = steeringSnapshot(
-                new GroupStart.Snapshot(WORLD, narrowPopulation, FRAME, narrowCoverage, 0, 0),
+                new AvoidanceSnapshot.Metadata(WORLD, narrowPopulation, FRAME, narrowCoverage, 0, 0),
                 List.of(self, priority), 2)) {
             var point = new Vec3(2, 0, 0);
             var approach = new YieldSteering.Directive(interaction, population, 1, 2, conflict,
@@ -961,10 +962,10 @@ final class SteeringPhaseContract {
                 var bounds = new Bounds(fixture.start.position(), fixture.terminal.position());
                 var trace = new AvoidanceTrace.Trace(observed, FRAME, fixture.terminal, 0,
                     base.duration(), 0,
-                    (begin, end, work) -> new GroupStop.BoundsResult(Status.READY, bounds, 1));
+                    (begin, end, work) -> new SeparationProof.BoundsResult(Status.READY, bounds, 1));
                 var proof = AvoidanceTrace.verify(snapshot,
-                    new GroupStart.ProofEpoch(WORLD, population, FRAME), trace,
-                    new GroupStart.ProofLimits(8192, 8192, 1, 3, 10));
+                    new SeparationProof.ProofEpoch(WORLD, population, FRAME), trace,
+                    new SeparationProof.ProofLimits(8192, 8192, 1, 3, 10));
                 require(proof.status() == (blocked ? Status.UNSUPPORTED : Status.READY)
                         && phase.execution().report().authority() == Authority.FREE,
                     "full population proof refuses an independent body on the chosen merge trajectory "
@@ -1111,9 +1112,9 @@ final class SteeringPhaseContract {
         var formation = new Revision(35, 1);
         var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
         var built = AvoidanceSnapshot.build(
-            new GroupStart.Snapshot(WORLD, population, FRAME, coverage, 0, 0),
+            new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0),
             List.of(formationActor(self), formationActor(peer), formationActor(other)),
-            new GroupStart.Separation(1, 2, .5, 0),
+            new AvoidanceSnapshot.Separation(1, 2, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(4096, 16_384, 3, 2, 4096));
         var targets = steering.targets();
@@ -1209,10 +1210,10 @@ final class SteeringPhaseContract {
         var population = new Revision(39, 1);
         var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
         var built = AvoidanceSnapshot.build(
-            new GroupStart.Snapshot(WORLD, population, FRAME, coverage, 0, 0),
-            List.of(new GroupStart.Actor(outsider.observation(), outsider.envelope(), false),
+            new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0),
+            List.of(new AvoidanceSnapshot.Actor(outsider.observation(), outsider.envelope(), false),
                 formationActor(first), formationActor(second)),
-            new GroupStart.Separation(1, 2, .5, 0),
+            new AvoidanceSnapshot.Separation(1, 2, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(4096, 16384, 3, 2, 4096));
         var targets = steering.targets();
@@ -1280,7 +1281,7 @@ final class SteeringPhaseContract {
         for (int count : new int[] {1, 3, 16, 128}) {
             int selected = count - 1;
             var population = new Revision(37, count);
-            var actors = new ArrayList<GroupStart.Actor>(count);
+            var actors = new ArrayList<AvoidanceSnapshot.Actor>(count);
             for (int index = 0; index < count; ++index) {
                 var state = new State(new Vec3(index, 0, 0), ZERO, OptionalLong.empty(), 0);
                 actors.add(formationActor(
@@ -1288,8 +1289,8 @@ final class SteeringPhaseContract {
             }
             var area = new Bounds(new Vec3(-2, -2, -2), new Vec3(count + 2, 2, 2));
             var built = AvoidanceSnapshot.build(
-                new GroupStart.Snapshot(WORLD, population, FRAME, area, 0, 0), actors,
-                new GroupStart.Separation(1, 2, .5, 0),
+                new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, area, 0, 0), actors,
+                new AvoidanceSnapshot.Separation(1, 2, .5, 0),
                 new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
                 new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
             var entries = new AbstractList<FormationSlot>() {

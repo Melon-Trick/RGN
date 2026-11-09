@@ -117,9 +117,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   codec partagé ; douze tâches ciblées par OS et consommateurs hors serveur
   passent. Les [façades physiques P20](docs/build.md#java-physical-motion-contracts)
   séparent phase/trajectoire, following orienté et options de leurs owners/codecs ;
-  seize tâches ciblées passent par OS. Providers/profils, demandes, régions,
-  coordination et chaînage restent ouverts ; aucun point global n'est fermé
-  par ces seuls lots.
+  seize tâches ciblées passent par OS. La [coordination P21](docs/build.md#java-coordination-proof-contracts)
+  sépare les preuves de groupe et la protection des permis ; populations et
+  preuves communes sont possédées par l'évitement, huit tâches ciblées par OS
+  et adaptateurs hors serveur passent. Providers/profils, demandes, régions
+  et chaînage restent ouverts ; aucun point global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

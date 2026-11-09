@@ -1,9 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.coordination;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalDouble;
+import rgn.coordination.PermitProtection;
 import rgn.coordination.PhaseCoordination.Permit;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnNative;
@@ -13,6 +14,7 @@ import rgn.internal.ffm.RgnPermitProtectionReport;
 import rgn.internal.ffm.RgnPhasePermitInput;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.runtime.navigation.NativeExecution;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.execution.ExecutionWire;
 import rgn.movement.Observation;
@@ -25,33 +27,8 @@ import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
-/** One thread-confined host registration. The host retains authority over physical effects. */
-public final class PermitProtection implements AutoCloseable {
-    public enum State {
-        IDLE(RgnNative.rgnPermitIdle()),
-        OFFERED(RgnNative.rgnPermitOffered()),
-        COMMITTED(RgnNative.rgnPermitCommitted()),
-        RETIRING(RgnNative.rgnPermitRetiring());
-
-        private static final State[] STATES = values();
-        private final int wire;
-
-        State(int wire) {
-            this.wire = wire;
-        }
-
-        private static State decode(int wire) {
-            for (var state : STATES) {
-                if (state.wire == wire) {
-                    return state;
-                }
-            }
-            throw new LinkageError("Unknown RGN permit protection state " + wire);
-        }
-    }
-
-    public record Report(Status status, State state, OptionalDouble protectedUntil, long work) {}
-
+/** Sole thread-confined registration; all physical effects remain under host control. */
+public final class NativePermitProtection implements PermitProtection {
     private final Thread owner = Thread.currentThread();
     private final Arena lifetime;
     private final MemorySegment output;
@@ -62,7 +39,7 @@ public final class PermitProtection implements AutoCloseable {
     private final MemorySegment metadata;
     private MemorySegment handle;
 
-    private PermitProtection(Arena lifetime) {
+    private NativePermitProtection(Arena lifetime) {
         this.lifetime = lifetime;
         output = RgnPermitProtectionReport.allocate(lifetime);
         key = RgnPermitEffectKey.allocate(lifetime);
@@ -80,9 +57,10 @@ public final class PermitProtection implements AutoCloseable {
         var lifetime = Arena.ofConfined();
         try (var call = Arena.ofConfined()) {
             // A fixed set of wire buffers is allocated once and reused across effects.
-            var registration = new PermitProtection(lifetime);
+            var registration = new NativePermitProtection(lifetime);
             var address = call.allocate(ADDRESS);
-            var status = NativeStatus.decode(RgnNative.rgnPermitProtectionCreate(identity, maximumBytes, address));
+            var status = NativeStatus.decode(
+                RgnNative.rgnPermitProtectionCreate(identity, maximumBytes, address));
             if (status != Status.READY) {
                 throw new ExecutionException(status, null);
             }
@@ -108,30 +86,32 @@ public final class PermitProtection implements AutoCloseable {
 
     public Report revoke(Revision permit) {
         requireOpen();
-        GroundWire.write(revision, permit);
+        GeometryWire.write(revision, permit);
         return read(RgnNative.rgnPermitProtectionRevoke(handle, revision, output));
     }
 
     /** Commit the pending first effect in the host transaction, after all other fallible checks. */
-    public Report commit(MovementExecution execution, Command command, Observation before, long maximumWork) {
+    public Report commit(
+        MovementExecution execution, Command command, Observation before, long maximumWork) {
         requireOpen();
         if (maximumWork < 0) {
             throw new IllegalArgumentException("Negative permit commit work cap");
         }
         writeKey(command);
         ExecutionWire.write(observation, before);
-        return read(RgnNative.rgnPermitProtectionCommit(handle, NativeExecution.planHandle(execution), key, observation,
-            maximumWork, output));
+        return read(RgnNative.rgnPermitProtectionCommit(
+            handle, NativeExecution.planHandle(execution), key, observation, maximumWork, output));
     }
 
     /** Complete from the observed endpoint of the pending final advance before acknowledgement. */
     public Report complete(MovementExecution execution, Command command, Observation endpoint,
-                           double positionTolerance, double velocityTolerance) {
+        double positionTolerance, double velocityTolerance) {
         requireOpen();
         writeKey(command);
         ExecutionWire.write(observation, endpoint);
-        return read(RgnNative.rgnPermitProtectionComplete(handle, NativeExecution.planHandle(execution), key, observation,
-            positionTolerance, velocityTolerance, output));
+        return read(
+            RgnNative.rgnPermitProtectionComplete(handle, NativeExecution.planHandle(execution),
+                key, observation, positionTolerance, velocityTolerance, output));
     }
 
     /** The joint fallback must already have been validated and applied by the host. */
@@ -140,21 +120,23 @@ public final class PermitProtection implements AutoCloseable {
         ExecutionWire.write(receipt, result);
         var coordination = MemorySegment.NULL;
         if (result.coordination().isPresent()) {
-            GroundWire.write(revision, result.coordination().orElseThrow());
+            GeometryWire.write(revision, result.coordination().orElseThrow());
             coordination = revision;
         }
-        return read(RgnNative.rgnPermitProtectionCompleteVerifiedStop(handle, NativeExecution.planHandle(execution), receipt,
-            coordination, output));
+        return read(RgnNative.rgnPermitProtectionCompleteVerifiedStop(
+            handle, NativeExecution.planHandle(execution), receipt, coordination, output));
     }
 
     private void writeKey(Command command) {
-        GroundWire.write(RgnPermitEffectKey.execution(key), command.execution());
+        GeometryWire.write(RgnPermitEffectKey.execution(key), command.execution());
         RgnPermitEffectKey.sequence(key, command.sequence());
     }
 
     private Report read(int status) {
-        return new Report(NativeStatus.decode(status), State.decode(RgnPermitProtectionReport.state(output)),
-            RgnPermitProtectionReport.hasProtection(output) == 0 ? OptionalDouble.empty()
+        return new Report(NativeStatus.decode(status),
+            decodeState(RgnPermitProtectionReport.state(output)),
+            RgnPermitProtectionReport.hasProtection(output) == 0
+                ? OptionalDouble.empty()
                 : OptionalDouble.of(RgnPermitProtectionReport.protectedUntil(output)),
             RgnPermitProtectionReport.work(output));
     }
@@ -184,5 +166,18 @@ public final class PermitProtection implements AutoCloseable {
         }
         handle = MemorySegment.NULL;
         lifetime.close();
+    }
+    // Four closed protocol states: O(1) time, no per-read allocation.
+    // Explicit native codes preserve ABI meaning independently of enum ordinal.
+    private static State decodeState(int wire) {
+        if (wire == RgnNative.rgnPermitIdle())
+            return State.IDLE;
+        if (wire == RgnNative.rgnPermitOffered())
+            return State.OFFERED;
+        if (wire == RgnNative.rgnPermitCommitted())
+            return State.COMMITTED;
+        if (wire == RgnNative.rgnPermitRetiring())
+            return State.RETIRING;
+        throw new LinkageError("Unknown RGN permit protection state " + wire);
     }
 }

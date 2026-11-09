@@ -8,13 +8,15 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Member;
-import rgn.GroupStart.ProofEpoch;
-import rgn.GroupStart.Snapshot;
+import rgn.coordination.GroupStart.Member;
+import rgn.coordination.GroupStart;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
+import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.motion.avoidance.SeparationProof.ProofEpoch;
+import rgn.motion.avoidance.SeparationProof;
 import rgn.motion.steering.Steering.Composition;
 import rgn.motion.steering.Steering.CompositionSettings;
 import rgn.motion.steering.Steering.Epoch;
@@ -72,11 +74,11 @@ final class FormationGroupContract {
         new FormationSlot(3, new Vec3(-RADIUS / 2, -LATERAL, 0)));
     private static final Bounds REGION = new Bounds(new Vec3(-16, -16, -16), new Vec3(16, 16, 16));
     private static final CollectionLimits TARGET_LIMITS = new CollectionLimits(6, 4096, 1024, 1024);
-    private static final GroupStart.Separation SEPARATION = new GroupStart.Separation(DURATION, 4, .5, .04);
+    private static final AvoidanceSnapshot.Separation SEPARATION = new AvoidanceSnapshot.Separation(DURATION, 4, .5, .04);
     private static final AvoidanceSnapshot.Projection PROJECTION =
         new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0);
     private static final AvoidanceSnapshot.Limits SNAPSHOT_LIMITS = new AvoidanceSnapshot.Limits(4096, 16384, 3, 2, 4096);
-    private static final GroupStart.ProofLimits PROOF_LIMITS = new GroupStart.ProofLimits(65536, 16384, 3, 2, 12);
+    private static final SeparationProof.ProofLimits PROOF_LIMITS = new SeparationProof.ProofLimits(65536, 16384, 3, 2, 12);
     private static final Settings SETTINGS =
         new Settings(4, 20, 0, 1, OptionalDouble.empty(), null, null, OptionalDouble.empty(), null);
     private static final PhysicalLimits PHYSICAL = new PhysicalLimits(ERROR, ERROR, ERROR, STEP, 4096, 4096, 4096);
@@ -305,7 +307,7 @@ final class FormationGroupContract {
             return new Actor(observed, new Bounds(new Vec3(p.x() - .125, bottom, p.z() - .125),
                 new Vec3(p.x() + .125, bottom + .25, p.z() + .125)), true);
         }).toList();
-        var built = AvoidanceSnapshot.build(new Snapshot(WORLD, population, frame, REGION, time, time),
+        var built = AvoidanceSnapshot.build(new Metadata(WORLD, population, frame, REGION, time, time),
             actors, SEPARATION, PROJECTION, SNAPSHOT_LIMITS);
         return built.snapshot().orElseThrow(() -> new AssertionError("formation population " + built));
     }

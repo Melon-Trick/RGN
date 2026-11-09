@@ -3,11 +3,11 @@ package rgn.motion.avoidance;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Separation;
-import rgn.GroupStart.Snapshot;
+import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
+import rgn.movement.Observation;
+import rgn.support.Revision;
 import rgn.support.Status;
 
 /**
@@ -15,6 +15,15 @@ import rgn.support.Status;
  * Only an RGN-built instance represents a native snapshot capability.
  */
 public interface AvoidanceSnapshot extends AutoCloseable {
+    public record Actor(Observation observation, Bounds envelope, boolean hasVelocity) {}
+
+    public record Metadata(Revision world, Revision population, Revision frame, Bounds coverage,
+        double sampledAt, double validUntil) {}
+
+    /** Outside actors stay within the declared displacement bound for the proof horizon. */
+    public record Separation(
+        double horizon, double maximumActorSpeed, double maximumActorRadius, double clearance) {}
+
     public record Projection(Vec3 sideAxis, double perpendicularTolerance, double normalInset,
         double maximumViolation) {}
 
@@ -32,7 +41,7 @@ public interface AvoidanceSnapshot extends AutoCloseable {
         long residentBytes, long peakBytes) {}
 
     /** Actor order supplies local indices; the input list is borrowed synchronously. */
-    static Build build(Snapshot snapshot, List<Actor> actors, Separation separation,
+    static Build build(Metadata snapshot, List<Actor> actors, Separation separation,
         Projection projection, Limits limits) {
         return NativeAvoidanceSnapshot.build(snapshot, actors, separation, projection, limits);
     }

@@ -9,18 +9,21 @@ import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import rgn.GroupStart.Actor;
-import rgn.GroupStart.Limits;
-import rgn.GroupStart.Member;
-import rgn.GroupStart.ProofEpoch;
-import rgn.GroupStart.ProofLimits;
-import rgn.GroupStart.Report;
-import rgn.GroupStart.Separation;
-import rgn.GroupStart.Snapshot;
+import rgn.coordination.GroupStart.Member;
+import rgn.coordination.GroupStart;
+import rgn.coordination.GroupStop;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
+import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
+import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.SeparationProof.Limits;
+import rgn.motion.avoidance.SeparationProof.ProofEpoch;
+import rgn.motion.avoidance.SeparationProof.ProofLimits;
+import rgn.motion.avoidance.SeparationProof.Report;
+import rgn.motion.avoidance.SeparationProof;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
@@ -48,7 +51,7 @@ public final class GroupContract {
     private static final double STEP = .125;
     private static final double ERROR = 1e-6;
     private static final double BRAKE = .25, STOP_DURATION = .5;
-    private static final Snapshot SNAPSHOT = new Snapshot(WORLD, new Revision(2, 1),
+    private static final Metadata SNAPSHOT = new Metadata(WORLD, new Revision(2, 1),
         new Revision(3, 1), new Bounds(new Vec3(-32, -32, -32), new Vec3(32, 32, 32)), 0, 0);
     private static final Separation SEPARATION = new Separation(2, 4, 1, .125);
     private static final Limits LIMITS = limits(65536, 1 << 18);
@@ -62,6 +65,8 @@ public final class GroupContract {
     private enum Scenario { ARRIVAL, CROSSING, BRAKING, HOLDING, WORLD_CHANGED }
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 2)
+            BindingPackageContract.verifyPackage(args);
         var planner = GroundPlanner.load(Path.of(args[0]));
         foreignSnapshot();
         for (var scenario :
@@ -132,16 +137,16 @@ public final class GroupContract {
             "expected group proof " + expected + " got " + result);
     }
 
-    private static ProofEpoch epoch(Snapshot snapshot) {
+    private static ProofEpoch epoch(Metadata snapshot) {
         return new ProofEpoch(snapshot.world(), snapshot.population(), snapshot.frame());
     }
 
-    private static AvoidanceSnapshot.Build buildShared(Snapshot snapshot, List<Actor> actors) {
+    private static AvoidanceSnapshot.Build buildShared(Metadata snapshot, List<Actor> actors) {
         return buildShared(snapshot, actors, SEPARATION);
     }
 
     private static AvoidanceSnapshot.Build buildShared(
-        Snapshot snapshot, List<Actor> actors, Separation separation) {
+        Metadata snapshot, List<Actor> actors, Separation separation) {
         var limits = new AvoidanceSnapshot.Limits(COMPARISON_LIMITS.work(),
             COMPARISON_LIMITS.maximumBytes(), COMPARISON_LIMITS.maximumActors(),
             COMPARISON_LIMITS.maximumLeafActors(), COMPARISON_LIMITS.maximumBytes());
@@ -238,7 +243,7 @@ public final class GroupContract {
             // All fixture trajectories are monotone over their complete interval.
             return new AvoidanceTrace.Trace(self, frame, terminal, 0, duration, ERROR,
                 (begin, end, available)
-                    -> new GroupStop.BoundsResult(
+                    -> new SeparationProof.BoundsResult(
                         Status.READY, new Bounds(point(begin), point(end)), 1));
         }
     }
@@ -271,18 +276,18 @@ public final class GroupContract {
             Status.STALE);
         verifyExternal(SNAPSHOT, actors, handle, separation,
             brake.trace(self, new Revision(3, 2), 1), LIMITS, Status.INVALID);
-        var narrow = new Snapshot(WORLD, SNAPSHOT.population(), frame,
+        var narrow = new Metadata(WORLD, SNAPSHOT.population(), frame,
             new Bounds(new Vec3(-1, 1, -1), new Vec3(3, 3, 1)), 0, 0);
         try (var narrowHandle = buildShared(narrow, actors, separation).snapshot().orElseThrow()) {
             verifyExternal(
                 narrow, actors, narrowHandle, separation, stop, LIMITS, Status.UNSUPPORTED);
         }
         var missing = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
-            (begin, end, available) -> new GroupStop.BoundsResult(Status.MISSING_DATA, null, 1));
+            (begin, end, available) -> new SeparationProof.BoundsResult(Status.MISSING_DATA, null, 1));
         verifyExternal(SNAPSHOT, actors, handle, separation, missing, LIMITS, Status.MISSING_DATA);
         var malformed = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
             (begin, end, available)
-                -> new GroupStop.BoundsResult(
+                -> new SeparationProof.BoundsResult(
                     Status.READY, new Bounds(new Vec3(0, 2, 0), new Vec3(0, 2, 0)), 1));
         verifyExternal(
             SNAPSHOT, actors, handle, separation, malformed, LIMITS, Status.CALLBACK_FAILURE);
@@ -292,7 +297,7 @@ public final class GroupContract {
             Status.MEMORY_LIMIT);
     }
 
-    private static void verifyExternal(Snapshot snapshot, List<Actor> actors,
+    private static void verifyExternal(Metadata snapshot, List<Actor> actors,
         AvoidanceSnapshot handle, Separation separation, AvoidanceTrace.Trace trace, Limits limits,
         Status expected) {
         var result = AvoidanceTrace.verify(snapshot, actors, trace, separation, limits);
@@ -541,12 +546,12 @@ public final class GroupContract {
                     begin >= 0 && begin <= end && end <= STOP_DURATION, "closed trace interval");
                 var a = brakePosition(initial, begin);
                 var b = brakePosition(initial, end);
-                return new GroupStop.BoundsResult(
+                return new SeparationProof.BoundsResult(
                     Status.READY, a.x() <= b.x() ? new Bounds(a, b) : new Bounds(b, a), 1);
             });
     }
 
-    private static void verifyStop(Snapshot snapshot, List<Actor> actors,
+    private static void verifyStop(Metadata snapshot, List<Actor> actors,
         List<GroupStop.Member> members, Limits limits, Status expected) {
         var proof = GroupStop.verify(snapshot, actors, members, STOP_DURATION, SEPARATION, limits);
         require(proof.status() == expected && proof.work() <= limits.work()
@@ -558,7 +563,7 @@ public final class GroupContract {
         List<Observation> current, int uncertain, Runnable closeOwner, boolean held,
         List<GroundHost.Validator> physics) {
         var time = current.getFirst().time();
-        var snapshot = new Snapshot(
+        var snapshot = new Metadata(
             WORLD, new Revision(2, 2), SNAPSHOT.frame(), SNAPSHOT.coverage(), time, time);
         var actors = List.of(actor(current.get(0), true), actor(current.get(1), true));
         var first = brakeMember(owners.get(0), commands.get(0), current.get(0), 0);
@@ -577,7 +582,7 @@ public final class GroupContract {
             verifyStop(
                 snapshot, actors, members, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
             boolean mixed = !physics.isEmpty();
-            var narrow = new Snapshot(WORLD, snapshot.population(), snapshot.frame(),
+            var narrow = new Metadata(WORLD, snapshot.population(), snapshot.frame(),
                 new Bounds(new Vec3(-2, -1, -3), mixed ? new Vec3(8, 5, 5) : new Vec3(2, 1, 3)),
                 time, time);
             verifyStop(narrow, actors, members, LIMITS, Status.UNSUPPORTED);
