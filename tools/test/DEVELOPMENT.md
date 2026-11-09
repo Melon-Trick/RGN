@@ -3594,3 +3594,15 @@ sept chemins changés parsés, zéro diagnostic, puis unité physique revérifi�
 Aucun chemin changé non parsé ; 399 autres chemins hors audit initial,
 couverture globale non revendiquée. C/Java/packages non reconstruits pour P30,
 pas de campagne Studio/Paper ou copie SDK. Le raccord binding reste à faire.
+
+T172 P30 mapping C/Java : cinq catégories, résolution/provenance, propriété/
+pin/thread, quotas/erreurs/ABI, effets Ground/Volume après fermeture et
+continuation sous la même autorité. Étendre les contrats RecipePhase/Sections/
+Recipe et leurs témoins C directs. Cibler les familles C profile-steering,
+steering-recipe, profile-request et les contrats C ground/volume/mixed si
+leurs records sont touchés. JVM : BindingRuntimeJava/Package, NativeAbiJava,
+SectionRequestJava/Package, SteeringRecipePhaseJava/Package,
+SteeringRecipeJava/Package, ProfileOwnerJava/Package et trois parités domaines.
+Même en-tête ABI 5, FFM généré, arbres/produits existants ; pas de campagne
+Studio/Paper ou copie SDK neuve. Les limites réelles du décodeur restent
+explicites ; les nouvelles recettes n'introduisent aucun mouvement du kernel.

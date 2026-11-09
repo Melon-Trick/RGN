@@ -236,6 +236,62 @@ Trois sources primaires indépendantes revérifiées :
 de notre implémentation). Ces travaux motivent les mécanismes, pas la forme
 de nos méthodes ni des garanties de navigation universelles.
 
+Décision P30 — mapping C/Java instruit avant code :
+
+- Étendre les mêmes sections typées avec la recette, sa permission et ses
+  origines/axes inspectés. RgnNavigationProfileOptions reçoit une configuration
+  de profil optionnelle (sections existantes + caps explicites de longueur,
+  candidats following et mémoire following). Même grant/inputBytes du setup,
+  même résolveur : pas de profil intermédiaire ou nouveau terminal Create.
+  Cette couche profile peut remplacer les valeurs communes existantes.
+- Java expose Builder.configuration(NavigationSections, ConfigurationLimits).
+  steering et steeringRecipe se configurent ainsi sans following fictif.
+  Les sections de création conservent les capacités de leur décodeur :
+  incremental se règle par repair ; axes orientés/évitement liés à un frame
+  requièrent le contexte d'orientation existant. Refuser explicitement les
+  entrées non supportées, jamais les ignorer. Le DSL complet reste plus large.
+- Absence de recette hérite ; pas de clear implicite. Le builder conserve une
+  référence Java, la recette native reste ouverte jusqu'à resolve. Le profil
+  copie ensuite son handle partagé C++ ; recette/profil sources peuvent fermer
+  avant effet. Les snapshots inspectés copient leurs clés sous la limite du
+  rapport et restent lisibles après fermeture.
+- Pin de l'owner existant NativeSteeringRecipe avant toute lecture de données
+  hôtes jusqu'au retour natif. Scope temporaire, pas nouveau propriétaire C,
+  map ou payload copié ; O(1) objet Java par emprunt, flag restauré sur tous
+  les retours. Recette fermée/étrangère/mauvais thread refusée ; close/opération
+  imbriquée refusée pendant l'encodage et les callbacks. Appliquer le même
+  scope aux terminaux ad hoc existants qui transportent ce handle.
+- Copier la recette dans le décodeur C interne sous le CallGuard déjà acquis,
+  après contrôle thread/handle. La copie immuable ne réutilise pas l'entrée
+  publique qui refuse justement une réentrance sous ce guard. Les entrées
+  publiques conservent leurs contrôles. Aucun pointeur C brut dans l'API Java.
+- Une entrée ad hoc portant une autre recette n'altère pas un profil déjà
+  configuré : refus explicite si les deux sélections coexistent, avant bind/
+  callback. Sans sélection détenue, les services ad hoc restent disponibles.
+  Le noyau garde son binding unique sous le grant courant ; préférences et
+  admission restent séparées.
+- Les records C changent de layout : ABI 5, génération FFM et probe du même
+  en-tête, rejet des anciennes bibliothèques. Recompiler consommateurs/produits
+  dans les arbres existants ; pas d'alias binaire, stub ou SDK neuf par essai.
+  Retirer les anciennes signatures Java internes et adapter leurs consommateurs.
+
+Alternatives écartées : CreateWithRecipe séparé, publication puis patch,
+following obligatoire, capture d'un handle sans pin, reconstruction de recette
+depuis une copie Java des axes, grant supplémentaire pour les sections.
+Le raccord retenu conserve résolution atomique et stockage partagé natifs.
+Les builders ne possèdent pas encore toutes les ressources du futur DSL
+robotique ; la recette doit rester ouverte jusqu'au terminal de résolution.
+
+Sources indépendantes revérifiées :
+[WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) pour le partage,
+[Arena Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+pour scopes/thread et les limites de leur sécurité sur les handles opaques,
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+pour la rétention des objets natifs liés, sans reprendre JNI/finalizers.
+[ROS 2 paramètres](https://design.ros2.org/articles/ros_parameters.html)
+complète la résolution atomique/autorité de refus. Ces références ne prouvent
+ni nos layouts ABI, quotas ou garanties physiques ; les probes/tests le feront.
+
 État courant : [raccord natif et cinq catégories qualifiés](docs/build.md#native-profile-steering-recipe).
 Le contrat et les alternatives sont aussi archivés dans
 [le document propriétaire](docs/kernel.md#profile-steering-recipe).
