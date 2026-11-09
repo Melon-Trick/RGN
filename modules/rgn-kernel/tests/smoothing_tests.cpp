@@ -1187,8 +1187,12 @@ IntegrationMetrics integration(bool owner = false) {
                 volume = std::move(result.volume);
                 root.volume(*volume, variants, {1 << 20, 1 << 20, 1024});
             } else {
+                // SceneWorld's contact plane is the body's reference position.
+                // Recast consumes the support surface at the bottom of that body.
+                const auto floorHeight = world.plane() - world.physics.shape.bottomOffset();
                 const std::array<Triangle, 2> floor{
-                    {{{0, 0, 0}, {0, 0, 8}, {8, 0, 8}}, {{0, 0, 0}, {8, 0, 8}, {8, 0, 0}}}};
+                    {{{0, floorHeight, 0}, {0, floorHeight, 8}, {8, floorHeight, 8}},
+                     {{0, floorHeight, 0}, {8, floorHeight, 8}, {8, floorHeight, 0}}}};
                 auto result =
                     RecastGroundBuilder().build({floor,
                                                  {{}, GroundUpAxis::positiveY},

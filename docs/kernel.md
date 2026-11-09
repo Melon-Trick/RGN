@@ -11965,3 +11965,29 @@ Les régressions de freinage groupé passent. Le formatage
 est conforme. L'audit couvre 65 fichiers via trois unités
 sans diagnostic, avec 358 fichiers hors de sa base ciblée.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
+
+
+<a id="smoothing-fixture-support"></a>
+
+## Géométrie du banc de smoothing et référence du corps
+
+Le contrôle des anciens lots pendant T171 a retrouvé un échec Ground avant
+le smoothing : NO_PATH, un état exploré et aucun arc produit. Le témoin Linux
+recompilé depuis HEAD `130e3ebbe`, avant la spline naturelle, reproduit le même
+échec. Les sources courantes sont restaurées après comparaison dans le même
+arbre ; aucune copie de SDK ou de worktree n'est conservée.
+
+Le simulateur décrit le plan de contact du point de référence du corps.
+La surface passée à Recast doit donc se trouver à
+`world.plane() - world.physics.shape.bottomOffset()`.
+Le banc plaçait ses triangles à zéro malgré un décalage inférieur de .1 :
+les sommets rasterisés à .25, plus le décalage, sortaient de la couverture
+verticale de .25 et tous les états échantillonnés étaient refusés.
+La fixture de suivi utilisait déjà la bonne conversion (`f9c721ca3`).
+
+Le banc de smoothing dérive maintenant les triangles de la même enveloppe.
+Le contrat existant `rgn.navigation-smoothing-native-integration` passe sous
+Windows et Linux, avec ses parcours Ground/Volume, libres/obstrués,
+publication par le propriétaire et arrivée physiquement observée.
+Les 21 autres contrats ciblés de smoothing passent aussi par OS. Cette
+correction de géométrie du banc n'ajoute pas de capacité au moteur.
