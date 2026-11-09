@@ -860,3 +860,49 @@ Sources primaires indépendantes revérifiées :
 [JLS 25](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
 complète visibilité/packages. Ces sources motivent les responsabilités et
 durées de vie ; elles ne prouvent ni nos quotas ni la sécurité universelle.
+
+
+P22 range NavigationRequest, NavigationSections et MovementRequest sous
+navigation/configuration. Le dernier est un composite de résolution (rapport
+et limites de navigation, permissions, catalogue/profil), pas une primitive
+physique à placer dans movement. Les valeurs, copies immuables, absence/zéro,
+validations et provenance sont conservés ; résolution et physique restent
+natives. Aucun second moteur de permission ou héritage implicite Java.
+
+Les quatre codecs/rapports sont sous internal/transport/configuration.
+Seuls les raccords techniques nécessaires aux profils sont accessibles dans
+internal ; helpers et ReportBudget restent privés. Les conversions communes
+utilisent GeometryWire, ancien délégué de GroundWire. Les inspections restent
+bornées en octets copiés et les résultats indépendants de la durée du handle.
+
+SearchStrategy et IncrementalStrategy sont sous navigation/search : les choix
+communs ne sont plus imbriqués dans GroundRequest/NavigationSession.
+SearchWire possède leurs cinq associations C. Ces enums décrivent le format C
+fermé actuel, pas toutes les stratégies extensibles du registre natif.
+Issue/Section des demandes sont purs ; leurs codecs possèdent explicitement
+13 diagnostics et 11 bits. Aucun ordinal transmis comme code C. Les trois
+origines déjà explicites gardent leur décodeur, y compris refus d'un code inconnu.
+
+Comparaison normalisée : corps complets des trois contrats/constructeurs/
+copies/builders et des quatre codecs/rapports/budgets conservés sous les
+migrations typées ; 29 associations C déplacées vérifiées. Les corps de 41
+autres consommateurs changent uniquement de types/imports/dispatch, avec
+retrait des deux anciens enums. Aucun algorithme, grant ou owner ajouté.
+Les contrats publics de configuration n'importent ni domaines, session ou FFM.
+
+Alternatives : composite sous movement dépendant de navigation, DTO dupliqués
+par domaine, choix génériques sous Ground/Session, enum public couplé au FFM,
+alias dépréciés ou nouvelle résolution Java. Les contrats et codecs possédés
+par la famille répondent aux usages existants. Noms binaires changés :
+recompilation nécessaire ; ABI C 4 et C++ inchangés, internal conventionnel
+sans JPMS. Aucun gain de temps CPU/JVM revendiqué ; 29 fichiers restent dans rgn.
+
+Trois sources indépendantes revérifiées :
+[JLS 25 packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+(appartenance/imports/visibilité),
+[Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+(interfaces typées et responsabilités cohérentes, confrontées au noyau existant),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(données copiées distinctes des owners/emprunts, sans JNI/finalizers).
+Ces sources motivent les frontières et durées de vie ; ni noms de dossiers,
+quotas RGN ou collision universelle ne sont prouvés par elles.

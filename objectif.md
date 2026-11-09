@@ -183,16 +183,21 @@ population et preuves réellement communes appartiennent à l'évitement.
 Évitement/adaptation n'importent plus coordination. Huit tâches ciblées et
 adaptateurs Minecraft hors serveur passent par OS. 36 fichiers restent sous rgn.
 
-Prochaine action : organiser les demandes communes NavigationRequest,
-NavigationSections et MovementRequest avec leurs codecs/diagnostics, pour
-préparer le rangement des profils/providers et régions. Auditer leurs enums
-et accès package-private avant le déplacement ; contrats publics typés,
-codes natifs et conversions internes possédés par la famille, sans élargir les
-handles ou recopier la résolution C++. Conserver propriété, permissions,
-révisions et quotas. Tester ces seuls composants et leurs consommateurs
-directs dans les arbres existants ; retirer les anciens chemins sans alias.
-La possession durable des recettes par profil et les autres sous-chaînes restent
-dans T172, après cette priorité de rangement.
+Les [demandes P22](docs/build.md#java-request-family-packages) sont rangées :
+configuration/navigation et rapports purs, codecs internes ; SearchStrategy/
+IncrementalStrategy communs et codes C explicites. Quatorze tâches ciblées
+passent par OS, champs/conversions/budgets et 29 associations C conservés.
+29 fichiers restent directement sous rgn.
+
+Prochaine action : séparer le contrat/builder de NavigationProfile de son
+propriétaire natif et de ses adapters de domaine, pour ranger profils/providers
+puis les régions. Auditer détention des entrées, fermeture des parents/enfants,
+reports possédés, confinement et callbacks avant le déplacement. Garder un
+owner et les conversions de famille déjà extraites, sans handle raw public,
+API friend générale ou duplication de résolution C++. Retirer anciens chemins
+et registrations ensemble, qualifier seulement ces propriétaires et leurs
+consommateurs directs. La possession durable des recettes par profil et les
+autres sous-chaînes restent dans T172, après cette priorité de rangement.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 
@@ -890,3 +895,54 @@ FollowingOwners conserve engagement/révocation/freinage sous reçus.
 Minecraft modifié qualifié hors serveur sur les deux OS ; pas de campagne
 C++/Studio ou reconstruction native. Corps complets de preuve/trace/owners
 et codecs comparés à la base, types/diagnostics et budgets conservés.
+
+
+### P22 — Demandes/configuration et choix de recherche Java
+
+U04/U19/U25 et la priorité de rangement placent NavigationRequest,
+NavigationSections et MovementRequest ensemble sous navigation/configuration.
+MovementRequest est un composite de résolution (limites/rapport de navigation,
+permissions, catalogue/profil), pas une primitive physique à placer dans
+movement. Les records, copies immuables, absence/zéro, validations, provenance
+et permissions restent identiques ; résolution/physique restent natives.
+
+Les quatre codecs/rapports rejoignent internal/transport/configuration.
+Seuls leurs raccords techniques nécessaires sont publics dans internal ;
+helpers et budgets de copie restent privés. Les conversions communes viennent
+de GeometryWire plutôt que de GroundWire ; aucun nouveau codec propriétaire
+par champ ou logique de permission Java.
+
+Les choix statiques GroundRequest.Strategy et incrémentaux NavigationSession.Strategy
+sont déjà partagés par toutes les familles. SearchStrategy et IncrementalStrategy
+rejoignent navigation/search, purs ; SearchWire détient leurs cinq codes C.
+Ce sont les choix fermés du format C actuel, pas un catalogue universel des
+stratégies enregistrables natives. Les enums Issue/Section des demandes sont
+aussi purs ; 13 diagnostics et 11 bits C restent explicites dans leurs codecs.
+L'ordinal Java ne devient jamais un code C. Aucun nouvel algorithme de recherche.
+
+Alternatives : garder le composite sous movement (dépendance inversée vers
+configuration/navigation), multiplier les records par domaine, laisser
+stratégies communes sous Ground/Session, enum public couplé au transport,
+alias dépréciés ou nouveau moteur de résolution. Les propriétaires cohérents
+et codecs existants évitent ces écarts, sans nouveau framework ou handle raw.
+Noms binaires changés, recompilation requise ; internal conventionnel sans JPMS.
+ABI C 4, algorithmes, grants et comportements inchangés ; pas de gain CPU/JVM annoncé.
+
+Sources primaires indépendantes revérifiées :
+- [JLS 25 packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html) :
+  appartenance, imports/visibilité et dépendances des contrats.
+- [Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  interfaces typées et responsabilités cohérentes, rapprochées du noyau existant.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  distinguer données copiées et owners/emprunts ; sans reprendre JNI/finalizers.
+Elles motivent contrats/ownership, pas nos noms, les quotas ou une preuve
+universelle de collision. Conserver les diagnostics/budgets d'inspection
+existants et vérifier les champs/associations de codes à la base.
+
+Quatorze tâches ciblées/OS : BindingRuntime, ProfileRequest, MovementRequest,
+SectionRequest direct/paquet ; GroundJava, trois parités C/Java Ground/Volume/
+Mixed, GroundSessionJava et RegionalRouteJava. Cinq catégories valeurs/API,
+permissions/refus, ownership/version/copie, quotas/diagnostics et réalisation/
+composition/réparation. Compiler tous les consommateurs ; adapter les imports
+Minecraft hors modules et les vérifier hors serveur. Pas de campagne C++/Studio
+ou reconstruction native. Anciens types/chemins retirés sans alias.
