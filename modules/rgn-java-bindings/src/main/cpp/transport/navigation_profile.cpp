@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
+#include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
 
 using namespace rgn;
@@ -225,26 +226,18 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         return resolved.status == ConfigurationStatus::movement
                    ? catalogueStatus(resolved.movementIssue)
                    : configurationStatus(resolved.status);
-    if (repair) {
-        NavigationOverrides changes;
-        changes.strategy = std::string(repairStrategy);
-        changes.incremental =
-            NavigationIncrementalResources{repair->searchScratchBytes, repair->changedStates};
-        const auto repairRevision = revision(repair->revision);
-        // For M inherited movements, K following key/weight units and S owned
-        // navigation key bytes/entries, setup takes O(M + K + S) time. Retained
-        // growth is O(S) plus O(1) shared table handles, with no new table payload.
-        auto incremental = NavigationConfigurationBuilder()
-                               .base(*resolved.configuration)
-                               .request(changes, repairRevision)
-                               .resolve(repairRevision, resolution, work, memory);
-        if (!incremental.configuration)
-            return incremental.status == ConfigurationStatus::movement
-                       ? catalogueStatus(incremental.movementIssue)
-                       : configurationStatus(incremental.status);
-        repairResult = std::move(incremental.configuration);
-    }
-    result = std::move(resolved.configuration);
+    NavigationProfileBuilder profileBuilder;
+    profileBuilder.configuration(std::move(*resolved.configuration));
+    if (repair)
+        profileBuilder.repair({std::string(repairStrategy),
+                               {repair->searchScratchBytes, repair->changedStates},
+                               revision(repair->revision)});
+    auto built = profileBuilder.build(resolution, work, memory);
+    if (!built.profile)
+        return built.status == ConfigurationStatus::movement ? catalogueStatus(built.movementIssue)
+                                                             : configurationStatus(built.status);
+    result = std::move(built.profile->configuration);
+    repairResult = std::move(built.profile->repair);
     return rgnReady;
 }
 template <class Entry, class Handle, class Factory>

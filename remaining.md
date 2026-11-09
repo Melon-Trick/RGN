@@ -152,7 +152,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   expose maintenant ce choix par profil et demande, avec pin de l'owner,
   origines, ABI 5, fermeture avant effets et conditions sol/volume.
   Vingt-trois contrôles C et quatorze tâches JVM ciblés par OS passent.
-  Le grand chaînage possédé est à définir d'abord en C++, puis exposer :
+  Le [profil possédé C++ P31a](docs/build.md#native-profile-composition)
+  compose désormais les snapshots statique/réparation ; la création initiale
+  C/Java délègue à ce builder. Neuf tests natifs, vingt contrôles C et sept
+  tâches JVM ciblés par OS passent. La demande couplée reste à migrer du
+  transport, puis le grand chaînage possédé reste à compléter en C++ :
   couches communes/profils complètes, sélection conditionnelle durable et
   chaîne robotique générale restent ouvertes.
   Le [raccord Java T170](docs/build.md#java-request-sections) expose les autres

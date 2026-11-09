@@ -7711,3 +7711,34 @@ Les quatre catégories nouvelles vérifient :
 Ces contrôles ne qualifient pas un nouveau grand DSL complet ni un trajet
 Studio. Les copies standard de configuration restent hors des compteurs
 PMR de tables. Aucun gain CPU/RSS ou quota agrégé exact n'est revendiqué.
+
+
+Le raccord de création initiale C consomme maintenant NavigationProfileBuilder.
+L'ancien bloc de dérivation initiale dans navigation_profile.cpp disparaît ;
+le C transporte les paramètres et transfère les deux résultats natifs.
+ABI 5 et signatures Java restent inchangées. Les demandes continuent
+actuellement à composer leurs deux résolutions dans navigation_request.cpp :
+ce raccord natif reste à faire, avec les sous-chaînes encore ouvertes.
+
+Vingt contrôles C passent par OS : profile-steering-* (5),
+section-request-* (5), profile-request-* (5), movement-request-{resources,repair}
+(2), ground/volume/mixed-contract (3). Ils vérifient les profils et demandes
+conservés, refus, recettes, fermetures, continuation et réalisation physique
+dans leurs hôtes de contrat. Sept tâches JVM passent par OS :
+testProfileOwnerJava/Package, testSteeringRecipePhaseJava/Package,
+testGroundParityJava, testVolumeParityJava, testMixedParityJava.
+Les traces physiques C++/C/Java concordent encore, avec les trois familles
+de réparation dans Ground/Volume ; aucun algorithme n'est composé en Java.
+Le warning Linux du test négatif chargeant le JAR comme bibliothèque reste
+celui du contrat de package existant ; aucune modification de linker.
+
+Formatter C++ 22.1.8 : write puis check, 458 fichiers détenus, zéro écart.
+Audit de nommage ciblé : trois unités (nouvelle composition native, tests,
+transport raccordé), quatre chemins changés parsés avec le header public,
+zéro diagnostic ; aucun changé non parsé. Les 416 autres chemins d'inventaire
+restent hors audit. Contrôle des liens de fichiers Markdown actifs passé.
+Édition utilisateur steering, upstreams et intégrations préservés.
+Arbres de build, outils et packages réutilisés, aucune nouvelle copie SDK,
+campagne Studio/Paper/Minecraft ou mesure FlameGraph : pas de calcul/hot path
+modifié ni de gain CPU/RSS revendiqué. Cette tranche ne conclut pas T172 ;
+les cinq obligations globales ouvertes restent ouvertes, compteur 17/22.

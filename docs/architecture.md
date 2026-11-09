@@ -1447,7 +1447,10 @@ Sources primaires indépendantes revérifiées le 9 novembre :
 
 Contrat : [profil natif](kernel.md#native-profile-composition).
 Qualification native : [contrôles ciblés](build.md#native-profile-composition).
-Le raccord de création initiale du transport C est la suite directe de
-cette unité. La résolution couplée des deux snapshots de demande reste
+Le transport C utilise désormais ce builder pour la création initiale ;
+il convertit les paramètres et transfère les résultats dans ses owners
+existants. Son ancien bloc de dérivation initiale est supprimé. Les grants
+externes de demande restent distincts des permissions de préparation interne.
+La résolution couplée des deux snapshots de demande reste
 dans navigation_request.cpp : elle doit également rejoindre le kernel ;
 le déplacement du seul assemblage initial ne clôt pas ce travail.

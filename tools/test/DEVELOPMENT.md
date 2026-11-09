@@ -3643,3 +3643,14 @@ régressions directes passent sur Windows/Linux. Copie/move du résultat,
 sources temporaires, tables partagées, dernier owner et reentrance via
 metadata du modèle sont vérifiés ; aucun trajet physique déduit de ces
 seuls tests. Le raccord C initial et les parités sont un lot distinct.
+
+
+P31a raccord initial qualifié : 20 contrôles C/OS, familles profile-steering,
+section-request, profile-request, movement-request-{resources,repair} et
+ground/volume/mixed-contract. Sept tâches JVM/OS, ProfileOwnerJava/Package,
+SteeringRecipePhaseJava/Package et trois parités domaines. Même ABI 5,
+FFM/Java inchangés ; le transport initial délègue au builder C++.
+La demande couplée reste dans navigation_request.cpp : prochaine action,
+pas de qualification d'un grand DSL complet. Format 458 fichiers, zéro écart ;
+naming ciblé trois unités/quatre chemins parsés, zéro diagnostic, 416 autres
+chemins hors audit. Liens documentaires vérifiés, pas de nouvelle copie SDK.
