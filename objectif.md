@@ -195,6 +195,79 @@ utilisateur et intégrations, réutiliser arbres/caches, documenter dans les own
 commit/push segmentés. L'objectif global reste actif et remaining reste 17/22
 tant que ses obligations ouvertes ne sont pas prouvées.
 
+### P33 — décision de façade instruite avant code
+
+Réutiliser le builder et le propriétaire de profil existants. Une nouvelle
+fabrique profile(ProfileComposition.Settings) fournit révisions, SetupLimits,
+CaptureLimits, StagingLimits et plafond wire AVANT acquisition. Les setters
+existants restent le commun ; routing()/smoothing(parameters) sont des proxies
+de profil, end() revient au même parent. Les contrats de famille résident dans
+navigation/search et motion/smoothing ; les implémentations sous internal/runtime,
+les codecs sous internal/transport. Pas de calcul de navigation en Java.
+
+Extraire le builder imbriqué de NativeNavigationProfile dans sa propre classe
+interne, sans nouveau moteur ou protocole de résolution. Le mode historique
+conserve ses consommateurs et sa résolution réutilisable. Le mode composé est
+confiné, AutoCloseable, scellé au premier terminal ou à une faute de setup ;
+resolve(catalogueRevision) reprend les révisions/grants fournis initialement.
+L'ancien terminal ne peut pas substituer d'autres révisions/grants dans ce mode.
+Une faute/requête réentrante ferme la composition ; close libère son acquisition.
+
+Acquérir une recette par copie partagée native indépendante lors de configuration,
+avant de publier le nouvel état et retirer la précédente. Ajouter l'export C
+minimal rgnSteeringRecipeShare, qui copie le SteeringRecipe C++ immuable : O(1)
+hors allocateur/refcount, un handle fixe, aucune nouvelle clé/table/autorité.
+Pas de pin conservé sur l'objet utilisateur ; celui-ci peut être fermé après le
+setter. Le builder détient au plus un handle capturé, libéré après résolution,
+faute ou close. Le payload est existant et partagé ; contrôle standard/VM exclu
+des quotas spécialisés, comme pour les autres handles. Pas de GC comme contrat
+de fermeture. Une recette étrangère ou déjà fermée ne devient pas une capacité.
+
+Écarter la reconstruction à partir de axes() : cette inspection survit à close,
+mais n'est pas une acquisition native et dupliquerait le payload/validation.
+Écarter le pin persistant qui empêcherait close sur l'objet utilisateur. Écarter
+un handle C mutable de builder : les données Java détenues et l'appel terminal
+synchrone suffisent. Les profils publiés restent des propriétaires indépendants.
+
+Les chaînes acceptent clés String extensibles ET enums intégrés déjà publics.
+Un export C de lecture rgnNavigationBuiltinKey renvoie les clés des catalogues
+C++ pour les familles statique/incrémentale/smoothing ; ne pas recopier leurs
+identifiants en constantes Java. Les enums sont stockés jusqu'au terminal,
+sans requérir un chargement natif pendant un setup purement en données. Les
+String sont immuables, les listes sont capturées sous plafonds avant croissance ;
+les clés littérales comptent en UTF-8 avec le même validateur wire. Les passes
+gardent ordre/doublons. Les plafonds VM logiques et les plafonds PMR natifs restent
+distincts : les enums n'ajoutent pas de caractères JVM et toutes les clés natives
+restent comptées/validées au terminal C++.
+
+Employer un SegmentAllocator borné commun pour TOUS les buffers wire du mode
+composé ; les sous-codecs conservent aussi leurs propres plafonds. Généraliser
+les paramètres Arena en SegmentAllocator uniquement pour l'encodage sans callback.
+Le lifetime des callbacks continue à utiliser Arena. Les grants natifs couvrent
+la création C ; coûts de capture/encodage JVM explicitement séparés. Aucune
+publication de profil ou commande pendant les appels fluent. Exposer rapports
+de capture/setup/tables et cause mouvement, succès ou refus natif, sans annoncer
+une mesure RSS globale. Étendre PlanningException sans perdre ses rapports existants.
+
+Trois travaux primaires indépendants revérifiés :
+
+- [WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) : copies et
+  dernier propriétaire ; motive le partage natif plutôt que la reconstruction.
+  Ne rend pas les modèles, ressources et callbacks arbitrairement thread-safe.
+- [Oracle Java 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  portées et confinement des segments. L'arène wire est locale au terminal,
+  pas le propriétaire d'un snapshot publié ; la fermeture des handles reste explicite.
+- [David Abrahams, Exception-Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  acquisition avant publication et invariants sous faute. Les crédits ne sont
+  pas remboursés, une composition fermée n'est pas réessayée implicitement.
+
+Ces sources cadrent durée de vie et publication, pas une syntaxe DSL imposée.
+Qualifier cinq catégories : ordre/couches et données, acquisition/fermetures/
+threads, permissions/versions, quotas/refus/erreurs/réentrance, réalisation
+Ground/Volume et demandes sous le même propriétaire. Portée avant tests dans
+tools/test/DEVELOPMENT.md ; ABI additive sans nouveau layout, génération FFM
+et régressions directes seulement. T172 et ses autres chaînes restent ouvertes.
+
 ### Critères de fin et suite de T172
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs

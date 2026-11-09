@@ -3773,3 +3773,11 @@ des diagnostics/révisions et génération FFM. Les sept layouts nouveaux et le
 downcall de refus généré ont été comparés au C en direct et paquet Windows/Linux.
 Preuves, commandes, compteurs, hypothèses et exclusions :
 docs/build.md#native-profile-composition-transport. Aucun DSL Java général qualifié.
+
+T172 P33 façade Java : cinq catégories dans un témoin ProfileCompositionContract,
+en direct et paquet sur Windows/Linux : données/ordre/couches, ownership/fermeture/
+thread, permissions/versions, ressources/erreurs/réentrance, réalisation Ground/Volume.
+Étendre les témoins C section-request/profile-steering pour les exports de partage
+et de catalogue ; régressions 23 C et consommateurs JVM sections/profil/recettes/
+owners/smoothing directement concernés. ABI 5 additive, layouts inchangés,
+génération FFM obligatoire. Pas de campagne Studio/Paper ni SDK neuf.
