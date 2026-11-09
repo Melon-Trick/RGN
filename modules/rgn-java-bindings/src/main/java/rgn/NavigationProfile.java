@@ -591,6 +591,19 @@ public final class NavigationProfile implements AutoCloseable {
             frame, following, changedStates);
     }
 
+    /** Prepare a local phase using this immutable configuration and selected movement. */
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host) {
+        return prepareSteeringPhase(request, host, null);
+    }
+
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host,
+                                                          SteeringPhase.Boundary boundary) {
+        requireOpen();
+        return SteeringPhase.prepareProfile(handle, request, host, boundary);
+    }
+
     @Override
     public void close() {
         requireOwner();

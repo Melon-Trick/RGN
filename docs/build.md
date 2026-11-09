@@ -5410,7 +5410,7 @@ du transport reste un écart U25.
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `RgnGroundInput`, `RgnVolumeInput`, repères mixtes ; `GroundRequest`, `VolumeRequest`, `MixedRequest`, `RegionalGeometry` | Mondes des trois chaînes ; [dimensions](#dimensional-qualification), [profil commun](#shared-native-navigation-profile) | Les demandes ordinaires reconstruisent leur vue ; pas de handle Java générique pour chaque ressource géométrique |
 | Déclarations, samples, séquences, catalogue `movement/` | `RgnMove`, sampled search, séquences, `RgnNamedProfileMove` ; requests et `NavigationProfile` | Catalogue + sélection explicite ; [profil](#shared-native-navigation-profile), [pose hôte](#resolved-oriented-following) | Pas toute extension opaque `MovementModel` C++, ni catalogue autonome partageable Java |
-| `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; `steeringAvoidance` du profil doit encore rejoindre la préparation locale, distincte de l'évitement du suivi qualifié |
+| `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
 | Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `GroundRequest.Strategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² absente du noyau actuel |
@@ -5427,10 +5427,10 @@ pour les capacités avancées. Extensions des registres, résolution typée comp
 et chaînage général restent des écarts du point bindings de `remaining.md`.
 
 T168–T170 raccordent les sections et mouvements au même résolveur des trois
-domaines. Le dernier critère de T170 concerne la consommation du `steeringAvoidance`
-résolu lors d'une phase locale ; l'inspection ne le prouve pas. Catalogue autonome,
-extensions de registres et chaînage général restent ouverts. L'audit seul ne
-ferme aucune case.
+domaines. Le [dernier raccord T170](#profile-local-steering-java) qualifie aussi
+la consommation du steeringAvoidance résolu dans une phase locale. Catalogue
+autonome, extensions de registres et chaînage général restent ouverts ;
+cette qualification ciblée ne ferme pas le point global bindings.
 
 Sources revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
 [ABI/durées de vie FFM, Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
@@ -5862,8 +5862,9 @@ Studio/Paper ni de nouvelle mesure de performance. [Portée](../tools/test/DEVEL
 
 Cette étape C ne qualifiait pas les nouveaux appels Java ni leurs effets.
 Le [raccord Java suivant](#java-request-sections) apporte ses preuves séparées.
-T170 garde un dernier consommateur local à raccorder ; extensions de registres
-et DSL général restent distincts.
+Le [raccord local](#profile-local-steering-native) puis sa
+[façade qualifiée](#profile-local-steering-java) concluent T170.
+Extensions de registres et DSL général restent distincts.
 
 
 <a id="java-request-sections"></a>
@@ -5976,13 +5977,10 @@ de charger le JAR avant le bon natif. Dix fichiers Java sont formatés avec
 Le C++ n'a pas changé dans ce lot ; ses 18 CTests par OS restent la preuve
 du transport C précédent. [Portée ciblée](../tools/test/DEVELOPMENT.md).
 
-**T170 reste ouverte pour un dernier consommateur** : steeringAvoidance du
-profil est résolue/inspectée, mais preparePhase du transport reconstruit une
-configuration autonome sans ce profil/population. Le suivi évitant qualifié
-ci-dessus est une autre section. Raccorder la préparation locale au propriétaire
-natif existant, avec modèle sélectionné, observation, couverture/identité de
-population et quotas explicites, puis prouver les effets. Ne pas déduire cet
-effet de la lecture d'un champ. Catalogue autonome, plugins et DSL général
+Cette façade laissait steeringAvoidance sans consommateur local de profil.
+Le [raccord C](#profile-local-steering-native) et le
+[raccord Java](#profile-local-steering-java) prouvent désormais cet effet,
+distinct de l'évitement du suivi. Catalogue autonome, plugins et DSL général
 gardent les autres écarts de l'audit.
 
 
@@ -6059,5 +6057,67 @@ trois unités, 47 fichiers couverts, aucun diagnostic ; 392 fichiers hors cette
 base ciblée, sans prétention d'audit global. Les sélections FFM additives
 conservent 172 fonctions, 237 structs, 18 callbacks et 200 constantes ;
 génération Windows/Linux avec SDK temporaire vérifié puis retiré.
-La preuve de façade Java et du paquet installé est documentée séparément
-après qualification ; T170 ne se ferme pas sur le seul transport C.
+La [qualification Java et des paquets installés](#profile-local-steering-java)
+complète cette preuve ; le seul transport C ne suffisait pas.
+
+
+<a id="profile-local-steering-java"></a>
+
+### Phases locales depuis profil — façade Java et clôture de T170
+
+**Résultat.** NavigationProfile.prepareSteeringPhase reçoit ProfileRequest :
+monde courant, observation, clé sélectionnée, durée, ProfileLimits de transport,
+une composition/sélection/garde, pose et population optionnelles. Les modèles
+et réglages physiques/comportementaux restent ceux du snapshot C++.
+Les clés de mouvement et de stratégie ont des plafonds distincts dans le même
+wire borné : le contrat utilise un modèle de 37 caractères avec une borne de
+stratégie de 8 octets. Aucun solveur ni ORCA n'est copié en Java.
+
+SteeringPhase conserve GroundExecution et expose continueProfilePhase.
+Les modes historique à modèle libre et profil à clé sélectionnée partagent
+frontier, conversion d'intention, publication/nettoyage dans openPrepared.
+Ils ne peuvent remplacer mutuellement leurs modèles. Un reçu non réglé refuse
+avant conversion. La phase suivante emprunte une nouvelle population ;
+LocalAvoidance expose snapshot, index propre, hull et plan de vitesse optionnel.
+Les permis réciproques de pairs restent hors de ce raccord local conservateur :
+le transport les refuse explicitement.
+
+Le sampler est alloué dans l'arène du plan et survit à la préparation et au
+profil ; resolve/validate/frontière sont empruntés par appel. Aucun nouveau
+propriétaire ni grant lors de la continuation. Les plafonds de payload restent
+distincts du runtime hôte, des stubs/allocations VM/contrôle et du RSS. Sources,
+alternatives et limites du [raccord C](#profile-local-steering-native) s'appliquent.
+
+**Qualification.** Les cinq catégories ProfileSteeringContract passent en
+direct et dans le paquet installé sous Windows/Linux x64 : sélection,
+physique, ressources, durée de vie, continuation. Les sélections conditionnelle
+et à gardes utilisent le sélecteur natif. Dans les hôtes cinématiques d'essai
+avec support au sol ou en espace libre, le voisin indépendant réduit la vitesse,
+puis les reçus confirment progression, arrivée et libération. Collision et preuve
+endpoint seule refusent la phase. Ce lot ne qualifie pas Studio/Paper.
+
+L'erreur de position réellement observée à l'arrivée est .005, supérieure à
+checks.positionError=.001 et inférieure à execution.positionError=.01 :
+l'arrivée est acceptée sans réécrire l'observation. Les plafonds wire/clé/travail
+insuffisants refusent avant callback ; maximumNeighbors=0 produit MEMORY_LIMIT.
+Thread incorrect et réentrance depuis validation sont refusés. Pose changeante
+sans sampler : UNSUPPORTED ; avec sampler, les appels continuent après fermeture
+du profil. La continuation règle acquisition/avances, ferme profil et ancienne
+population, prépare avec un snapshot frais, puis achève la phase finale sous
+la même révision d'exécution et le grant initial.
+
+Par OS : testProfileSteeringJava, testProfileSteeringPackage, testSteeringJava,
+testSectionRequestJava et testMixedJava passent ; les trois dernières sont
+les régressions directes. Après ajout du témoin de tolérance dans le seul
+nouveau test, direct et paquet sont relancés et passent sur les deux OS.
+Windows installé utilise PATH limité à System32 ; Linux aucun
+LD_LIBRARY_PATH/LD_PRELOAD. Le warning VM Linux vient du précontrôle négatif
+qui tente de charger le JAR comme natif. Douze CTests par OS complètent ces
+preuves. Quatre fichiers Java sont formatés en 22.1.8, tokens préservés,
+idempotence vérifiée. Arbres/paquets réutilisés, SDK temporaires retirés ;
+aucun profilage ni gain de performance revendiqué.
+
+**T170 est conclue dans son périmètre** : onze sections, permissions/provenance,
+copie bornée et consommateurs qualifiés dans ses trois lots. Le DSL général,
+les plugins/registres utilisateur du binding, le catalogue autonome et la
+spline cubique naturelle restent ouverts. Backlog : cinq points sur vingt-deux.

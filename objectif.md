@@ -309,9 +309,10 @@ sur Windows/Linux. Les fonctions additives rejoignent preparePhase/continuePhase
 le profil résolu et l'autorité existante. Les modèles restent sélectionnés,
 la population courante est explicite et le sampler peut survivre au profil.
 
-La façade Java est implémentée ; sa qualification finale Linux et les paquets
-installés restent à terminer avant archivage/clôture. Vérifier la composition,
-la sélection conditionnelle/à gardes, l'arrivée Ground/Volume, les quotas,
-la pose changeante après fermeture du profil et la continuation finale sans
-nouveau grant. Ne pas fermer l'objectif global : catalogue autonome, plugins,
-DSL général et spline naturelle restent des écarts distincts.
+La [façade Java et les paquets](docs/build.md#profile-local-steering-java)
+sont également qualifiés sur Windows/Linux : cinq catégories, trois régressions
+directes, pose après fermeture du profil et arrivée avec tolérance d'exécution
+distincte des checks. Le dernier témoin de tolérance est passé en direct/paquet
+sur chaque OS. T170 est archivée dans docs/build.md et peut être remplacée après
+le commit Java par la prochaine tâche. L'objectif global et les cinq points
+du backlog restent ouverts ; ne pas les déclarer achevés sur cette tranche.

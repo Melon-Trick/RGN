@@ -34,6 +34,13 @@ import rgn.Steering.Limits;
 import rgn.Steering.Selection;
 import rgn.Steering.Settings;
 import rgn.Steering.SpringSettings;
+import rgn.OrientedFollowing.PoseSampler;
+import rgn.GroundExecution.AvoidancePlane;
+import rgn.internal.ffm.RgnAvoidanceAttempt;
+import rgn.internal.ffm.RgnAvoidanceVelocityPlane;
+import rgn.internal.ffm.RgnProfileSteeringPhaseInput;
+import rgn.internal.ffm.RgnProfileSteeringNextPhase;
+import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnMove;
@@ -127,6 +134,53 @@ public final class SteeringPhase implements AutoCloseable {
         public Request withSpring(SpringSettings value) {
             return new Request(world, body, execution, configuration, observed, duration, steering, limits,
                 physical, model, composition, selection, guards, Objects.requireNonNull(value));
+        }
+    }
+
+    /** Transport limits only. Behavioral and physical limits come from the resolved profile. */
+    public record
+        ProfileLimits(long maximumWireBytes, long maximumKeyBytes, long maximumMovementKeyBytes,
+                      long maximumConversionBytes, long work) {
+        public ProfileLimits {
+            if (maximumWireBytes < 0 || maximumKeyBytes < 0 || maximumMovementKeyBytes < 0 ||
+                maximumConversionBytes < 0 || work < 0)
+                throw new IllegalArgumentException("Profile phase limits must be nonnegative");
+        }
+    }
+
+    /** Borrowed for this attempt only; independent neighbors require no reciprocal peer permit. */
+    public record LocalAvoidance(AvoidanceSnapshot snapshot, long selfIndex,
+                                 boolean selfHullCoversPhase, AvoidancePlane velocityPlane) {
+        public LocalAvoidance {
+            Objects.requireNonNull(snapshot);
+            if (selfIndex < 0)
+                throw new IllegalArgumentException("Negative self index");
+        }
+    }
+
+    /** Exactly one intent; no movement definition or profile settings can be replaced here. */
+    public record
+        ProfileRequest(World world, Revision execution, Observation observed, String movement,
+                       double duration, ProfileLimits limits, ExtendedComposition composition,
+                       Selection selection, SteeringGuard.Selection guards, PoseSampler pose,
+                       LocalAvoidance avoidance) {
+        public ProfileRequest {
+            requireIntent(composition, selection, guards);
+            Objects.requireNonNull(world);
+            Objects.requireNonNull(execution);
+            Objects.requireNonNull(observed);
+            Objects.requireNonNull(movement);
+            Objects.requireNonNull(limits);
+        }
+    }
+
+    /** The retained profile and opening transport limits apply to this continuation. */
+    public record ProfileNextPhase(String movement, double duration,
+                                   ExtendedComposition composition, Selection selection,
+                                   SteeringGuard.Selection guards, LocalAvoidance avoidance) {
+        public ProfileNextPhase {
+            Objects.requireNonNull(movement);
+            requireIntent(composition, selection, guards);
         }
     }
 
@@ -263,11 +317,20 @@ public final class SteeringPhase implements AutoCloseable {
     private final Plan plan;
     private final GroundExecution execution;
     private final Limits limits;
+    private final ProfileLimits profileLimits;
 
     private SteeringPhase(Plan plan, GroundExecution execution, Limits limits) {
         this.plan = plan;
         this.execution = execution;
         this.limits = limits;
+        this.profileLimits = null;
+    }
+
+    private SteeringPhase(Plan plan, GroundExecution execution, ProfileLimits limits) {
+        this.plan = plan;
+        this.execution = execution;
+        this.limits = null;
+        this.profileLimits = limits;
     }
 
     public GroundExecution execution() {
@@ -292,8 +355,24 @@ public final class SteeringPhase implements AutoCloseable {
 
     /** Propose the next phase, optionally retaining authority at its certified endpoint. */
     public Continuation continuePhase(Frontier expected, NextPhase next, Host host, Boundary boundary) {
+        return continuePhase(expected, next, null, host, boundary);
+    }
+
+    public Continuation continueProfilePhase(Frontier expected, ProfileNextPhase next, Host host) {
+        return continueProfilePhase(expected, next, host, null);
+    }
+
+    /** Continue with a selected key and a fresh population, without a new work grant. */
+    public Continuation continueProfilePhase(Frontier expected, ProfileNextPhase next, Host host,
+                                             Boundary boundary) {
+        return continuePhase(expected, null, Objects.requireNonNull(next), host, boundary);
+    }
+
+    private Continuation continuePhase(Frontier expected, NextPhase next, ProfileNextPhase profile,
+                                       Host host, Boundary boundary) {
         Objects.requireNonNull(expected);
-        Objects.requireNonNull(next);
+        if (profile == null)
+            Objects.requireNonNull(next);
         Objects.requireNonNull(host);
         var previous = execution.report();
         plan.enterNative();
@@ -309,23 +388,46 @@ public final class SteeringPhase implements AutoCloseable {
             if (frontier.remainingWork() == 0) {
                 return continuationRefused(Status.WORK_LIMIT, previous);
             }
-            var wire = new SteeringWire(arena, limits);
-            var input = RgnSteeringNextPhase.allocate(wire);
-            GroundWire.write(RgnSteeringNextPhase.frame(input), frontier.frame());
-            GroundWire.write(RgnSteeringNextPhase.execution(input), frontier.observation().owner().orElseThrow());
-            RgnSteeringNextPhase.observationVersion(input, frontier.observation().version());
-            RgnSteeringNextPhase.duration(input, next.duration());
-            var model = writeModel(wire, next.model(), frontier.remainingWork());
-            if (model.count() == 0) {
-                RgnSteeringNextPhase.model(input, model.movement());
-                RgnSteeringNextPhase.maximumControlAcceleration(input, model.acceleration());
+            if ((profile != null) != (profileLimits != null))
+                return continuationRefused(Status.UNSUPPORTED, previous);
+            var wire = profileLimits == null
+                           ? new SteeringWire(arena, limits)
+                           : new SteeringWire(arena, profileLimits.maximumWireBytes(),
+                                              profileLimits.maximumKeyBytes());
+            MemorySegment input;
+            if (profile != null) {
+                input = RgnProfileSteeringNextPhase.allocate(wire);
+                GroundWire.write(RgnProfileSteeringNextPhase.frame(input), frontier.frame());
+                GroundWire.write(RgnProfileSteeringNextPhase.execution(input),
+                                 frontier.observation().owner().orElseThrow());
+                RgnProfileSteeringNextPhase.observationVersion(input,
+                                                               frontier.observation().version());
+                RgnProfileSteeringNextPhase.duration(input, profile.duration());
+                wire.writeKey(RgnProfileSteeringNextPhase.movement(input), profile.movement(), true,
+                              profileLimits.maximumMovementKeyBytes());
             } else {
-                RgnSteeringNextPhase.sampledModel(input, model.movement());
-                RgnSteeringNextPhase.sampledSteps(input, model.steps());
-                RgnSteeringNextPhase.sampledStepCount(input, model.count());
+                input = RgnSteeringNextPhase.allocate(wire);
+                GroundWire.write(RgnSteeringNextPhase.frame(input), frontier.frame());
+                GroundWire.write(RgnSteeringNextPhase.execution(input),
+                                 frontier.observation().owner().orElseThrow());
+                RgnSteeringNextPhase.observationVersion(input, frontier.observation().version());
+                RgnSteeringNextPhase.duration(input, next.duration());
+                var model = writeModel(wire, next.model(), frontier.remainingWork());
+                if (model.count() == 0) {
+                    RgnSteeringNextPhase.model(input, model.movement());
+                    RgnSteeringNextPhase.maximumControlAcceleration(input, model.acceleration());
+                } else {
+                    RgnSteeringNextPhase.sampledModel(input, model.movement());
+                    RgnSteeringNextPhase.sampledSteps(input, model.steps());
+                    RgnSteeringNextPhase.sampledStepCount(input, model.count());
+                }
             }
-            boolean conditional = next.selection() != null;
-            var intent = writeIntent(wire, next.composition(), next.selection(), next.guards(), frontier.remainingWork());
+            var composition = profile == null ? next.composition() : profile.composition();
+            var selection = profile == null ? next.selection() : profile.selection();
+            var guards = profile == null ? next.guards() : profile.guards();
+            boolean conditional = selection != null;
+            var intent =
+                writeIntent(wire, composition, selection, guards, frontier.remainingWork());
             var callbacks = plan.callbacks();
             var nativeHost = host(arena, wire, host, callbacks);
             var nativeBoundary = boundary == null ? MemorySegment.NULL : boundary(arena, wire, boundary, callbacks);
@@ -333,12 +435,22 @@ public final class SteeringPhase implements AutoCloseable {
             var permit = RgnRevision.allocate(wire);
             var selected = RgnSteeringSelectedPhaseReport.allocate(wire);
             var output = RgnSteeringSelectedPhaseReport.phase(selected);
-            var status = Status.fromWire(next.guards() != null
-                ? RgnNative.rgnSteeringContinueGuardPhase(plan.handle(), input, intent,
-                    nativeHost, nativeBoundary, command, permit, selected)
-                : RgnNative.rgnSteeringContinuePhase(plan.handle(), input,
-                    conditional ? MemorySegment.NULL : intent, conditional ? intent : MemorySegment.NULL,
-                    nativeHost, nativeBoundary, command, permit, selected));
+            var status = Status.fromWire(
+                profile != null
+                    ? RgnNative.rgnSteeringContinueProfilePhase(
+                          plan.handle(), input, composition != null ? intent : MemorySegment.NULL,
+                          selection != null ? intent : MemorySegment.NULL,
+                          guards != null ? intent : MemorySegment.NULL, nativeHost,
+                          writeLocalAvoidance(wire, profile.avoidance()), nativeBoundary, command,
+                          permit, selected)
+                : guards != null
+                    ? RgnNative.rgnSteeringContinueGuardPhase(plan.handle(), input, intent,
+                                                              nativeHost, nativeBoundary, command,
+                                                              permit, selected)
+                    : RgnNative.rgnSteeringContinuePhase(
+                          plan.handle(), input, conditional ? MemorySegment.NULL : intent,
+                          conditional ? intent : MemorySegment.NULL, nativeHost, nativeBoundary,
+                          command, permit, selected));
             var report = RgnSteeringPhaseReport.hasExecution(output) != 0
                 ? execution.readNativeReport(RgnSteeringPhaseReport.execution(output)) : previous;
             if (plan.callbackFailure() != null) {
@@ -412,9 +524,9 @@ public final class SteeringPhase implements AutoCloseable {
                 var callbacks = new HostCallbacks();
                 var nativeHost = host(arena, wire, host, callbacks);
                 var nativeBoundary = boundary == null ? MemorySegment.NULL : boundary(arena, wire, boundary, callbacks);
-                Plan plan;
-                try {
-                    plan = GroundPlanner.openNative(false, callbacks, (call, lifetime, ignored, handle, planReport) -> {
+                return openPrepared(
+                    wire, callbacks, output, selected, request.limits(), null,
+                    (call, lifetime, ignored, handle, planReport) -> {
                         int result;
                         if (spring != null) {
                             result = RgnNative.rgnSteeringPreparePhaseWithSpring(input, springRequest, nativeHost,
@@ -431,29 +543,122 @@ public final class SteeringPhase implements AutoCloseable {
                                 ? RgnNative.rgnSteeringPrepareSelectedPhase(input, intent, nativeHost, handle, selected)
                                 : RgnNative.rgnSteeringPreparePhase(input, intent, nativeHost, handle, output);
                         }
-                        RgnPlanReport.status(planReport, result);
-                        RgnPlanReport.work(planReport, RgnSteeringPhaseReport.work(output));
                         return result;
                     });
-                } catch (PlanningException refused) {
-                    if (refused.getCause() != null) {
-                        throw refused;
-                    }
-                    return new Preparation(readDiagnostics(refused.report().status(), output, selected, wire.used()),
-                        Optional.empty());
-                }
-                try {
-                    var result = plan.adoptExecution(RgnSteeringPhaseReport.execution(output));
-                    return new Preparation(readDiagnostics(Status.READY, output, selected, wire.used()),
-                        Optional.of(new SteeringPhase(plan, result, request.limits())));
-                } catch (RuntimeException | Error failure) {
-                    plan.close();
-                    throw failure;
-                }
+            } catch (SteeringWire.Failure failure) {
+                return new Preparation(new Diagnostics(failure.status, Optional.empty(), 0, 0, 0),
+                                       Optional.empty());
+            }
+        }
+    }
+
+    private static Preparation openPrepared(SteeringWire wire, HostCallbacks callbacks,
+                                            MemorySegment output, MemorySegment selected,
+                                            Limits legacyLimits, ProfileLimits profileLimits,
+                                            GroundPlanner.OpenNative opener) {
+        Plan plan;
+        try {
+            plan = GroundPlanner.openNative(
+                false, callbacks, (call, lifetime, ignored, handle, report) -> {
+                    int status = opener.open(call, lifetime, ignored, handle, report);
+                    RgnPlanReport.status(report, status);
+                    RgnPlanReport.work(report, RgnSteeringPhaseReport.work(output));
+                    return status;
+                });
+        } catch (PlanningException refused) {
+            if (refused.getCause() != null) {
+                throw refused;
+            }
+            return new Preparation(
+                readDiagnostics(refused.report().status(), output, selected, wire.used()),
+                Optional.empty());
+        }
+        try {
+            var result = plan.adoptExecution(RgnSteeringPhaseReport.execution(output));
+            return new Preparation(
+                readDiagnostics(Status.READY, output, selected, wire.used()),
+                Optional.of(profileLimits == null
+                                ? new SteeringPhase(plan, result, legacyLimits)
+                                : new SteeringPhase(plan, result, profileLimits)));
+        } catch (RuntimeException | Error failure) {
+            plan.close();
+            throw failure;
+        }
+    }
+
+    static Preparation prepareProfile(MemorySegment profile, ProfileRequest request, Host host,
+                                      Boundary boundary) {
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(host);
+        var limits = request.limits();
+        try (var arena = Arena.ofConfined()) {
+            var wire = new SteeringWire(arena, limits.maximumWireBytes(), limits.maximumKeyBytes());
+            try {
+                var input = RgnProfileSteeringPhaseInput.allocate(wire);
+                GroundWire.write(RgnProfileSteeringPhaseInput.world(input),
+                                 request.world().source());
+                GroundWire.write(RgnProfileSteeringPhaseInput.frame(input),
+                                 request.world().frame());
+                GroundWire.write(RgnProfileSteeringPhaseInput.execution(input),
+                                 request.execution());
+                GroundWire.write(RgnProfileSteeringPhaseInput.gravity(input),
+                                 request.world().gravity());
+                ExecutionWire.write(RgnProfileSteeringPhaseInput.observed(input),
+                                    request.observed());
+                wire.writeKey(RgnProfileSteeringPhaseInput.movement(input), request.movement(),
+                              true, limits.maximumMovementKeyBytes());
+                RgnProfileSteeringPhaseInput.duration(input, request.duration());
+                RgnProfileSteeringPhaseInput.work(input, limits.work());
+                RgnProfileSteeringPhaseInput.maximumKeyBytes(input, limits.maximumKeyBytes());
+                RgnProfileSteeringPhaseInput.maximumMovementKeyBytes(
+                    input, limits.maximumMovementKeyBytes());
+                RgnProfileSteeringPhaseInput.maximumConversionBytes(
+                    input, limits.maximumConversionBytes());
+                var intent = writeIntent(wire, request.composition(), request.selection(),
+                                         request.guards(), limits.work());
+                var selected = RgnSteeringSelectedPhaseReport.allocate(wire);
+                var callbacks = new HostCallbacks();
+                var nativeHost = host(arena, wire, host, callbacks);
+                var nativeBoundary = boundary == null ? MemorySegment.NULL
+                                                      : boundary(arena, wire, boundary, callbacks);
+                var avoidance = writeLocalAvoidance(wire, request.avoidance());
+                var pose = request.pose() == null ? MemorySegment.NULL
+                                                  : RgnSnapshotPoseHost.allocate(wire);
+                return openPrepared(
+                    wire, callbacks, RgnSteeringSelectedPhaseReport.phase(selected), selected, null,
+                    limits, (call, lifetime, ignored, handle, report) -> {
+                        if (request.pose() != null)
+                            OrientedFollowing.writeSnapshotPose(pose, lifetime, callbacks,
+                                                                request.pose());
+                        return RgnNative.rgnNavigationProfilePrepareSteeringPhase(
+                            profile, input,
+                            request.composition() != null ? intent : MemorySegment.NULL,
+                            request.selection() != null ? intent : MemorySegment.NULL,
+                            request.guards() != null ? intent : MemorySegment.NULL, nativeHost,
+                            pose, avoidance, nativeBoundary, handle, selected);
+                    });
             } catch (SteeringWire.Failure failure) {
                 return new Preparation(new Diagnostics(failure.status, Optional.empty(), 0, 0, 0), Optional.empty());
             }
         }
+    }
+
+    private static MemorySegment writeLocalAvoidance(SteeringWire wire, LocalAvoidance input) {
+        if (input == null)
+            return MemorySegment.NULL;
+        var output = RgnAvoidanceAttempt.allocate(wire);
+        RgnAvoidanceAttempt.snapshot(output, input.snapshot().handle());
+        RgnAvoidanceAttempt.selfIndex(output, input.selfIndex());
+        RgnAvoidanceAttempt.selfHullCoversPhase(output, input.selfHullCoversPhase() ? 1 : 0);
+        if (input.velocityPlane() != null) {
+            var plane = RgnAvoidanceVelocityPlane.allocate(wire);
+            var value = input.velocityPlane();
+            GroundWire.write(RgnAvoidanceVelocityPlane.normal(plane), value.normal());
+            RgnAvoidanceVelocityPlane.offset(plane, value.offset());
+            RgnAvoidanceVelocityPlane.maximumResidual(plane, value.maximumResidual());
+            RgnAvoidanceAttempt.velocityPlane(output, plane);
+        }
+        return output;
     }
 
     private static MemorySegment writeRequest(SteeringWire wire, Request request) {

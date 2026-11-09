@@ -100,8 +100,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   écarts de l'audit restent ouverts.
   Le [raccord Java T170](docs/build.md#java-request-sections) expose les autres
   sections, avec effets des surcharges dans les trois domaines et paquets
-  Windows/Linux qualifiés. Le steeringAvoidance du profil doit encore rejoindre
-  la préparation locale ; son inspection ne prouve pas cet effet.
+  Windows/Linux qualifiés. Le [raccord local T170](docs/build.md#profile-local-steering-java)
+  applique aussi le steeringAvoidance résolu au modèle sélectionné, jusqu'à
+  l'arrivée Ground/Volume et la continuation observée : cinq catégories C/Java
+  par OS, paquets compris. T170 est conclue ; les autres écarts du binding
+  et le DSL général restent ouverts.
   La qualification de chaque chaîne passe par un hôte de test générique
   en C++ et via le binding Java, puis par les adaptateurs de jeu concernés.
   La [première demande Ground T139](docs/build.md#java-robotics-dsl-control)
