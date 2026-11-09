@@ -3750,3 +3750,9 @@ Régressions directes navigation-profile, configuration-capture et
 navigation-smoothing, soit le même scope de 29 contrôles natifs par OS.
 Pas de nouveau layout public, ABI C ou génération FFM ; les résultats de ce
 complément ne qualifient pas la façade C/Java qui reste à raccorder.
+
+P33 complément natif qualifié : 29/29 contrôles ciblés par OS ; les cinq
+catégories fluent couvrent aussi les sections capturées et leur complétion
+disjointe. Ressources recompilées/repassées après ajout des compteurs stdout.
+Portée, commandes, compteurs et exclusions :
+docs/build.md#captured-profile-completion. Aucune nouvelle qualification C/Java.

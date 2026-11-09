@@ -101,8 +101,9 @@ public:
         NavigationProfileBuilder& owner_;
     };
     NavigationProfileBuilder() = default;
-    // Input is common configuration only (catalogue/selection allowed), without
-    // a base/profile/request role already bound. Setup work/upstream outlive the
+    // Input contains common and optionally the SAME profile revision (catalogue/
+    // selection allowed). Subchains must be disjoint from captured profile
+    // sections. Base/request roles remain invalid. Setup work/upstream outlive the
     // first build; only upstream outlives retained setup bytes. This mode seals
     // on its first build attempt. No published profile retains the setup grant.
     NavigationProfileBuilder(NavigationConfigurationInput,

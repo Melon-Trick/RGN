@@ -94,7 +94,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sa parité Java et les limites de mémoire/travail de publication restent ouverts.
   [Routing/smoothing natifs](docs/build.md#native-profile-subchains) disposent
   maintenant de sous-chaînes bornées sur le profil ; le raccord C/Java de ce
-  vocabulaire reste à réaliser. Suivre
+  vocabulaire reste à réaliser. La [complétion des sections capturées](docs/build.md#captured-profile-completion)
+  conserve leurs douze blocs et origines dans le même propriétaire natif. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics
   et opérations d'exécution, y compris via les entrées Java directes.
   L'[audit T168](docs/build.md#binding-contract-coverage) distingue les chemins

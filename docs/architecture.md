@@ -1784,11 +1784,12 @@ Choix :
   une norme prescrite par les sources. Les valeurs publiées restent celles du
   profil natif. Pas d'AST/callback général ou d'interpréteur supplémentaire.
   Les opérateurs/conditions et le grand agent/monde/but restent dans T172.
-- Le nouvel input de composition accepte un common capturé (catalogue et sélection
-  possibles), sans base/profil/requête déjà attachés. Insérer exactement UNE
-  couche de profil au terminal ; refuser les doubles rôles, plutôt que masquer
-  une couche invalide ou refaire un merge implicite. L'entrée resolve publique
-  existante garde ses trois couches. Le raccord de profil est privé aux owners.
+- L'input de composition accepte un common capturé (catalogue et sélection
+  possibles). Le [complément natif suivant](#captured-profile-completion) permet
+  une couche profil capturée de même révision, complétée par blocs disjoints ;
+  base/requête restent refusées. Une seule couche profil passe au résolveur,
+  sans masquer les sections existantes. L'entrée resolve publique garde ses
+  trois couches ; le raccord de profil reste privé aux owners.
 - La recherche et les passes héritent si la sous-chaîne n'est pas utilisée ;
   chaque search remplace sa section entière, chaque repair sa paire clé/ressources,
   then ajoute une passe dans l'ordre, doublons conservés. Une seconde déclaration
@@ -1871,3 +1872,63 @@ lifecycle et bornes nulles ne sont pas des réglages de comportement implicites.
 
 [API et exemple complet de la tranche](kernel.md#native-profile-subchains) ;
 [preuves ciblées et écarts de binding](build.md#native-profile-subchains).
+
+
+<a id="captured-profile-completion"></a>
+
+## Compléter le profil capturé dans le builder natif — T172 P33
+
+L'audit du transport confirme douze sections natives : strategy, search, checks,
+sequence, execution, path, incremental, steering, smoothing, following,
+steeringAvoidance et steeringRecipe. Les options communes et la couche profil
+restent distinctes ; la réparation possède sa révision et son snapshot. Les
+catalogues/sélections ont déjà leur capture bornée. Le transport ne doit pas
+transformer une section de profil en réglage commun pour satisfaire le builder.
+
+Premier complément nécessaire : le constructeur composé accepte aussi un input
+capturé common + profile, seulement lorsque sa révision profil correspond
+exactement à celle du constructeur. Ses sous-chaînes complètent cette UNIQUE
+couche avec des sections disjointes. Deux déclarations du même bloc sont une
+erreur, même si leurs valeurs paraissent égales : pas de priorité implicite,
+fusion récursive ou valeur invalide masquée. Base, requête et movementRequest
+restent refusés. L'ancien cas de refus pour deux révisions de profil reste refusé.
+Les origines communes/profil et les permissions de requête restent celles du
+résolveur canonique. Une absence hérite ; zéro est conservé.
+
+L'assemblage privé transfère les sections déjà possédées, sans nouveau catalogue
+de sections ni propriétaire. Les douze champs typés sont parcourus une fois sous
+le grant de résolution : O(F), F fixé par NavigationOverrides, et O(1) mémoire
+auxiliaire ; capture/adaptation des clés, passes, poids et publication gardent
+leurs coûts et plafonds distincts. Les snapshots ne retiennent pas le grant.
+Les PMR et modèles partagés gardent leurs durées de vie existantes. Aucun ABI C
+ni layout public n'est ajouté dans ce premier complément ; le raccord C/Java
+suivant devra publier des quotas de capture/composition explicites, sans inventer
+de plafonds dérivés cachés à partir du nombre de sections.
+
+Alternatives écartées : rabattre les surcharges dans common perd les origines ;
+laisser C/Java fusionner créerait une deuxième sémantique ; conserver un snapshot
+déjà résolu comme base du nouveau constructeur masque le rôle et ne transmet pas
+les entrées capturées ; une priorité last-wins entre deux déclarations du même
+profil rend les erreurs dépendantes de l'ordre d'adaptation. La complétion
+disjointe est un choix RGN, pas une règle universelle des sources suivantes.
+
+Trois travaux primaires indépendants revérifiés pour ce raccord :
+
+- [C++ Core Guidelines, I.1/I.4/I.5 et R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés, préconditions explicites et propriété gérée par les ressources.
+  Motive le même record natif et le refus explicite des collisions ; ne prescrit
+  ni nos révisions ni la stratégie de fusion choisie.
+- [OMPL, Planner, setup/checkValidity/setProblemDefinition](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
+  distingue paramètres, problème, préparation et recherche ; changer un problème
+  peut exiger de vider l'état. Motive la conservation des rôles et validations
+  du propriétaire existant ; OMPL n'apporte pas nos quotas ou profils immuables.
+- [Oracle Java 25, Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  portée temporelle, fermeture et confinement des segments. Le prochain binding
+  doit capturer avant fermeture et respecter les propriétaires ; une référence
+  Java ou un proxy fluent ne prolonge pas automatiquement un pointeur C. Cette
+  source ne définit pas la composition des sections natives.
+
+Réalisation : resolveProfile reçoit la couche composée par valeur puis la transfère
+au même résolveur privé. completeProfile déplace les seules sections absentes
+dans un brouillon local ; la publication canonique garde toutes ses validations.
+[Qualification et limites](build.md#captured-profile-completion).

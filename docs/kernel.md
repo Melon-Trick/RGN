@@ -12613,7 +12613,15 @@ auto built = explorer
 
 Chaque argument de limites/réglages est fourni par l'hôte. capturedCommon vient
 de NavigationConfigurationBuilder::capture ; catalogue et sélection peuvent y
-figurer. La politique commune doit autoriser les champs stratégie/incrémental
+figurer. L'input peut aussi contenir une couche profil de la même révision que
+le constructeur : ses sections sont complétées par les sous-chaînes disjointes.
+Déclarer le même bloc dans l'input et dans une sous-chaîne est invalide, même
+pour des valeurs égales ; aucune section n'est rabattue dans common. Une autre
+révision profil, une base ou une requête reste refusée. Les douze sections
+conservent leurs valeurs, origines et propriétaires, dont following et recette.
+Voir le [raccord des sections capturées](architecture.md#captured-profile-completion)
+et ses [preuves ciblées](build.md#captured-profile-completion).
+La politique commune doit autoriser les champs stratégie/incrémental
 nécessaires à la dérivation de réparation. Le choix initial de recherche dans
 la couche de profil ne donne pas un droit aux futures requêtes.
 

@@ -152,113 +152,51 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P33 : parité C/Java de la composition native
+### Action courante — P33 : transport du chaînage C++ et façade Java
 
-Contexte : [les sous-chaînes natives routing/smoothing](docs/kernel.md#native-profile-subchains)
-sont qualifiées sur les registres/parcours Ground et Volume et leur propriétaire
-reste NavigationProfileBuilder. Le [transport reconstruit et ses consommateurs](docs/build.md#native-profile-subchains)
-restent compatibles, mais ne proposent pas encore ce nouveau contrat. U25 exige
-C++ comme source et le même contrôle accessible depuis les bindings.
+Contexte : le [builder natif routing/smoothing](docs/kernel.md#native-profile-subchains)
+accepte maintenant les [sections de profil capturées](docs/architecture.md#captured-profile-completion)
+de même révision, complétées par blocs disjoints. La [qualification native](docs/build.md#captured-profile-completion)
+couvre les douze sections, cinq catégories et leurs consommateurs Ground/Volume.
+Le transport actuel résout encore common/profile puis utilise configuration/repair
+du builder historique ; le nouveau vocabulaire n'est pas exposé en C/Java.
 
-Le périmètre reste T172 entier : profil complet avec corps/mouvements/domaines,
-recherche/réparation, smoothing/steering, conditions/évitement/reprise, limites,
-agent/monde/but et réalisation. La parité de cette tranche ne réduit pas ce but.
+U25 exige que le C++ reste la source du DSL. Poursuivre T172 entier, sans limiter
+le but aux deux familles déjà composées. Les chaînes monde/but, corps/mouvements,
+steering/gardes/évitement/reprise restent dans le périmètre global.
 
-Audit à poursuivre AVANT code :
-1. Lire resolveProfile dans le transport et les builders Java de familles.
-   L'actuel C traduit un commun et des NavigationOverrides profil, résout le
-   snapshot, puis utilise le mode historique du builder natif. Le nouveau mode
-   natif attend un common capturé et possède sa couche de profil : ne pas perdre
-   les blocs typés existants ni contourner son refus des doubles rôles.
-2. Définir le raccord natif minimal qui préserve TOUS les blocs déjà exposés,
-   permissions, origines, versions et quotas, sans assembler un profil parallèle
-   dans C/Java ou appliquer les surcharges dans le commun pour les masquer.
-   Instruire tout complément natif nécessaire au même propriétaire, avec
-   alternatives, limites et trois sources primaires indépendantes avant code.
-3. Capturer les données/owners lors des appels fluent, protéger pins/arènes/
-   fermetures/réentrance et lier chaque PMR durable au bon owner. Pas de span
-   temporel retenu, perte de précision, quota uniquement déclaratif ou source
-   de défauts Java séparée du C++. Distinguer setup, tables et publication standard.
-4. Raccorder les chaînes Java par famille au contrat C issu du kernel ; même
-   contrôle disponible en direct si la façade fluide ne le couvre pas encore.
-   Retirer seulement les chemins remplacés avec tous leurs consommateurs
-   après audit builds/CI/scripts/tests. Aucun calcul de recherche/lissage en Java.
-5. Déclarer une qualification ciblée de trois à cinq catégories : valeurs/ordre/
-   couches, propriété/fermetures, permissions/versions/substitution, ressources/
-   refus atomiques, effets physiques/direct et package. Rebuild complet des seuls
-   consommateurs de toute ABI/layout modifié ; pas de campagne générale ou Paper.
+Prochaine réalisation :
+1. Lire les entrées C, layouts/exports, génération FFM, fixtures ABI et owners Java
+   avant de choisir le contrat de transport. Réutiliser le décodage de sections
+   et le constructeur natif ; aucun merge ni validation de navigation en Java.
+2. Exposer des quotas setup/capture/composition explicites, en plus des plafonds
+   de tables et du grant public. Distinguer capture, staging, publication standard
+   et wire ; pas de limite comportementale cachée ou quota seulement déclaratif.
+   Documenter le contrat et au moins trois sources pertinentes avant code.
+3. Capturer sous les bons propriétaires. PMR temporaire détruit après ses derniers
+   owners ; profils publiés indépendants des arènes, proxies et grants de setup.
+   Préserver pins, thread, réentrance, permissions, origines, révisions et toutes
+   les sections. Une collision de blocs dans le même profil est un refus explicite.
+4. Raccorder les façades par famille aux vrais services natifs, laisser le contrôle
+   avancé accessible en direct. Auditer et retirer les chemins effectivement
+   remplacés avec builds/CI/tests ; aucun appel obsolète laissé dans un launcher.
+5. Déclarer les tests ciblés avant implémentation : valeurs/ordre/couches,
+   propriété/fermetures, permissions/versions, ressources/refus atomiques,
+   réalisation Ground/Volume en direct et paquet. Rebuild/génération des seuls
+   consommateurs concernés par le contrat/layout modifié, pas de campagne globale.
 
-Les sous-chaînes actuelles sont des proxies empruntés à un parent nommé ; leurs
-retours sont des valeurs, leurs clés sont possédées. Les grants setup et build
-ne deviennent pas des autorisations physiques. Les copies/capacités standard de
-publication restent hors des compteurs PMR spécialisés ; aucune promesse mémoire
-globale ou de naturalité générale ne peut être déduite des tests actuels.
+Les trois sources de cadrage, alternatives et limites du complément précédent
+sont archivées dans docs/architecture.md#captured-profile-completion. Elles ne
+remplacent pas l'étude du prochain contrat C/Java. La façade complète reste
+non qualifiée. Proxies natifs empruntés au parent nommé ; setup et build ne sont
+pas des autorisations physiques. Publication standard et blocs hérités restent
+hors des compteurs PMR spécialisés.
 
-Préserver steering utilisateur, licences et intégrations ; réutiliser arbres,
-caches et paquets. Consigner les choix ici avant code, documenter les résultats
-dans les propriétaires puis commit/push segmentés. L'objectif reste actif
-et le compteur global reste 17/22 tant que les obligations ouvertes ne sont pas prouvées.
-
-Première action : cartographier les blocs du profil C/Java vers les deux modes
-natifs et choisir la voie de composition qui préserve leur sémantique complète.
-
-### P33 — décision de raccord instruite avant code
-
-L'audit du transport confirme douze sections natives : strategy, search, checks,
-sequence, execution, path, incremental, steering, smoothing, following,
-steeringAvoidance et steeringRecipe. Les options communes et la couche profil
-restent distinctes ; la réparation possède sa révision et son snapshot. Les
-catalogues/sélections ont déjà leur capture bornée. Le transport ne doit pas
-transformer une section de profil en réglage commun pour satisfaire le builder.
-
-Premier complément nécessaire : le constructeur composé accepte aussi un input
-capturé common + profile, seulement lorsque sa révision profil correspond
-exactement à celle du constructeur. Ses sous-chaînes complètent cette UNIQUE
-couche avec des sections disjointes. Deux déclarations du même bloc sont une
-erreur, même si leurs valeurs paraissent égales : pas de priorité implicite,
-fusion récursive ou valeur invalide masquée. Base, requête et movementRequest
-restent refusés. L'ancien cas de refus pour deux révisions de profil reste refusé.
-Les origines communes/profil et les permissions de requête restent celles du
-résolveur canonique. Une absence hérite ; zéro est conservé.
-
-L'assemblage privé transfère les sections déjà possédées, sans nouveau catalogue
-de sections ni propriétaire. Les douze champs typés sont parcourus une fois sous
-le grant de résolution : O(F), F fixé par NavigationOverrides, et O(1) mémoire
-auxiliaire ; capture/adaptation des clés, passes, poids et publication gardent
-leurs coûts et plafonds distincts. Les snapshots ne retiennent pas le grant.
-Les PMR et modèles partagés gardent leurs durées de vie existantes. Aucun ABI C
-ni layout public n'est ajouté dans ce premier complément ; le raccord C/Java
-suivant devra publier des quotas de capture/composition explicites, sans inventer
-de plafonds dérivés cachés à partir du nombre de sections.
-
-Alternatives écartées : rabattre les surcharges dans common perd les origines ;
-laisser C/Java fusionner créerait une deuxième sémantique ; conserver un snapshot
-déjà résolu comme base du nouveau constructeur masque le rôle et ne transmet pas
-les entrées capturées ; une priorité last-wins entre deux déclarations du même
-profil rend les erreurs dépendantes de l'ordre d'adaptation. La complétion
-disjointe est un choix RGN, pas une règle universelle des sources suivantes.
-
-Trois travaux primaires indépendants revérifiés pour ce raccord :
-
-- [C++ Core Guidelines, I.1/I.4/I.5 et R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
-  contrats typés, préconditions explicites et propriété gérée par les ressources.
-  Motive le même record natif et le refus explicite des collisions ; ne prescrit
-  ni nos révisions ni la stratégie de fusion choisie.
-- [OMPL, Planner, setup/checkValidity/setProblemDefinition](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
-  distingue paramètres, problème, préparation et recherche ; changer un problème
-  peut exiger de vider l'état. Motive la conservation des rôles et validations
-  du propriétaire existant ; OMPL n'apporte pas nos quotas ou profils immuables.
-- [Oracle Java 25, Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
-  portée temporelle, fermeture et confinement des segments. Le prochain binding
-  doit capturer avant fermeture et respecter les propriétaires ; une référence
-  Java ou un proxy fluent ne prolonge pas automatiquement un pointeur C. Cette
-  source ne définit pas la composition des sections natives.
-
-Qualification de ce complément avant raccord : étendre les cinq catégories
-fluent existantes, garder les cinq capture et les consommateurs smoothing
-directs. Vérifier toutes les sections, collisions, révisions/rôles, durées de vie,
-permissions et limites atomiques, puis recherches/préparations Ground/Volume
-avec ces inputs. Ce résultat ne qualifiera pas encore une nouvelle façade Java.
+Première action : cartographier les layouts/entrées C et les arènes/pins Java,
+puis définir l'exposition explicite des limites et sous-chaînes du builder natif.
+Préserver les documents utilisateur, réutiliser arbres/caches, documenter les
+résultats dans les propriétaires et commit/push par unités cohérentes. Objectif
+global actif et backlog 17/22 tant que les obligations ouvertes ne sont pas prouvées.
 
 ### Critères de fin et suite de T172
 

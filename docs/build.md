@@ -8068,3 +8068,57 @@ campagne graphique/Minecraft, aucun gain CPU/RSS revendiqué. Les hot paths de
 recherche/smoothing ne changent pas ; leurs FlameGraphs conservés restent des
 preuves de leurs périmètres antérieurs. Le DSL complet et ses bindings restent
 dans T172 ; backlog global 17/22 inchangé.
+
+
+<a id="captured-profile-completion"></a>
+
+## Composition native avec une couche profil capturée — T172 P33
+
+Contexte : raccorder le nouveau builder au transport exige de conserver les
+sections de profil déjà exposées. Le constructeur accepte common + profile de
+même révision et complète cette unique couche par blocs disjoints. Les autres
+rôles et collisions restent refusés. [Décision et trois sources indépendantes](architecture.md#captured-profile-completion),
+[contrat natif](kernel.md#native-profile-subchains). Le transport C/Java utilise
+encore son ancien chemin de résolution ; ce complément ne qualifie pas sa façade.
+
+Windows MinGW et Linux GCC : **29/29 contrôles ciblés par OS** après rebuild
+des trois cibles existantes navigation-profile, configuration-capture et
+navigation-smoothing. Commande CTest, même portée que P32 :
+
+~~~text
+ctest --test-dir <arbre-kernel-existant> -R "^rgn[.](navigation-profile-.*|configuration-capture-.*|navigation-smoothing-.*)$" --output-on-failure --parallel 2
+~~~
+
+Les cinq catégories fluent ont été étendues :
+
+- Composition : conservation des douze sections, valeurs nulles explicites,
+  origines et révisions common/profile/effective ; ajout recherche/smoothing et
+  dérivation de réparation sur une couche capturée disjointe.
+- Propriété : les poids et la recette survivent aux sources locales, puis au
+  builder/input ; le dernier profil libère les owners partagés. Les copies et
+  temporaires de clés restent couverts par les régressions existantes.
+- Permissions : collisions strategy/search/smoothing, y compris valeurs égales,
+  refus d'une autre révision profil, de base/request/movementRequest et des
+  paramètres physiques invalides ; aucune permission de réparation ajoutée.
+- Ressources : grant de résolution exact puis réduit d'un crédit, plafond de
+  table réduit d'un byte et faute à chacune des cinq allocations de résultat.
+  Aucun profil partiel ni table non libérée après refus. Les contrôles setup,
+  capture, réentrance et seal antérieurs passent toujours.
+- Consommateurs : A* et Dijkstra préparent les parcours Ground et Volume avec
+  checks/execution capturés au profil, sequence héritée du commun, puis quatre
+  passes de smoothing réelles sous permission hôte explicite de déformation.
+
+Les compteurs du fixture de complétion sont identiques sur les deux OS :
+124 crédits de résolution, pic suivant de 128 bytes, cinq allocations de
+résultat. Ils servent aux seuils exacts et injections, pas de budget recommandé,
+mesure RSS ou gain CPU. Le fixture P32 reste à 63 crédits setup et 111 résolution.
+Après ajout du relevé stdout, le témoin resources a été recompilé et repassé
+sur les deux OS. Aucun algorithme de recherche/smoothing ou contrat physique
+n'est modifié ; pas de nouvelle actuation, GUI, Paper ou campagne globale.
+
+clang-format 22.1.8 : write puis check sur 463 fichiers détenus ; clang-tidy 22 :
+trois unités, cinq chemins changés parsés, zéro diagnostic et aucun changé
+non parsé ; 407 autres chemins restent hors de cet audit ciblé. Pas de nouveau
+layout public ou ABI C, pas de régénération FFM requise pour ce complément.
+Arbres réutilisés, aucun rapport/copie SDK/cache ajouté. Sources, licences,
+FlameGraph, intégrations et édition steering utilisateur préservés.

@@ -85,6 +85,42 @@ void configure(NavigationProfileBuilder& builder,
         .then(smoothingAlgorithms::catmullRom)
         .end();
 }
+NavigationConfigurationInput capturedProfile(const NavigationOverrides& sections,
+                                             WorkBudget& work,
+                                             std::pmr::memory_resource& memory) {
+    auto captured = NavigationConfigurationBuilder()
+                        .common(settings(), {1, 1})
+                        .profile(sections, {2, 1})
+                        .requestPolicy(allowed)
+                        .capture(captureLimits, work, memory);
+    require(bool(captured.input), "captured typed profile input");
+    return std::move(*captured.input);
+}
+NavigationOverrides typedSections(WorkBudget& work,
+                                  std::pmr::memory_resource& memory,
+                                  std::span<const double> weights) {
+    NavigationOverrides sections;
+    sections.strategy = std::string(searchAlgorithms::dijkstra);
+    sections.search = SearchLimits{0, 0, 0};
+    sections.checks = MovementChecks{8192, .01, .02};
+    sections.sequence = MovementSequenceLimits{64, 32768, 16384};
+    sections.execution = MovementExecutionSettings{.01, .02, .03, .25, 8192};
+    sections.maximumPathBytes = 0;
+    sections.incremental = NavigationIncrementalResources{32768, 8};
+    sections.steering = SteeringSettings{10, 100, 0, 1, 4, 65536};
+    sections.smoothing = smoothingSettings();
+    sections.smoothing->chain = {std::string(smoothingAlgorithms::naturalCubic)};
+    sections.following = NavigationFollowingSettings{
+        {std::string(steeringAlgorithms::seek), 1, 1000, 8, 8, 32, 8, 512, 65536}, weights, 65536};
+    sections.steeringAvoidance = AvoidancePhaseSettings{{7, 1}, .01, 16, 8};
+    SteeringRegistry registry;
+    auto recipe = SteeringRecipeBuilder({128, 4096}, work, memory)
+                      .linear(steeringAlgorithms::seek)
+                      .build(registry);
+    require(bool(recipe.recipe), "captured profile recipe fixture");
+    sections.steeringRecipe = std::move(recipe.recipe);
+    return sections;
+}
 void composition() {
     rgn_tests::TrackingResource memory;
     WorkBudget work{credits};
@@ -125,6 +161,53 @@ void composition() {
     require(literal.profile && literal.profile->configuration.values().search.maximumStates == 0
                 && literal.profile->configuration.values().search.maximumBytes == 0,
             "explicit zero search quotas remain literal values");
+    const std::array<double, 3> weights{1, .5, 0};
+    auto sections = typedSections(work, memory, weights);
+    auto captured = capturedProfile(sections, work, memory);
+    NavigationProfileBuilder complete(captured, {2, 1}, {3, 1}, composeLimits, work, memory);
+    const auto all = complete.build(limits, work, memory);
+    require(bool(all.profile), "all typed sections reach the composed owner");
+    const auto& values = all.profile->configuration.values();
+    const auto& origins = all.profile->configuration.origins();
+    require(values.strategy == searchAlgorithms::dijkstra && values.search.maximumStates == 0
+                && values.checks.positionTolerance == .01 && values.sequence.maximumPhases == 64
+                && values.execution.maximumStep == .25 && values.maximumPathBytes == 0
+                && values.incremental->maximumChangedStates == 8
+                && values.steering->maximumSpeed == 10
+                && values.smoothing->chain[0] == smoothingAlgorithms::naturalCubic
+                && values.following->weights[1] == .5
+                && values.steeringAvoidance->frame == SourceRevision{7, 1}
+                && values.steeringRecipe->axes().linear == steeringAlgorithms::seek,
+            "all twelve sections, explicit zeros and shared recipe survive without flattening");
+    for (const auto origin : {origins.strategy,
+                              origins.search,
+                              origins.checks,
+                              origins.sequence,
+                              origins.execution,
+                              origins.path,
+                              *origins.incremental,
+                              *origins.steering,
+                              *origins.smoothing,
+                              *origins.following,
+                              *origins.steeringAvoidance,
+                              *origins.steeringRecipe})
+        require(origin == ConfigurationOrigin::profile, "each section keeps its profile origin");
+    require(all.profile->configuration.provenance().common == SourceRevision{1, 1}
+                && all.profile->configuration.provenance().profile == SourceRevision{2, 1}
+                && all.profile->configuration.provenance().effective == SourceRevision{3, 1},
+            "completion preserves distinct common, profile and effective revisions");
+    sections.strategy.reset();
+    sections.search.reset();
+    sections.smoothing.reset();
+    NavigationProfileBuilder extended(
+        capturedProfile(sections, work, memory), {2, 1}, {3, 1}, composeLimits, work, memory);
+    configure(extended);
+    const auto joined = extended.build(limits, work, memory);
+    require(joined.profile && joined.profile->repair
+                && joined.profile->configuration.values().execution.maximumStep == .25
+                && joined.profile->configuration.values().smoothing->chain.size() == 2
+                && joined.profile->repair->values().strategy == searchAlgorithms::dStarLite,
+            "disjoint subchains complete a captured profile and canonical repair snapshot");
 }
 void lifetime() {
     rgn_tests::TrackingResource sourceMemory, setupMemory, resultMemory;
@@ -159,6 +242,27 @@ void lifetime() {
     result.reset();
     require(copy.configuration.values().smoothing->chain.size() == 3,
             "published profile copies share stable data");
+    {
+        WorkBudget capturedWork{credits};
+        std::array<double, 3> weights{1, .5, 0};
+        auto sections = typedSections(capturedWork, sourceMemory, weights);
+        NavigationProfileBuilder builder(capturedProfile(sections, capturedWork, sourceMemory),
+                                         {2, 1},
+                                         {3, 1},
+                                         composeLimits,
+                                         setup,
+                                         setupMemory);
+        sections = {};
+        weights = {0, 0, 0};
+        result = std::move(builder.build(limits, runtime, resultMemory).profile);
+    }
+    require(result && setupMemory.live == 0
+                && result->configuration.values().following->weights[1] == .5
+                && result->configuration.values().steeringRecipe->axes().linear
+                       == steeringAlgorithms::seek,
+            "captured weights and recipe survive local sources and builder destruction");
+    result.reset();
+    require(sourceMemory.live == 0, "last recipe/input owner releases source storage");
 }
 void permissions() {
     rgn_tests::TrackingResource memory;
@@ -203,6 +307,59 @@ void permissions() {
         *attached.input, {3, 1}, {4, 1}, composeLimits, work, memory);
     require(duplicate.build(limits, work, memory).status == ConfigurationStatus::invalidSettings,
             "a captured profile role cannot be silently replaced by another profile");
+    for (unsigned collision = 0; collision < 3; ++collision) {
+        NavigationOverrides sections;
+        if (collision == 0)
+            sections.strategy = std::string(searchAlgorithms::aStar);
+        else if (collision == 1)
+            sections.search = searchLimits;
+        else {
+            sections.smoothing = smoothingSettings();
+            sections.smoothing->chain = {std::string(smoothingAlgorithms::greedyShortcut)};
+        }
+        NavigationProfileBuilder builder(
+            capturedProfile(sections, work, memory), {2, 1}, {3, 1}, composeLimits, work, memory);
+        configure(builder);
+        const auto rejected = builder.build(limits, work, memory);
+        require(rejected.status == ConfigurationStatus::invalidSettings && !rejected.profile,
+                "same-revision section collisions refuse, including equal search settings");
+    }
+    existing.execution = settings().execution;
+    existing.execution->maximumStep = 0;
+    NavigationProfileBuilder invalid(
+        capturedProfile(existing, work, memory), {2, 1}, {3, 1}, composeLimits, work, memory);
+    invalid.routing().search(searchAlgorithms::dijkstra, searchLimits);
+    require(invalid.build(limits, work, memory).status == ConfigurationStatus::invalidSettings,
+            "disjoint routing cannot conceal invalid captured physics");
+    existing = {};
+    for (unsigned role = 0; role < 3; ++role) {
+        auto raw = NavigationConfigurationBuilder().common(common, {1, 1}).requestPolicy(allowed);
+        MovementRequestOverrides movements{};
+        auto resolved = raw.resolve({3, 1}, limits, work, memory);
+        if (role == 0)
+            raw = NavigationConfigurationBuilder().base(*resolved.configuration);
+        else if (role == 1)
+            raw.request(existing, {4, 1});
+        else
+            raw.movementRequest(movements, {4, 1});
+        auto frozen = raw.capture(captureLimits, work, memory);
+        require(bool(frozen.input), "non-profile role is capturable data");
+        NavigationProfileBuilder builder(
+            *frozen.input, {2, 1}, {3, 1}, composeLimits, work, memory);
+        require(builder.build(limits, work, memory).status == ConfigurationStatus::invalidSettings,
+                "base, request and movement-request roles remain excluded from profile assembly");
+    }
+    auto restricted = NavigationConfigurationBuilder()
+                          .common(common, {1, 1})
+                          .profile(existing, {2, 1})
+                          .requestPolicy({})
+                          .capture(captureLimits, work, memory);
+    NavigationProfileBuilder noEscalation(
+        *restricted.input, {2, 1}, {3, 1}, composeLimits, work, memory);
+    configure(noEscalation);
+    require(noEscalation.build(limits, work, memory).status
+                == ConfigurationStatus::forbiddenOverride,
+            "captured profile completion does not grant repair permissions");
 }
 struct HookMemory final : std::pmr::memory_resource {
     rgn_tests::TrackingResource tracked;
@@ -222,7 +379,60 @@ struct HookMemory final : std::pmr::memory_resource {
         return &other == this;
     }
 };
+void capturedResources() {
+    rgn_tests::TrackingResource sourceMemory;
+    WorkBudget sourceWork{credits};
+    const std::array<double, 3> weights{1, .5, 0};
+    auto sections = typedSections(sourceWork, sourceMemory, weights);
+    sections.strategy.reset();
+    sections.search.reset();
+    sections.smoothing.reset();
+    auto source = capturedProfile(sections, sourceWork, sourceMemory);
+    std::uint64_t requiredWork{};
+    std::size_t allocations{}, followingBytes{};
+    for (unsigned attempt = 0; attempt < 4; ++attempt) {
+        rgn_tests::TrackingResource setupMemory, resultMemory;
+        WorkBudget setup{credits}, runtime{attempt == 0 ? credits : requiredWork - (attempt == 2)};
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, composeLimits, setup, setupMemory);
+        configure(builder);
+        auto bounded = limits;
+        if (attempt == 3)
+            bounded.maximumFollowingBytes = followingBytes - 1;
+        const auto result = builder.build(bounded, runtime, resultMemory);
+        if (attempt == 0) {
+            require(bool(result.profile), "measured captured-profile resolution");
+            requiredWork = runtime.used();
+            allocations = resultMemory.allocations;
+            followingBytes = result.memory.followingPeakBytes;
+            require(followingBytes > 0, "new following payload remains counted");
+            std::printf(
+                "captured fluent runtimeWork=%llu followingPeak=%zu resultAllocations=%zu\n",
+                static_cast<unsigned long long>(requiredWork),
+                followingBytes,
+                allocations);
+        } else if (attempt == 1)
+            require(bool(result.profile), "exact captured-profile resolution work succeeds");
+        else
+            require(!result.profile && !resultMemory.live
+                        && result.status
+                               == (attempt == 2 ? ConfigurationStatus::workLimit
+                                                : ConfigurationStatus::memoryLimit),
+                    "one less work/table byte refuses captured completion atomically");
+    }
+    for (std::size_t failure = 0; failure < allocations; ++failure) {
+        rgn_tests::TrackingResource setupMemory, resultMemory;
+        resultMemory.successfulLimit = failure;
+        WorkBudget setup{credits}, runtime{credits};
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, composeLimits, setup, setupMemory);
+        configure(builder);
+        const auto result = builder.build(limits, runtime, resultMemory);
+        require(!result.profile && result.status == ConfigurationStatus::allocationFailure
+                    && !resultMemory.live,
+                "each captured-profile publication fault releases unpublished tables");
+    }
+}
 void resources() {
+    capturedResources();
     rgn_tests::TrackingResource sourceMemory;
     WorkBudget sourceWork{credits};
     auto source = input(sourceWork, sourceMemory, allowed, true);
@@ -359,8 +569,15 @@ void consumers() {
     for (auto key : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
         std::optional<NavigationProfile> profile;
         {
-            NavigationProfileBuilder builder(
-                input(work, memory), {2, 1}, {3, 1}, composeLimits, work, memory);
+            NavigationOverrides sections;
+            sections.checks = settings().checks;
+            sections.execution = settings().execution;
+            NavigationProfileBuilder builder(capturedProfile(sections, work, memory),
+                                             {2, 1},
+                                             {3, 1},
+                                             composeLimits,
+                                             work,
+                                             memory);
             builder.routing()
                 .search(key, searchLimits)
                 .end()
@@ -373,6 +590,10 @@ void consumers() {
             profile = std::move(builder.build(limits, work, memory).profile);
         }
         require(bool(profile), "native fluent profile");
+        require(profile->configuration.origins().execution == ConfigurationOrigin::profile
+                    && profile->configuration.origins().checks == ConfigurationOrigin::profile
+                    && profile->configuration.origins().sequence == ConfigurationOrigin::common,
+                "Ground/Volume consumers preserve captured and inherited section origins");
         auto planned = NavigationBuilder()
                            .body({1}, scene.host)
                            .configuration(profile->configuration)

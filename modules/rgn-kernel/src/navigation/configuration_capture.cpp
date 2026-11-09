@@ -103,6 +103,34 @@ std::string_view strategy(const NavigationSettings& value) {
 std::string_view strategy(const NavigationOverrides& value) {
     return value.strategy ? std::string_view(*value.strategy) : std::string_view{};
 }
+void completeProfile(NavigationOverrides& captured,
+                     NavigationOverrides& composition,
+                     WorkBudget& work) {
+    // F typed fields: O(F) work, O(1) auxiliary storage. Move only disjoint
+    // sections; no key/pass allocation or recursive merge. Capture/adaptation,
+    // validation, shared owner retirement and publication costs are separate.
+    // On any collision/exhaustion this unpublished local draft is discarded.
+    const auto complete = [&](auto member) {
+        require(work.consume(1), ConfigurationStatus::workLimit);
+        auto& target = captured.*member;
+        auto& source = composition.*member;
+        require(!target || !source, ConfigurationStatus::invalidSettings);
+        if (source)
+            target = std::move(source);
+    };
+    complete(&NavigationOverrides::strategy);
+    complete(&NavigationOverrides::search);
+    complete(&NavigationOverrides::checks);
+    complete(&NavigationOverrides::sequence);
+    complete(&NavigationOverrides::execution);
+    complete(&NavigationOverrides::maximumPathBytes);
+    complete(&NavigationOverrides::incremental);
+    complete(&NavigationOverrides::steering);
+    complete(&NavigationOverrides::smoothing);
+    complete(&NavigationOverrides::following);
+    complete(&NavigationOverrides::steeringAvoidance);
+    complete(&NavigationOverrides::steeringRecipe);
+}
 struct Layer {
     explicit Layer(std::pmr::memory_resource& memory)
         : key(&memory), smoothing(&memory), passes(&memory), following(&memory),
@@ -331,7 +359,7 @@ NavigationConfigurationInput::resolve(SourceRevision revision,
     return resolveLayers(nullptr, {}, revision, limits, work, memory);
 }
 NavigationConfigurationResult
-NavigationConfigurationInput::resolveProfile(const NavigationOverrides& profile,
+NavigationConfigurationInput::resolveProfile(NavigationOverrides profile,
                                              SourceRevision profileRevision,
                                              SourceRevision effective,
                                              NavigationResolutionLimits limits,
@@ -340,7 +368,7 @@ NavigationConfigurationInput::resolveProfile(const NavigationOverrides& profile,
     return resolveLayers(&profile, profileRevision, effective, limits, work, memory);
 }
 NavigationConfigurationResult
-NavigationConfigurationInput::resolveLayers(const NavigationOverrides* composition,
+NavigationConfigurationInput::resolveLayers(NavigationOverrides* composition,
                                             SourceRevision profileRevision,
                                             SourceRevision revision,
                                             NavigationResolutionLimits limits,
@@ -350,7 +378,8 @@ NavigationConfigurationInput::resolveLayers(const NavigationOverrides* compositi
         return {ConfigurationStatus::invalidSettings, {}};
     if (composition
         && (data_->prototype.base_ || std::holds_alternative<std::monostate>(data_->common.values)
-            || !std::holds_alternative<std::monostate>(data_->profile.values)
+            || (!std::holds_alternative<std::monostate>(data_->profile.values)
+                && data_->prototype.profileRevision_ != profileRevision)
             || !std::holds_alternative<std::monostate>(data_->request.values)
             || data_->hasMovementRequest))
         return {ConfigurationStatus::invalidSettings, {}};
@@ -368,10 +397,15 @@ NavigationConfigurationInput::resolveLayers(const NavigationOverrides* compositi
         }
         if (!std::holds_alternative<std::monostate>(data_->profile.values)) {
             profile = data_->profile.materialize<NavigationOverrides>(work);
-            builder.profile(*profile, *builder.profileRevision_);
         }
-        if (composition)
-            builder.profile(*composition, profileRevision);
+        if (composition) {
+            if (profile)
+                completeProfile(*profile, *composition, work);
+            else
+                profile = std::move(*composition);
+        }
+        if (profile)
+            builder.profile(*profile, composition ? profileRevision : *builder.profileRevision_);
         if (!std::holds_alternative<std::monostate>(data_->request.values)) {
             request = data_->request.materialize<NavigationOverrides>(work);
             builder.request(*request, *builder.requestRevision_);

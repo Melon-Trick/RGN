@@ -265,7 +265,7 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
                                               *composition_->repairLimits,
                                               composition_->repairRevision};
         auto result = input_->resolveProfile(
-            changes, profileRevision_, effectiveRevision_, limits, work, memory);
+            std::move(changes), profileRevision_, effectiveRevision_, limits, work, memory);
         return {std::move(result), std::move(repair)};
     } catch (ConfigurationStatus status) {
         return failed(status);

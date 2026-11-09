@@ -354,13 +354,13 @@ public:
 private:
     friend class NavigationConfigurationBuilder;
     friend class NavigationProfileBuilder;
-    NavigationConfigurationResult resolveProfile(const NavigationOverrides&,
+    NavigationConfigurationResult resolveProfile(NavigationOverrides,
                                                  SourceRevision profile,
                                                  SourceRevision effective,
                                                  NavigationResolutionLimits,
                                                  WorkBudget&,
                                                  std::pmr::memory_resource&) const noexcept;
-    NavigationConfigurationResult resolveLayers(const NavigationOverrides*,
+    NavigationConfigurationResult resolveLayers(NavigationOverrides*,
                                                 SourceRevision profile,
                                                 SourceRevision effective,
                                                 NavigationResolutionLimits,
