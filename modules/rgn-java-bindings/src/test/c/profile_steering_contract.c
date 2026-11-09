@@ -287,6 +287,10 @@ static RgnNavigationProfile* makeConfiguredProfile(void) {
     RgnSteeringRecipe* recipe = NULL;
     RgnSteeringRecipeReport recipeReport;
     REQUIRE(rgnSteeringRecipeCreate(&recipeInput, &recipe, &recipeReport) == rgnReady && recipe);
+    RgnSteeringRecipe* captured = NULL;
+    REQUIRE(rgnSteeringRecipeShare(recipe, &captured) == rgnReady && captured);
+    REQUIRE(rgnSteeringRecipeDestroy(recipe) == rgnReady);
+    recipe = captured;
     const RgnNavigationSteering steering = {3, 8, .1, 1, 4, 65536};
     const RgnNavigationChecks checks = {65536, .001, .002};
     const RgnNavigationExecution executionSettings = {.01, .02, .003, .125, 65536};

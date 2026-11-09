@@ -477,6 +477,17 @@ static void integration(void) {
 }
 
 static void composed(int category) {
+    if (category == 0) {
+        RgnSteeringKey key;
+        REQUIRE(rgnNavigationBuiltinKey(rgnAlgorithmSearch, rgnDijkstra, &key) == rgnReady
+                && equalKey(key, "rgn.dijkstra"));
+        REQUIRE(rgnNavigationBuiltinKey(rgnAlgorithmIncremental, rgnDStarLite, &key) == rgnReady
+                && equalKey(key, "rgn.dstarlite"));
+        REQUIRE(rgnNavigationBuiltinKey(rgnAlgorithmSmoothing, rgnSmoothNaturalCubic, &key)
+                    == rgnReady
+                && equalKey(key, "rgn.natural-cubic"));
+        REQUIRE(rgnNavigationBuiltinKey(99, 0, &key) == rgnUnsupported && !key.data && !key.bytes);
+    }
     char searchKey[] = "rgn.dijkstra";
     char repairKey[] = "rgn.dstarlite";
     char first[] = "rgn.greedy-shortcut", second[] = "rgn.natural-cubic";

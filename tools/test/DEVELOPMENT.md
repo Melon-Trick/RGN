@@ -3781,3 +3781,10 @@ thread, permissions/versions, ressources/erreurs/réentrance, réalisation Groun
 et de catalogue ; régressions 23 C et consommateurs JVM sections/profil/recettes/
 owners/smoothing directement concernés. ABI 5 additive, layouts inchangés,
 génération FFM obligatoire. Pas de campagne Studio/Paper ni SDK neuf.
+
+Façade P33 qualifiée : 17 tâches JVM distinctes par OS (deux témoins de
+composition, quinze régressions directes), 23/23 C par OS. Les deux témoins
+Windows ont été repassés après finalisation des refus de setup ; Linux couvre
+la version finale. Format C++/Java et nommage ciblé conformes. Les cinq catégories,
+compteurs exacts et exclusions sont dans docs/build.md#java-profile-subchains.
+Cette qualification n'étend pas la portée au grand DSL ou aux gardes durables.

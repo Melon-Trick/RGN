@@ -2,6 +2,7 @@
 package rgn.internal.transport.following;
 
 import java.lang.foreign.Arena;
+import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.MemorySegment;
 import rgn.internal.ffm.RgnAvoidingFollowingOptions;
 import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
@@ -86,7 +87,7 @@ public final class OrientedFollowingWire {
     public record ProfileWire(MemorySegment common, MemorySegment orientation) {}
 
     public static ProfileWire writeProfile(
-        Arena call, Policy policy, PlanSmoothing.Settings smoothing) {
+        SegmentAllocator call, Policy policy, PlanSmoothing.Settings smoothing) {
         var limits = policy.following().limits();
         var wire = new SteeringWire(call, limits.maximumWireBytes(), limits.maximumKeyBytes());
         var common = RgnNavigationOptions.allocate(wire);

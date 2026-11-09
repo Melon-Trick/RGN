@@ -99,26 +99,26 @@ public final class SteeringWire implements SegmentAllocator {
         }
     }
 
-    private final Arena arena;
+    private final SegmentAllocator arena;
     private final long maximumWireBytes;
     private final long maximumKeyBytes;
     private long used;
     private final boolean recipeKeys;
 
-    public SteeringWire(Arena arena, Limits limits) {
+    public SteeringWire(SegmentAllocator arena, Limits limits) {
         this(arena, limits, false);
     }
 
-    public SteeringWire(Arena arena, Limits limits, boolean recipeKeys) {
+    public SteeringWire(SegmentAllocator arena, Limits limits, boolean recipeKeys) {
         this(arena, limits.maximumWireBytes(), limits.maximumKeyBytes(), recipeKeys);
     }
 
-    public SteeringWire(Arena arena, long maximumWireBytes, long maximumKeyBytes) {
+    public SteeringWire(SegmentAllocator arena, long maximumWireBytes, long maximumKeyBytes) {
         this(arena, maximumWireBytes, maximumKeyBytes, false);
     }
 
     public SteeringWire(
-        Arena arena, long maximumWireBytes, long maximumKeyBytes, boolean recipeKeys) {
+        SegmentAllocator arena, long maximumWireBytes, long maximumKeyBytes, boolean recipeKeys) {
         this.recipeKeys = recipeKeys;
         this.arena = arena;
         this.maximumWireBytes = maximumWireBytes;
@@ -152,6 +152,22 @@ public final class SteeringWire implements SegmentAllocator {
         if (key == null || key.isEmpty() || key.length() > maximumKeyBytes) {
             throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
         }
+        long bytes = keyBytes(key, maximumKeyBytes);
+        var memory = allocate(bytes, 1);
+        var encoder = StandardCharsets.UTF_8.newEncoder();
+        var buffer = memory.asByteBuffer();
+        if (!encoder.encode(CharBuffer.wrap(key), buffer, true).isUnderflow()
+            || !encoder.flush(buffer).isUnderflow()) {
+            throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
+        }
+        RgnSteeringKey.data(output, memory);
+        RgnSteeringKey.bytes(output, bytes);
+    }
+
+    /** Exact UTF-8 admission without allocation, shared by retained setup and wire. */
+    public static long keyBytes(String key, long maximumKeyBytes) {
+        if (key == null || key.isEmpty() || key.length() > maximumKeyBytes)
+            throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
         long bytes = 0;
         for (int index = 0; index < key.length();) {
             int codePoint = key.codePointAt(index);
@@ -165,15 +181,7 @@ public final class SteeringWire implements SegmentAllocator {
             }
             index += width;
         }
-        var memory = allocate(bytes, 1);
-        var encoder = StandardCharsets.UTF_8.newEncoder();
-        var buffer = memory.asByteBuffer();
-        if (!encoder.encode(CharBuffer.wrap(key), buffer, true).isUnderflow()
-            || !encoder.flush(buffer).isUnderflow()) {
-            throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
-        }
-        RgnSteeringKey.data(output, memory);
-        RgnSteeringKey.bytes(output, bytes);
+        return bytes;
     }
 
     public void writeProfileKey(MemorySegment output, String key) {

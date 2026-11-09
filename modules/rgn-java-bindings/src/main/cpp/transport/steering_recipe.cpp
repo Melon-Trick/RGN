@@ -212,3 +212,26 @@ extern "C" RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe* handle) {
     delete handle;
     return rgnReady;
 }
+
+extern "C" RgnStatus rgnSteeringRecipeShare(const RgnSteeringRecipe* handle,
+                                            RgnSteeringRecipe** output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = nullptr;
+    const SteeringRecipe* recipe{};
+    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
+        return status;
+    const CallGuard call;
+    try {
+        // O(1) sharing of immutable keys; one fixed handle. Allocator/refcount,
+        // upstream lifetime and last-owner retirement costs remain separate.
+        *output = new RgnSteeringRecipe(*recipe);
+        return rgnReady;
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}

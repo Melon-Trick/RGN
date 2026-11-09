@@ -3,7 +3,7 @@ package rgn.internal.runtime.profile;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.util.List;
+import java.lang.foreign.SegmentAllocator;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.ffm.RgnMovementRequestReport;
@@ -11,6 +11,7 @@ import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNamedProfileMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationProfileOptions;
+import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnSteeringKey;
@@ -27,17 +28,15 @@ import rgn.internal.transport.configuration.NavigationSectionsWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
+import rgn.internal.transport.profile.ProfileCompositionWire;
 import rgn.internal.transport.steering.NativeSteeringPhase;
 import rgn.internal.transport.steering.NativeSteeringRecipe;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing;
-import rgn.motion.following.PathFollowing;
-import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.AnchorValidator;
 import rgn.movement.MovementValidator;
-import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
@@ -54,7 +53,7 @@ import rgn.navigation.mixed.MixedRequest.Frame;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile;
-import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeHost;
@@ -74,6 +73,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
     private final Optional<NavigationRequest.Report> requestReport;
     private final Optional<MovementRequest.Report> movementRequestReport;
     private final Optional<NavigationSections.Report> sectionRequestReport;
+    private final Optional<ProfileComposition.Report> compositionReport;
 
     private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates) {
         this(handle, setupWork, changedStates, Optional.empty());
@@ -94,6 +94,15 @@ public final class NativeNavigationProfile implements NavigationProfile {
         Optional<NavigationRequest.Report> requestReport,
         Optional<MovementRequest.Report> movementRequestReport,
         Optional<NavigationSections.Report> sectionRequestReport) {
+        this(handle, setupWork, changedStates, requestReport, movementRequestReport,
+            sectionRequestReport, Optional.empty());
+    }
+    private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates,
+        Optional<NavigationRequest.Report> requestReport,
+        Optional<MovementRequest.Report> movementRequestReport,
+        Optional<NavigationSections.Report> sectionRequestReport,
+        Optional<ProfileComposition.Report> compositionReport) {
+        this.compositionReport = compositionReport;
         this.sectionRequestReport = sectionRequestReport;
         this.movementRequestReport = movementRequestReport;
         this.requestReport = requestReport;
@@ -102,120 +111,33 @@ public final class NativeNavigationProfile implements NavigationProfile {
         this.changedStates = changedStates;
     }
 
+    @Override
+    public Optional<ProfileComposition.Report> compositionReport() {
+        return compositionReport;
+    }
+
     public static NavigationProfile.Builder builder() {
-        return new NativeBuilder();
+        return new NativeProfileBuilder(null);
     }
 
-    private static final class NativeBuilder implements NavigationProfile.Builder {
-        private List<NamedMove> catalogue;
-        private List<String> selection;
-        private SearchStrategy strategy;
-        private PreparationSettings execution;
-        private Limits limits;
-        private PlanSmoothing.Settings smoothing;
-        private PathFollowing.Settings following;
-        private OrientedFollowing.Policy orientation;
-        private RepairSettings repair;
-        private NavigationSections configuration;
-        private ConfigurationLimits configurationLimits;
-        private MovementRequest.Policy movementRequestPolicy;
-        private NavigationSections.Policy sectionRequestPolicy;
-        private NavigationRequest.Policy requestPolicy = new NavigationRequest.Policy(false, false);
-
-        private NativeBuilder() {}
-
-        public NativeBuilder movements(List<NamedMove> available, List<String> selected) {
-            var entries = List.copyOf(available);
-            var keys = List.copyOf(selected);
-            catalogue = entries;
-            selection = keys;
-            return this;
-        }
-
-        public NativeBuilder routing(SearchStrategy value) {
-            strategy = Objects.requireNonNull(value);
-            return this;
-        }
-
-        public NativeBuilder execution(PreparationSettings value) {
-            execution = Objects.requireNonNull(value);
-            return this;
-        }
-
-        public NativeBuilder limits(Limits value) {
-            limits = Objects.requireNonNull(value);
-            return this;
-        }
-
-        public NativeBuilder smoothing(PlanSmoothing.Settings value) {
-            smoothing = Objects.requireNonNull(value);
-            return this;
-        }
-
-        public NativeBuilder following(PathFollowing.Settings value) {
-            following = Objects.requireNonNull(value);
-            orientation = null;
-            return this;
-        }
-
-        public NativeBuilder orientedFollowing(OrientedFollowing.Policy value) {
-            orientation = Objects.requireNonNull(value);
-            following = null;
-            return this;
-        }
-
-        public NativeBuilder configuration(NavigationSections value, ConfigurationLimits limits) {
-            Objects.requireNonNull(value);
-            Objects.requireNonNull(limits);
-            configuration = value;
-            configurationLimits = limits;
-            return this;
-        }
-
-        public NativeBuilder repair(RepairSettings value) {
-            repair = Objects.requireNonNull(value);
-            return this;
-        }
-
-        public NativeBuilder requestPolicy(NavigationRequest.Policy value) {
-            requestPolicy = Objects.requireNonNull(value);
-            sectionRequestPolicy = null;
-            return this;
-        }
-
-        /** Replace the complete external section policy; missing sections remain denied. */
-        public NativeBuilder requestPolicy(NavigationSections.Policy value) {
-            sectionRequestPolicy = Objects.requireNonNull(value);
-            return this;
-        }
-
-        public NativeBuilder movementRequestPolicy(MovementRequest.Policy value) {
-            movementRequestPolicy = Objects.requireNonNull(value);
-            return this;
-        }
-
-        /** Resolve after loading the RGN native library through a planner. */
-        public NavigationProfile resolve(
-            Revision profile, Revision catalogueRevision, SetupLimits setup) {
-            if (catalogue == null || strategy == null || execution == null || limits == null) {
-                throw new IllegalStateException(
-                    "Navigation profile requires movements, routing, execution and limits");
-            }
-            return NativeNavigationProfile.resolve(this, profile, catalogueRevision, setup);
-        }
+    public static NavigationProfile.Builder builder(ProfileComposition.Settings settings) {
+        return new NativeProfileBuilder(Objects.requireNonNull(settings));
     }
 
-    private static NavigationProfile resolve(
-        NativeBuilder builder, Revision profile, Revision catalogueRevision, SetupLimits setup) {
+    static NavigationProfile resolve(NativeProfileBuilder builder, Revision profile,
+        Revision catalogueRevision, SetupLimits setup) {
         var configuration = builder.configuration;
-        try (var recipeAccess = NativeSteeringRecipe.borrowOptional(
-                 configuration == null ? null : configuration.steeringRecipe().orElse(null));
+        try (var recipeAccess = NativeSteeringRecipe.borrowOptional(builder.recipe());
             var call = Arena.ofConfined()) {
             int entryCount = builder.catalogue.size();
             int selectedCount = builder.selection.size();
             if (entryCount > setup.entries() || selectedCount > setup.entries())
                 throw BindingFailures.inputLimit();
-            var wire = new SteeringWire(call, setup.inputBytes(), Long.MAX_VALUE);
+            var composition = builder.composition;
+            var wire = new SteeringWire(call,
+                composition == null ? setup.inputBytes() : composition.settings.maximumWireBytes(),
+                Long.MAX_VALUE);
+            SegmentAllocator allocator = composition == null ? call : wire;
             boolean oriented = builder.orientation != null;
             var entries = RgnNamedProfileMove.allocateArray(entryCount, wire);
             var keys = RgnSteeringKey.allocateArray(selectedCount, wire);
@@ -239,25 +161,25 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 wire.writeProfileKey(
                     RgnSteeringKey.asSlice(keys, index), builder.selection.get(index));
             }
-            var input = NavigationProfileWire.settings(call, profile, catalogueRevision,
+            var input = NavigationProfileWire.settings(allocator, profile, catalogueRevision,
                 builder.strategy, builder.execution, builder.limits, setup);
-            var result = call.allocate(ADDRESS);
-            var work = call.allocate(JAVA_LONG);
+            var result = allocator.allocate(ADDRESS);
+            var work = composition == null ? call.allocate(JAVA_LONG) : MemorySegment.NULL;
             var repair = builder.repair;
-            var options = RgnNavigationProfileOptions.allocate(call);
+            var options = RgnNavigationProfileOptions.allocate(allocator);
             if (oriented) {
                 var policy = OrientedFollowingWire.writeProfile(
-                    call, builder.orientation, builder.smoothing);
+                    allocator, builder.orientation, builder.smoothing);
                 RgnNavigationProfileOptions.navigation(options, policy.common());
                 RgnNavigationProfileOptions.orientation(options, policy.orientation());
             } else {
                 RgnNavigationProfileOptions.navigation(options,
                     NavigationOptionsWire.write(
-                        call, new NavigationOptions(builder.smoothing, builder.following)));
+                        allocator, new NavigationOptions(builder.smoothing, builder.following)));
             }
             if (repair != null) {
                 RgnNavigationProfileOptions.repair(
-                    options, NavigationProfileWire.repair(call, repair));
+                    options, NavigationProfileWire.repair(allocator, repair));
             }
             int allowed = (builder.requestPolicy.search() ? RgnNative.rgnProfileRequestSearch() : 0)
                 | (builder.requestPolicy.path() ? RgnNative.rgnProfileRequestPath() : 0);
@@ -266,32 +188,50 @@ public final class NativeNavigationProfile implements NavigationProfile {
             RgnNavigationProfileOptions.allowedRequestSections(options, allowed);
             if (configuration != null) {
                 var caps = builder.configurationLimits;
-                var sectionsWire = new SteeringWire(
-                    call, setup.inputBytes() - wire.used(), caps.maximumKeyBytes());
+                var sectionsWire = new SteeringWire(allocator,
+                    composition == null ? setup.inputBytes() - wire.used()
+                                        : composition.settings.maximumWireBytes() - wire.used(),
+                    caps.maximumKeyBytes());
                 RgnNavigationProfileOptions.configuration(options,
                     NavigationSectionsWire.profile(sectionsWire, configuration, caps,
                         recipeAccess == null ? MemorySegment.NULL : recipeAccess.handle()));
             }
-            int code = builder.movementRequestPolicy == null
+            var policy = builder.movementRequestPolicy == null
+                ? MemorySegment.NULL
+                : MovementRequestWire.policy(allocator, builder.movementRequestPolicy);
+            var compositionWire = composition == null
+                ? MemorySegment.NULL
+                : ProfileCompositionWire.write(wire, composition.input());
+            var nativeReport = composition == null ? MemorySegment.NULL
+                                                   : RgnNavigationCompositionReport.allocate(wire);
+            int code = composition != null
+                ? RgnNative.rgnNavigationProfileCompose(input, entries, entryCount, keys,
+                      selectedCount, options, policy, compositionWire, result, nativeReport)
+                : builder.movementRequestPolicy == null
                 ? RgnNative.rgnNavigationProfileCreateConfigured(
                       input, entries, entryCount, keys, selectedCount, options, result, work)
                 : RgnNative.rgnNavigationProfileCreateWithMovementPolicy(input, entries, entryCount,
-                      keys, selectedCount, options,
-                      MovementRequestWire.policy(call, builder.movementRequestPolicy), result,
-                      work);
-            var status = NativeStatus.decode(code);
-            if (status != Status.READY) {
-                throw failure(status, work.get(JAVA_LONG, 0));
-            }
+                      keys, selectedCount, options, policy, result, work);
             var handle = result.get(ADDRESS, 0);
-            if (handle.equals(MemorySegment.NULL)) {
-                throw new LinkageError("RGN returned no navigation profile handle");
-            }
             try {
-                return new NativeNavigationProfile(
-                    handle, work.get(JAVA_LONG, 0), repair == null ? 0 : repair.changedStates());
-            } catch (Throwable error) {
-                RgnNative.rgnNavigationProfileDestroy(handle);
+                var status = NativeStatus.decode(code);
+                var details = composition == null
+                    ? Optional.<ProfileComposition.Report>empty()
+                    : Optional.of(ProfileCompositionWire.read(nativeReport, wire.used()));
+                if (details.isPresent() && details.get().status() != status)
+                    throw new LinkageError("RGN composition status/report mismatch");
+                long workUsed =
+                    composition == null ? work.get(JAVA_LONG, 0) : details.orElseThrow().work();
+                if (status != Status.READY)
+                    throw new PlanningException(new Report(status, workUsed, 0, 0, 0), null, null,
+                        null, details.orElse(null));
+                if (handle.equals(MemorySegment.NULL))
+                    throw new LinkageError("RGN returned no navigation profile handle");
+                return new NativeNavigationProfile(handle, workUsed, builder.changedStates(),
+                    Optional.empty(), Optional.empty(), Optional.empty(), details);
+            } catch (RuntimeException | Error error) {
+                if (!handle.equals(MemorySegment.NULL))
+                    RgnNative.rgnNavigationProfileDestroy(handle);
                 throw error;
             }
         } catch (SteeringWire.Failure error) {

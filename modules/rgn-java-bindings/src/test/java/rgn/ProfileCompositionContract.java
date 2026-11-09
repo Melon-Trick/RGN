@@ -1,0 +1,457 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.nio.file.Path;
+import java.util.AbstractList;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.dsl.VolumeNavigation;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringPhase;
+import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.ground.GroundRequest.AttemptLimits;
+import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.volume.VolumeRequest;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Physical consumers of the fluent native constructor, rather than a second resolver. */
+public final class ProfileCompositionContract {
+    private static final Revision CATALOGUE = new Revision(201, 1);
+    private static final PlanSmoothing.Parameters SMOOTHING = new PlanSmoothing.Parameters(
+        new PlanSmoothing.Limits(4, 4096, 64, 8, 4, 8, 1 << 18, 1 << 18), Optional.empty(),
+        Optional.of(new PlanSmoothing.Natural(1, 1e-5)));
+    private ProfileCompositionContract() {}
+
+    public static void main(String[] args) throws Exception {
+        if (args.length == 2)
+            BindingPackageContract.verifyPackage(args);
+        var planner = GroundPlanner.load(Path.of(args[0]));
+        values();
+        ownership();
+        permissions(planner);
+        resources();
+        physics(planner);
+        System.out.println(
+            "PASS profile composition: values/layers, ownership, permissions, resources, Ground/Volume physics");
+    }
+    private static ProfileComposition.Settings settings(long work, long input, long wire) {
+        return new ProfileComposition.Settings(
+            new ProfileComposition.Revisions(
+                new Revision(190, 1), new Revision(200, 1), new Revision(202, 1)),
+            new NavigationProfile.SetupLimits(work, input, 4, 64, 8192, 8192),
+            new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
+            new ProfileComposition.StagingLimits(4096, 8, 65536), 128, wire);
+    }
+    private static ProfileComposition.Settings settings() {
+        return settings(100000, 262144, 65536);
+    }
+    private static NavigationProfile.Builder builder(ProfileComposition.Settings settings) {
+        var fixture = ProfileRequestContract.FIXTURE;
+        var values = fixture.settings();
+        var caps = fixture.limits();
+        return NavigationProfile.profile(settings)
+            .routing(values.strategy())
+            .execution(new PreparationSettings(values.positionError(), values.velocityError(),
+                values.timeError(), values.maximumStep()))
+            .limits(new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(),
+                caps.searchBytes(), caps.pathBytes(), caps.checkBytes(), caps.sequencePhases(),
+                caps.sequenceScratchBytes(), caps.sequenceBytes(), caps.samplingBytes()))
+            .movements(List.of(new NavigationProfile.NamedMove(
+                           "surface", fixture.moves().getFirst(), OptionalDouble.empty())),
+                List.of("surface"));
+    }
+    private static NavigationProfile.Builder chain(ProfileComposition.Settings settings) {
+        var caps = ProfileRequestContract.FIXTURE.limits();
+        return builder(settings)
+            .routing()
+            .search(SearchStrategy.DIJKSTRA,
+                new NavigationRequest.Search(
+                    caps.searchStates(), caps.queueEntries(), caps.searchBytes()))
+            .repair(new NavigationProfile.RepairSettings(
+                new Revision(203, 1), IncrementalStrategy.D_STAR_LITE, 1 << 22, 1024))
+            .end()
+            .smoothing(SMOOTHING)
+            .then(PlanSmoothing.Strategy.GREEDY_SHORTCUT)
+            .then(PlanSmoothing.Strategy.NATURAL_CUBIC)
+            .end();
+    }
+    private static NavigationRequest query(boolean repair) {
+        return new NavigationRequest(new Revision(204, 1),
+            repair ? Optional.of(new Revision(205, 1)) : Optional.empty(), Optional.empty(),
+            OptionalLong.empty());
+    }
+    private static void values() {
+        try (var builder = chain(settings())) {
+            var routing = builder.routing();
+            require(routing.end() == builder, "subchain returns the same parent");
+            try (var root = builder.resolve(CATALOGUE);
+                var child = root.forRequest(query(true), NavigationSections.builder().build(),
+                    SectionRequestContract.LIMITS)) {
+                var report = root.compositionReport().orElseThrow();
+                var resolved = child.sectionRequestReport().orElseThrow();
+                var configuration = resolved.configuration().orElseThrow();
+                var provenance = resolved.movement().navigation().orElseThrow().configuration();
+                require(report.status() == Status.READY && report.work() > 0
+                        && report.capture().work() > 0 && report.staging().passes() == 2,
+                    "native phase counters exposed");
+                require(configuration.strategy().equals("rgn.dijkstra")
+                        && resolved.repair().orElseThrow().strategy().equals("rgn.dstarlite")
+                        && configuration.smoothing().orElseThrow().strategies().equals(
+                            List.of("rgn.greedy-shortcut", "rgn.natural-cubic"))
+                        && configuration.origins().profile().containsAll(
+                            List.of(Section.STRATEGY, Section.SMOOTHING)),
+                    "native selection order and profile origins");
+                require(provenance.common().equals(new Revision(190, 1))
+                        && provenance.profile().orElseThrow().equals(new Revision(200, 1)),
+                    "common/profile revisions remain distinct");
+                root.close();
+                require(resolved.configuration().orElseThrow().equals(configuration),
+                    "owned inspection values");
+            }
+            illegal(routing::end);
+        }
+        try (var builder = chain(settings())) {
+            illegal(() -> builder.smoothing(SMOOTHING));
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        try (var builder = builder(settings())) {
+            builder.smoothing(SMOOTHING).then("rgn.greedy-shortcut").then("rgn.greedy-shortcut");
+            try (var root = builder.resolve(CATALOGUE);
+                var child = root.forRequest(query(false), NavigationSections.builder().build(),
+                    SectionRequestContract.LIMITS)) {
+                require(child.sectionRequestReport()
+                            .orElseThrow()
+                            .configuration()
+                            .orElseThrow()
+                            .smoothing()
+                            .orElseThrow()
+                            .strategies()
+                            .equals(List.of("rgn.greedy-shortcut", "rgn.greedy-shortcut")),
+                    "literal keys retain duplicate passes in order");
+            }
+        }
+    }
+    private static void ownership() throws InterruptedException {
+        try (
+            var selected = SteeringRecipe.builder(new SteeringRecipe.Limits(128, 65536, 4096, 8192))
+                .linear("rgn.seek")
+                .build()
+                .recipe()
+                .orElseThrow();
+            var builder = builder(settings())) {
+            selected.close();
+            illegal(()
+                        -> builder.configuration(
+                            NavigationSections.builder().steeringRecipe(selected).build(),
+                            new NavigationProfile.ConfigurationLimits(128, 0, 0)));
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        try (var builder = builder(settings())) {
+            var entries = new ArrayList<>(List.of(new NavigationProfile.NamedMove("surface",
+                ProfileRequestContract.FIXTURE.moves().getFirst(), OptionalDouble.empty())));
+            var selected = new ArrayList<>(List.of("surface"));
+            builder.movements(entries, selected);
+            entries.clear();
+            selected.clear();
+            var routing = builder.routing();
+            var wrong = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    routing.end();
+                } catch (Throwable error) {
+                    wrong.set(error);
+                }
+            });
+            thread.start();
+            thread.join();
+            require(wrong.get() instanceof IllegalStateException, "thread confinement");
+            try (var profile = builder.resolve(CATALOGUE)) {
+                require(profile.compositionReport().orElseThrow().capture().movementItems() == 1,
+                    "bounded list snapshot survives host mutation");
+            }
+            illegal(routing::end);
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        for (boolean ground : List.of(true, false)) {
+            var selected = SteeringRecipe.builder(new SteeringRecipe.Limits(128, 65536, 4096, 8192))
+                               .linear("rgn.seek")
+                               .build()
+                               .recipe()
+                               .orElseThrow();
+            var input = ProfileSteeringContract.request(ProfileSteeringContract.initial(ground),
+                ProfileSteeringContract.LIMITS, null, null);
+            var key = input.movement();
+            var sections =
+                NavigationSections.builder()
+                    .checks(new NavigationSections.Checks(65536, .001, .002))
+                    .execution(new NavigationSections.Execution(.01, .02, .003, .125, 65536))
+                    .steering(new NavigationSections.SteeringSettings(
+                        ProfileSteeringContract.steeringSettings(false), 4, 65536,
+                        new Steering.CompositionSettings(
+                            OptionalDouble.empty(), OptionalDouble.empty()),
+                        Optional.empty()))
+                    .steeringRecipe(selected)
+                    .build();
+            try (selected; var builder = builder(settings())) {
+                builder
+                    .movements(List.of(new NavigationProfile.NamedMove(key,
+                                   ProfileSteeringContract.model(ground), OptionalDouble.empty())),
+                        List.of(key))
+                    .configuration(sections, new NavigationProfile.ConfigurationLimits(128, 0, 0));
+                selected.close();
+                try (var profile = builder.resolve(CATALOGUE)) {
+                    var observations = input.composition();
+                    var inherited = new Steering.ExtendedComposition(observations.axes(), null,
+                        null, null, OptionalDouble.empty(), null, null, null, null,
+                        observations.settings());
+                    var request = new SteeringPhase.ProfileRequest(input.world(), input.execution(),
+                        input.observed(), key, input.duration(), input.limits(), inherited, null,
+                        null, null, null);
+                    var prepared =
+                        profile.prepareSteeringPhase(request, new ProfileSteeringContract.Host());
+                    require(prepared.diagnostics().status() == Status.READY,
+                        "independent native recipe acquisition: " + prepared.diagnostics());
+                    try (var phase = prepared.phase().orElseThrow()) {
+                        profile.close();
+                        builder.close();
+                        var driver = new ExecutionDriver(input.observed().body(),
+                            input.world().source(), input.observed().state());
+                        for (int step = 0;
+                            step < 16 && phase.execution().report().arrival().isEmpty(); ++step) {
+                            var command = phase.execution()
+                                              .propose(driver.current, .125)
+                                              .command()
+                                              .orElseThrow();
+                            var receipt = driver.apply(
+                                command, ExecutionDriver.references(phase.execution(), command));
+                            phase.execution().acknowledge(new Receipt(receipt.execution(),
+                                receipt.sequence(), receipt.disposition(), receipt.issue(),
+                                receipt.movement(), receipt.observation(),
+                                receipt.regionalRevision(), receipt.regionalContinuation(),
+                                command.coordination(), command.steeringBoundary()));
+                        }
+                        require(driver.effects > 1 && driver.current.state().position().x() > 0
+                                && phase.execution().report().arrival().orElseThrow().equals(
+                                    driver.current)
+                                && phase.execution().report().authority() == Authority.FREE,
+                            "observed physical execution outlives all setup owners");
+                    }
+                }
+            }
+        }
+    }
+    private static void permissions(GroundPlanner planner) {
+        try (var builder = chain(settings()); var root = builder.resolve(CATALOGUE)) {
+            var override =
+                new NavigationRequest(new Revision(206, 1), Optional.of(new Revision(207, 1)),
+                    Optional.of(new NavigationRequest.Search(1, 2, 4096)), OptionalLong.empty());
+            refused(
+                () -> root.forRequest(override, ProfileRequestContract.RESOLUTION), Status.REFUSED);
+            var sameRevision = new NavigationRequest(new Revision(202, 1),
+                Optional.of(new Revision(208, 1)), Optional.empty(), OptionalLong.empty());
+            refused(()
+                        -> root.forRequest(sameRevision, ProfileRequestContract.RESOLUTION),
+                Status.INVALID);
+        }
+        try (
+            var builder = chain(settings())
+                .configuration(NavigationSections.builder().strategy(SearchStrategy.A_STAR).build(),
+                    new NavigationProfile.ConfigurationLimits(128, 0, 0))) {
+            var failure = refused(() -> builder.resolve(CATALOGUE), Status.INVALID);
+            require(failure.compositionReport().orElseThrow().status() == Status.INVALID,
+                "native collision report retained on refusal");
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        try (var builder = builder(settings())) {
+            builder.routing().search(
+                "host.unregistered", new NavigationRequest.Search(1024, 2048, 1 << 22));
+            try (var profile = builder.resolve(CATALOGUE);
+                var plan = ProfileRequestContract.chain(planner, profile)
+                    .open(ProfileRequestContract.FIXTURE.request(), new GroundContract.Host(.5),
+                        AttemptLimits.from(ProfileRequestContract.FIXTURE.limits()))) {
+                finish(plan, Status.UNSUPPORTED);
+            } catch (PlanningException failure) {
+                require(failure.report().status() == Status.UNSUPPORTED,
+                    "unknown strategy is explicit");
+            }
+        }
+    }
+    private static void resources() {
+        ProfileComposition.Report measured;
+        try (var builder = chain(settings()); var root = builder.resolve(CATALOGUE)) {
+            measured = root.compositionReport().orElseThrow();
+        }
+        try (var builder = chain(
+                 settings(measured.work(), measured.conversionPeakBytes(), measured.wireBytes()));
+            var root = builder.resolve(CATALOGUE)) {
+            require(
+                root.compositionReport().orElseThrow().equals(measured), "exact explicit grants");
+        }
+        for (int bound = 0; bound < 3; ++bound) {
+            var limits = settings(measured.work() - (bound == 0 ? 1 : 0),
+                measured.conversionPeakBytes() - (bound == 1 ? 1 : 0),
+                measured.wireBytes() - (bound == 2 ? 1 : 0));
+            try (var builder = chain(limits)) {
+                var failure = refused(()
+                                          -> builder.resolve(CATALOGUE),
+                    bound == 0 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT);
+                require(failure.compositionReport().isPresent() == (bound != 2),
+                    "pre-native wire failure and native report distinguished");
+                illegal(() -> builder.resolve(CATALOGUE));
+            }
+        }
+        try (var builder = builder(settings())) {
+            var smoothing = builder.smoothing(SMOOTHING);
+            for (int i = 0; i < SMOOTHING.limits().maximumPasses(); ++i)
+                smoothing.then(PlanSmoothing.Strategy.GREEDY_SHORTCUT);
+            refused(
+                () -> smoothing.then(PlanSmoothing.Strategy.GREEDY_SHORTCUT), Status.MEMORY_LIMIT);
+            illegal(smoothing::end);
+        }
+        try (var builder = builder(settings())) {
+            try {
+                builder.routing().search((String) null, new NavigationRequest.Search(1, 2, 4096));
+                throw new AssertionError("null key accepted");
+            } catch (NullPointerException expected) {
+            }
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        try (var builder = builder(settings())) {
+            refused(
+                ()
+                    -> builder.routing().search("\uD800", new NavigationRequest.Search(1, 2, 4096)),
+                Status.INVALID);
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        try (
+            var selected = SteeringRecipe.builder(new SteeringRecipe.Limits(128, 65536, 4096, 8192))
+                .linear("rgn.seek")
+                .build()
+                .recipe()
+                .orElseThrow();
+            var builder = builder(settings(100000, 262144, 0))) {
+            refused(()
+                        -> builder.configuration(
+                            NavigationSections.builder().steeringRecipe(selected).build(),
+                            new NavigationProfile.ConfigurationLimits(128, 0, 0)),
+                Status.MEMORY_LIMIT);
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        try (var builder = builder(settings())) {
+            var selected = new AbstractList<String>() {
+                @Override
+                public int size() {
+                    return 1;
+                }
+                @Override
+                public String get(int index) {
+                    illegal(builder::close); // Host swallows the reentrant failure.
+                    return "surface";
+                }
+            };
+            illegal(()
+                        -> builder.movements(List.of(new NavigationProfile.NamedMove("surface",
+                                                 ProfileRequestContract.FIXTURE.moves().getFirst(),
+                                                 OptionalDouble.empty())),
+                            selected));
+            illegal(() -> builder.resolve(CATALOGUE));
+        }
+        System.out.println("composition work=" + measured.work()
+            + " nativePeak=" + measured.conversionPeakBytes() + " wire=" + measured.wireBytes());
+    }
+    private static void physics(GroundPlanner planner) {
+        var fixture = ProfileRequestContract.FIXTURE;
+        try (var builder = chain(settings()); var root = builder.resolve(CATALOGUE);
+            var plan = ProfileRequestContract.chain(planner, root)
+                .open(fixture.request(), new GroundContract.Host(.5),
+                    AttemptLimits.from(fixture.limits()))) {
+            root.close();
+            finish(plan, Status.READY);
+            smooth(plan);
+        }
+        var volume = VolumeContract.fixture(1024, 1 << 20, VolumeContract.GOAL);
+        var caps = volume.limits();
+        var preparation = caps.preparation();
+        var move = volume.moves().getFirst();
+        try (var builder = chain(settings())
+                 .execution(volume.settings().execution())
+                 .limits(new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(),
+                     caps.searchBytes(), caps.pathBytes(), preparation.checkBytes(),
+                     preparation.sequencePhases(), preparation.sequenceScratchBytes(),
+                     preparation.sequenceBytes(), preparation.samplingBytes()))
+                 .movements(List.of(new NavigationProfile.NamedMove("volume", move.movement(),
+                                OptionalDouble.of(move.maximumControlAcceleration()))),
+                     List.of("volume"));
+            var root = builder.resolve(CATALOGUE);
+            var plan = new VolumeNavigation()
+                .agent(volume.body())
+                .usingProfile(root)
+                .in(new VolumeNavigation.World(volume.world(), volume.domain(), volume.gravity()))
+                .variants(volume.variants())
+                .from(volume.start())
+                .goal(volume.goal())
+                .open(volume.request(), new VolumeContract.Host(),
+                    new VolumeRequest.AttemptLimits(preparation.work(), preparation.inputBytes(),
+                        caps.volumeTemporaryBytes(), caps.volumeRetainedBytes(), caps.volumeCells(),
+                        caps.sourceBytes(), caps.sourceScratchBytes(), caps.proposalsPerState()))) {
+            root.close();
+            finish(plan, Status.READY);
+            smooth(plan);
+        }
+    }
+    private static void smooth(NavigationPlan plan) {
+        var sequence = plan.smoothingRevision().orElseThrow();
+        var input = new PlanSmoothing.Input(sequence, new Revision(209, 1),
+            new Revision(sequence.identity(), sequence.revision() + 1), List.of(0L), List.of(),
+            true, 1 << 20, 1024);
+        var report = plan.smooth(input);
+        require(
+            report.status() == Status.READY && report.committed() && report.completedPasses() == 2,
+            "native ordered smoothing reaches the physical plan: " + report);
+    }
+    private static void finish(NavigationPlan plan, Status expected) {
+        var report = plan.report();
+        for (int step = 0; step < 128 && report.status() == Status.PLANNING; ++step)
+            report = plan.advance(64);
+        require(report.status() == expected, "bounded planning result: " + report);
+    }
+    private static PlanningException refused(Runnable operation, Status expected) {
+        try {
+            operation.run();
+        } catch (PlanningException failure) {
+            require(failure.report().status() == expected, "refusal: " + failure.report());
+            return failure;
+        }
+        throw new AssertionError("Expected refusal " + expected);
+    }
+    private static void illegal(Runnable operation) {
+        try {
+            operation.run();
+        } catch (IllegalStateException expected) {
+            return;
+        }
+        throw new AssertionError("Expected closed/reentrant/thread refusal");
+    }
+    private static void require(boolean condition, String message) {
+        if (!condition)
+            throw new AssertionError(message);
+    }
+}

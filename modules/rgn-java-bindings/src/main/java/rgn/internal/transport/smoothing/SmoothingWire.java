@@ -15,6 +15,7 @@ import rgn.internal.transport.GeometryWire;
 import rgn.motion.smoothing.PlanSmoothing.Input;
 import rgn.motion.smoothing.PlanSmoothing.Report;
 import rgn.motion.smoothing.PlanSmoothing.Settings;
+import rgn.motion.smoothing.PlanSmoothing.Parameters;
 import rgn.motion.smoothing.PlanSmoothing.Strategy;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.support.Status;
@@ -26,7 +27,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 public final class SmoothingWire {
     private SmoothingWire() {}
 
-    private static int strategy(Strategy value) {
+    public static int strategy(Strategy value) {
         return switch (value) {
             case GREEDY_SHORTCUT -> RgnNative.rgnSmoothGreedyShortcut();
             case CATMULL_ROM -> RgnNative.rgnSmoothCatmullRom();
@@ -49,6 +50,17 @@ public final class SmoothingWire {
             RgnSmoothingSettings.strategies(wire, ids);
         }
         RgnSmoothingSettings.strategyCount(wire, count);
+        writeParameters(wire, settings.parameters());
+        return wire;
+    }
+
+    public static MemorySegment write(SegmentAllocator call, Parameters settings) {
+        var wire = RgnSmoothingSettings.allocate(call);
+        writeParameters(wire, settings);
+        return wire;
+    }
+
+    private static void writeParameters(MemorySegment wire, Parameters settings) {
         var limits = settings.limits();
         RgnSmoothingSettings.maximumPasses(wire, limits.maximumPasses());
         RgnSmoothingSettings.maximumConfigurationBytes(wire, limits.maximumConfigurationBytes());
@@ -74,7 +86,6 @@ public final class SmoothingWire {
             RgnSmoothingSettings.naturalMaximumDisplacement(wire, natural.maximumDisplacement());
             RgnSmoothingSettings.maximumAccelerationError(wire, natural.maximumAccelerationError());
         });
-        return wire;
     }
 
     public static MemorySegment write(Arena call, Input input) {

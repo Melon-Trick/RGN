@@ -8253,3 +8253,129 @@ captures durables et le grand chaînage demeurent ouverts ; backlog 17/22.
 Arbres/caches/paquets réutilisés, intégrations/licences/steering utilisateur et
 FlameGraph conservés. Pas de nouvelle campagne Studio/Paper, sanitizer ou mesure
 de performance : les algorithmes de recherche/smoothing n'ont pas changé.
+
+<a id="java-profile-subchains"></a>
+
+## Sous-chaînes Java du profil C++ — T172 P33
+
+Le vocabulaire routing/search/repair et smoothing/then est défini en C++ dans
+NavigationProfileBuilder. NavigationProfile.profile(ProfileComposition.Settings)
+en fournit la façade Java : même terminal rgnNavigationProfileCompose, même
+résolveur, mêmes tables, registres et autorité. Pas de calcul de navigation Java.
+[Décision préalable, alternatives et trois sources indépendantes](architecture.md#java-profile-subchains).
+
+Les setters historiques donnent les valeurs communes. Les nouveaux proxies
+routing() et smoothing(Parameters) complètent le profil, end() revient au même
+parent. Les révisions common/profile/effective et les grants sont fournis à la
+fabrique ; resolve(catalogueRevision) ne les remplace pas. Exemple, où toutes les
+variables de configuration et de ressources sont fournies par l'hôte :
+
+~~~java
+try (var builder = NavigationProfile.profile(compositionSettings)) {
+    builder.movements(catalogue, selection)
+        .routing(commonSearch)
+        .execution(commonExecution)
+        .limits(commonLimits);
+    try (var explorer = builder
+        .routing()
+            .search(SearchStrategy.A_STAR, searchLimits)
+            .repair(repairSettings)
+            .end()
+        .smoothing(smoothingParameters)
+            .then(PlanSmoothing.Strategy.GREEDY_SHORTCUT)
+            .then(PlanSmoothing.Strategy.NATURAL_CUBIC)
+            .end()
+        .resolve(catalogueRevision)) {
+        // Consommer explorer via les ouvertures natives de plans/sessions.
+    }
+}
+~~~
+
+Les interfaces ProfileRouting et ProfileSmoothing sont dans leurs familles
+navigation/search et motion/smoothing ; propriétaire runtime et codecs restent
+internes. Le builder extrait remplace l'ancien builder imbriqué, sans second
+résolveur. L'ancien mode profile() conserve sa résolution réutilisable et ses
+consommateurs. Le mode composé est confiné, fermé au premier terminal ou à une
+faute de setup ; un proxy ne renouvelle aucun grant après fermeture.
+
+configuration acquiert immédiatement une copie partagée du SteeringRecipe C++
+par rgnSteeringRecipeShare. L'objet utilisateur peut ensuite fermer ; capture,
+profil publié et phase préparée possèdent chacun leur durée de vie. Au plus
+un handle capturé par builder, libéré au terminal, à la faute ou à close ; pas
+de pin utilisateur durable, reconstruction depuis axes() ou copie des clés.
+Les erreurs de fermeture conservent leur propriétaire pour un close explicite.
+Les fautes d'admission wire sont exposées par PlanningException, sans fuite de
+types d'erreur internes. Réentrance interceptée par un getter hôte reste une faute.
+
+Les clés String extensibles et l'ordre/doublons des passes sont conservés.
+Les enums intégrés sont traduits au terminal par rgnNavigationBuiltinKey depuis
+les catalogues C++, sans copier leurs chaînes en Java. Les collections Java
+sont figées sous plafonds avant croissance ; les caractères littéraux UTF-8
+sont bornés, tandis que les enums n'ajoutent pas de caractères au setup JVM.
+Le quota wire agrégé couvre tous les buffers du terminal ; les sous-codecs
+gardent leurs plafonds. Quotas PMR capture/setup, tables et travail natifs sont
+distincts des captures/encodages JVM, métadonnées fixes et payloads partagés.
+Le wire compte la somme des tailles de segments demandées, hors padding et
+métadonnées de l'arène/allocateur. Le rapport ne mesure ni RSS, ni toute la mémoire
+du profil ou de l'hôte.
+
+**Qualification ciblée du 10 novembre 2026, Windows et Linux x64 :**
+
+| Portée | Résultat par OS | Preuve couverte |
+| --- | --- | --- |
+| ProfileCompositionContract direct + paquet | 2 tâches, 5 catégories chacune | Valeurs/ordre/couches, propriété/threads, permissions/versions, ressources/réentrance, effets Ground/Volume |
+| Compatibilité JVM directe et paquet | 15 tâches distinctes | Sections, profils/requêtes/mouvements, owners, recettes/phases, steering et parités C/Java Ground/Volume/mixte |
+| CTest du transport concerné | 23/23 | Quatre familles de profils/requêtes et contrats Ground/Volume/mixte, avec partage et catalogue ajoutés |
+
+Les témoins préparent réellement des plans Ground/Volume et leur smoothing natif
+ordonné, puis exécutent une phase observée sous le propriétaire existant après
+fermeture de la recette d'origine, du builder et du profil. Les listes hôtes
+modifiées après setter ne changent pas le catalogue sélectionné. Recette déjà
+fermée, proxy expiré, mauvais thread, redéclaration/collision de section, clé
+malformée, stratégie inconnue à l'utilisation, révision réutilisée et permission
+absente restent refusés.
+
+Sur le petit témoin déterministe routing/réparation + deux passes : travail
+natif **217**, pic de conversion PMR **5 814 octets**, buffers wire du terminal
+**1 030 octets**, identiques dans les quatre exécutions direct/paquet Windows/Linux.
+Les trois bornes exactes passent, chacune diminuée d'une unité refuse sans
+publication/retry. Les refus pré-natifs wire n'inventent pas de rapport natif ;
+les autres conservent leur rapport détaillé dans PlanningException. Ces chiffres
+décrivent ce témoin, sans recommandation de budget ni gain CPU/RSS annoncé.
+
+Commandes de reproduction, en réutilisant les arbres et paquets existants :
+
+~~~text
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure -R "^rgn[.]java-((profile-steering|profile-request|section-request|movement-request)-[^ ]+|(ground|volume|mixed)-contract)$"
+gradlew :rgn-java-bindings:generateFfm -Prgn.jextract=<outil-local-25> --offline --no-daemon
+gradlew :rgn-java-bindings:testProfileCompositionJava :rgn-java-bindings:testProfileCompositionPackage -x :rgn-kernel:buildNative -x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm --offline --no-daemon
+~~~
+
+Les quinze régressions JVM sont testSectionRequestJava/Package,
+testProfileRequestJava/Package, testMovementRequestJava/Package,
+testProfileOwnerJava/Package, testSteeringRecipePhaseJava/Package,
+testProfileSteeringJava/Package et testGroundParityJava/testVolumeParityJava/
+testMixedParityJava, avec le même préfixe :rgn-java-bindings: et les mêmes exclusions
+de rebuild déjà effectué. Sous Linux : JAVA_HOME du JDK 25 et
+--project-cache-dir build/gradle/root/cache ; sous Windows : gradlew.bat et le
+PATH MinGW avant la compilation/CTest. Les paquets sont réinstallés à leur place,
+sans copie SDK par essai. Le warning VM Linux provient du test négatif qui tente
+délibérément de charger le JAR comme bibliothèque ; il ne qualifie pas un défaut ELF.
+
+FFM généré/compilé sur les deux OS. Deux exports additifs, layouts ABI 5 inchangés ;
+pas de fallback vers une ancienne bibliothèque dépourvue des nouveaux symboles.
+Format C++ clang-format 22.1.8 write/check : 463 fichiers, aucun écart ; Java :
+19 fichiers modifiés sélectionnés, format 22.1.8 mode Java, tokens préservés et
+idempotence contrôlée. Nommage clang-tidy 22 : quatre unités et cinq chemins
+modifiés parsés, zéro diagnostic, aucun modifié non parsé ; 419 autres chemins
+hors de cet audit. Les algorithmes kernel n'ont pas changé, donc pas de nouveau
+rejeu kernel, Studio/Paper, sanitizer ou FlameGraph dans cette unité.
+
+**Limites restantes.** Ce témoin qualifie ces sous-chaînes et leurs consommateurs,
+pas le grand DSL entier. Corps/mouvements/domaines, steering/gardes détenues,
+conditions, évitement/reprise et ouverture agent/monde/but restent à composer
+dans T172, d'abord en C++ puis en Java. L'injection publique de factories et la
+granularité complète de ConfigurationStatus au transport restent des écarts U25.
+Le backlog global reste 17/22. Licences, intégrations, FlameGraph et édition
+steering utilisateur préservés.

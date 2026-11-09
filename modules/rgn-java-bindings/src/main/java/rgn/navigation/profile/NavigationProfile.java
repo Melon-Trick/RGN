@@ -9,6 +9,7 @@ import rgn.internal.runtime.profile.NativeNavigationProfile;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.ProfileSmoothing;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.AnchorValidator;
@@ -29,6 +30,7 @@ import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.search.ProfileRouting;
 import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeHost;
@@ -62,7 +64,8 @@ public interface NavigationProfile extends AutoCloseable {
         }
     }
 
-    /** Profile-layer caps; setup owns the single work/input-wire grant. Zero is explicit. */
+    /** Profile-layer caps. Composed profiles bound Java wire separately from native setup.
+     * Zero is explicit; VM metadata and shared payloads remain outside these counters. */
     public record ConfigurationLimits(
         long maximumKeyBytes, long maximumFollowingCandidates, long maximumFollowingBytes) {
         public ConfigurationLimits {
@@ -116,23 +119,33 @@ public interface NavigationProfile extends AutoCloseable {
         return NativeNavigationProfile.builder();
     }
 
-    interface Builder {
+    /** Native composed mode: explicit common settings, then profile subchains.
+     * Close if abandoned; the first terminal releases its setup acquisitions. */
+    static Builder profile(ProfileComposition.Settings settings) {
+        return NativeNavigationProfile.builder(settings);
+    }
+
+    interface Builder extends AutoCloseable {
         public Builder movements(List<NamedMove> available, List<String> selected);
 
         public Builder routing(SearchStrategy value);
+        /** Profile selection; routing(value) above configures the common layer. */
+        public ProfileRouting routing();
 
         public Builder execution(PreparationSettings value);
 
         public Builder limits(Limits value);
 
         public Builder smoothing(PlanSmoothing.Settings value);
+        public ProfileSmoothing smoothing(PlanSmoothing.Parameters value);
 
         public Builder following(PathFollowing.Settings value);
 
         public Builder orientedFollowing(OrientedFollowing.Policy value);
 
-        /** Atomic typed profile layer over the common setup. Recipe capabilities stay open
-         * through resolve; published profiles own their native shared selection.
+        /** Atomic typed profile layer over the common setup. Legacy mode borrows recipes
+         * through resolve; composed mode acquires an independent native share at this call.
+         * Published profiles own their native shared selection.
          * Use repair for incremental setup; oriented sections use the existing frame context. */
         public Builder configuration(NavigationSections value, ConfigurationLimits limits);
 
@@ -146,7 +159,13 @@ public interface NavigationProfile extends AutoCloseable {
 
         public NavigationProfile resolve(
             Revision profile, Revision catalogueRevision, SetupLimits setup);
+        /** Uses revisions and grants supplied to the composed factory. */
+        public NavigationProfile resolve(Revision catalogueRevision);
+        @Override public void close();
     }
+
+    /** Present only for a profile created by the native composition terminal. */
+    public Optional<ProfileComposition.Report> compositionReport();
 
     /** Resolve an independent request snapshot through the native typed resolver.
      * A request-derived snapshot cannot be used as another request's base. */

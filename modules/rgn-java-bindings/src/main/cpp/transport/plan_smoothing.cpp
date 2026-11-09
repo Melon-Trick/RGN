@@ -37,6 +37,26 @@ RgnStatus sessionSmoothingAccess(const RgnPlan* plan) noexcept {
 }
 } // namespace
 
+extern "C" RgnStatus rgnNavigationBuiltinKey(uint32_t family, uint32_t id, RgnSteeringKey* output) {
+    using namespace rgn_java;
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    std::string_view key;
+    if (family == rgnAlgorithmSearch)
+        key = strategyKey(id);
+    else if (family == rgnAlgorithmIncremental)
+        key = incrementalStrategyKey(id);
+    else if (family == rgnAlgorithmSmoothing && id < smoothingKeys.size())
+        key = smoothingKeys[id];
+    if (key.empty())
+        return rgnUnsupported;
+    *output = {key.data(), key.size()};
+    return rgnReady;
+}
+
 RgnStatus rgn_java::configureSmoothingParameters(std::optional<SmoothingSettings>& settings,
                                                  const RgnSmoothingSettings& input) {
     if (input.reserved || input.naturalReserved || input.hasGradient > 1 || input.hasNatural > 1)

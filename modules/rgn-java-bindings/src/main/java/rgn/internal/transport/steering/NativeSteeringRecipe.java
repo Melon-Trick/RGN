@@ -119,6 +119,29 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
         return recipe == null ? null : borrow(recipe);
     }
 
+    /** Independent fixed handle; payload/inspection snapshot are shared, not rebuilt.
+     * The returned owner must close on this thread. No persistent pin on the input. */
+    public static NativeSteeringRecipe share(SteeringRecipe recipe, long maximumWireBytes) {
+        try (var access = borrow(recipe); var call = Arena.ofConfined()) {
+            var wire = new SteeringWire(call, maximumWireBytes, 0);
+            var output = wire.allocate(ValueLayout.ADDRESS);
+            var status =
+                NativeStatus.decode(RgnNative.rgnSteeringRecipeShare(access.handle(), output));
+            if (status != Status.READY)
+                throw new ExecutionException(status, null);
+            var handle = output.get(ValueLayout.ADDRESS, 0);
+            if (handle.equals(MemorySegment.NULL))
+                throw new LinkageError("RGN returned no shared recipe handle");
+            try {
+                var source = (NativeSteeringRecipe) recipe;
+                return new NativeSteeringRecipe(handle, source.axes, source.report);
+            } catch (RuntimeException | Error failure) {
+                RgnNative.rgnSteeringRecipeDestroy(handle);
+                throw failure;
+            }
+        }
+    }
+
     public static final class Borrow implements AutoCloseable {
         private NativeSteeringRecipe recipe;
         private Borrow(NativeSteeringRecipe recipe) {

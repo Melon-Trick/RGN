@@ -1117,6 +1117,9 @@ RGN_JAVA_API RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput*,
                                                RgnSteeringRecipe**,
                                                RgnSteeringRecipeReport*);
 RGN_JAVA_API RgnStatus rgnSteeringRecipeInspect(const RgnSteeringRecipe*, RgnSteeringRecipeInfo*);
+/* One independent owner-thread handle, same immutable C++ payload. Fixed handle
+   allocation only; no new key/table, work grant or execution authority. */
+RGN_JAVA_API RgnStatus rgnSteeringRecipeShare(const RgnSteeringRecipe*, RgnSteeringRecipe**);
 RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);
 /* Only canonical absent keys {NULL,0} inherit from the recipe. Explicit keys
  * must match it; normal/facing/drive observation blocks are never fabricated.
@@ -2098,6 +2101,15 @@ typedef struct RgnNavigationCompositionReport {
     RgnStatus status;
     uint32_t movementIssue; /* rgnMovementIssue*, no implicit conversion to status. */
 } RgnNavigationCompositionReport;
+
+enum {
+    rgnAlgorithmSearch,
+    rgnAlgorithmIncremental,
+    rgnAlgorithmSmoothing
+};
+/* Read a built-in C++ catalogue key. The returned bytes have static lifetime;
+   an unknown family/ID is unsupported, with a cleared output. No allocation. */
+RGN_JAVA_API RgnStatus rgnNavigationBuiltinKey(uint32_t family, uint32_t id, RgnSteeringKey*);
 typedef struct RgnNavigationRequest {
     RgnRevision revision, repairRevision;
     uint32_t sections, reserved;

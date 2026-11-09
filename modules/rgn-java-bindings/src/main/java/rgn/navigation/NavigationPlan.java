@@ -9,6 +9,7 @@ import rgn.movement.MovementPhase;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.profile.ProfileComposition;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -20,6 +21,7 @@ public interface NavigationPlan extends AutoCloseable {
         private final Report report;
         private final Optional<MovementRequest.Report> movementRequestReport;
         private final Optional<NavigationSections.Report> sectionRequestReport;
+        private final Optional<ProfileComposition.Report> compositionReport;
 
         /** Construct a diagnostic; this exception grants no native capability. */
         public PlanningException(Report report, Throwable cause) {
@@ -34,10 +36,22 @@ public interface NavigationPlan extends AutoCloseable {
         public PlanningException(Report report, Throwable cause,
             MovementRequest.Report movementRequestReport,
             NavigationSections.Report sectionRequestReport) {
+            this(report, cause, movementRequestReport, sectionRequestReport, null);
+        }
+
+        public PlanningException(Report report, Throwable cause,
+            MovementRequest.Report movementRequestReport,
+            NavigationSections.Report sectionRequestReport,
+            ProfileComposition.Report compositionReport) {
             super("RGN planning: " + report.status(), cause);
+            this.compositionReport = Optional.ofNullable(compositionReport);
             this.sectionRequestReport = Optional.ofNullable(sectionRequestReport);
             this.movementRequestReport = Optional.ofNullable(movementRequestReport);
             this.report = report;
+        }
+
+        public Optional<ProfileComposition.Report> compositionReport() {
+            return compositionReport;
         }
 
         public Optional<NavigationSections.Report> sectionRequestReport() {

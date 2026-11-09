@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport.navigation;
 
-import java.lang.foreign.Arena;
+import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.MemorySegment;
 import rgn.internal.ffm.RgnNavigationOptions;
 import rgn.internal.transport.following.FollowingWire;
@@ -14,7 +14,7 @@ import rgn.navigation.NavigationPlan.Report;
 public final class NavigationOptionsWire {
     private NavigationOptionsWire() {}
 
-    public static MemorySegment write(Arena call, NavigationOptions options) {
+    public static MemorySegment write(SegmentAllocator call, NavigationOptions options) {
         var output = RgnNavigationOptions.allocate(call);
         writeSmoothing(output, call, options);
         if (options.following() != null) {
@@ -30,7 +30,8 @@ public final class NavigationOptionsWire {
         return output;
     }
 
-    public static void writeSmoothing(MemorySegment output, Arena call, NavigationOptions options) {
+    public static void writeSmoothing(
+        MemorySegment output, SegmentAllocator call, NavigationOptions options) {
         if (options.smoothing() != null) {
             RgnNavigationOptions.smoothing(output, SmoothingWire.write(call, options.smoothing()));
         }

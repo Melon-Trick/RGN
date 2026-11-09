@@ -2,6 +2,7 @@
 package rgn.internal.transport.configuration;
 
 import java.lang.foreign.Arena;
+import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import rgn.internal.ffm.RgnMovementConfigurationReport;
@@ -30,7 +31,7 @@ import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
 public final class MovementRequestWire {
     private MovementRequestWire() {}
-    public static MemorySegment policy(Arena call, MovementRequest.Policy policy) {
+    public static MemorySegment policy(SegmentAllocator call, MovementRequest.Policy policy) {
         var value = RgnMovementRequestPolicy.allocate(call);
         RgnMovementRequestPolicy.selection(value, policy.selection() ? 1 : 0);
         RgnMovementRequestPolicy.objective(value, policy.objective() ? 1 : 0);
@@ -133,7 +134,7 @@ public final class MovementRequestWire {
             RgnMovementConfigurationReport.quotaControlBytes(value));
     }
     // Thirteen closed diagnostics: O(1) bounded decode, no per-call table allocation.
-    private static Issue issue(int wire) {
+    public static Issue issue(int wire) {
         if (wire == RgnNative.rgnMovementIssueNone())
             return Issue.NONE;
         if (wire == RgnNative.rgnMovementIssueInvalid())

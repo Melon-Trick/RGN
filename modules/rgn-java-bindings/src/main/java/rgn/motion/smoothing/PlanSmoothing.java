@@ -36,6 +36,16 @@ public final class PlanSmoothing {
         }
     }
 
+    /** Fixed parameters; the profile subchain owns the ordered selection separately. */
+    public record
+        Parameters(Limits limits, Optional<Gradient> gradient, Optional<Natural> natural) {
+        public Parameters {
+            Objects.requireNonNull(limits);
+            Objects.requireNonNull(gradient);
+            Objects.requireNonNull(natural);
+        }
+    }
+
     public record Settings(List<Strategy> strategies, Limits limits, Optional<Gradient> gradient,
         Optional<Natural> natural) {
         public Settings(List<Strategy> strategies, Limits limits, Optional<Gradient> gradient) {
@@ -50,6 +60,9 @@ public final class PlanSmoothing {
                 throw BindingFailures.inputLimit();
             }
             strategies = List.copyOf(strategies);
+        }
+        public Parameters parameters() {
+            return new Parameters(limits, gradient, natural);
         }
     }
 

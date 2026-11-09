@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport.profile;
 
-import java.lang.foreign.Arena;
+import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.MemorySegment;
 import rgn.internal.ffm.RgnNavigationProfileInput;
 import rgn.internal.ffm.RgnNavigationRepairSettings;
@@ -19,8 +19,9 @@ import rgn.support.Revision;
 public final class NavigationProfileWire {
     private NavigationProfileWire() {}
 
-    public static MemorySegment settings(Arena call, Revision profile, Revision catalogue,
-        SearchStrategy strategy, PreparationSettings settings, Limits limits, SetupLimits setup) {
+    public static MemorySegment settings(SegmentAllocator call, Revision profile,
+        Revision catalogue, SearchStrategy strategy, PreparationSettings settings, Limits limits,
+        SetupLimits setup) {
         var output = RgnNavigationProfileInput.allocate(call);
         GeometryWire.write(RgnNavigationProfileInput.profile(output), profile);
         GeometryWire.write(RgnNavigationProfileInput.catalogue(output), catalogue);
@@ -47,7 +48,7 @@ public final class NavigationProfileWire {
         return output;
     }
 
-    public static MemorySegment repair(Arena call, RepairSettings repair) {
+    public static MemorySegment repair(SegmentAllocator call, RepairSettings repair) {
         var output = RgnNavigationRepairSettings.allocate(call);
         GeometryWire.write(RgnNavigationRepairSettings.revision(output), repair.revision());
         RgnNavigationRepairSettings.strategy(output, SearchWire.strategy(repair.strategy()));
@@ -56,7 +57,7 @@ public final class NavigationProfileWire {
         return output;
     }
 
-    public static MemorySegment session(Arena call, SessionRevisions revisions) {
+    public static MemorySegment session(SegmentAllocator call, SessionRevisions revisions) {
         var output = RgnSessionRevisions.allocate(call);
         GeometryWire.write(RgnSessionRevisions.source(output), revisions.source());
         GeometryWire.write(RgnSessionRevisions.graph(output), revisions.graph());
