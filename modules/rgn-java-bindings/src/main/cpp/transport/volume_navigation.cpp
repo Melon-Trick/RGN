@@ -6,17 +6,22 @@
 using namespace rgn;
 using namespace rgn_java;
 
-RgnPlan::RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input)
+RgnPlan::RgnPlan(RgnVolumeHost host,
+                 const RgnVolumeInput& input,
+                 const NavigationConfiguration* profile)
     : worldStorage(std::in_place_type<rgn_java::HostWorld>,
                    RgnGroundHost{nullptr, host.validate, host.user},
                    input.world,
                    input.gravity),
-      work(input.work), executionSettings(input.positionError,
-                                          input.velocityError,
-                                          input.timeError,
-                                          input.maximumStep,
-                                          input.samplingBytes),
-      checks(input.checkBytes, input.positionError, input.velocityError) {}
+      work(input.work), executionSettings(profile ? profile->values().execution
+                                                  : MovementExecutionSettings{input.positionError,
+                                                                              input.velocityError,
+                                                                              input.timeError,
+                                                                              input.maximumStep,
+                                                                              input.samplingBytes}),
+      checks(profile ? profile->values().checks
+                     : MovementChecks{input.checkBytes, input.positionError, input.velocityError}) {
+}
 
 namespace {
 constexpr std::array regions{VolumeRegion::free,
@@ -276,7 +281,7 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
 
     const CallGuard call;
     try {
-        auto plan = std::make_unique<RgnPlan>(*host, *input);
+        auto plan = std::make_unique<RgnPlan>(*host, *input, profile);
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
         if (following)

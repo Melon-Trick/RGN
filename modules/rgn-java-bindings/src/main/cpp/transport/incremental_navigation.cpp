@@ -302,7 +302,7 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
         return output->plan.status = rgnMemoryLimit;
     const CallGuard call;
     try {
-        auto plan = std::make_unique<RgnPlan>(*snapshot, ground);
+        auto plan = std::make_unique<RgnPlan>(*snapshot, ground, profile);
         const auto status = build(*plan,
                                   ground,
                                   session,

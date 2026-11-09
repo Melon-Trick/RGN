@@ -486,7 +486,9 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
         const auto ground =
             profileGroundInput(request->ground, request->groundSource, configuration);
         auto plan = std::make_unique<RgnPlan>(
-            RgnGroundHost{host->sample, session ? nullptr : host->validate, host->user}, ground);
+            RgnGroundHost{host->sample, session ? nullptr : host->validate, host->user},
+            ground,
+            &configuration);
         if (following && !session)
             plan->world().configureFollowing(*following);
         if (!plan->work.consume(triangleCount) || !plan->work.consume(variantCount))

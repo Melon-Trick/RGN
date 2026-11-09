@@ -36,7 +36,7 @@ RgnStatus sessionSmoothingAccess(const RgnPlan* plan) noexcept {
 }
 } // namespace
 
-RgnStatus rgn_java::configureSmoothing(NavigationSettings& settings,
+RgnStatus rgn_java::configureSmoothing(std::optional<SmoothingSettings>& settings,
                                        const RgnSmoothingSettings& input,
                                        WorkBudget& work) {
     if (input.reserved || input.hasGradient > 1 || !input.strategies || !input.strategyCount)
@@ -72,8 +72,14 @@ RgnStatus rgn_java::configureSmoothing(NavigationSettings& settings,
                                                     input.maximumGradientIterations};
     if (!validSmoothingSettings(values))
         return rgnInvalid;
-    settings.smoothing = std::move(values);
+    settings = std::move(values);
     return rgnReady;
+}
+
+RgnStatus rgn_java::configureSmoothing(NavigationSettings& settings,
+                                       const RgnSmoothingSettings& input,
+                                       WorkBudget& work) {
+    return configureSmoothing(settings.smoothing, input, work);
 }
 
 RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence) {

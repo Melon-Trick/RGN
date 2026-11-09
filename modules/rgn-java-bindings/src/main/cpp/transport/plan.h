@@ -169,6 +169,9 @@ RgnStatus openResolvedPlan(RgnPlan&,
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 RgnStatus
 configureSmoothing(rgn::NavigationSettings&, const RgnSmoothingSettings&, rgn::WorkBudget&);
+RgnStatus configureSmoothing(std::optional<rgn::SmoothingSettings>&,
+                             const RgnSmoothingSettings&,
+                             rgn::WorkBudget&);
 
 struct SessionInput {
     RgnRevision source, graph, request, world;
@@ -209,9 +212,18 @@ struct IncrementalPlan {
 } // namespace rgn_java
 
 struct RgnPlan {
-    RgnPlan(RgnGroundHost host, const RgnGroundInput& input);
-    RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input);
-    RgnPlan(std::shared_ptr<rgn_java::HostWorld> world, const RgnGroundInput& input);
+    // Historical inputs share tolerance fields. Resolved profiles keep their
+    // independent preparation/execution settings and sampling quota.
+    // Copy O(1) values; never retain the borrowed profile pointer.
+    RgnPlan(RgnGroundHost host,
+            const RgnGroundInput& input,
+            const rgn::NavigationConfiguration* profile = nullptr);
+    RgnPlan(RgnVolumeHost host,
+            const RgnVolumeInput& input,
+            const rgn::NavigationConfiguration* profile = nullptr);
+    RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
+            const RgnGroundInput& input,
+            const rgn::NavigationConfiguration* profile = nullptr);
     RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world, const RgnSteeringPhaseInput& input);
 
     const std::thread::id owner = std::this_thread::get_id();

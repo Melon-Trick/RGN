@@ -342,22 +342,33 @@ RgnStatus access(const RgnPlan* plan) noexcept {
 using namespace rgn;
 using namespace rgn_java;
 
-RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
+RgnPlan::RgnPlan(RgnGroundHost host,
+                 const RgnGroundInput& input,
+                 const NavigationConfiguration* profile)
     : worldStorage(std::in_place_type<rgn_java::HostWorld>, host, input.world, input.gravity),
-      work(input.work), executionSettings(input.positionError,
-                                          input.velocityError,
-                                          input.timeError,
-                                          input.maximumStep,
-                                          input.samplingBytes),
-      checks(input.checkBytes, input.positionError, input.velocityError) {}
+      work(input.work), executionSettings(profile ? profile->values().execution
+                                                  : MovementExecutionSettings{input.positionError,
+                                                                              input.velocityError,
+                                                                              input.timeError,
+                                                                              input.maximumStep,
+                                                                              input.samplingBytes}),
+      checks(profile ? profile->values().checks
+                     : MovementChecks{input.checkBytes, input.positionError, input.velocityError}) {
+}
 
-RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world, const RgnGroundInput& input)
-    : worldStorage(std::move(world)), work(input.work), executionSettings(input.positionError,
-                                                                          input.velocityError,
-                                                                          input.timeError,
-                                                                          input.maximumStep,
-                                                                          input.samplingBytes),
-      checks(input.checkBytes, input.positionError, input.velocityError) {}
+RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
+                 const RgnGroundInput& input,
+                 const NavigationConfiguration* profile)
+    : worldStorage(std::move(world)), work(input.work),
+      executionSettings(profile ? profile->values().execution
+                                : MovementExecutionSettings{input.positionError,
+                                                            input.velocityError,
+                                                            input.timeError,
+                                                            input.maximumStep,
+                                                            input.samplingBytes}),
+      checks(profile ? profile->values().checks
+                     : MovementChecks{input.checkBytes, input.positionError, input.velocityError}) {
+}
 
 const MovementSequence* RgnPlan::prepared() const noexcept {
     if (incremental)
@@ -651,7 +662,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
         return output->status = rgnMemoryLimit;
     const CallGuard call;
     try {
-        auto plan = std::make_unique<RgnPlan>(*host, *input);
+        auto plan = std::make_unique<RgnPlan>(*host, *input, profile);
         if (!plan->work.consume(triangleCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
         if (anchor) {
