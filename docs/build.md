@@ -5643,3 +5643,42 @@ Nommage : quatre unités, 41 fichiers parsés sans diagnostic, 395 hors audit
 ciblé. clang-format 22.1.8 sur 436 fichiers C/C++ possédés.
 Java, FFM et les paquets ne sont pas encore qualifiés pour ces nouvelles entrées.
 T169 et la case globale bindings restent ouverts.
+
+
+<a id="jextract-argument-files"></a>
+
+### Génération FFM au-delà de la ligne de commande Windows — T169
+
+La sélection T169 (167 fonctions, 218 structures, 18 callbacks, 176 constantes)
+produit une commande reconstruite de **33 101 unités UTF-16** sur le poste
+Windows, au-delà des 32 767 caractères de CreateProcessW, zéro terminal compris.
+Le lancement échouait avant de générer FFM. La couverture reste entière :
+le task utilise désormais le mécanisme standard `java @arguments.txt` sur
+Windows et Linux, avec citation et échappement des valeurs selon le lanceur.
+Aucun déplacement raccourci du SDK ni récupération de sources n'est ajouté.
+
+Un fichier par OS, réécrit sous le temporaire possédé du produit :
+`tmp/jextract/<OS>/arguments.txt`. La propriété publique
+`rgn.jextractArgumentBytes` borne sa taille (défaut **64 Kio**).
+Le fichier Windows qualifié fait **36 224 octets** après encodage/échappement.
+Les répertoires existants sont vérifiés contre les redirections ; le fichier
+existant doit être régulier sans suivre un lien. Une écriture impossible ou
+un plafond dépassé échoue explicitement. Ce mécanisme relève du build opté en,
+sans écriture du runtime et sans accumulation d'un fichier par tentative.
+Pour A unités d'arguments, encodage et stockage sont O(A) ; la commande native
+ne dépend plus du nombre de symboles sélectionnés. Les autres sorties de
+jextract et la mémoire de son compilateur ne sont pas couvertes par ce plafond.
+
+Sources indépendantes revérifiées : [Java 25, fichiers d'arguments](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#java-command-line-argument-files),
+[Microsoft, CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw),
+[Gradle Exec](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.Exec.html).
+Apports : grammaire du lanceur, limite système et invocation dans le task
+existant. La page Gradle courante est en 9.9 : le code est compilé/testé avec
+le wrapper 9.7.1 du dépôt, sans déduire sa compatibilité de cette seule page.
+
+Validation Windows/Linux x64 : refus explicite avec un plafond d'un octet,
+puis génération réelle de tous les symboles et compilation Java ; les clients
+T168/T169 et leurs paquets passent. Chaque séquence réutilise une seule
+distribution jextract 25 temporaire vérifiée, supprimée après les essais.
+Ce résultat valide le lancement et la couverture sélectionnée, pas toutes les
+extensions du binding ni tous les caractères possibles des chemins hôtes.

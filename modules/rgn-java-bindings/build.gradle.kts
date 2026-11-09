@@ -28,8 +28,26 @@ val generated = layout.buildDirectory.dir("generated/ffm/$platform")
 val temporary = layout.buildDirectory.dir("tmp/jextract/$platform")
 val header = layout.projectDirectory.file("src/main/cpp/transport/navigation.h")
 val extractHome = providers.gradleProperty("rgn.jextract")
+val maximumArgumentBytes = providers.gradleProperty("rgn.jextractArgumentBytes").map(String::toLong)
+    .orElse(64L * 1024)
+fun quoteJavaArgument(value: String): String = buildString {
+    append('"')
+    for (character in value) {
+        when (character) {
+            '\\' -> append("\\\\")
+            '"' -> append("\\\"")
+            '\n' -> append("\\n")
+            '\r' -> append("\\r")
+            '\t' -> append("\\t")
+            '\u000C' -> append("\\f")
+            else -> append(character)
+        }
+    }
+    append('"')
+}
 val generateFfm = tasks.register<Exec>("generateFfm") {
     inputs.file(header)
+    inputs.property("maximumArgumentBytes", maximumArgumentBytes)
     inputs.property("jextractHome", extractHome.orElse(""))
     outputs.dir(generated)
     doFirst {
@@ -41,6 +59,13 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         val executable = file(home).resolve(if (windows) "runtime/bin/java.exe" else "runtime/bin/java")
         require(executable.isFile) { "jextract runtime not found: $executable" }
         val scratch = temporary.get().asFile
+        val owner = layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
+        val scratchPath = scratch.toPath().toAbsolutePath().normalize()
+        require(scratchPath.startsWith(owner)) { "Invalid jextract output directory: $scratch" }
+        for (folder in listOf(owner, owner.resolve("tmp"), owner.resolve("tmp/jextract"), scratchPath)) {
+            if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS))
+                require(folder.toRealPath() == folder) { "Redirected jextract output directory: $folder" }
+        }
         require(scratch.isDirectory || scratch.mkdirs()) { "Cannot create $scratch" }
         val arguments = mutableListOf(executable.absolutePath, "-Djava.io.tmpdir=${scratch.absolutePath}",
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
@@ -73,6 +98,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnFollowingGuide", "rgnFollowingAdmit", "rgnAvoidanceSnapshotBuild", "rgnAvoidanceSnapshotDestroy",
             "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnGroundProfileCreate", "rgnGroundProfileOpen", "rgnGroundProfileDestroy",
+            "rgnNavigationProfileCreateWithMovementPolicy", "rgnNavigationProfileResolveMovementRequest",
             "rgnNavigationProfileCreateConfigured", "rgnNavigationProfileResolveRequest",
             "rgnNavigationProfileCreate", "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
             "rgnNavigationProfileCreateWithRepair",
@@ -142,6 +168,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnGroundProfileInput", "RgnGroundProfileRequest", "RgnNamedGroundMove",
+            "RgnMovementRequestPolicy", "RgnMovementObjective", "RgnMovementGeneration", "RgnMovementOverride",
+            "RgnMovementRequest", "RgnMovementResolutionLimits", "RgnMovementConfigurationReport", "RgnMovementRequestReport",
             "RgnNavigationProfileOptions", "RgnNavigationRequest", "RgnNavigationResolutionLimits",
             "RgnNavigationConfigurationInfo", "RgnNavigationRequestReport", "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnVolumeProfileRequest", "RgnNamedNavigationMove",
             "RgnNavigationRepairSettings", "RgnSessionRevisions",
@@ -180,7 +208,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
+        for (name in listOf("MovementIssueNone", "MovementIssueInvalid", "MovementIssueDuplicateKey", "MovementIssueUnknownKey",
+            "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
+            "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
+            "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
             "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
@@ -225,7 +256,21 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         arguments.addAll(listOf("--include-union", "RgnSteeringDriveValue", "--include-typedef", "RgnSteeringDriveValue"))
         arguments.addAll(listOf("--include-union", "RgnSteeringSampleValue", "--include-typedef", "RgnSteeringSampleValue"))
         arguments.add(header.asFile.absolutePath)
-        commandLine(arguments)
+        // One bounded file per platform, overwritten on each opted-in generation.
+        // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
+        // native command length stays independent of the selected API's size.
+        val encoded = arguments.drop(1).joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
+            .toByteArray(Charsets.UTF_8)
+        require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {
+            "jextract argument file exceeds rgn.jextractArgumentBytes=" + maximumArgumentBytes.get()
+        }
+        val argumentFile = scratchPath.resolve("arguments.txt")
+        if (Files.exists(argumentFile, LinkOption.NOFOLLOW_LINKS))
+            require(Files.isRegularFile(argumentFile, LinkOption.NOFOLLOW_LINKS)) {
+                "Invalid jextract argument file: $argumentFile"
+            }
+        Files.write(argumentFile, encoded)
+        commandLine(executable.absolutePath, "@" + argumentFile.toString())
     }
 }
 sourceSets.main {
