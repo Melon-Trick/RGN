@@ -5,148 +5,150 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T169 — Surcharges de mouvements des requêtes
+## Tâche courante — T170 — Sections typées complètes des requêtes
 
 ### Contexte et exigences
 
-U03/U04/U07/U25 et le contrat T13 approuvé imposent une sélection explicite,
-des objectifs séparés des permissions physiques, des versions immuables et
-un partage borné. Le [tableau de couverture](docs/build.md#binding-contract-coverage)
-identifie le manque : le résolveur C++ possède déjà `MovementRequestOverrides`
-et `MovementRequestPolicy`, absents du binding commun. Le [raccord T168](docs/build.md#java-request-configuration)
-expose les ressources de recherche/chemin, pas les mouvements. La case globale
-bindings reste ouverte ; ne pas annoncer une parité complète.
+U04/U07/U25 exigent les mêmes choix et limites en C++, C et Java, composables
+dans les profils/demandes communs. Le [raccord T169](docs/build.md#java-movement-request)
+est archivé et commité ; il couvre sélection, objectifs et génération des
+mouvements après T168 recherche/chemin. L'[audit de couverture](docs/build.md#binding-contract-coverage)
+laisse explicitement ouverts les autres blocs de NavigationOverrides. Cette
+tâche les raccorde au résolveur natif existant, sans moteur ni autorité parallèle.
+Le DSL général, les registres utilisateurs et la spline naturelle ne sont pas
+prouvés par ce raccord et restent des écarts distincts.
 
-### Travail et décisions à établir
+### Périmètre exact et constat du code
 
-Auditer dans `movement_configuration.cpp` les règles exactes de sélection,
-objectif, génération, révision, capacité, erreurs et quotas. Conserver leur
-résolution native, le partage des entrées inchangées et le refus des définitions
-physiques non autorisées. Une requête ne gagne aucune permission, n'ajoute pas
-une clé hors du profil et ne relâche pas les contrôles du modèle de mouvement.
-Une sélection explicitement vide doit conserver sa sémantique native ; ne pas
-la transformer en héritage ou en activation du catalogue complet.
+NavigationOverrides, dans navigation/configuration.h, possède onze sections :
+stratégie, recherche, checks, séquence, exécution, chemin, ressources
+incrémentales, steering, smoothing, following et steeringAvoidance.
+Recherche/chemin sont déjà transportés ; les neuf autres doivent être
+exposées avec permissions et provenance, pas seulement disponibles lors
+de la création du profil. Le contrat natif remplace une section entière ;
+absence hérite, zéro explicite garde son sens, absence n'efface pas une section.
+Toute couche fournie est validée, y compris une valeur remplacée ensuite.
 
-Définir ensuite une extension additive du transport et des valeurs Java qui
-raccorde sélection, objectifs et génération au même profil/snapshot commun.
-Documenter l'ABI, les limites des entrées/sorties, les durées de vie, les erreurs,
-le coût et les alternatives avant de coder. Les profils statiques/incrémentaux
-et orientés doivent conserver les mêmes surcharges, des révisions explicites
-et un budget cumulé. Garder l'interdiction native des bases déjà requêtes,
-sans copier les modèles, retenir une chaîne de parents ou créer une nouvelle
-autorité. Les anciennes fonctions gardent leur comportement.
+Le protocole unique est navigation_request.cpp. Les deux snapshots d'un profil
+réparable dérivent de la racine statique originale ; ils utilisent un budget
+cumulé et deux révisions fraîches. Le snapshot incrémental adopte aujourd'hui
+sa stratégie et ses ressources depuis parent->repair. Ne pas remplacer cette
+sélection par une stratégie statique, ni écraser silencieusement une surcharge
+incrémentale demandée. Une base déjà requête demeure interdite.
 
-Comparaison nécessaire : protocole commun de résolution contre surcharge de
-chaque ouverture ; partage natif contre reconstruction du catalogue en Java ;
-DTO additifs contre changement de disposition des DTO existants. Ne choisir
-ni inventer une réponse avant la lecture des propriétaires et consommateurs.
+navigation_profile.cpp accorde actuellement stratégie/incremental en interne
+pour construire le snapshot de réparation. Ces autorisations ne signifient
+pas que le propriétaire a accordé une surcharge externe à l'utilisateur.
+Conserver cette distinction dans le contrat C et ses tests. Aucune requête
+ne peut accorder sa propre permission, même si la valeur égale celle du profil.
 
-### Décisions après audit natif
+configureProfileOptions, dans following.cpp, convertit ensemble following et
+steering, ainsi que des axes orientés et un évitement du suivi. Le contrat
+natif possède des sections distinctes : ne pas transformer une surcharge
+following en modification implicite de steering, ni confondre l'évitement
+des phases de steering avec celui de la sélection de suivi. Réutiliser les
+conversions utiles et découper leur couplage seulement là où nécessaire.
 
-Le natif exige une permission même pour une sélection identique ; une sélection
-vide reste explicite. Un objectif remplace le bloc coût/priorité avec une nouvelle
-révision du modèle fournie par l'hôte, sans changer sa physique. Une génération
-ne peut augmenter distance, durées ni multiplicité : ses durées sont un
-sous-multiensemble de celles du profil. Clés inconnues, doublons, collisions de
-révision et capacités supplémentaires sont refusés. Un modèle opaque refuse
-un objectif non interprétable. Les tests profile-* couvrent ces invariants ;
-leur binding reste à prouver.
+Les inputs historiques Ground/Volume utilisent positionError/velocityError
+pour plusieurs usages. applyProfilePhysics puis les constructeurs RgnPlan
+alimentent aussi des contrôles locaux ; openResolvedPlan conserve néanmoins
+la configuration native. Auditer la préparation, l'admission, le sampling,
+le suivi et les sessions avant d'exposer checks/execution séparément.
+Vérifier leurs effets avec des valeurs volontairement différentes : un
+rapport correct ne prouve pas que le consommateur utilise le bon réglage.
+Aucun défaut actuel n'est déclaré corrigé sur ce seul constat.
 
-Ajouter des DTO C et fonctions dédiés, sans changer les dispositions T168.
-Les anciennes fonctions délèguent aux mêmes helpers avec permissions refusées
-et aucun patch ; le même chemin résout aussi les ressources T168. Les données
-sont empruntées jusqu'au retour, puis les résultats possèdent leurs valeurs.
-Les entrées inchangées restent partagées. Java transmet des records FFM sans
-résolveur parallèle. Rapports natifs : provenance, compteurs et erreurs typées.
+### Décisions et alternatives
 
-La conversion possède ses vecteurs sous un quota inputBytes. Un seul budget
-couvre conversion et deux résolutions. Les snapshots statique/incrémental
-partent de la racine originale, sans base déjà requête. Plafond commun de
-payload B : première résolution sous B ; seconde sous B moins le résident
-nouveau de la première. Le pic combiné max(pic1, résident1 + pic2) reste <= B.
-Contrôles de quota, navigation, tables héritées, allocateurs et hôte sont
-séparés. Aucun PMR local ne sert d'upstream à des allocations retenues.
-Les mouvements modifiés peuvent créer deux tables/modèles pour un profil
-réparable : coût borné explicite, sans promesse de partage des nouveaux
-payloads entre snapshots. Les entrées inchangées restent communes.
+Conserver NavigationConfigurationBuilder comme seul résolveur de permissions,
+validation et publication immuable. Ajouter un contrat de sections typées
+au transport commun, avec DTO/fonctions additifs lorsque les dispositions
+existantes ne suffisent pas ; les anciennes fonctions délèguent au même
+protocole. Ne pas allonger les DTO existants sans version ni multiplier les
+fonctions par domaine ou par section. En Java, réutiliser les valeurs
+publiques et conversions existantes lorsque leur sémantique correspond
+exactement ; aucune copie de solveur ni de résolution des permissions.
 
-La copie Java du catalogue perd permissions/provenance ; des overrides par
-domaine dupliquent le protocole ; dériver du snapshot statique viole la règle
-native. Un PMR temporaire englobant les deux snapshots ne survivrait pas aux
-plans après fermeture du profil. Deux résolutions bornées sur l'upstream global
-évitent ce défaut. Les trois sources ci-dessous sont revérifiées pour interfaces,
-ABI/durées de vie et compatibilité ; AIP-180 ne rend pas un DTO C extensible.
-Le [draft C++, memory_resource](https://eel.is/c++draft/mem.res.class) précise
-allocate/deallocate et l'égalité des ressources, sans prouver notre comptabilité.
+Les stratégies statique et incrémentale ont des familles distinctes. Définir
+explicitement dans le DTO quelles surcharges s'appliquent à chaque snapshot,
+et refuser une sélection incompatible. Ne pas déduire la politique externe
+de la présence d'un réparateur. Les sections physiques restent soumises
+aux permissions du propriétaire et à la validation native/hôte ; elles
+ne remplacent pas les définitions des mouvements ni leurs capacités.
 
-La création reste dans navigation_profile.cpp ; le protocole commun de
-requêtes T168/T169 est regroupé dans navigation_request.cpp, sans nouvel owner
-et sans fichier par mode. Les conversions de statuts/clés sont partagées par
-leur en-tête privé, jamais copiées en Java.
+Les poids/clés/chaînes empruntés doivent être possédés par le résultat avant
+le retour ; leurs quotas de conversion et de résidence sont explicites.
+Un tableau following modifié peut créer un nouveau bloc par snapshot :
+borner le pic combiné comme pour les mouvements T169, en conservant les
+owners de quota au-delà du builder. Les tables inchangées restent partagées.
+Ne pas employer un PMR local comme upstream d'un résultat survivant.
+Séparer les nouveaux payloads mouvements/following, les valeurs/clés natives,
+le wire Java, les contrôles fixes et les allocations VM/hôte ; ne pas annoncer
+un plafond RSS. Un refus ne publie ni handle ni configuration partielle.
 
-### Génération FFM : commande Windows trop longue
+Les rapports doivent exposer valeurs et provenance de chaque section fournie,
+la présence optionnelle et les coûts de nouveau stockage/partage pertinents.
+Ils restent lisibles après fermeture du handle. Le snapshot ne conserve
+aucune chaîne de parents et ne modifie pas les plans/autorités déjà ouverts.
 
-Avec la sélection T169, la commande mesurée atteint 33 101 unités UTF-16,
-au-delà de la limite CreateProcessW (32 767, zéro terminal compris). Le lancement
-jextract échoue avant la génération. Utiliser le mécanisme standard @argfile
-du lanceur Java sur les deux OS, avec échappement des arguments, plutôt que
-réduire la couverture ou déplacer le SDK à chaque tentative. Un fichier par
-plateforme, réécrit sous le temporaire existant du produit, UTF-8 et limité par
-la propriété publique rgn.jextractArgumentBytes (défaut 64 Kio). Vérifier les
-chemins possédés, refuser les redirections et laisser remonter les échecs IO.
-Aucun mécanisme de production ni nouveau téléchargement de build n'en découle.
+Alternatives rejetées : reconstruire le profil en Java perd provenance et
+partage ; patcher chaque ouverture duplique le protocole ; du JSON sans
+contrat typé complique unités/absence/erreurs ; changer les dispositions C
+existantes casse leurs lecteurs. Ajouter un DTO n'est pas une preuve de
+compatibilité : vérifier les anciens consommateurs et les fonctions déléguées.
+Les signatures détaillées restent à arrêter après l'audit des conversions.
 
-Sources indépendantes revérifiées :
-[Java 25, fichiers d'arguments](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#java-command-line-argument-files),
-[Microsoft, CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw),
-[Gradle Exec](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.Exec.html).
-Apports : grammaire/échappement du lanceur, limite système et lancement explicite
-dans le task existant. La page Gradle courante concerne 9.9 ; vérifier le script
-avec le wrapper épinglé 9.7.1, pas déduire la compatibilité de cette page.
-Valider le refus sous plafond réduit, la vraie génération >32 K et les clients
-FFM sur Windows/Linux. Les sélections ne sont pas amputées.
+### Sources indépendantes revérifiées
 
-### Raccord Java et résultat de qualification
+- [C++ Core Guidelines I.1/I.4/I.26](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit) :
+  contrats et types explicites, frontière ABI C ; elles ne définissent pas
+  nos politiques de navigation ni notre comptabilité de quotas.
+- [Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  disposition/alignement et durées de vie des appels et callbacks FFM ;
+  conserver les conversions générées du même en-tête, pas une disposition
+  inventée côté Java.
+- [Google AIP-180](https://google.aip.dev/180) : distinguer compatibilité source,
+  transport et sémantique. Les règles protobuf/JSON ne rendent pas extensible
+  une structure C ; les dispositions anciennes doivent rester intactes.
+- [Draft C++, memory_resource](https://eel.is/c++draft/mem.res.class) :
+  allocation/désallocation et équivalence des ressources. Un quota doit vivre
+  autant que ses allocations ; cette référence ne prouve pas nos pics mesurés.
 
-MovementRequest possède des listes immuables et conserve la distinction entre
-sélection absente et explicitement vide. Le builder commun expose trois
-permissions refusées par défaut ; forRequest délègue aux DTO FFM et au même
-résolveur C++. Les rapports natifs sont indépendants du handle. Le
-PlanningException existant porte un rapport de mouvements optionnel ; refus
-wire Java et réentrance ne fabriquent pas de rapport natif. Les deux surcharges
-de requête partagent publication et nettoyage du handle. Quotas Java wire,
-conversion native et nouvelles tables restent séparés des contrôles fixes,
-des tables héritées et du RSS total.
+Ces sources motivent le raccord, pas une nouvelle famille d'algorithmes.
+Chaque choix supplémentaire de contrat/conversion sera expliqué ici avec
+ses alternatives et limites avant réalisation.
 
-Les cinq catégories Java, le paquet installé et les six régressions directes
-passent sur Windows/Linux x64 ; les trois solveurs incrémentaux conservent le
-nouveau modèle et le coût après fermeture des profils, sur blocage/réouverture.
-Le planning et la publication du monde courant sont explicitement distincts.
-Le [résultat complet](docs/build.md#java-movement-request) archive contexte,
-sources, limites et qualification. Les autres blocs natifs, les extensions
-des registres et le DSL général restent ouverts.
+### Qualification et critères de fin
 
-### Sources et qualification
+Cinq catégories ciblées, sur Windows/Linux x64 et paquet Java installé :
 
-Revérifier les sources primaires, avec au moins trois travaux indépendants
-pertinents au contrat choisi. Points de départ :
-[C++ Core Guidelines, interfaces et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
-[Java 25 Linker, ABI et durées de vie](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
-[Google AIP-180, compatibilité](https://google.aip.dev/180), et les décisions
-T13 dans [les contrats](docs/navigation.md). AIP-180 traite de protobuf/JSON,
-pas de la disposition binaire C. Les sources motivent les choix, les tests
-prouvent seulement leur périmètre réel.
+- Permissions indépendantes, héritage, zéro et provenance, y compris refus
+  d'une surcharge externe malgré les permissions internes de réparation.
+- Invalidité et refus atomiques : sections remplacées entièrement, valeurs
+  non finies, stratégies incompatibles, absence d'effet sur la racine.
+- Quotas conversion/travail/nouvelles tables, partage immuable et pic combiné
+  des deux snapshots ; durée de vie après fermeture, thread et réentrance.
+- Effets réels dans Ground/Volume/mixte : recherche, checks et exécution
+  distincts, séquences et ressources, passes/steering/suivi/évitement modifiés.
+  Conserver les refus physiques et la publication contrôlée des commandes.
+- Réparation et orientation : stratégies des bonnes familles, nouvelles
+  révisions, planning/live distincts, absence de remplacement d'une autorité
+  engagée et maintien des réglages après blocage/réouverture.
 
-Qualifier trois à cinq catégories : sélection/héritage/vide et clés inconnues ;
-objectifs sous permissions sans modification physique ; génération et quotas ;
-révisions/erreurs et partage/durée de vie ; raccord statique/incrémental/orienté
-sur les domaines concernés. Régénérer FFM, tester Java et paquet installé sur
-Windows/Linux, avec seulement les régressions directes. Tenir à jour l'audit,
-archiver le résultat dans docs/ puis commit/push des unités cohérentes.
+Mettre à jour la portée dans tools/test/DEVELOPMENT.md avant les nouveaux tests.
+Réutiliser les helpers T168/T169 et les arbres existants. N'exécuter que les
+régressions directes du résolveur/profil et des conversions modifiées, pas
+les campagnes Studio/Paper ni tous les solveurs. Régénérer FFM sans retrancher
+de déclarations, formatter les fichiers possédés et vérifier le nommage C++
+sur les unités modifiées ; signaler les fichiers hors base. Aucun gain de
+performance annoncé sans mesure comparable. Après validation, archiver dans
+docs/, mettre à jour l'audit/backlog, commit/push, puis remplacer ce bloc.
 
 ### Prochaine action
 
-Vérifier les documents et le diff, puis commit/push du raccord Java qualifié.
-Le résultat est archivé dans docs/build.md ; remplacer ensuite tout ce bloc
-par la tâche des sections typées encore absentes de NavigationRequest.
-Le backlog global et l'objectif restent ouverts.
+Terminer l'audit des conversions et des consommateurs (following.cpp,
+plan_smoothing.cpp, steering_wire, constructors/owners du plan et sessions).
+Fixer les DTO additifs, la frontière des permissions externes, le traitement
+statique/incrémental et les quotas des nouveaux blocs. Implémenter ensuite
+dans le protocole unique, puis raccorder Java et les cinq catégories ci-dessus.
+T170 n'est pas une simple extension de champs du rapport.
