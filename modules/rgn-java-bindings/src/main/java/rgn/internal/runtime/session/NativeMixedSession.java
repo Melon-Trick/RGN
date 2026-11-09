@@ -1,19 +1,16 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.session;
 
 import java.lang.foreign.Arena;
 import rgn.navigation.NavigationPlan;
-import rgn.support.Revision;
+import rgn.navigation.mixed.MixedSession;
 
 /** A revisable Ground–Volume session with source-qualified crossing IDs. */
-public final class MixedSession extends NavigationSession {
-    public record Crossing(long from, long target) {}
-
-    public record Ports(Revision source, Crossing departure, Crossing arrival) {}
-
+public final class NativeMixedSession extends NativeNavigationSession implements MixedSession {
     private final Ports ports;
 
-    MixedSession(NavigationPlan plan, Arena snapshot, long changedStates, Ports ports) {
+    public NativeMixedSession(
+        NavigationPlan plan, Arena snapshot, long changedStates, Ports ports) {
         super(plan, snapshot, changedStates);
         this.ports = ports;
     }

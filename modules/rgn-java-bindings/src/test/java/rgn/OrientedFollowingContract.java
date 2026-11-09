@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.function.Supplier;
-import rgn.GroundSession.Change;
 import rgn.coordination.PermitProtection;
 import rgn.coordination.PhaseCoordination.Peer;
 import rgn.coordination.PhaseCoordination.Permit;
@@ -82,6 +81,8 @@ import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -389,7 +390,7 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static GroundSession.Report ready(NavigationSession session) {
+    private static NavigationSession.Report ready(NavigationSession session) {
         var report = session.report();
         for (int slice = 0; slice < 1024 && report.plan().status() == Status.PLANNING; ++slice) {
             report = session.advance(8);
@@ -398,8 +399,8 @@ final class OrientedFollowingContract {
         return report;
     }
 
-    private static GroundSession.Report repairedSnapshot(NavigationSession session, MovementValidator validator,
-                                                          SnapshotPose oldPose, GroundSession.Report before, long[] ids) {
+    private static NavigationSession.Report repairedSnapshot(NavigationSession session, MovementValidator validator,
+                                                          SnapshotPose oldPose, NavigationSession.Report before, long[] ids) {
         require(oldPose.samples > 0, "initial planning must use the snapshot pose");
         var world = new Revision(before.snapshotWorld().identity(), before.snapshotWorld().revision() + 1);
         var request = new Revision(before.request().identity(), before.request().revision() + 1);

@@ -26,8 +26,10 @@ import rgn.navigation.ground.GroundHost.Sample;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -341,7 +343,7 @@ public final class MovementRequestContract {
             }
         }
     }
-    private static GroundSession.Report finish(GroundSession session, Status expected) {
+    private static NavigationSession.Report finish(GroundSession session, Status expected) {
         var report = session.report();
         for (int i = 0; i < 128 && report.plan().status() == Status.PLANNING; ++i)
             report = session.advance(64);
@@ -379,7 +381,7 @@ public final class MovementRequestContract {
                     var blocked = new Host(.5);
                     blocked.blocked = true;
                     var closed = session.repair(
-                        new GroundSession.Change(new Revision(30, 1), new Revision(31, 1),
+                        new NavigationSession.Change(new Revision(30, 1), new Revision(31, 1),
                                                  new Revision(31, 2), new Revision(2, 2),
                                                  new Revision(1, 2), 4_000_000, 4096),
                         ids, blocked::validate);
@@ -394,7 +396,7 @@ public final class MovementRequestContract {
                     require(session.publishWorld(new Revision(1, 3)) == Status.READY,
                             "explicit reopened live view");
                     var reopened = session.repair(
-                        new GroundSession.Change(new Revision(30, 1), new Revision(31, 2),
+                        new NavigationSession.Change(new Revision(30, 1), new Revision(31, 2),
                                                  new Revision(31, 3), new Revision(2, 3),
                                                  new Revision(1, 3), 4_000_000, 4096),
                         ids, first::validate);

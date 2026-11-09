@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.GroundSession.Change;
 import rgn.dsl.MixedNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
@@ -57,6 +56,8 @@ import rgn.navigation.profile.NavigationProfile.SetupLimits;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost.Classification;
 import rgn.navigation.volume.VolumeHost.Region;
 import rgn.navigation.volume.VolumeRequest.Domain;
@@ -467,7 +468,7 @@ public final class MixedContract {
             var foreign = new Change(new Revision(source.identity(), 2), graph, graph2, request2,
                 world2, 4_000_000, 4096);
             var restart = session.repair(foreign, ids, blocked::validate);
-            require(!restart.committed() && restart.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+            require(!restart.committed() && restart.disposition() == NavigationSession.Disposition.RESTART_REQUIRED
                 && blocked.validations == 0, "changed canonical source requires a restart");
             var capped = session.repair(closure, new long[5], blocked::validate);
             require(!capped.committed() && capped.status() == Status.MEMORY_LIMIT, "profile change quota");
@@ -526,7 +527,7 @@ public final class MixedContract {
         }
     }
 
-    private static GroundSession.Report settle(NavigationSession session) {
+    private static NavigationSession.Report settle(NavigationSession session) {
         var report = session.report();
         for (int slice = 0; report.plan().status() == Status.PLANNING && slice < 128; ++slice) {
             report = session.advance(32);

@@ -132,7 +132,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   est un contrat commun ; hosts et adaptateurs Ground/Volume ont leur famille.
   Les [entrées P26](docs/build.md#java-provider-inputs) rangent requêtes/codecs
   des trois domaines et préparation/recherche hôte commune ; forwards retirés.
-  Providers/sessions, régions et chaînage restent ouverts ; aucun point
+  Les [sessions P27](docs/build.md#java-session-ownership) séparent contrats,
+  résultats communs et propriétaires natifs, sans façade/autorité supplémentaire.
+  Providers, régions et chaînage restent ouverts ; aucun point
   global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec

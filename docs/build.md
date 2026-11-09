@@ -7298,3 +7298,73 @@ aucun gain CPU/RSS annoncé. Recompilation Java requise, internal conventionnel
 en classpath sans JPMS. 17 fichiers restent sous rgn : contrats/owners de
 sessions, providers, MixedProfileWire, régions/champ et composition durable
 restent ouverts. T172 continue ; aucun point global supplémentaire clos (17/22).
+
+<a id="java-session-ownership"></a>
+
+## Contrats publics et propriétaires de session — T172 P27
+
+NavigationSession est sous navigation/session : contrat public, 25 signatures
+et onze valeurs communes. Change/Report/Disposition/Repair/Admission ne sont
+plus possédés par Ground. GroundSession et MixedSession sont dans leur famille,
+avec Input ou Crossing/Ports. Les constructeurs/factories raw et opérations
+réelles sont dans NativeNavigationSession/NativeGroundSession/NativeMixedSession
+sous internal/runtime/session. SessionWire est sous internal/transport/session.
+Aucune façade objet/autorité supplémentaire, ancien chemin ou alias conservé.
+
+**Dix-huit tâches distinctes par OS passent Windows/Linux x64** :
+
+- BindingRuntimeJava/Package ;
+- GroundSessionJava, VolumeJava, MixedJava, GroupJava, RegionalRouteJava ;
+- GroundParityJava, VolumeParityJava, MixedParityJava ;
+- FollowingOwnersJava/Package ;
+- ProfileOwnerJava/Package, ProfileRequestJava/Package, SectionRequestJava/Package.
+
+Chaque nom porte le préfixe :rgn-java-bindings:test. Mode offline/no-daemon,
+exclusions des deux buildNative et generateFfm, cache Linux existant
+build/gradle/root/cache. Arbres, probes C, JAR et paquets existants réutilisés.
+
+Cinq catégories : valeurs/contrats avant load, thread/propriété/fermeture,
+snapshot/callback/exception, quotas/diagnostics et physique/composition/
+réparation. Runtime vérifie les interfaces communes/spécialisées, données de
+réparation avant load, API publique/records sans FFM, décodage explicite et
+refus des codes inconnus. Les fixtures gardent scopes réels, snapshot non
+remplacé sur refus, ancien scope fermé seulement après adoption, owner thread,
+exécution/reçu en attente, réparation/continuation, following orienté,
+parent/enfant, permissions/provenance et parités des trois domaines.
+
+Le test de scope lit le même champ privé snapshot sur NativeNavigationSession,
+le vrai owner. Aucun hook public ou critère assoupli. Source/graph/request,
+snapshot/live worlds, budgets d'entrée et de scratch, copie de chemin et
+identités de l'autorité restent ceux des fixtures existants.
+Les corps de classe complets ont aussi été comparés, au-delà des seuls
+terminaux : état/constructeur/factories, 25 méthodes et helpers, staging,
+commit/refus, cleanup et close sont conservés. Les deux propriétaires dérivés
+et leur état le sont aussi ; les ports immuables gardent leur lecture après
+close. Treize records communs/domaines, 25 signatures, codec entier et six
+codes Disposition sont audités ; 18 autres corps consommateurs ne changent
+que d'imports/types/raccord vers les propriétaires réels ou réflexion de test.
+Aucun grant, reçu, budget natif ou calcul physique modifié.
+
+Les deux JAR contiennent les nouveaux contrats/owners/résultats. Les anciennes
+racines NavigationSession/GroundSession/MixedSession/SessionWire et toutes
+leurs classes imbriquées sont absentes, ainsi que les anciens résultats
+imbriqués dans la nouvelle GroundSession. Huit fichiers substantiels formatés
+avec clang-format 22.1.8, tokens conservés/idempotence vérifiée.
+Tous les consommateurs Java compilent.
+
+Minecraft hors serveur et compilation adaptateurs passent Windows/Linux :
+
+    python -B platform-test/minecraft/run.py --jdk <jdk-25> --check-client-input --check-contract --build-player-adapters
+
+PaperProbe consomme le nouveau contrat ; capture, hitboxes/balayages,
+supports/contacts, phases et vol hôtes, collision/couverture/quota et
+observation/commandes/arrêt gardent leurs critères hors serveur. Aucun
+lancement Paper, campagne Studio ou reconstruction native ; C++/ABI 4
+inchangés. Document steering utilisateur préservé et exclu du commit.
+
+[Architecture, alternatives, trois sources indépendantes et limites](architecture.md#java-family-packages).
+Internal est conventionnel en classpath, sans sécurité JPMS ; recompilation
+Java requise. Pas de nouveau propriétaire ni coût par opération ajouté, aucun
+gain CPU/RSS annoncé. Treize fichiers restent sous rgn : providers, profil
+Ground spécialisé, MixedProfileWire, régions/champ et chaîne durable restent
+ouverts. T172 continue ; aucun point global supplémentaire clos (17/22).

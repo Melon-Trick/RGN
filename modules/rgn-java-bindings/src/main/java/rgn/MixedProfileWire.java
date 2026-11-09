@@ -13,6 +13,8 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.runtime.session.NativeMixedSession;
+import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
@@ -32,6 +34,7 @@ import rgn.navigation.mixed.MixedRequest.Attempt;
 import rgn.navigation.mixed.MixedRequest.Frame;
 import rgn.navigation.mixed.MixedRequest.ProfilePort;
 import rgn.navigation.mixed.MixedRequest.VolumeGeometry;
+import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.volume.VolumeHost.Classifier;
 
@@ -70,8 +73,8 @@ final class MixedProfileWire {
         var air = inputs.volume();
         try (var resultArena = Arena.ofConfined()) {
             var ports = RgnMixedSessionPorts.allocate(resultArena);
-            return NavigationSession.open(changedStates,
-                (plan, snapshot, limit) -> new MixedSession(plan, snapshot, limit, readPorts(ports)),
+            return NativeNavigationSession.open(changedStates,
+                (plan, snapshot, limit) -> new NativeMixedSession(plan, snapshot, limit, readPorts(ports)),
                 (call, lifetime, snapshot, callbacks, handle, report) ->
                     RgnNative.rgnNavigationProfileOpenMixedSession(profile, writeRequest(call, attempt, inputs.keyBytes()),
                         NavigationProfileWire.session(call, revisions), MixedPlanner.writeFrame(call, frame),

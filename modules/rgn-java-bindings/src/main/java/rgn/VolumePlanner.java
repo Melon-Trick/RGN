@@ -10,10 +10,12 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
+import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
+import rgn.internal.transport.session.SessionWire;
 import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.internal.transport.volume.VolumeWire;
 import rgn.motion.following.OrientedFollowing;
@@ -24,6 +26,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
@@ -133,7 +136,7 @@ public final class VolumePlanner {
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
         var data = VolumeWire.inputs(input.volume());
-        return NavigationSession.open(input.changedStates(), NavigationSession::new,
+        return NativeNavigationSession.open(input.changedStates(), NativeNavigationSession::new,
             (call, lifetime, snapshot, callback, handle, report) -> {
                 var host = VolumeHostWire.volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
@@ -176,7 +179,7 @@ public final class VolumePlanner {
         if (data.wireBytes() > attempt.limits().inputBytes()) {
             throw BindingFailures.inputLimit();
         }
-        return NavigationSession.open(changedStates, NavigationSession::new,
+        return NativeNavigationSession.open(changedStates, NativeNavigationSession::new,
             (call, lifetime, snapshot, callback, handle, report)
                 -> RgnNative.rgnNavigationProfileOpenVolumeSessionWithOrientation(profile,
                     VolumeWire.profileRequest(call, attempt),

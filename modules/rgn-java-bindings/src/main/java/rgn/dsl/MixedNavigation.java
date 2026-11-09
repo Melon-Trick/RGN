@@ -3,7 +3,6 @@ package rgn.dsl;
 
 import java.util.List;
 import java.util.Objects;
-import rgn.MixedSession;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
@@ -18,6 +17,7 @@ import rgn.navigation.mixed.MixedRequest.Frame;
 import rgn.navigation.mixed.MixedRequest.ProfilePort;
 import rgn.navigation.mixed.MixedRequest.VolumeGeometry;
 import rgn.navigation.mixed.MixedRequest;
+import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;

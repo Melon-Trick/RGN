@@ -1,16 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.session;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundSession.Admission;
-import rgn.GroundSession.Change;
-import rgn.GroundSession.Disposition;
-import rgn.GroundSession.Repair;
-import rgn.GroundSession.Report;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRepairReport;
 import rgn.internal.ffm.RgnRevision;
@@ -29,6 +24,7 @@ import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.session.SessionWire;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -42,44 +38,25 @@ import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.SampleResult;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.session.NavigationSession.Admission;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession.Disposition;
+import rgn.navigation.session.NavigationSession.Repair;
+import rgn.navigation.session.NavigationSession.Report;
+import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Owner-thread repair and observed execution shared by Ground and Volume. */
-public class NavigationSession implements AutoCloseable {
-
-    public record
-        PathCopy(Status status, Revision source, Revision graph, Revision request, long states) {}
-
-    /** Dense IDs in [0, states), qualified by the immutable source. */
-    public record CanonicalRange(Revision source, long states) {}
-
-    /** The incoming action is absent at the path root. */
-    public record PathStep(long state, OptionalLong action) {}
-
-    /** The sequence and its repair episode form one permission boundary. */
-    public record SmoothingRevision(Revision sequence, long episode) {}
-
-    public record Departure(Revision source, Revision graph, Revision fromRequest, Revision request,
-        long initial, long work) {
-        public Departure {
-            if (work < 0) {
-                throw new IllegalArgumentException("Negative departure work grant");
-            }
-        }
-    }
-
-    public record
-        StoppedDeparture(Departure departure, Observation observation, OptionalLong connector) {}
-
+public class NativeNavigationSession implements NavigationSession {
     private final NavigationPlan plan;
     private final MovementExecution execution;
     private final MemorySegment reportBuffer;
     private final long changedStates;
     private Arena snapshot;
 
-    NavigationSession(NavigationPlan plan, Arena snapshot, long changedStates) {
+    public NativeNavigationSession(NavigationPlan plan, Arena snapshot, long changedStates) {
         this.plan = plan;
         this.snapshot = snapshot;
         this.changedStates = changedStates;
@@ -90,17 +67,17 @@ public class NavigationSession implements AutoCloseable {
     }
 
     @FunctionalInterface
-    interface OpenSession {
+    public interface OpenSession {
         int open(Arena call, Arena lifetime, Arena snapshot, HostCallbacks callbacks,
             MemorySegment handle, MemorySegment report);
     }
 
     @FunctionalInterface
-    interface Factory<S extends NavigationSession> {
+    public interface Factory<S extends NativeNavigationSession> {
         S create(NavigationPlan plan, Arena snapshot, long changedStates);
     }
 
-    static <S extends NavigationSession> S open(
+    public static <S extends NativeNavigationSession> S open(
         long changedStates, Factory<S> factory, OpenSession open) {
         var snapshot = Arena.ofConfined();
         NavigationPlan owner = null;
@@ -158,9 +135,9 @@ public class NavigationSession implements AutoCloseable {
                     throw new PlanningException(
                         new NavigationPlan.Report(status, 0, 0, 0, 0), null);
                 }
-                return Optional.of(
-                    new CanonicalRange(GeometryWire.revision(RgnSessionCanonicalRange.source(output)),
-                        RgnSessionCanonicalRange.states(output)));
+                return Optional.of(new CanonicalRange(
+                    GeometryWire.revision(RgnSessionCanonicalRange.source(output)),
+                    RgnSessionCanonicalRange.states(output)));
             }
         }
     }
@@ -233,8 +210,8 @@ public class NavigationSession implements AutoCloseable {
             change, OptionalLong.of(initial), ids, validator, Objects.requireNonNull(pose));
     }
 
-    private Repair repair(
-        Change change, OptionalLong initial, long[] ids, MovementValidator validator, PoseSampler pose) {
+    private Repair repair(Change change, OptionalLong initial, long[] ids,
+        MovementValidator validator, PoseSampler pose) {
         PlanAccess.checkOpen(plan);
         Objects.requireNonNull(validator);
         if (ids.length > changedStates || ids.length > change.inputBytes() / JAVA_LONG.byteSize()) {
@@ -258,7 +235,8 @@ public class NavigationSession implements AutoCloseable {
                 var poseHost = MemorySegment.NULL;
                 if (pose != null) {
                     poseHost = RgnSnapshotPoseHost.allocate(call);
-                    OrientedFollowingWire.writeSnapshotPose(poseHost, staged, access.callbacks(), pose);
+                    OrientedFollowingWire.writeSnapshotPose(
+                        poseHost, staged, access.callbacks(), pose);
                 }
                 int code = RgnNative.rgnSessionRepairWithPose(access.handle(), input, departure,
                     changed, ids.length, validate, MemorySegment.NULL, poseHost, output);
@@ -373,7 +351,7 @@ public class NavigationSession implements AutoCloseable {
     private Repair repairResult(PlanAccess.Borrow access, int code, MemorySegment output) {
         var status = NativeStatus.decode(code);
         checkAccess(status);
-        return new Repair(status, Disposition.fromWire(RgnRepairReport.disposition(output)),
+        return new Repair(status, SessionWire.disposition(RgnRepairReport.disposition(output)),
             RgnRepairReport.committed(output) != 0, RgnRepairReport.updateWork(output),
             SessionWire.report(RgnRepairReport.session(output)),
             Optional.ofNullable(access.callbackFailure()));

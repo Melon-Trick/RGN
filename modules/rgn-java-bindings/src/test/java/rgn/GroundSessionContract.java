@@ -7,12 +7,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundSession.Change;
-import rgn.GroundSession.Input;
-import rgn.GroundSession.Repair;
-import rgn.NavigationSession.Departure;
 import rgn.dsl.GroundNavigation;
 import rgn.geometry.Vec3;
+import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.MovementValidator;
@@ -30,6 +27,8 @@ import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Limits;
 import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSession.Input;
+import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
@@ -37,6 +36,10 @@ import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession.Departure;
+import rgn.navigation.session.NavigationSession.Repair;
+import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -114,7 +117,7 @@ public final class GroundSessionContract {
             var changedSource = session.repair(change(new Revision(30, 2), 1, 2, WORK, CHANGE_BYTES),
                 ids, blocked::validate);
             require(changedSource.status() == Status.UNSUPPORTED
-                && changedSource.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+                && changedSource.disposition() == NavigationSession.Disposition.RESTART_REQUIRED
                 && !changedSource.committed(), "new canonical source requires restart");
             requireRefused(session.repair(change(SOURCE, 2, 3, WORK, CHANGE_BYTES), ids, blocked::validate),
                 Status.STALE, prepared);
@@ -138,7 +141,7 @@ public final class GroundSessionContract {
 
             var repair = session.repair(change(SOURCE, 1, 2, WORK, CHANGE_BYTES), ids, blocked::validate);
             require(repair.committed() && repair.status() == Status.READY
-                && repair.disposition() == GroundSession.Disposition.ACCEPTED
+                && repair.disposition() == NavigationSession.Disposition.ACCEPTED
                 && repair.session().episode() > prepared.episode() && repair.work() > 0
                 && repair.session().snapshotWorld().equals(world(2))
                 && repair.session().liveWorld().equals(world(1)), "repair adopts only the snapshot");
@@ -391,7 +394,7 @@ public final class GroundSessionContract {
         return sampled.references().orElseThrow();
     }
 
-    private static GroundSession.Report finish(GroundSession session, Status expected) {
+    private static NavigationSession.Report finish(GroundSession session, Status expected) {
         var report = session.report();
         for (int step = 0; step < 128 && report.plan().status() == Status.PLANNING; step++) {
             report = session.advance(64);
@@ -407,7 +410,7 @@ public final class GroundSessionContract {
             "exact canonical phase anchors");
     }
 
-    private static void requireRefused(Repair repair, Status status, GroundSession.Report before) {
+    private static void requireRefused(Repair repair, Status status, NavigationSession.Report before) {
         require(repair.status() == status && !repair.committed() && repair.session().equals(before),
             "refused repair preserves previous state and grant " + repair);
     }
@@ -429,7 +432,7 @@ public final class GroundSessionContract {
     private static Arena snapshot(GroundSession session) {
         try {
             // Test the actual FFM scopes without adding lifecycle hooks to the public API.
-            var field = NavigationSession.class.getDeclaredField("snapshot");
+            var field = NativeNavigationSession.class.getDeclaredField("snapshot");
             field.setAccessible(true);
             return (Arena) field.get(session);
         } catch (ReflectiveOperationException error) {

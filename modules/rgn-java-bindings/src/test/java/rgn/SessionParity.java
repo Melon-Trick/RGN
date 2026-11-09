@@ -2,9 +2,6 @@
 package rgn;
 
 import java.util.Optional;
-import rgn.GroundSession.Change;
-import rgn.GroundSession.Report;
-import rgn.NavigationSession.PathStep;
 import rgn.geometry.Vec3;
 import rgn.movement.MovementValidator;
 import rgn.movement.State;
@@ -16,6 +13,10 @@ import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession.PathStep;
+import rgn.navigation.session.NavigationSession.Report;
+import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static rgn.ParityTrace.check;

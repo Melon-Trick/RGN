@@ -7,10 +7,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundSession.Change;
-import rgn.NavigationSession.Departure;
-import rgn.NavigationSession.PathStep;
-import rgn.NavigationSession.StoppedDeparture;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -48,6 +44,11 @@ import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession.Departure;
+import rgn.navigation.session.NavigationSession.PathStep;
+import rgn.navigation.session.NavigationSession.StoppedDeparture;
+import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest.AttemptLimits;
 import rgn.navigation.volume.VolumeRequest;
@@ -640,7 +641,7 @@ public final class VolumeContract {
             var replaced = new Change(new Revision(30, 2), graph, graph2, request2, world2, 4_000_000, 1 << 20);
             var restart = session.repair(replaced, ids, blocked::validate);
             require(restart.status() == Status.UNSUPPORTED
-                && restart.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+                && restart.disposition() == NavigationSession.Disposition.RESTART_REQUIRED
                 && !restart.committed() && restart.session().equals(before), "new tree requires restart");
             var stale = new Change(source, graph2, new Revision(40, 3), request2, world2, 4_000_000, 1 << 20);
             var rejected = new Host();
@@ -661,7 +662,7 @@ public final class VolumeContract {
             if (fixed) {
                 var immobile = session.repair(change, 2, ids, rejected::validate);
                 require(immobile.status() == Status.UNSUPPORTED && !immobile.committed()
-                    && immobile.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+                    && immobile.disposition() == NavigationSession.Disposition.RESTART_REQUIRED
                     && immobile.session().equals(before), "fixed strategy rejects a moved departure");
             }
             long rejectedValidations = rejected.validations;
@@ -754,7 +755,7 @@ public final class VolumeContract {
     }
 
     private static void combinedDeparture(NavigationSession session, ExecutionDriver host,
-                                          GroundSession.Report restored, boolean wrong) {
+                                          NavigationSession.Report restored, boolean wrong) {
         require(session.phase(0).orElseThrow().initial().equals(CENTER)
             && session.phase(restored.plan().phases() - 1).orElseThrow().terminal().equals(GOAL),
             "ordinary reopening preserves the combined physical departure");
@@ -780,7 +781,7 @@ public final class VolumeContract {
     }
 
     private static void mobile(NavigationSession session, IncrementalStrategy strategy, ExecutionDriver host,
-                               GroundSession.Report settled) {
+                               NavigationSession.Report settled) {
         long[] shortOutput = {-1};
         var required = session.copyPath(shortOutput, 1 << 20);
         require(required.status() == Status.MEMORY_LIMIT && required.states() == 2 && shortOutput[0] == -1,
@@ -801,7 +802,7 @@ public final class VolumeContract {
         if (fixed) {
             var refusal = session.reanchor(departure);
             require(refusal.status() == Status.UNSUPPORTED && !refusal.committed()
-                && refusal.disposition() == GroundSession.Disposition.RESTART_REQUIRED,
+                && refusal.disposition() == NavigationSession.Disposition.RESTART_REQUIRED,
                 "fixed strategy requires restart");
             return;
         }
@@ -868,7 +869,7 @@ public final class VolumeContract {
             require(session.acknowledge(unknown).authority() == Authority.UNKNOWN, "stop authority is uncertain");
             var busy = session.reanchorFromStop(noConnector);
             require(busy.status() == Status.REFUSED && !busy.committed()
-                && busy.disposition() == GroundSession.Disposition.BUSY, "uncertain stop retains authority");
+                && busy.disposition() == NavigationSession.Disposition.BUSY, "uncertain stop retains authority");
             var confirmed = session.acknowledge(applied);
             require(confirmed.phase() == MovementExecution.Phase.INTERRUPTED && confirmed.authority() == Authority.FREE,
                 "receipt confirms release");
@@ -881,7 +882,7 @@ public final class VolumeContract {
             if (connector) {
                 var missing = session.reanchorFromStop(noConnector);
                 require(missing.status() == Status.UNSUPPORTED && !missing.committed()
-                    && missing.disposition() == GroundSession.Disposition.RESTART_REQUIRED,
+                    && missing.disposition() == NavigationSession.Disposition.RESTART_REQUIRED,
                     "off-graph stop requires a connector");
                 var incompatible = session.reanchorFromStop(new StoppedDeparture(departure, stopped,
                     OptionalLong.of(-1)));
@@ -1008,7 +1009,7 @@ public final class VolumeContract {
     }
 
     private static void observedResumption(NavigationSession session, ExecutionDriver host,
-                                           GroundSession.Report resumed, long work, boolean connector) {
+                                           NavigationSession.Report resumed, long work, boolean connector) {
         var admission = session.admit(new Revision(5, 2), work);
         require(admission.committed(), "explicit replacement authority");
         var active = admission.execution().orElseThrow();
@@ -1023,7 +1024,7 @@ public final class VolumeContract {
             "resumption confirms the actual released arrival with connector=" + connector);
     }
 
-    private static GroundSession.Report finish(NavigationSession session, Status expected) {
+    private static NavigationSession.Report finish(NavigationSession session, Status expected) {
         var report = session.report();
         for (int step = 0; step < 128 && report.plan().status() == Status.PLANNING; step++) {
             report = session.advance(32);
@@ -1032,7 +1033,7 @@ public final class VolumeContract {
         return report;
     }
 
-    private static void sessionAnchors(NavigationSession session, GroundSession.Report report) {
+    private static void sessionAnchors(NavigationSession session, NavigationSession.Report report) {
         require(session.phase(0).orElseThrow().initial().equals(START)
             && session.phase(report.plan().phases() - 1).orElseThrow().terminal().equals(GOAL),
             "exact local anchors after repair");

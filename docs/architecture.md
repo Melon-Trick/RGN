@@ -1118,3 +1118,55 @@ Trois références primaires indépendantes revérifiées :
 (données d'entrée, propriétaire/emprunts sans adopter JNI/finalizers).
 Ces textes éclairent les frontières, pas nos noms, quotas ou une garantie
 physique nouvelle. [Qualification ciblée](build.md#java-provider-inputs).
+
+### Contrats et propriétaires de sessions — T172 P27
+
+NavigationSession sous navigation/session est une interface avec les 25
+signatures publiques existantes et onze types communs : six anciens records
+plus Change/Report/Disposition/Repair/Admission déplacés de GroundSession.
+Ces résultats de réparation concernent aussi Volume et Mixed. GroundSession
+sous navigation/ground étend le contrat et garde Input ; MixedSession sous
+navigation/mixed garde Crossing/Ports et ports(). Champs, ordre, validations,
+zéro versus absence et fermeture sans exception checked nouvelle sont conservés.
+Disposition est pur avant load ; ses six codes C sont décodés explicitement
+dans SessionWire interne, avec le même diagnostic inconnu, sans ordinal.
+
+NativeNavigationSession sous internal/runtime/session reprend le même état,
+les 25 méthodes, helpers, buffers, factories et cleanup. NativeGroundSession/
+NativeMixedSession reprennent les deux implémentations concrètes, avec le
+même objet d'état et aucune façade de délégation. Les interfaces publiques
+ne possèdent ni constructeur, arène ni pointeur ; les constructeurs/factories
+raw nécessaires aux planners sont seulement dans les classes internal.
+SessionWire appartient à internal/transport/session ; entrées de domaine et
+conversions communes restent explicites, sans nouveau pipeline ou owner.
+
+PlanAccess garde thread, scopes, faute et une unique MovementExecution.
+Le snapshot initial est possédé ; staged ferme sur refus/exception, l'ancien
+snapshot ferme seulement après committed. Le callback live reste dans
+lifetime. Close tente le plan avant snapshot : un refus de fermeture du plan
+ne libère pas son snapshot. Aucun grant, budget, reçu ou renouvellement
+modifié. Ports garde sa lecture de métadonnées immuables après fermeture.
+La réflexion de test vise le champ privé du propriétaire interne réel,
+sans nouveau hook public ni changement de critère de durée de vie.
+
+Alternatives : constructeurs raw publics des contrats, classe publique avec
+FFM, wrapper/owner en plus, données/protocoles copiés par domaine ou map.
+Les interfaces et mêmes objets internes évitent ces voies. Pas d'objet ou
+protocole par opération supplémentaire ; mêmes parcours/buffers bornés.
+Six codes en O(1) sans table par appel, hors initialisation FFM ; aucun gain
+CPU/RSS annoncé. Recompilation Java requise, ABI 4/C++ inchangés, internal
+conventionnel en classpath sans JPMS. Les anciennes racines sont supprimées.
+Treize fichiers restent directement sous rgn ; le déplacement des providers,
+les flux encore dans MixedProfileWire et les régions/champ restent ouverts.
+
+Trois sources primaires indépendantes revérifiées :
+[JLS 25 interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html)
+(contrats sans état et héritage),
+[Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(ressources/propriétaires par portée et contrats typés),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(propriété/emprunt/rétention sans adopter JNI/finalizers).
+[Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+précise confinement/fermeture ; même organisme que la JLS, pas une source
+indépendante. Ces textes motivent les frontières, pas nos noms, quotas ou
+une garantie physique nouvelle. [Qualification ciblée](build.md#java-session-ownership).

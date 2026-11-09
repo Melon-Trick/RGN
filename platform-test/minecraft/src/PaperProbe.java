@@ -18,12 +18,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import rgn.GroundPlanner;
-import rgn.GroundSession.Change;
-import rgn.GroundSession.Input;
-import rgn.GroundSession;
-import rgn.NavigationSession.Departure;
-import rgn.NavigationSession.PathStep;
-import rgn.NavigationSession.StoppedDeparture;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Observation;
@@ -33,10 +27,16 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundSession.Input;
+import rgn.navigation.ground.GroundSession;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession.Departure;
+import rgn.navigation.session.NavigationSession.PathStep;
+import rgn.navigation.session.NavigationSession.StoppedDeparture;
+import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.minecraft.probe.Fixture.DURATION;
 import static rgn.minecraft.probe.Fixture.GOAL;
 import static rgn.minecraft.probe.Fixture.LIMITS;
@@ -294,7 +294,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         return true;
     }
 
-    private GroundSession.Report openSession(Reading reading, Observation initial) {
+    private NavigationSession.Report openSession(Reading reading, Observation initial) {
         terrain = capture(reading);
         var request = Fixture.request(terrain, initial);
         var input = new Input(request, new Revision(3, 1), new Revision(4, 1),
@@ -307,7 +307,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         return prepared;
     }
 
-    private void admitSession(int tick, Observation observed, GroundSession.Report prepared) {
+    private void admitSession(int tick, Observation observed, NavigationSession.Report prepared) {
         var admission = session.admit(new Revision(observed.body(), scenario + (stopped == null ? 1 : 2)),
             LIMITS.work());
         ++planningCalls;
@@ -366,7 +366,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         admitSession(tick, fresh, ready);
     }
 
-    private GroundSession.Report changeWall(Reading reading, boolean closed) {
+    private NavigationSession.Report changeWall(Reading reading, boolean closed) {
         var before = session.report();
         var range = session.canonicalRange().orElseThrow();
         require(range.source().equals(before.source()) && range.states() > 1
@@ -399,7 +399,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         return repair.session();
     }
 
-    private GroundSession.Report settleRepair(Status expected) {
+    private NavigationSession.Report settleRepair(Status expected) {
         var report = session.report();
         for (int slice = 0; slice < PLANNING_SLICES && report.plan().status() == Status.PLANNING; ++slice) {
             ++planningCalls;

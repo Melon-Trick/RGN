@@ -1,19 +1,14 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.session;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalLong;
-import rgn.GroundSession.Change;
-import rgn.GroundSession.Input;
-import rgn.GroundSession.Report;
-import rgn.NavigationSession.Departure;
-import rgn.NavigationSession.PathStep;
-import rgn.NavigationSession.StoppedDeparture;
 import rgn.VolumePlanner.SessionInput;
 import rgn.internal.ffm.RgnGroundChange;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnGroundSessionInput;
+import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSessionDeparture;
 import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.ffm.RgnSessionReport;
@@ -26,12 +21,19 @@ import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.PlanWire;
 import rgn.internal.transport.search.SearchWire;
 import rgn.internal.transport.volume.VolumeWire;
+import rgn.navigation.ground.GroundSession.Input;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.session.NavigationSession.Departure;
+import rgn.navigation.session.NavigationSession.Disposition;
+import rgn.navigation.session.NavigationSession.PathStep;
+import rgn.navigation.session.NavigationSession.Report;
+import rgn.navigation.session.NavigationSession.StoppedDeparture;
 
-final class SessionWire {
+public final class SessionWire {
     private SessionWire() {}
 
-    static MemorySegment input(Arena arena, Input input, IncrementalStrategy strategy) {
+    public static MemorySegment input(Arena arena, Input input, IncrementalStrategy strategy) {
         var output = RgnGroundSessionInput.allocate(arena);
         var ground = RgnGroundSessionInput.ground(output);
         GroundWire.writeInput(ground, input.ground());
@@ -43,7 +45,8 @@ final class SessionWire {
         return output;
     }
 
-    static MemorySegment input(Arena arena, SessionInput input, IncrementalStrategy strategy) {
+    public static MemorySegment input(
+        Arena arena, SessionInput input, IncrementalStrategy strategy) {
         var output = RgnVolumeSessionInput.allocate(arena);
         var volume = RgnVolumeSessionInput.volume(output);
         VolumeWire.writeInput(volume, input.volume());
@@ -55,7 +58,7 @@ final class SessionWire {
         return output;
     }
 
-    static MemorySegment change(Arena arena, Change change) {
+    public static MemorySegment change(Arena arena, Change change) {
         var output = RgnGroundChange.allocate(arena);
         GeometryWire.write(RgnGroundChange.source(output), change.source());
         GeometryWire.write(RgnGroundChange.fromGraph(output), change.fromGraph());
@@ -67,7 +70,7 @@ final class SessionWire {
         return output;
     }
 
-    static MemorySegment departure(Arena arena, Departure departure) {
+    public static MemorySegment departure(Arena arena, Departure departure) {
         var output = RgnSessionDeparture.allocate(arena);
         writeDeparture(output, departure);
         return output;
@@ -82,7 +85,7 @@ final class SessionWire {
         RgnSessionDeparture.work(output, departure.work());
     }
 
-    static MemorySegment stoppedDeparture(Arena arena, StoppedDeparture departure) {
+    public static MemorySegment stoppedDeparture(Arena arena, StoppedDeparture departure) {
         var output = RgnSessionStoppedDeparture.allocate(arena);
         writeDeparture(RgnSessionStoppedDeparture.departure(output), departure.departure());
         ExecutionWire.write(
@@ -92,14 +95,14 @@ final class SessionWire {
         return output;
     }
 
-    static PathStep pathStep(MemorySegment input) {
+    public static PathStep pathStep(MemorySegment input) {
         return new PathStep(RgnSessionPathStep.state(input),
             RgnSessionPathStep.hasAction(input) == 0
                 ? OptionalLong.empty()
                 : OptionalLong.of(RgnSessionPathStep.action(input)));
     }
 
-    static Report report(MemorySegment output) {
+    public static Report report(MemorySegment output) {
         var plan = RgnSessionReport.plan(output);
         return new Report(PlanWire.report(plan),
             GeometryWire.revision(RgnSessionReport.source(output)),
@@ -108,5 +111,23 @@ final class SessionWire {
             GeometryWire.revision(RgnSessionReport.snapshotWorld(output)),
             GeometryWire.revision(RgnSessionReport.liveWorld(output)),
             RgnSessionReport.episode(output), RgnSessionReport.totalSearchWork(output));
+    }
+
+    // Six closed codes: O(1) comparisons, no per-call table or allocation.
+    // Excludes one-time FFM class initialization; Java ordinals are never ABI values.
+    public static Disposition disposition(int code) {
+        if (code == RgnNative.rgnRepairAccepted())
+            return Disposition.ACCEPTED;
+        if (code == RgnNative.rgnRepairBusy())
+            return Disposition.BUSY;
+        if (code == RgnNative.rgnRepairTerminal())
+            return Disposition.TERMINAL;
+        if (code == RgnNative.rgnRepairInvalid())
+            return Disposition.INVALID;
+        if (code == RgnNative.rgnRepairRestartRequired())
+            return Disposition.RESTART_REQUIRED;
+        if (code == RgnNative.rgnRepairRefused())
+            return Disposition.REFUSED;
+        throw new LinkageError("Unknown RGN repair disposition " + code);
     }
 }

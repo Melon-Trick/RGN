@@ -210,15 +210,20 @@ requêtes et les codecs de domaine. MovementPreparation possède les deux
 terminaux communs via son unique implémentation interne ; leurs anciens
 chemins et les douze forwards sont retirés. 17 fichiers restent sous rgn.
 
-Prochaine action : séparer contrats publics et owners internes des sessions,
-y compris résultats communs encore imbriqués dans GroundSession. Leurs
-constructeurs/factories package-private empêchent aujourd'hui de déplacer
-les providers sans exposer raw Arena/MemorySegment. Conserver l'unique owner,
-les arènes snapshot/live, les grants, reçus et l'autorité observée ; utiliser
-les données P24/P26, requêtes P25 et terminaux typés P23. Ranger ensuite les
-providers avec leurs flux actuels ; sortir les ouvertures de MixedProfileWire
-du codec, sans wrapper/owner/protocole concurrent par overload. Qualifier les
-composants modifiés et régressions directes dans les arbres/paquets existants.
+Les [sessions P27](docs/build.md#java-session-ownership) ont trois contrats
+publics, un propriétaire commun et ses deux variantes internes. Les résultats
+sont communs, le codec est interne et les anciennes racines retirées.
+Treize fichiers restent directement sous rgn.
+
+Prochaine action : ranger les providers Ground/Volume/Mixed et leur profil
+Ground spécialisé, maintenant que les factories de sessions sont internes.
+Sortir les ouvertures de MixedProfileWire du codec et réutiliser les mêmes
+objets/factories natifs ; aucune raw API dans les contrats, façade/owner/map
+ou protocole concurrent par overload. Vérifier aussi codecs et opérations de
+frame/host Mixed encore dans le planner. Les familles régionales/champ sont
+la suite du rangement. Qualifier les composants modifiés et leurs seules
+régressions directes dans les arbres/paquets existants ; conserver l'unique
+autorité, arènes/callbacks/grants/reçus et les cadres P23–P27.
 La possession durable des recettes par profil et les autres sous-chaînes
 restent dans T172, après cette priorité de rangement.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations

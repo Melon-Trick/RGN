@@ -3515,3 +3515,12 @@ de l'autorité, corps/factories/cleanup/codecs conservés et six codes Dispositi
 Contrats sans FFM, anciennes familles/classes imbriquées absentes des JAR.
 Minecraft modifié hors serveur avec client/contract/adapters sur les deux OS.
 Réutiliser arbres/probes/paquets ; pas de rebuild C++ ou campagne Studio.
+
+P27 qualifié : dix-huit tâches ciblées distinctes passent Windows/Linux,
+plus Minecraft hors serveur et compilation adaptateurs sur les deux OS.
+25 signatures et corps complets des trois owners/factories/cleanup conservés,
+treize records communs/domaines, codec et six codes Disposition audités ;
+18 autres corps consommateurs préservés. Scopes réels/refus/adoption/close,
+API sans FFM, valeurs avant load, anciens types/classes imbriquées absents.
+Huit fichiers substantiels formatés, tokens/idempotence vérifiés.
+C++/ABI 4 inchangés ; aucun serveur Paper, campagne Studio ou rebuild natif.

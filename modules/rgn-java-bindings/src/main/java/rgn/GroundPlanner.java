@@ -13,6 +13,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
+import rgn.internal.runtime.session.NativeGroundSession;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.ground.GroundHostWire;
@@ -31,6 +32,7 @@ import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Limits;
 import rgn.navigation.ground.GroundRequest.Settings;
 import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
@@ -145,27 +147,27 @@ public final class GroundPlanner {
 
     public GroundSession openSession(GroundSession.Input input, IncrementalStrategy strategy,
         GroundHost snapshot, MovementValidator live) {
-        return GroundSession.open(input, strategy, snapshot, live, null, null);
+        return NativeGroundSession.open(input, strategy, snapshot, live, null, null);
     }
 
     public GroundSession openSessionWithSmoothing(GroundSession.Input input,
         IncrementalStrategy strategy, GroundHost snapshot, MovementValidator live,
         PlanSmoothing.Settings smoothing) {
-        return GroundSession.open(input, strategy, snapshot, live,
+        return NativeGroundSession.open(input, strategy, snapshot, live,
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public GroundSession openSessionWithOptions(GroundSession.Input input,
         IncrementalStrategy strategy, GroundHost snapshot, MovementValidator live,
         NavigationOptions options) {
-        return GroundSession.open(
+        return NativeGroundSession.open(
             input, strategy, snapshot, live, Objects.requireNonNull(options), null);
     }
 
     public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input,
         IncrementalStrategy strategy, GroundHost snapshot, MovementValidator live,
         OrientedFollowing.Options options) {
-        return GroundSession.open(
+        return NativeGroundSession.open(
             input, strategy, snapshot, live, null, Objects.requireNonNull(options));
     }
 
@@ -202,7 +204,7 @@ public final class GroundPlanner {
         Attempt attempt, GroundSource source, AttemptLimits limits, SessionRevisions revisions,
         GroundHost snapshot, MovementValidator live, OrientedFollowing.SessionBinding following) {
         try (var access = ProfileAccess.borrow(profile)) {
-            return GroundSession.openResolved(access.handle(), attempt, source, limits, revisions,
+            return NativeGroundSession.openResolved(access.handle(), attempt, source, limits, revisions,
                 snapshot, live, access.changedStates(), following);
         }
     }

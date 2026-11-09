@@ -25,6 +25,7 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.session.SessionWire;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.avoidance.SeparationProof;
@@ -61,11 +62,14 @@ import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSession;
 import rgn.navigation.mixed.MixedRequest;
+import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
@@ -80,6 +84,7 @@ public final class BindingRuntimeContract {
         var path = Path.of(args[0]);
         loading(path);
         statuses();
+        repairDispositions();
         values();
         lifetime();
         controls(path);
@@ -87,6 +92,15 @@ public final class BindingRuntimeContract {
             "PASS binding runtime: loading/ABI, statuses, values, lifetime, controls");
     }
     private static void hostValuesBeforeLoading() {
+        require(NavigationSession.class.isInterface() && GroundSession.class.isInterface()
+                && MixedSession.class.isInterface()
+                && NavigationSession.class.isAssignableFrom(GroundSession.class)
+                && NavigationSession.class.isAssignableFrom(MixedSession.class),
+            "session contracts share one public role without resource constructors");
+        require(NavigationSession.Disposition.values().length == 6
+                && NavigationSession.Disposition.valueOf("RESTART_REQUIRED")
+                    == NavigationSession.Disposition.RESTART_REQUIRED,
+            "repair values are usable without loading native code");
         require(GroundRequest.Up.values().length == 6
                 && GroundRequest.Up.valueOf("NEGATIVE_Z") == GroundRequest.Up.NEGATIVE_Z,
             "mesh axes are pure public values before loading native code");
@@ -135,6 +149,21 @@ public final class BindingRuntimeContract {
         }
         require(RgnNative.rgnAbiVersion() == RgnNative.rgnAbiCurrent(), "actual native ABI");
     }
+    private static void repairDispositions() {
+        require(SessionWire.disposition(RgnNative.rgnRepairAccepted())
+                    == NavigationSession.Disposition.ACCEPTED
+                && SessionWire.disposition(RgnNative.rgnRepairRefused())
+                    == NavigationSession.Disposition.REFUSED,
+            "repair decoding uses explicit native codes");
+        for (int code : new int[] {-1, Integer.MAX_VALUE}) {
+            try {
+                SessionWire.disposition(code);
+                throw new AssertionError("unknown repair disposition accepted");
+            } catch (LinkageError expected) {
+            }
+        }
+    }
+
     private static void statuses() {
         for (var status : Status.values())
             require(NativeStatus.decode(NativeStatus.encode(status)) == status,
@@ -168,7 +197,8 @@ public final class BindingRuntimeContract {
                 MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
                 SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
                 GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
-                MixedRequest.class, MovementPreparation.class})
+                MixedRequest.class, MovementPreparation.class, NavigationSession.class,
+                GroundSession.class, MixedSession.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
@@ -196,7 +226,8 @@ public final class BindingRuntimeContract {
                  "GroundHost$Validation", "VolumeHost", "VolumeHost$Classifier",
                  "VolumeHost$Region", "VolumeHost$Classification", "GroundRequest", "VolumeRequest",
                  "MixedRequest", "GroundWire", "VolumeWire", "GroundProfileWire",
-                 "GroundProfileHandle$Attempt", "GroundProfileHandle$AttemptLimits"})
+                 "GroundProfileHandle$Attempt", "GroundProfileHandle$AttemptLimits",
+                 "NavigationSession", "GroundSession", "MixedSession", "SessionWire"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
@@ -216,7 +247,8 @@ public final class BindingRuntimeContract {
                 MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
                 SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
                 GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
-                MixedRequest.class, MovementPreparation.class})
+                MixedRequest.class, MovementPreparation.class, NavigationSession.class,
+                GroundSession.class, MixedSession.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {
