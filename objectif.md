@@ -171,16 +171,23 @@ rangées sous movement, avec leur codec physique commun ; les anciens types
 imbriqués sont retirés. Les douze tâches Java ciblées passent sur les deux OS,
 avec champs/encodages et résultats physiques conservés.
 
-Prochaine action : migrer les façades physiques SteeringPhase/OrientedFollowing
-sur le raccord commun et les déclarations désormais extraites. Il faut
-extraire les mécanismes réellement communs, préserver l'unique owner et refuser
-d'élargir en bloc la visibilité pour faire compiler. Les autres déclarations
-de mouvement imbriquées doivent rejoindre movement avec leur codage interne,
-sans réintroduire de lien générique vers Ground. Ne pas rendre tous les membres
-publics pour contourner les packages, copier le protocole ou conserver des
-façades de compatibilité obsolètes. Tester seulement les composants déplacés et
-leurs régressions directes ; documenter les limites de la migration. La tâche
-reste la composition native/Java unifiée, pas un nouveau moteur Java.
+Les [façades physiques P20](docs/build.md#java-physical-motion-contracts) sont
+séparées : SteeringPhase/Trajectory, OrientedFollowing et NavigationOptions
+exposent leurs contrats de famille, l'owner et les codecs restent internes.
+Seize tâches ciblées passent par OS, avec thread/expiration de trajectoire et
+noms obsolètes vérifiés. 39 fichiers restent directement sous rgn.
+
+Prochaine action : organiser les propriétaires de coordination encore à la
+racine (GroupStart, GroupStop, PermitProtection) avec leurs preuves et accès
+contrôlés à l'exécution. Auditer les dépendances et responsabilités avant le
+déplacement ; garder un propriétaire et les codecs communs, sans rendre les
+handles publics sur les contrats. Ensuite ranger demandes/profils/providers
+et les régions dans les familles convenues. Ne pas utiliser un package unique
+pour masquer le fourre-tout ou dupliquer les protocoles pour compiler.
+Tester les seuls composants déplacés et leurs régressions directes, conserver
+les consommateurs platform-test hors modules et expliciter les limites.
+La possession durable des recettes par profil et les autres sous-chaînes restent
+dans T172, après cette priorité de rangement.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 
@@ -779,3 +786,57 @@ Windows/Linux ; cinq catégories valeurs, physique, refus/ressources,
 ownership/lifetimes, composition/continuation. Compilation de tous les
 consommateurs et adaptateurs Minecraft modifiés hors serveur. Pas de campagne
 C++/Studio ou de nouvelle reconstruction native.
+
+
+### P20 — Contrats de phase physique et following orienté
+
+U06/U19/U25 et la priorité de rangement demandent de conserver les services
+natifs et de rendre leurs propriétaires lisibles. SteeringPhase expose le
+contrat de phase sous motion/steering ; NativeSteeringPhase conserve l'objet
+actuel, son plan/exécution, les grants et les mêmes trois scopes PlanAccess.
+Les ouvertures statiques typées délèguent ; les entrées raw de profil restent
+internes. Aucun deuxième propriétaire, algorithme, retry ou autorité.
+
+Trajectory devient une interface read-only sample/bounds. NativeTrajectory
+conserve le token, le thread, les deux buffers et le flag d'expiration ; même
+objet par callback, expiration dans finally. Les callbacks retenus réutilisent
+leurs buffers fixes. Aucun handle/token/FFM sur ce contrat public, pas de copie
+de trajectoire. Les types/données/constructeurs et diagnostics restent identiques.
+Les opérations de continuation, faute avant/après effet, publication du monde
+et fermeture gardent les contrôles existants.
+
+OrientedFollowing rejoint motion/following pour ses valeurs et callbacks ;
+OrientedFollowingWire possède conversions/adapters et réutilise le validator
+physique. NavigationOptions devient une valeur sous navigation et son codec
+rejoint internal/transport/navigation. Les géométries et mouvements utilisent
+leurs codecs communs, sans accès GroundWire dans la phase générique. Ne pas
+rendre les tokens/borrows publics pour compiler ; seuls raccords techniques
+nécessaires à leurs familles sous internal, convention de classpath existante.
+
+Alternatives : déplacer les trois fourre-tout intacts, laisser une façade
+racine/alias, wrappers supplémentaires, protocole de callback dupliqué, map
+globale de handles ou nouvel évaluateur Java. Le contrat + implémentation
+interne conserve un owner, exige recompilation des noms binaires et ne donne
+pas une sécurité JPMS. L'ABI C 4 et les corps C++ ne changent pas ; aucun gain
+CPU/mémoire annoncé par ce rangement.
+
+Trois sources primaires indépendantes revérifiées :
+- [Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  durée de vie et confinement/fermeture ; motive les scopes explicites, pas les
+  garanties de physique ou de quotas RGN.
+- [SWIG, Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  distinction proxy propriétaire/emprunt et références retenues. Comparaison
+  d'ownership, sans reprendre son finalizer, JNI ou gestion implicite du GC.
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) :
+  steering distinct de locomotion/réalisation ; ne prescrit ni nos packages
+  ni une preuve universelle de collision.
+
+Qualification ciblée : cinq catégories valeurs/API, effets/refus physiques,
+ressources, ownership/thread/callbacks, continuation/profils/session. Les
+runners existants BindingRuntime, SteeringRecipePhase, SteeringModes,
+FollowingOwners, ProfileSteering et parités vérifient les seuls composants
+directement dépendants sur Windows/Linux, direct/paquet quand disponible.
+Renforcer l'absence de FFM dans les contrats et la durée de vie de Trajectory.
+Compiler les consommateurs ; l'inspection P20 constate qu'aucun source
+platform-test ne consomme ces trois types, donc aucun adaptateur modifié ou
+banc Minecraft relancé. Pas de campagne C++/Studio ou de reconstruction native.

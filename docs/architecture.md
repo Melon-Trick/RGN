@@ -766,3 +766,46 @@ Sources indépendantes revérifiées :
 (locomotion distincte de préférence de steering, sans prouver une physique
 universelle). Les sources locales movement_builder.h/sampled_movement.h
 fixent l'interprétation disponible ; aucun algorithme ajouté en Java.
+
+
+P20 sépare les façades physiques : motion/steering.SteeringPhase devient
+le contrat typé, NativeSteeringPhase déplace l'objet existant sous
+internal/transport/steering. Il conserve les quatre champs, l'unique
+plan/exécution, ses grants et les mêmes scopes PlanAccess. Les factories
+publiques typées délèguent ; prepareProfile et ses entrées FFM restent internes.
+Aucun nouveau propriétaire ou wrapper intermédiaire par phase.
+
+Trajectory est un contrat read-only sample/bounds ; NativeTrajectory conserve
+le token, le thread, les deux buffers et l'expiration dans finally. Même objet
+par callback ; le validator retenu réutilise ses deux buffers fixes. Ni handle,
+token, arène ou MemorySegment dans l'API publique, y compris ses records et
+callbacks imbriqués. Les données, diagnostics et règles de validation sont
+conservés. Les opérations complètes de l'owner et les deux requêtes de
+trajectoire sont comparées à leurs corps d'origine.
+
+OrientedFollowing range ses valeurs/callbacks sous motion/following et
+OrientedFollowingWire garde conversions/adapters sous internal/transport.
+Le raccord utilise le validator commun et les mêmes lifetimes snapshot/live.
+NavigationOptions est une valeur sous navigation ; son codec est possédé par
+internal/transport/navigation. Les conversions communes GeometryWire/
+MovementWire remplacent les délégations GroundWire, sans moteur de domaine
+dans la phase. Les 26 consommateurs ne changent que de types/imports/dispatch.
+Les trois racines et leurs classes imbriquées binaires sont retirées, sans alias.
+
+Alternatives : déplacer les fourre-tout intacts, conserver des façades racine,
+ajouter wrappers/maps de handles ou dupliquer les callbacks/algorithmes Java.
+Le contrat + owner interne conserve le protocole et ses allocations existantes,
+sans annoncer de gain CPU/mémoire JVM. Noms binaires changés, recompilation
+requise ; internal demeure une convention en classpath, pas une garantie JPMS.
+C/ABI 4 et algorithmes natifs inchangés. Trente-neuf fichiers restent dans rgn.
+
+Sources indépendantes revérifiées :
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+(confinement, fermeture, mémoire expirée),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(proxy propriétaire/emprunt et références retenues, sans reprendre finalizers/JNI),
+[Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/)
+(préférence distincte de réalisation physique).
+Ces sources motivent les frontières et lifetimes ; elles ne prouvent pas nos
+quotas, collision ou résultats de test. Les providers/profils, régions,
+coordination et autres codecs historiques restent à organiser.
