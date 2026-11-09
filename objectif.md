@@ -189,15 +189,21 @@ IncrementalStrategy communs et codes C explicites. Quatorze tâches ciblées
 passent par OS, champs/conversions/budgets et 29 associations C conservés.
 29 fichiers restent directement sous rgn.
 
-Prochaine action : séparer le contrat/builder de NavigationProfile de son
-propriétaire natif et de ses adapters de domaine, pour ranger profils/providers
-puis les régions. Auditer détention des entrées, fermeture des parents/enfants,
-reports possédés, confinement et callbacks avant le déplacement. Garder un
-owner et les conversions de famille déjà extraites, sans handle raw public,
-API friend générale ou duplication de résolution C++. Retirer anciens chemins
-et registrations ensemble, qualifier seulement ces propriétaires et leurs
-consommateurs directs. La possession durable des recettes par profil et les
-autres sous-chaînes restent dans T172, après cette priorité de rangement.
+Le [profil P23](docs/build.md#java-profile-owner-contract) est séparé :
+NavigationProfile/Builder, owner interne et ouvertures typées dans les
+providers. Le pin couvre encodage/callback et préserve les formes de refus ;
+vingt tâches distinctes passent par OS. 27 fichiers restent sous rgn.
+
+Prochaine action : ranger les providers, sessions et données de domaine
+Ground/Volume/Mixed avec leurs codecs historiques. Cartographier les accès
+package-private et les données réellement partagées (exécution/gravité/
+séquences) avant déplacement ; retirer les dépendances génériques à Ground
+et conserver l'unique owner observé. Les terminaux typés P23 et les codecs
+communs doivent servir ce rangement, sans wrappers/factories par overload
+ou API raw publique pour compiler. Qualifier uniquement les propriétaires
+déplacés et consommateurs directs, dans les arbres/paquets existants.
+La possession durable des recettes par profil et les autres sous-chaînes
+restent dans T172, après cette priorité de rangement.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 
@@ -946,3 +952,69 @@ permissions/refus, ownership/version/copie, quotas/diagnostics et réalisation/
 composition/réparation. Compiler tous les consommateurs ; adapter les imports
 Minecraft hors modules et les vérifier hors serveur. Pas de campagne C++/Studio
 ou reconstruction native. Anciens types/chemins retirés sans alias.
+
+
+### P23 — Contrat, builder et propriétaire de profil Java
+
+U04/U19/U25 et la priorité de rangement séparent NavigationProfile sous
+navigation/profile (interface, six records et interface Builder) de
+NativeNavigationProfile sous internal/runtime/profile. Le builder interne
+conserve les champs/copies/chaînages actuels, sans DTO intermédiaire ou getters
+techniques publics. Le profil natif garde le handle et les rapports copiés ;
+un enfant reste indépendant de la fermeture de son parent, le plan de celle
+du profil. Métadonnées déjà possédées consultables après fermeture conservées.
+
+Les ouvertures réelles Ground/Volume/Mixed et sessions sont placées dans
+leurs planners existants, via terminaux typés openResolvedProfile/
+openResolvedProfileSession. L'interface conserve les commodités de profil.
+Aucune signature publique ne contient de FFM ; les factories raw de sessions
+restent privées à leur package actuel. Le codec commun NavigationProfileWire
+rejoint internal/transport/profile ; le descripteur Volume va à VolumeWire.
+Les providers seront rangés ensuite, sans nouvelle façade/fichier racine.
+
+ProfileAccess.Borrow est le raccord interne spécialisé, comme PlanAccess :
+vérifie implémentation native/thread/fermeture, bloque close et une seconde
+opération du même profil pendant préparation/encodage/callback. Expire en
+try-with-resources ; un close depuis un autre thread ne relâche pas l'emprunt.
+Cette garde est nécessaire pour ne pas garder un pointeur après fermeture
+réentrante pendant la lecture d'une collection hôte avant l'appel C.
+Les résolutions de requête et phases steering utilisent la même garde.
+Refus explicite REENTRANT à travail zéro avant effet : préparation retournée
+avec diagnostic et sans phase pour steering, exception de résolution/close
+comme auparavant, sans reset/grant neuf ;
+erreur/exception restitue le scope. Aucun transfert de propriété au borrow.
+
+Un objet Java O(1) temporaire par ouverture/résolution, aucun tableau/map
+retenu ; ce coût VM est distinct des crédits/octets natifs et non mesuré
+comme RSS/CPU. Les calculs/résolution, copies natives, buffers/cleanup et
+quotas existants restent les mêmes. Pas de nouveau framework ni autorité.
+
+Alternatives : exposer les helpers FFM publics des contrats, propriétaire
+interne laissé à la racine, DTO/copieurs par champ du builder, map de handles,
+callback friend générique ou owner supplémentaire. Contrats typés, providers
+existants et borrow spécialisé évitent ces chemins. Noms binaires changés,
+recompilation requise ; internal conventionnel en classpath, sans JPMS.
+ABI C 4 et C++ inchangés. Ne pas rouvrir les principes déjà approuvés.
+
+Trois sources primaires indépendantes revérifiées :
+- [Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  durée de vie/confinement/fermeture ; le pointeur opaque d'une ressource C
+  demande en plus son propre contrôle d'ownership.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  propriétaire/emprunt et références pendantes ; comparaison sans JNI/finalizers.
+- [Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  ressources gérées par portée et contrats explicites, confrontés au noyau.
+Elles motivent la propriété et les scopes, pas nos noms, quotas ou collision
+universelle. Préserver les opérations natives et comparer leurs corps.
+
+Vingt tâches/OS : BindingRuntimeJava/Package, ProfileOwnerJava/Package,
+ProfileRequestJava/Package, MovementRequestJava/Package, SectionRequestJava/Package,
+ProfileSteeringJava/Package, SteeringRecipePhaseJava/Package, FollowingOwnersJava/
+Package, trois parités Ground/Volume/Mixed, GroundSessionJava.
+Cinq catégories valeurs/API et builder, thread/lifetime/propriété, réentrance/
+exceptions, quotas/diagnostics et réalisation/transfert/réparation.
+ProfileOwner réutilise les fixtures existantes ; couvre fermeture réentrante
+pendant préparation, owner étranger refusé, scope expiré/thread et restauration.
+Compiler tous les consommateurs. L'inspection P23 constate qu'aucun adaptateur
+platform-test n'utilise ce profil ; aucune modification ou campagne Minecraft.
+Pas de campagne C++/Studio ou reconstruction native.

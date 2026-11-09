@@ -906,3 +906,57 @@ Trois sources indépendantes revérifiées :
 (données copiées distinctes des owners/emprunts, sans JNI/finalizers).
 Ces sources motivent les frontières et durées de vie ; ni noms de dossiers,
 quotas RGN ou collision universelle ne sont prouvés par elles.
+
+
+P23 sépare NavigationProfile sous navigation/profile : interface, six records
+et interface Builder. NativeNavigationProfile sous internal/runtime/profile
+conserve l'unique objet propriétaire et les rapports copiés. Son builder privé
+reprend les champs et douze méthodes existants, sans DTO/copieur par champ,
+getter technique public ou wrapper de profil supplémentaire. Métadonnées
+possédées restent consultables après fermeture ; parent/enfant et profil/plan
+gardent leurs durées de vie indépendantes.
+
+Les ouvertures réelles vont aux planners existants, via openResolvedProfile/
+openResolvedProfileSession typés. Le profil garde ses commodités ; les helpers
+raw de sessions ne sont pas élargis. NavigationProfileWire est sous
+internal/transport/profile pour les descripteurs communs ; le descripteur
+Volume appartient à VolumeWire. Providers et sessions restent à ranger dans
+leur lot, sans nouveau fichier de façade racine.
+
+ProfileAccess.Borrow est un raccord interne spécialisé : implémentation native,
+thread et fermeture contrôlés ; pin exclusif pendant encodage Java, ouverture/
+résolution et callbacks. Close et seconde opération refusés avant effet ; un
+thread tiers ne peut ni lire ni relâcher le scope. Le borrow expire en
+try-with-resources et ne possède pas la ressource. Ce pin évite de retenir un
+pointeur dont la fermeture serait acceptée pendant la lecture d'une collection
+hôte avant l'appel C.
+
+Le refus réentrant préserve la forme de l'API : Preparation/Diagnostics et
+phase absente pour la préparation steering, PlanningException pour
+résolution/close. Travail zéro quand aucun appel natif n'a eu lieu ; aucune
+préférence/donnée native fabriquée. Les autres erreurs et callbacks conservent
+leurs chemins. Résolutions et préparations utilisent la même garde, sans
+nouveau grant/retry. Un objet Java O(1) temporaire par scope et un flag par
+profil, sans map ; coût VM distinct des crédits/octets natifs, sans gain
+CPU/RSS annoncé.
+
+Six records, constructeur/état/builder, résolution racine/requête et cleanup,
+budgets des rapports, ouvertures Ground/Volume et descripteurs sont comparés
+à leurs corps d'origine sous les raccords/scopes. Dix-neuf autres corps de
+consommateurs ne changent que d'imports/types ; la limite du fixture steering
+est rendue accessible au nouveau test, sans changement de valeur.
+
+Alternatives : helpers FFM dans le contrat, owner laissé à la racine,
+wrappers/maps, DTO/getters par champ, friend générique ou nouveau protocole.
+Contrats typés, providers existants et borrow spécialisé donnent un seul owner.
+Noms binaires changés, recompilation requise ; internal conventionnel en
+classpath sans JPMS. C/ABI 4 et C++ inchangés ; 27 fichiers restent dans rgn.
+
+Trois sources indépendantes revérifiées :
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+(durée de vie/confinement/fermeture ; ressource C opaque à contrôler séparément),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(propriétaire/emprunt et pointeurs pendants, sans reprendre JNI/finalizers),
+[Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(ressource par portée et contrat explicite, confrontés au noyau).
+Ces sources motivent propriété/scopes, pas quotas ou collision universelle.
