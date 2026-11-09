@@ -546,3 +546,36 @@ protocole partagé. Ce dernier package ne reçoit ni recherche, ni orchestration
 ni implémentation de navigation. Les valeurs ne dépendent ni de Ground, ni du
 transport FFM. Cette migration retire les anciens types imbriqués, sans alias ;
 elle conserve les composantes et laisse le codage ABI dans internal/transport.
+
+
+P15 range le smoothing : contrats PlanSmoothing et SmoothingPass sous
+rgn.motion.smoothing ; conversions et implémentation du borrow sous
+rgn.internal.transport.smoothing. Le contrat de pass expose uniquement des
+capacités, ses records de valeurs et le callback hôte. L'implémentation privée
+au package conserve token/arène/thread ; l'hôte ne reçoit aucun constructeur
+de token ni méthode de fermeture de l'autorité. Les calculs restent natifs.
+Les opérations et leur consommation de grant sont conservées.
+
+Contact et MovementPhase rejoignent movement avec un unique codec MovementWire.
+Ils décrivent la réalisation physique dans tous les domaines, sans dépendre
+du planner Ground. CallbackStatus ne possède pas de plan : il reçoit une faute
+et encode le travail borné pour l'owner existant. BindingFailures centralise
+la fabrication du diagnostic de quota ; PlanningException garde temporairement
+son propriétaire historique Ground. Le seul constructeur ajouté à son API
+construit un diagnostic, pas une capability. Aucun accès au protocole Plan
+n'est élargi. Cette dépendance diagnostique et les autres déclarations de
+mouvement sont à reprendre avec la famille navigation, sans deuxième owner.
+
+Alternatives et limites : interface de pass plutôt que classe publique exposant
+FFM ; pas de lambdas de décodage injectées pour contourner les packages, de
+protocole copié ni d'alias périmé. Les noms binaires changent et nécessitent
+recompilation ; l'ABI C 4 est conservée. Sous classpath, internal reste une
+convention, pas une frontière JVM. Soixante et un fichiers demeurent à la
+racine : steering, navigation et coordination ne sont pas déjà migrés.
+
+Trois sources indépendantes revérifiées : JLS/Arena (Oracle, liens ci-dessus et
+[durée de vie FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)),
+Spring Modulith (frontières fonctionnelles, lien ci-dessus),
+[SWIG Java memory management](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(distinction proxy/ownership natif). Elles motivent la séparation et les borrows,
+sans prescrire ces packages ni les quotas RGN. Aucune dépendance ajoutée.
