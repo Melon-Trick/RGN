@@ -120,6 +120,12 @@ final class OrientedFollowingContract {
     private static NavigationProfile groundProfile(GroundRequest request, Options options,
                                                    RepairSettings repair,
                                                    MovementRequest.Policy movementPolicy) {
+        return groundProfile(request, options, repair, movementPolicy, null);
+    }
+    private static NavigationProfile groundProfile(GroundRequest request, Options options,
+                                                   RepairSettings repair,
+                                                   MovementRequest.Policy movementPolicy,
+                                                   NavigationSections.Policy sectionPolicy) {
         var caps = request.limits();
         var settings = request.settings();
         var builder = profile(options, settings.strategy(),
@@ -133,6 +139,8 @@ final class OrientedFollowingContract {
         }
         if (movementPolicy != null)
             builder.movementRequestPolicy(movementPolicy);
+        if (sectionPolicy != null)
+            builder.requestPolicy(sectionPolicy);
         return builder.resolve(new Revision(199, 1), new Revision(200, 1),
             new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
     }
@@ -186,6 +194,90 @@ final class OrientedFollowingContract {
                       request.goal());
             }
         }
+    }
+
+    private static NavigationSections.Following requestFollowing(Options options, long policyBytes,
+                                                                 int neighbors) {
+        var value = options.common().following();
+        var limits = value.limits();
+        var a = options.axes();
+        var axes = new NavigationSections.Axes(
+            Optional.ofNullable(a.radial()), Optional.ofNullable(a.tangential()), a.facing(),
+            a.facingTarget(), Optional.ofNullable(a.tangentNormal()),
+            Optional.ofNullable(a.facingNormal()), Optional.ofNullable(a.reversalAxis()));
+        var avoidance = neighbors < 0 ? Optional.<NavigationSections.Avoidance>empty()
+                                      : Optional.of(new NavigationSections.Avoidance(
+                                            FRAME, new Avoidance(0, neighbors, 6)));
+        return new NavigationSections.Following(
+            Optional.ofNullable(value.strategy()), value.weights(), value.lookAheadDistance(),
+            value.maximumPhaseCost(), limits.maximumLookAheadPhases(), limits.maximumModels(),
+            limits.maximumFixedJunctions(), limits.maximumCandidates(), limits.maximumKeyBytes(),
+            limits.maximumScratchBytes(), policyBytes, limits.maximumRecoveryPhases(),
+            Optional.of(axes), avoidance);
+    }
+    static void sectionRequestProfile(GroundPlanner planner) {
+        for (int scenario = 0; scenario < 3; ++scenario) {
+            long policyBytes = scenario == 1 ? 0 : 65536;
+            double responseTime = scenario == 2 ? 1 : 1.5;
+            var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
+            var host = new Host(false, false, false);
+            var options = options(host, 4096);
+            var velocity = options.common().following().velocity();
+            var settings = new Steering.Settings(
+                velocity.maximumSpeed(), velocity.maximumAcceleration(), velocity.arrivalRadius(),
+                velocity.slowingRadius(), velocity.fleeDistance(), null, null,
+                OptionalDouble.empty(), new FacingSettings(responseTime, 1.5, 6));
+            var steering = new NavigationSections.SteeringSettings(
+                settings, velocity.maximumTerms(), velocity.maximumScratchBytes(),
+                new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()),
+                Optional.empty());
+            var sections = NavigationSections.builder()
+                               .steering(steering)
+                               .following(requestFollowing(options, policyBytes, -1))
+                               .build();
+            try (var parent =
+                     groundProfile(request, options, null, null, SectionRequestContract.ALL);
+                 var child = parent.forRequest(SectionRequestContract.navigation(false), sections,
+                                               SectionRequestContract.LIMITS)) {
+                require(!child.sectionRequestReport().orElseThrow().following().sharedTable(),
+                        "new following table is owned by request");
+                parent.close();
+                try (var plan = groundChain(planner, child, request)
+                                    .openOriented(request.request(), new GroundContract.Host(.5),
+                                                  AttemptLimits.from(request.limits()),
+                                                  new Binding(FRAME, host, host::sample, 4096))) {
+                    child.close();
+                    var report = plan.report();
+                    for (int i = 0; i < 1024 && report.status() == Status.PLANNING; ++i)
+                        report = plan.advance(8);
+                    require(report.status() == Status.READY, "oriented section guide");
+                    if (policyBytes == 0) {
+                        var admission = plan.follow(admission(plan.followingGuide().orElseThrow()));
+                        require(admission.status() == Status.MEMORY_LIMIT &&
+                                    !admission.committed() && host.observations == 0,
+                                "request policy quota refuses before actuation");
+                    } else if (scenario == 2) {
+                        var execution =
+                            prepare(plan, new Revision(203, 1)).execution().orElseThrow();
+                        var current =
+                            new ExecutionDriver(request.body(), request.world(), request.start());
+                        var refused = execution.propose(current.current, .125);
+                        require(refused.command().isEmpty() &&
+                                    refused.report().movement() == Status.INVALID &&
+                                    refused.report().authority() == Authority.FREE &&
+                                    current.effects == 0,
+                                "facing response must exceed half the candidate phase interval");
+                    } else {
+                        drive(prepare(plan, new Revision(203, 1)), host, request.body(),
+                              request.world(), request.start(), request.goal());
+                    }
+                }
+            }
+        }
+    }
+    static void sectionRequestAvoidance(GroundPlanner ground, VolumePlanner volume) {
+        sharedAvoidance(ground, volume, -1, true, 0);
+        sharedAvoidance(ground, volume, -1, true, 3);
     }
 
     private static void resolvedGround(GroundPlanner planner) {
@@ -444,6 +536,11 @@ final class OrientedFollowingContract {
 
     private static void sharedAvoidance(GroundPlanner ground, VolumePlanner volume, int coordinatedIndex,
                                         boolean resolved) {
+        sharedAvoidance(ground, volume, coordinatedIndex, resolved, -1);
+    }
+    private static void sharedAvoidance(GroundPlanner ground, VolumePlanner volume,
+                                        int coordinatedIndex, boolean resolved,
+                                        int requestNeighbors) {
         var base = GroundContract.request(12, 1024, 4_000_000, 3.25);
         var request = new GroundRequest(base.world(), base.request(), 43, base.mesh(), base.gravity(),
             base.start(), base.goal(), base.moves(), base.settings(), base.limits());
@@ -457,10 +554,13 @@ final class OrientedFollowingContract {
             new Revision(198, 1), 1 << 20, 512);
         var groundDriver = new ExecutionDriver(request.body(), request.world(), request.start());
         var volumeDriver = new ExecutionDriver(volumeRequest.body(), volumeRequest.world(), volumeRequest.start());
-        try (var plan = resolved ? openAvoidingProfile(ground, request, groundGeometry, groundHost)
-                : ground.openWithOrientedFollowing(request, groundGeometry, options(groundHost, 4096));
-             var session = volume.openSessionWithOrientedFollowing(setup, NavigationSession.Strategy.LPA_STAR,
-                 volumeGeometry, volumeGeometry::validate, options(volumeHost, 4096))) {
+        try (var plan = resolved ? openAvoidingProfile(ground, request, groundGeometry, groundHost,
+                                                       requestNeighbors)
+                                 : ground.openWithOrientedFollowing(request, groundGeometry,
+                                                                    options(groundHost, 4096));
+             var session = volume.openSessionWithOrientedFollowing(
+                 setup, NavigationSession.Strategy.LPA_STAR, volumeGeometry,
+                 volumeGeometry::validate, options(volumeHost, 4096))) {
             var groundReport = plan.report();
             var volumeReport = session.report();
             for (int slice = 0; slice < 1024 && groundReport.status() == Status.PLANNING; ++slice) {
@@ -511,6 +611,13 @@ final class OrientedFollowingContract {
             try (population) {
                 var g = groundExecution.proposeAvoiding(self, .125, population, 0, true,
                     new GroundExecution.AvoidancePlane(UP, 0, 0));
+                if (requestNeighbors == 0) {
+                    require(g.command().isEmpty() && g.report().movement() == Status.MEMORY_LIMIT &&
+                                g.report().authority() == Authority.FREE &&
+                                groundDriver.effects == 0,
+                            "zero request neighbor quota refuses before effect: " + g);
+                    return;
+                }
                 var f = volumeExecution.proposeAvoiding(flying, .125, population, 1, true);
                 require(g.command().isPresent() && f.command().isPresent(),
                     "two proposals borrowing one snapshot " + g + " " + f);
@@ -533,10 +640,35 @@ final class OrientedFollowingContract {
     }
 
     private static Plan openAvoidingProfile(GroundPlanner planner, GroundRequest request,
-                                            GroundHost geometry, Host host) {
-        try (var profile = groundProfile(request, options(host, 4096))) {
-            return groundChain(planner, profile, request).openOriented(request.request(), geometry,
-                AttemptLimits.from(request.limits()), new Binding(FRAME, host, host::sample, 4096));
+                                            GroundHost geometry, Host host, int requestNeighbors) {
+        var options = options(host, 4096);
+        if (requestNeighbors < 0) {
+            try (var profile = groundProfile(request, options)) {
+                return groundChain(planner, profile, request)
+                    .openOriented(request.request(), geometry, AttemptLimits.from(request.limits()),
+                                  new Binding(FRAME, host, host::sample, 4096));
+            }
+        }
+        var sections = NavigationSections.builder()
+                           .following(requestFollowing(options, 65536, requestNeighbors))
+                           .build();
+        try (var parent = groundProfile(request, options, null, null, SectionRequestContract.ALL);
+             var child = parent.forRequest(SectionRequestContract.navigation(false), sections,
+                                           SectionRequestContract.LIMITS)) {
+            require(child.sectionRequestReport()
+                            .orElseThrow()
+                            .configuration()
+                            .orElseThrow()
+                            .following()
+                            .orElseThrow()
+                            .avoidance()
+                            .orElseThrow()
+                            .settings()
+                            .maximumNeighbors() == requestNeighbors,
+                    "native following avoidance snapshot");
+            return groundChain(planner, child, request)
+                .openOriented(request.request(), geometry, AttemptLimits.from(request.limits()),
+                              new Binding(FRAME, host, host::sample, 4096));
         }
     }
 

@@ -151,6 +151,39 @@ ou de seconde allocation de catalogue pour produire les diagnostics.
 Les sources ci-dessus motivent frontière typée, propriété et ABI ; ce choix
 de vues bornées est local et doit être qualifié par les tests de durée de vie.
 
+### Façade Java retenue
+
+NavigationSections porte les neuf sections optionnelles, avec records possédés
+et immuables. Sa Policy est un ensemble fermé de sections autorisées ; une
+surcharge requestPolicy remplace la politique complète du builder, tandis que
+l'ancienne Policy conserve sa sémantique recherche/chemin. Les anciennes
+surcharges forRequest rejoignent le même protocole de publication/nettoyage.
+Le nouvel appel compose sections et mouvements T169 dans une seule résolution.
+
+Réutiliser Steering.Settings/CompositionSettings/SpringSettings, les choix de
+recherche, PlanSmoothing.Settings et les types FacingTarget/Avoidance existants.
+Following/axes doivent décrire seulement leur propre section : réutiliser le
+PathFollowing.Settings historique entier réintroduirait ses réglages steering.
+Le diagnostic smoothing ne doit pas inventer maximumConfigurationBytes :
+c'est une borne de conversion d'entrée, absente de la configuration native.
+
+Les Limits séparent wire d'entrée, conversion native, nouveaux payloads
+mouvements/following, nombre de passes copiées et payload logique du rapport
+(clés UTF-8 et doubles). Contrôles fixes, objets Java/VM et données appelantes
+restent hors de ces compteurs ; aucune limite RSS n'en découle.
+Copier les vues d'inspection pendant la validité du handle, sous une borne
+cumulée pour les deux snapshots. Deux writers partagent les octets d'entrée
+par B puis B-utilisés, avec les bornes de clé propres aux stratégies et aux
+mouvements ; une borne de stratégie ne doit pas réduire celle d'un mouvement. Sur refus de copie après résolution, libérer
+le fils et conserver le travail natif réellement dépensé dans l'erreur ;
+ne pas transformer une résolution native READY en faux diagnostic natif.
+
+Le plafond changedStates conservé par Java doit provenir du snapshot
+incrémental résolu : reprendre celui du parent ignorerait la surcharge et
+pourrait refuser une réparation pourtant autorisée. Les sources indépendantes
+I.1/I.4, Linker et AIP-180 ci-dessus motivent type/propriété/compatibilité ;
+les tests doivent prouver ce raccord effectif, pas seulement ses records.
+
 ### Qualification et critères de fin
 
 Cinq catégories ciblées, sur Windows/Linux x64 et paquet Java installé :
@@ -177,24 +210,40 @@ sur les unités modifiées ; signaler les fichiers hors base. Aucun gain de
 performance annoncé sans mesure comparable. Après validation, archiver dans
 docs/, mettre à jour l'audit/backlog, commit/push, puis remplacer ce bloc.
 
-### État du raccord C et prochaine action
+### Dernier consommateur à raccorder
 
-Le [raccord C](docs/build.md#native-request-sections) est implémenté dans le
-protocole commun, avec inspection des valeurs, vues empruntées et quotas
-following sur les deux snapshots. Les constructeurs du plan copient directement
-checks/execution résolus, sans fusion de tolérances. Le formateur 22.1.8
-contrôle 438 fichiers ; le nommage de onze unités ne signale aucun diagnostic
-(52 fichiers couverts, 386 hors de cet audit ciblé). Dix-huit CTests par OS
-passent. Ces résultats ne qualifient pas encore les nouveaux appels Java,
-ni tous les effets des surcharges en Volume/mixte ou réparation/suivi.
+L'audit Java identifie un dernier écart pour le critère d'effet steeringAvoidance :
+le profil transporte/inspecte cette section, mais preparePhase de steering_phase.cpp
+reconstruit aujourd'hui ses NavigationSettings depuis un RgnSteeringPhaseInput
+autonome et passe nullptr comme AvoidancePhaseInput. Le builder C++ possède déjà
+buildSteeringExecution avec configuration et population d'évitement. Ne pas
+annoncer que l'inspection Java prouve l'effet de cette section sur une phase.
 
-Compléter la sélection jextract depuis les nouveaux DTO/fonctions/constantes.
-Exposer des valeurs Java immuables et les permissions dans le profil commun
-et forRequest, en composant les mouvements T169 dans le même appel. Réutiliser
-les types Steering/PlanSmoothing/PathFollowing/OrientedFollowing lorsque leur
-sémantique correspond. Copier les vues d'inspection avant fermeture ; les
-rapports Java doivent rester lisibles ensuite, sans retenir les profils.
+Après la façade/copie Java qualifiée, raccorder le profil résolu à cette préparation
+native existante, avec un modèle explicitement choisi dans sa sélection, les
+observations/callbacks courants et la couverture/identité d'une population.
+Conserver l'unique autorité et la distinction suivi/phase locale ; aucune copie
+Java de l'ORCA, du modèle ou du résolveur. Compléter les DTO/quotas/durées de vie
+avant de coder cette entrée, avec les sources de contrats ci-dessus et les sources
+d'évitement natives déjà documentées. T170 ne se ferme pas sur un champ seulement
+inspectable quand son critère exige un effet physique.
 
-Qualifier les cinq catégories Java et les effets réels Ground/Volume/mixte,
-réparation/orientation, thread/réentrance, quotas et paquet installé sur
-Windows/Linux. T170 et l'objectif global restent ouverts au seul raccord C.
+### État qualifié et prochaine action
+
+Le [raccord C](docs/build.md#native-request-sections) et la [façade Java](docs/build.md#java-request-sections)
+sont implémentés. Cinq catégories passent par OS dans le build et le paquet
+installé, ainsi que sept régressions Java directes. Les 18 CTests par OS
+qualifient l'unité native inchangée. Les dix fichiers Java sont formatés en
+22.1.8 avec préservation des tokens et idempotence. La génération FFM conserve
+170 fonctions, 235 structs, 18 callbacks et 200 constantes ; argfile Windows
+39 242 octets sous le plafond existant. Les SDK temporaires sont retirés.
+
+Le dernier critère non prouvé est le consommateur local de steeringAvoidance,
+décrit ci-dessus. Auditer buildSteeringExecution, SteeringHostWorld,
+AvoidanceSnapshot et les préparations retenues avant d'établir le DTO additif
+de préparation depuis profil. Réutiliser le même protocole/autorité, avec un
+modèle de la sélection du profil, les observations/monde courants, une
+population et sa couverture explicites. Documenter interfaces, lifetimes,
+quotas et sources d'évitement, puis implémenter et qualifier C/Java sur les
+deux OS. Ne pas reconstruire un nouveau résolveur ou une autorité parallèle.
+T170 et l'objectif global restent ouverts ; aucune case globale n'est fermée.

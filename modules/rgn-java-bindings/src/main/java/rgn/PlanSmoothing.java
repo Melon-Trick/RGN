@@ -3,6 +3,7 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SegmentAllocator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -78,7 +79,7 @@ public final class PlanSmoothing {
     public record Report(Status status, boolean committed, boolean changed, long work, long attempts,
                          long completedPasses, long peakScratchBytes, long outputBytes) {}
 
-    static MemorySegment write(Arena call, Settings settings) {
+    static MemorySegment write(SegmentAllocator call, Settings settings) {
         var wire = RgnSmoothingSettings.allocate(call);
         var count = settings.strategies().size();
         // K IDs are serialized once in O(K) time and temporary wire bytes.

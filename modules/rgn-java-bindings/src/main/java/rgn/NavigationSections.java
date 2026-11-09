@@ -1,0 +1,236 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Strategy;
+import rgn.GroundRequest.Vec3;
+import rgn.OrientedFollowing.FacingTarget;
+import rgn.Steering.CompositionSettings;
+import rgn.Steering.Settings;
+import rgn.Steering.SpringSettings;
+import rgn.internal.ffm.RgnNative;
+
+/** Whole native request sections. Absence inherits; zero remains explicit. */
+public record
+    NavigationSections(Optional<Strategy> strategy, Optional<Checks> checks,
+                       Optional<Sequence> sequence, Optional<Execution> execution,
+                       Optional<Incremental> incremental, Optional<SteeringSettings> steering,
+                       Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
+                       Optional<Avoidance> steeringAvoidance) {
+    public NavigationSections {
+        Objects.requireNonNull(strategy);
+        Objects.requireNonNull(checks);
+        Objects.requireNonNull(sequence);
+        Objects.requireNonNull(execution);
+        Objects.requireNonNull(incremental);
+        Objects.requireNonNull(steering);
+        Objects.requireNonNull(smoothing);
+        Objects.requireNonNull(following);
+        Objects.requireNonNull(steeringAvoidance);
+    }
+
+    /** Closed section permissions, granted only by the root profile's owner. */
+    public enum Section {
+        STRATEGY(RgnNative.rgnProfileRequestStrategy()),
+        SEARCH(RgnNative.rgnProfileRequestSearch()),
+        CHECKS(RgnNative.rgnProfileRequestChecks()),
+        SEQUENCE(RgnNative.rgnProfileRequestSequence()),
+        EXECUTION(RgnNative.rgnProfileRequestExecution()),
+        PATH(RgnNative.rgnProfileRequestPath()),
+        INCREMENTAL(RgnNative.rgnProfileRequestIncremental()),
+        STEERING(RgnNative.rgnProfileRequestSteering()),
+        SMOOTHING(RgnNative.rgnProfileRequestSmoothing()),
+        FOLLOWING(RgnNative.rgnProfileRequestFollowing()),
+        STEERING_AVOIDANCE(RgnNative.rgnProfileRequestSteeringAvoidance());
+        final int wire;
+        Section(int wire) {
+            this.wire = wire;
+        }
+    }
+    public record Policy(Set<Section> allowed) {
+        public Policy {
+            allowed = Set.copyOf(allowed);
+        }
+        public static Policy allow(Section... values) {
+            return new Policy(Set.of(values));
+        }
+    }
+    public record Checks(long bytes, double positionError, double velocityError) {
+        public Checks {
+            requireNonnegative(bytes);
+        }
+    }
+    public record Sequence(long phases, long scratchBytes, long bytes) {
+        public Sequence {
+            requireNonnegative(phases, scratchBytes, bytes);
+        }
+    }
+    public record Execution(double positionError, double velocityError, double timeError,
+                            double maximumStep, long samplingBytes) {
+        public Execution {
+            requireNonnegative(samplingBytes);
+        }
+    }
+    public record
+        Incremental(NavigationSession.Strategy strategy, long scratchBytes, long changedStates) {
+        public Incremental {
+            Objects.requireNonNull(strategy);
+            requireNonnegative(scratchBytes, changedStates);
+        }
+    }
+    /** Translation/angular settings and resource limits; no observation or actuation. */
+    public record
+        SteeringSettings(Settings settings, long maximumTerms, long scratchBytes,
+                         CompositionSettings composition, Optional<SpringSettings> spring) {
+        public SteeringSettings {
+            Objects.requireNonNull(settings);
+            Objects.requireNonNull(composition);
+            Objects.requireNonNull(spring);
+            requireNonnegative(maximumTerms, scratchBytes);
+        }
+    }
+    public record Avoidance(Revision frame, OrientedFollowing.Avoidance settings) {
+        public Avoidance {
+            Objects.requireNonNull(frame);
+            Objects.requireNonNull(settings);
+        }
+    }
+    /** Axes only. Their steering parameters belong to the independent steering section. */
+    public record Axes(Optional<String> radial, Optional<String> tangential, String facing,
+                       FacingTarget facingTarget, Optional<Vec3> tangentNormal,
+                       Optional<Vec3> facingNormal, Optional<Vec3> reversalAxis) {
+        public Axes {
+            Objects.requireNonNull(radial);
+            Objects.requireNonNull(tangential);
+            Objects.requireNonNull(facing);
+            Objects.requireNonNull(facingTarget);
+            Objects.requireNonNull(tangentNormal);
+            Objects.requireNonNull(facingNormal);
+            Objects.requireNonNull(reversalAxis);
+        }
+    }
+    public record
+        Following(Optional<String> strategy, List<Double> weights, double lookAheadDistance,
+                  double maximumPhaseCost, long maximumLookAheadPhases, long maximumModels,
+                  long maximumFixedJunctions, long maximumCandidates, long maximumKeyBytes,
+                  long scratchBytes, long policyBytes, long maximumRecoveryPhases,
+                  Optional<Axes> axes, Optional<Avoidance> avoidance) {
+        public Following {
+            Objects.requireNonNull(strategy);
+            weights = List.copyOf(weights);
+            Objects.requireNonNull(axes);
+            Objects.requireNonNull(avoidance);
+            requireNonnegative(maximumLookAheadPhases, maximumModels, maximumFixedJunctions,
+                               maximumCandidates, maximumKeyBytes, scratchBytes, policyBytes,
+                               maximumRecoveryPhases);
+        }
+    }
+    /** Wire input, native conversion/movement tables, following tables and report payload
+     * have separate caps. Report bytes count UTF-8 keys and doubles across both snapshots.
+     * Fixed controls, Java object/VM storage, inherited tables and host memory are separate. */
+    public record Limits(MovementRequest.Limits movement, long followingBytes,
+                         long maximumSmoothingPasses, long maximumReportBytes) {
+        public Limits {
+            Objects.requireNonNull(movement);
+            requireNonnegative(followingBytes, maximumSmoothingPasses, maximumReportBytes);
+        }
+    }
+    /** Native layer provenance. The repair strategy/resources pass through a
+     * request layer internally even when the external request inherits them. */
+    public record Origins(Set<Section> present, Set<Section> request, Set<Section> profile) {
+        public Origins {
+            present = Set.copyOf(present);
+            request = Set.copyOf(request);
+            profile = Set.copyOf(profile);
+        }
+    }
+    public record IncrementalResources(long scratchBytes, long changedStates) {}
+    /** Native retained settings omit the input-only smoothing conversion byte cap. */
+    public record
+        Smoothing(List<String> strategies, long maximumPasses, long maximumAttempts,
+                  long maximumSpan, long maximumModels, long maximumFixedJunctions,
+                  long scratchBytes, long outputBytes, Optional<PlanSmoothing.Gradient> gradient) {
+        public Smoothing {
+            strategies = List.copyOf(strategies);
+            Objects.requireNonNull(gradient);
+        }
+    }
+    public record
+        Configuration(Origins origins, String strategy, Checks checks, Sequence sequence,
+                      Execution execution, Optional<IncrementalResources> incremental,
+                      Optional<SteeringSettings> steering, Optional<Smoothing> smoothing,
+                      Optional<Following> following, Optional<Avoidance> steeringAvoidance) {}
+    public record FollowingStatistics(long candidates, long residentBytes, long peakBytes,
+                                      long quotaControlBytes, boolean sharedTable) {}
+    /** Successful snapshots own all Java values. Failed resolutions have no partial configuration. */
+    public record Report(MovementRequest.Report movement, Optional<Configuration> configuration,
+                         Optional<Configuration> repair, FollowingStatistics following,
+                         FollowingStatistics repairFollowing, long followingResidentBytes,
+                         long followingPeakBytes, long copiedReportBytes) {}
+
+    public static Builder builder() {
+        return new Builder();
+    }
+    public static final class Builder {
+        private Optional<Strategy> strategy = Optional.empty();
+        private Optional<Checks> checks = Optional.empty();
+        private Optional<Sequence> sequence = Optional.empty();
+        private Optional<Execution> execution = Optional.empty();
+        private Optional<Incremental> incremental = Optional.empty();
+        private Optional<SteeringSettings> steering = Optional.empty();
+        private Optional<PlanSmoothing.Settings> smoothing = Optional.empty();
+        private Optional<Following> following = Optional.empty();
+        private Optional<Avoidance> steeringAvoidance = Optional.empty();
+        private Builder() {
+        }
+        public Builder strategy(Strategy value) {
+            strategy = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder checks(Checks value) {
+            checks = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder sequence(Sequence value) {
+            sequence = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder execution(Execution value) {
+            execution = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder incremental(Incremental value) {
+            incremental = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder steering(SteeringSettings value) {
+            steering = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder smoothing(PlanSmoothing.Settings value) {
+            smoothing = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder following(Following value) {
+            following = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public Builder steeringAvoidance(Avoidance value) {
+            steeringAvoidance = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
+        public NavigationSections build() {
+            return new NavigationSections(strategy, checks, sequence, execution, incremental,
+                                          steering, smoothing, following, steeringAvoidance);
+        }
+    }
+    private static void requireNonnegative(long... values) {
+        for (long value : values)
+            if (value < 0)
+                throw new IllegalArgumentException("Navigation section quotas must be nonnegative");
+    }
+}

@@ -28,6 +28,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnMovementRequestReport;
+import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnSteeringKey;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -102,6 +103,7 @@ public final class NavigationProfile implements AutoCloseable {
     private MemorySegment handle;
     private final Optional<NavigationRequest.Report> requestReport;
     private final Optional<MovementRequest.Report> movementRequestReport;
+    private final Optional<NavigationSections.Report> sectionRequestReport;
 
     private NavigationProfile(MemorySegment handle, long setupWork, long changedStates) {
         this(handle, setupWork, changedStates, Optional.empty());
@@ -115,6 +117,14 @@ public final class NavigationProfile implements AutoCloseable {
     private NavigationProfile(MemorySegment handle, long setupWork, long changedStates,
                               Optional<NavigationRequest.Report> requestReport,
                               Optional<MovementRequest.Report> movementRequestReport) {
+        this(handle, setupWork, changedStates, requestReport, movementRequestReport,
+             Optional.empty());
+    }
+    private NavigationProfile(MemorySegment handle, long setupWork, long changedStates,
+                              Optional<NavigationRequest.Report> requestReport,
+                              Optional<MovementRequest.Report> movementRequestReport,
+                              Optional<NavigationSections.Report> sectionRequestReport) {
+        this.sectionRequestReport = sectionRequestReport;
         this.movementRequestReport = movementRequestReport;
         this.requestReport = requestReport;
         this.handle = handle;
@@ -137,6 +147,7 @@ public final class NavigationProfile implements AutoCloseable {
         private OrientedFollowing.Policy orientation;
         private RepairSettings repair;
         private MovementRequest.Policy movementRequestPolicy;
+        private NavigationSections.Policy sectionRequestPolicy;
         private NavigationRequest.Policy requestPolicy = new NavigationRequest.Policy(false, false);
 
         private Builder() {}
@@ -188,6 +199,13 @@ public final class NavigationProfile implements AutoCloseable {
 
         public Builder requestPolicy(NavigationRequest.Policy value) {
             requestPolicy = Objects.requireNonNull(value);
+            sectionRequestPolicy = null;
+            return this;
+        }
+
+        /** Replace the complete external section policy; missing sections remain denied. */
+        public Builder requestPolicy(NavigationSections.Policy value) {
+            sectionRequestPolicy = Objects.requireNonNull(value);
             return this;
         }
 
@@ -258,6 +276,8 @@ public final class NavigationProfile implements AutoCloseable {
             int allowed =
                 (builder.requestPolicy.search() ? RgnNative.rgnProfileRequestSearch() : 0) |
                 (builder.requestPolicy.path() ? RgnNative.rgnProfileRequestPath() : 0);
+            if (builder.sectionRequestPolicy != null)
+                allowed = NavigationSectionsWire.policy(builder.sectionRequestPolicy);
             RgnNavigationProfileOptions.allowedRequestSections(options, allowed);
             int code =
                 builder.movementRequestPolicy == null
@@ -325,8 +345,61 @@ public final class NavigationProfile implements AutoCloseable {
         }
     }
 
+    /** Resolve sections while inheriting the movement selection and objectives. */
+    public NavigationProfile forRequest(NavigationRequest request, NavigationSections sections,
+                                        NavigationSections.Limits limits) {
+        return forSections(request, sections, null, limits);
+    }
+
+    /** Resolve all supplied typed sections and movement overrides atomically in native code. */
+    public NavigationProfile forRequest(NavigationRequest request, NavigationSections sections,
+                                        MovementRequest movements,
+                                        NavigationSections.Limits limits) {
+        return forSections(request, sections, Objects.requireNonNull(movements), limits);
+    }
+
+    private NavigationProfile forSections(NavigationRequest request, NavigationSections sections,
+                                          MovementRequest movements,
+                                          NavigationSections.Limits limits) {
+        requireOpen();
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(sections);
+        Objects.requireNonNull(limits);
+        try (var call = Arena.ofConfined()) {
+            var wire = new SteeringWire(call, limits.movement().wireBytes(),
+                                        limits.movement().navigation().strategyKeyBytes());
+            var input = NavigationSectionsWire.request(wire, sections, limits);
+            // Both encodings share B bytes, but strategy and movement keys
+            // have independent native limits. The second writer only gets B-used.
+            var movementInput =
+                movements == null
+                    ? MemorySegment.NULL
+                    : MovementRequestWire.request(
+                          new SteeringWire(call, limits.movement().wireBytes() - wire.used(),
+                                           limits.movement().navigation().movementKeyBytes()),
+                          movements, limits.movement());
+            var output = call.allocate(ADDRESS);
+            var report = RgnNavigationSectionReport.allocate(call);
+            int code = RgnNative.rgnNavigationProfileResolveSections(
+                handle, NavigationRequestWire.request(call, request), input, movementInput,
+                NavigationSectionsWire.limits(call, limits), output, report);
+            var movementReport = RgnNavigationSectionReport.movement(report);
+            return resolvedRequest(code, output,
+                                   RgnMovementRequestReport.navigation(movementReport),
+                                   movementReport, report, limits);
+        } catch (SteeringWire.Failure error) {
+            throw failure(error.status, 0);
+        }
+    }
+
     private NavigationProfile resolvedRequest(int code, MemorySegment output, MemorySegment report,
                                               MemorySegment movements) {
+        return resolvedRequest(code, output, report, movements, MemorySegment.NULL, null);
+    }
+
+    private NavigationProfile resolvedRequest(int code, MemorySegment output, MemorySegment report,
+                                              MemorySegment movements, MemorySegment sections,
+                                              NavigationSections.Limits limits) {
         var status = Status.fromWire(code);
         if (status != Status.READY) {
             // Reentrant calls leave outputs untouched. A Java conversion failure
@@ -334,9 +407,13 @@ public final class NavigationProfile implements AutoCloseable {
             var details = movements.equals(MemorySegment.NULL) || status == Status.REENTRANT
                               ? null
                               : MovementRequestWire.report(movements);
+            var sectionDetails = sections.equals(MemorySegment.NULL) || status == Status.REENTRANT
+                                     ? null
+                                     : NavigationSectionReportWire.report(
+                                           MemorySegment.NULL, sections, details, limits);
             throw new PlanningException(
-                new Report(status, RgnNavigationRequestReport.work(report), 0, 0, 0), null,
-                details);
+                new Report(status, RgnNavigationRequestReport.work(report), 0, 0, 0), null, details,
+                sectionDetails);
         }
         var child = output.get(ADDRESS, 0);
         if (child.equals(MemorySegment.NULL)) {
@@ -349,12 +426,34 @@ public final class NavigationProfile implements AutoCloseable {
             var navigation = nativeReport.isPresent()
                                  ? nativeReport.orElseThrow().navigation().orElseThrow()
                                  : NavigationRequestWire.report(report);
-            return new NavigationProfile(child, navigation.work(), changedStates,
-                                         Optional.of(navigation), nativeReport);
+            Optional<NavigationSections.Report> sectionDetails = Optional.empty();
+            if (!sections.equals(MemorySegment.NULL)) {
+                try {
+                    sectionDetails = Optional.of(NavigationSectionReportWire.report(
+                        child, sections, nativeReport.orElseThrow(), limits));
+                } catch (SteeringWire.Failure error) {
+                    // Native resolution succeeded, but Java could not own the report.
+                    // Preserve its work/details and let the outer guard destroy child.
+                    throw new PlanningException(
+                        new Report(error.status, navigation.work(), 0, 0, 0), error,
+                        nativeReport.orElseThrow());
+                }
+            }
+            long resolvedChangedStates =
+                sectionDetails.flatMap(NavigationSections.Report::repair)
+                    .flatMap(NavigationSections.Configuration::incremental)
+                    .map(NavigationSections.IncrementalResources::changedStates)
+                    .orElse(changedStates);
+            return new NavigationProfile(child, navigation.work(), resolvedChangedStates,
+                                         Optional.of(navigation), nativeReport, sectionDetails);
         } catch (Throwable error) {
             RgnNative.rgnNavigationProfileDestroy(child);
             throw error;
         }
+    }
+
+    public Optional<NavigationSections.Report> sectionRequestReport() {
+        return sectionRequestReport;
     }
 
     public Optional<MovementRequest.Report> movementRequestReport() {

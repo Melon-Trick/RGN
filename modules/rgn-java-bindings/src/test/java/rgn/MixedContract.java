@@ -374,6 +374,13 @@ public final class MixedContract {
     private static NavigationProfile resolve(MixedRequest request, boolean smoothing,
                                              Policy orientation, RepairSettings repair,
                                              MovementRequest.Policy movementPolicy) {
+        return resolve(request, smoothing, orientation, repair, movementPolicy, null);
+    }
+
+    private static NavigationProfile resolve(MixedRequest request, boolean smoothing,
+                                             Policy orientation, RepairSettings repair,
+                                             MovementRequest.Policy movementPolicy,
+                                             NavigationSections.Policy sectionPolicy) {
         var ground = request.ground();
         var caps = ground.limits();
         var settings = ground.settings();
@@ -402,6 +409,8 @@ public final class MixedContract {
         }
         if (movementPolicy != null)
             builder.movementRequestPolicy(movementPolicy);
+        if (sectionPolicy != null)
+            builder.requestPolicy(sectionPolicy);
         return builder.resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(2048, 4096, 5, 64, 8192, 8192));
     }
 
@@ -519,16 +528,30 @@ public final class MixedContract {
     static void movementRequestProfile() {
         requestProfile(true);
     }
+    static void sectionRequestProfile(NavigationSections sections, Status expected) {
+        requestProfile(false, sections, expected);
+    }
     private static void requestProfile(boolean movementOverrides) {
+        requestProfile(movementOverrides, null, Status.READY);
+    }
+    private static void requestProfile(boolean movementOverrides, NavigationSections sections,
+                                       Status expected) {
         var request = fixture(4096, 4_000_000, 4);
         var move = request.volume().moves().getFirst().movement().model();
         var updatedModel = new Revision(move.identity(), move.revision() + 1);
         var world = new Host();
         world.localBounds = request.volume().domain().localBounds();
-        try (var parent = movementOverrides ? resolve(request, false, null, null,
-                                                      new MovementRequest.Policy(true, true, true))
-                                            : resolve(request);
-             var child = movementOverrides
+        boolean resolved = false;
+        try (var parent =
+                 sections != null
+                     ? resolve(request, false, null, null, null, SectionRequestContract.ALL)
+                 : movementOverrides ? resolve(request, false, null, null,
+                                               new MovementRequest.Policy(true, true, true))
+                                     : resolve(request);
+             var child = sections != null
+                             ? parent.forRequest(SectionRequestContract.navigation(false), sections,
+                                                 SectionRequestContract.LIMITS)
+                         : movementOverrides
                              ? parent.forRequest(
                                    MovementRequestContract.navigation(false),
                                    MovementRequestContract.costOverride("volume", updatedModel),
@@ -537,6 +560,7 @@ public final class MixedContract {
                                    new NavigationRequest(new Revision(203, 1), Optional.empty(),
                                                          Optional.empty(), OptionalLong.empty()),
                                    new NavigationRequest.Limits(8192, 128, 4, 64, 4, 0))) {
+            resolved = true;
             parent.close();
             try (var plan = chain(child, request)
                                 .open(request.ground().request(), world, world::classify,
@@ -545,6 +569,11 @@ public final class MixedContract {
                 var report = plan.report();
                 for (int step = 0; step < 128 && report.status() == Status.PLANNING; ++step)
                     report = plan.advance(64);
+                if (expected != Status.READY) {
+                    require(report.status() == expected,
+                            "typed sequence cap changes preparation: " + report);
+                    return;
+                }
                 require(report.status() == Status.READY && report.phases() == MODELS.size(),
                         "mixed chain uses shared request snapshot after parent closure");
                 if (movementOverrides) {
@@ -560,6 +589,11 @@ public final class MixedContract {
                     require(found, "mixed path retains its Volume segment");
                 }
             }
+        } catch (PlanningException failure) {
+            if (expected == Status.READY)
+                throw failure;
+            require(resolved && failure.report().status() == expected,
+                    "section resolved before preparation refusal: " + failure.report());
         }
     }
 

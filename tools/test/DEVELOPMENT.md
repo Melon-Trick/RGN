@@ -3093,3 +3093,17 @@ restent empruntés au profil. Cibler
 `^rgn[.]java-(section-request-|profile-request-|movement-request-|ground-contract$|volume-contract$|mixed-contract$)`.
 Réutiliser les deux arbres existants. Cette portée C ne qualifie ni les records
 Java à venir ni tous les parcours de suivi orienté/évitement ; T170 reste ouverte.
+
+
+Pour le raccord Java T170, cibler testSectionRequestJava et testSectionRequestPackage
+sur Windows/Linux après génération FFM depuis le même en-tête. Cinq catégories :
+permissions, valeurs/propriété, ressources, effets physiques, compositions/réparation.
+Réutiliser les helpers Volume/mixte/orienté ; leurs appels ciblés ne lancent pas
+leurs campagnes entières. Régressions directes : testProfileRequestJava,
+testMovementRequestJava, testGroundJava, testVolumeJava, testMixedJava,
+testGroundSessionJava et testSteeringJava. Les plafonds de copies de rapport
+sont distincts du wire d'entrée et des quotas de tables natives ; un refus
+après résolution doit détruire le fils et conserver le travail natif.
+Pas de campagne Studio/Paper ni de solveurs hors des réparations directement
+affectées. Le paquet installé rejoue uniquement le nouveau contrat et son
+précontrôle, avec les mêmes produits installés réutilisés.

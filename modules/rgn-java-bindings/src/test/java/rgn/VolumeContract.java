@@ -103,7 +103,14 @@ public final class VolumeContract {
     static void movementRequestProfile() {
         requestProfile(true);
     }
+    static void sectionRequestProfile(NavigationSections sections, Status expected) {
+        requestProfile(false, sections, expected);
+    }
     private static void requestProfile(boolean movementOverrides) {
+        requestProfile(movementOverrides, null, Status.READY);
+    }
+    private static void requestProfile(boolean movementOverrides, NavigationSections sections,
+                                       Status expected) {
         var request = fixture(1024, 1 << 20, GOAL);
         var caps = request.limits();
         var execution = caps.preparation();
@@ -123,11 +130,17 @@ public final class VolumeContract {
                     List.of(new NamedMove("volume", move.movement(),
                                           OptionalDouble.of(move.maximumControlAcceleration()))),
                     List.of("volume"));
+        if (sections != null)
+            builder.requestPolicy(SectionRequestContract.ALL);
         if (movementOverrides)
             builder.movementRequestPolicy(new MovementRequest.Policy(false, true, false));
+        boolean resolved = false;
         try (var parent = builder.resolve(new Revision(200, 1), new Revision(201, 1),
                                           new SetupLimits(8192, 4096, 4, 64, 8192, 8192));
-             var child = movementOverrides
+             var child = sections != null
+                             ? parent.forRequest(SectionRequestContract.navigation(false), sections,
+                                                 SectionRequestContract.LIMITS)
+                         : movementOverrides
                              ? parent.forRequest(
                                    MovementRequestContract.navigation(false),
                                    MovementRequestContract.costOverride("volume", updatedModel),
@@ -136,6 +149,7 @@ public final class VolumeContract {
                                    new NavigationRequest(new Revision(203, 1), Optional.empty(),
                                                          Optional.empty(), OptionalLong.empty()),
                                    new NavigationRequest.Limits(8192, 128, 4, 64, 4, 0))) {
+            resolved = true;
             parent.close();
             var host = movementOverrides ? new Host(updatedModel) : new Host();
             try (var plan = new VolumeNavigation()
@@ -156,6 +170,11 @@ public final class VolumeContract {
                 var report = plan.report();
                 for (int step = 0; step < 128 && report.status() == Status.PLANNING; ++step)
                     report = plan.advance(64);
+                if (expected != Status.READY) {
+                    require(report.status() == expected,
+                            "typed sequence cap changes preparation: " + report);
+                    return;
+                }
                 require(report.status() == Status.READY && report.phases() > 0,
                         "Volume chain uses shared request snapshot after parent closure");
                 if (movementOverrides)
@@ -163,6 +182,11 @@ public final class VolumeContract {
                                 plan.phase(0).orElseThrow().model().equals(updatedModel),
                             "Volume applies native objective after profile closure");
             }
+        } catch (PlanningException failure) {
+            if (expected == Status.READY)
+                throw failure;
+            require(resolved && failure.report().status() == expected,
+                    "section resolved before preparation refusal: " + failure.report());
         }
     }
 
