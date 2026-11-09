@@ -3059,3 +3059,13 @@ Volume/mixte/orienté sont appelés sans lancer leurs campagnes entières depuis
 cette tâche. Pour le créateur commun modifié, ajouter les régressions directes
 `testGroundJava`, `testVolumeJava`, `testMixedJava`, `testGroundSessionJava`,
 `testSteeringJava`. Pas de campagne Studio/Paper ni des autres produits.
+
+
+Pour le transport de mouvements T169, construire
+`rgn_java_movement_request_contract`, `rgn_java_profile_request_contract`,
+`rgn_java_contract`, `rgn_java_volume_contract`, `rgn_java_mixed_contract`.
+Cibler `^rgn[.]java-(movement-request-|profile-request-|ground-contract$|volume-contract$|mixed-contract$)`
+dans les arbres Windows/Linux, puis `^rgn[.]profile-` dans le noyau.
+Cinq nouvelles catégories, cinq régressions T168, trois domaines et cinq
+contrats natifs : 18 CTests par OS. Cette portée C ne valide pas encore la
+façade Java/DSL ni le paquet installé de T169.

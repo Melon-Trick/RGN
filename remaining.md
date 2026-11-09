@@ -94,6 +94,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et écarts réels. Le [raccord recherche/chemin](docs/build.md#java-request-configuration)
   qualifie les snapshots natifs sous permissions sur Windows/Linux x64 ;
   les autres blocs et le chaînage général restent ouverts.
+  Le [transport C T169](docs/build.md#native-movement-request) raccorde sélection,
+  objectifs et génération restrictive ; sa façade Java reste à qualifier.
   La qualification de chaque chaîne passe par un hôte de test générique
   en C++ et via le binding Java, puis par les adaptateurs de jeu concernés.
   La [première demande Ground T139](docs/build.md#java-robotics-dsl-control)

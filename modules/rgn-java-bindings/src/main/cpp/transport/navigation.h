@@ -2044,6 +2044,91 @@ rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input
                                           const RgnProfileOrientation* orientation,
                                           RgnNavigationProfile** profile,
                                           uint64_t* workUsed);
+/* Movement overrides are borrowed through resolution. Null selection means
+   inherit ONLY when hasSelection is zero; an explicitly empty selection removes
+   all movements. No physical definition replacement is part of this contract. */
+typedef struct RgnMovementRequestPolicy {
+    uint32_t selection, objective, generation, reserved;
+} RgnMovementRequestPolicy;
+typedef struct RgnMovementObjective {
+    RgnRevision model;
+    double costPerSecond, fixedCost;
+    int32_t priority;
+    uint32_t reserved;
+} RgnMovementObjective;
+typedef struct RgnMovementGeneration {
+    double maximumDistance;
+    const double* durations;
+    uint64_t durationCount;
+} RgnMovementGeneration;
+typedef struct RgnMovementOverride {
+    RgnSteeringKey key;
+    const RgnMovementObjective* objective;
+    const RgnMovementGeneration* generation;
+} RgnMovementOverride;
+typedef struct RgnMovementRequest {
+    uint32_t hasSelection, reserved;
+    const RgnSteeringKey* selection;
+    uint64_t selectionCount;
+    const RgnMovementOverride* overrides;
+    uint64_t overrideCount;
+} RgnMovementRequest;
+typedef struct RgnMovementResolutionLimits {
+    RgnNavigationResolutionLimits navigation;
+    uint64_t inputBytes, movementBytes;
+} RgnMovementResolutionLimits;
+enum {
+    rgnMovementIssueNone,
+    rgnMovementIssueInvalid,
+    rgnMovementIssueDuplicateKey,
+    rgnMovementIssueUnknownKey,
+    rgnMovementIssueRevisionConflict,
+    rgnMovementIssueStale,
+    rgnMovementIssueUnsupported,
+    rgnMovementIssueEntryLimit,
+    rgnMovementIssueKeyLimit,
+    rgnMovementIssueDurationLimit,
+    rgnMovementIssueWorkLimit,
+    rgnMovementIssueMemoryLimit,
+    rgnMovementIssueAllocationFailure
+};
+typedef struct RgnMovementConfigurationReport {
+    RgnRevision effective, catalogue, profile, request;
+    uint32_t hasRequest, selectionOrigin, sharedTable, reserved;
+    uint64_t selected, sharedEntries, changedEntries, residentBytes, peakBytes, quotaControlBytes;
+} RgnMovementConfigurationReport;
+typedef struct RgnMovementRequestReport {
+    RgnNavigationRequestReport navigation;
+    RgnMovementConfigurationReport configuration, repair;
+    uint32_t movementIssue, reserved;
+    uint64_t inputPeakBytes, tablesResidentBytes, tablesPeakBytes;
+} RgnMovementRequestReport;
+/* Null policy denies movement overrides. Existing navigation permissions and
+   repair/orientation options use their unchanged DTO. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfileInput* input,
+                                             const RgnNamedProfileMove* catalogue,
+                                             uint64_t catalogueCount,
+                                             const RgnSteeringKey* selection,
+                                             uint64_t selectionCount,
+                                             const RgnNavigationProfileOptions* options,
+                                             const RgnMovementRequestPolicy* policy,
+                                             RgnNavigationProfile** profile,
+                                             uint64_t* workUsed);
+/* One work budget covers conversion and both snapshots. movementBytes bounds
+   the combined NEW movement-table payload peak (including native scratch).
+   Controls, navigation values/keys, inherited payloads, allocators and host
+   storage are separate. No builder-local resource backs retained allocations.
+   A failure publishes no child; counters on failure describe work/conversion
+   only, and movementIssue is set when the native resolver reports one.
+   Thread/lifetime/base restrictions are the same as ResolveRequest. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileResolveMovementRequest(const RgnNavigationProfile* parent,
+                                           const RgnNavigationRequest* navigation,
+                                           const RgnMovementRequest* movements,
+                                           const RgnMovementResolutionLimits* limits,
+                                           RgnNavigationProfile** profile,
+                                           RgnMovementRequestReport* report);
 /* Each static plan borrows a separate callback context until destruction. */
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfile* profile,

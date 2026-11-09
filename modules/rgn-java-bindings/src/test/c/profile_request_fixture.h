@@ -1,0 +1,66 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "navigation.h"
+#include <stddef.h>
+
+static RgnStatus profileRoot(uint32_t allowed,
+                             int repair,
+                             const RgnMovementRequestPolicy* policy,
+                             int selectBoth,
+                             RgnNavigationProfile** output) {
+    const RgnNavigationProfileInput input = {.profile = {200, 1},
+                                             .catalogue = {201, 1},
+                                             .strategy = rgnAStar,
+                                             .positionError = 1e-6,
+                                             .velocityError = 1e-6,
+                                             .timeError = 1e-6,
+                                             .maximumStep = .125,
+                                             .searchStates = 1024,
+                                             .queueEntries = 2048,
+                                             .searchBytes = 1 << 22,
+                                             .pathBytes = 1 << 20,
+                                             .checkBytes = 1 << 18,
+                                             .sequencePhases = 64,
+                                             .sequenceScratchBytes = 1 << 20,
+                                             .sequenceBytes = 1 << 20,
+                                             .samplingBytes = 1 << 18,
+                                             .work = 4096,
+                                             .inputBytes = 4096,
+                                             .movementEntries = 2,
+                                             .movementKeyBytes = 32,
+                                             .catalogueBytes = 8192,
+                                             .selectionBytes = 8192};
+    const RgnNamedProfileMove entry = {.entry = {.key = {"floor", 5},
+                                                 .movement = {.model = {3, 1},
+                                                              .speed = 12,
+                                                              .acceleration = 32,
+                                                              .range = 8,
+                                                              .maximumDuration = 2,
+                                                              .generationDistance = 8,
+                                                              .duration = 2,
+                                                              .costPerSecond = 1,
+                                                              .metric = rgnSpatial,
+                                                              .contact = rgnContinuousSupport,
+                                                              .endpoints = rgnSupportRequired}}};
+    const RgnNavigationRepairSettings incremental = {{202, 1}, rgnDStarLite, 0, 1 << 22, 1024};
+    const RgnNavigationProfileOptions options = {.repair = repair ? &incremental : NULL,
+                                                 .allowedRequestSections = allowed};
+    uint64_t work;
+    RgnNamedProfileMove catalogue[] = {entry, entry};
+    catalogue[1].entry.key = (RgnSteeringKey){"other", 5};
+    catalogue[1].entry.movement.model.identity = 4;
+    catalogue[1].entry.movement.costPerSecond = 3;
+    const RgnSteeringKey selected[] = {catalogue[0].entry.key, catalogue[1].entry.key};
+    return policy
+               ? rgnNavigationProfileCreateWithMovementPolicy(&input,
+                                                              catalogue,
+                                                              2,
+                                                              selected,
+                                                              selectBoth ? 2 : 1,
+                                                              &options,
+                                                              policy,
+                                                              output,
+                                                              &work)
+               : rgnNavigationProfileCreateConfigured(
+                     &input, catalogue, 2, selected, selectBoth ? 2 : 1, &options, output, &work);
+}

@@ -5,8 +5,7 @@
 using namespace rgn;
 using namespace rgn_java;
 
-namespace {
-RgnStatus wireCatalogue(MovementCatalogueStatus status) noexcept {
+RgnStatus rgn_java::catalogueStatus(MovementCatalogueStatus status) noexcept {
     switch (status) {
         case MovementCatalogueStatus::ready:
             return rgnReady;
@@ -28,7 +27,8 @@ RgnStatus wireCatalogue(MovementCatalogueStatus status) noexcept {
     }
 }
 
-RgnStatus viewKey(RgnSteeringKey key, uint64_t limit, std::string_view& output) noexcept {
+RgnStatus
+rgn_java::profileKey(RgnSteeringKey key, uint64_t limit, std::string_view& output) noexcept {
     if (!key.data || !key.bytes)
         return rgnInvalid;
     if (key.bytes > limit || key.bytes > PTRDIFF_MAX)
@@ -37,6 +37,7 @@ RgnStatus viewKey(RgnSteeringKey key, uint64_t limit, std::string_view& output) 
     return rgnReady;
 }
 
+namespace {
 RgnNavigationProfileInput commonInput(const RgnGroundProfileInput& input) noexcept {
     return {input.profile,        input.catalogue,       input.strategy,
             input.reserved,       input.positionError,   input.velocityError,
@@ -90,7 +91,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   std::optional<NavigationConfiguration>& repairResult,
                   WorkBudget& work,
                   QuotaResource& scratch,
-                  uint32_t allowedRequestSections) {
+                  uint32_t allowedRequestSections,
+                  MovementRequestPolicy movementPolicy) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
@@ -110,7 +112,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     for (const auto& entry : catalogue) {
         const auto& fields = namedMove(entry);
         std::string_view key;
-        if (const auto status = viewKey(fields.key, input.movementKeyBytes, key);
+        if (const auto status = profileKey(fields.key, input.movementKeyBytes, key);
             status != rgnReady)
             return status;
         const auto model = declaration(entry);
@@ -126,7 +128,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     std::pmr::vector<std::string_view> keys(&scratch);
     keys.resize(selection.size());
     for (std::size_t index = 0; index < selection.size(); ++index) {
-        const auto status = viewKey(selection[index], input.movementKeyBytes, keys[index]);
+        const auto status = profileKey(selection[index], input.movementKeyBytes, keys[index]);
         if (status != rgnReady)
             return status;
     }
@@ -137,7 +139,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     auto available = MovementCatalogueBuilder().entries(entries).build(
         revision(input.catalogue), limits, work, memory);
     if (!available.catalogue)
-        return wireCatalogue(available.status);
+        return catalogueStatus(available.status);
 
     NavigationSettings values{
         std::string(strategy),
@@ -182,11 +184,11 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                             .path = (allowedRequestSections & rgnProfileRequestPath) != 0,
                             .incremental = repair != nullptr})
             .movements(*available.catalogue, keys, profileRevision)
-            .movementRequestPolicy({})
+            .movementRequestPolicy(movementPolicy)
             .resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
-                   ? wireCatalogue(resolved.movementIssue)
+                   ? catalogueStatus(resolved.movementIssue)
                    : configurationStatus(resolved.status);
     if (repair) {
         NavigationOverrides changes;
@@ -203,7 +205,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                                .resolve(repairRevision, resolution, work, memory);
         if (!incremental.configuration)
             return incremental.status == ConfigurationStatus::movement
-                       ? wireCatalogue(incremental.movementIssue)
+                       ? catalogueStatus(incremental.movementIssue)
                        : configurationStatus(incremental.status);
         repairResult = std::move(incremental.configuration);
     }
@@ -222,7 +224,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         Factory publish,
                         const RgnNavigationRepairSettings* repair = nullptr,
                         const RgnProfileOrientation* orientation = nullptr,
-                        uint32_t allowedRequestSections = 0) {
+                        uint32_t allowedRequestSections = 0,
+                        MovementRequestPolicy movementPolicy = {}) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -255,7 +258,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          repairConfiguration,
                          work,
                          scratch,
-                         allowedRequestSections);
+                         allowedRequestSections,
+                         movementPolicy);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration), std::move(repairConfiguration));
     } catch (const std::bad_alloc&) {
@@ -439,8 +443,31 @@ RgnStatus rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* 
                                                const RgnNavigationProfileOptions* options,
                                                RgnNavigationProfile** profile,
                                                uint64_t* workUsed) {
+    return rgnNavigationProfileCreateWithMovementPolicy(input,
+                                                        catalogue,
+                                                        catalogueCount,
+                                                        selection,
+                                                        selectionCount,
+                                                        options,
+                                                        nullptr,
+                                                        profile,
+                                                        workUsed);
+}
+
+RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfileInput* input,
+                                                       const RgnNamedProfileMove* catalogue,
+                                                       uint64_t catalogueCount,
+                                                       const RgnSteeringKey* selection,
+                                                       uint64_t selectionCount,
+                                                       const RgnNavigationProfileOptions* options,
+                                                       const RgnMovementRequestPolicy* policy,
+                                                       RgnNavigationProfile** profile,
+                                                       uint64_t* workUsed) {
     const bool valid =
         options && !options->reserved
+        && (!policy
+            || (!policy->reserved && policy->selection <= 1 && policy->objective <= 1
+                && policy->generation <= 1))
         && !(options->allowedRequestSections & ~(rgnProfileRequestSearch | rgnProfileRequestPath));
     return createProfile(
         valid ? input : nullptr,
@@ -462,137 +489,9 @@ RgnStatus rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* 
         },
         valid ? options->repair : nullptr,
         valid ? options->orientation : nullptr,
-        valid ? options->allowedRequestSections : 0);
-}
-
-namespace {
-RgnNavigationConfigurationInfo configurationInfo(const NavigationConfiguration& config) noexcept {
-    const auto wireRevision = [](SourceRevision value) {
-        return RgnRevision{value.identity, value.revision};
-    };
-    const auto& provenance = config.provenance();
-    const auto& values = config.values();
-    const auto movements = config.movementStatistics();
-    return {wireRevision(provenance.effective),
-            wireRevision(provenance.common),
-            provenance.profile ? wireRevision(*provenance.profile) : RgnRevision{},
-            provenance.request ? wireRevision(*provenance.request) : RgnRevision{},
-            bool(provenance.profile),
-            bool(provenance.request),
-            static_cast<uint32_t>(config.origins().search),
-            static_cast<uint32_t>(config.origins().path),
-            values.search.maximumStates,
-            values.search.maximumQueuedEntries,
-            values.search.maximumBytes,
-            values.maximumPathBytes,
-            movements.sharedEntries,
-            movements.sharedTable,
-            config.followingStatistics().sharedTable};
-}
-}
-
-RgnStatus rgnNavigationProfileResolveRequest(const RgnNavigationProfile* parent,
-                                             const RgnNavigationRequest* request,
-                                             const RgnNavigationResolutionLimits* limits,
-                                             RgnNavigationProfile** profile,
-                                             RgnNavigationRequestReport* report) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!profile || !report)
-        return rgnInvalid;
-    *profile = nullptr;
-    *report = {};
-    auto finish = [&](RgnStatus status) {
-        report->status = status;
-        return status;
-    };
-    const auto status = access(parent);
-    if (status != rgnReady)
-        return finish(status);
-    if (!request || !limits || request->reserved
-        || (request->sections & ~(rgnProfileRequestSearch | rgnProfileRequestPath)))
-        return finish(rgnInvalid);
-    const auto fresh = [&](RgnRevision candidate) {
-        return candidate.identity && candidate.revision
-               && revision(candidate) != parent->configuration.provenance().effective
-               && (!parent->repair
-                   || revision(candidate) != parent->repair->provenance().effective);
-    };
-    if (!fresh(request->revision)
-        || (parent->repair
-                ? (!fresh(request->repairRevision)
-                   || revision(request->revision) == revision(request->repairRevision))
-                : (request->repairRevision.identity || request->repairRevision.revision)))
-        return finish(rgnInvalid);
-    const CallGuard call;
-    WorkBudget work(limits->work);
-    try {
-        NavigationOverrides changes;
-        if (request->sections & rgnProfileRequestSearch)
-            changes.search =
-                SearchLimits{request->searchStates, request->queueEntries, request->searchBytes};
-        if (request->sections & rgnProfileRequestPath)
-            changes.maximumPathBytes = request->pathBytes;
-        const NavigationResolutionLimits resources{
-            limits->maximumStrategyKeyBytes,
-            {limits->movementEntries, limits->movementKeyBytes, limits->movementDurations, 0},
-            limits->followingCandidates,
-            0};
-        auto& memory = *std::pmr::new_delete_resource();
-        const auto resolveRequest = [&](SourceRevision version) {
-            return NavigationConfigurationBuilder()
-                .base(parent->configuration)
-                .request(changes, version)
-                .resolve(version, resources, work, memory);
-        };
-        auto resolved = resolveRequest(revision(request->revision));
-        const auto resultStatus = [](const NavigationConfigurationResult& result) {
-            return result.status == ConfigurationStatus::movement
-                       ? wireCatalogue(result.movementIssue)
-                       : (result.status == ConfigurationStatus::forbiddenOverride
-                              ? rgnRefused
-                              : configurationStatus(result.status));
-        };
-        if (!resolved.configuration) {
-            report->work = work.used();
-            return finish(resultStatus(resolved));
-        }
-        std::unique_ptr<const NavigationConfiguration> repair;
-        if (parent->repair) {
-            changes.strategy = parent->repair->values().strategy;
-            changes.incremental = parent->repair->values().incremental;
-            // Both snapshots derive from the ORIGINAL static root. Native bases
-            // cannot already be requests; deriving from the incremental snapshot
-            // would bypass this ownership rule and accumulate ancestor layers.
-            auto incremental = resolveRequest(revision(request->repairRevision));
-            if (!incremental.configuration) {
-                report->work = work.used();
-                return finish(resultStatus(incremental));
-            }
-            repair = std::make_unique<const NavigationConfiguration>(
-                std::move(*incremental.configuration));
-        }
-        // M selected movements, K inherited following keys/weights, S owned
-        // navigation key bytes: O(M+K+S) work, O(S)+O(1) new retained controls;
-        // tables/models stay shared without ancestor ownership. Existing table
-        // storage and allocator metadata are excluded, never zero process RSS.
-        auto output = std::unique_ptr<RgnNavigationProfile>(
-            new RgnNavigationProfile{.configuration = std::move(*resolved.configuration),
-                                     .repair = std::move(repair),
-                                     .orientationFrame = parent->orientationFrame});
-        report->configuration = configurationInfo(output->configuration);
-        if (output->repair) {
-            report->hasRepair = 1;
-            report->repair = configurationInfo(*output->repair);
-        }
-        *profile = output.release();
-    } catch (const std::bad_alloc&) {
-        report->work = work.used();
-        return finish(rgnAllocationFailure);
-    } catch (...) {
-        report->work = work.used();
-        return finish(rgnNativeFailure);
-    }
-    report->work = work.used();
-    return finish(rgnReady);
+        valid ? options->allowedRequestSections : 0,
+        policy ? MovementRequestPolicy{policy->selection != 0,
+                                       policy->objective != 0,
+                                       policy->generation != 0}
+               : MovementRequestPolicy{});
 }

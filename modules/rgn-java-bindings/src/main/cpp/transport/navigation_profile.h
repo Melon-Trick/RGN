@@ -16,6 +16,8 @@ struct RgnGroundProfile {
 };
 
 namespace rgn_java {
+RgnStatus catalogueStatus(rgn::MovementCatalogueStatus) noexcept;
+RgnStatus profileKey(RgnSteeringKey, uint64_t limit, std::string_view&) noexcept;
 RgnStatus access(const RgnNavigationProfile*) noexcept;
 RgnStatus refuseProfileOpen(RgnStatus, RgnPlan**, RgnPlanReport*) noexcept;
 RgnStatus refuseSessionOpen(RgnStatus, RgnPlan**, RgnSessionReport*) noexcept;

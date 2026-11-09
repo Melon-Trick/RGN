@@ -41,6 +41,49 @@ chaque ouverture ; partage natif contre reconstruction du catalogue en Java ;
 DTO additifs contre changement de disposition des DTO existants. Ne choisir
 ni inventer une réponse avant la lecture des propriétaires et consommateurs.
 
+### Décisions après audit natif
+
+Le natif exige une permission même pour une sélection identique ; une sélection
+vide reste explicite. Un objectif remplace le bloc coût/priorité avec une nouvelle
+révision du modèle fournie par l'hôte, sans changer sa physique. Une génération
+ne peut augmenter distance, durées ni multiplicité : ses durées sont un
+sous-multiensemble de celles du profil. Clés inconnues, doublons, collisions de
+révision et capacités supplémentaires sont refusés. Un modèle opaque refuse
+un objectif non interprétable. Les tests profile-* couvrent ces invariants ;
+leur binding reste à prouver.
+
+Ajouter des DTO C et fonctions dédiés, sans changer les dispositions T168.
+Les anciennes fonctions délèguent aux mêmes helpers avec permissions refusées
+et aucun patch ; le même chemin résout aussi les ressources T168. Les données
+sont empruntées jusqu'au retour, puis les résultats possèdent leurs valeurs.
+Les entrées inchangées restent partagées. Java transmet des records FFM sans
+résolveur parallèle. Rapports natifs : provenance, compteurs et erreurs typées.
+
+La conversion possède ses vecteurs sous un quota inputBytes. Un seul budget
+couvre conversion et deux résolutions. Les snapshots statique/incrémental
+partent de la racine originale, sans base déjà requête. Plafond commun de
+payload B : première résolution sous B ; seconde sous B moins le résident
+nouveau de la première. Le pic combiné max(pic1, résident1 + pic2) reste <= B.
+Contrôles de quota, navigation, tables héritées, allocateurs et hôte sont
+séparés. Aucun PMR local ne sert d'upstream à des allocations retenues.
+Les mouvements modifiés peuvent créer deux tables/modèles pour un profil
+réparable : coût borné explicite, sans promesse de partage des nouveaux
+payloads entre snapshots. Les entrées inchangées restent communes.
+
+La copie Java du catalogue perd permissions/provenance ; des overrides par
+domaine dupliquent le protocole ; dériver du snapshot statique viole la règle
+native. Un PMR temporaire englobant les deux snapshots ne survivrait pas aux
+plans après fermeture du profil. Deux résolutions bornées sur l'upstream global
+évitent ce défaut. Les trois sources ci-dessous sont revérifiées pour interfaces,
+ABI/durées de vie et compatibilité ; AIP-180 ne rend pas un DTO C extensible.
+Le [draft C++, memory_resource](https://eel.is/c++draft/mem.res.class) précise
+allocate/deallocate et l'égalité des ressources, sans prouver notre comptabilité.
+
+La création reste dans navigation_profile.cpp ; le protocole commun de
+requêtes T168/T169 est regroupé dans navigation_request.cpp, sans nouvel owner
+et sans fichier par mode. Les conversions de statuts/clés sont partagées par
+leur en-tête privé, jamais copiées en Java.
+
 ### Sources et qualification
 
 Revérifier les sources primaires, avec au moins trois travaux indépendants
@@ -61,6 +104,16 @@ archiver le résultat dans docs/ puis commit/push des unités cohérentes.
 
 ### Prochaine action
 
-Lire les chemins de résolution des requêtes et leurs tests natifs ; relever
-les contrats déjà prouvés avant de définir les DTO. Réutiliser les propriétaires,
-les builds et les fixtures, sans campagne générale ni nouveaux adaptateurs.
+Le [transport C](docs/build.md#native-movement-request) est qualifié sur les deux
+OS avec ses régressions directes. Raccorder Java et FFM : records MovementRequest
+(sélection optionnelle, patches objectifs/génération), permission sur le builder
+commun et surcharge forRequest(NavigationRequest, MovementRequest, Limits)
+retournant le même NavigationProfile. Garder les rapports natifs de mouvements
+et de navigation sur le snapshot. Ajouter les détails d'échec au PlanningException
+existant via un rapport optionnel, sans inventer de données natives lorsqu'une
+conversion Java échoue avant l'appel.
+
+Tester les effets sur les plans (coûts/révisions/génération et refus physique),
+la sélection vide, les durées de vie, les snapshots incrémentaux et orientés.
+Régénérer FFM sur les deux OS et qualifier le paquet installé, sans campagne
+générale. T169 n'est pas terminée au seul transport C.

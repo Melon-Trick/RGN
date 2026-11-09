@@ -5548,3 +5548,98 @@ non blancs. Aucun algorithme natif, Studio/Paper ni autre produit requalifié.
 T168 est terminée dans ce périmètre. Les autres blocs d'overrides, les surcharges
 de catalogue, extensions des registres et chaînes générales restent des écarts
 explicites de l'audit. La case globale bindings reste ouverte.
+
+
+<a id="native-movement-request"></a>
+
+### Sélection et objectifs par requête — transport C de T169
+
+U03/U04/U07/U25 prolongent T13 et T168 : exposer le résolveur natif, ses
+permissions et ses quotas. Le binding Java de ce lot reste à réaliser.
+Décisions de cette unité, avec alternatives et limites :
+
+Le natif exige une permission même pour une sélection identique ; une sélection
+vide reste explicite. Un objectif remplace le bloc coût/priorité avec une nouvelle
+révision du modèle fournie par l'hôte, sans changer sa physique. Une génération
+ne peut augmenter distance, durées ni multiplicité : ses durées sont un
+sous-multiensemble de celles du profil. Clés inconnues, doublons, collisions de
+révision et capacités supplémentaires sont refusés. Un modèle opaque refuse
+un objectif non interprétable. Les tests profile-* couvrent ces invariants ;
+leur binding reste à prouver.
+
+Ajouter des DTO C et fonctions dédiés, sans changer les dispositions T168.
+Les anciennes fonctions délèguent aux mêmes helpers avec permissions refusées
+et aucun patch ; le même chemin résout aussi les ressources T168. Les données
+sont empruntées jusqu'au retour, puis les résultats possèdent leurs valeurs.
+Les entrées inchangées restent partagées. Java transmet des records FFM sans
+résolveur parallèle. Rapports natifs : provenance, compteurs et erreurs typées.
+
+La conversion possède ses vecteurs sous un quota inputBytes. Un seul budget
+couvre conversion et deux résolutions. Les snapshots statique/incrémental
+partent de la racine originale, sans base déjà requête. Plafond commun de
+payload B : première résolution sous B ; seconde sous B moins le résident
+nouveau de la première. Le pic combiné max(pic1, résident1 + pic2) reste <= B.
+Contrôles de quota, navigation, tables héritées, allocateurs et hôte sont
+séparés. Aucun PMR local ne sert d'upstream à des allocations retenues.
+Les mouvements modifiés peuvent créer deux tables/modèles pour un profil
+réparable : coût borné explicite, sans promesse de partage des nouveaux
+payloads entre snapshots. Les entrées inchangées restent communes.
+
+La copie Java du catalogue perd permissions/provenance ; des overrides par
+domaine dupliquent le protocole ; dériver du snapshot statique viole la règle
+native. Un PMR temporaire englobant les deux snapshots ne survivrait pas aux
+plans après fermeture du profil. Deux résolutions bornées sur l'upstream global
+évitent ce défaut. Les trois sources ci-dessous sont revérifiées pour interfaces,
+ABI/durées de vie et compatibilité ; AIP-180 ne rend pas un DTO C extensible.
+Le [draft C++, memory_resource](https://eel.is/c++draft/mem.res.class) précise
+allocate/deallocate et l'égalité des ressources, sans prouver notre comptabilité.
+
+La création reste dans navigation_profile.cpp ; le protocole commun de
+requêtes T168/T169 est regroupé dans navigation_request.cpp, sans nouvel owner
+et sans fichier par mode. Les conversions de statuts/clés sont partagées par
+leur en-tête privé, jamais copiées en Java.
+
+
+Sources indépendantes revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Google AIP-180](https://google.aip.dev/180).
+Elles motivent interfaces/propriété, ABI/durées de vie et compatibilité ; elles
+ne prouvent pas nos contrôles. AIP-180 concerne protobuf/JSON. Aucun DTO C
+existant n'est agrandi pour ce raccord.
+
+Le C ajoute `RgnMovementRequestPolicy`, `RgnMovementObjective`,
+`RgnMovementGeneration`, `RgnMovementOverride`, `RgnMovementRequest`,
+`RgnMovementResolutionLimits` et leurs rapports. Deux fonctions additives :
+`rgnNavigationProfileCreateWithMovementPolicy` et
+`rgnNavigationProfileResolveMovementRequest`. Les fonctions T168 gardent leurs
+permissions et délèguent au même protocole. Le catalogue des erreurs C est
+mappé explicitement depuis les statuts natifs, sans dépendre de leur ordinal.
+Les snapshots rapportent révisions, entrées partagées/modifiées et mesures des
+payloads nouveaux. Une durée plus courte absente du profil est refusée aussi.
+
+La création C actuelle propose une durée par entrée ; ce raccord n'ajoute pas
+de catalogue autonome multidurée ou opaque. Les origines par entrée et la
+lecture générale de toutes les déclarations ne sont pas exposées par le rapport
+agrégé. Un objectif modifié requiert une nouvelle révision de modèle, distincte
+aussi des modèles hérités non sélectionnés. Les modèles modifiés peuvent être
+construits séparément dans les deux snapshots d'un profil réparable, sous le
+plafond commun de payload. Les entrées inchangées restent partagées.
+
+Validation Windows/Linux x64 : **18 CTests ciblés par OS**, dont cinq nouvelles
+catégories (sélection, objectifs, génération, ressources, réparation D* Lite),
+cinq régressions T168, trois contrats C Ground/Volume/mixte et cinq contrats
+natifs `profile-*`. Vérifications : héritage versus sélection vide ; clé exclue
+par le profil et doublons ; objectif sans permission, négatif ou NaN ; collisions
+de révision ; extension de distance, durée ou multiplicité ; pointeur manquant ;
+conversion sans mémoire ; plafond de payload exact accepté, inférieur d'un octet
+refusé ; travail inférieur d'un crédit refusé ; fermeture du parent et absence
+d'ancêtres requêtes. Aucune publication partielle après refus. La fixture C
+partagée inclut stddef.h pour sa propre utilisation de NULL sur les deux OS.
+
+La résolution T168/T169 est regroupée dans navigation_request.cpp ; la création
+reste dans navigation_profile.cpp, avec conversions clés/statuts partagées par
+leur en-tête privé. Aucun solveur/mouvement n'est réimplémenté.
+Nommage : quatre unités, 41 fichiers parsés sans diagnostic, 395 hors audit
+ciblé. clang-format 22.1.8 sur 436 fichiers C/C++ possédés.
+Java, FFM et les paquets ne sont pas encore qualifiés pour ces nouvelles entrées.
+T169 et la case globale bindings restent ouverts.
