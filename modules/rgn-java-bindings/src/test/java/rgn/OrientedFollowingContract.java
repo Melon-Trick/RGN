@@ -11,19 +11,18 @@ import java.util.function.Supplier;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundSession.Change;
 import rgn.coordination.PermitProtection;
-import rgn.coordination.PhaseCoordination;
 import rgn.coordination.PhaseCoordination.Peer;
 import rgn.coordination.PhaseCoordination.Permit;
+import rgn.coordination.PhaseCoordination;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.avoidance.SeparationProof;
-import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.OrientedFollowing.Avoidance;
 import rgn.motion.following.OrientedFollowing.Axes;
 import rgn.motion.following.OrientedFollowing.Binding;
@@ -35,6 +34,7 @@ import rgn.motion.following.OrientedFollowing.PoseRequest;
 import rgn.motion.following.OrientedFollowing.PoseSample;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.motion.following.OrientedFollowing.Snapshot;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing.Admission;
 import rgn.motion.following.PathFollowing.Guide;
 import rgn.motion.following.PathFollowing.Limits;
@@ -42,13 +42,13 @@ import rgn.motion.following.PathFollowing.Permissions;
 import rgn.motion.following.PathFollowing.Request;
 import rgn.motion.following.PathFollowing.Settings;
 import rgn.motion.following.PathFollowing.VelocityLimits;
-import rgn.motion.steering.Steering;
 import rgn.motion.steering.Steering.Displacement;
 import rgn.motion.steering.Steering.Epoch;
 import rgn.motion.steering.Steering.FacingObservation;
 import rgn.motion.steering.Steering.FacingSettings;
 import rgn.motion.steering.Steering.PredictionSettings;
 import rgn.motion.steering.Steering.Target;
+import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringPhase.Coverage;
 import rgn.motion.steering.SteeringPhase.Endpoint;
 import rgn.motion.steering.SteeringPhase.Locomotion;
@@ -56,16 +56,16 @@ import rgn.motion.steering.SteeringPhase.Proof;
 import rgn.motion.steering.SteeringPhase.Trajectory;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationOptions;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
-import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -74,9 +74,11 @@ import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
@@ -394,7 +396,7 @@ final class OrientedFollowingContract {
         return report;
     }
 
-    private static GroundSession.Report repairedSnapshot(NavigationSession session, GroundHost.Validator validator,
+    private static GroundSession.Report repairedSnapshot(NavigationSession session, MovementValidator validator,
                                                           SnapshotPose oldPose, GroundSession.Report before, long[] ids) {
         require(oldPose.samples > 0, "initial planning must use the snapshot pose");
         var world = new Revision(before.snapshotWorld().identity(), before.snapshotWorld().revision() + 1);
@@ -691,7 +693,7 @@ final class OrientedFollowingContract {
     }
 
     private record ActorExecution(MovementExecution execution, ExecutionDriver driver, int index,
-                                  MovementExecution.AvoidancePlane plane, GroundHost.Validator physics) {
+                                  MovementExecution.AvoidancePlane plane, MovementValidator physics) {
         Proposal independent(AvoidanceSnapshot population) {
             return execution.proposeAvoiding(driver.current, .125, population, index, true, plane);
         }
@@ -1098,7 +1100,7 @@ final class OrientedFollowingContract {
         private final boolean stale;
         private final boolean collision;
         private final boolean adaptive;
-        private final GroundHost.Validator physical;
+        private final MovementValidator physical;
         private int turns;
         private int observations;
         private int poseSamples;
@@ -1109,11 +1111,11 @@ final class OrientedFollowingContract {
             this(predict, stale, collision, null);
         }
 
-        Host(GroundHost.Validator physical) {
+        Host(MovementValidator physical) {
             this(false, false, false, physical);
         }
 
-        private Host(boolean predict, boolean stale, boolean collision, GroundHost.Validator physical) {
+        private Host(boolean predict, boolean stale, boolean collision, MovementValidator physical) {
             this.predict = predict;
             this.stale = stale;
             this.collision = collision;

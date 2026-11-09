@@ -5,11 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.function.ToLongFunction;
-import rgn.GroundHost;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Mode;
+import rgn.minecraft.transport.PlayerWire;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
@@ -18,9 +17,9 @@ import rgn.movement.State;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.ground.GroundHost;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.minecraft.probe.Fixture.ZERO;
 import static rgn.minecraft.probe.PlayerFlightPrediction.verticalVelocity;
 

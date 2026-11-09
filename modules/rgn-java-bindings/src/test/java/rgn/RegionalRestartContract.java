@@ -13,6 +13,7 @@ import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
@@ -26,7 +27,6 @@ import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.RegionalRouteContract.REGIONS;
 import static rgn.RegionalRouteContract.REST;
 import static rgn.RegionalRouteContract.WORLD;
@@ -96,9 +96,9 @@ final class RegionalRestartContract {
             return nativeRegion(region, kind);
         };
         var rejectConnector = new AtomicBoolean();
-        GroundHost.Validator validator = (body, phase, bounds, work) -> {
+        MovementValidator validator = (body, phase, bounds, work) -> {
             require(body == BODY, "physical validator receives the original body");
-            return new GroundHost.Validation(rejectConnector.get() && phase.model().equals(CONNECTOR)
+            return new MovementValidator.Validation(rejectConnector.get() && phase.model().equals(CONNECTOR)
                 ? Status.COLLISION : Status.READY, 1);
         };
         var originalInput = geometryInput(new Revision(50, 1), LOAD_BYTES);

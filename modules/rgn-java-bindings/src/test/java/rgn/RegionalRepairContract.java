@@ -17,13 +17,13 @@ import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.RegionalRouteContract.FIRST_ACTION;
 import static rgn.RegionalRouteContract.REGIONS;
 import static rgn.RegionalRouteContract.REST;
@@ -190,7 +190,7 @@ final class RegionalRepairContract {
     }
 
     static void run() {
-        GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
+        MovementValidator validator = (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(WORLD, REST, validator)) {
             run(world, DetailKind.GROUND);
             run(world, DetailKind.VOLUME);

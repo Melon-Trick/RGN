@@ -5,27 +5,27 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundHost.Validation;
-import rgn.GroundHost.Validator;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
+import rgn.movement.MovementValidator.Validation;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SampledSearchRequest.Edge;
 import rgn.navigation.search.SampledSearchRequest.Node;
+import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -99,7 +99,7 @@ final class SampledSearchContract {
         return new Receipt(OWNER, sequence, Disposition.APPLIED, Issue.NONE, Status.READY, Optional.of(observed));
     }
 
-    private static Validator world(Status direct) {
+    private static MovementValidator world(Status direct) {
         return (body, phase, bounds, work) -> {
             require(body == BODY && phase.contact() == Contact.ENDPOINT_SUPPORT && work > 0, "host validator arguments");
             boolean crosses = bounds.minimum().x() < 2 && bounds.maximum().x() > 2 && bounds.minimum().y() < 1;

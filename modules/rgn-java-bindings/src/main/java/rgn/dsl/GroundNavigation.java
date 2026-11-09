@@ -2,9 +2,6 @@
 package rgn.dsl;
 
 import java.util.Objects;
-import rgn.GroundHost.AnchorValidator;
-import rgn.GroundHost.Validator;
-import rgn.GroundHost;
 import rgn.GroundPlanner;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
@@ -15,8 +12,11 @@ import rgn.GroundSession;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
+import rgn.movement.AnchorValidator;
+import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
@@ -131,12 +131,12 @@ public final class GroundNavigation {
         }
 
         public GroundSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
-                                         Validator live, AttemptLimits limits) {
+                                         MovementValidator live, AttemptLimits limits) {
             return openSession(revision, revisions, snapshot, live, limits, null);
         }
 
         public GroundSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
-                                         Validator live, AttemptLimits limits, SessionBinding following) {
+                                         MovementValidator live, AttemptLimits limits, SessionBinding following) {
             if (shared == null || anchors != null) {
                 throw new IllegalStateException("A Ground session requires a shared profile and source without a static anchor validator");
             }

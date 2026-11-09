@@ -6,7 +6,6 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.internal.ffm.RgnGroundHost;
@@ -14,13 +13,16 @@ import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.following.OrientedFollowingWire;
+import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.motion.following.OrientedFollowing;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.search.IncrementalStrategy;
@@ -86,7 +88,7 @@ public final class GroundSession extends NavigationSession {
         super(plan, snapshot, changedStates);
     }
 
-    static GroundSession open(Input input, IncrementalStrategy strategy, GroundHost initial, Validator live,
+    static GroundSession open(Input input, IncrementalStrategy strategy, GroundHost initial, MovementValidator live,
                               NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
@@ -95,7 +97,7 @@ public final class GroundSession extends NavigationSession {
         return open(input.changedStates(), GroundSession::new,
             (call, lifetime, snapshot, callbacks, handle, report) -> {
                 var snapshotHost = snapshotHost(call, snapshot, callbacks, initial);
-                var liveHost = callbacks.groundHost(call, live, lifetime);
+                var liveHost = callbacks.preparationHost(call, live, lifetime);
                 if (oriented != null) {
                     if (oriented.avoidance() != null) {
                         return RgnNative.rgnGroundSessionWithAvoidingFollowing(SessionWire.input(call, input, strategy),
@@ -121,7 +123,7 @@ public final class GroundSession extends NavigationSession {
 
     static GroundSession openResolved(MemorySegment profile, Attempt attempt, GroundSource source,
                                       AttemptLimits limits, SessionRevisions revisions, GroundHost initial,
-                                      Validator live, long changedStates, OrientedFollowing.SessionBinding following) {
+                                      MovementValidator live, long changedStates, OrientedFollowing.SessionBinding following) {
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
         var triangles = attempt.mesh().triangles();
@@ -136,15 +138,15 @@ public final class GroundSession extends NavigationSession {
                 return RgnNative.rgnNavigationProfileOpenGroundSessionWithOrientation(profile,
                     GroundProfileWire.request(call, attempt, limits), routing,
                     NavigationProfileWire.session(call, revisions), geometry.triangles(call), geometry.triangleCount(),
-                    snapshotHost(call, snapshot, callbacks, initial), callbacks.groundHost(call, live, lifetime),
+                    snapshotHost(call, snapshot, callbacks, initial), callbacks.preparationHost(call, live, lifetime),
                     OrientedFollowingWire.writeSessionBinding(call, lifetime, snapshot, callbacks, following),
                     handle, report);
             });
     }
 
     private static MemorySegment snapshotHost(Arena call, Arena snapshot, HostCallbacks callbacks, GroundHost initial) {
-        var output = callbacks.groundHost(call, initial::validate, snapshot);
-        RgnGroundHost.sample(output, callbacks.sampler(initial, call));
+        var output = callbacks.preparationHost(call, initial::validate, snapshot);
+        RgnGroundHost.sample(output, GroundHostWire.sampler(initial::sample, call, callbacks));
         return output;
     }
 }

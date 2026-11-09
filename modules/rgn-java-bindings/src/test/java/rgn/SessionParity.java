@@ -2,11 +2,11 @@
 package rgn;
 
 import java.util.Optional;
-import rgn.GroundHost.Validator;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Report;
 import rgn.NavigationSession.PathStep;
 import rgn.geometry.Vec3;
+import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -18,7 +18,6 @@ import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.ParityTrace.check;
 import static rgn.ParityTrace.units;
 import static rgn.ParityTrace.vector;
@@ -47,7 +46,7 @@ final class SessionParity {
     }
 
     static String replay(String scenario, NavigationSession session, ExecutionDriver driver,
-                         State goal, int changedStates, Validator blocked, Validator reopened) {
+                         State goal, int changedStates, MovementValidator blocked, MovementValidator reopened) {
         var out = new StringBuilder(scenario);
         var initial = finish(session, Status.READY);
         trace(session, initial, out);
@@ -111,7 +110,7 @@ final class SessionParity {
         return Math.hypot(Math.hypot(a.x() - b.x(), a.y() - b.y()), a.z() - b.z()) < 1e-6;
     }
 
-    private static void repair(NavigationSession session, long version, long[] ids, Validator validator) {
+    private static void repair(NavigationSession session, long version, long[] ids, MovementValidator validator) {
         var change = new Change(REVISIONS.source(), new Revision(40, version - 1), new Revision(40, version),
             new Revision(2, version), new Revision(1, version), WORK, BYTES);
         check(session.repair(change, ids, validator).committed(), "same-source graph repair");

@@ -1008,3 +1008,58 @@ Trois sources primaires indépendantes revérifiées :
 (valeurs empruntées et copies/owners ; sans reprendre JNI/finalizers).
 Ces textes motivent les frontières, pas nos noms, quotas ou une nouvelle
 garantie physique. 25 fichiers restent directement sous rgn.
+
+### Validation physique et requêtes de domaine — T172 P25
+
+GroundHost possédait Validator/AnchorValidator/Validation, utilisés aussi par
+Volume, profils, sessions et régions. Le C++ sépare déjà GroundStateSampler
+de MovementWorld ; le binding n'a pas à imposer un sampler de polygone à une
+validation physique. MovementValidator sous movement porte validate de phase
+et son record Validation(status, work). AnchorValidator sous movement porte
+validate de l'état exact et réutilise ce résultat. Aucun nouveau contrat de
+monde prétendant couvrir des possibilités non exposées par l'ABI.
+
+GroundHost sous navigation/ground et VolumeHost sous navigation/volume
+étendent ce rôle commun. Ils possèdent respectivement sample/Sampler/Sample
+et classify/Classifier/Region/Classification ; validate n'est pas dupliqué.
+Les cinq Region sont des données Java pures, utilisables avant load, sans
+codes FFM/ordinal dans la façade. Les anciens types et classes imbriquées à
+la racine sont supprimés avec tous leurs consommateurs, sans aliases.
+
+HostCallbacks reste l'unique collecteur de faute d'un owner natif et porte
+les upcalls validator/anchor. preparationHost y assemble seulement validate
+dans le descripteur ABI historique RgnGroundHost. GroundHostWire dans le
+transport/ground possède l'assemblage Ground et les upcalls sample ;
+VolumeHostWire dans le transport/volume reprend host/classifier/classify
+et les cinq associations C explicites. Aucun sink d'erreur supplémentaire.
+Leur code conserve statuts, crédits, propagation des exceptions et arènes.
+
+La session conserve sampler dans l'arène d'appel, validator snapshot dans
+snapshot et validator live dans lifetime. Ces contrats publics restent
+confinés au thread propriétaire et empruntés selon les owners existants.
+Ni fermeture/transfert implicite ni nouvelle autorité. prepare de séquence
+accepte MovementValidator et fournit seulement validate : l'entrée C
+existante vérifie seulement ce callback. Ses modèles, quotas et plan ne
+changent pas. Les terminaux de préparation demeurent provisoirement dans
+GroundPlanner ; leur rangement reste à faire, sans wrapper de compatibilité.
+
+Alternatives : validation sous Ground, copies par domaine, superinterface
+exigeant un sampler pour toute phase, nouveau World/framework, enum couplée
+au natif. Les contrats de rôle et codecs séparés évitent ces dépendances.
+L'adaptation reste O(1) par callback, hors calcul hôte et buffers fixes de
+conversion existants. Aucun owner/map/stockage nouveau, aucun gain CPU/RSS
+annoncé. Recompilation Java requise, ABI 4/C++ inchangés ; internal est une
+convention classpath, sans confinement JPMS. 23 fichiers restent sous rgn.
+
+Trois références primaires indépendantes revérifiées :
+[JLS 25 interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html)
+(sous-typage et méthode fonctionnelle héritée),
+[Core Guidelines I.4/I.25/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+(rôles substituables et responsabilités confrontés au noyau),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(emprunt/rétention/propriétaires sans reprendre JNI/finalizers).
+[Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+précise upcalls/arènes/exception à la frontière ; même organisme que la JLS,
+non compté comme source indépendante. Ces textes motivent les frontières,
+pas nos noms, quotas ou une garantie physique nouvelle.
+[Contrôles ciblés et limites](build.md#java-host-validation-contracts).

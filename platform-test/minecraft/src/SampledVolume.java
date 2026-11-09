@@ -2,13 +2,13 @@
 package rgn.minecraft.probe;
 
 import java.util.List;
-import rgn.GroundHost;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
+import rgn.navigation.ground.GroundHost;
 import rgn.support.Status;
 
 /** Certifies one declared, support-free phase against the captured Volume world. */

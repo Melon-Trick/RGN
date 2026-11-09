@@ -6,7 +6,6 @@ import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundHost.Validator;
 import rgn.GroundSession.Admission;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Disposition;
@@ -34,6 +33,7 @@ import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
@@ -43,12 +43,10 @@ import rgn.navigation.execution.MovementExecution.SampleResult;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Owner-thread repair and observed execution shared by Ground and Volume. */
 public class NavigationSession implements AutoCloseable {
-
 
     public record
         PathCopy(Status status, Revision source, Revision graph, Revision request, long states) {}
@@ -213,29 +211,29 @@ public class NavigationSession implements AutoCloseable {
     }
 
     /** Borrow the complete list of affected canonical IDs for this call. */
-    public Repair repair(Change change, long[] ids, Validator validator) {
+    public Repair repair(Change change, long[] ids, MovementValidator validator) {
         return repair(change, OptionalLong.empty(), ids, validator, null);
     }
 
     /** Adopt the changed graph and a canonical departure from its source in one episode. */
-    public Repair repair(Change change, long initial, long[] ids, Validator validator) {
+    public Repair repair(Change change, long initial, long[] ids, MovementValidator validator) {
         return repair(change, OptionalLong.of(initial), ids, validator, null);
     }
 
     /** Adopt the validator and pose sampler together for the new immutable planning snapshot. */
-    public Repair repair(Change change, long[] ids, Validator validator, PoseSampler pose) {
+    public Repair repair(Change change, long[] ids, MovementValidator validator, PoseSampler pose) {
         return repair(change, OptionalLong.empty(), ids, validator, Objects.requireNonNull(pose));
     }
 
     /** Adopt the new snapshot and canonical departure in the same repair. */
     public Repair repair(
-        Change change, long initial, long[] ids, Validator validator, PoseSampler pose) {
+        Change change, long initial, long[] ids, MovementValidator validator, PoseSampler pose) {
         return repair(
             change, OptionalLong.of(initial), ids, validator, Objects.requireNonNull(pose));
     }
 
     private Repair repair(
-        Change change, OptionalLong initial, long[] ids, Validator validator, PoseSampler pose) {
+        Change change, OptionalLong initial, long[] ids, MovementValidator validator, PoseSampler pose) {
         PlanAccess.checkOpen(plan);
         Objects.requireNonNull(validator);
         if (ids.length > changedStates || ids.length > change.inputBytes() / JAVA_LONG.byteSize()) {

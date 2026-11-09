@@ -9,32 +9,32 @@ import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import rgn.coordination.GroupStart;
 import rgn.coordination.GroupStart.Member;
+import rgn.coordination.GroupStart;
 import rgn.coordination.GroupStop;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
-import rgn.motion.avoidance.SeparationProof;
 import rgn.motion.avoidance.SeparationProof.Limits;
 import rgn.motion.avoidance.SeparationProof.ProofEpoch;
 import rgn.motion.avoidance.SeparationProof.ProofLimits;
 import rgn.motion.avoidance.SeparationProof.Report;
+import rgn.motion.avoidance.SeparationProof;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
-import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -42,9 +42,11 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundHost;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.ExecutionDriver.expectRetained;
 import static rgn.ExecutionDriver.references;
 
@@ -333,13 +335,13 @@ public final class GroupContract {
         }
 
         @Override
-        public GroundHost.Validation validate(
+        public MovementValidator.Validation validate(
             long body, MovementPhase phase, Bounds bounds, long available) {
             require(body == 2 && phase.initial().support().isEmpty()
                     && phase.terminal().support().isEmpty() && insideVolume(bounds.minimum())
                     && insideVolume(bounds.maximum()),
                 "native Volume phase stays in free space");
-            return new GroundHost.Validation(Status.READY, 1);
+            return new MovementValidator.Validation(Status.READY, 1);
         }
     };
 
@@ -564,7 +566,7 @@ public final class GroupContract {
 
     private static void stop(List<MovementExecution> owners, List<Command> commands,
         List<Observation> current, int uncertain, Runnable closeOwner, boolean held,
-        List<GroundHost.Validator> physics) {
+        List<MovementValidator> physics) {
         var time = current.getFirst().time();
         var snapshot = new Metadata(
             WORLD, new Revision(2, 2), SNAPSHOT.frame(), SNAPSHOT.coverage(), time, time);

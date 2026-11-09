@@ -38,11 +38,13 @@ import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringTargets;
+import rgn.movement.AnchorValidator;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
@@ -56,16 +58,19 @@ import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 public final class BindingRuntimeContract {
     private BindingRuntimeContract() {}
     public static void main(String[] args) throws Exception {
+        hostValuesBeforeLoading();
         if (args.length == 2)
             BindingPackageContract.verifyPackage(args);
         var path = Path.of(args[0]);
@@ -77,6 +82,20 @@ public final class BindingRuntimeContract {
         System.out.println(
             "PASS binding runtime: loading/ABI, statuses, values, lifetime, controls");
     }
+    private static void hostValuesBeforeLoading() {
+        require(MovementValidator.class.isAssignableFrom(GroundHost.class)
+                && MovementValidator.class.isAssignableFrom(VolumeHost.class),
+            "domain hosts implement the same physical validation role");
+        require(VolumeHost.Region.values().length == 5
+                && VolumeHost.Region.valueOf("MIXED_UNKNOWN") == VolumeHost.Region.MIXED_UNKNOWN,
+            "public classifications are usable before loading a native library");
+        var result = new MovementValidator.Validation(Status.STALE, 0);
+        AnchorValidator anchor = (body, state, work) -> result;
+        MovementValidator phase = (body, movement, bounds, work) -> result;
+        require(anchor.validate(1, null, 0) == result && phase.validate(1, null, null, 0) == result,
+            "state and phase validators use the same pure result without a mesh");
+    }
+
     private static void loading(Path path) throws Exception {
         NativeLibrary.load(path);
         // Distinct public façades all use the same loader and canonical location.
@@ -120,20 +139,22 @@ public final class BindingRuntimeContract {
         }
     }
     private static void values() {
-        for (var type : new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class,
-                 State.class, Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
-                 SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class,
-                 Observation.class, AvoidanceSnapshot.class, AvoidanceTrace.class,
-                 SteeringTargets.class, NavigationPlan.class, MovementExecution.class,
-                 PathFollowing.class, PhaseCoordination.class, CubicMovement.class,
-                 MovementMetric.class, EndpointSupport.class, SampledMovement.class,
-                 SampledMovementStep.class, SteeringPhase.class, SteeringPhase.Trajectory.class,
-                 OrientedFollowing.class, NavigationOptions.class, GroupStart.class,
-                 GroupStop.class, PermitProtection.class, SeparationProof.class,
-                 NavigationRequest.class, NavigationSections.class, MovementRequest.class,
-                 SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
-                 NavigationProfile.Builder.class, MovementSequenceRequest.class,
-                 PreparationSettings.class, PreparationLimits.class, SampledSearchRequest.class})
+        for (var type :
+            new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class, State.class,
+                Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
+                SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class,
+                Observation.class, AvoidanceSnapshot.class, AvoidanceTrace.class,
+                SteeringTargets.class, NavigationPlan.class, MovementExecution.class,
+                PathFollowing.class, PhaseCoordination.class, CubicMovement.class,
+                MovementMetric.class, EndpointSupport.class, SampledMovement.class,
+                SampledMovementStep.class, SteeringPhase.class, SteeringPhase.Trajectory.class,
+                OrientedFollowing.class, NavigationOptions.class, GroupStart.class, GroupStop.class,
+                PermitProtection.class, SeparationProof.class, NavigationRequest.class,
+                NavigationSections.class, MovementRequest.class, SearchStrategy.class,
+                IncrementalStrategy.class, NavigationProfile.class, NavigationProfile.Builder.class,
+                MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
+                SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
+                GroundHost.class, VolumeHost.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name :
@@ -156,7 +177,10 @@ public final class BindingRuntimeContract {
                 "NavigationProfile", "NavigationProfileWire", "GroundSequenceRequest",
                 "GroundSequenceRequest$Phase", "GroundSequenceRequest$Settings",
                 "GroundSequenceRequest$Limits", "SampledSearchRequest", "SampledSearchRequest$Node",
-                "SampledSearchRequest$Edge", "SampledSearchRequest$Limits"})
+                "SampledSearchRequest$Edge", "SampledSearchRequest$Limits", "GroundHost",
+                "GroundHost$Sample", "GroundHost$Sampler", "GroundHost$Validator",
+                "GroundHost$AnchorValidator", "GroundHost$Validation", "VolumeHost",
+                "VolumeHost$Classifier", "VolumeHost$Region", "VolumeHost$Classification"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
@@ -167,13 +191,15 @@ public final class BindingRuntimeContract {
             PermitProtection.class.isInterface(), "permit protection exposes an owner contract");
         require(SteeringPhase.class.isInterface() && SteeringPhase.Trajectory.class.isInterface(),
             "physical phase and borrowed trajectory expose contracts");
-        for (var type : new Class<?>[] {SteeringPhase.class, OrientedFollowing.class,
-                 NavigationOptions.class, GroupStart.class, GroupStop.class, PermitProtection.class,
-                 AvoidanceSnapshot.class, AvoidanceTrace.class, SeparationProof.class,
-                 NavigationRequest.class, NavigationSections.class, MovementRequest.class,
-                 SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
-                 NavigationProfile.Builder.class, MovementSequenceRequest.class,
-                 PreparationSettings.class, PreparationLimits.class, SampledSearchRequest.class})
+        for (var type :
+            new Class<?>[] {SteeringPhase.class, OrientedFollowing.class, NavigationOptions.class,
+                GroupStart.class, GroupStop.class, PermitProtection.class, AvoidanceSnapshot.class,
+                AvoidanceTrace.class, SeparationProof.class, NavigationRequest.class,
+                NavigationSections.class, MovementRequest.class, SearchStrategy.class,
+                IncrementalStrategy.class, NavigationProfile.class, NavigationProfile.Builder.class,
+                MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
+                SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
+                GroundHost.class, VolumeHost.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {

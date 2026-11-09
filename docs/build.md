@@ -7150,3 +7150,76 @@ Pas de gain CPU/RSS annoncé : les complexités et allocations des transports
 existants restent les mêmes. 25 fichiers directement sous rgn ; providers,
 sessions, données de domaine, régions et chaînage durable restent ouverts.
 T172 et les cinq obligations globales restent ouvertes ; compteur 17/22.
+
+<a id="java-host-validation-contracts"></a>
+
+## Validation physique commune et hosts de domaine — T172 P25
+
+GroundHost réunissait sampling et validation, dont dépendaient aussi Volume,
+profils/sessions/régions. MovementValidator sous movement porte maintenant
+la validation de phase et son record Validation. AnchorValidator porte la
+validation exacte d'état. Les hosts sous navigation/ground et navigation/volume
+étendent ce contrat et conservent leurs seules requêtes de domaine ; aucun
+nouveau moteur physique ou owner natif. Region est une donnée publique pure.
+
+HostCallbacks conserve l'unique collecteur de faute et les upcalls physiques.
+GroundHostWire et VolumeHostWire possèdent adaptation de domaine/assemblage.
+Les cinq associations C de Region sont explicites et identiques aux anciennes
+valeurs, sans dépendance de l'enum publique à FFM/ordinal. Les noms C et ABI 4
+sont conservés. prepare d'une séquence exige seulement MovementValidator :
+l'entrée C vérifie validate et ne demande pas de sampler. Les terminaux sont
+encore dans GroundPlanner, à ranger ensuite ; pas d'alias public de l'ancien host.
+
+**16 tâches distinctes par OS passent sur Windows/Linux x64** :
+
+- BindingRuntimeJava/Package ;
+- GroundJava, VolumeJava, MixedJava, GroundSessionJava ;
+- RegionalRouteJava, DestinationFieldJava, GroupJava ;
+- ProfileOwnerJava/Package, ProfileSteeringJava/Package ;
+- GroundParityJava, VolumeParityJava, MixedParityJava.
+
+Chaque nom porte le préfixe :rgn-java-bindings:test. Mode offline/no-daemon,
+exclusions des deux buildNative et generateFfm, cache Linux existant
+build/gradle/root/cache. Arbres, probes C, JAR et paquets existants réutilisés.
+
+Cinq catégories : valeurs/contrats avant load, effets/refus/callbacks,
+ownership/thread/réentrance, quotas/diagnostics et composition/réparations/
+régions. BindingRuntime vérifie le sous-typage des deux hosts vers le même rôle,
+Region et résultats utilisables avant tout load natif, contrats imbriqués sans
+FFM, anciens noms/classes imbriquées absents. GroundExecution passe un simple
+method reference validate au parcours de séquence déclarée, puis garde ses
+jonctions et effets observés. Les tests existants conservent collisions,
+données absentes, quotas, exceptions de callback et causes, copies, fermeture,
+pin de profil, reçu en attente, groupes/champs et réparations des trois stratégies.
+Les parités C/Java Ground/Volume/Mixed gardent leurs critères inchangés.
+
+Audit normalisé : contrats de phase/résultat/ancre, Sampler/Sample et
+Classifier/Classification conservés ; collecteur commun, conversion d'erreur,
+crédits, upcalls et assemblages/arènes identiques après extraction. La session
+garde sampler en call, validator snapshot en snapshot et live en lifetime.
+Les cinq codes de classification sont comparés à l'ancien enum. VolumePlanner
+reste identique après retrait du codec ; 44 autres corps consommateurs
+conservent leurs opérations/valeurs, avec nouveaux imports/raccords et la
+seule method reference de preuve dans le fixture de séquence.
+
+Deux JAR inspectés : nouveaux hosts, validateurs/résultat et codecs présents ;
+aucun ancien GroundHost/VolumeHost ni aucune de leurs classes imbriquées sous
+rgn. Onze fichiers substantiels formatés avec clang-format 22.1.8 en mode Java,
+tokens conservés et format idempotent. Tous les consommateurs Java compilent.
+
+Minecraft hors serveur passe sur les deux OS, adaptateurs compilés :
+
+    python -B platform-test/minecraft/run.py --jdk <jdk-25> --check-client-input --check-contract --build-player-adapters
+
+Ses critères existants gardent capture, hitboxes/plafond, balayages, supports,
+collision/couverture/quotas, phases et vol hôtes, commandes/reçus/observation/
+freinage et arrêt. Aucun serveur Paper, campagne Studio ou reconstruction
+native. Aucun C++/ABI modifié ; document steering utilisateur préservé et
+exclu du commit.
+
+[Architecture, alternatives, trois sources indépendantes et limites](architecture.md#java-family-packages).
+Adaptation O(1) hors calcul hôte et buffers fixes existants ; pas de gain
+CPU/RSS annoncé. Recompilation Java requise ; internal conventionnel en
+classpath sans JPMS. 23 fichiers restent directement sous rgn : providers,
+sessions, données de domaine, régions et chaînage durable restent ouverts.
+T172 reste ouverte ; aucun point global supplémentaire clos (17/22).

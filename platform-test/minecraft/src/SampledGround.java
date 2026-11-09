@@ -2,7 +2,6 @@
 package rgn.minecraft.probe;
 
 import java.util.List;
-import rgn.GroundHost;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
@@ -10,6 +9,7 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
+import rgn.navigation.ground.GroundHost;
 import rgn.support.Status;
 
 /** Gives a declared sampled phase a contact and clearance proof over one terrain view. */

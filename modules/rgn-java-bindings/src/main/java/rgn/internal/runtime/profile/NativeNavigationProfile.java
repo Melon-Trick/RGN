@@ -6,20 +6,15 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.GroundHost;
-import rgn.GroundHost.AnchorValidator;
-import rgn.GroundHost.Validator;
 import rgn.GroundPlanner;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundSession;
 import rgn.MixedPlanner;
-import rgn.MixedRequest;
 import rgn.MixedRequest.Frame;
+import rgn.MixedRequest;
 import rgn.MixedSession;
 import rgn.NavigationSession;
-import rgn.VolumeHost;
-import rgn.VolumeHost.Classifier;
 import rgn.VolumePlanner;
 import rgn.VolumeRequest;
 import rgn.internal.ffm.RgnMovementRequestReport;
@@ -47,19 +42,23 @@ import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.AnchorValidator;
+import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationOptions;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.volume.VolumeHost.Classifier;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -439,13 +438,13 @@ public final class NativeNavigationProfile implements NavigationProfile {
 
     /** Plan with the immutable snapshot and admit later against the live validator. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, Validator live) {
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live) {
         return openGroundSession(attempt, source, limits, revisions, snapshot, live, null);
     }
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, Validator live,
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live,
         OrientedFollowing.SessionBinding following) {
         requireOpen();
         return GroundPlanner.openResolvedProfileSession(
@@ -454,13 +453,13 @@ public final class NativeNavigationProfile implements NavigationProfile {
 
     /** The Volume classifier is used only during construction of the initial snapshot. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
-        SessionRevisions revisions, VolumeHost snapshot, Validator live) {
+        SessionRevisions revisions, VolumeHost snapshot, MovementValidator live) {
         return openVolumeSession(attempt, revisions, snapshot, live, null);
     }
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
-        SessionRevisions revisions, VolumeHost snapshot, Validator live,
+        SessionRevisions revisions, VolumeHost snapshot, MovementValidator live,
         OrientedFollowing.SessionBinding following) {
         requireOpen();
         return VolumePlanner.openResolvedProfileSession(
@@ -530,13 +529,13 @@ public final class NativeNavigationProfile implements NavigationProfile {
 
     /** Open a revisable mixed route with aligned Volume axes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
-        GroundHost snapshot, Classifier classifier, Validator live) {
+        GroundHost snapshot, Classifier classifier, MovementValidator live) {
         return openMixedSession(attempt, revisions, snapshot, classifier, live, null, null);
     }
 
     /** A null frame aligns Volume axes. Snapshot and live pose callbacks have independent lifetimes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
-        GroundHost snapshot, Classifier classifier, Validator live, Frame frame,
+        GroundHost snapshot, Classifier classifier, MovementValidator live, Frame frame,
         OrientedFollowing.SessionBinding following) {
         requireOpen();
         return MixedPlanner.openResolvedProfileSession(

@@ -7,7 +7,6 @@ import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.util.BoundingBox;
-import rgn.GroundHost;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
@@ -15,6 +14,7 @@ import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.ground.GroundHost;
 import rgn.support.Status;
 
 /** One bounded, loaded slab of the fixture's supported block materials. */

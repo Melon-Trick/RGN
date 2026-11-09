@@ -7,8 +7,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundHost.Validation;
-import rgn.GroundHost.Validator;
 import rgn.GroundSession.Change;
 import rgn.NavigationSession.Departure;
 import rgn.NavigationSession.PathStep;
@@ -24,33 +22,35 @@ import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator.Validation;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
-import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.ExecutionDriver.SAMPLE_WORK;
 import static rgn.ExecutionDriver.expectRetained;
 import static rgn.ExecutionDriver.references;
@@ -727,7 +727,7 @@ public final class VolumeContract {
     }
 
     private static NavigationSession openResolved(VolumePlanner.SessionInput input, IncrementalStrategy strategy,
-                                                  VolumeHost snapshot, Validator live) {
+                                                  VolumeHost snapshot, MovementValidator live) {
         var request = input.volume();
         var limits = request.limits();
         var execution = limits.preparation();

@@ -3475,3 +3475,11 @@ régions. Vérifier les anciennes familles absentes, API sans FFM, cinq codes
 Region explicites, corps et arènes des adaptateurs conservés. Minecraft
 modifié hors serveur sur les deux OS avec client/contract/adapters.
 Pas de campagne C++/Studio ou rebuild natif ; arbres existants réutilisés.
+
+P25 qualifié : seize tâches ciblées distinctes passent Windows/Linux, plus
+Minecraft hors serveur et compilation des adaptateurs sur les deux OS.
+Contrats, collecteur de faute, conversions/arènes et cinq codes Region conservés
+par audit normalisé ; 44 autres corps consommateurs préservés. API sans FFM,
+valeurs utilisables avant load, anciens hosts/classes imbriquées absents des
+deux JAR. Onze fichiers substantiels formatés, tokens/idempotence vérifiés.
+Aucun C++/ABI modifié, pas de campagne Studio/Paper ou reconstruction native.

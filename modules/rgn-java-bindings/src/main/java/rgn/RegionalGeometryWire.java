@@ -18,7 +18,9 @@ import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.support.Status;
 
 final class RegionalGeometryWire implements AutoCloseable {
@@ -116,7 +118,7 @@ final class RegionalGeometryWire implements AutoCloseable {
         RgnRegionalGroundView.moveCount(detail, geometry.moveCount());
         RgnRegionalGroundView.anchors(detail, anchors);
         RgnRegionalGroundView.anchorCount(detail, anchorCount);
-        RgnRegionalGroundView.sample(detail, callbacks.sampler(value.sampler(), transfer));
+        RgnRegionalGroundView.sample(detail, GroundHostWire.sampler(value.sampler(), transfer, callbacks));
         RgnRegionalNativeView.ground(wire, detail);
         return status;
     }
@@ -147,7 +149,7 @@ final class RegionalGeometryWire implements AutoCloseable {
         RgnRegionalVolumeView.variantCount(detail, inputs.variantCount());
         RgnRegionalVolumeView.moves(detail, inputs.moves(transfer));
         RgnRegionalVolumeView.moveCount(detail, inputs.moveCount());
-        RgnRegionalVolumeView.classify(detail, VolumePlanner.classifier(transfer, callbacks, value.classifier()));
+        RgnRegionalVolumeView.classify(detail, VolumeHostWire.classifier(transfer, callbacks, value.classifier()));
         RgnRegionalNativeView.volume(wire, detail);
         return status;
     }

@@ -199,16 +199,21 @@ réglages/quotas physiques de Ground : movement/preparation et navigation/search
 possèdent séquences et graphes hôtes, codecs communs extraits sans changement
 des opérations natives. 25 fichiers restent directement sous rgn.
 
-Prochaine action : extraire les requêtes physiques hôtes communes encore
-appelées GroundHost (sampling de graphe versus validation corps/contacts),
-puis ranger les providers, sessions et données Ground/Volume/Mixed avec leurs
-codecs historiques. Cartographier les usages et lifetimes des callbacks,
-l'autorité et les accès package-private avant déplacement ; éviter de faire
-dépendre la préparation/recherche hôte commune d'un provider de mesh.
-Conserver l'unique owner observé. Les terminaux typés P23 et les codecs
-communs doivent servir ce rangement, sans wrappers/factories par overload
-ou API raw publique pour compiler. Qualifier uniquement les propriétaires
-déplacés et consommateurs directs, dans les arbres/paquets existants.
+Les [requêtes P25](docs/build.md#java-host-validation-contracts) séparent
+MovementValidator/AnchorValidator des hosts Ground/Volume, déplacés dans leurs
+familles. Les adaptateurs de domaine réutilisent l'unique collecteur de faute
+et les mêmes arènes ; les valeurs Region sont pures. 23 fichiers restent
+directement sous rgn.
+
+Prochaine action : ranger les providers et requêtes Ground/Volume/Mixed avec
+leurs codecs historiques, en séparant aussi les terminaux de préparation et
+recherche hôte communs encore dans GroundPlanner. Cartographier les méthodes
+package-private et les consommateurs de codecs partagés avant déplacement ;
+utiliser les contrats physiques P25, les données P24 et terminaux typés P23.
+Puis séparer contrats/owners de sessions avec l'unique autorité observée.
+Pas de nouvelle façade par overload ou API FFM publique pour compiler.
+Qualifier seulement les composants déplacés et leurs régressions directes,
+dans les arbres/paquets existants.
 La possession durable des recettes par profil et les autres sous-chaînes
 restent dans T172, après cette priorité de rangement.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations

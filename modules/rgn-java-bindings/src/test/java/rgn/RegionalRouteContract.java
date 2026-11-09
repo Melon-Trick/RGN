@@ -24,6 +24,7 @@ import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
+import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
@@ -34,7 +35,9 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -243,9 +246,9 @@ public final class RegionalRouteContract {
             loaded.add(revision.identity());
             return region(revision);
         };
-        GroundHost.Validator world = (body, phase, bounds, work) -> {
+        MovementValidator world = (body, phase, bounds, work) -> {
             require(body == 4, "the plan validates the same body as the guide");
-            return new GroundHost.Validation(Status.READY, 1);
+            return new MovementValidator.Validation(Status.READY, 1);
         };
         try (var route = RegionalRoute.open(library, input(SearchStrategy.DIJKSTRA, true, 2),
             new Host(false, false, true))) {
@@ -360,7 +363,7 @@ public final class RegionalRouteContract {
         int last = REGIONS - 2;
         boolean declared = kind == DetailKind.DECLARED;
         long sharedLimit = declared ? 8192 : 1 << 21;
-        GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
+        MovementValidator validator = (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(library, WORLD, REST, validator);
              var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, false, declared ? 1L : 0L))) {
             require(finish(route).status() == Status.READY, "guide for rolling execution");
@@ -530,7 +533,7 @@ public final class RegionalRouteContract {
     private static void regionalRenewal(Path library, DetailKind kind, RenewalCase scenario) throws Exception {
         int first = REGIONS - 3;
         long sharedLimit = 1 << 21;
-        GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
+        MovementValidator validator = (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(library, WORLD, REST, validator);
              var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, false, 0L))) {
             require(finish(route).status() == Status.READY, "guide for regional renewal");

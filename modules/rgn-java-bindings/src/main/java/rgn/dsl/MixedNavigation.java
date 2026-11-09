@@ -3,8 +3,6 @@ package rgn.dsl;
 
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundHost.Validator;
-import rgn.GroundHost;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Mesh;
@@ -13,15 +11,17 @@ import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
 import rgn.MixedRequest;
 import rgn.MixedSession;
-import rgn.VolumeHost.Classifier;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
+import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.support.Revision;
 
 /** Compose a Ground–Volume–Ground attempt around a shared native profile. */
@@ -116,12 +116,12 @@ public final class MixedNavigation {
         }
 
         public MixedSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
-                                        Classifier classifier, Validator live, AttemptLimits limits) {
+                                        Classifier classifier, MovementValidator live, AttemptLimits limits) {
             return openSession(revision, revisions, snapshot, classifier, live, limits, null);
         }
 
         public MixedSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
-                                        Classifier classifier, Validator live, AttemptLimits limits,
+                                        Classifier classifier, MovementValidator live, AttemptLimits limits,
                                         SessionBinding following) {
             var attempt = attempt(revision, limits);
             return profile.openMixedSession(attempt, revisions, snapshot, classifier, live, frame, following);

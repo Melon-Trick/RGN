@@ -1,11 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
-import rgn.GroundHost;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
+import rgn.navigation.ground.GroundHost;
 import rgn.support.Status;
 
 /** Restricts the shared sampled proof to one rise followed by supported braking. */

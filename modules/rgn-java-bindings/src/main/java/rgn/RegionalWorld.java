@@ -6,7 +6,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
-import rgn.GroundHost.Validator;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRevision;
@@ -14,11 +13,11 @@ import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
 /** Owner-thread validator shared by windows that can transfer to one authority. */
@@ -34,14 +33,14 @@ public final class RegionalWorld implements AutoCloseable {
         this.callbacks = callbacks;
     }
 
-    public static RegionalWorld open(Path library, Revision revision, Vec3 gravity, Validator validator)
+    public static RegionalWorld open(Path library, Revision revision, Vec3 gravity, MovementValidator validator)
         throws IOException {
         NativeLibrary.load(library);
         return open(revision, gravity, validator);
     }
 
     /** Open with the RGN library already loaded. */
-    public static RegionalWorld open(Revision revision, Vec3 gravity, Validator validator) {
+    public static RegionalWorld open(Revision revision, Vec3 gravity, MovementValidator validator) {
         Objects.requireNonNull(validator);
         var lifetime = Arena.ofConfined();
         var callbacks = new HostCallbacks();
@@ -54,7 +53,7 @@ public final class RegionalWorld implements AutoCloseable {
             GroundWire.write(acceleration, gravity);
             var output = call.allocate(ADDRESS);
             var status = NativeStatus.decode(RgnNative.rgnRegionalWorldCreate(source, acceleration,
-                callbacks.groundHost(call, validator, lifetime), output));
+                callbacks.preparationHost(call, validator, lifetime), output));
             handle = output.get(ADDRESS, 0);
             if (status != Status.READY) {
                 throw failure(status);

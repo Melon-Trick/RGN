@@ -128,6 +128,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de préparation/callback et vingt tâches ciblées par OS. Les déclarations et
   [codecs de préparation P24](docs/build.md#java-preparation-family) sont communs :
   profils/Volume ne dépendent plus de la requête de séquence Ground.
+  La [validation physique P25](docs/build.md#java-host-validation-contracts)
+  est un contrat commun ; hosts et adaptateurs Ground/Volume ont leur famille.
   Providers/sessions, données de domaine, régions et chaînage restent ouverts ; aucun point
   global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)

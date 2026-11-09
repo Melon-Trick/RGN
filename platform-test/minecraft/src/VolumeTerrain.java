@@ -3,11 +3,11 @@ package rgn.minecraft.probe;
 
 import java.util.OptionalLong;
 import java.util.function.BooleanSupplier;
-import rgn.GroundHost.Validation;
-import rgn.VolumeHost;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator.Validation;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Status;
 
 /** Conservative local queries over one captured set of collision blocks. */

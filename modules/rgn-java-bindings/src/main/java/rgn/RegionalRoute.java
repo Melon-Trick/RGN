@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundHost.Validator;
 import rgn.RegionalRefinement.Departure;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRegionalPlanReport;
@@ -25,11 +24,11 @@ import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.movement.CubicMovement;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
 /** Owner-thread search and lookup of an abstract, revisable regional itinerary. */
@@ -274,7 +273,7 @@ public final class RegionalRoute implements AutoCloseable {
 
     /** Prepare a physical plan for one guide step, with a separately granted work budget. */
     public RegionalRefinement.Result refine(long index, RegionalRefinement input,
-        RegionalRefinement.Provider provider, Validator world) {
+        RegionalRefinement.Provider provider, MovementValidator world) {
         return refine(index, input, provider, Objects.requireNonNull(world), null, null);
     }
 
@@ -292,7 +291,7 @@ public final class RegionalRoute implements AutoCloseable {
     }
 
     private RegionalRefinement.Result refine(long index, RegionalRefinement input,
-        RegionalRefinement.Provider provider, Validator validator, RegionalWorld world,
+        RegionalRefinement.Provider provider, MovementValidator validator, RegionalWorld world,
         Departure departure) {
         Objects.requireNonNull(provider);
         var worldHandle = world == null ? MemorySegment.NULL : world.handle();
@@ -309,7 +308,7 @@ public final class RegionalRoute implements AutoCloseable {
                     }
                     return world == null
                         ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load,
-                              MemorySegment.NULL, validation.groundHost(call, validator, lifetime),
+                              MemorySegment.NULL, validation.preparationHost(call, validator, lifetime),
                               plan, result)
                         : RgnNative.rgnRegionalRouteRefineInWorld(handle, index, nativeInput, load,
                               MemorySegment.NULL, worldHandle, plan, result);

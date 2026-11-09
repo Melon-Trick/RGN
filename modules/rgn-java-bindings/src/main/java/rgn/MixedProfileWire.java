@@ -5,12 +5,10 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundHost.Validator;
 import rgn.MixedRequest.Attempt;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
-import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedProfilePort;
 import rgn.internal.ffm.RgnMixedProfileRequest;
@@ -25,10 +23,13 @@ import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.volume.VolumeHost.Classifier;
 
 final class MixedProfileWire {
     private MixedProfileWire() {}
@@ -54,7 +55,7 @@ final class MixedProfileWire {
     }
 
     static MixedSession openSession(MemorySegment profile, Attempt attempt, SessionRevisions revisions,
-                                    GroundHost initial, Classifier classifier, Validator live, Frame frame,
+                                    GroundHost initial, Classifier classifier, MovementValidator live, Frame frame,
                                     SessionBinding following, long changedStates) {
         Objects.requireNonNull(initial);
         Objects.requireNonNull(classifier);

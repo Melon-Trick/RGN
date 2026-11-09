@@ -3,9 +3,7 @@ package rgn.dsl;
 
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundHost.Validator;
 import rgn.NavigationSession;
-import rgn.VolumeHost;
 import rgn.VolumeRequest.Attempt;
 import rgn.VolumeRequest.AttemptLimits;
 import rgn.VolumeRequest.Domain;
@@ -13,10 +11,12 @@ import rgn.VolumeRequest.Variant;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
+import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 
 /** Compose one Volume attempt around a domain-independent native profile. */
@@ -81,12 +81,12 @@ public final class VolumeNavigation {
         }
 
         public NavigationSession openSession(Revision revision, SessionRevisions revisions, VolumeHost snapshot,
-                                             Validator live, AttemptLimits limits) {
+                                             MovementValidator live, AttemptLimits limits) {
             return openSession(revision, revisions, snapshot, live, limits, null);
         }
 
         public NavigationSession openSession(Revision revision, SessionRevisions revisions, VolumeHost snapshot,
-                                             Validator live, AttemptLimits limits, SessionBinding following) {
+                                             MovementValidator live, AttemptLimits limits, SessionBinding following) {
             var attempt = attempt(revision, limits);
             return profile.openVolumeSession(attempt, revisions, snapshot, live, following);
         }

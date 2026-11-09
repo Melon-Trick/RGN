@@ -3,15 +3,15 @@ package rgn;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundHost.Sampler;
 import rgn.GroundRequest.Mesh;
-import rgn.VolumeHost.Classifier;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
+import rgn.navigation.ground.GroundHost.Sampler;
+import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.support.Revision;
 import rgn.support.Status;
 

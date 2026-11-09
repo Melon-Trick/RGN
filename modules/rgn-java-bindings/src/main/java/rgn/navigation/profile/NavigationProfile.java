@@ -5,18 +5,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import rgn.GroundHost;
-import rgn.GroundHost.AnchorValidator;
-import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundSession;
-import rgn.MixedRequest;
 import rgn.MixedRequest.Frame;
+import rgn.MixedRequest;
 import rgn.MixedSession;
 import rgn.NavigationSession;
-import rgn.VolumeHost;
-import rgn.VolumeHost.Classifier;
 import rgn.VolumeRequest;
 import rgn.internal.runtime.profile.NativeNavigationProfile;
 import rgn.motion.following.OrientedFollowing;
@@ -24,15 +19,20 @@ import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
+import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.volume.VolumeHost.Classifier;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 
 /** Native resolved profile; request snapshots and opened plans have independent lifetimes. */
@@ -157,20 +157,20 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Plan with the immutable snapshot and admit later against the live validator. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, Validator live);
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live);
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, Validator live,
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live,
         OrientedFollowing.SessionBinding following);
 
     /** The Volume classifier is used only during construction of the initial snapshot. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
-        SessionRevisions revisions, VolumeHost snapshot, Validator live);
+        SessionRevisions revisions, VolumeHost snapshot, MovementValidator live);
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
-        SessionRevisions revisions, VolumeHost snapshot, Validator live,
+        SessionRevisions revisions, VolumeHost snapshot, MovementValidator live,
         OrientedFollowing.SessionBinding following);
 
     public long setupWork();
@@ -201,11 +201,11 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Open a revisable mixed route with aligned Volume axes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
-        GroundHost snapshot, Classifier classifier, Validator live);
+        GroundHost snapshot, Classifier classifier, MovementValidator live);
 
     /** A null frame aligns Volume axes. Snapshot and live pose callbacks have independent lifetimes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
-        GroundHost snapshot, Classifier classifier, Validator live, Frame frame,
+        GroundHost snapshot, Classifier classifier, MovementValidator live, Frame frame,
         OrientedFollowing.SessionBinding following);
 
     /** Prepare a local phase using this immutable configuration and selected movement. */

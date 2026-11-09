@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Limits;
 import rgn.GroundSession.Change;
@@ -18,6 +17,7 @@ import rgn.dsl.GroundNavigation;
 import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
@@ -28,12 +28,13 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.References;
-import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -303,7 +304,7 @@ public final class GroundSessionContract {
     }
 
     private static GroundSession open(GroundPlanner planner, Input input, IncrementalStrategy strategy, boolean resolved,
-                                      PlanSmoothing.Settings smoothing, GroundHost snapshot, Validator live) {
+                                      PlanSmoothing.Settings smoothing, GroundHost snapshot, MovementValidator live) {
         if (!resolved) {
             return smoothing == null ? planner.openSession(input, strategy, snapshot, live)
                 : planner.openSessionWithSmoothing(input, strategy, snapshot, live, smoothing);

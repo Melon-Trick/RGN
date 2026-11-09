@@ -4,9 +4,9 @@ package rgn.minecraft.probe;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Predicate;
-import rgn.GroundHost.Validation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.movement.MovementValidator.Validation;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.execution.MovementExecution.Authority;
@@ -19,7 +19,6 @@ import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.STOP_ERROR;
 

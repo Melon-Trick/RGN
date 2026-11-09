@@ -5,7 +5,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundHost.AnchorValidator;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Settings;
@@ -17,17 +16,19 @@ import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
 import rgn.navigation.NavigationOptions;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -147,7 +148,7 @@ public final class GroundProfileHandle implements AutoCloseable {
         }
         return NativePlan.open(false, (call, lifetime, callbacks, result, report) ->
             RgnNative.rgnGroundProfileOpen(handle, GroundProfileWire.request(call, attempt, limits),
-                geometry.triangles(call), geometry.triangleCount(), callbacks.groundHost(call, host, lifetime),
+                geometry.triangles(call), geometry.triangleCount(), GroundHostWire.write(call, host, lifetime, callbacks),
                 anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call), result, report));
     }
 

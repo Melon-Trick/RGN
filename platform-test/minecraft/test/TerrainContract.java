@@ -17,8 +17,6 @@ import org.bukkit.block.data.type.Stairs;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.VoxelShape;
 import rgn.GroundPlanner;
-import rgn.VolumeHost;
-import rgn.VolumeHost.Classification;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
@@ -38,6 +36,8 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.volume.VolumeHost.Classification;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 import rgn.support.Status;
 

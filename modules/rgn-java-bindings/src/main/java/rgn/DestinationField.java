@@ -21,16 +21,19 @@ import rgn.internal.ffm.RgnSteeringSampleValue;
 import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.motion.steering.Steering.Drive;
 import rgn.motion.steering.SteeringTargets.Outcome;
 import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
 /** Shared native destination table and physical source, confined to the creating thread.
@@ -117,7 +120,7 @@ public final class DestinationField implements AutoCloseable {
                         -> RgnNative.rgnDestinationFieldGround(
                             GroundWire.input(call, request), writeRevisions(call, revisions),
                             data.triangles(call), data.triangleCount(), data.moves(call),
-                            data.moveCount(), owner.callbacks.groundHost(call, host, owner.arena),
+                            data.moveCount(), GroundHostWire.write(call, host, owner.arena, owner.callbacks),
                             output, result));
     }
 
@@ -147,7 +150,7 @@ public final class DestinationField implements AutoCloseable {
                             VolumeWire.input(call, request), writeRevisions(call, revisions),
                             data.variants(call), data.variantCount(), data.moves(call),
                             data.moveCount(),
-                            VolumePlanner.volumeHost(call, owner.arena, owner.callbacks, host),
+                            VolumeHostWire.volumeHost(call, owner.arena, owner.callbacks, host),
                             output, result));
     }
 

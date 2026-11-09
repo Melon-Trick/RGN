@@ -2,37 +2,29 @@
 package rgn;
 
 import java.io.IOException;
-import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundHost.Validator;
-import rgn.VolumeHost.Classifier;
-import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnVolumeClassify;
-import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.transport.BindingFailures;
-import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.following.OrientedFollowingWire;
-import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
+import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
-import rgn.support.Status;
-
-import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 /** Host-owned Volume planning using the shared plan handle and owner thread. */
 public final class VolumePlanner {
@@ -69,7 +61,7 @@ public final class VolumePlanner {
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(request);
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
-            var hostData = volumeHost(call, lifetime, callback, host);
+            var hostData = VolumeHostWire.volumeHost(call, lifetime, callback, host);
             if (oriented != null) {
                 if (oriented.avoidance() != null) {
                     return RgnNative.rgnVolumePlanWithAvoidingFollowing(
@@ -103,36 +95,37 @@ public final class VolumePlanner {
         }
     }
 
-    public NavigationSession openSession(SessionInput input, VolumeHost initial, Validator live) {
+    public NavigationSession openSession(
+        SessionInput input, VolumeHost initial, MovementValidator live) {
         return openSession(input, IncrementalStrategy.LPA_STAR, initial, live);
     }
 
-    public NavigationSession openSession(
-        SessionInput input, IncrementalStrategy strategy, VolumeHost initial, Validator live) {
+    public NavigationSession openSession(SessionInput input, IncrementalStrategy strategy,
+        VolumeHost initial, MovementValidator live) {
         return openSession(input, strategy, initial, live, null, null);
     }
 
     public NavigationSession openSessionWithSmoothing(SessionInput input,
-        IncrementalStrategy strategy, VolumeHost initial, Validator live,
+        IncrementalStrategy strategy, VolumeHost initial, MovementValidator live,
         PlanSmoothing.Settings smoothing) {
         return openSession(input, strategy, initial, live,
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public NavigationSession openSessionWithOptions(SessionInput input,
-        IncrementalStrategy strategy, VolumeHost initial, Validator live,
+        IncrementalStrategy strategy, VolumeHost initial, MovementValidator live,
         NavigationOptions options) {
         return openSession(input, strategy, initial, live, Objects.requireNonNull(options), null);
     }
 
     public NavigationSession openSessionWithOrientedFollowing(SessionInput input,
-        IncrementalStrategy strategy, VolumeHost initial, Validator live,
+        IncrementalStrategy strategy, VolumeHost initial, MovementValidator live,
         OrientedFollowing.Options options) {
         return openSession(input, strategy, initial, live, null, Objects.requireNonNull(options));
     }
 
     private NavigationSession openSession(SessionInput input, IncrementalStrategy strategy,
-        VolumeHost initial, Validator live, NavigationOptions options,
+        VolumeHost initial, MovementValidator live, NavigationOptions options,
         OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
@@ -140,7 +133,7 @@ public final class VolumePlanner {
         var data = VolumeWire.inputs(input.volume());
         return NavigationSession.open(input.changedStates(), NavigationSession::new,
             (call, lifetime, snapshot, callback, handle, report) -> {
-                var host = volumeHost(call, snapshot, callback, initial);
+                var host = VolumeHostWire.volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
                 if (oriented != null) {
                     if (oriented.avoidance() != null) {
@@ -173,7 +166,7 @@ public final class VolumePlanner {
 
     static NavigationSession openResolvedSession(MemorySegment profile,
         VolumeRequest.Attempt attempt, NavigationProfile.SessionRevisions revisions,
-        VolumeHost initial, Validator live, long changedStates,
+        VolumeHost initial, MovementValidator live, long changedStates,
         OrientedFollowing.SessionBinding following) {
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
@@ -186,40 +179,12 @@ public final class VolumePlanner {
                 -> RgnNative.rgnNavigationProfileOpenVolumeSessionWithOrientation(profile,
                     VolumeWire.profileRequest(call, attempt),
                     NavigationProfileWire.session(call, revisions), data.variants(call),
-                    data.variantCount(), volumeHost(call, snapshot, callback, initial),
+                    data.variantCount(),
+                    VolumeHostWire.volumeHost(call, snapshot, callback, initial),
                     callback.validator(live, lifetime), MemorySegment.NULL,
                     OrientedFollowingWire.writeSessionBinding(
                         call, lifetime, snapshot, callback, following),
                     handle, report));
-    }
-
-    static MemorySegment volumeHost(
-        Arena call, Arena validatorLifetime, HostCallbacks callback, VolumeHost host) {
-        var output = RgnVolumeHost.allocate(call);
-        RgnVolumeHost.classify(output, classifier(call, callback, host::classify));
-        RgnVolumeHost.validate(output, callback.validator(host::validate, validatorLifetime));
-        return output;
-    }
-
-    static MemorySegment classifier(Arena call, HostCallbacks callback, Classifier host) {
-        return RgnVolumeClassify.allocate(
-            (user, bounds, region, available, work)
-                -> classify(host, callback, bounds, region, available, work),
-            call);
-    }
-
-    private static int classify(Classifier host, HostCallbacks callback, MemorySegment bounds,
-        MemorySegment region, long available, MemorySegment work) {
-        try {
-            var result =
-                host.classify(GroundWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);
-            if (result.status() == Status.READY) {
-                region.reinterpret(JAVA_INT.byteSize()).set(JAVA_INT, 0, result.region().wire);
-            }
-            return CallbackStatus.outcome(result.status(), result.work(), available, work);
-        } catch (Throwable error) {
-            return callback.failed(error);
-        }
     }
 
     /** Open a typed resolved profile; its configuration is pinned through preparation. */
@@ -234,7 +199,7 @@ public final class VolumePlanner {
             return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
                 var input = VolumeWire.profileRequest(call, attempt);
                 var variants = data.variants(call);
-                var volume = VolumePlanner.volumeHost(call, lifetime, callbacks, host);
+                var volume = VolumeHostWire.volumeHost(call, lifetime, callbacks, host);
                 return following == null
                     ? RgnNative.rgnNavigationProfileOpenVolume(access.handle(), input, variants,
                           data.variantCount(), volume, result, report)
@@ -248,7 +213,7 @@ public final class VolumePlanner {
 
     public static NavigationSession openResolvedProfileSession(NavigationProfile profile,
         VolumeRequest.Attempt attempt, SessionRevisions revisions, VolumeHost snapshot,
-        Validator live, OrientedFollowing.SessionBinding following) {
+        MovementValidator live, OrientedFollowing.SessionBinding following) {
         try (var access = ProfileAccess.borrow(profile)) {
             return openResolvedSession(access.handle(), attempt, revisions, snapshot, live,
                 access.changedStates(), following);

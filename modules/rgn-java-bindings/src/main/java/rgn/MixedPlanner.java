@@ -6,10 +6,8 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
-import rgn.GroundHost.Validator;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.Port;
-import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedHost;
 import rgn.internal.ffm.RgnMixedInput;
@@ -20,13 +18,18 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.volume.VolumeHost.Classifier;
 
 /** Ground and Volume planning with one native plan and one execution owner. */
 public final class MixedPlanner {
@@ -120,8 +123,8 @@ public final class MixedPlanner {
     static MemorySegment mixedHost(Arena call, Arena lifetime, HostCallbacks callback,
         GroundHost host, Classifier classifier) {
         var output = RgnMixedHost.allocate(call);
-        RgnMixedHost.sample(output, callback.sampler(host, call));
-        RgnMixedHost.classify(output, VolumePlanner.classifier(call, callback, classifier));
+        RgnMixedHost.sample(output, GroundHostWire.sampler(host::sample, call, callback));
+        RgnMixedHost.classify(output, VolumeHostWire.classifier(call, callback, classifier));
         RgnMixedHost.validate(output, callback.validator(host::validate, lifetime));
         return output;
     }
@@ -155,7 +158,7 @@ public final class MixedPlanner {
 
     public static MixedSession openResolvedProfileSession(NavigationProfile profile,
         MixedRequest.Attempt attempt, SessionRevisions revisions, GroundHost snapshot,
-        Classifier classifier, Validator live, Frame frame,
+        Classifier classifier, MovementValidator live, Frame frame,
         OrientedFollowing.SessionBinding following) {
         try (var access = ProfileAccess.borrow(profile)) {
             return MixedProfileWire.openSession(access.handle(), attempt, revisions, snapshot,

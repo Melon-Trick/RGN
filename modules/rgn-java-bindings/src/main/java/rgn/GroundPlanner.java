@@ -7,8 +7,6 @@ import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundHost.AnchorValidator;
-import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundProfileHandle.NamedMove;
@@ -29,19 +27,23 @@ import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
+import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.preparation.PreparationWire;
 import rgn.internal.transport.search.SampledSearchWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.AnchorValidator;
+import rgn.movement.MovementValidator;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.navigation.NavigationOptions;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
-import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SampledSearchRequest;
 import rgn.support.Revision;
@@ -113,7 +115,7 @@ public final class GroundPlanner {
         Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
         return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
-            var callbacks = callback.groundHost(call, host, lifetime);
+            var callbacks = GroundHostWire.write(call, host, lifetime, callback);
             var input = GroundWire.input(call, request);
             var triangles = geometry.triangles(call);
             var moves = geometry.moves(call);
@@ -149,38 +151,38 @@ public final class GroundPlanner {
 
     /** Open a revisable Ground source with separate snapshot and current-world callbacks. */
     public GroundSession openSession(
-        GroundSession.Input input, GroundHost snapshot, Validator live) {
+        GroundSession.Input input, GroundHost snapshot, MovementValidator live) {
         return openSession(input, IncrementalStrategy.LPA_STAR, snapshot, live);
     }
 
     public GroundSession openSession(GroundSession.Input input, IncrementalStrategy strategy,
-        GroundHost snapshot, Validator live) {
+        GroundHost snapshot, MovementValidator live) {
         return GroundSession.open(input, strategy, snapshot, live, null, null);
     }
 
     public GroundSession openSessionWithSmoothing(GroundSession.Input input,
-        IncrementalStrategy strategy, GroundHost snapshot, Validator live,
+        IncrementalStrategy strategy, GroundHost snapshot, MovementValidator live,
         PlanSmoothing.Settings smoothing) {
         return GroundSession.open(input, strategy, snapshot, live,
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public GroundSession openSessionWithOptions(GroundSession.Input input,
-        IncrementalStrategy strategy, GroundHost snapshot, Validator live,
+        IncrementalStrategy strategy, GroundHost snapshot, MovementValidator live,
         NavigationOptions options) {
         return GroundSession.open(
             input, strategy, snapshot, live, Objects.requireNonNull(options), null);
     }
 
     public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input,
-        IncrementalStrategy strategy, GroundHost snapshot, Validator live,
+        IncrementalStrategy strategy, GroundHost snapshot, MovementValidator live,
         OrientedFollowing.Options options) {
         return GroundSession.open(
             input, strategy, snapshot, live, null, Objects.requireNonNull(options));
     }
 
     /** Search host-declared sampled actions without constructing or sampling a mesh. */
-    public NavigationPlan open(SampledSearchRequest request, Validator validator) {
+    public NavigationPlan open(SampledSearchRequest request, MovementValidator validator) {
         Objects.requireNonNull(validator);
         var nodes = request.nodes();
         var moves = request.moves();
@@ -210,7 +212,7 @@ public final class GroundPlanner {
         long totalEdges = edgeCount;
         return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
             var input = SampledSearchWire.input(call, request);
-            var callbacks = callback.groundHost(call, validator, lifetime);
+            var callbacks = callback.preparationHost(call, validator, lifetime);
             var nodeData = RgnSampledNode.allocateArray(nodeCount, call);
             var edgeData = RgnSampledEdge.allocateArray(totalEdges, call);
             var moveData = RgnSampledMove.allocateArray(moveCount, call);
@@ -224,7 +226,7 @@ public final class GroundPlanner {
     }
 
     /** Prepare a host-described sequence without running route search or sampling a mesh. */
-    public NavigationPlan prepare(MovementSequenceRequest request, GroundHost host) {
+    public NavigationPlan prepare(MovementSequenceRequest request, MovementValidator host) {
         var moves = request.moves();
         var sampled = request.sampledMoves();
         var phases = request.phases();
@@ -267,10 +269,11 @@ public final class GroundPlanner {
         int open(Arena call, MemorySegment callbacks, MemorySegment handle, MemorySegment report);
     }
 
-    private NavigationPlan openNative(GroundHost host, OpenGround prepare) {
+    private NavigationPlan openNative(MovementValidator host, OpenGround prepare) {
         Objects.requireNonNull(host);
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
-            return prepare.open(call, callback.groundHost(call, host, lifetime), handle, report);
+            return prepare.open(
+                call, callback.preparationHost(call, host, lifetime), handle, report);
         });
     }
 
@@ -290,7 +293,7 @@ public final class GroundPlanner {
                 GroundProfileWire.writeSource(routing, source);
                 var input = GroundProfileWire.request(call, attempt, limits);
                 var surfaces = geometry.triangles(call);
-                var ground = callbacks.groundHost(call, host, lifetime);
+                var ground = GroundHostWire.write(call, host, lifetime, callbacks);
                 var anchor = anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call);
                 return following == null
                     ? RgnNative.rgnNavigationProfileOpenGround(access.handle(), routing, input,
@@ -305,7 +308,7 @@ public final class GroundPlanner {
 
     public static GroundSession openResolvedProfileSession(NavigationProfile profile,
         Attempt attempt, GroundSource source, AttemptLimits limits, SessionRevisions revisions,
-        GroundHost snapshot, Validator live, OrientedFollowing.SessionBinding following) {
+        GroundHost snapshot, MovementValidator live, OrientedFollowing.SessionBinding following) {
         try (var access = ProfileAccess.borrow(profile)) {
             return GroundSession.openResolved(access.handle(), attempt, source, limits, revisions,
                 snapshot, live, access.changedStates(), following);
