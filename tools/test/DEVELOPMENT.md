@@ -3220,3 +3220,11 @@ régressions Java ciblées ci-dessus passent aussi. Le scénario de continuation
 périmée s'arrête depuis un reçu de freinage indépendant ; ce n'est pas une
 tentative automatiquement renouvelée. Evitement testé sur son plan déclaré,
 pas de garantie ORCA non planaire ou de qualification Studio/Paper.
+
+T172 P13 organisation Java, première unité : BindingRuntimeContract, cinq
+catégories chargement/ABI, statuts, valeurs, durée de vie, contrôles natifs.
+Cibler testBindingRuntimeJava/Package et testNativeAbiJava, puis régressions
+testSteeringRecipePhaseJava et testDimensionJava (valeurs/transports communs).
+Qualifier le consommateur client PlayerInputContract hors serveur. Vérifier
+l'absence de rgn/PlanarControls.class et la présence de son nouveau package
+dans chaque JAR ; pas de build natif global ou campagne serveur/Studio.

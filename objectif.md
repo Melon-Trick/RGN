@@ -121,18 +121,23 @@ préparation et continuation standalone/profil, effets observés Ground/Volume,
 spring, évitement déclaré et arrêt après refus physique ; cinq catégories
 en direct/paquet Windows/Linux et régressions ciblées.
 
-Priorité suivante : posséder les choix durables dans les profils natifs et
-la composition fluide, avant d'ajouter d'autres modes ou wrappers isolés.
-Aujourd'hui le profil conserve settings/mouvements mais la recette est fournie
-à chaque appel. Auditer NavigationConfigurationBuilder/NavigationSettings,
-le partage immuable et leurs consommateurs pour intégrer ce choix dans le
-propriétaire commun, sans y retenir des observations. Définir ensuite la
-sélection/garde de recettes et son raccord à la même autorité ; aucune option
-conditionnelle factice. Documenter au moins trois sources et alternatives
-avant de choisir la représentation, puis appliquer la parité Java depuis
-ce contrat C++ et qualifier les familles réelles. Routing/réparation,
-smoothing possédé et chaîne agent/monde/but/reprise de la table restent ouverts.
-T172 reste ouverte, sans nouvelle validation d'architecture dans ce périmètre.
+Priorité utilisateur actuelle : organiser Java, jugé fourre-tout, avant de
+reprendre les nouvelles fonctionnalités. L'audit compte 64 fichiers directement
+dans rgn, dont 16 *Wire ; loader, codecs, propriétaires, profils et familles
+partagent des accès package-private. La possession des recettes par le profil,
+les choix conditionnels et les autres sous-chaînes restent dans T172 mais
+attendent cette remise en ordre.
+
+Réaliser la migration par propriétaires cohérents vers navigation, movement,
+motion (steering/smoothing/avoidance/controls), coordination, dsl et internal.
+La première unité retire au planner Ground le chargement/contrôle ABI, extrait
+les codecs communs et migre les contrôles directionnels avec leurs consommateurs.
+Puis séparer les familles et leurs convertisseurs ; auditer spécialement les
+accès aux propriétaires de plans/callbacks. Ne pas rendre tous les membres
+publics pour contourner les packages, copier le protocole ou conserver des
+façades de compatibilité obsolètes. Tester seulement les composants déplacés et
+leurs régressions directes ; documenter les limites de la migration. La tâche
+reste la composition native/Java unifiée, pas un nouveau moteur Java.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 
@@ -349,3 +354,46 @@ corrigées. Les essais distinguent le refus de fraîcheur à l'ouverture, le pr�
 préserve une continuation et l'échec physique qui impose un arrêt observé
 (ExecutionDriver.Braking). Ne pas assouplir le moteur pour rendre ce dernier
 réessayable.
+
+
+### P13 — Organisation Java prioritaire demandée par l'utilisateur
+
+Cible de packages documentée dans docs/architecture.md : familles publiques,
+mécanismes techniques internes et FFM généré distincts. Un seul produit Gradle
+rgn-java-bindings ; les packages ne deviennent pas des sous-projets Gradle.
+Aucun calcul de navigation ne quitte C++. La migration des profils attend.
+
+Première unité : NativeLibrary possède exactement l'ancien chargement canonique,
+le verrou et la vérification ABI. NativeStatus possède l'unique traduction
+bidirectionnelle des codes, et GeometryWire les valeurs communes de transport.
+Ces mécanismes vivent sous internal/runtime et internal/transport, sans
+conserver d'arène/données hôtes. Les façades les consomment ; les anciennes
+méthodes de chargement/codage sont retirées. GroundWire garde les adaptations
+de domaine et délègue ses valeurs communes au codec unique.
+PlanarControls migre sous motion/controls avec tous ses consommateurs actifs.
+Les 63 autres fichiers racine ne sont pas prétendus déjà rangés.
+
+Alternatives : tout déplacer puis rendre public chaque accès (frontières
+artificielles), un module Gradle par classe/famille (graphe inutile), emballer
+tout dans une seconde façade Java (doublons), réécrire les owners pour le seul
+rangement (risques sans preuve). On extrait les mécanismes réellement communs
+avant leurs consommateurs, avec une petite première famille complète.
+internal est une convention de support non public ; en classpath, le nom
+n'est pas une protection JVM. Aucun JPMS automatique ou contrat d'exports
+n'est annoncé dans cette unité.
+
+Sources indépendantes revérifiées :
+- [JLS 25, chapitre 7](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html) :
+  visibilité des types/imports/packages ; un sous-package n'a pas de privilège
+  d'accès aux membres du parent. Le déplacement doit respecter les propriétaires.
+- [Spring Modulith, fundamentals](https://docs.spring.io/spring-modulith/reference/fundamentals.html) :
+  API, implémentation interne et dépendances explicites par fonctionnalité ;
+  comparaison d'organisation, aucune dépendance Spring ou modèle de bean introduit.
+- [Gradle Java Library](https://docs.gradle.org/current/userguide/java_library_plugin.html) :
+  séparation des dépendances API/implémentation d'une bibliothèque ; ne prescrit
+  pas nos noms de packages et ne rend pas nos classes internes privées.
+
+Qualification : chargement/ABI, codes fermés et refus inconnus, valeurs/absence
+de support, mémoire/durées de vie, contrôles directionnels natifs. Java direct/
+paquet Windows/Linux et bench client consommateur ciblé ; vérifier le retrait
+du vieux nom dans le JAR, sans campagne de serveur ou de Studio.

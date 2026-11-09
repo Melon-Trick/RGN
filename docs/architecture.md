@@ -500,3 +500,42 @@ arbre utilisateur, upstream, référence ou édition de steering supprimé.
 `8042fa7eebd2368a0ee8fe87a605d52c2f7930f147d43def22291ebd5930288a`.
 Le build reste sans travail après retrait des objets obsolètes sur les deux OS.
 Ce rangement est terminé ; la tranche suivante porte sur l'évitement réel.
+
+
+<a id="java-family-packages"></a>
+
+## Organisation Java par familles — T172 P13
+
+L'utilisateur demande de sortir du package racine fourre-tout. Inventaire :
+64 fichiers directement dans rgn, dont 16 convertisseurs Wire ; quatre chaînes
+séparées sous dsl. Les accès package-private entre familles imposent d'extraire
+les mécanismes communs avant leurs déplacements. Le travail se fait dans
+l'unique module rgn-java-bindings, sans algorithme concurrent en Java.
+
+Cible de rangement (migration progressive, pas état déjà réalisé) :
+
+- navigation : propriétaires communs, puis ground, volume, mixed, regional,
+  profile et execution selon leurs contrats de durée de vie.
+- movement : déclarations/configurations de mouvements hôtes.
+- motion/steering, motion/smoothing, motion/avoidance, motion/controls :
+  façades des familles natives, avec composition distincte du transport.
+- coordination : populations, groupes, admissions et reçus coordonnés.
+- dsl : chaînages publics dérivés du C++, sans interpréteur autonome.
+- internal/ffm : layouts/downcalls générés par jextract.
+- internal/runtime : chargement ABI et mécanismes de propriété partagés.
+- internal/transport : conversions communes, puis adaptations par famille.
+
+Première unité : loader/statuts/valeurs communes extraits, contrôles directionnels
+migrés avec leurs consommateurs. Le reste du rangement et l'extraction des types
+communs encore imbriqués dans GroundRequest restent ouverts. Pas d'alias de
+compatibilité inutile pour les chemins migrés ; pas d'accès rendu public au
+protocole de plan pour faire compiler un déplacement.
+
+Trois références indépendantes :
+[JLS 25 packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html),
+[Spring Modulith fundamentals](https://docs.spring.io/spring-modulith/reference/fundamentals.html),
+[Gradle Java Library](https://docs.gradle.org/current/userguide/java_library_plugin.html).
+Elles éclairent visibilité, frontières fonctionnelles et graphe de bibliothèque.
+Aucune dépendance Spring, nouvelle dépendance Gradle ou promesse de confinement
+JPMS n'est introduite. Sur classpath, internal marque le contrat non supporté,
+sans restriction d'accès JVM garantie.
