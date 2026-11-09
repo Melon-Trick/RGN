@@ -146,127 +146,53 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Chaînage | Propriétaire C++ | Java actuel | Écart |
 | --- | --- | --- | --- |
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Capture native disponible ; vocabulaire de famille à composer |
-| Routing/réparation | NavigationProfile et registres/NavigationBuilder | routing/repair et sessions | Sous-chaîne native bornée qualifiée ; façade C/Java à raccorder |
-| Smoothing | SmoothingSettings.chain et SmoothingRegistry | PlanSmoothing.Settings | Sous-chaîne native then qualifiée ; façade C/Java à raccorder |
+| Routing/réparation | NavigationProfile et registres/NavigationBuilder | ProfileRouting et sessions | Sous-chaîne native et façade ciblée C/Java qualifiées ; composition générale restante |
+| Smoothing | SmoothingSettings.chain et SmoothingRegistry | Parameters/ProfileSmoothing et Settings | Sous-chaîne native then et façade ciblée C/Java qualifiées |
 | Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Choix fixe C++/C/Java qualifié ; chaînage possédé global et gardes durables restant |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P33 : façade Java des sous-chaînes natives
+### Action courante — P34 : steering/gardes du profil, C++ en premier
 
-Contexte : le [transport de composition C](docs/architecture.md#native-profile-composition-transport)
-expose maintenant le constructeur C++ et ses sélections routing/réparation/smoothing,
-avec capture/setup bornés, leurs compteurs et les issues mouvement. Ses [preuves ciblées](docs/build.md#native-profile-composition-transport)
-couvrent C/FFM et la compatibilité des consommateurs Java existants. Une génération
-FFM et un downcall ne constituent PAS la façade fluide Java complète demandée.
+Contexte : les [sous-chaînes routing/smoothing natives et leur façade Java](docs/build.md#java-profile-subchains)
+sont qualifiées avec acquisitions de recette, diagnostics et consommateurs
+physiques. Les décisions P33 sont archivées dans [leur propriétaire](docs/architecture.md#java-profile-subchains).
+Le périmètre T172 reste le grand chaînage natif complet et sa parité Java ;
+aucune nouvelle case globale n'est fermée par ce seul raccord (17/22).
 
-Le périmètre de T172 reste corps/mouvements/domaines, routing/réparation, smoothing,
-steering/gardes, évitement/reprise, quotas et agent/monde/but ; le C++ demeure la
-source de chaque contrat. Les limites des registries/contrôles avancés du binding
-restent à suivre, sans les remplacer par une implémentation Java des calculs.
+Écart à traiter : SteeringRecipeBuilder et SteeringGuardBuilder sont déjà natifs,
+mais leur composition détenue avec les réglages du profil et l'observation
+courante reste distincte des sous-chaînes routing/smoothing. Une recette fixe
+capturée ne prouve pas des gardes durables ni un programme de contrôle complet.
+Ne pas déplacer le prochain choix dans Java avant son contrat C++.
 
 Prochaine réalisation :
-1. Lire NavigationProfile.Builder, NativeNavigationProfile, les codecs des familles
-   et les propriétaires de recettes. Définir les sous-chaînes Java par famille à
-   partir de Routing/Smoothing natifs et de rgnNavigationProfileCompose.
-   Garder commun/profil/requête, les trois révisions et absence/zéro explicites ; pas de commun inventé
-   depuis un choix de profil pour satisfaire les champs obligatoires.
-2. Instruire ownership et acquisition : données Java immuables, clés/passes copiées
-   sous limites explicites, fermeture des recettes/arènes, snapshots partagés et
-   thread/réentrance. Les setters actuels demandent une recette ouverte jusqu'au
-   terminal ; ne pas prétendre une capture durable équivalente au C++ sans la
-   réaliser. Comparer partage natif/DTO possédé/pin borné avant de choisir.
-3. Exposer tous les quotas/diagnostics du nouveau transport par des types publics.
-   Garder wire/VM, capture/setup PMR, tables et publication standard distincts.
-   Réutiliser les codecs/owners ; aucune configuration ou validation de navigation
-   parallèle. Les algorithmes restent dans leurs familles natives.
-4. Auditer les appels existants, DSL de domaines, bancs et paquets avant migration
-   et retrait des chemins remplacés. Les anciennes entrées encore utilisées ne
-   sont pas du dead code ; ne pas supprimer une possibilité sans ses consommateurs.
-5. Documenter avant code la décision, ses alternatives/limites et trois sources
-   primaires indépendantes pertinentes. Puis déclarer trois à cinq catégories de
-   tests ciblés, natif et Java direct/paquet : valeurs/ordre/couches, propriété,
-   permissions/versions, ressources/refus atomiques et effets Ground/Volume.
+1. Cartographier NavigationProfileBuilder/ProfileComposition,
+   NavigationConfigurationInput/Overrides, SteeringRecipe/SteeringGuards et les
+   ouvertures prepareSteeringPhase/continuation. Distinguer programme immuable,
+   observations par appel, permissions et unique autorité physique.
+2. Choisir le plus petit raccord natif possédé vers les propriétaires existants :
+   sous-chaîne de famille et/ou valeurs déjà capturées. Ne pas recopier les axes,
+   l'évaluateur de gardes, le résolveur ou les mécanismes d'autorité. Éviter les
+   fichiers qui ne font qu'aliaser une factory. Les entrées nécessaires ne sont
+   pas obsolètes parce que le vocabulaire fluent n'est pas terminé.
+3. Avant code, documenter chaque choix, alternatives, limites et trois travaux
+   primaires indépendants pertinents, revérifiés. Préciser capacités, dimensions,
+   références/lifetimes, travail/PMR, fautes et partage. Une garde choisit une
+   préférence ; le corps, la géométrie, le monde courant et l'admission la vérifient.
+4. Déclarer trois à cinq catégories ciblées dans tools/test/DEVELOPMENT.md :
+   composition/ordre/couches, conditions et capacités, propriété/temporaires,
+   ressources/refus/réentrance, réalisation Ground/Volume et continuité observée.
+   Implémenter et qualifier d'abord le C++, puis adapter le même contrat C/Java.
+5. Archiver les preuves dans les documents propriétaires, actualiser couverture
+   et backlog uniquement avec les résultats observés, commit/push segmentés,
+   puis poursuivre corps/mouvements/domaines, évitement/reprise et agent/monde/but.
 
-Première action : cartographier le vocabulaire fluent Java et la détention réelle
-des recettes/entrées vers les contrats C++ et le nouveau descriptor C. Continuer
-sans revue d'architecture répétée dans le produit autorisé. Préserver les documents
-utilisateur et intégrations, réutiliser arbres/caches, documenter dans les owners,
-commit/push segmentés. L'objectif global reste actif et remaining reste 17/22
-tant que ses obligations ouvertes ne sont pas prouvées.
-
-### P33 — décision de façade instruite avant code
-
-Réutiliser le builder et le propriétaire de profil existants. Une nouvelle
-fabrique profile(ProfileComposition.Settings) fournit révisions, SetupLimits,
-CaptureLimits, StagingLimits et plafond wire AVANT acquisition. Les setters
-existants restent le commun ; routing()/smoothing(parameters) sont des proxies
-de profil, end() revient au même parent. Les contrats de famille résident dans
-navigation/search et motion/smoothing ; les implémentations sous internal/runtime,
-les codecs sous internal/transport. Pas de calcul de navigation en Java.
-
-Extraire le builder imbriqué de NativeNavigationProfile dans sa propre classe
-interne, sans nouveau moteur ou protocole de résolution. Le mode historique
-conserve ses consommateurs et sa résolution réutilisable. Le mode composé est
-confiné, AutoCloseable, scellé au premier terminal ou à une faute de setup ;
-resolve(catalogueRevision) reprend les révisions/grants fournis initialement.
-L'ancien terminal ne peut pas substituer d'autres révisions/grants dans ce mode.
-Une faute/requête réentrante ferme la composition ; close libère son acquisition.
-
-Acquérir une recette par copie partagée native indépendante lors de configuration,
-avant de publier le nouvel état et retirer la précédente. Ajouter l'export C
-minimal rgnSteeringRecipeShare, qui copie le SteeringRecipe C++ immuable : O(1)
-hors allocateur/refcount, un handle fixe, aucune nouvelle clé/table/autorité.
-Pas de pin conservé sur l'objet utilisateur ; celui-ci peut être fermé après le
-setter. Le builder détient au plus un handle capturé, libéré après résolution,
-faute ou close. Le payload est existant et partagé ; contrôle standard/VM exclu
-des quotas spécialisés, comme pour les autres handles. Pas de GC comme contrat
-de fermeture. Une recette étrangère ou déjà fermée ne devient pas une capacité.
-
-Écarter la reconstruction à partir de axes() : cette inspection survit à close,
-mais n'est pas une acquisition native et dupliquerait le payload/validation.
-Écarter le pin persistant qui empêcherait close sur l'objet utilisateur. Écarter
-un handle C mutable de builder : les données Java détenues et l'appel terminal
-synchrone suffisent. Les profils publiés restent des propriétaires indépendants.
-
-Les chaînes acceptent clés String extensibles ET enums intégrés déjà publics.
-Un export C de lecture rgnNavigationBuiltinKey renvoie les clés des catalogues
-C++ pour les familles statique/incrémentale/smoothing ; ne pas recopier leurs
-identifiants en constantes Java. Les enums sont stockés jusqu'au terminal,
-sans requérir un chargement natif pendant un setup purement en données. Les
-String sont immuables, les listes sont capturées sous plafonds avant croissance ;
-les clés littérales comptent en UTF-8 avec le même validateur wire. Les passes
-gardent ordre/doublons. Les plafonds VM logiques et les plafonds PMR natifs restent
-distincts : les enums n'ajoutent pas de caractères JVM et toutes les clés natives
-restent comptées/validées au terminal C++.
-
-Employer un SegmentAllocator borné commun pour TOUS les buffers wire du mode
-composé ; les sous-codecs conservent aussi leurs propres plafonds. Généraliser
-les paramètres Arena en SegmentAllocator uniquement pour l'encodage sans callback.
-Le lifetime des callbacks continue à utiliser Arena. Les grants natifs couvrent
-la création C ; coûts de capture/encodage JVM explicitement séparés. Aucune
-publication de profil ou commande pendant les appels fluent. Exposer rapports
-de capture/setup/tables et cause mouvement, succès ou refus natif, sans annoncer
-une mesure RSS globale. Étendre PlanningException sans perdre ses rapports existants.
-
-Trois travaux primaires indépendants revérifiés :
-
-- [WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) : copies et
-  dernier propriétaire ; motive le partage natif plutôt que la reconstruction.
-  Ne rend pas les modèles, ressources et callbacks arbitrairement thread-safe.
-- [Oracle Java 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
-  portées et confinement des segments. L'arène wire est locale au terminal,
-  pas le propriétaire d'un snapshot publié ; la fermeture des handles reste explicite.
-- [David Abrahams, Exception-Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  acquisition avant publication et invariants sous faute. Les crédits ne sont
-  pas remboursés, une composition fermée n'est pas réessayée implicitement.
-
-Ces sources cadrent durée de vie et publication, pas une syntaxe DSL imposée.
-Qualifier cinq catégories : ordre/couches et données, acquisition/fermetures/
-threads, permissions/versions, quotas/refus/erreurs/réentrance, réalisation
-Ground/Volume et demandes sous le même propriétaire. Portée avant tests dans
-tools/test/DEVELOPMENT.md ; ABI additive sans nouveau layout, génération FFM
-et régressions directes seulement. T172 et ses autres chaînes restent ouvertes.
+Première action : examiner les sources/propriétaires ci-dessus et leurs tests
+existants, puis consigner une décision concrète sourcée avant de modifier leur
+contrat. Réutiliser arbres, caches et paquets ; aucune campagne générale ni copie
+SDK implicite. Le steering utilisateur, les intégrations et FlameGraph restent
+préservés. Continuer sans nouvelle validation d'architecture dans le produit autorisé.
 
 ### Critères de fin et suite de T172
 

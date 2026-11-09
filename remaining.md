@@ -94,7 +94,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sa parité Java et les limites de mémoire/travail de publication restent ouverts.
   [Routing/smoothing natifs](docs/build.md#native-profile-subchains) disposent
   maintenant de sous-chaînes bornées sur le profil ; leur [transport C/FFM](docs/build.md#native-profile-composition-transport)
-  est disponible, la façade Java reste à réaliser. La [complétion des sections capturées](docs/build.md#captured-profile-completion)
+  est disponible, avec la [façade Java ciblée](docs/build.md#java-profile-subchains)
+  et ses acquisitions natives détenues. Le grand DSL reste ouvert.
+  La [complétion des sections capturées](docs/build.md#captured-profile-completion)
   conserve leurs douze blocs et origines dans le même propriétaire natif. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics
   et opérations d'exécution, y compris via les entrées Java directes.
