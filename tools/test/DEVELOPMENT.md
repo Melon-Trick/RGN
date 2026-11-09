@@ -3149,3 +3149,20 @@ peuvent exclure `:rgn-kernel:buildNative` et `:rgn-java-bindings:buildNative`
 pour éviter la compilation globale. Exclure `generateFfm` seulement après sa
 régénération jextract 25 réussie pour le header courant. Pour Linux simultané
 avec Windows : `--project-cache-dir build/gradle/root/cache` (cache existant).
+
+Pour la première unité T172 de gardes natives possédées, cibler les cinq
+rgn.steering-guard-builder-{logic,validity,ownership,resources,composition},
+puis ^rgn[.]steering-axes-(guard-|conditional-). Les contrats de transport
+^rgn[.]java-steering(-phase)?-contract$ et les tâches Java steering ne sont
+rejoués que si le format de garde ou sa consommation change.
+Vérifier parenté/arité, scopes incomplets, faute mémorisée, publication unique,
+survie après builder, grant exact et un crédit/octet de moins.
+Une branche sélectionnée ne constitue pas une admission physique.
+
+Le lot P01–P03 de T172 passe dans le binaire
+`rgn.steering-guard-builder-contracts` et `rgn.steering-axes-contracts` :
+`^rgn[.](steering-guard-builder-|steering-axes-(guard-|conditional-))`.
+Onze CTests par OS, dans les arbres existants. L'argument resources affiche les
+crédits/pics demandés de 5/16/32 nœuds ; pas de profilage runtime ou test Studio.
+Le déplacement de la validation dans detail/ conserve son contenu logique et
+le format filaire ; ne pas déclarer un nouveau contrat Java qualifié par ce lot.

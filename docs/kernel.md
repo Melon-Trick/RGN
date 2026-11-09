@@ -12083,3 +12083,94 @@ Contrôles du lot natif : clang-format 22.1.8 conforme sur 441 fichiers posséd�
 nommage sans diagnostic via les quatre unités modifiées, 58 fichiers couverts.
 Les 383 autres fichiers sont hors de cette base ciblée et ne sont pas audités
 par ce résultat. Aucun changement du document utilisateur steering.txt.
+
+<a id="fluent-steering-guards"></a>
+
+## Gardes natives possédées pour le DSL — T172, première unité
+
+U19/U25 demandent une composition définie en C++ puis projetée en Java.
+L'audit a retrouvé un décalage : Java possède les expressions de garde
+all/any/not, mais le C++ demandait une forêt d'indices empruntée. La nouvelle
+`SteeringGuardBuilder` construit cette forêt ; elle ne choisit aucun mouvement.
+
+`SteeringGuards` possède un programme immuable partagé. Le builder reçoit
+limites de branches, nœuds, profondeur et octets, grant de travail et ressource
+upstream. Il assemble all/any binaires, negate unaire et test, avec end explicite
+pour chaque scope ouvert. Les racines suivent l'ordre des branches ; le fallback
+reste une composition explicite fournie au sélecteur existant. Les prédicats
+restent uniquement support et seuil inclusif de vitesse, déjà implémentés.
+
+Fragment, avec limites, grant et seuil fournis par l'application :
+```cpp
+auto result = SteeringGuardBuilder(guardLimits, setupWork, memory)
+    .all()
+        .test({SteeringSupportCondition::present, {}})
+        .negate()
+            .test({SteeringSupportCondition::any, maximumSpeed})
+        .end()
+    .end()
+    .test({SteeringSupportCondition::absent, {}})
+    .build();
+```
+
+La construction écrit le préordre final directement. Pour N nœuds, temps
+amorti O(N), stockage retenu O(N), parcours temporaire O(1) : les liens parents
+remplacent une pile récursive et chaque fermeture vérifie ses enfants en O(1).
+Aucun AST par nœud, copie de préfixe à chaque opérateur ou second évaluateur.
+Les crédits mesurent append/fermeture/validation, pas le temps machine ni
+l'allocation upstream. Le pic inclut les allocations demandées du programme/
+contrôle et la croissance old+new du vecteur. Le contrôleur QuotaResource est
+rapporté séparément par sa taille d'objet ; métadonnées d'allocateur et contrôle
+standard de ce contrôleur ne sont pas présentés comme du RSS ou du payload.
+
+Le stockage réutilise SharedResourceAllocator et QuotaResource. L'upstream
+doit survivre à tous les résultats ; les allocations partagées conservent leur
+contrôle de quota. La vue emprunte son résultat, jamais le builder ; son appel
+direct sur un temporaire est interdit. Une copie partage le même stockage ;
+un résultat déplacé laisse une vue vide. Le builder publie une fois et se scelle,
+sans modifier un programme publié. Les fautes restent bloquantes et le terminal
+ne remplace pas un premier refus de ressources par une erreur de scope.
+
+Validation des prédicats et des forêts extraite dans steering/detail/, partagée
+par le constructeur et l'ancien sélecteur. Son corps logique est conservé.
+Toutes les racines sont validées ; un court-circuit ne masque pas un suffixe
+malformé. Une observation non finie reste invalide, pas une condition fausse.
+L'évaluation/les limites physiques, l'admission et l'autorité sont inchangées.
+
+Alternatives : AST partagé agréable à composer mais allocation par nœud et
+seconde représentation ; templates d'expressions adaptés aux formes statiques
+mais plus complexes pour les formes runtime ; copies de forêts pouvant donner
+O(N²). Les scopes explicites donnent ici une construction linéaire contrôlable.
+Ils ne prétendent pas offrir déjà tout le DSL ni une nouvelle IA générale.
+
+Sources indépendantes revérifiées :
+[Core Guidelines R.20/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership)
+pour ownership/types explicites,
+[WG21 memory_resource](https://eel.is/c++draft/mem.res) pour allocation/durée de
+vie, et [Boost Spirit, composition](https://www.boost.org/doc/libs/latest/libs/spirit/doc/html/spirit/qi/reference/operator.html)
+pour comparer les modèles d'expression. Aucun code ou dépendance repris.
+[Oracle Stream](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Stream.html)
+rappelle la séparation construction/terminal et les limites des effets élidés :
+les vérifications de sécurité RGN restent obligatoires. Ces références ne
+fournissent ni nos quotas ni une preuve de faisabilité physique.
+
+Les cinq catégories passent sur Windows et Linux x64 : logique/table de vérité
+et préordre, refus/scopes/prédicats invalides, propriété après builder/copie/
+déplacement, limites et composition avec seek/stop. Ressources : grant exact et
+un crédit de moins, pic exact et un octet de moins, quotas branches/nœuds/
+profondeur, allocation upstream refusée, réentrance d'allocateur, crédits externes
+intercalés et absence de fuite. Les six régressions guard/conditional passent
+aussi, soit onze tests ciblés par OS.
+
+Mesures identiques sur les deux OS : 5 nœuds, 14 crédits, pic demandé 720 octets ;
+16 nœuds, 34 crédits, 1 296 octets ; 32 nœuds, 66 crédits, 2 448 octets.
+Aucun gain de temps processeur ou RSS n'est annoncé. Clang-format 22.1.8 conforme
+sur 447 fichiers possédés ; nommage sans diagnostic via quatre unités,
+15 fichiers couverts et 432 hors de la base ciblée. Les arbres existants sont
+réutilisés, sans SDK ou rapport permanent supplémentaire.
+
+**Cette unité ne clôt pas T172.** Le format C/Java et sa consommation sont
+inchangés ; aucun test Java supplémentaire n'est annoncé. Java possède déjà
+sa description de garde et une conversion mécanique, pas un évaluateur natif
+recopié. Reste à composer les autres entrées possédées du DSL, leurs observations
+fraîches et les profils, puis qualifier la chaîne physique complète C++/Java.

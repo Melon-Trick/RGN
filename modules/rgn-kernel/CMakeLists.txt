@@ -34,7 +34,8 @@ list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configurat
 list(APPEND kernelSources src/navigation/algorithms/waypoint_cursor.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp
     src/navigation/detail/phase_avoidance.cpp)
-list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/selection.cpp src/motion/steering/target_frame.cpp
+list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/selection.cpp
+    src/motion/steering/guard_builder.cpp src/motion/steering/detail/guard_validation.cpp src/motion/steering/target_frame.cpp
     src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
     src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
@@ -276,6 +277,13 @@ if(BUILD_TESTING)
     foreach(category geometry dynamics configuration validity resources)
         add_test(NAME "rgn.steering-range-${category}" COMMAND rgn.steering-range-contracts "${category}")
         set_tests_properties("rgn.steering-range-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.steering-guard-builder-contracts tests/steering_guard_tests.cpp)
+    target_link_libraries(rgn.steering-guard-builder-contracts PRIVATE RGN::Kernel)
+    foreach(category logic validity ownership resources composition)
+        add_test(NAME "rgn.steering-guard-builder-${category}"
+            COMMAND rgn.steering-guard-builder-contracts "${category}")
+        set_tests_properties("rgn.steering-guard-builder-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.steering-axes-contracts tests/steering_composition_tests.cpp)
     target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)

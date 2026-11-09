@@ -107,9 +107,63 @@ et remaining.md, commit/push par unités cohérentes, puis remplacer cette tâch
 
 ### Prochaine action
 
-Auditer les builders natifs et les quatre chaînes Java existantes, puis écrire
-dans ce fichier la correspondance du chaînage et les décisions d'ownership/
-contrôle sourcées. Implémenter la composition native et sa projection Java
-sans demander une nouvelle validation d'architecture dans ce périmètre délégué.
+P01–P03 sont réalisés dans [la première unité native](docs/kernel.md#fluent-steering-guards)
+et qualifiés par onze tests ciblés par OS. La cartographie ci-dessous montre
+les autres écarts, qui restent à corriger. Auditer maintenant l'ownership des
+clés/axes et observations dans SteeringComposition/Selection, puis définir
+une composition possédée qui sépare recette durable et observations fraîches.
+Réutiliser le sélecteur/registre et le format de garde ; aucune seconde autorité.
+Documenter les décisions sourcées ici, puis raccorder cette composition aux
+profils/bindings et aux parcours physiques, sans nouvelle validation
+d'architecture dans ce périmètre délégué.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
+
+### Cartographie vérifiée et première unité native
+
+| Chaînage | Propriétaire C++ | Java actuel | Écart |
+| --- | --- | --- | --- |
+| Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Terminal possédé, préparation empruntée |
+| Routing/réparation | registres et NavigationBuilder | routing/repair et sessions | Pas de sous-chaîne native possédée commune |
+| Smoothing | SmoothingSettings.chain et SmoothingRegistry | PlanSmoothing.Settings | Assemblage fluide de famille absent |
+| Steering/gardes | Composition/Selection/GuardProgram et sélecteur | Steering, SteeringGuard, SteeringPhase | all/any/not possédés en Java ; forêt d'indices empruntée en C++ |
+| Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
+| Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
+
+P01 — Première unité : SteeringGuardBuilder produit SteeringGuards, forêt
+immuable possédée, avec all/any/negate/test/end et un terminal build. Elle écrit
+le préordre du sélecteur existant ; aucun AST retenu, VM ou évaluateur bis.
+Les prédicats restent ceux réellement disponibles (support/seuil de vitesse).
+
+P02 — Limites explicites branches/nœuds/profondeur/octets et grant partagé fourni
+à la création. Le builder publie une fois puis se scelle ; toute faute est
+mémorisée. Opérateurs binaires, negate unaire, scopes end explicites. Les liens
+parents permettent O(N) construction, O(1) parcours temporaire et O(N) stockage,
+hors contrôles/allocateur. Croissance/pic du vecteur bornés, aucun retry/grant neuf.
+
+P03 — Réutiliser SharedResourceAllocator + QuotaResource : stockage partagé,
+upstream survivant aux résultats, contrôle de quota survivant au dernier handle
+faible. Exposer octets demandés/pic et contrôle séparé, sans les appeler RSS.
+La vue emprunte le résultat ; view sur temporaire interdite. La validation de
+forêt/prédicat passe dans detail/ et sert au builder comme au sélecteur.
+
+Alternatives : AST partagé (allocations par nœud et double représentation),
+templates d'expression (formes runtime/compilation plus complexes), copie de
+forêt par opérateur (risque O(N²)). Le préordre à scopes les évite, au prix d'un
+end explicite. Des opérateurs plus riches pourront produire ce même format ;
+ils ne sont pas annoncés par ce premier lot. T172 demeure ouverte.
+
+Sources indépendantes revérifiées pour P01–P03 :
+- [Core Guidelines R.20/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) :
+  ownership/types explicites, sans garantie automatique de quota.
+- [WG21 memory_resource](https://eel.is/c++draft/mem.res) :
+  allocation/désallocation/durée de vie ; le budget reste un contrat RGN.
+- [Boost Spirit, composition](https://www.boost.org/doc/libs/latest/libs/spirit/doc/html/spirit/qi/reference/operator.html) :
+  assemblage de primitives et alternative expression-template ; aucun code repris
+  ou dépendance et aucun contrat de parser appliqué à nos mouvements.
+Oracle Stream ci-dessus rappelle que les vérifications obligatoires ne s'élident pas.
+
+Cinq catégories natives : logique, refus, propriété, ressources exactes,
+composition. Rejouer les sélecteurs directs ; le format/emprunt C et Java
+demeurent identiques. Les autres sous-chaînes et la réalisation d'ensemble
+C++/Java restent à traiter dans T172.
