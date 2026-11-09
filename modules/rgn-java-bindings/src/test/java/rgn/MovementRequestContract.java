@@ -24,6 +24,7 @@ import rgn.navigation.configuration.MovementRequest.Patch;
 import rgn.navigation.configuration.MovementRequest.Policy;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;

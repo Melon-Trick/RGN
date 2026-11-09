@@ -6,6 +6,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
+import rgn.GroundHost.Validator;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.Port;
 import rgn.VolumeHost.Classifier;
@@ -17,11 +18,15 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.profile.NavigationProfile;
 
 /** Ground and Volume planning with one native plan and one execution owner. */
 public final class MixedPlanner {
@@ -41,22 +46,24 @@ public final class MixedPlanner {
     }
 
     /** Rotate Volume-local axes into the world frame while preserving the region's origin. */
-    public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
+    public NavigationPlan open(
+        MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
         return openMixed(request, host, classifier, Objects.requireNonNull(frame), null);
     }
 
-    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier,
-                                  PlanSmoothing.Settings smoothing) {
+    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
+        Classifier classifier, PlanSmoothing.Settings smoothing) {
         return openMixed(request, host, classifier, null, Objects.requireNonNull(smoothing));
     }
 
-    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
-                                  PlanSmoothing.Settings smoothing) {
-        return openMixed(request, host, classifier, Objects.requireNonNull(frame), Objects.requireNonNull(smoothing));
+    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
+        Classifier classifier, Frame frame, PlanSmoothing.Settings smoothing) {
+        return openMixed(request, host, classifier, Objects.requireNonNull(frame),
+            Objects.requireNonNull(smoothing));
     }
 
-    private NavigationPlan openMixed(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
-                           PlanSmoothing.Settings smoothing) {
+    private NavigationPlan openMixed(MixedRequest request, GroundHost host, Classifier classifier,
+        Frame frame, PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
         var ground = GroundWire.geometry(request.ground());
@@ -64,8 +71,10 @@ public final class MixedPlanner {
         var air = VolumeWire.inputs(volume.variants(), volume.moves());
         var limits = request.ground().limits();
         long frameBytes = frame == null ? 0 : RgnMixedFrame.sizeof();
-        if (ground.wireBytes() + air.wireBytes() + PORT_COUNT * RgnMixedPort.sizeof() + frameBytes > limits.inputBytes()
-            || (long) ground.moveCount() + air.moveCount() + PORT_COUNT > limits.movementChoices()) {
+        if (ground.wireBytes() + air.wireBytes() + PORT_COUNT * RgnMixedPort.sizeof() + frameBytes
+                > limits.inputBytes()
+            || (long) ground.moveCount() + air.moveCount() + PORT_COUNT
+                > limits.movementChoices()) {
             throw BindingFailures.inputLimit();
         }
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
@@ -73,7 +82,8 @@ public final class MixedPlanner {
             GroundWire.writeInput(RgnMixedInput.ground(input), request.ground());
             var region = RgnMixedInput.volume(input);
             GroundWire.write(RgnVolumeRegionInput.origin(region), volume.domain().origin());
-            GroundWire.write(RgnVolumeRegionInput.localBounds(region), volume.domain().localBounds());
+            GroundWire.write(
+                RgnVolumeRegionInput.localBounds(region), volume.domain().localBounds());
             RgnVolumeRegionInput.maximumDepth(region, volume.domain().maximumDepth());
             RgnVolumeRegionInput.temporaryBytes(region, volume.temporaryBytes());
             RgnVolumeRegionInput.retainedBytes(region, volume.retainedBytes());
@@ -91,21 +101,24 @@ public final class MixedPlanner {
             var volumeMoves = air.moves(call);
             var orientation = writeFrame(call, frame);
             if (smoothing != null) {
-                return RgnNative.rgnMixedPlanWithSmoothing(input, orientation, triangles, ground.triangleCount(), groundMoves,
-                    ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks,
+                return RgnNative.rgnMixedPlanWithSmoothing(input, orientation, triangles,
+                    ground.triangleCount(), groundMoves, ground.moveCount(), variants,
+                    air.variantCount(), volumeMoves, air.moveCount(), callbacks,
                     SmoothingWire.write(call, smoothing), handle, report);
             }
             if (frame == null) {
                 return RgnNative.rgnMixedPlan(input, triangles, ground.triangleCount(), groundMoves,
-                    ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
+                    ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(),
+                    callbacks, handle, report);
             }
-            return RgnNative.rgnMixedPlanInFrame(input, orientation, triangles, ground.triangleCount(), groundMoves,
-                ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
+            return RgnNative.rgnMixedPlanInFrame(input, orientation, triangles,
+                ground.triangleCount(), groundMoves, ground.moveCount(), variants,
+                air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
         });
     }
 
     static MemorySegment mixedHost(Arena call, Arena lifetime, HostCallbacks callback,
-                                   GroundHost host, Classifier classifier) {
+        GroundHost host, Classifier classifier) {
         var output = RgnMixedHost.allocate(call);
         RgnMixedHost.sample(output, callback.sampler(host, call));
         RgnMixedHost.classify(output, VolumePlanner.classifier(call, callback, classifier));
@@ -129,5 +142,24 @@ public final class MixedPlanner {
         GroundWire.write(RgnMixedPort.ground(output), port.ground());
         GroundWire.write(RgnMixedPort.volume(output), port.volume());
         GroundWire.write(RgnMixedPort.transfer(output), port.transfer());
+    }
+    /** Open against one borrowed resolved profile and its exact configuration. */
+    public static NavigationPlan openResolvedProfile(NavigationProfile profile,
+        MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame,
+        OrientedFollowing.Binding following) {
+        try (var access = ProfileAccess.borrow(profile)) {
+            return MixedProfileWire.open(
+                access.handle(), attempt, host, classifier, frame, following);
+        }
+    }
+
+    public static MixedSession openResolvedProfileSession(NavigationProfile profile,
+        MixedRequest.Attempt attempt, SessionRevisions revisions, GroundHost snapshot,
+        Classifier classifier, Validator live, Frame frame,
+        OrientedFollowing.SessionBinding following) {
+        try (var access = ProfileAccess.borrow(profile)) {
+            return MixedProfileWire.openSession(access.handle(), attempt, revisions, snapshot,
+                classifier, live, frame, following, access.changedStates());
+        }
     }
 }

@@ -13,15 +13,15 @@ import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
 import rgn.MixedRequest;
 import rgn.MixedSession;
-import rgn.NavigationProfile.GroundSource;
-import rgn.NavigationProfile.SessionRevisions;
-import rgn.NavigationProfile;
 import rgn.VolumeHost.Classifier;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 
 /** Compose a Ground–Volume–Ground attempt around a shared native profile. */

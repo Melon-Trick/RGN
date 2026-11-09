@@ -37,6 +37,7 @@ import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;

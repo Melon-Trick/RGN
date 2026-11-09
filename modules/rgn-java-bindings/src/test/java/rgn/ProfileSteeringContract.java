@@ -50,6 +50,7 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -58,7 +59,7 @@ public final class ProfileSteeringContract {
                                   EXECUTION = new Revision(192, 1);
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final String KEY = "host.movement.long-key-for-phase-model";
-    private static final ProfileLimits LIMITS = new ProfileLimits(65536, 8, 64, 65536, 32768);
+    static final ProfileLimits LIMITS = new ProfileLimits(65536, 8, 64, 65536, 32768);
     private static final ExtendedComposition INTENT = new ExtendedComposition(
         new Composition(new Target(new Vec3(8, 0, 0), null), null, null, null, null), "rgn.seek",
         null, null, OptionalDouble.empty(), null, null, null, null,

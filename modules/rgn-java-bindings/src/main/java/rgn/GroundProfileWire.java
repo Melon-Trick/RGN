@@ -12,6 +12,7 @@ import rgn.internal.ffm.RgnGroundProfileInput;
 import rgn.internal.ffm.RgnGroundProfileRequest;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 
 final class GroundProfileWire {

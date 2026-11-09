@@ -7010,3 +7010,73 @@ Noms binaires changés, recompilation requise ; internal conventionnel en
 classpath. 29 fichiers restent directement sous rgn ; propriétaires de
 profil, providers/domaines et régions attendent leur migration avant les
 recettes durables et sous-chaînes de T172. Backlog global 17/22 inchangé.
+
+
+<a id="java-profile-owner-contract"></a>
+
+## Contrat et propriétaire Java de profil — T172 P23
+
+NavigationProfile et Builder sont des interfaces sous navigation/profile,
+avec les six records existants. NativeNavigationProfile conserve l'owner et
+son builder privé sous internal/runtime/profile, sans objet de façade natif
+supplémentaire. Le profil/résolution et ses rapports sont séparés des
+ouvertures typées dans les planners Ground/Volume/Mixed. Les descripteurs
+communs sont internes à profile ; le descripteur Volume est dans VolumeWire.
+
+ProfileAccess.Borrow pinne le profil pendant encodage/ouverture/résolution/
+callback, interdit fermeture et seconde opération, puis expire. La garde
+restaure l'accès après exception ; un thread tiers ne la relâche pas.
+La préparation steering conserve un résultat refusé REENTRANT avec phase/
+préférence absentes et travail zéro avant appel natif ; requête et close
+conservent leur PlanningException. Les métadonnées possédées restent
+consultables après close, comme avant. Les pointeurs n'entrent pas dans les
+contrats publics ou le builder.
+
+Vingt tâches ciblées distinctes passent sur Windows/Linux x64 :
+BindingRuntime, ProfileOwner, ProfileRequest, MovementRequest, SectionRequest,
+ProfileSteering, SteeringRecipePhase, FollowingOwners en direct/paquet,
+trois parités C/Java Ground/Volume/Mixed et GroundSession.
+Les huit tâches runtime/requêtes déjà réussies ne sont pas relancées après
+la correction du refus structuré de phase ; owner et phases sont revérifiés
+en direct/paquet. Tous les consommateurs Java compilent.
+
+Cinq catégories : valeurs/API-builder, thread/lifetime/propriété,
+réentrance/exceptions, quotas/diagnostics et physique/transfert/réparation.
+Le nouveau ProfileOwner partage les fixtures existantes. Il vérifie :
+scope expiré, lecture/close depuis un autre thread refusés sans relâcher
+le scope, close/résolution/nouvel emprunt réentrants refusés à travail zéro,
+exception qui restaure l'accès et métadonnées lisibles après close.
+Un profil externe est refusé avant callbacks/FFM par les trois terminaux
+de domaine. Une collection hôte essaie de fermer/réutiliser le profil pendant
+la préparation Java : refus, propagation de sa propre exception et
+réutilisation du profil ensuite. Un vrai validator natif exerce le même pin.
+
+Les tests existants conservent fermeture parent/enfant et profil/plan,
+rapports possédés, permissions/version/quotas, phases et continuation,
+following orienté, snapshots/live distincts, reçus, freinage et réparations
+LPA*/D* Lite/D*. Les parités gardent les sorties des probes C existants.
+Le plan du nouveau fixture est READY, une phase, coût/durée 2/2,
+work=236351 ; l'ouverture physique de recette reste à 74 crédits.
+Ces crédits ne mesurent pas l'objet de scope Java ou son coût CPU.
+
+Audit normalisé : six records, état/constructeurs/builder, résolution/cleanup,
+rapports/budgets, opérations complètes d'ouverture Ground/Volume et quatre
+descripteurs conservés sous les scopes/raccords. Dix-neuf autres corps de
+consommateurs conservés sous les imports/types ; seule la visibilité de la
+limite du fixture steering change pour son partage. Onze terminaux pinés.
+Anciennes racines NavigationProfile/NavigationProfileWire et leurs classes
+imbriquées absentes des deux JAR ; nouveaux contrat/builder présents, sans
+alias. Signatures publiques et types imbriqués sans FFM.
+
+Dix fichiers Java substantiels formatés/vérifiés avec 22.1.8, tokens conservés.
+Arbres/probes/paquets existants réutilisés, C++ et ABI 4 inchangés.
+Inspection des usages : aucun adaptateur platform-test ne consomme ce profil ;
+sources inchangées, aucune campagne Minecraft/C++/Studio pour ce lot.
+Document steering utilisateur préservé et exclu du commit.
+
+[Architecture, alternatives, trois sources indépendantes et limites](architecture.md#java-family-packages).
+Un scope ajoute un objet Java O(1) temporaire, un flag de pin dans l'owner et
+aucune map ; aucun gain CPU/JVM annoncé. Recompilation Java requise, internal
+conventionnel en classpath. 27 fichiers restent dans rgn : providers/sessions/
+données de domaine, régions et codecs historiques attendent leur migration.
+T172 reste ouverte, dont recettes durables et sous-chaînes ; backlog 17/22.

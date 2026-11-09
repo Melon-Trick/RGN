@@ -15,6 +15,7 @@ import rgn.navigation.configuration.NavigationRequest.Origin;
 import rgn.navigation.configuration.NavigationRequest.Policy;
 import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;

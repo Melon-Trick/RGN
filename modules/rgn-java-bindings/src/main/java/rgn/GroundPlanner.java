@@ -9,11 +9,14 @@ import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
+import rgn.GroundProfileHandle.Attempt;
+import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Settings;
 import rgn.internal.ffm.RgnDeclaredPhase;
+import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSampledEdge;
@@ -22,6 +25,7 @@ import rgn.internal.ffm.RgnSampledNode;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
@@ -32,13 +36,15 @@ import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Host-owned Ground planning. Calls must run on the plan's creating thread. */
 public final class GroundPlanner {
-
     private GroundPlanner() {}
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
@@ -52,9 +58,9 @@ public final class GroundPlanner {
     }
 
     /** Resolve a named catalogue and explicit selection once for multiple Ground attempts. */
-    public GroundProfileHandle resolveProfile(Revision profile, Revision catalogueRevision, List<NamedMove> catalogue,
-                                              List<String> selection, Settings settings, Limits limits,
-                                              SetupLimits setup, NavigationOptions options) {
+    public GroundProfileHandle resolveProfile(Revision profile, Revision catalogueRevision,
+        List<NamedMove> catalogue, List<String> selection, Settings settings, Limits limits,
+        SetupLimits setup, NavigationOptions options) {
         return GroundProfileHandle.resolve(profile, catalogueRevision, List.copyOf(catalogue),
             List.copyOf(selection), settings, limits, setup, Objects.requireNonNull(options));
     }
@@ -64,37 +70,42 @@ public final class GroundPlanner {
         return openGround(request, host, Objects.requireNonNull(anchors), null, null);
     }
 
-    public NavigationPlan openWithSmoothing(GroundRequest request, GroundHost host, PlanSmoothing.Settings smoothing) {
-        return openGround(request, host, null, new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
+    public NavigationPlan openWithSmoothing(
+        GroundRequest request, GroundHost host, PlanSmoothing.Settings smoothing) {
+        return openGround(request, host, null,
+            new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public NavigationPlan openWithSmoothing(GroundRequest request, GroundHost host, AnchorValidator anchors,
-                                  PlanSmoothing.Settings smoothing) {
+    public NavigationPlan openWithSmoothing(GroundRequest request, GroundHost host,
+        AnchorValidator anchors, PlanSmoothing.Settings smoothing) {
         return openGround(request, host, Objects.requireNonNull(anchors),
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public NavigationPlan openWithOptions(GroundRequest request, GroundHost host, NavigationOptions options) {
+    public NavigationPlan openWithOptions(
+        GroundRequest request, GroundHost host, NavigationOptions options) {
         return openGround(request, host, null, Objects.requireNonNull(options), null);
     }
 
-    public NavigationPlan openWithOptions(GroundRequest request, GroundHost host, AnchorValidator anchors,
-                                NavigationOptions options) {
-        return openGround(request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(options), null);
+    public NavigationPlan openWithOptions(GroundRequest request, GroundHost host,
+        AnchorValidator anchors, NavigationOptions options) {
+        return openGround(
+            request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(options), null);
     }
 
-    public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host,
-                                          OrientedFollowing.Options options) {
+    public NavigationPlan openWithOrientedFollowing(
+        GroundRequest request, GroundHost host, OrientedFollowing.Options options) {
         return openGround(request, host, null, null, Objects.requireNonNull(options));
     }
 
-    public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host, AnchorValidator anchors,
-                                          OrientedFollowing.Options options) {
-        return openGround(request, host, Objects.requireNonNull(anchors), null, Objects.requireNonNull(options));
+    public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host,
+        AnchorValidator anchors, OrientedFollowing.Options options) {
+        return openGround(
+            request, host, Objects.requireNonNull(anchors), null, Objects.requireNonNull(options));
     }
 
-    private NavigationPlan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors,
-                            NavigationOptions options, OrientedFollowing.Options oriented) {
+    private NavigationPlan openGround(GroundRequest request, GroundHost host,
+        AnchorValidator anchors, NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
         return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
@@ -104,22 +115,28 @@ public final class GroundPlanner {
             var moves = geometry.moves(call);
             if (oriented != null) {
                 if (oriented.avoidance() != null) {
-                    return RgnNative.rgnGroundPlanWithAvoidingFollowing(input, triangles, geometry.triangleCount(), moves,
-                        geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                        OrientedFollowingWire.write(call, lifetime, callback, oriented), result, report);
+                    return RgnNative.rgnGroundPlanWithAvoidingFollowing(input, triangles,
+                        geometry.triangleCount(), moves, geometry.moveCount(), callbacks,
+                        anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
+                        OrientedFollowingWire.write(call, lifetime, callback, oriented), result,
+                        report);
                 }
-                return RgnNative.rgnGroundPlanWithOrientedFollowing(input, triangles, geometry.triangleCount(), moves,
-                    geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                    OrientedFollowingWire.write(call, lifetime, callback, oriented), result, report);
+                return RgnNative.rgnGroundPlanWithOrientedFollowing(input, triangles,
+                    geometry.triangleCount(), moves, geometry.moveCount(), callbacks,
+                    anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
+                    OrientedFollowingWire.write(call, lifetime, callback, oriented), result,
+                    report);
             }
             if (options != null) {
-                return RgnNative.rgnGroundPlanWithOptions(input, triangles, geometry.triangleCount(), moves,
-                    geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
+                return RgnNative.rgnGroundPlanWithOptions(input, triangles,
+                    geometry.triangleCount(), moves, geometry.moveCount(), callbacks,
+                    anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
                     NavigationOptionsWire.write(call, options), result, report);
             }
             if (anchors != null) {
-                return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(), moves,
-                    geometry.moveCount(), callbacks, callback.anchor(anchors, call), result, report);
+                return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(),
+                    moves, geometry.moveCount(), callbacks, callback.anchor(anchors, call), result,
+                    report);
             }
             return RgnNative.rgnGroundPlan(input, triangles, geometry.triangleCount(), moves,
                 geometry.moveCount(), callbacks, result, report);
@@ -127,30 +144,35 @@ public final class GroundPlanner {
     }
 
     /** Open a revisable Ground source with separate snapshot and current-world callbacks. */
-    public GroundSession openSession(GroundSession.Input input, GroundHost snapshot, Validator live) {
+    public GroundSession openSession(
+        GroundSession.Input input, GroundHost snapshot, Validator live) {
         return openSession(input, IncrementalStrategy.LPA_STAR, snapshot, live);
     }
 
     public GroundSession openSession(GroundSession.Input input, IncrementalStrategy strategy,
-                                     GroundHost snapshot, Validator live) {
+        GroundHost snapshot, Validator live) {
         return GroundSession.open(input, strategy, snapshot, live, null, null);
     }
 
-    public GroundSession openSessionWithSmoothing(GroundSession.Input input, IncrementalStrategy strategy,
-                                                   GroundHost snapshot, Validator live, PlanSmoothing.Settings smoothing) {
+    public GroundSession openSessionWithSmoothing(GroundSession.Input input,
+        IncrementalStrategy strategy, GroundHost snapshot, Validator live,
+        PlanSmoothing.Settings smoothing) {
         return GroundSession.open(input, strategy, snapshot, live,
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public GroundSession openSessionWithOptions(GroundSession.Input input, IncrementalStrategy strategy,
-                                                 GroundHost snapshot, Validator live, NavigationOptions options) {
-        return GroundSession.open(input, strategy, snapshot, live, Objects.requireNonNull(options), null);
+    public GroundSession openSessionWithOptions(GroundSession.Input input,
+        IncrementalStrategy strategy, GroundHost snapshot, Validator live,
+        NavigationOptions options) {
+        return GroundSession.open(
+            input, strategy, snapshot, live, Objects.requireNonNull(options), null);
     }
 
-    public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input, IncrementalStrategy strategy,
-                                                           GroundHost snapshot, Validator live,
-                                                           OrientedFollowing.Options options) {
-        return GroundSession.open(input, strategy, snapshot, live, null, Objects.requireNonNull(options));
+    public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input,
+        IncrementalStrategy strategy, GroundHost snapshot, Validator live,
+        OrientedFollowing.Options options) {
+        return GroundSession.open(
+            input, strategy, snapshot, live, null, Objects.requireNonNull(options));
     }
 
     /** Search host-declared sampled actions without constructing or sampling a mesh. */
@@ -160,7 +182,8 @@ public final class GroundPlanner {
         var moves = request.moves();
         int nodeCount = nodes.size();
         int moveCount = moves.size();
-        if (request.start() < 0 || request.start() >= nodeCount || request.goal() < 0 || request.goal() >= nodeCount) {
+        if (request.start() < 0 || request.start() >= nodeCount || request.goal() < 0
+            || request.goal() >= nodeCount) {
             throw new PlanningException(new Report(Status.INVALID, 0, 0, 0, 0), null);
         }
         var limits = request.limits().sequence();
@@ -190,14 +213,15 @@ public final class GroundPlanner {
             var stepData = RgnSampledStep.allocateArray(stepCount, call);
             writeSampledGraph(nodes, nodeData, nodeCount, edgeData, totalEdges);
             writeSampled(moves, moveData, moveCount, stepData, stepCount);
-            return RgnNative.rgnOpenSampledSearch(input, nodeData, nodeCount, request.start(), request.goal(),
-                edgeData, totalEdges, moveData, moveCount, stepData, stepCount, callbacks, result, report);
+            return RgnNative.rgnOpenSampledSearch(input, nodeData, nodeCount, request.start(),
+                request.goal(), edgeData, totalEdges, moveData, moveCount, stepData, stepCount,
+                callbacks, result, report);
         });
     }
 
     // O(V+E) to write the contiguous node ranges and edges, with O(1) scratch.
-    private static void writeSampledGraph(List<SampledSearchRequest.Node> nodes, MemorySegment nodeData,
-                                          int nodeCount, MemorySegment edgeData, long edgeCount) {
+    private static void writeSampledGraph(List<SampledSearchRequest.Node> nodes,
+        MemorySegment nodeData, int nodeCount, MemorySegment edgeData, long edgeCount) {
         int index = 0;
         long offset = 0;
         for (var node : nodes) {
@@ -227,7 +251,8 @@ public final class GroundPlanner {
         var limits = request.limits();
         long wireBytes = RgnMove.sizeof() * moveCount + RgnDeclaredPhase.sizeof() * phaseCount
             + RgnSampledMove.sizeof() * sampledCount;
-        if (wireBytes > limits.inputBytes() || (long) moveCount + sampledCount > limits.movementChoices()
+        if (wireBytes > limits.inputBytes()
+            || (long) moveCount + sampledCount > limits.movementChoices()
             || phaseCount > limits.sequencePhases()) {
             throw BindingFailures.inputLimit();
         }
@@ -242,14 +267,15 @@ public final class GroundPlanner {
             GroundWire.requireSize(index, phaseCount);
             var encodedMoves = GroundWire.moves(call, moves, moveCount);
             if (sampledCount == 0) {
-                return RgnNative.rgnPrepareGroundSequence(input, encodedMoves, moveCount,
-                    phaseData, phaseCount, callbacks, result, report);
+                return RgnNative.rgnPrepareGroundSequence(input, encodedMoves, moveCount, phaseData,
+                    phaseCount, callbacks, result, report);
             }
             var sampledData = RgnSampledMove.allocateArray(sampledCount, call);
             var stepData = RgnSampledStep.allocateArray(stepCount, call);
             writeSampled(sampled, sampledData, sampledCount, stepData, stepCount);
             return RgnNative.rgnPrepareGroundSequenceWithSamples(input, encodedMoves, moveCount,
-                sampledData, sampledCount, stepData, stepCount, phaseData, phaseCount, callbacks, result, report);
+                sampledData, sampledCount, stepData, stepCount, phaseData, phaseCount, callbacks,
+                result, report);
         });
     }
 
@@ -272,8 +298,8 @@ public final class GroundPlanner {
 
     // S ticks and M models are copied in O(S+M) into two arena-owned buffers.
     // O(1) local state. Native ownership starts with its separately bounded copy.
-    private static void writeSampled(List<SampledMovement> sampled, MemorySegment models, int modelCount,
-                                     MemorySegment steps, long stepCount) {
+    private static void writeSampled(List<SampledMovement> sampled, MemorySegment models,
+        int modelCount, MemorySegment steps, long stepCount) {
         long offset = 0;
         int index = 0;
         for (var move : sampled) {
@@ -301,4 +327,41 @@ public final class GroundPlanner {
         });
     }
 
+    /** Open a typed resolved profile; its configuration is pinned through preparation. */
+    public static NavigationPlan openResolvedProfile(NavigationProfile profile, Attempt attempt,
+        GroundSource source, AttemptLimits limits, GroundHost host, AnchorValidator anchors,
+        OrientedFollowing.Binding following) {
+        try (var access = ProfileAccess.borrow(profile)) {
+            Objects.requireNonNull(host);
+            var triangles = attempt.mesh().triangles();
+            var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
+            if (geometry.wireBytes() > limits.inputBytes()) {
+                throw BindingFailures.inputLimit();
+            }
+            return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
+                var routing = RgnGroundProfileSource.allocate(call);
+                GroundProfileWire.writeSource(routing, source);
+                var input = GroundProfileWire.request(call, attempt, limits);
+                var surfaces = geometry.triangles(call);
+                var ground = callbacks.groundHost(call, host, lifetime);
+                var anchor = anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call);
+                return following == null
+                    ? RgnNative.rgnNavigationProfileOpenGround(access.handle(), routing, input,
+                          surfaces, geometry.triangleCount(), ground, anchor, result, report)
+                    : RgnNative.rgnNavigationProfileOpenGroundWithOrientation(access.handle(),
+                          routing, input, surfaces, geometry.triangleCount(), ground, anchor,
+                          OrientedFollowingWire.writeBinding(call, lifetime, callbacks, following),
+                          result, report);
+            });
+        }
+    }
+
+    public static GroundSession openResolvedProfileSession(NavigationProfile profile,
+        Attempt attempt, GroundSource source, AttemptLimits limits, SessionRevisions revisions,
+        GroundHost snapshot, Validator live, OrientedFollowing.SessionBinding following) {
+        try (var access = ProfileAccess.borrow(profile)) {
+            return GroundSession.openResolved(access.handle(), attempt, source, limits, revisions,
+                snapshot, live, access.changedStates(), following);
+        }
+    }
 }

@@ -53,6 +53,7 @@ import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
@@ -126,7 +127,8 @@ public final class BindingRuntimeContract {
                  OrientedFollowing.class, NavigationOptions.class, GroupStart.class,
                  GroupStop.class, PermitProtection.class, SeparationProof.class,
                  NavigationRequest.class, NavigationSections.class, MovementRequest.class,
-                 SearchStrategy.class, IncrementalStrategy.class})
+                 SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
+                 NavigationProfile.Builder.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
@@ -144,10 +146,14 @@ public final class BindingRuntimeContract {
                  "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection",
                  "NavigationRequest", "NavigationSections", "MovementRequest",
                  "NavigationRequestWire", "NavigationSectionsWire", "NavigationSectionReportWire",
-                 "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy"})
+                 "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy",
+                 "NavigationProfile", "NavigationProfileWire"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
+        require(
+            NavigationProfile.class.isInterface() && NavigationProfile.Builder.class.isInterface(),
+            "profile and fluent builder expose contracts");
         require(
             PermitProtection.class.isInterface(), "permit protection exposes an owner contract");
         require(SteeringPhase.class.isInterface() && SteeringPhase.Trajectory.class.isInterface(),
@@ -156,7 +162,8 @@ public final class BindingRuntimeContract {
                  NavigationOptions.class, GroupStart.class, GroupStop.class, PermitProtection.class,
                  AvoidanceSnapshot.class, AvoidanceTrace.class, SeparationProof.class,
                  NavigationRequest.class, NavigationSections.class, MovementRequest.class,
-                 SearchStrategy.class, IncrementalStrategy.class})
+                 SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
+                 NavigationProfile.Builder.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {

@@ -10,7 +10,6 @@ import rgn.MixedRequest.Attempt;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
-import rgn.NavigationProfile.SessionRevisions;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedProfilePort;
@@ -22,12 +21,14 @@ import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.following.OrientedFollowingWire;
+import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 
 final class MixedProfileWire {
     private MixedProfileWire() {}

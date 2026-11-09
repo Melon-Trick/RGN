@@ -12,14 +12,14 @@ import rgn.GroundProfileHandle;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest;
 import rgn.GroundSession;
-import rgn.NavigationProfile.GroundSource;
-import rgn.NavigationProfile.SessionRevisions;
-import rgn.NavigationProfile;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 
 /** Assemble one request while keeping the native plan and its full control surface. */

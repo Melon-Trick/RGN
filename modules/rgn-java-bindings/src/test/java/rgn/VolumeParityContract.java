@@ -6,8 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import rgn.NavigationProfile.NamedMove;
-import rgn.NavigationProfile.SetupLimits;
 import rgn.VolumeRequest.AttemptLimits;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Vec3;
@@ -19,6 +17,9 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.profile.NavigationProfile.NamedMove;
+import rgn.navigation.profile.NavigationProfile.SetupLimits;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 import rgn.support.Status;
 

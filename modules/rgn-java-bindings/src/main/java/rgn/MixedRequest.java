@@ -9,6 +9,7 @@ import rgn.VolumeRequest.Variant;
 import rgn.geometry.Vec3;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
+import rgn.navigation.profile.NavigationProfile;
 
 /** One planning request with two directed ports and a shared world, body and grant. */
 public record MixedRequest(GroundRequest ground, Volume volume, Port departure, Port arrival) {

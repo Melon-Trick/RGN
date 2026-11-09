@@ -3423,3 +3423,25 @@ Contrats publics sans FFM ; sept anciennes racines/classes imbriquées et deux
 enums Strategy absentes des deux JAR, sans alias. Dix-neuf fichiers Java
 substantiels formatés ; C++/ABI 4 inchangés. Minecraft hors serveur et
 compilation adaptateurs contrôlés sur les deux OS, sans campagne Studio/C++.
+
+
+T172 P23 profil réellement modifié : vingt tâches ciblées distinctes/OS.
+BindingRuntimeJava/Package, ProfileOwnerJava/Package, ProfileRequestJava/Package,
+MovementRequestJava/Package, SectionRequestJava/Package, ProfileSteeringJava/Package,
+SteeringRecipePhaseJava/Package, FollowingOwnersJava/Package, GroundParityJava,
+VolumeParityJava, MixedParityJava et GroundSessionJava.
+Cinq catégories valeurs/API-builder, thread/lifetime/propriété, réentrance/
+exceptions, quotas/diagnostics, physique/transfert/réparation. Vérifier scope
+pendant encodage hôte et callbacks, fermeture parent/enfant et profil/plan,
+rapports possédés, anciens noms absents des JAR. Arbres/probes/paquets existants,
+Minecraft modifié hors serveur ; aucun rebuild C++ ou campagne Studio.
+
+
+P23 qualifié : vingt tâches distinctes passent Windows/Linux. Après correction
+du refus structuré de phase, réexécution ciblée owner/phase puis tâches non
+encore exécutées, sans refaire les huit runtime/requêtes déjà passées.
+Cinq catégories de scope, collection hôte et callback natif, owner étranger,
+transfert parent/enfant/profil/plan et parités vérifiés. Dix fichiers formatés ;
+corps de résolution/descripteurs et 19 consommateurs conservés.
+Aucun usage/modification platform-test constaté : campagne Minecraft exclue.
+Pas de rebuild C++/Studio ; ABI 4 inchangé, anciens types absents des JAR.

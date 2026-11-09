@@ -123,8 +123,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et adaptateurs hors serveur passent. Les [demandes P22](docs/build.md#java-request-family-packages)
   sont sous navigation/configuration avec codecs internes ; les choix de
   recherche communs sont indépendants de Ground/Session. Quatorze tâches par
-  OS et adaptateurs hors serveur passent. Providers/profils, régions et
-  chaînage restent ouverts ; aucun point global n'est fermé par ces lots.
+  OS et adaptateurs hors serveur passent. Le [profil P23](docs/build.md#java-profile-owner-contract)
+  sépare contrat/builder, owner natif et terminaux de domaine typés, avec pin
+  de préparation/callback et vingt tâches ciblées par OS. Providers/sessions,
+  données de domaine, régions et chaînage restent ouverts ; aucun point
+  global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

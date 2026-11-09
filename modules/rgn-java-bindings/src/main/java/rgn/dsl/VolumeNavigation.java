@@ -4,8 +4,6 @@ package rgn.dsl;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.Validator;
-import rgn.NavigationProfile.SessionRevisions;
-import rgn.NavigationProfile;
 import rgn.NavigationSession;
 import rgn.VolumeHost;
 import rgn.VolumeRequest.Attempt;
@@ -17,6 +15,8 @@ import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile.SessionRevisions;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 
 /** Compose one Volume attempt around a domain-independent native profile. */

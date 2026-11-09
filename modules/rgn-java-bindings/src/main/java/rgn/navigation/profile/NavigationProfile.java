@@ -1,0 +1,227 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.navigation.profile;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import rgn.GroundHost.AnchorValidator;
+import rgn.GroundHost.Validator;
+import rgn.GroundHost;
+import rgn.GroundProfileHandle.Attempt;
+import rgn.GroundProfileHandle.AttemptLimits;
+import rgn.GroundSequenceRequest.Settings;
+import rgn.GroundSession;
+import rgn.MixedRequest.Frame;
+import rgn.MixedRequest;
+import rgn.MixedSession;
+import rgn.NavigationSession;
+import rgn.VolumeHost.Classifier;
+import rgn.VolumeHost;
+import rgn.VolumeRequest;
+import rgn.internal.runtime.profile.NativeNavigationProfile;
+import rgn.motion.following.OrientedFollowing;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.steering.SteeringPhase;
+import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.CubicMovement;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
+import rgn.support.Revision;
+
+/** Native resolved profile; request snapshots and opened plans have independent lifetimes. */
+public interface NavigationProfile extends AutoCloseable {
+    /** An empty acceleration limit leaves that bound to the host validator. */
+    public record NamedMove(String key, CubicMovement movement,
+        OptionalDouble maximumControlAcceleration, boolean poseFromWorld) {
+        public NamedMove(
+            String key, CubicMovement movement, OptionalDouble maximumControlAcceleration) {
+            this(key, movement, maximumControlAcceleration, false);
+        }
+
+        public NamedMove {
+            Objects.requireNonNull(key);
+            Objects.requireNonNull(movement);
+            Objects.requireNonNull(maximumControlAcceleration);
+        }
+    }
+
+    public record SetupLimits(long work, long inputBytes, long entries, long keyBytes,
+        long catalogueBytes, long selectionBytes) {
+        public SetupLimits {
+            if (work < 0 || inputBytes < 0 || entries < 0 || keyBytes < 0 || catalogueBytes < 0
+                || selectionBytes < 0) {
+                throw new IllegalArgumentException("Profile setup limits must be nonnegative");
+            }
+        }
+    }
+
+    public record Limits(long searchStates, long queueEntries, long searchBytes, long pathBytes,
+        long checkBytes, long sequencePhases, long sequenceScratchBytes, long sequenceBytes,
+        long samplingBytes) {
+        public Limits {
+            if (searchStates < 0 || queueEntries < 0 || searchBytes < 0 || pathBytes < 0
+                || checkBytes < 0 || sequencePhases < 0 || sequenceScratchBytes < 0
+                || sequenceBytes < 0 || samplingBytes < 0) {
+                throw new IllegalArgumentException("Profile execution limits must be nonnegative");
+            }
+        }
+    }
+
+    public record
+        GroundSource(double edgeSpacing, double projectionDistance, long states, long bytes) {
+        public GroundSource {
+            if (states < 0 || bytes < 0) {
+                throw new IllegalArgumentException("Ground source quotas must be nonnegative");
+            }
+        }
+    }
+
+    /** Version and limits of the immutable incremental configuration. */
+    public record RepairSettings(Revision revision, IncrementalStrategy strategy,
+        long searchScratchBytes, long changedStates) {
+        public RepairSettings {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(strategy);
+            if (searchScratchBytes < 0 || changedStates < 0) {
+                throw new IllegalArgumentException("Repair limits must be nonnegative");
+            }
+        }
+    }
+
+    public record SessionRevisions(Revision source, Revision graph) {
+        public SessionRevisions {
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(graph);
+        }
+    }
+
+    static Builder profile() {
+        return NativeNavigationProfile.builder();
+    }
+
+    interface Builder {
+        public Builder movements(List<NamedMove> available, List<String> selected);
+
+        public Builder routing(SearchStrategy value);
+
+        public Builder execution(Settings value);
+
+        public Builder limits(Limits value);
+
+        public Builder smoothing(PlanSmoothing.Settings value);
+
+        public Builder following(PathFollowing.Settings value);
+
+        public Builder orientedFollowing(OrientedFollowing.Policy value);
+
+        public Builder repair(RepairSettings value);
+
+        public Builder requestPolicy(NavigationRequest.Policy value);
+
+        public Builder requestPolicy(NavigationSections.Policy value);
+
+        public Builder movementRequestPolicy(MovementRequest.Policy value);
+
+        public NavigationProfile resolve(
+            Revision profile, Revision catalogueRevision, SetupLimits setup);
+    }
+
+    /** Resolve an independent request snapshot through the native typed resolver.
+     * A request-derived snapshot cannot be used as another request's base. */
+    public NavigationProfile forRequest(NavigationRequest request, NavigationRequest.Limits limits);
+
+    /** Resolve data-only movement overrides under the root's explicit policy. */
+    public NavigationProfile forRequest(
+        NavigationRequest request, MovementRequest movements, MovementRequest.Limits limits);
+
+    /** Resolve sections while inheriting the movement selection and objectives. */
+    public NavigationProfile forRequest(
+        NavigationRequest request, NavigationSections sections, NavigationSections.Limits limits);
+
+    /** Resolve all supplied typed sections and movement overrides atomically in native code. */
+    public NavigationProfile forRequest(NavigationRequest request, NavigationSections sections,
+        MovementRequest movements, NavigationSections.Limits limits);
+
+    public Optional<NavigationSections.Report> sectionRequestReport();
+
+    public Optional<MovementRequest.Report> movementRequestReport();
+
+    public Optional<NavigationRequest.Report> requestReport();
+
+    /** Plan with the immutable snapshot and admit later against the live validator. */
+    public GroundSession openGroundSession(Attempt attempt, GroundSource source,
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, Validator live);
+
+    /** Bind the initial snapshot pose and the live orientation host independently. */
+    public GroundSession openGroundSession(Attempt attempt, GroundSource source,
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, Validator live,
+        OrientedFollowing.SessionBinding following);
+
+    /** The Volume classifier is used only during construction of the initial snapshot. */
+    public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
+        SessionRevisions revisions, VolumeHost snapshot, Validator live);
+
+    /** Bind the initial snapshot pose and the live orientation host independently. */
+    public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
+        SessionRevisions revisions, VolumeHost snapshot, Validator live,
+        OrientedFollowing.SessionBinding following);
+
+    public long setupWork();
+
+    public NavigationPlan openVolume(VolumeRequest.Attempt attempt, VolumeHost host);
+
+    public NavigationPlan openVolumeWithOrientation(
+        VolumeRequest.Attempt attempt, VolumeHost host, OrientedFollowing.Binding following);
+
+    public NavigationPlan openGround(Attempt attempt, GroundSource source, AttemptLimits limits,
+        GroundHost host, AnchorValidator anchors);
+
+    public NavigationPlan openGroundWithOrientation(Attempt attempt, GroundSource source,
+        AttemptLimits limits, GroundHost host, AnchorValidator anchors,
+        OrientedFollowing.Binding following);
+
+    /** Open a mixed attempt with Volume axes aligned to world axes. */
+    public NavigationPlan openMixed(
+        MixedRequest.Attempt attempt, GroundHost host, Classifier classifier);
+
+    /** Open a mixed attempt with an explicit Volume-to-world rotation. */
+    public NavigationPlan openMixed(
+        MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame);
+
+    /** Open an oriented plan. A null Volume frame keeps the Volume axes aligned with world axes. */
+    public NavigationPlan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host,
+        Classifier classifier, Frame frame, OrientedFollowing.Binding following);
+
+    /** Open a revisable mixed route with aligned Volume axes. */
+    public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
+        GroundHost snapshot, Classifier classifier, Validator live);
+
+    /** A null frame aligns Volume axes. Snapshot and live pose callbacks have independent lifetimes. */
+    public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
+        GroundHost snapshot, Classifier classifier, Validator live, Frame frame,
+        OrientedFollowing.SessionBinding following);
+
+    /** Prepare a local phase using this immutable configuration and selected movement. */
+    public SteeringPhase.Preparation prepareSteeringPhase(
+        SteeringPhase.ProfileRequest request, SteeringPhase.Host host);
+
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
+        SteeringPhase.Host host, SteeringPhase.Boundary boundary);
+
+    /** Recipe choices, fresh observations and this profile's selected movement/settings. */
+    public SteeringPhase.Preparation prepareSteeringPhase(
+        SteeringRecipe recipe, SteeringPhase.ProfileRequest request, SteeringPhase.Host host);
+
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
+        SteeringPhase.ProfileRequest request, SteeringPhase.Host host,
+        SteeringPhase.Boundary boundary);
+
+    @Override public void close();
+}
