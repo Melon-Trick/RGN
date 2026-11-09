@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
@@ -14,19 +13,7 @@ import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import rgn.GroundExecution.Observation;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.geometry.Vec3;
-import rgn.Steering.Direction;
-import rgn.Steering.Epoch;
-import rgn.Steering.FacingObservation;
-import rgn.Steering.Frame;
-import rgn.Steering.Issue;
-import rgn.Steering.Lead;
-import rgn.Steering.PredictionSettings;
-import rgn.Steering.Target;
-import rgn.Steering.TargetMotion;
-import rgn.Steering.TimeModel;
 import rgn.internal.ffm.RgnFormationCenterInput;
 import rgn.internal.ffm.RgnFormationInput;
 import rgn.internal.ffm.RgnFormationPlacementReport;
@@ -53,6 +40,20 @@ import rgn.internal.ffm.RgnSteeringWanderInput;
 import rgn.internal.ffm.RgnSteeringWanderReport;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Direction;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.Steering.FacingObservation;
+import rgn.motion.steering.Steering.Frame;
+import rgn.motion.steering.Steering.Issue;
+import rgn.motion.steering.Steering.Lead;
+import rgn.motion.steering.Steering.PredictionSettings;
+import rgn.motion.steering.Steering.Target;
+import rgn.motion.steering.Steering.TargetMotion;
+import rgn.motion.steering.Steering.TimeModel;
+import rgn.motion.steering.Steering;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Synchronous target proposals from host observations, with no retained world state. */
 public final class SteeringTargets {
@@ -123,7 +124,8 @@ public final class SteeringTargets {
     /** Keep nextOffset only when the host accepts and settles the intended movement. */
     public record Exploration<T>(Outcome<T> outcome, long nextOffset) {}
 
-    SteeringTargets() {}
+    /** Stateless target service; all calculations and grants remain native. */
+    public SteeringTargets() {}
 
     public Outcome<PredictedMotion> predictLead(Target target, Epoch epoch, Lead lead,
                                                 PredictionSettings settings, FixedLimits limits) {
@@ -445,7 +447,7 @@ public final class SteeringTargets {
 
     static <T> Outcome<T> outcome(int status, MemorySegment diagnostics, SteeringWire wire, Supplier<T> read) {
         return new Outcome<>(NativeStatus.decode(status),
-            Issue.fromWire(RgnSteeringTargetDiagnostics.issue(diagnostics)),
+            SteeringWire.issue(RgnSteeringTargetDiagnostics.issue(diagnostics)),
             RgnSteeringTargetDiagnostics.hasTarget(diagnostics) == 0 ? Optional.empty() : Optional.of(read.get()),
             RgnSteeringTargetDiagnostics.work(diagnostics), wire.used(),
             RgnSteeringTargetDiagnostics.conversionPeakBytes(diagnostics));

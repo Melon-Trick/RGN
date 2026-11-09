@@ -25,6 +25,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.steering.SteeringWire;
 
 final class MixedProfileWire {
     private MixedProfileWire() {}

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -14,15 +15,6 @@ import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
-import rgn.Steering.Composition;
-import rgn.Steering.Drive;
-import rgn.Steering.Epoch;
-import rgn.Steering.ExtendedComposition;
-import rgn.Steering.SpringSettings;
-import rgn.Steering.Target;
-import rgn.Steering.TargetMotion;
-import rgn.Steering.TimeModel;
-import rgn.Steering.Velocity;
 import rgn.SteeringPhase.Boundary;
 import rgn.SteeringPhase.Continuation;
 import rgn.SteeringPhase.CubicModel;
@@ -34,6 +26,17 @@ import rgn.SteeringPhase.ProfileRequest;
 import rgn.SteeringPhase.Request;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.steering.Steering.Composition;
+import rgn.motion.steering.Steering.Drive;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.Steering.ExtendedComposition;
+import rgn.motion.steering.Steering.SpringSettings;
+import rgn.motion.steering.Steering.Target;
+import rgn.motion.steering.Steering.TargetMotion;
+import rgn.motion.steering.Steering.TimeModel;
+import rgn.motion.steering.Steering.Velocity;
+import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.MovementPhase;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -91,8 +94,8 @@ public final class SteeringRecipePhaseContract {
         Bounds obstacle;
         boolean endpointsFree;
         @Override
-        public SteeringPhase.Proof validate(SteeringPhase.Locomotion input,
-            MovementPhase phase, SteeringPhase.Trajectory path, long work) {
+        public SteeringPhase.Proof validate(SteeringPhase.Locomotion input, MovementPhase phase,
+            SteeringPhase.Trajectory path, long work) {
             var proof = super.validate(input, phase, path, work);
             if (proof.status() != Status.READY || obstacle == null)
                 return proof;
@@ -305,6 +308,22 @@ public final class SteeringRecipePhaseContract {
     }
     private static void ownership() {
         var input = request(true, LIMITS);
+        // A Java implementation cannot manufacture the native recipe capability.
+        var foreign = (SteeringRecipe) Proxy.newProxyInstance(SteeringRecipe.class.getClassLoader(),
+            new Class<?>[] {SteeringRecipe.class}, (proxy, method, arguments) -> {
+                throw new AssertionError("foreign recipe method reached: " + method);
+            });
+        var foreignHost = new Host();
+        try (var profile = ProfileSteeringContract.profile(true, false, 0, false)) {
+            try {
+                profile.prepareSteeringPhase(foreign, input, foreignHost);
+                throw new AssertionError("foreign recipe accepted");
+            } catch (IllegalArgumentException expected) {
+                require(foreignHost.resolves == 0,
+                    "foreign recipe refused before physical callbacks/publication");
+            }
+        }
+
         var host = new Host();
         var profile = ProfileSteeringContract.profile(true, false, 0, false);
         var selected = recipe("rgn.seek", false);

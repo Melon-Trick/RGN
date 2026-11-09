@@ -1,19 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import rgn.GroundExecution.Observation;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.SideSteering.Guide;
 import rgn.SideSteering.GuideEpoch;
 import rgn.SideSteering.Side;
-import rgn.Steering.Drive;
-import rgn.Steering.Issue;
-import rgn.Steering.PlaneCorrection;
 import rgn.SteeringTargets.FixedLimits;
 import rgn.internal.ffm.RgnMergeInput;
 import rgn.internal.ffm.RgnNative;
@@ -21,6 +15,12 @@ import rgn.internal.ffm.RgnOvertakeInput;
 import rgn.internal.ffm.RgnTrafficInput;
 import rgn.internal.ffm.RgnTrafficReport;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Drive;
+import rgn.motion.steering.Steering.Issue;
+import rgn.motion.steering.Steering.PlaneCorrection;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Local traffic preferences from an immutable observed population. */
 public final class TrafficSteering {
@@ -114,7 +114,7 @@ public final class TrafficSteering {
                 var status = NativeStatus.decode(operation.invoke(wire, handle, input, output));
                 var preference = RgnTrafficReport.hasPreference(output) == 0 ? Optional.<Preference>empty()
                     : Optional.of(readPreference(output));
-                return new Outcome(status, Issue.fromWire(RgnTrafficReport.issue(output)), preference,
+                return new Outcome(status, SteeringWire.issue(RgnTrafficReport.issue(output)), preference,
                     RgnTrafficReport.work(output), wire.used());
             } catch (SteeringWire.Failure failure) {
                 return new Outcome(failure.status, failure.issue, Optional.empty(), 0, wire.used());

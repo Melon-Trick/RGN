@@ -7,12 +7,12 @@ import java.util.Optional;
 import java.util.Set;
 import rgn.GroundRequest.Strategy;
 import rgn.OrientedFollowing.FacingTarget;
-import rgn.Steering.CompositionSettings;
-import rgn.Steering.Settings;
-import rgn.Steering.SpringSettings;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.steering.Steering.CompositionSettings;
+import rgn.motion.steering.Steering.Settings;
+import rgn.motion.steering.Steering.SpringSettings;
 import rgn.support.Revision;
 
 /** Whole native request sections. Absence inherits; zero remains explicit. */

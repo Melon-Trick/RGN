@@ -21,6 +21,9 @@ import rgn.internal.transport.NativeStatus;
 import rgn.motion.controls.PlanarControls;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
@@ -86,13 +89,14 @@ public final class BindingRuntimeContract {
     private static void values() {
         for (var type : new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class,
                  State.class, Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
-                 SmoothingPass.class})
+                 SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name :
             new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds", "GroundRequest$Triangle",
                 "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status",
-                "GroundRequest$Contact", "GroundPlanner$Phase", "PlanSmoothing", "SmoothingPass"})
+                "GroundRequest$Contact", "GroundPlanner$Phase", "PlanSmoothing", "SmoothingPass",
+                "Steering", "SteeringGuard", "SteeringRecipe", "SteeringWire"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 

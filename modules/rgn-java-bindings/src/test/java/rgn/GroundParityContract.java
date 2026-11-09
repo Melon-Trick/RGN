@@ -31,6 +31,7 @@ import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
 import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.steering.Steering;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.support.Revision;

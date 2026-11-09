@@ -21,15 +21,6 @@ import rgn.GroundPlanner.PlanningException;
 import rgn.GroundRequest.Move;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.OrientedFollowing.PoseSampler;
-import rgn.Steering.Epoch;
-import rgn.Steering.ExtendedComposition;
-import rgn.Steering.ExtendedReport;
-import rgn.Steering.FacingObservation;
-import rgn.Steering.Input;
-import rgn.Steering.Limits;
-import rgn.Steering.Selection;
-import rgn.Steering.Settings;
-import rgn.Steering.SpringSettings;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnAvoidanceAttempt;
@@ -64,6 +55,20 @@ import rgn.internal.ffm.RgnValidateSteeringPhase;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.NativeSteeringRecipe;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.Steering.ExtendedComposition;
+import rgn.motion.steering.Steering.ExtendedReport;
+import rgn.motion.steering.Steering.FacingObservation;
+import rgn.motion.steering.Steering.Input;
+import rgn.motion.steering.Steering.Limits;
+import rgn.motion.steering.Steering.Selection;
+import rgn.motion.steering.Steering.Settings;
+import rgn.motion.steering.Steering.SpringSettings;
+import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.support.Revision;
@@ -261,7 +266,7 @@ public final class SteeringPhase implements AutoCloseable {
                                                    Selection selection, SteeringGuard.Selection guards) {
         if (recipe == null)
             return;
-        recipe.handle();
+        NativeSteeringRecipe.handle(recipe);
         if (composition == null || selection != null || guards != null)
             throw new IllegalArgumentException("A recipe requires direct composition observations");
     }
@@ -480,11 +485,11 @@ public final class SteeringPhase implements AutoCloseable {
             if (recipe != null) {
                 code = profile != null
                     ? RgnNative.rgnSteeringRecipeContinueProfilePhase(
-                          recipe.handle(), plan.handle(), input, intent, nativeHost,
+                          NativeSteeringRecipe.handle(recipe), plan.handle(), input, intent, nativeHost,
                           writeLocalAvoidance(wire, profile.avoidance()), nativeBoundary,
                           command, permit, selected)
                     : RgnNative.rgnSteeringRecipeContinuePhase(
-                          recipe.handle(), plan.handle(), input, intent, nativeHost,
+                          NativeSteeringRecipe.handle(recipe), plan.handle(), input, intent, nativeHost,
                           nativeBoundary, command, permit, selected);
             } else if (profile != null) {
                 code = RgnNative.rgnSteeringContinueProfilePhase(
@@ -552,15 +557,15 @@ public final class SteeringPhase implements AutoCloseable {
         plan.close();
     }
 
-    static Preparation prepare(Request request, Host host) {
+    public static Preparation prepare(Request request, Host host) {
         return prepare(request, host, null);
     }
 
-    static Preparation prepare(Request request, Host host, Boundary boundary) {
+    public static Preparation prepare(Request request, Host host, Boundary boundary) {
         return prepare(request, host, boundary, null);
     }
 
-    static Preparation prepareRecipe(SteeringRecipe recipe, Request request, Host host, Boundary boundary) {
+    public static Preparation prepareRecipe(SteeringRecipe recipe, Request request, Host host, Boundary boundary) {
         return prepare(request, host, boundary, Objects.requireNonNull(recipe));
     }
 
@@ -590,7 +595,7 @@ public final class SteeringPhase implements AutoCloseable {
                     (call, lifetime, ignored, handle, planReport) -> {
                         int result;
                         if (recipe != null) {
-                            result = RgnNative.rgnSteeringRecipePreparePhase(recipe.handle(), input, intent,
+                            result = RgnNative.rgnSteeringRecipePreparePhase(NativeSteeringRecipe.handle(recipe), input, intent,
                                 spring == null ? MemorySegment.NULL : wire.springSettings(spring),
                                 nativeHost, nativeBoundary, handle, selected);
                         } else if (spring != null) {
@@ -703,7 +708,7 @@ public final class SteeringPhase implements AutoCloseable {
                                                                 request.pose());
                         if (recipe != null)
                             return RgnNative.rgnNavigationProfilePrepareSteeringRecipePhase(
-                                recipe.handle(), profile, input, intent, nativeHost,
+                                NativeSteeringRecipe.handle(recipe), profile, input, intent, nativeHost,
                                 pose, avoidance, nativeBoundary, handle, selected);
                         return RgnNative.rgnNavigationProfilePrepareSteeringPhase(
                             profile, input,
@@ -926,7 +931,7 @@ public final class SteeringPhase implements AutoCloseable {
         var preferenceStatus = NativeStatus.decode(RgnSteeringPhaseReport.preferenceStatus(output));
         var nativePreference = RgnSteeringPhaseReport.preference(output);
         var preference = preferenceStatus == Status.ABSENT ? Optional.<ExtendedReport>empty() :
-            Optional.of(Steering.readExtended(preferenceStatus, nativePreference, wireBytes));
+            Optional.of(SteeringWire.readExtended(preferenceStatus, nativePreference, wireBytes));
         var branch = selected.equals(MemorySegment.NULL) || RgnSteeringSelectedPhaseReport.hasBranch(selected) == 0
             ? OptionalLong.empty() : OptionalLong.of(RgnSteeringSelectedPhaseReport.branch(selected));
         return new Diagnostics(status, preference, RgnSteeringPhaseReport.work(output),

@@ -146,7 +146,16 @@ interne, Contact/MovementPhase communs. Les noms périmés sont supprimés sans
 alias ; cinq catégories et les régressions ciblées passent Windows/Linux.
 61 fichiers restent directement dans rgn.
 
-Prochaine action : migrer steering et ses convertisseurs sur cette base commune. Auditer les accès package-private (issues/encodage,
+Le [steering de composition P16](docs/build.md#java-steering-family) est séparé :
+contrats/valeurs/gardes sous motion/steering, owner natif de recette et codec
+sous internal/transport/steering. Les anciens noms sont retirés, sans alias.
+Neuf tâches ciblées distinctes par OS et consommateurs hors serveur passent.
+Les cibles, modes et phase physique conservent encore leurs propriétaires
+historiques : 57 fichiers restent directement dans rgn.
+
+Prochaine action : organiser les cibles/modes de steering et le snapshot
+d'évitement qui les alimente, puis le raccord physique avec les propriétaires
+de navigation. Auditer les accès package-private (observation/encodage,
 factories physiques, protocoles des plans/callbacks) avant déplacement :
 extraire les mécanismes réellement communs, préserver l'unique owner et refuser
 d'élargir en bloc la visibilité pour faire compiler. Les autres déclarations
@@ -490,3 +499,72 @@ parité Ground/Volume/Mixed pour les phases/contacts partagés, runtime et
 SteeringRecipePhase en régression directe, Windows/Linux. Minecraft hors serveur
 seulement si ses imports changent. Pas de nouveau benchmark, campagne Studio,
 reconstruction native ou qualification de toute la navigation déduite.
+
+
+### P16 — Steering : contrat de composition et recette possédée
+
+L'audit constate trois couplages différents : valeurs/codec de Steering,
+arbre immuable de gardes lu par le codec, et handle de recette utilisé par la
+préparation/continuation. Les opérations physiques de SteeringPhase restent
+liées au protocole privé de Plan ; ne pas déplacer ce propriétaire en ouvrant
+ses entrées raw pour faire compiler.
+
+Déplacer Steering, SteeringGuard et SteeringRecipe dans motion/steering.
+SteeringWire rejoint internal/transport/steering, avec la traduction unique
+des issues et les lectures de rapports ; les constantes C quittent l'enum
+publique. Ses méthodes techniques sont publiques dans le namespace interne
+pour les adaptateurs de familles, sans nouvel accès au plan/grant. Le catalogue
+des issues conserve l'ordre, les codes explicites et le fallback OTHER actuel.
+
+SteeringGuard expose une inspection structurelle immuable : kind, predicate,
+enfants, tailles cached ; branches et sélection restent des snapshots bornés.
+Le codec lit ces valeurs sans setter ni nouveau View alloué par noeud.
+Ces données rendent aussi les chaînes inspectables par le futur DSL/Studio.
+Aucun visiteur générique, sérialiseur public FFM ou interpréteur Java ajouté.
+
+SteeringRecipe devient un contrat AutoCloseable ; sa Builder garde ses valeurs,
+thread et usage unique. NativeSteeringRecipe implémente le contrat et conserve
+exactement le handle, thread, création/inspection, budgets, nettoyage et close
+natifs. Les adaptateurs internes n'acceptent comme recette native que cette
+implémentation, après contrôle thread/close ; aucune conversion de l'identité
+d'un objet Java en pointeur. Pas de wrapper/owner supplémentaire par recette.
+Les signatures publiques n'exposent pas MemorySegment ou native-token.
+Une implémentation tierce du contrat ne constitue pas une recette RGN valide.
+
+Les factories de préparation physique sur SteeringPhase deviennent des
+terminaux publics recevant uniquement Request/Host/Boundary/recette : les
+façades existantes délèguent toujours à ce pipeline unique. Ces opérations
+valident physiquement leurs données ; aucune méthode handle/enterNative/
+adoptExecution du plan n'est rendue publique. Le constructeur de diagnostic
+ExecutionException(Status, Throwable) devient public, sans autorité.
+SteeringTargets, service stateless existant, reçoit un constructeur public ;
+son déplacement et celui des modes qui dépendent du snapshot d'évitement
+attendent l'organisation cohérente de ces propriétaires. Ce lot ne prétend
+pas avoir migré la phase physique, les cibles ou tous les modes de steering.
+
+Alternatives : champs raw rendus publics (rejet), map globale objet->handle
+(rétention/concurrence), réflexion friend (mécanisme custom inutile), deuxième
+pipeline de préparation (divergence), wrapper qui doublerait l'owner, ou grosse
+réécriture simultanée de tous les propriétaires de navigation (lot non borné).
+L'interface + implémentation interne garde un objet propriétaire, avec cast
+contrôlé au seul raccord interne. internal reste conventionnel sur classpath,
+pas une garantie JPMS. Changement de noms binaires Java, ABI C 4 inchangée.
+
+Sources primaires indépendantes revérifiées :
+- [JLS 25 chapitre 7](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html) :
+  packages et visibilité, sans privilège du sous-package. Les interfaces
+  publiques ne cachent pas automatiquement un package interne en classpath.
+- [SWIG Java memory management](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  distinguer proxy, objet possédé et références empruntées ; comparaison sans
+  nouvelle dépendance ni remplacement de FFM par JNI.
+- [C++ Core Guidelines I.11/R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i11-never-transfer-ownership-by-a-raw-pointer-t-or-reference-t) :
+  expliciter la propriété et ne pas la déduire d'un pointeur nu ; rapprochement
+  avec les owners natifs, pas règle de layout des packages Java.
+
+Validation : compilation de tous les consommateurs, Steering/Guards/Recipe et
+RecipePhase direct/paquet, profils et runtime en régressions directes,
+Windows/Linux ; catégories valeurs, ownership/thread, validité/fraîcheur,
+ressources et composition/effets. Contrôler absence des anciens noms, fermeture
+source après préparation, fermeture refusée en callback, grant restant et
+refus de recette étrangère. Minecraft hors serveur si ses imports changent.
+Aucun nouveau build natif/campagne Studio ou assertion de gain CPU.

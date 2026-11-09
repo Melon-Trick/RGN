@@ -4,21 +4,23 @@ package rgn;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import java.util.function.Function;
-import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
 import rgn.SideSteering.Guide;
 import rgn.SideSteering.GuideEpoch;
-import rgn.Steering.Epoch;
-import rgn.Steering.PlaneCorrection;
-import rgn.Steering.Target;
 import rgn.SteeringTargets.FixedLimits;
 import rgn.SteeringTargets.Outcome;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringCorridorSection;
 import rgn.internal.ffm.RgnSteeringLaneSection;
 import rgn.internal.ffm.RgnSteeringSectionQuery;
 import rgn.internal.ffm.RgnSteeringSectionReport;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.Steering.PlaneCorrection;
+import rgn.motion.steering.Steering.Target;
+import rgn.motion.steering.Steering;
+import rgn.support.Revision;
 
 /** Steering preferences from one host-defined section at an observed phase boundary. */
 public final class SectionSteering {

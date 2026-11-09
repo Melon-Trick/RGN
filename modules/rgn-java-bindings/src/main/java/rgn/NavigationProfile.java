@@ -30,7 +30,9 @@ import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.support.Revision;
 import rgn.support.Status;
 

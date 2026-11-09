@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -10,9 +9,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.Steering.Issue;
 import rgn.internal.ffm.RgnFollowingAdmissionInput;
 import rgn.internal.ffm.RgnFollowingAdmissionReport;
 import rgn.internal.ffm.RgnFollowingGuide;
@@ -20,6 +16,11 @@ import rgn.internal.ffm.RgnFollowingSettings;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSessionAdmissionReport;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Issue;
+import rgn.motion.steering.Steering;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Linear guide tracking and bounded local recovery using the native execution owner. */
 public final class PathFollowing {

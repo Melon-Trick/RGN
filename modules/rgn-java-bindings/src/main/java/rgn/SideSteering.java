@@ -1,24 +1,24 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import rgn.GroundExecution.Observation;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.Steering.Epoch;
-import rgn.Steering.Frame;
-import rgn.Steering.Issue;
-import rgn.Steering.PlaneCorrection;
 import rgn.SteeringTargets.FixedLimits;
+import rgn.geometry.Bounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringPassingInput;
 import rgn.internal.ffm.RgnSteeringSideGuide;
 import rgn.internal.ffm.RgnSteeringSideReport;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.Steering.Frame;
+import rgn.motion.steering.Steering.Issue;
+import rgn.motion.steering.Steering.PlaneCorrection;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Lateral steering preferences relative to a host-observed guide. */
 public final class SideSteering {
@@ -91,7 +91,7 @@ public final class SideSteering {
                 var status = NativeStatus.decode(operation.invoke(wire, input, output));
                 var normal = RgnSteeringSideReport.hasNormal(output) == 0 ? Optional.<PlaneCorrection>empty()
                     : Optional.of(SteeringWire.readPlaneCorrection(RgnSteeringSideReport.normal(output)));
-                return new Outcome(status, Issue.fromWire(RgnSteeringSideReport.issue(output)), normal,
+                return new Outcome(status, SteeringWire.issue(RgnSteeringSideReport.issue(output)), normal,
                     RgnSteeringSideReport.work(output), wire.used());
             } catch (SteeringWire.Failure failure) {
                 return new Outcome(failure.status, failure.issue, Optional.empty(), 0, wire.used());

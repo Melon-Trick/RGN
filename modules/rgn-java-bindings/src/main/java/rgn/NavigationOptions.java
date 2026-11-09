@@ -7,6 +7,7 @@ import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
 import rgn.internal.ffm.RgnNavigationOptions;
 import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing;
 
 /** Input sections borrowed during opening and resolved by the Ground or Volume owner. */

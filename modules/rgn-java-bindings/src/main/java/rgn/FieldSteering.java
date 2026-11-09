@@ -1,21 +1,15 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import java.util.function.Function;
 import rgn.GroundExecution.Observation;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
 import rgn.SideSteering.GuideEpoch;
-import rgn.Steering.Drive;
-import rgn.Steering.Issue;
-import rgn.Steering.PlaneCorrection;
 import rgn.SteeringTargets.FixedLimits;
 import rgn.SteeringTargets.Outcome;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSteeringClimbSupport;
@@ -27,6 +21,10 @@ import rgn.internal.ffm.RgnSteeringSurfaceSample;
 import rgn.internal.ffm.RgnSteeringTerrainSettings;
 import rgn.internal.ffm.RgnSteeringVectorSample;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Drive;
+import rgn.motion.steering.Steering.PlaneCorrection;
+import rgn.support.Revision;
 
 /** Local preferences from host-supplied samples, bound to an exact body and field epoch. */
 public final class FieldSteering {
@@ -155,7 +153,7 @@ public final class FieldSteering {
                 var status = NativeStatus.decode(operation.invoke(wire, observed, output));
                 var preference = RgnSteeringSampleReport.hasPreference(output) == 0 ? Optional.<T>empty()
                     : Optional.of(read.apply(RgnSteeringSampleReport.value(output)));
-                return new Outcome<>(status, Issue.fromWire(RgnSteeringSampleReport.issue(output)), preference,
+                return new Outcome<>(status, SteeringWire.issue(RgnSteeringSampleReport.issue(output)), preference,
                     RgnSteeringSampleReport.work(output), wire.used(), 0);
             } catch (SteeringWire.Failure failure) {
                 return new Outcome<>(failure.status, failure.issue, Optional.empty(), 0, wire.used(), 0);

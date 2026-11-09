@@ -3271,3 +3271,28 @@ noms absents et le refus de contact inconnu. Les contrats Minecraft hors serveur
 et compilation Paper/Fabric passent aussi. Constructeur/opérations du pass
 emprunté conservés par comparaison normalisée ; onze fichiers Java formatés.
 Aucun calcul ou ABI C modifié, donc pas de nouvelle campagne native.
+
+
+T172 P16 organisation steering : compiler main/bindingContract ; cibler
+testSteeringCompositionJava/Package, testSteeringRecipeJava/Package,
+testSteeringRecipePhaseJava/Package, testProfileSteeringJava et
+testBindingRuntimeJava/Package sur Windows/Linux. Gardes : choix composés,
+profondeur/quota, valeurs, validité et effets natifs. Recettes : cinq catégories
+existantes, nouveau refus de recette externe et absence des anciens noms.
+Les intégrations Minecraft concernées sont compilées/vérifiées hors serveur.
+Aucun changement C/ABI ou campagne native globale.
+
+Le runner SteeringComposition réutilise les assertions existantes de
+SteeringContract et les cibles directement affectées par le codec ; il n'ouvre
+pas les campagnes Following/OrientedFollowing/formation du point d'entrée
+SteeringJava. Cinq catégories composition : valeurs/axes, validité, ressources,
+gardes, extensions. Le runner direct et paquet sont explicites dans Gradle.
+
+
+P16 qualifié : neuf tâches ciblées distinctes par OS, dont les variantes
+composition/recette/phase/runtime en paquet. Quatre tâches composition/runtime
+relancées après la dernière simplification. Recette étrangère refusée avant
+callbacks, branches de garde immuables, anciens noms absents des JAR.
+Corps de conversions et de création/inspection/cleanup conservés par comparaison
+normalisée ; 24 codes d'issues identiques. Contrats Minecraft hors serveur et
+compilation Paper/Fabric passent sur les deux OS. Aucun source natif/ABI changé.

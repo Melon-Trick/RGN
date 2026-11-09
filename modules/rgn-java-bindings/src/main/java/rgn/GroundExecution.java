@@ -239,7 +239,8 @@ public final class GroundExecution {
     public static final class ExecutionException extends IllegalStateException {
         private final Status status;
 
-        ExecutionException(Status status, Throwable cause) {
+        /** Construct a diagnostic; it grants no execution capability. */
+        public ExecutionException(Status status, Throwable cause) {
             super("Ground execution: " + status, cause);
             this.status = status;
         }

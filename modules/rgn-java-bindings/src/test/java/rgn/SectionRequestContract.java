@@ -30,6 +30,7 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.steering.Steering;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.support.Revision;

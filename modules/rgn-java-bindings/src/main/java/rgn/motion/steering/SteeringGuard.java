@@ -1,28 +1,53 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.motion.steering;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import rgn.Steering.Condition;
-import rgn.Steering.ExtendedComposition;
+import rgn.motion.steering.Steering.Condition;
+import rgn.motion.steering.Steering.ExtendedComposition;
 
 /** Immutable guard expressions evaluated by the native steering selector. */
 public final class SteeringGuard {
-    enum Kind { PREDICATE, ALL, ANY, NOT }
+    public enum Kind { PREDICATE, ALL, ANY, NOT }
 
-    final Kind kind;
-    final Condition predicate;
-    final SteeringGuard left, right;
-    final long nodes, depth;
+    private final Kind kind;
+    private final Condition predicate;
+    private final SteeringGuard left, right;
+    private final long nodes, depth;
 
     private SteeringGuard(Kind kind, Condition predicate, SteeringGuard left, SteeringGuard right) {
         this.kind = kind;
         this.predicate = predicate;
         this.left = left;
         this.right = right;
-        nodes = left == null ? 1 : Math.addExact(1, Math.addExact(left.nodes, right == null ? 0 : right.nodes));
+        nodes = left == null
+            ? 1
+            : Math.addExact(1, Math.addExact(left.nodes, right == null ? 0 : right.nodes));
         depth = left == null ? 1 : 1 + Math.max(left.depth, right == null ? 0 : right.depth);
+    }
+
+    /** Structural inspection only; operators are not evaluated in Java. */
+    public Kind kind() {
+        return kind;
+    }
+    /** Non-null only for PREDICATE. */
+    public Condition predicate() {
+        return predicate;
+    }
+    /** Null for a predicate. */
+    public SteeringGuard left() {
+        return left;
+    }
+    /** Non-null only for binary operators. */
+    public SteeringGuard right() {
+        return right;
+    }
+    public long nodes() {
+        return nodes;
+    }
+    public long depth() {
+        return depth;
     }
 
     public static SteeringGuard test(Condition condition) {
@@ -30,11 +55,13 @@ public final class SteeringGuard {
     }
 
     public static SteeringGuard all(SteeringGuard left, SteeringGuard right) {
-        return new SteeringGuard(Kind.ALL, null, Objects.requireNonNull(left), Objects.requireNonNull(right));
+        return new SteeringGuard(
+            Kind.ALL, null, Objects.requireNonNull(left), Objects.requireNonNull(right));
     }
 
     public static SteeringGuard any(SteeringGuard left, SteeringGuard right) {
-        return new SteeringGuard(Kind.ANY, null, Objects.requireNonNull(left), Objects.requireNonNull(right));
+        return new SteeringGuard(
+            Kind.ANY, null, Objects.requireNonNull(left), Objects.requireNonNull(right));
     }
 
     public static SteeringGuard not(SteeringGuard operand) {
@@ -50,19 +77,32 @@ public final class SteeringGuard {
         }
     }
 
-    record Branch(SteeringGuard guard, ExtendedComposition composition) {}
+    public record Branch(SteeringGuard guard, ExtendedComposition composition) {}
 
     public static final class Selection {
-        final List<Branch> branches;
-        final ExtendedComposition fallback;
-        final Limits limits;
-        final long nodes;
+        private final List<Branch> branches;
+        private final ExtendedComposition fallback;
+        private final Limits limits;
+        private final long nodes;
 
-        private Selection(List<Branch> branches, ExtendedComposition fallback, Limits limits, long nodes) {
+        private Selection(
+            List<Branch> branches, ExtendedComposition fallback, Limits limits, long nodes) {
             this.branches = List.copyOf(branches);
             this.fallback = fallback;
             this.limits = limits;
             this.nodes = nodes;
+        }
+        public List<Branch> branches() {
+            return branches;
+        }
+        public ExtendedComposition fallback() {
+            return fallback;
+        }
+        public Limits limits() {
+            return limits;
+        }
+        public long nodes() {
+            return nodes;
         }
     }
 
@@ -80,7 +120,8 @@ public final class SteeringGuard {
             Objects.requireNonNull(composition);
             if (branches.size() >= limits.maximumConditions() || guard.depth > limits.maximumDepth()
                 || guard.nodes > limits.maximumNodes() - nodes) {
-                throw new IllegalArgumentException("Guard exceeds the declared branch, node or depth limit");
+                throw new IllegalArgumentException(
+                    "Guard exceeds the declared branch, node or depth limit");
             }
             branches.add(new Branch(guard, composition));
             nodes += guard.nodes;

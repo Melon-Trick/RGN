@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -10,11 +9,6 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import rgn.FieldSteering.Observed;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.Steering.Drive;
-import rgn.Steering.Issue;
 import rgn.SteeringTargets.Outcome;
 import rgn.internal.ffm.RgnDestinationFieldReport;
 import rgn.internal.ffm.RgnDestinationLookupReport;
@@ -30,6 +24,11 @@ import rgn.internal.ffm.RgnSteeringSampleValue;
 import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Drive;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -322,7 +321,7 @@ public final class DestinationField implements AutoCloseable {
                         ? Optional.<Drive>empty()
                         : Optional.of(SteeringWire.readVelocityDrive(
                               RgnSteeringSampleValue.drive(RgnSteeringSampleReport.value(output))));
-                return new Outcome<>(status, Issue.fromWire(RgnSteeringSampleReport.issue(output)),
+                return new Outcome<>(status, SteeringWire.issue(RgnSteeringSampleReport.issue(output)),
                                      preference, RgnSteeringSampleReport.work(output), wire.used(),
                                      0);
             },

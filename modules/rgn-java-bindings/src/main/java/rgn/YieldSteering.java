@@ -1,22 +1,22 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.GroundExecution.Observation;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
-import rgn.Steering.Epoch;
 import rgn.SteeringTargets.FixedLimits;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnYieldInput;
 import rgn.internal.ffm.RgnYieldReport;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Observed yield preference for one actor in a host-defined interaction. */
 public final class YieldSteering {

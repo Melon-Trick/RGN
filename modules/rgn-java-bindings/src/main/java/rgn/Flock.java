@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
@@ -9,14 +8,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import rgn.GroundExecution.Observation;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnFlockInfluence;
 import rgn.internal.ffm.RgnFlockInput;
 import rgn.internal.ffm.RgnFlockReport;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 

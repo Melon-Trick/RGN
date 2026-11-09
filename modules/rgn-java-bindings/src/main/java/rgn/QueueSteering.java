@@ -1,21 +1,21 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.util.Optional;
 import rgn.GroundExecution.Observation;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
-import rgn.Steering.Epoch;
-import rgn.Steering.Issue;
 import rgn.SteeringTargets.FixedLimits;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnQueueInput;
 import rgn.internal.ffm.RgnQueueReport;
 import rgn.internal.ffm.RgnQueueSettings;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.Steering.Issue;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Longitudinal steering preference for a host-published local queue. */
 public final class QueueSteering {
@@ -68,7 +68,7 @@ public final class QueueSteering {
                     : Optional.of(new Preference(RgnQueueReport.predecessor(output), RgnQueueReport.gap(output),
                         GroundWire.point(RgnQueueReport.velocity(output)), RgnQueueReport.terminalSpeedLimit(output),
                         SteeringWire.readEpoch(RgnQueueReport.epoch(output))));
-                return new Outcome(status, Issue.fromWire(RgnQueueReport.issue(output)), preference,
+                return new Outcome(status, SteeringWire.issue(RgnQueueReport.issue(output)), preference,
                     RgnQueueReport.work(output), wire.used());
             } catch (SteeringWire.Failure failure) {
                 return new Outcome(failure.status, failure.issue, Optional.empty(), 0, wire.used());

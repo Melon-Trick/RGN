@@ -6542,3 +6542,76 @@ Le rangement complet reste ouvert : 61 fichiers directement dans rgn ;
 steering, navigation, coordination et autres déclarations attendent leur lot.
 Les recettes possédées par le profil restent après cette priorité d'organisation.
 Aucun point global large fermé : backlog toujours 17/22.
+
+
+<a id="java-steering-family"></a>
+
+## Composition Java steering et recette native isolée — T172 P16
+
+Steering, SteeringGuard et SteeringRecipe résident sous motion/steering.
+Le contrat de recette expose données, composition, préparation et fermeture,
+sans handle FFM. NativeSteeringRecipe, sous internal/transport/steering, est
+l'unique objet propriétaire ; création/inspection/cleanup et destruction restent
+natifs. Aucun wrapper supplémentaire, map globale de handles ou nouvel owner
+de mouvement. L'implémentation externe du contrat est refusée au raccord
+physique avant callbacks/publication, plutôt que convertie en token.
+
+SteeringWire possède les conversions, les diagnostics et leur fabrique de refus
+unique. Les vingt-quatre associations issue/constante C et leur ordre sont
+comparés à 14db3261c, fallback OTHER conservé. Les anciens corps de conversion
+sont identiques après normalisation du nom de codec et des getters immuables
+de gardes. Le corps création/inspection/cleanup de recette est aussi conservé.
+Les signatures publiques n'exposent pas de pointeur ; l'enum d'issues est pure.
+Le protocole de GroundPlanner.Plan n'a aucune modification dans ce lot.
+
+Les gardes possèdent une inspection structurelle sans allocation par getter ;
+leurs listes de branches restent immuables et les tailles cached ne peuvent pas
+être désynchronisées par mutation. Aucune évaluation de garde/steering copiée
+en Java. SteeringPhase conserve son propriétaire physique historique ; seuls
+ses terminaux de préparation recevant des données métier deviennent publics.
+SteeringTargets a un constructeur public de service sans état. Le diagnostic
+ExecutionException est constructible sans accorder une authority. Les méthodes
+raw du plan ne sont pas ouvertes. Cibles, modes et phase physique restent à
+ranger avec les propriétaires qui les alimentent ; ce lot ne clôt pas leur migration.
+
+Neuf tâches ciblées distinctes passent par OS Windows/Linux x64 :
+SteeringComposition direct/paquet (valeurs/axes, validité, ressources, gardes,
+extensions, plus cibles directement affectées), SteeringRecipe direct/paquet
+(axes, ownership/thread, validité, ressources, composition), RecipePhase direct/
+paquet (physique, validité, ownership, ressources, continuation), ProfileSteering
+et BindingRuntime direct/paquet. Le nouveau runner Composition réutilise les
+assertions du contrat existant ; il n'exécute pas ses campagnes Following,
+OrientedFollowing ou formation. Les quatre tâches composition/runtime sont
+relancées après unification finale de la fabrique de refus et des contrôles JAR.
+
+La régression de propriétaire vérifie une recette Java étrangère via l'entrée
+publique de profil : refus avant tout callback physique. Les régressions
+existantes conservent fermeture de la source après préparation, fermeture
+refusée en callback, budgets exacts/un crédit de moins et continuation sous le
+grant restant. BindingRuntime vérifie présence des nouveaux types et absence
+des anciens Steering/Guard/Recipe/Wire racine dans les JAR. Tous les sources
+actifs et contrats Java sont compilés, sans alias de compatibilité conservé.
+
+Mesures du banc inchangées : recette linear « rgn.seek », 13 crédits, 8 octets
+de clé, 320 octets de payload au pic, 48 octets de contrôle quota, 24 octets de
+handle et 272 octets de wire ; ouverture physique Ground, 74 crédits.
+Le crédit est une unité définie par RGN, appréciée par l'utilisateur durant ce
+lot : consommation logique dans WorkBudget, pas microseconde ou coût CPU
+universel. Pour cette recette, le transport et quatre étapes natives fixes
+coûtent cinq crédits, plus huit pour copier les huit octets de clé. Les recherches
+de registre/allocation ont leur coût CPU propre, hors équivalence temporelle
+de ce compteur. Aucun gain de performance n'est affirmé par ce rangement.
+
+Minecraft hors serveur : catégories client, géométrie/états/protocole Paper et
+compilation Paper/Fabric passent sur les deux OS, avec JAR courant et dépendances
+locales vérifiées ; aucune nouvelle session serveur ni téléchargement.
+Arbres/paquets existants réutilisés ; neuf fichiers Java du lot formatés/vérifiés
+avec clang-format 22.1.8, tokens préservés. Aucun changement natif, ABI C 4 ou
+régénération jextract ; document utilisateur steering préservé et non stagé.
+
+[Décisions sourcées, alternatives et limites](architecture.md#java-family-packages).
+Le nom binaire Java change et exige recompilation. internal reste conventionnel
+en classpath, sans promesse JPMS. Cinquante-sept fichiers restent à la racine ;
+cibles/modes, évitement, navigation et coordination restent ouverts. Les recettes
+possédées par profil et la composition conditionnelle durable restent dans T172
+après cette priorité d'organisation. Backlog global toujours 17/22.

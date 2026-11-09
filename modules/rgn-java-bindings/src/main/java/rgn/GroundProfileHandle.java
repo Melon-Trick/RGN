@@ -19,6 +19,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.steering.SteeringWire;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
