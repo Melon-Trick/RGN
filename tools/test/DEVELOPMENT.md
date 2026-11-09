@@ -3483,3 +3483,14 @@ par audit normalisé ; 44 autres corps consommateurs préservés. API sans FFM,
 valeurs utilisables avant load, anciens hosts/classes imbriquées absents des
 deux JAR. Onze fichiers substantiels formatés, tokens/idempotence vérifiés.
 Aucun C++/ABI modifié, pas de campagne Studio/Paper ou reconstruction native.
+
+T172 P26 entrées providers/préparation : dix-sept tâches ciblées/OS,
+BindingRuntimeJava/Package, GroundJava, VolumeJava, MixedJava, DimensionJava,
+GroundSessionJava, RegionalRouteJava, DestinationFieldJava, GroupJava,
+ProfileRequestJava/Package, ProfileOwnerJava/Package, GroundParityJava,
+VolumeParityJava, MixedParityJava. Cinq catégories : valeurs/API avant load,
+physique/graphe/frames, propriété/copies/thread, quotas/erreurs et composition/
+réparation/régions. Audit des corps/ordres/quotas, six codes Up et anciennes
+familles/terminaux absents ; contrats publics sans FFM. Minecraft modifié
+hors serveur avec client/contract/adapters sur les deux OS. Réutiliser
+arbres/probes/paquets ; aucun rebuild natif ou campagne Studio.

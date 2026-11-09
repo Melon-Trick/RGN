@@ -1155,3 +1155,70 @@ et composition/réparations/régions. Contrôle des corps/conversions/arènes et
 des cinq codes conservés ; anciens types/classes imbriquées absents des JAR.
 Minecraft touché : client/contract/adapters hors serveur sur Windows/Linux.
 Réutiliser les arbres/probes/paquets. Pas de rebuild natif ou campagne Studio.
+
+### P26 — Entrées des providers et préparation indépendante du domaine
+
+U19/U25 et le rangement prioritaire imposent des responsabilités de famille,
+sans exposer des pointeurs pour déplacer un fichier. Inventaire : les providers
+partagent des constructeurs/factories package-private avec les sessions ; les
+rendre publics exposerait des Arena/MemorySegment. GroundWire garde encore
+treize forwards de valeurs communes employés hors Ground. GroundRequest.Up
+contient six codes natifs et les données Attempt/AttemptLimits utilisées par
+le profil commun appartiennent encore au propriétaire GroundProfileHandle.
+
+Décision : GroundRequest, VolumeRequest et MixedRequest rejoignent
+navigation/ground, volume et mixed. Attempt/AttemptLimits deviennent membres
+de GroundRequest ; leur conversion from, privée au package et utilisée une
+seule fois, est intégrée au même appel dans GroundProfileHandle (même ordre
+de champs, aucune validation nouvelle). NamedMove/SetupLimits restent au
+profil Ground spécialisé ; ce lot ne supprime pas un service utilisé.
+
+GroundWire/GroundProfileWire rejoignent internal/transport/ground, VolumeWire
+internal/transport/volume. Les méthodes inter-familles du transport interne
+sont publiques uniquement dans internal ; les helpers restent privés.
+Retirer les forwards GeometryWire/MovementWire/PlanWire et adapter leurs
+consommateurs aux codecs communs. Le mesh garde ses conversions propres.
+Up est pur ; les six associations C explicites sont dans GroundWire, sans
+ordinal ni chargement natif nécessaire pour les données publiques.
+
+MovementPreparation sous movement/preparation reçoit les deux terminaux
+existants prepare(sequence, MovementValidator) et open(sampledGraph,
+MovementValidator). load(Path) réutilise NativeLibrary comme les façades
+existantes. Aucun propriétaire de ressource supplémentaire : l'ouverture
+garde l'unique NativePlan, ses callbacks/cleanup/quota. Retirer les deux
+anciens terminaux et leur helper de GroundPlanner, sans alias, réencoder
+les consommateurs réels et conserver les appels C historiques inchangés.
+Les providers/sessions et MixedProfileWire restent provisoirement à la
+racine tant que leurs accès d'ownership sont liés ; leur migration demeure
+à faire, avec contrats publics sans FFM et owner interne, pas une exemption.
+
+Alternatives : exposer constructeurs/factories raw des sessions, codecs
+publics de façade, forwards communs par domaine, requêtes dépendant d'un
+owner de profil, wrappers des anciens terminaux ou moteur supplémentaire.
+Données/transport/opérations réelles sont séparés, sans nouveau framework.
+Noms binaires changés, recompilation Java requise ; internal classpath
+conventionnel, pas de sécurité JPMS. ABI 4/C++ inchangés. Les copies/contrôles
+et les parcours O(V+E), O(M+S), O(1) état local hors buffers/copies natifs
+bornés restent identiques ; une façade Java stateless par load, aucun gain
+CPU/RSS annoncé.
+
+Trois références primaires indépendantes revérifiées :
+- [JLS 25 packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html) :
+  imports/visibilité/cohésion, pas besoin d'un module Gradle par package.
+- [Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés et séparation calcul/composition, confrontés au noyau existant.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  séparer données d'entrée et propriétaires/emprunts natifs sans adopter JNI/
+  finalizers. Ces références soutiennent les frontières, pas nos noms,
+  quotas ou une garantie physique nouvelle.
+
+Dix-sept tâches ciblées/OS : BindingRuntimeJava/Package, GroundJava, VolumeJava,
+MixedJava, DimensionJava, GroundSessionJava, RegionalRouteJava,
+DestinationFieldJava, GroupJava, ProfileRequestJava/Package,
+ProfileOwnerJava/Package, GroundParityJava, VolumeParityJava, MixedParityJava.
+Cinq catégories API/valeurs avant load, physique/graphe/frames, propriété/
+copies/thread, quotas/erreurs et composition/réparation/régions. Comparer
+corps des trois requêtes/records, codecs et terminaux, six codes Up, autres
+consommateurs ; anciens types/terminaux absents des JAR, contrats sans FFM.
+Minecraft modifié : client/contract/adapters hors serveur, deux OS.
+Arbres/probes/paquets existants réutilisés ; pas de rebuild C++/Studio.
