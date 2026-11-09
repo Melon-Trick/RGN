@@ -5413,7 +5413,7 @@ du transport reste un écart U25.
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
 | Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `GroundRequest.Strategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
-| `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) ; transport C/Java à terminer |
+| `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Composition/gardes/prédiction/formation/file/voies/trafic/champs ; `Steering`, `SteeringGuard`, `Flock`, `QueueSteering`, `YieldSteering`, `SideSteering`, `SectionSteering`, `TrafficSteering`, `FieldSteering` | Services Java directs ; [gardes](#composable-steering-guards), lots T151–T166 ci-dessus | Les quatre classes de `rgn/dsl` n'offrent pas encore de chaîne générale steering/opérateurs, ni tout registre natif |
 | `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | Guides/phases/suites/observation/commandes ; `PathFollowing`, `OrientedFollowing`, `SteeringPhase`, `GroundExecution` | `.openOriented(...)` et services directs ; [profils](#resolved-oriented-following), [continuation](#java-local-steering-continuation) | Pas de DSL général de recovery conditionnel ; préférence, préparation et autorité distinctes |
@@ -6121,3 +6121,121 @@ aucun profilage ni gain de performance revendiqué.
 copie bornée et consommateurs qualifiés dans ses trois lots. Le DSL général,
 les plugins/registres utilisateur du binding, le catalogue autonome et la
 spline cubique naturelle restent ouverts. Backlog : cinq points sur vingt-deux.
+
+<a id="natural-cubic-binding"></a>
+
+## Spline cubique naturelle dans les bindings — T171
+
+U24 demande des passes sélectionnables/composables préservant la physique ;
+U25 demande le même service depuis Java, avec profils, quotas et diagnostics.
+Le [lot natif](kernel.md#natural-cubic-smoothing), commité en `df3a1b00f`,
+définit naturelle temporelle, projection des nœuds libres et attestation cubique
+réalisée. Le transport ajoute sa sélection sans recopier l'algorithme.
+
+`PlanSmoothing.Strategy.NATURAL_CUBIC` et `PlanSmoothing.Natural` exposent
+le déplacement maximal d'un nœud libre (longueur) et le résidu d'accélération
+admissible (longueur/temps²), tous deux explicites. Le constructeur historique
+de Settings laisse cette option absente. Même convertisseur C pour appels
+directs, profils communs et surcharges autorisées ; aucune seconde résolution.
+L'inspection recopie la présence, les deux valeurs, les clés et la provenance
+dans des valeurs Java possédées, lisibles après fermeture des profils.
+Le plafond de rapport compte le payload variable ; les scalaires fixes sont
+séparés, comme les anciens réglages. Le parcours Volume fluide utilise réellement
+le profil résolu après fermeture du parent et de l'enfant.
+
+Fragment avec limites et tolérances fournies par l'application :
+```java
+var smoothing = new PlanSmoothing.Settings(
+    List.of(PlanSmoothing.Strategy.NATURAL_CUBIC), smoothingLimits,
+    Optional.empty(),
+    Optional.of(new PlanSmoothing.Natural(maximumDisplacement, maximumAccelerationError)));
+```
+
+La surcharge `SmoothingPass.reshape(knots, CurveConstraints)` et l'entrée C
+`rgnSmoothingPassReshapeConstrained` délèguent à la transaction native existante :
+contrôle des références réellement préparées, même emprunt synchrone/token,
+buffer borné, thread et durée de vie ; aucune seconde autorité. Pour K passes,
+conversion des clés O(K) temps/payload ; nouveaux réglages O(1). Pour N nœuds
+de callback, conversion O(N) temps/scratch borné, plus coûts physiques natifs.
+Le record de contraintes compte aussi dans le plafond de transfert Java.
+READY inchangé n'atteste pas une naturelle réalisée ; une passe suivante peut
+modifier C². Les dérivées sont vérifiées sous la tolérance publique.
+
+### ABI 4 explicite et conversion unique
+
+Audit actuel : rgnAbiVersion retourne 3, GroundPlanner.loadLibrary exige 3
+avant d'ouvrir les propriétaires, et les tests C vérifient ce même numéro.
+RgnSmoothingSettings alimente déjà appels directs, créations de profils et
+surcharges ; RgnNavigationSmoothingInfo est incorporé au rapport d'inspection.
+Ajouter des champs changerait les tailles/offsets. Le numéro d'ABI passe donc
+explicitement à 4, annoncé dans le header par une constante extraite, utilisée
+dans la bibliothèque et sa façade Java. Un ancien JAR exigeant 3 refuse la
+nouvelle bibliothèque ; le nouveau refuse la 3 avant les appels de navigation.
+Les clients C doivent vérifier la version avant toute utilisation des DTO ;
+la bibliothèque ne peut déduire la taille réelle d'un pointeur C ancien.
+
+La refonte n'est pas une release SDK stable. Choisir la rupture explicite plutôt
+que dupliquer les fonctions Ground/Volume/Mixed/session/profil pour chaque
+DTO V2, ou introduire une chaîne d'extensions générique pour deux valeurs.
+Aucun champ existant n'est réaffecté. Les IDs 0–3, dont HOST=3, sont conservés ;
+NATURAL_CUBIC est ajouté après eux. Deux scalaires et une présence typée copient
+SmoothingNaturalSettings dans le convertisseur commun, puis l'inspection les
+recopie ; aucune seconde résolution ni algorithme Java. Les signatures Java
+historiques gardent un constructeur qui laisse le nouveau réglage absent.
+Une nouvelle surcharge reshape contrainte délègue au même emprunt/buffer,
+avec la même durée de vie et les mêmes quotas, sans moteur de preuve distinct.
+
+Limites : reconstruire et redéployer bibliothèque, JAR, clients C/C++ et
+consommateurs locaux ensemble ; le numéro d'ABI n'est pas le numéro SemVer du
+produit. Pas de promesse de migration binaire 3→4 ni d'extension indéfinie du DTO.
+Un protocole structSize/version serait à définir pour une future ABI stable.
+
+Sources indépendantes revérifiées :
+- [WG14 N1570, `6.2.7](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) :
+  correspondance/ordre des membres et types compatibles entre unités C ;
+  ne fournit pas de mécanisme de version de bibliothèque.
+- [Oracle Java 25, Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  layouts et descripteurs doivent décrire l'ABI réellement appelée ; FFM ne
+  transforme pas un ancien record en un nouveau.
+- [SemVer 2.0.0](https://semver.org/) : rupture publique à communiquer et API de
+  développement non stable ; ne dicte pas le choix de notre compteur d'ABI.
+
+
+### Qualification et limites
+
+Cinq catégories du contrat Java passent en direct **et depuis le paquet installé**
+sur Windows et Linux x64 : calcul/réalisation, refus, profils, ressources,
+composition/emprunt. Le banc vérifie C0/C1/C² par formules de Hermite sur les
+phases publiées, compare l'accélération native, puis intègre les forces jusqu'à
+l'arrivée. Il exerce options absentes/NaN/négatives avant callbacks, refus physique
+atomique, profil fluide après fermeture des parents, snapshots statique/réparation
+sous permissions, crédit exact et un crédit de moins, scratch nul, versions
+périmées, gradient puis naturelle, référence non naturelle refusée, emprunt expiré
+et erreur ignorée non effaçable. Le volume d'essai est libre et volontairement
+raffiné ; ce seul banc ne prouve pas le contournement d'obstacles. Le lot natif
+qualifie aussi collisions et corps Ground/3D. Pas de campagne Studio/Paper.
+
+Huit CTests passent par OS : cinq sections de requête, Ground, Volume et Mixed,
+avec les nouveaux champs et essais contraints. Les façades Java sections et
+Volume passent par OS ; sections sont aussi rejouées dans les paquets isolés.
+Le rejet d'ABI incompatible passe dans une VM distincte par OS ; sa bibliothèque
+de test exporte seulement le compteur, aucun ancien runtime et aucun paquet
+installé. L'ancienne vérification `version == 3` refuserait symétriquement 4,
+sans réintroduire un ancien JAR. Les clients C doivent vérifier la version :
+la bibliothèque ne peut déduire la taille d'un ancien pointeur C. Java ne tente
+pas de décharger une bibliothèque incompatible et continuer silencieusement.
+
+Windows installé utilise PATH System32 ; Linux retire LD_LIBRARY_PATH/LD_PRELOAD.
+L'avertissement JVM Linux du contrôle négatif qui essaie de charger un JAR reste
+distinct du chargement réussi de la vraie bibliothèque ; aucune protection de
+binaire n'est affaiblie. Jextract 25 officiel est régénéré sur les deux OS,
+archives SHA256 vérifiées et distributions temporaires supprimées. Les arbres,
+paquets et cache Linux distinct existants sont réutilisés.
+
+Clang-format 22.1.8 est conforme sur 442 fichiers possédés ; les six fichiers
+Java concernés sont formatés avec garde de tokens et idempotence. Le nommage
+des huit unités C/C++ du transport donne zéro diagnostic, 51 fichiers couverts
+et 391 hors de cette base ciblée. Le document utilisateur steering.txt est
+inchangé. Aucun gain de performance/RSS n'est annoncé. La portée reproductible
+figure dans [le guide des tests](../tools/test/DEVELOPMENT.md).
+**T171 est close pour ce contrat.** Le backlog global et le DSL général restent ouverts.

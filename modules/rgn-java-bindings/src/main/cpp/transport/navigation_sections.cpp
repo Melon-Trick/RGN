@@ -294,6 +294,11 @@ RgnNavigationSmoothingInfo smoothingInfo(const SmoothingSettings& value) noexcep
         result.maximumDisplacement = value.gradient->maximumDisplacement;
         result.convergenceDistance = value.gradient->convergenceDistance;
     }
+    if (value.natural) {
+        result.hasNatural = 1;
+        result.naturalMaximumDisplacement = value.natural->maximumDisplacement;
+        result.maximumAccelerationError = value.natural->maximumAccelerationError;
+    }
     return result;
 }
 RgnNavigationFollowingInfo followingInfo(const NavigationFollowingSettings& value) noexcept {

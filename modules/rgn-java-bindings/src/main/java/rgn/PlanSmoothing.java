@@ -25,18 +25,28 @@ public final class PlanSmoothing {
         GREEDY_SHORTCUT(RgnNative.rgnSmoothGreedyShortcut()),
         CATMULL_ROM(RgnNative.rgnSmoothCatmullRom()),
         GRADIENT_DESCENT(RgnNative.rgnSmoothGradientDescent()),
-        HOST(RgnNative.rgnSmoothHost());
+        HOST(RgnNative.rgnSmoothHost()),
+        NATURAL_CUBIC(RgnNative.rgnSmoothNaturalCubic());
 
         private final int wire;
-        Strategy(int wire) { this.wire = wire; }
+        Strategy(int wire) {
+            this.wire = wire;
+        }
     }
 
+    /**
+     * Natural spline in existing physical time. Free interior knots may move; protected states
+     * stay fixed. Displacement is in length, acceleration residual in length/time squared.
+     * A refused reshape preserves the input; a later pass may change the C2 property.
+     */
+    public record Natural(double maximumDisplacement, double maximumAccelerationError) {}
+
     public record Gradient(double fidelityWeight, double step, double maximumDisplacement,
-                           double convergenceDistance, long maximumIterations) {}
+        double convergenceDistance, long maximumIterations) {}
 
     public record Limits(long maximumPasses, long maximumConfigurationBytes, long maximumAttempts,
-                         long maximumSpan, long maximumModels, long maximumFixedJunctions,
-                         long maximumScratchBytes, long maximumOutputBytes) {
+        long maximumSpan, long maximumModels, long maximumFixedJunctions, long maximumScratchBytes,
+        long maximumOutputBytes) {
         public Limits {
             if (maximumPasses < 0 || maximumConfigurationBytes < 0 || maximumAttempts < 0
                 || maximumSpan < 0 || maximumModels < 0 || maximumFixedJunctions < 0
@@ -46,10 +56,15 @@ public final class PlanSmoothing {
         }
     }
 
-    public record Settings(List<Strategy> strategies, Limits limits, Optional<Gradient> gradient) {
+    public record Settings(List<Strategy> strategies, Limits limits, Optional<Gradient> gradient,
+        Optional<Natural> natural) {
+        public Settings(List<Strategy> strategies, Limits limits, Optional<Gradient> gradient) {
+            this(strategies, limits, gradient, Optional.empty());
+        }
         public Settings {
             Objects.requireNonNull(limits);
             Objects.requireNonNull(gradient);
+            Objects.requireNonNull(natural);
             if (strategies.size() > limits.maximumPasses()
                 || strategies.size() > limits.maximumConfigurationBytes() / JAVA_INT.byteSize()) {
                 throw GroundPlanner.inputLimit();
@@ -59,8 +74,9 @@ public final class PlanSmoothing {
     }
 
     /** Model phases are zero-based. A boundary index is the phase following a protected junction. */
-    public record Input(Revision sequence, Revision permissions, Revision output, List<Long> modelPhases,
-                        List<Long> fixedJunctions, boolean allowReshape, long work, long maximumInputBytes) {
+    public record
+        Input(Revision sequence, Revision permissions, Revision output, List<Long> modelPhases,
+            List<Long> fixedJunctions, boolean allowReshape, long work, long maximumInputBytes) {
         public Input {
             Objects.requireNonNull(sequence);
             Objects.requireNonNull(permissions);
@@ -76,8 +92,8 @@ public final class PlanSmoothing {
         }
     }
 
-    public record Report(Status status, boolean committed, boolean changed, long work, long attempts,
-                         long completedPasses, long peakScratchBytes, long outputBytes) {}
+    public record Report(Status status, boolean committed, boolean changed, long work,
+        long attempts, long completedPasses, long peakScratchBytes, long outputBytes) {}
 
     static MemorySegment write(SegmentAllocator call, Settings settings) {
         var wire = RgnSmoothingSettings.allocate(call);
@@ -111,6 +127,11 @@ public final class PlanSmoothing {
             RgnSmoothingSettings.maximumDisplacement(wire, gradient.maximumDisplacement());
             RgnSmoothingSettings.convergenceDistance(wire, gradient.convergenceDistance());
             RgnSmoothingSettings.maximumGradientIterations(wire, gradient.maximumIterations());
+        });
+        settings.natural().ifPresent(natural -> {
+            RgnSmoothingSettings.hasNatural(wire, 1);
+            RgnSmoothingSettings.naturalMaximumDisplacement(wire, natural.maximumDisplacement());
+            RgnSmoothingSettings.maximumAccelerationError(wire, natural.maximumAccelerationError());
         });
         return wire;
     }
@@ -148,8 +169,9 @@ public final class PlanSmoothing {
     }
 
     static Report read(Status status, MemorySegment wire) {
-        return new Report(status, RgnSmoothingReport.committed(wire) != 0, RgnSmoothingReport.changed(wire) != 0,
-            RgnSmoothingReport.work(wire), RgnSmoothingReport.attempts(wire), RgnSmoothingReport.completedPasses(wire),
+        return new Report(status, RgnSmoothingReport.committed(wire) != 0,
+            RgnSmoothingReport.changed(wire) != 0, RgnSmoothingReport.work(wire),
+            RgnSmoothingReport.attempts(wire), RgnSmoothingReport.completedPasses(wire),
             RgnSmoothingReport.peakScratchBytes(wire), RgnSmoothingReport.outputBytes(wire));
     }
 }

@@ -53,8 +53,7 @@ import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
 final class NavigationSectionReportWire {
-    private NavigationSectionReportWire() {
-    }
+    private NavigationSectionReportWire() {}
     private static Set<Section> sections(int mask) {
         var result = EnumSet.noneOf(Section.class);
         int known = 0;
@@ -69,8 +68,8 @@ final class NavigationSectionReportWire {
     }
     private static Origins origins(MemorySegment input) {
         return new Origins(sections(RgnNavigationSectionOrigins.present(input)),
-                           sections(RgnNavigationSectionOrigins.request(input)),
-                           sections(RgnNavigationSectionOrigins.profile(input)));
+            sections(RgnNavigationSectionOrigins.request(input)),
+            sections(RgnNavigationSectionOrigins.profile(input)));
     }
     private static final class ReportBudget {
         final Limits limits;
@@ -85,8 +84,8 @@ final class NavigationSectionReportWire {
         }
         String key(MemorySegment input) {
             long count = RgnSteeringKey.bytes(input);
-            if (count < 0 || count > limits.movement().navigation().strategyKeyBytes() ||
-                count > Integer.MAX_VALUE)
+            if (count < 0 || count > limits.movement().navigation().strategyKeyBytes()
+                || count > Integer.MAX_VALUE)
                 throw new SteeringWire.Failure(Status.MEMORY_LIMIT, Issue.NONE);
             charge(count);
             if (count == 0)
@@ -98,7 +97,7 @@ final class NavigationSectionReportWire {
         }
     }
     static Report report(MemorySegment profile, MemorySegment input,
-                         MovementRequest.Report movement, Limits limits) {
+        MovementRequest.Report movement, Limits limits) {
         var budget = new ReportBudget(limits);
         boolean ready = movement.status() == Status.READY;
         // P passes, W weights and K UTF-8 key bytes: O(P+W+K) bounded copy.
@@ -107,23 +106,23 @@ final class NavigationSectionReportWire {
         var configuration = ready ? Optional.of(configuration(profile, false, budget))
                                   : Optional.<Configuration>empty();
         var repair = ready && movement.navigation().orElseThrow().repair().isPresent()
-                         ? Optional.of(configuration(profile, true, budget))
-                         : Optional.<Configuration>empty();
+            ? Optional.of(configuration(profile, true, budget))
+            : Optional.<Configuration>empty();
         return new Report(movement, configuration, repair,
-                          followingStatistics(RgnNavigationSectionReport.following(input)),
-                          followingStatistics(RgnNavigationSectionReport.repairFollowing(input)),
-                          RgnNavigationSectionReport.followingResidentBytes(input),
-                          RgnNavigationSectionReport.followingPeakBytes(input), budget.used);
+            followingStatistics(RgnNavigationSectionReport.following(input)),
+            followingStatistics(RgnNavigationSectionReport.repairFollowing(input)),
+            RgnNavigationSectionReport.followingResidentBytes(input),
+            RgnNavigationSectionReport.followingPeakBytes(input), budget.used);
     }
     private static FollowingStatistics followingStatistics(MemorySegment input) {
         return new FollowingStatistics(RgnFollowingConfigurationReport.candidates(input),
-                                       RgnFollowingConfigurationReport.residentBytes(input),
-                                       RgnFollowingConfigurationReport.peakBytes(input),
-                                       RgnFollowingConfigurationReport.quotaControlBytes(input),
-                                       RgnFollowingConfigurationReport.sharedTable(input) != 0);
+            RgnFollowingConfigurationReport.residentBytes(input),
+            RgnFollowingConfigurationReport.peakBytes(input),
+            RgnFollowingConfigurationReport.quotaControlBytes(input),
+            RgnFollowingConfigurationReport.sharedTable(input) != 0);
     }
-    private static Configuration configuration(MemorySegment profile, boolean repair,
-                                               ReportBudget budget) {
+    private static Configuration configuration(
+        MemorySegment profile, boolean repair, ReportBudget budget) {
         try (var call = Arena.ofConfined()) {
             var input = RgnNavigationSectionInfo.allocate(call);
             var status = Status.fromWire(
@@ -134,19 +133,18 @@ final class NavigationSectionReportWire {
             var checks = RgnNavigationSectionInfo.checks(input);
             var sequence = RgnNavigationSectionInfo.sequence(input);
             var execution = RgnNavigationSectionInfo.execution(input);
-            return new Configuration(
-                origin, budget.key(RgnNavigationSectionInfo.strategy(input)),
+            return new Configuration(origin, budget.key(RgnNavigationSectionInfo.strategy(input)),
                 new Checks(RgnNavigationChecks.bytes(checks),
-                           RgnNavigationChecks.positionError(checks),
-                           RgnNavigationChecks.velocityError(checks)),
+                    RgnNavigationChecks.positionError(checks),
+                    RgnNavigationChecks.velocityError(checks)),
                 new Sequence(RgnNavigationSequence.phases(sequence),
-                             RgnNavigationSequence.scratchBytes(sequence),
-                             RgnNavigationSequence.bytes(sequence)),
+                    RgnNavigationSequence.scratchBytes(sequence),
+                    RgnNavigationSequence.bytes(sequence)),
                 new Execution(RgnNavigationExecution.positionError(execution),
-                              RgnNavigationExecution.velocityError(execution),
-                              RgnNavigationExecution.timeError(execution),
-                              RgnNavigationExecution.maximumStep(execution),
-                              RgnNavigationExecution.samplingBytes(execution)),
+                    RgnNavigationExecution.velocityError(execution),
+                    RgnNavigationExecution.timeError(execution),
+                    RgnNavigationExecution.maximumStep(execution),
+                    RgnNavigationExecution.samplingBytes(execution)),
                 origin.present().contains(Section.INCREMENTAL)
                     ? Optional.of(new IncrementalResources(
                           RgnNavigationSectionInfo.incrementalScratchBytes(input),
@@ -156,8 +154,8 @@ final class NavigationSectionReportWire {
                     ? Optional.of(steeringInfo(RgnNavigationSectionInfo.steering(input)))
                     : Optional.empty(),
                 origin.present().contains(Section.SMOOTHING)
-                    ? Optional.of(smoothingInfo(profile, repair,
-                                                RgnNavigationSectionInfo.smoothing(input), budget))
+                    ? Optional.of(smoothingInfo(
+                          profile, repair, RgnNavigationSectionInfo.smoothing(input), budget))
                     : Optional.empty(),
                 origin.present().contains(Section.FOLLOWING)
                     ? Optional.of(followingInfo(RgnNavigationSectionInfo.following(input), budget))
@@ -174,56 +172,52 @@ final class NavigationSectionReportWire {
         int mask = RgnNavigationSteeringInfo.present(input);
         var range = RgnNavigationSteeringInfo.range(input);
         var facing = RgnNavigationSteeringInfo.facing(input);
-        var settings = new Settings(
-            RgnNavigationSteeringInfo.maximumSpeed(input),
+        var settings = new Settings(RgnNavigationSteeringInfo.maximumSpeed(input),
             RgnNavigationSteeringInfo.maximumAcceleration(input),
             RgnNavigationSteeringInfo.arrivalRadius(input),
             RgnNavigationSteeringInfo.slowingRadius(input),
             optional(mask, RgnNative.rgnNavigationSteeringFlee(),
-                     RgnNavigationSteeringInfo.fleeDistance(input)),
+                RgnNavigationSteeringInfo.fleeDistance(input)),
             (mask & RgnNative.rgnNavigationSteeringPrediction()) != 0
-                ? new PredictionSettings(
-                      RgnNavigationSteeringInfo.maximumPredictionTime(input),
+                ? new PredictionSettings(RgnNavigationSteeringInfo.maximumPredictionTime(input),
                       optional(mask, RgnNative.rgnNavigationSteeringTargetAcceleration(),
-                               RgnNavigationSteeringInfo.maximumTargetAcceleration(input)))
+                          RgnNavigationSteeringInfo.maximumTargetAcceleration(input)))
                 : null,
             (mask & RgnNative.rgnNavigationSteeringRange()) != 0
                 ? new RangeSettings(RgnSteeringRangeSettings.minimumDistance(range),
-                                    RgnSteeringRangeSettings.preferredDistance(range),
-                                    RgnSteeringRangeSettings.maximumDistance(range),
-                                    RgnSteeringRangeSettings.responseTime(range))
+                      RgnSteeringRangeSettings.preferredDistance(range),
+                      RgnSteeringRangeSettings.maximumDistance(range),
+                      RgnSteeringRangeSettings.responseTime(range))
                 : null,
             optional(mask, RgnNative.rgnNavigationSteeringTangential(),
-                     RgnNavigationSteeringInfo.tangentialSpeed(input)),
+                RgnNavigationSteeringInfo.tangentialSpeed(input)),
             (mask & RgnNative.rgnNavigationSteeringFacing()) != 0
                 ? new FacingSettings(RgnSteeringFacingSettings.responseTime(facing),
-                                     RgnSteeringFacingSettings.maximumSpeed(facing),
-                                     RgnSteeringFacingSettings.maximumAcceleration(facing))
+                      RgnSteeringFacingSettings.maximumSpeed(facing),
+                      RgnSteeringFacingSettings.maximumAcceleration(facing))
                 : null);
-        var composition = new CompositionSettings(
-            optional(mask, RgnNative.rgnNavigationSteeringPlane(),
-                     RgnNavigationSteeringInfo.planeResponseTime(input)),
-            optional(mask, RgnNative.rgnNavigationSteeringRendezvous(),
-                     RgnNavigationSteeringInfo.rendezvousResponseTime(input)));
+        var composition =
+            new CompositionSettings(optional(mask, RgnNative.rgnNavigationSteeringPlane(),
+                                        RgnNavigationSteeringInfo.planeResponseTime(input)),
+                optional(mask, RgnNative.rgnNavigationSteeringRendezvous(),
+                    RgnNavigationSteeringInfo.rendezvousResponseTime(input)));
         var spring = (mask & RgnNative.rgnNavigationSteeringSpring()) != 0
-                         ? Optional.of(new SpringSettings(
-                               RgnNavigationSteeringInfo.springStiffness(input),
-                               RgnNavigationSteeringInfo.springDamping(input),
-                               RgnNavigationSteeringInfo.springMaximumInterval(input),
-                               optional(mask, RgnNative.rgnNavigationSteeringSpringDistance(),
-                                        RgnNavigationSteeringInfo.springPreferredDistance(input))))
-                         : Optional.<SpringSettings>empty();
+            ? Optional.of(new SpringSettings(RgnNavigationSteeringInfo.springStiffness(input),
+                  RgnNavigationSteeringInfo.springDamping(input),
+                  RgnNavigationSteeringInfo.springMaximumInterval(input),
+                  optional(mask, RgnNative.rgnNavigationSteeringSpringDistance(),
+                      RgnNavigationSteeringInfo.springPreferredDistance(input))))
+            : Optional.<SpringSettings>empty();
         return new SteeringSettings(settings, RgnNavigationSteeringInfo.maximumTerms(input),
-                                    RgnNavigationSteeringInfo.scratchBytes(input), composition,
-                                    spring);
+            RgnNavigationSteeringInfo.scratchBytes(input), composition, spring);
     }
-    private static Smoothing smoothingInfo(MemorySegment profile, boolean repair,
-                                           MemorySegment input, ReportBudget budget) {
+    private static Smoothing smoothingInfo(
+        MemorySegment profile, boolean repair, MemorySegment input, ReportBudget budget) {
         long count = RgnNavigationSmoothingInfo.strategyCount(input);
-        if (count < 0 || count > budget.limits.maximumSmoothingPasses() ||
-            count > Integer.MAX_VALUE)
+        if (count < 0 || count > budget.limits.maximumSmoothingPasses()
+            || count > Integer.MAX_VALUE)
             throw new SteeringWire.Failure(Status.MEMORY_LIMIT, Issue.NONE);
-        var keys = new ArrayList<String>((int)count);
+        var keys = new ArrayList<String>((int) count);
         try (var call = Arena.ofConfined()) {
             var key = RgnSteeringKey.allocate(call);
             for (int i = 0; i < count; ++i) {
@@ -235,36 +229,40 @@ final class NavigationSectionReportWire {
             }
         }
         var gradient = RgnNavigationSmoothingInfo.hasGradient(input) != 0
-                           ? Optional.of(new PlanSmoothing.Gradient(
-                                 RgnNavigationSmoothingInfo.gradientFidelity(input),
-                                 RgnNavigationSmoothingInfo.gradientStep(input),
-                                 RgnNavigationSmoothingInfo.maximumDisplacement(input),
-                                 RgnNavigationSmoothingInfo.convergenceDistance(input),
-                                 RgnNavigationSmoothingInfo.maximumGradientIterations(input)))
-                           : Optional.<PlanSmoothing.Gradient>empty();
+            ? Optional.of(
+                  new PlanSmoothing.Gradient(RgnNavigationSmoothingInfo.gradientFidelity(input),
+                      RgnNavigationSmoothingInfo.gradientStep(input),
+                      RgnNavigationSmoothingInfo.maximumDisplacement(input),
+                      RgnNavigationSmoothingInfo.convergenceDistance(input),
+                      RgnNavigationSmoothingInfo.maximumGradientIterations(input)))
+            : Optional.<PlanSmoothing.Gradient>empty();
+        var natural = RgnNavigationSmoothingInfo.hasNatural(input) != 0
+            ? Optional.of(new PlanSmoothing.Natural(
+                  RgnNavigationSmoothingInfo.naturalMaximumDisplacement(input),
+                  RgnNavigationSmoothingInfo.maximumAccelerationError(input)))
+            : Optional.<PlanSmoothing.Natural>empty();
         return new Smoothing(keys, RgnNavigationSmoothingInfo.maximumPasses(input),
-                             RgnNavigationSmoothingInfo.maximumAttempts(input),
-                             RgnNavigationSmoothingInfo.maximumSpan(input),
-                             RgnNavigationSmoothingInfo.maximumModels(input),
-                             RgnNavigationSmoothingInfo.maximumFixedJunctions(input),
-                             RgnNavigationSmoothingInfo.scratchBytes(input),
-                             RgnNavigationSmoothingInfo.outputBytes(input), gradient);
+            RgnNavigationSmoothingInfo.maximumAttempts(input),
+            RgnNavigationSmoothingInfo.maximumSpan(input),
+            RgnNavigationSmoothingInfo.maximumModels(input),
+            RgnNavigationSmoothingInfo.maximumFixedJunctions(input),
+            RgnNavigationSmoothingInfo.scratchBytes(input),
+            RgnNavigationSmoothingInfo.outputBytes(input), gradient, natural);
     }
     private static Following followingInfo(MemorySegment input, ReportBudget budget) {
         String strategy = budget.key(RgnNavigationFollowingInfo.strategy(input));
         long count = RgnNavigationFollowingInfo.weightCount(input);
-        if (count < 0 || count > budget.limits.movement().navigation().followingCandidates() ||
-            count > Integer.MAX_VALUE)
+        if (count < 0 || count > budget.limits.movement().navigation().followingCandidates()
+            || count > Integer.MAX_VALUE)
             throw new SteeringWire.Failure(Status.MEMORY_LIMIT, Issue.NONE);
         budget.charge(Math.multiplyExact(count, JAVA_DOUBLE.byteSize()));
-        var weights = new ArrayList<Double>((int)count);
+        var weights = new ArrayList<Double>((int) count);
         if (count != 0) {
             var pointer = RgnNavigationFollowingInfo.weights(input);
             if (pointer.equals(MemorySegment.NULL))
                 throw new LinkageError("Native weights have a count without data");
             var data = pointer.reinterpret(count * JAVA_DOUBLE.byteSize());
-            for (int i = 0; i < count; ++i)
-                weights.add(data.getAtIndex(JAVA_DOUBLE, i));
+            for (int i = 0; i < count; ++i) weights.add(data.getAtIndex(JAVA_DOUBLE, i));
         }
         int mask = RgnNavigationFollowingInfo.axesPresent(input);
         Optional<Axes> axes = Optional.empty();
@@ -272,11 +270,10 @@ final class NavigationSectionReportWire {
             String radial = budget.key(RgnNavigationFollowingInfo.radial(input));
             String tangential = budget.key(RgnNavigationFollowingInfo.tangential(input));
             int facing = RgnNavigationFollowingInfo.facingTarget(input);
-            if (facing != RgnNative.rgnFollowingFaceTranslation() &&
-                facing != RgnNative.rgnFollowingFaceIndependent())
+            if (facing != RgnNative.rgnFollowingFaceTranslation()
+                && facing != RgnNative.rgnFollowingFaceIndependent())
                 throw new LinkageError("Unknown native following facing target: " + facing);
-            axes = Optional.of(new Axes(
-                radial.isEmpty() ? Optional.empty() : Optional.of(radial),
+            axes = Optional.of(new Axes(radial.isEmpty() ? Optional.empty() : Optional.of(radial),
                 tangential.isEmpty() ? Optional.empty() : Optional.of(tangential),
                 budget.key(RgnNavigationFollowingInfo.facing(input)),
                 facing == RgnNative.rgnFollowingFaceIndependent() ? FacingTarget.INDEPENDENT
@@ -291,8 +288,7 @@ final class NavigationSectionReportWire {
                     ? Optional.of(GroundWire.point(RgnNavigationFollowingInfo.reversalAxis(input)))
                     : Optional.empty()));
         }
-        return new Following(
-            strategy.isEmpty() ? Optional.empty() : Optional.of(strategy), weights,
+        return new Following(strategy.isEmpty() ? Optional.empty() : Optional.of(strategy), weights,
             RgnNavigationFollowingInfo.lookAheadDistance(input),
             RgnNavigationFollowingInfo.maximumPhaseCost(input),
             RgnNavigationFollowingInfo.maximumLookAheadPhases(input),
@@ -310,9 +306,8 @@ final class NavigationSectionReportWire {
     private static Avoidance avoidanceInfo(MemorySegment input) {
         var settings = RgnNavigationAvoidance.settings(input);
         return new Avoidance(GroundWire.revision(RgnNavigationAvoidance.frame(input)),
-                             new OrientedFollowing.Avoidance(
-                                 RgnFollowingAvoidanceSettings.trackingError(settings),
-                                 RgnFollowingAvoidanceSettings.maximumNeighbors(settings),
-                                 RgnFollowingAvoidanceSettings.maximumSubdivision(settings)));
+            new OrientedFollowing.Avoidance(RgnFollowingAvoidanceSettings.trackingError(settings),
+                RgnFollowingAvoidanceSettings.maximumNeighbors(settings),
+                RgnFollowingAvoidanceSettings.maximumSubdivision(settings)));
     }
 }

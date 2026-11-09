@@ -12076,7 +12076,8 @@ la structure à plusieurs RHS et les échecs explicites ;
 la réorthogonalisation et les limites des équations normales.
 [OMPL](https://ompl.kavrakilab.org/stateValidation.html) distingue états et
 validation de mouvement. Aucun code consulté importé ni dépendance runtime
-supplémentaire. Le transport C/Java de T171 reste à terminer.
+supplémentaire. Le [transport C/Java de T171](build.md#natural-cubic-binding)
+est depuis qualifié, avec les mêmes réglages et propriétaires.
 
 Contrôles du lot natif : clang-format 22.1.8 conforme sur 441 fichiers possédés ;
 nommage sans diagnostic via les quatre unités modifiées, 58 fichiers couverts.

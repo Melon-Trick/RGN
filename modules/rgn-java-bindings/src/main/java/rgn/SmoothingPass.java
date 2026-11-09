@@ -4,6 +4,7 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Phase;
@@ -11,6 +12,7 @@ import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSmoothingCallback;
+import rgn.internal.ffm.RgnSmoothingCurveConstraints;
 import rgn.internal.ffm.RgnSmoothingKnot;
 import rgn.internal.ffm.RgnSmoothingPassInfo;
 import rgn.internal.ffm.RgnSmoothingPhase;
@@ -25,12 +27,16 @@ public final class SmoothingPass {
     }
 
     public record Result(Status status, long work) {}
-    public record Info(Status status, long phases, long position, long windowEnd, long attemptsRemaining,
-                       long availableWork, long maximumScratchBytes, boolean allowReshape) {}
+    public record
+        Info(Status status, long phases, long position, long windowEnd, long attemptsRemaining,
+            long availableWork, long maximumScratchBytes, boolean allowReshape) {}
     public record TimedPhase(Phase phase, double begin, double end) {}
     public record PhaseResult(Status status, Optional<TimedPhase> value) {}
     public record Knot(Vec3 position, Vec3 velocity, double time) {}
     public record Trial(Status status, boolean accepted) {}
+    /** Realized cubic acceleration allowance in length/time squared. */
+    public record
+        CurveConstraints(double maximumAccelerationError, boolean zeroBoundaryAcceleration) {}
 
     private final long token;
     private final Thread owner = Thread.currentThread();
@@ -56,9 +62,10 @@ public final class SmoothingPass {
             return new Info(Status.STALE, 0, 0, 0, 0, 0, 0, false);
         }
         var status = Status.fromWire(RgnNative.rgnSmoothingPassRead(token, info));
-        return new Info(status, RgnSmoothingPassInfo.phases(info), RgnSmoothingPassInfo.position(info),
-            RgnSmoothingPassInfo.windowEnd(info), RgnSmoothingPassInfo.attemptsRemaining(info),
-            RgnSmoothingPassInfo.availableWork(info), RgnSmoothingPassInfo.maximumScratchBytes(info),
+        return new Info(status, RgnSmoothingPassInfo.phases(info),
+            RgnSmoothingPassInfo.position(info), RgnSmoothingPassInfo.windowEnd(info),
+            RgnSmoothingPassInfo.attemptsRemaining(info), RgnSmoothingPassInfo.availableWork(info),
+            RgnSmoothingPassInfo.maximumScratchBytes(info),
             RgnSmoothingPassInfo.allowReshape(info) != 0);
     }
 
@@ -69,7 +76,7 @@ public final class SmoothingPass {
         var status = Status.fromWire(RgnNative.rgnSmoothingPassPhase(token, index, phase));
         var value = status == Status.READY
             ? Optional.of(new TimedPhase(GroundWire.phase(RgnSmoothingPhase.phase(phase)),
-                RgnSmoothingPhase.begin(phase), RgnSmoothingPhase.end(phase)))
+                  RgnSmoothingPhase.begin(phase), RgnSmoothingPhase.end(phase)))
             : Optional.<TimedPhase>empty();
         return new PhaseResult(status, value);
     }
@@ -89,6 +96,13 @@ public final class SmoothingPass {
 
     /** The knots replace consecutive internal boundaries beginning after the cursor. */
     public Trial reshape(List<Knot> knots) {
+        return reshapeTrial(knots, null);
+    }
+    /** Same transaction, with checks on the exact realized cubic reference. */
+    public Trial reshape(List<Knot> knots, CurveConstraints constraints) {
+        return reshapeTrial(knots, Objects.requireNonNull(constraints));
+    }
+    private Trial reshapeTrial(List<Knot> knots, CurveConstraints constraints) {
         var view = inspect();
         if (view.status() != Status.READY) {
             return new Trial(view.status(), false);
@@ -100,7 +114,9 @@ public final class SmoothingPass {
         if (count == 0 || count >= view.windowEnd() - view.position()) {
             return new Trial(Status.INVALID, false);
         }
-        if (count > view.maximumScratchBytes() / RgnSmoothingKnot.sizeof()) {
+        long constraintBytes = constraints == null ? 0 : RgnSmoothingCurveConstraints.sizeof();
+        if (view.maximumScratchBytes() < constraintBytes
+            || count > (view.maximumScratchBytes() - constraintBytes) / RgnSmoothingKnot.sizeof()) {
             return new Trial(Status.MEMORY_LIMIT, false);
         }
         // N knots occupy O(N) transfer bytes and time. Each transfer lives
@@ -117,7 +133,19 @@ public final class SmoothingPass {
             if (index != count) {
                 throw new IllegalArgumentException("Knot list changed during smoothing");
             }
-            var status = Status.fromWire(RgnNative.rgnSmoothingPassReshape(token, wire, count, trial));
+            Status status;
+            if (constraints == null) {
+                status =
+                    Status.fromWire(RgnNative.rgnSmoothingPassReshape(token, wire, count, trial));
+            } else {
+                var checks = RgnSmoothingCurveConstraints.allocate(transfer);
+                RgnSmoothingCurveConstraints.maximumAccelerationError(
+                    checks, constraints.maximumAccelerationError());
+                RgnSmoothingCurveConstraints.zeroBoundaryAcceleration(
+                    checks, constraints.zeroBoundaryAcceleration() ? 1 : 0);
+                status = Status.fromWire(RgnNative.rgnSmoothingPassReshapeConstrained(
+                    token, wire, count, checks, trial));
+            }
             return new Trial(status, RgnSmoothingTrial.accepted(trial) != 0);
         }
     }

@@ -15,12 +15,10 @@ import rgn.Steering.SpringSettings;
 import rgn.internal.ffm.RgnNative;
 
 /** Whole native request sections. Absence inherits; zero remains explicit. */
-public record
-    NavigationSections(Optional<Strategy> strategy, Optional<Checks> checks,
-                       Optional<Sequence> sequence, Optional<Execution> execution,
-                       Optional<Incremental> incremental, Optional<SteeringSettings> steering,
-                       Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
-                       Optional<Avoidance> steeringAvoidance) {
+public record NavigationSections(Optional<Strategy> strategy, Optional<Checks> checks,
+    Optional<Sequence> sequence, Optional<Execution> execution, Optional<Incremental> incremental,
+    Optional<SteeringSettings> steering, Optional<PlanSmoothing.Settings> smoothing,
+    Optional<Following> following, Optional<Avoidance> steeringAvoidance) {
     public NavigationSections {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(checks);
@@ -70,7 +68,7 @@ public record
         }
     }
     public record Execution(double positionError, double velocityError, double timeError,
-                            double maximumStep, long samplingBytes) {
+        double maximumStep, long samplingBytes) {
         public Execution {
             requireNonnegative(samplingBytes);
         }
@@ -83,9 +81,8 @@ public record
         }
     }
     /** Translation/angular settings and resource limits; no observation or actuation. */
-    public record
-        SteeringSettings(Settings settings, long maximumTerms, long scratchBytes,
-                         CompositionSettings composition, Optional<SpringSettings> spring) {
+    public record SteeringSettings(Settings settings, long maximumTerms, long scratchBytes,
+        CompositionSettings composition, Optional<SpringSettings> spring) {
         public SteeringSettings {
             Objects.requireNonNull(settings);
             Objects.requireNonNull(composition);
@@ -101,8 +98,8 @@ public record
     }
     /** Axes only. Their steering parameters belong to the independent steering section. */
     public record Axes(Optional<String> radial, Optional<String> tangential, String facing,
-                       FacingTarget facingTarget, Optional<Vec3> tangentNormal,
-                       Optional<Vec3> facingNormal, Optional<Vec3> reversalAxis) {
+        FacingTarget facingTarget, Optional<Vec3> tangentNormal, Optional<Vec3> facingNormal,
+        Optional<Vec3> reversalAxis) {
         public Axes {
             Objects.requireNonNull(radial);
             Objects.requireNonNull(tangential);
@@ -113,27 +110,26 @@ public record
             Objects.requireNonNull(reversalAxis);
         }
     }
-    public record
-        Following(Optional<String> strategy, List<Double> weights, double lookAheadDistance,
-                  double maximumPhaseCost, long maximumLookAheadPhases, long maximumModels,
-                  long maximumFixedJunctions, long maximumCandidates, long maximumKeyBytes,
-                  long scratchBytes, long policyBytes, long maximumRecoveryPhases,
-                  Optional<Axes> axes, Optional<Avoidance> avoidance) {
+    public record Following(Optional<String> strategy, List<Double> weights,
+        double lookAheadDistance, double maximumPhaseCost, long maximumLookAheadPhases,
+        long maximumModels, long maximumFixedJunctions, long maximumCandidates,
+        long maximumKeyBytes, long scratchBytes, long policyBytes, long maximumRecoveryPhases,
+        Optional<Axes> axes, Optional<Avoidance> avoidance) {
         public Following {
             Objects.requireNonNull(strategy);
             weights = List.copyOf(weights);
             Objects.requireNonNull(axes);
             Objects.requireNonNull(avoidance);
             requireNonnegative(maximumLookAheadPhases, maximumModels, maximumFixedJunctions,
-                               maximumCandidates, maximumKeyBytes, scratchBytes, policyBytes,
-                               maximumRecoveryPhases);
+                maximumCandidates, maximumKeyBytes, scratchBytes, policyBytes,
+                maximumRecoveryPhases);
         }
     }
     /** Wire input, native conversion/movement tables, following tables and report payload
      * have separate caps. Report bytes count UTF-8 keys and doubles across both snapshots.
      * Fixed controls, Java object/VM storage, inherited tables and host memory are separate. */
     public record Limits(MovementRequest.Limits movement, long followingBytes,
-                         long maximumSmoothingPasses, long maximumReportBytes) {
+        long maximumSmoothingPasses, long maximumReportBytes) {
         public Limits {
             Objects.requireNonNull(movement);
             requireNonnegative(followingBytes, maximumSmoothingPasses, maximumReportBytes);
@@ -150,27 +146,33 @@ public record
     }
     public record IncrementalResources(long scratchBytes, long changedStates) {}
     /** Native retained settings omit the input-only smoothing conversion byte cap. */
-    public record
-        Smoothing(List<String> strategies, long maximumPasses, long maximumAttempts,
-                  long maximumSpan, long maximumModels, long maximumFixedJunctions,
-                  long scratchBytes, long outputBytes, Optional<PlanSmoothing.Gradient> gradient) {
+    public record Smoothing(List<String> strategies, long maximumPasses, long maximumAttempts,
+        long maximumSpan, long maximumModels, long maximumFixedJunctions, long scratchBytes,
+        long outputBytes, Optional<PlanSmoothing.Gradient> gradient,
+        Optional<PlanSmoothing.Natural> natural) {
+        public Smoothing(List<String> strategies, long maximumPasses, long maximumAttempts,
+            long maximumSpan, long maximumModels, long maximumFixedJunctions, long scratchBytes,
+            long outputBytes, Optional<PlanSmoothing.Gradient> gradient) {
+            this(strategies, maximumPasses, maximumAttempts, maximumSpan, maximumModels,
+                maximumFixedJunctions, scratchBytes, outputBytes, gradient, Optional.empty());
+        }
         public Smoothing {
             strategies = List.copyOf(strategies);
             Objects.requireNonNull(gradient);
+            Objects.requireNonNull(natural);
         }
     }
-    public record
-        Configuration(Origins origins, String strategy, Checks checks, Sequence sequence,
-                      Execution execution, Optional<IncrementalResources> incremental,
-                      Optional<SteeringSettings> steering, Optional<Smoothing> smoothing,
-                      Optional<Following> following, Optional<Avoidance> steeringAvoidance) {}
+    public record Configuration(Origins origins, String strategy, Checks checks, Sequence sequence,
+        Execution execution, Optional<IncrementalResources> incremental,
+        Optional<SteeringSettings> steering, Optional<Smoothing> smoothing,
+        Optional<Following> following, Optional<Avoidance> steeringAvoidance) {}
     public record FollowingStatistics(long candidates, long residentBytes, long peakBytes,
-                                      long quotaControlBytes, boolean sharedTable) {}
+        long quotaControlBytes, boolean sharedTable) {}
     /** Successful snapshots own all Java values. Failed resolutions have no partial configuration. */
     public record Report(MovementRequest.Report movement, Optional<Configuration> configuration,
-                         Optional<Configuration> repair, FollowingStatistics following,
-                         FollowingStatistics repairFollowing, long followingResidentBytes,
-                         long followingPeakBytes, long copiedReportBytes) {}
+        Optional<Configuration> repair, FollowingStatistics following,
+        FollowingStatistics repairFollowing, long followingResidentBytes, long followingPeakBytes,
+        long copiedReportBytes) {}
 
     public static Builder builder() {
         return new Builder();
@@ -185,8 +187,7 @@ public record
         private Optional<PlanSmoothing.Settings> smoothing = Optional.empty();
         private Optional<Following> following = Optional.empty();
         private Optional<Avoidance> steeringAvoidance = Optional.empty();
-        private Builder() {
-        }
+        private Builder() {}
         public Builder strategy(Strategy value) {
             strategy = Optional.of(Objects.requireNonNull(value));
             return this;
@@ -225,7 +226,7 @@ public record
         }
         public NavigationSections build() {
             return new NavigationSections(strategy, checks, sequence, execution, incremental,
-                                          steering, smoothing, following, steeringAvoidance);
+                steering, smoothing, following, steeringAvoidance);
         }
     }
     private static void requireNonnegative(long... values) {

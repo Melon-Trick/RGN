@@ -517,6 +517,23 @@ static RgnStatus hostSmoothing(void* user, uint64_t token, uint64_t available, u
                 require(rgnSmoothingPassReshape(token, &knot, 1, &trial) == rgnReady
                             && !trial.accepted,
                         "unchanged knot is not a new proposal");
+                const RgnSmoothingCurveConstraints constraints = {.maximumAccelerationError = 1e-6,
+                                                                  .zeroBoundaryAcceleration = 1};
+                require(rgnSmoothingPassReshapeConstrained(token, &knot, 1, &constraints, &trial)
+                                == rgnReady
+                            && !trial.accepted,
+                        "constrained unchanged trial preserves the proposal");
+                RgnSmoothingKnot altered = knot;
+                altered.velocity.x += .125;
+                require(rgnSmoothingPassReshapeConstrained(token, &altered, 1, &constraints, &trial)
+                                == rgnReady
+                            && !trial.accepted,
+                        "realized non-natural reference is rejected");
+
+                require(rgnSmoothingPassReshapeConstrained(token, &knot, 1, NULL, &trial)
+                                == rgnInvalid
+                            && !trial.accepted,
+                        "constrained trial requires explicit checks");
                 reshaped = 1;
             }
             host->smoothingToken = token;

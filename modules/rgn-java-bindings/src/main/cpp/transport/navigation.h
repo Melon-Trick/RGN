@@ -16,6 +16,12 @@
 extern "C" {
 #endif
 
+/* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
+   them; C clients must rebuild when this value changes. */
+enum {
+    rgnAbiCurrent = 4
+};
+
 typedef struct RgnPlan RgnPlan;
 typedef struct RgnGroundProfile RgnGroundProfile;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
@@ -616,7 +622,8 @@ enum {
     rgnSmoothGreedyShortcut,
     rgnSmoothCatmullRom,
     rgnSmoothGradientDescent,
-    rgnSmoothHost
+    rgnSmoothHost,
+    rgnSmoothNaturalCubic
 };
 typedef struct RgnSmoothingSettings {
     const uint32_t* strategies;
@@ -625,6 +632,8 @@ typedef struct RgnSmoothingSettings {
     uint64_t maximumScratchBytes, maximumOutputBytes, maximumGradientIterations;
     double gradientFidelity, gradientStep, maximumDisplacement, convergenceDistance;
     uint32_t hasGradient, reserved;
+    double naturalMaximumDisplacement, maximumAccelerationError;
+    uint32_t hasNatural, naturalReserved;
 } RgnSmoothingSettings;
 typedef struct RgnFollowingSettings {
     RgnSteeringKey strategy;
@@ -690,6 +699,17 @@ RGN_JAVA_API RgnStatus rgnSmoothingPassKeep(uint64_t token);
 RGN_JAVA_API RgnStatus rgnSmoothingPassShortcut(uint64_t token,
                                                 uint64_t end,
                                                 RgnSmoothingTrial* output);
+typedef struct RgnSmoothingCurveConstraints {
+    double maximumAccelerationError;
+    uint32_t zeroBoundaryAcceleration, reserved;
+} RgnSmoothingCurveConstraints;
+/* Exact realized cubic checks; absent model attestation refuses the trial. */
+RGN_JAVA_API RgnStatus
+rgnSmoothingPassReshapeConstrained(uint64_t token,
+                                   const RgnSmoothingKnot* knots,
+                                   uint64_t count,
+                                   const RgnSmoothingCurveConstraints* constraints,
+                                   RgnSmoothingTrial* output);
 RGN_JAVA_API RgnStatus rgnSmoothingPassReshape(uint64_t token,
                                                const RgnSmoothingKnot* knots,
                                                uint64_t count,
@@ -2271,6 +2291,8 @@ typedef struct RgnNavigationSmoothingInfo {
     uint64_t maximumGradientIterations;
     double gradientFidelity, gradientStep, maximumDisplacement, convergenceDistance;
     uint32_t hasGradient, reserved;
+    double naturalMaximumDisplacement, maximumAccelerationError;
+    uint32_t hasNatural, naturalReserved;
 } RgnNavigationSmoothingInfo;
 typedef struct RgnNavigationFollowingInfo {
     RgnSteeringKey strategy;

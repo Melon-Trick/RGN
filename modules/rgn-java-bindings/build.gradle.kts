@@ -135,7 +135,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnRegionalExecutionFrontier", "rgnRegionalExecutionProposeContinuation",
             "rgnRegionalExecutionStopped", "rgnRegionalRouteRefineFromStop", "rgnRegionalRouteRefineGeometryFromStop",
             "rgnRegionalRepairOpen", "rgnRegionalRepairRestart", "rgnRegionalRepairExclude", "rgnRegionalRepairRefine",
-            "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
+            "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape", "rgnSmoothingPassReshapeConstrained"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
@@ -205,7 +205,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnAvoidanceVelocityPlane",
             "RgnAvoidanceAttempt", "RgnPhasePermitPeer", "RgnPhasePermitInput", "RgnExecutionProposalDetails",
             "RgnPermitProtectionReport", "RgnPermitEffectKey",
-            "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
+            "RgnSmoothingCurveConstraints", "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
             "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial",
             "RgnRegionalRouteInput", "RgnRegionalRouteEdge", "RgnRegionalAnchor", "RgnRegionalPort",
             "RgnRegionalRouteReport", "RgnRegionalRouteStep", "RgnRegionalRouteHost", "RgnRegionalPlanInput",
@@ -233,7 +233,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
             "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
             "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
-            "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
+            "AbiCurrent", "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost", "SmoothNaturalCubic",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
             "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
@@ -300,7 +300,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/SampledSearchContract.java",
+    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
@@ -425,6 +425,10 @@ val testGroundJava = bindingTest("testGroundJava", "rgn.GroundContract",
     providers.gradleProperty("rgn.measureGround"))
 val testGroundParityJava = bindingTest("testGroundParityJava", "rgn.GroundParityContract", parityDomain = "ground")
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
+bindingTest("testNaturalCubicJava", "rgn.NaturalCubicContract")
+bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = true)
+bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
+
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")

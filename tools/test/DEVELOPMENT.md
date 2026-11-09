@@ -3125,3 +3125,27 @@ réalisées et conditions de bord, le déplacement minimal borné, les refus du
 corps/modèle, les quotas et le rollback. Pas de campagne entière du kernel
 ou Studio. Le transport C/Java est une unité ultérieure de T171, non qualifiée
 par ces seuls tests C++.
+
+Pour le transport naturel T171, cibler les cinq catégories du nouveau contrat
+C/Java naturel (mathématiques/réalisation, refus, profils, ressources, composition),
+puis les régressions C section-request, Ground/Volume/Mixed et leurs façades
+Java directes concernées. Vérifier aussi la surcharge contrainte d'emprunt.
+Les mêmes scénarios Java doivent passer via les paquets installés Windows/Linux,
+avec le rejet explicite d'une version d'ABI incompatible avant toute navigation.
+La mise à jour du kernel installé réutilise les arbres/paquets existants ; pas
+de campagne globale Studio/Paper ni nouvelle copie de SDK à chaque essai.
+
+T171 transport qualifié : `:rgn-java-bindings:testNaturalCubicJava` et
+`:rgn-java-bindings:testNaturalCubicPackage` exercent les cinq catégories,
+`:rgn-java-bindings:testNativeAbiJava` le rejet de l'ancienne version dans une
+VM distincte (fixture `rgn_java_abi_mismatch`, jamais installée).
+Régressions : `testSectionRequestJava`, `testSectionRequestPackage`,
+`testVolumeJava` ; CTest :
+`^rgn[.]java-(section-request-|ground-contract$|volume-contract$|mixed-contract$)`.
+Après construction ciblée explicite de `rgn_kernel`, `rgn_java`,
+`rgn_java_abi_mismatch`, `rgn_java_contract`, `rgn_java_volume_contract`,
+`rgn_java_mixed_contract` et `rgn_java_section_request_contract`, les tâches JVM
+peuvent exclure `:rgn-kernel:buildNative` et `:rgn-java-bindings:buildNative`
+pour éviter la compilation globale. Exclure `generateFfm` seulement après sa
+régénération jextract 25 réussie pour le header courant. Pour Linux simultané
+avec Windows : `--project-cache-dir build/gradle/root/cache` (cache existant).

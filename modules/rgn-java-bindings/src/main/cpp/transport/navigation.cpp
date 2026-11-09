@@ -811,7 +811,7 @@ RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
 }
 
 uint32_t rgnAbiVersion(void) {
-    return 3;
+    return rgnAbiCurrent;
 }
 RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                         const RgnTriangle* triangles,

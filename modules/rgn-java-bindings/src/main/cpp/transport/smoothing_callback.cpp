@@ -146,11 +146,15 @@ RgnStatus rgnSmoothingPassShortcut(uint64_t token, uint64_t end, RgnSmoothingTri
     return trial(token, output, [&](ActivePass& scope) { return scope.pass.shortcut(end); });
 }
 
-RgnStatus rgnSmoothingPassReshape(uint64_t token,
-                                  const RgnSmoothingKnot* knots,
-                                  uint64_t count,
-                                  RgnSmoothingTrial* output) {
+namespace {
+RgnStatus reshape(uint64_t token,
+                  const RgnSmoothingKnot* knots,
+                  uint64_t count,
+                  const RgnSmoothingCurveConstraints* constraints,
+                  RgnSmoothingTrial* output) {
     return trial(token, output, [&](ActivePass& scope) -> SmoothingTrial {
+        if (constraints && (constraints->reserved || constraints->zeroBoundaryAcceleration > 1))
+            return {MovementStatus::invalidInput, false};
         if (!scope.pass.reshapingAllowed())
             return {MovementStatus::unsupported, false};
         const auto span = scope.pass.windowEnd() - scope.pass.position();
@@ -166,6 +170,27 @@ RgnStatus rgnSmoothingPassReshape(uint64_t token,
             const auto& knot = knots[i];
             scope.knots[i] = {vector(knot.position), vector(knot.velocity), knot.time};
         }
-        return scope.pass.reshape(scope.knots);
+        return constraints ? scope.pass.reshape(scope.knots,
+                                                {constraints->maximumAccelerationError,
+                                                 constraints->zeroBoundaryAcceleration != 0})
+                           : scope.pass.reshape(scope.knots);
     });
+}
+} // namespace
+RgnStatus rgnSmoothingPassReshape(uint64_t token,
+                                  const RgnSmoothingKnot* knots,
+                                  uint64_t count,
+                                  RgnSmoothingTrial* output) {
+    return reshape(token, knots, count, nullptr, output);
+}
+RgnStatus rgnSmoothingPassReshapeConstrained(uint64_t token,
+                                             const RgnSmoothingKnot* knots,
+                                             uint64_t count,
+                                             const RgnSmoothingCurveConstraints* constraints,
+                                             RgnSmoothingTrial* output) {
+    if (!constraints)
+        return trial(token, output, [](ActivePass&) {
+            return SmoothingTrial{MovementStatus::invalidInput, false};
+        });
+    return reshape(token, knots, count, constraints, output);
 }

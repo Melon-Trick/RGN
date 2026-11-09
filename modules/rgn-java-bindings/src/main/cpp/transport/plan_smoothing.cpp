@@ -12,7 +12,8 @@ using namespace rgn_java;
 constexpr std::array smoothingKeys{smoothingAlgorithms::greedyShortcut,
                                    smoothingAlgorithms::catmullRom,
                                    smoothingAlgorithms::gradientDescent,
-                                   hostSmoothingKey};
+                                   hostSmoothingKey,
+                                   smoothingAlgorithms::naturalCubic};
 constexpr auto maximumKeyLength =
     std::ranges::max(smoothingKeys, {}, &std::string_view::size).size();
 
@@ -39,7 +40,8 @@ RgnStatus sessionSmoothingAccess(const RgnPlan* plan) noexcept {
 RgnStatus rgn_java::configureSmoothing(std::optional<SmoothingSettings>& settings,
                                        const RgnSmoothingSettings& input,
                                        WorkBudget& work) {
-    if (input.reserved || input.hasGradient > 1 || !input.strategies || !input.strategyCount)
+    if (input.reserved || input.naturalReserved || input.hasGradient > 1 || input.hasNatural > 1
+        || !input.strategies || !input.strategyCount)
         return rgnInvalid;
     // For K selected passes, O(K) conversion work and payload. Charge the
     // wire ID, string record and a worst-case fixed key per entry before
@@ -70,6 +72,9 @@ RgnStatus rgn_java::configureSmoothing(std::optional<SmoothingSettings>& setting
                                                     input.maximumDisplacement,
                                                     input.convergenceDistance,
                                                     input.maximumGradientIterations};
+    if (input.hasNatural)
+        values.natural = SmoothingNaturalSettings{input.naturalMaximumDisplacement,
+                                                  input.maximumAccelerationError};
     if (!validSmoothingSettings(values))
         return rgnInvalid;
     settings = std::move(values);

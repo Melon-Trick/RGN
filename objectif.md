@@ -141,8 +141,8 @@ alternatives ; OMPL motive le maintien de la validation de toute la trajectoire.
 La première unité implémente/qualifie le service C++ dans son registre.
 T171 reste ouverte jusqu'au transport C/Java complet : les DTO C actuels ne
 doivent pas être allongés en silence pour y ajouter les réglages naturels.
-Auditer et documenter des entrées additives cohérentes pour profils et appels
-directs, puis leur copie/inspection et leurs tests sur les deux OS.
+Auditer et documenter la compatibilité cohérente pour profils et appels directs,
+puis leur copie/inspection et leurs tests sur les deux OS.
 
 ### Qualification et critères de fin
 
@@ -206,3 +206,63 @@ Contrôles du lot natif : clang-format 22.1.8 conforme sur 441 fichiers posséd�
 nommage sans diagnostic via les quatre unités modifiées, 58 fichiers couverts.
 Les 383 autres fichiers sont hors de cette base ciblée et ne sont pas audités
 par ce résultat. Aucun changement du document utilisateur steering.txt.
+
+
+### Décision du transport — ABI 4 explicite, conversion unique
+
+Audit actuel : rgnAbiVersion retourne 3, GroundPlanner.loadLibrary exige 3
+avant d'ouvrir les propriétaires, et les tests C vérifient ce même numéro.
+RgnSmoothingSettings alimente déjà appels directs, créations de profils et
+surcharges ; RgnNavigationSmoothingInfo est incorporé au rapport d'inspection.
+Ajouter des champs changerait les tailles/offsets. Le numéro d'ABI passe donc
+explicitement à 4, annoncé dans le header par une constante extraite, utilisée
+dans la bibliothèque et sa façade Java. Un ancien JAR exigeant 3 refuse la
+nouvelle bibliothèque ; le nouveau refuse la 3 avant les appels de navigation.
+Les clients C doivent vérifier la version avant toute utilisation des DTO ;
+la bibliothèque ne peut déduire la taille réelle d'un pointeur C ancien.
+
+La refonte n'est pas une release SDK stable. Choisir la rupture explicite plutôt
+que dupliquer les fonctions Ground/Volume/Mixed/session/profil pour chaque
+DTO V2, ou introduire une chaîne d'extensions générique pour deux valeurs.
+Aucun champ existant n'est réaffecté. Les IDs 0–3, dont HOST=3, sont conservés ;
+NATURAL_CUBIC est ajouté après eux. Deux scalaires et une présence typée copient
+SmoothingNaturalSettings dans le convertisseur commun, puis l'inspection les
+recopie ; aucune seconde résolution ni algorithme Java. Les signatures Java
+historiques gardent un constructeur qui laisse le nouveau réglage absent.
+Une nouvelle surcharge reshape contrainte délègue au même emprunt/buffer,
+avec la même durée de vie et les mêmes quotas, sans moteur de preuve distinct.
+
+Limites : reconstruire et redéployer bibliothèque, JAR, clients C/C++ et
+consommateurs locaux ensemble ; le numéro d'ABI n'est pas le numéro SemVer du
+produit. Pas de promesse de migration binaire 3→4 ni d'extension indéfinie du DTO.
+Un protocole structSize/version serait à définir pour une future ABI stable.
+
+Sources indépendantes revérifiées :
+- [WG14 N1570, §6.2.7](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) :
+  correspondance/ordre des membres et types compatibles entre unités C ;
+  ne fournit pas de mécanisme de version de bibliothèque.
+- [Oracle Java 25, Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  layouts et descripteurs doivent décrire l'ABI réellement appelée ; FFM ne
+  transforme pas un ancien record en un nouveau.
+- [SemVer 2.0.0](https://semver.org/) : rupture publique à communiquer et API de
+  développement non stable ; ne dicte pas le choix de notre compteur d'ABI.
+
+Qualification transport prévue dans les arbres existants : mathématiques
+observables depuis Java, options invalides/refus physique, profils/permissions/
+inspection possédée, limites/versions et composition/emprunt. Régénérer FFM
+Windows/Linux avec jextract 25 épinglé, puis vérifier les mêmes scénarios en
+direct et depuis les paquets installés isolés. Exercer le refus de version
+avec une petite bibliothèque de test portant seulement rgnAbiVersion ; jamais
+installer ce témoin comme produit. Ne pas relancer Studio/Paper globalement.
+
+### Critères vérifiés à la clôture
+
+Les cinq catégories natives, les 22 CTests de smoothing par OS, les huit CTests
+du transport par OS, le contrat Java naturel (dont profil fluide réellement
+consommé après fermeture des parents) en direct/paquet sur les deux OS, les
+régressions sections/Volume et le rejet d'ABI sont validés. Format/noms, absence
+de distribution jextract temporaire et préservation de steering.txt contrôlés.
+Résultats et décisions archivés dans [docs/build.md](docs/build.md#natural-cubic-binding)
+et [docs/kernel.md](docs/kernel.md#natural-cubic-smoothing). Commiter/pousser cette
+unité, puis remplacer intégralement la tâche par le prochain chantier du DSL.
+Le backlog global reste ouvert.

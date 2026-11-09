@@ -119,6 +119,13 @@ permissions et diagnostics distincts. Huit scénarios graphiques sol/vol et les
 contrôles manuels du formulaire au sol sont qualifiés ; le
 [pipeline CPU est mesuré et profilé](docs/studio.md#profil-du-pipeline-suivi-et-fin-de-t16d4)
 sur les deux parcours de développement, avec limites explicites des piles/PMR.
+La [spline cubique naturelle](docs/kernel.md#natural-cubic-smoothing) est
+sélectionnable et composable en C++ et [via les bindings C/Java](docs/build.md#natural-cubic-binding).
+Ses nœuds libres peuvent bouger sous borne publique ; la réalisation physique
+vérifie les raccords d'accélération et préserve les états protégés. Tests ciblés
+et paquets Windows/Linux qualifiés. Ce transport exige l'ABI 4 et la reconstruction
+conjointe de la bibliothèque, du JAR et des clients C/C++.
+
 Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
 séquences sous permission hôte, préserve les passages obligatoires et revalide
 corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)

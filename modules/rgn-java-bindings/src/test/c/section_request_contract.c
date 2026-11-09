@@ -168,7 +168,55 @@ static void orientedSections(void) {
             && equalKey(info.following.facing, "rgn.look-ahead"));
     REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
 }
+
+static void naturalSmoothing(void) {
+    REQUIRE(rgnAbiVersion() == rgnAbiCurrent && rgnSmoothHost == 3 && rgnSmoothNaturalCubic == 4);
+    const uint32_t pass = rgnSmoothNaturalCubic;
+    RgnSmoothingSettings values = smoothing;
+    values.strategies = &pass;
+    values.strategyCount = 1;
+    values.hasNatural = 1;
+    values.naturalMaximumDisplacement = .75;
+    values.maximumAccelerationError = .00001;
+    const RgnNavigationOptions options = {.smoothing = &values};
+    RgnNavigationProfile* root = NULL;
+    REQUIRE(profileRootOptions(rgnProfileRequestSmoothing, 1, NULL, 0, &options, NULL, &root)
+            == rgnReady);
+    RgnNavigationSectionInfo info;
+    REQUIRE(rgnNavigationProfileInspectSections(root, 0, &info) == rgnReady
+            && info.smoothing.hasNatural && info.smoothing.naturalMaximumDisplacement == .75
+            && info.smoothing.maximumAccelerationError == .00001);
+    RgnNavigationSections input = {.smoothing = &values};
+    RgnNavigationProfile* child = NULL;
+    navigation.repairRevision = (RgnRevision){204, 1};
+    accepted(root, &input, &child);
+    navigation.repairRevision = (RgnRevision){0};
+    values.naturalMaximumDisplacement = .125;
+    REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+    REQUIRE(rgnNavigationProfileInspectSections(child, 1, &info) == rgnReady
+            && info.smoothing.naturalMaximumDisplacement == .75
+            && (info.origins.request & rgnProfileRequestSmoothing));
+    RgnSteeringKey key;
+    REQUIRE(rgnNavigationProfileSmoothingKey(child, 1, 0, &key) == rgnReady
+            && equalKey(key, "rgn.natural-cubic"));
+    REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+    REQUIRE(profileRoot(0, 0, NULL, 0, &root) == rgnReady);
+    refused(root, &input, rgnRefused);
+    REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+    values.hasNatural = 0;
+    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+    values.hasNatural = 2;
+    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+    values.hasNatural = 1;
+    values.maximumAccelerationError = NAN;
+    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+    values.maximumAccelerationError = .00001;
+    values.naturalReserved = 1;
+    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+}
+
 static void resolution(void) {
+    naturalSmoothing();
     double flee = 2, targetAcceleration = 4, tangent = -2, plane = 1, rendezvous = 2,
            springDistance = 2;
     const RgnSteeringPredictionSettings prediction = {1, &targetAcceleration};

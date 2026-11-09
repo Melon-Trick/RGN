@@ -567,10 +567,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Catmull–Rom. [Sélection Studio T26d](docs/studio.md#studio-smoothing-selection)
   qualifiée pour la clé unique, la chaîne, l'édition et les permissions,
   avec arrivée observée en Volume. Les autres passes de U24 restent ouvertes.
-  La [spline cubique naturelle native T171](docs/kernel.md#natural-cubic-smoothing)
-  qualifie ses conditions C² réalisées, les nœuds libres bornés, Ground/Volume,
-  les refus et les ressources. Sa sélection et ses réglages dans le transport
-  C/Java restent ouverts ; T171 n'est pas close.
+  La [spline cubique naturelle T171](docs/kernel.md#natural-cubic-smoothing)
+  qualifie ses conditions C² réalisées sous tolérance publique, les nœuds libres
+  bornés, Ground/Volume, refus et ressources. Le [transport C/Java](docs/build.md#natural-cubic-binding)
+  qualifie sélection/réglages typés, profils, inspection, emprunt contraint,
+  réalisation physique et paquets isolés Windows/Linux. T171 est close pour
+  ce périmètre ; Studio et les autres familles de U24 ne le sont pas.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.

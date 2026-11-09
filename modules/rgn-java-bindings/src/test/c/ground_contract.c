@@ -855,9 +855,9 @@ int main(void) {
         fprintf(stderr, "Shared Ground profile contract failed\n");
         return 1;
     }
-    if (rgnAbiVersion() != 3 || !planarControls() || !declaredSequence() || !sampledSequence()
-        || !exercise(&world, fixture, motion, rgnReady) || !cancelGroundPlan(0)
-        || !cancelGroundPlan(1) || !followingGround(0, linearFollowing)
+    if (rgnAbiVersion() != rgnAbiCurrent || !planarControls() || !declaredSequence()
+        || !sampledSequence() || !exercise(&world, fixture, motion, rgnReady)
+        || !cancelGroundPlan(0) || !cancelGroundPlan(1) || !followingGround(0, linearFollowing)
         || !followingGround(1, linearFollowing) || !followingGround(0, orientedFollowing)
         || !followingGround(0, avoidingFollowing) || !followingGround(0, uncoveredFollowing)
         || !followingGround(0, coordinatedFollowing))
