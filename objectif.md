@@ -1086,3 +1086,67 @@ classes et classes imbriquées absentes des deux JAR, API publique sans FFM.
 Adapter les consommateurs Minecraft concernés et vérifier hors serveur
 client/contract/adapters sur les deux OS. Réutiliser arbres et paquets ;
 aucun C++/ABI modifié, aucune campagne Studio ou reconstruction native.
+
+### P25 — Requêtes physiques communes et adaptateurs de domaine
+
+Constat : GroundHost mélange sampling canonique de polygone, validation de
+phase et validation d'ancre ; VolumeHost utilise sa Validation, et les
+sessions/profils/régions utilisent son Validator. MovementWorld et
+GroundStateSampler sont déjà des responsabilités distinctes en C++.
+VolumeHost.Region charge en plus des codes FFM depuis une donnée publique.
+
+Décision : rgn.movement.MovementValidator est le contrat fonctionnel de phase,
+avec son record Validation(status, work). AnchorValidator dans movement
+possède la validation exacte d'état et réutilise ce résultat. GroundHost
+sous navigation/ground et VolumeHost sous navigation/volume étendent
+MovementValidator : ils ajoutent respectivement sample/Sampler/Sample et
+classify/Classifier/Region/Classification, sans recopier validate. Les types
+publics restent sans FFM et les valeurs Region sont utilisables avant load.
+Pas de nouveau World prétendant exposer plus de possibilités que l'ABI actuelle.
+
+HostCallbacks conserve l'unique collecteur d'erreur par owner et les upcalls
+communs validator/anchor. Son descripteur preparationHost ne contient que la
+validation ; le nom/layout C historique RgnGroundHost reste ABI 4. GroundHostWire
+interne au transport/ground possède sample et assemblage du host Ground ;
+VolumeHostWire interne au transport/volume reprend host/classifier/classify.
+Les cinq codes Region sont explicites dans ce codec, jamais l'ordinal Java.
+Tous les callbacks gardent même statut, travail, conversion d'exception et
+arène. La session conserve sampler dans l'arène de l'appel, validator snapshot
+dans snapshot et validator live dans lifetime ; aucune fermeture/transfert
+ou nouvelle autorité. Pas de bus, map de handles ou wrapper owner.
+
+prepare(MovementSequenceRequest, MovementValidator) n'exige plus de sampler.
+La fonction C déclarée vérifie seulement host->validate ; le chemin conserve
+ses modèles/phases/quota et le plan natif. Les terminaux communs sont encore
+dans GroundPlanner ; leur déplacement fait partie du rangement suivant,
+sans rétablir une méthode dépréciée. Adapter tous les consommateurs, pas d'alias.
+
+Alternatives : validation sous Ground, copies par domaine, superinterface qui
+exige une requête de mesh pour toute phase, classe World/builder concurrent,
+codes FFM dans les enums publiques. Les petits contrats de rôle et codecs
+existants évitent ces couplages. Recompilation Java requise, internal est une
+convention classpath sans JPMS ; ABI/C++ inchangés, aucun gain CPU/RSS annoncé.
+Adaptation O(1) par callback hors calcul hôte et buffers fixes de conversion ;
+aucun nouveau stockage retenu ou allocation par élément de navigation.
+
+Trois sources indépendantes primaires revérifiées :
+- [JLS 25 interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html) :
+  sous-typage, méthodes héritées et contrats fonctionnels sans classe commune.
+  [Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+  précise arènes/upcalls et frontière d'exception ; même organisme, non compté
+  comme quatrième source indépendante.
+- [Core Guidelines I.4/I.25/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  rôles substituables et responsabilités, confrontés aux contrats C++ existants.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  contrats empruntés, rétention et propriétaires, sans adopter JNI/finalizers.
+Sources de principes et limites, pas preuve des noms, quotas ou physique.
+
+Seize tâches ciblées/OS : BindingRuntimeJava/Package, GroundJava, VolumeJava,
+MixedJava, GroundSessionJava, RegionalRouteJava, DestinationFieldJava, GroupJava,
+ProfileOwnerJava/Package, ProfileSteeringJava/Package, GroundParityJava,
+VolumeParityJava et MixedParityJava. Cinq catégories valeurs/contrats avant
+load, effets/refus/callbacks, ownership/thread/réentrance, quotas/diagnostics
+et composition/réparations/régions. Contrôle des corps/conversions/arènes et
+des cinq codes conservés ; anciens types/classes imbriquées absents des JAR.
+Minecraft touché : client/contract/adapters hors serveur sur Windows/Linux.
+Réutiliser les arbres/probes/paquets. Pas de rebuild natif ou campagne Studio.

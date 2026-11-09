@@ -3464,3 +3464,14 @@ classes et toutes leurs classes imbriquées absentes des deux JAR, API sans
 FFM. Dix fichiers substantiels formatés, tokens/idempotence vérifiés.
 Minecraft hors serveur et compilation adaptateurs passent sur les deux OS.
 C++/ABI 4 inchangés ; pas de campagne Studio/Paper ou rebuild natif.
+
+T172 P25 callbacks hôtes : seize tâches ciblées/OS, BindingRuntimeJava/Package,
+GroundJava, VolumeJava, MixedJava, GroundSessionJava, RegionalRouteJava,
+DestinationFieldJava, GroupJava, ProfileOwnerJava/Package, ProfileSteeringJava/
+Package, GroundParityJava, VolumeParityJava, MixedParityJava.
+Cinq catégories : données/contrats avant load, effets/refus/callbacks,
+ownership/thread/réentrance, quotas/diagnostics et composition/réparations/
+régions. Vérifier les anciennes familles absentes, API sans FFM, cinq codes
+Region explicites, corps et arènes des adaptateurs conservés. Minecraft
+modifié hors serveur sur les deux OS avec client/contract/adapters.
+Pas de campagne C++/Studio ou rebuild natif ; arbres existants réutilisés.
