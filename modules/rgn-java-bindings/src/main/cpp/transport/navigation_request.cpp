@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include <rgn/support/quota_resource.h>
-#include <algorithm>
 
 using namespace rgn;
 using namespace rgn_java;
@@ -190,20 +189,13 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
         // Only explicit EXTERNAL bits authorize user-supplied sections.
         if (requestedSections(*sections) & ~parent->allowedRequestSections)
             return finish(rgnRefused);
-        if (sections->incremental && !parent->repair)
+        if (sections->incremental && !parent->value.repair)
             return finish(rgnUnsupported);
     }
-    const auto fresh = [&](RgnRevision candidate) {
-        return candidate.identity && candidate.revision
-               && revision(candidate) != parent->configuration.provenance().effective
-               && (!parent->repair
-                   || revision(candidate) != parent->repair->provenance().effective);
-    };
-    if (!fresh(request->revision)
-        || (parent->repair
-                ? (!fresh(request->repairRevision)
-                   || revision(request->revision) == revision(request->repairRevision))
-                : (request->repairRevision.identity || request->repairRevision.revision)))
+    const auto repairRevision = request->repairRevision.identity || request->repairRevision.revision
+                                    ? std::optional{revision(request->repairRevision)}
+                                    : std::nullopt;
+    if (!parent->value.validRequestRevisions(revision(request->revision), repairRevision))
         return finish(rgnInvalid);
     const CallGuard call;
     WorkBudget work(limits->work);
@@ -242,94 +234,59 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                               movementLimits ? movementLimits->movementBytes : 0},
                                              limits->followingCandidates,
                                              sectionLimits ? sectionLimits->followingBytes : 0};
-        const auto resolveRequest = [&](SourceRevision version) {
-            auto builder = NavigationConfigurationBuilder();
-            builder.base(parent->configuration).request(changes, version);
-            if (movements)
-                builder.movementRequest(movementChanges, version);
-            return builder.resolve(version, resources, work, memory);
-        };
-        auto resolved = resolveRequest(revision(request->revision));
-        const auto resultStatus = [&](const NavigationConfigurationResult& result) {
-            if (movementReport)
-                movementReport->movementIssue = movementIssue(result.movementIssue);
-            return result.status == ConfigurationStatus::movement
-                       ? catalogueStatus(result.movementIssue)
-                       : (result.status == ConfigurationStatus::forbiddenOverride
-                              ? rgnRefused
-                              : configurationStatus(result.status));
-        };
-        if (!resolved.configuration) {
-            return finishWork(resultStatus(resolved));
-        }
-        std::unique_ptr<const NavigationConfiguration> repair;
-        if (parent->repair) {
-            changes.strategy = parent->repair->values().strategy;
-            changes.incremental = parent->repair->values().incremental;
+        std::optional<NavigationRepairRequest> repairRequest;
+        if (repairRevision) {
+            repairRequest = NavigationRepairRequest{*repairRevision, {}};
             if (sections && sections->incremental) {
                 const auto& value = *sections->incremental;
-                changes.strategy = std::string(incrementalStrategyKey(value.strategy));
-                changes.incremental =
-                    NavigationIncrementalResources{value.scratchBytes, value.changedStates};
+                repairRequest->settings =
+                    NavigationRepairOverride{incrementalStrategyKey(value.strategy),
+                                             {value.scratchBytes, value.changedStates}};
             }
-            // Both snapshots derive from the ORIGINAL static root. Native bases
-            // cannot already be requests; deriving from the incremental snapshot
-            // would bypass this ownership rule and accumulate ancestor layers.
-            if (movementLimits) {
-                // First payload remains resident while the second resolver uses
-                // its own surviving quota owner. Combined peak is bounded by B:
-                // max(peak1, resident1+peak2). No short-lived upstream is retained.
-                resources.movements.maximumBytes -=
-                    resolved.configuration->movementStatistics().residentBytes;
-            }
-            if (sectionLimits)
-                resources.maximumFollowingBytes -=
-                    resolved.configuration->followingStatistics().residentBytes;
-            auto incremental = resolveRequest(revision(request->repairRevision));
-            if (!incremental.configuration) {
-                return finishWork(resultStatus(incremental));
-            }
-            repair = std::make_unique<const NavigationConfiguration>(
-                std::move(*incremental.configuration));
         }
-        // Without movement changes: M choices, K following units, S navigation
-        // keys/values give O(M+K+S) work and O(S)+O(1) new controls. With changes,
-        // the native resolver's indexed lookup/sort/copy bound applies twice for
-        // repair; unchanged entries stay shared, changed payloads may be separate.
-        // Inherited residency, allocator and navigation copies remain excluded
-        // from the movement payload cap, never a claim about process RSS.
+        auto resolved = parent->value.request({changes,
+                                               revision(request->revision),
+                                               repairRequest,
+                                               movements ? &movementChanges : nullptr},
+                                              resources,
+                                              work,
+                                              memory);
+        if (!resolved.profile) {
+            if (movementReport)
+                movementReport->movementIssue = movementIssue(resolved.movementIssue);
+            return finishWork(resolved.status == ConfigurationStatus::movement
+                                  ? catalogueStatus(resolved.movementIssue)
+                                  : (resolved.status == ConfigurationStatus::forbiddenOverride
+                                         ? rgnRefused
+                                         : configurationStatus(resolved.status)));
+        }
         auto output = std::unique_ptr<RgnNavigationProfile>(
-            new RgnNavigationProfile{.configuration = std::move(*resolved.configuration),
-                                     .repair = std::move(repair),
+            new RgnNavigationProfile{.value = std::move(*resolved.profile),
                                      .orientationFrame = parent->orientationFrame,
                                      .allowedRequestSections = parent->allowedRequestSections});
-        report->configuration = configurationInfo(output->configuration);
-        if (output->repair) {
+        report->configuration = configurationInfo(output->value.configuration);
+        if (output->value.repair) {
             report->hasRepair = 1;
-            report->repair = configurationInfo(*output->repair);
+            report->repair = configurationInfo(*output->value.repair);
         }
         if (movementReport) {
-            const auto first = movementInfo(output->configuration);
-            const auto second =
-                output->repair ? movementInfo(*output->repair) : RgnMovementConfigurationReport{};
+            const auto first = movementInfo(output->value.configuration);
+            const auto second = output->value.repair ? movementInfo(*output->value.repair)
+                                                     : RgnMovementConfigurationReport{};
             movementReport->configuration = first;
             movementReport->repair = second;
-            movementReport->tablesResidentBytes = first.residentBytes + second.residentBytes;
-            movementReport->tablesPeakBytes =
-                std::max(first.peakBytes, first.residentBytes + second.peakBytes);
+            movementReport->tablesResidentBytes = resolved.memory.movementResidentBytes;
+            movementReport->tablesPeakBytes = resolved.memory.movementPeakBytes;
         }
         if (sectionReport) {
-            sectionReport->configuration = navigationSectionOrigins(output->configuration);
-            sectionReport->following = followingInfo(output->configuration);
-            if (output->repair) {
-                sectionReport->repair = navigationSectionOrigins(*output->repair);
-                sectionReport->repairFollowing = followingInfo(*output->repair);
+            sectionReport->configuration = navigationSectionOrigins(output->value.configuration);
+            sectionReport->following = followingInfo(output->value.configuration);
+            if (output->value.repair) {
+                sectionReport->repair = navigationSectionOrigins(*output->value.repair);
+                sectionReport->repairFollowing = followingInfo(*output->value.repair);
             }
-            const auto first = sectionReport->following;
-            const auto second = sectionReport->repairFollowing;
-            sectionReport->followingResidentBytes = first.residentBytes + second.residentBytes;
-            sectionReport->followingPeakBytes =
-                std::max(first.peakBytes, first.residentBytes + second.peakBytes);
+            sectionReport->followingResidentBytes = resolved.memory.followingResidentBytes;
+            sectionReport->followingPeakBytes = resolved.memory.followingPeakBytes;
         }
         *profile = output.release();
     } catch (const std::bad_alloc&) {

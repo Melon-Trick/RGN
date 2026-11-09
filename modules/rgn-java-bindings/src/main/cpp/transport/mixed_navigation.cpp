@@ -453,7 +453,7 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
         return refuseProfileOpen(accessStatus, handle, output);
     if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
         return refuseProfileOpen(bound, handle, output);
-    if (session && !profile->repair)
+    if (session && !profile->value.repair)
         return refuseProfileOpen(rgnUnsupported, handle, output);
     if (!handle || !output || !request || !triangles || !triangleCount || !variants || !variantCount
         || !host || !host->sample || !host->classify || !host->validate || request->ground.reserved
@@ -466,7 +466,7 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
         return refuseProfileOpen(rgnInvalid, handle, output);
     *handle = nullptr;
     *output = {};
-    const auto& configuration = session ? *profile->repair : profile->configuration;
+    const auto& configuration = session ? *profile->value.repair : profile->value.configuration;
     auto bytes = request->ground.inputBytes;
     constexpr auto roleBytes = std::max(sizeof(MovementChoice), sizeof(RgnSteeringKey));
     const auto selected = configuration.movements().size();

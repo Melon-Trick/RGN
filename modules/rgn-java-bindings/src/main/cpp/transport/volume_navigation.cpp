@@ -352,7 +352,7 @@ RgnStatus rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfi
         return refuseProfileOpen(bound, handle, report);
     if (!request || request->reserved)
         return refuseProfileOpen(rgnInvalid, handle, report);
-    const auto input = profileVolumeInput(*request, profile->configuration);
+    const auto input = profileVolumeInput(*request, profile->value.configuration);
     return openVolumePlan(&input,
                           variants,
                           variantCount,
@@ -362,7 +362,7 @@ RgnStatus rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfi
                           nullptr,
                           handle,
                           report,
-                          &profile->configuration,
+                          &profile->value.configuration,
                           following);
 }
 
@@ -570,12 +570,12 @@ RgnStatus rgnNavigationProfileOpenVolumeSessionWithOrientation(
             profileFollowingStatus(*profile, orientation ? &orientation->live : nullptr);
         bound != rgnReady)
         return refuseSessionOpen(bound, handle, output);
-    if (!profile->repair)
+    if (!profile->value.repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);
     if (!request || request->reserved || !revisions
         || (orientation && !orientation->snapshot.sample))
         return refuseSessionOpen(rgnInvalid, handle, output);
-    const auto volume = profileVolumeInput(*request, *profile->repair);
+    const auto volume = profileVolumeInput(*request, *profile->value.repair);
     const RgnVolumeSessionInput input{volume, revisions->source, revisions->graph, 0, 0};
     return openVolumeSession(&input,
                              variants,
@@ -588,7 +588,7 @@ RgnStatus rgnNavigationProfileOpenVolumeSessionWithOrientation(
                              {},
                              handle,
                              output,
-                             &*profile->repair,
+                             &*profile->value.repair,
                              orientation);
 }
 

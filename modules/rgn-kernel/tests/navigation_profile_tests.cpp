@@ -50,11 +50,13 @@ NavigationConfiguration resolved(WorkBudget& work,
                                  std::pmr::memory_resource& memory,
                                  NavigationOverridePolicy policy = allowed,
                                  std::shared_ptr<ProbeModel> model = {},
-                                 std::string_view strategy = searchAlgorithms::aStar) {
+                                 std::string_view strategy = searchAlgorithms::aStar,
+                                 MovementRequestPolicy movementPolicy = {}) {
     auto common = settings(strategy);
     std::optional<MovementCatalogue> catalogue;
     const std::array<std::string_view, 1> selected{"host.probe"};
-    const std::array<double, 1> durations{1}, weights{1};
+    const std::array<double, 3> durations{1, 2, 4};
+    const std::array<double, 1> weights{1};
     if (model) {
         const std::array entries{MovementCatalogueInput{
             "host.probe", {9, 1}, std::shared_ptr<const MovementModel>(model), {10, durations}}};
@@ -73,7 +75,7 @@ NavigationConfiguration resolved(WorkBudget& work,
     }
     auto builder = NavigationConfigurationBuilder().common(common, {1, 1}).requestPolicy(policy);
     if (catalogue)
-        builder.movements(*catalogue, selected, {2, 1}).movementRequestPolicy({});
+        builder.movements(*catalogue, selected, {2, 1}).movementRequestPolicy(movementPolicy);
     auto result = builder.resolve({3, 1}, limits, work, memory);
     require(bool(result.configuration), "fixture resolved");
     return std::move(*result.configuration);
@@ -262,6 +264,236 @@ void resources() {
                 "explicit later build retains unchanged captured values and the same grant");
     }
 }
+constexpr NavigationOverridePolicy requestAllowed{.strategy = true,
+                                                  .search = true,
+                                                  .path = true,
+                                                  .incremental = true,
+                                                  .following = true,
+                                                  .steeringRecipe = true};
+NavigationProfile requestRoot(WorkBudget& work,
+                              std::pmr::memory_resource& memory,
+                              bool repair = true,
+                              NavigationOverridePolicy policy = requestAllowed,
+                              std::shared_ptr<ProbeModel> model = {}) {
+    if (!model)
+        model = std::make_shared<ProbeModel>();
+    NavigationProfileBuilder builder;
+    builder.configuration(
+        resolved(work, memory, policy, model, searchAlgorithms::aStar, {true, true, true}));
+    if (repair)
+        builder.repair({std::string(searchAlgorithms::lpaStar), {4096, 8}, {4, 1}});
+    auto built = builder.build(limits, work, memory);
+    require(bool(built.profile), "request root");
+    return std::move(*built.profile);
+}
+void requestResolution() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    auto root = requestRoot(work, memory);
+    NavigationOverrides changes;
+    changes.strategy = std::string(searchAlgorithms::dijkstra);
+    changes.search = SearchLimits{19, 40, 32768};
+    const auto inherited = root.request(
+        {changes, {10, 1}, NavigationRepairRequest{{11, 1}, {}}}, limits, work, memory);
+    require(inherited.profile && inherited.profile->repair
+                && inherited.profile->configuration.values().strategy == searchAlgorithms::dijkstra
+                && inherited.profile->repair->values().strategy == searchAlgorithms::lpaStar
+                && inherited.profile->configuration.values().search.maximumStates == 19
+                && inherited.profile->repair->values().search.maximumStates == 19
+                && root.configuration.values().strategy == searchAlgorithms::aStar,
+            "static and inherited repair selections derive from the unchanged original root");
+    const NavigationRepairRequest selected{
+        {13, 1}, NavigationRepairOverride{searchAlgorithms::dStarLite, {0, 3}}};
+    auto explicitChoice = root.request({changes, {12, 1}, selected}, limits, work, memory);
+    require(explicitChoice.profile
+                && explicitChoice.profile->repair->values().strategy == searchAlgorithms::dStarLite
+                && explicitChoice.profile->repair->values().incremental->maximumScratchBytes == 0
+                && explicitChoice.profile->configuration.provenance().request
+                       == SourceRevision{12, 1}
+                && explicitChoice.profile->repair->provenance().request == SourceRevision{13, 1}
+                && explicitChoice.profile->configuration.provenance().common
+                       == explicitChoice.profile->repair->provenance().common,
+            "typed override, zero, and independent revisions keep the same root provenance");
+    require(explicitChoice.memory.movementResidentBytes == 0
+                && explicitChoice.memory.followingResidentBytes == 0
+                && explicitChoice.profile->configuration.movementStatistics().sharedTable
+                && explicitChoice.profile->repair->followingStatistics().sharedTable,
+            "unchanged inherited payload is shared and not counted as new table memory");
+    auto staticRoot = requestRoot(work, memory, false);
+    auto staticOnly = staticRoot.request({changes, {10, 1}}, limits, work, memory);
+    require(staticOnly.profile && !staticOnly.profile->repair,
+            "static-only request has one result");
+}
+void requestPermissions() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    auto root = requestRoot(work, memory);
+    const NavigationOverrides empty;
+    for (const auto bad : {SourceRevision{},
+                           SourceRevision{10, 0},
+                           root.configuration.provenance().effective,
+                           root.repair->provenance().effective}) {
+        require(!root.validRequestRevisions(bad, SourceRevision{11, 1}),
+                "preflight rejects invalid or previously published static revision");
+        auto result =
+            root.request({empty, bad, NavigationRepairRequest{{11, 1}, {}}}, limits, work, memory);
+        require(result.status == ConfigurationStatus::invalidSettings && !result.profile,
+                "request uses the same revision preflight as transport");
+    }
+    require(!root.validRequestRevisions({10, 1}, {})
+                && !root.validRequestRevisions({10, 1}, SourceRevision{10, 1}),
+            "repair presence and distinct request revisions are required");
+    auto limited = requestRoot(work, memory, true, allowed);
+    NavigationOverrides forbidden;
+    forbidden.search = SearchLimits{1, 1, 1};
+    auto refused = limited.request(
+        {forbidden, {10, 1}, NavigationRepairRequest{{11, 1}, {}}}, limits, work, memory);
+    require(refused.status == ConfigurationStatus::forbiddenOverride && !refused.profile,
+            "paired resolution never expands root permissions");
+    NavigationOverrides ambiguous;
+    ambiguous.incremental = NavigationIncrementalResources{4096, 8};
+    refused = root.request(
+        {ambiguous, {10, 1}, NavigationRepairRequest{{11, 1}, {}}}, limits, work, memory);
+    require(refused.status == ConfigurationStatus::invalidSettings && !refused.profile,
+            "incremental selection has one typed request role");
+    auto child =
+        root.request({empty, {10, 1}, NavigationRepairRequest{{11, 1}, {}}}, limits, work, memory);
+    require(child.profile && !child.profile->validRequestRevisions({12, 1}, SourceRevision{13, 1}),
+            "a resolved request cannot become another request base");
+    refused = child.profile->request(
+        {empty, {12, 1}, NavigationRepairRequest{{13, 1}, {}}}, limits, work, memory);
+    require(refused.status == ConfigurationStatus::invalidSettings && !refused.profile,
+            "nested requests never accumulate ancestor layers");
+}
+struct RequestInput {
+    std::array<double, 2> weights{.75, .25}, durations{2, 4};
+    NavigationOverrides changes;
+    std::array<MovementOverride, 1> patches;
+    MovementRequestOverrides movements;
+    RequestInput(const NavigationProfile& root)
+        : patches{MovementOverride{.key = "host.probe",
+                                   .generation = MovementGeneration{5, durations}}},
+          movements{{}, patches} {
+        changes.following = *root.configuration.values().following;
+        changes.following->weights = weights;
+    }
+    NavigationProfileRequest view() const {
+        return {changes, {10, 1}, NavigationRepairRequest{{11, 1}, {}}, &movements};
+    }
+};
+void requestLifetime() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    std::optional<NavigationProfile> survivor;
+    {
+        auto root = requestRoot(work, memory);
+        RequestInput input(root);
+        auto result = root.request(input.view(), limits, work, memory);
+        if (!result.profile)
+            std::fprintf(stderr,
+                         "request status=%u movement=%u\n",
+                         unsigned(result.status),
+                         unsigned(result.movementIssue));
+        require(result.profile && result.profile->repair
+                    && !result.profile->configuration.movementStatistics().sharedTable
+                    && !result.profile->repair->followingStatistics().sharedTable,
+                "requested payloads have surviving independent quota owners");
+        require(result.memory.movementResidentBytes
+                        == result.profile->configuration.movementStatistics().residentBytes
+                               + result.profile->repair->movementStatistics().residentBytes
+                    && result.memory.followingResidentBytes
+                           == result.profile->configuration.followingStatistics().residentBytes
+                                  + result.profile->repair->followingStatistics().residentBytes,
+                "native totals describe both published tables");
+        auto copy = *result.profile;
+        survivor = std::move(copy);
+    }
+    require(survivor && survivor->configuration.values().following->weights[1] == .25
+                && survivor->repair->values().following->weights[0] == .75
+                && survivor->configuration.movementChoices().front().durations[1] == 4
+                && survivor->repair->movementChoices().front().maximumDistance == 5
+                && survivor->configuration.values().steeringRecipe->axes().linear
+                       == steeringAlgorithms::seek,
+            "both results survive parent, input arrays, original result, and a copy/move");
+    survivor.reset();
+    require(memory.live == 0, "all request, root and quota owners release at the last copy");
+}
+void requestResources() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget setup{100000};
+    auto model = std::make_shared<ProbeModel>();
+    auto root = requestRoot(setup, memory, true, requestAllowed, model);
+    RequestInput input(root);
+    const auto baseline = memory.live, beforeAllocations = memory.allocations;
+    WorkBudget ample{100000};
+    auto measured = root.request(input.view(), limits, ample, memory);
+    if (!measured.profile)
+        std::fprintf(stderr,
+                     "request status=%u movement=%u\n",
+                     unsigned(measured.status),
+                     unsigned(measured.movementIssue));
+    require(bool(measured.profile), "calibration request");
+    const auto totals = measured.memory;
+    const auto allocations = memory.allocations - beforeAllocations;
+    const auto work = ample.used();
+    require(totals.movementPeakBytes >= totals.movementResidentBytes
+                && totals.followingPeakBytes >= totals.followingResidentBytes
+                && totals.movementResidentBytes > 0 && totals.followingResidentBytes > 0,
+            "combined peaks include the two live payloads");
+    measured.profile.reset();
+    require(memory.live == baseline, "calibration storage retired");
+    for (const auto bound : {std::uint64_t{0}, work - 1}) {
+        WorkBudget budget{bound};
+        auto result = root.request(input.view(), limits, budget, memory);
+        require(!result.profile && budget.exhausted() && memory.live == baseline,
+                "exhausted cumulative grant never publishes either snapshot");
+    }
+    for (const bool following : {false, true}) {
+        auto capped = limits;
+        if (following)
+            capped.maximumFollowingBytes = totals.followingPeakBytes - 1;
+        else
+            capped.movements.maximumBytes = totals.movementPeakBytes - 1;
+        auto result = root.request(input.view(), capped, setup, memory);
+        require(!result.profile && memory.live == baseline
+                    && (following
+                            ? result.status == ConfigurationStatus::memoryLimit
+                            : result.status == ConfigurationStatus::movement
+                                  && result.movementIssue == MovementCatalogueStatus::memoryLimit),
+                "one byte below combined peak refuses atomically and preserves the cause");
+        if (following)
+            capped.maximumFollowingBytes = totals.followingPeakBytes;
+        else
+            capped.movements.maximumBytes = totals.movementPeakBytes;
+        result = root.request(input.view(), capped, setup, memory);
+        require(bool(result.profile),
+                "measured combined ceiling suffices without a retry in kernel");
+        result.profile.reset();
+    }
+    for (std::size_t failure = 0; failure < allocations; ++failure) {
+        memory.successfulLimit = memory.allocations + failure;
+        WorkBudget budget{100000};
+        auto result = root.request(input.view(), limits, budget, memory);
+        memory.successfulLimit = std::numeric_limits<std::size_t>::max();
+        require(
+            !result.profile && memory.live == baseline
+                && (result.status == ConfigurationStatus::allocationFailure
+                    || (result.status == ConfigurationStatus::movement
+                        && result.movementIssue == MovementCatalogueStatus::allocationFailure)),
+            "each PMR allocation fault releases both temporary results and reports allocation failure");
+    }
+    WorkBudget exhaustedByHost{100000};
+    model->callback = [&] { static_cast<void>(exhaustedByHost.consume(exhaustedByHost.limit())); };
+    const NavigationOverrides unchanged;
+    auto refused = root.request({unchanged, {10, 1}, NavigationRepairRequest{{11, 1}, {}}},
+                                limits,
+                                exhaustedByHost,
+                                memory);
+    model->callback = {};
+    require(!refused.profile && exhaustedByHost.exhausted() && memory.live == baseline,
+            "callback exhaustion is latched across the operation without a hidden grant");
+}
+
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -275,6 +507,14 @@ int main(int argc, char** argv) {
             permissions();
         else if (category == "resources")
             resources();
+        else if (category == "request-resolution")
+            requestResolution();
+        else if (category == "request-permissions")
+            requestPermissions();
+        else if (category == "request-lifetime")
+            requestLifetime();
+        else if (category == "request-resources")
+            requestResources();
         else
             require(false, "unknown native profile category");
         return 0;

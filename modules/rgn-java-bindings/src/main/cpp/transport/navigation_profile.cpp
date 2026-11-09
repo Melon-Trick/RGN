@@ -88,8 +88,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   const RgnNavigationOptions* options,
                   const RgnNavigationRepairSettings* repair,
                   const RgnProfileOrientation* orientation,
-                  std::optional<NavigationConfiguration>& result,
-                  std::optional<NavigationConfiguration>& repairResult,
+                  std::optional<NavigationProfile>& result,
                   WorkBudget& work,
                   QuotaResource& scratch,
                   uint32_t allowedRequestSections,
@@ -236,8 +235,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     if (!built.profile)
         return built.status == ConfigurationStatus::movement ? catalogueStatus(built.movementIssue)
                                                              : configurationStatus(built.status);
-    result = std::move(built.profile->configuration);
-    repairResult = std::move(built.profile->repair);
+    result = std::move(built.profile);
     return rgnReady;
 }
 template <class Entry, class Handle, class Factory>
@@ -275,8 +273,7 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
     WorkBudget work(input->work);
     RgnStatus status;
     try {
-        std::optional<NavigationConfiguration> configuration;
-        std::optional<NavigationConfiguration> repairConfiguration;
+        std::optional<NavigationProfile> configuration;
         status = resolve(*input,
                          std::span<const Entry>{catalogue, catalogueCount},
                          {selection, selectionCount},
@@ -284,14 +281,13 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          repair,
                          orientation,
                          configuration,
-                         repairConfiguration,
                          work,
                          scratch,
                          allowedRequestSections,
                          movementPolicy,
                          profileSections);
         if (status == rgnReady)
-            *profile = publish(std::move(*configuration), std::move(repairConfiguration));
+            *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
         status = scratch.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
     } catch (...) {
@@ -376,14 +372,7 @@ RgnStatus rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* 
         options,
         profile,
         workUsed,
-        [](NavigationConfiguration config, std::optional<NavigationConfiguration> incremental) {
-            auto repairConfig =
-                incremental
-                    ? std::make_unique<const NavigationConfiguration>(std::move(*incremental))
-                    : nullptr;
-            return new RgnNavigationProfile{.configuration = std::move(config),
-                                            .repair = std::move(repairConfig)};
-        },
+        [](NavigationProfile value) { return new RgnNavigationProfile{.value = std::move(value)}; },
         repair);
 }
 
@@ -398,22 +387,21 @@ RgnStatus rgnGroundProfileCreate(const RgnGroundProfileInput* input,
     const auto common = input ? commonInput(*input) : RgnNavigationProfileInput{};
     const bool valid =
         input && validProfileGroundSpacing(input->edgeSpacing, input->projectionDistance);
-    return createProfile(
-        valid ? &common : nullptr,
-        catalogue,
-        catalogueCount,
-        selection,
-        selectionCount,
-        options,
-        profile,
-        workUsed,
-        [input](NavigationConfiguration config, std::optional<NavigationConfiguration>) {
-            return new RgnGroundProfile{{input->edgeSpacing,
-                                         input->projectionDistance,
-                                         input->sourceStates,
-                                         input->sourceBytes},
-                                        {.configuration = std::move(config)}};
-        });
+    return createProfile(valid ? &common : nullptr,
+                         catalogue,
+                         catalogueCount,
+                         selection,
+                         selectionCount,
+                         options,
+                         profile,
+                         workUsed,
+                         [input](NavigationProfile value) {
+                             return new RgnGroundProfile{{input->edgeSpacing,
+                                                          input->projectionDistance,
+                                                          input->sourceStates,
+                                                          input->sourceBytes},
+                                                         {.value = std::move(value)}};
+                         });
 }
 
 RgnStatus rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input,
@@ -435,14 +423,8 @@ RgnStatus rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileIn
         options,
         profile,
         workUsed,
-        [orientation](NavigationConfiguration config,
-                      std::optional<NavigationConfiguration> incremental) {
-            auto repairConfig =
-                incremental
-                    ? std::make_unique<const NavigationConfiguration>(std::move(*incremental))
-                    : nullptr;
-            return new RgnNavigationProfile{.configuration = std::move(config),
-                                            .repair = std::move(repairConfig),
+        [orientation](NavigationProfile value) {
+            return new RgnNavigationProfile{.value = std::move(value),
                                             .orientationFrame = revision(orientation->frame)};
         },
         repair,
@@ -507,12 +489,9 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
         valid ? options->navigation : nullptr,
         profile,
         workUsed,
-        [options](NavigationConfiguration config, std::optional<NavigationConfiguration> repair) {
+        [options](NavigationProfile value) {
             return new RgnNavigationProfile{
-                .configuration = std::move(config),
-                .repair = repair
-                              ? std::make_unique<const NavigationConfiguration>(std::move(*repair))
-                              : nullptr,
+                .value = std::move(value),
                 .orientationFrame =
                     options->orientation ? revision(options->orientation->frame) : SourceRevision{},
                 .allowedRequestSections = options->allowedRequestSections};

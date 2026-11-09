@@ -981,7 +981,7 @@ RgnStatus prepareProfilePhase(const RgnNavigationProfile* profile,
     output->phase.preferenceStatus = rgnAbsent;
     if (const auto status = access(profile); status != rgnReady)
         return status;
-    if (recipe && profile->configuration.values().steeringRecipe)
+    if (recipe && profile->value.configuration.values().steeringRecipe)
         return rgnInvalid;
     if (!input || !validProfileIntent(composition, selection, guards) || !valid(input->observed)
         || input->observed.hasOwner || (pose && !pose->sample))
@@ -990,7 +990,7 @@ RgnStatus prepareProfilePhase(const RgnNavigationProfile* profile,
     if (const auto status = borrowPhaseAvoidance(avoidance, input->world, population);
         status != rgnReady)
         return status;
-    const auto& configuration = profile->configuration;
+    const auto& configuration = profile->value.configuration;
     const RgnSteeringEpoch when{input->frame, input->observed.time};
     RgnSteeringPhaseInput carrier{};
     carrier.world = input->world;

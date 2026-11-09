@@ -3668,3 +3668,15 @@ seulement comme régressions natives directes. Tous les accès C++ modifiés
 à l'owner opaque doivent compiler sur Windows/Linux ; en-tête ABI 5 et
 Java inchangés, pas de régénération FFM, campagne Studio/Paper ou SDK neuf.
 Nommer les fichiers parsés et ceux hors audit de nommage.
+
+
+P31b qualifié : onze tests natifs distincts/OS, dont les quatre nouvelles
+catégories request, quatre P31a et trois régressions incrémentales de config.
+Vingt-trois contrôles C et treize tâches JVM ciblés/OS passent, mêmes packages.
+Faute à chaque allocation PMR observée, plafond combiné exact/moins un,
+survie des deux snapshots et causes imbriquées vérifiés. Les données de
+fixture ont été corrigées aux contraintes existantes sans modifier leurs
+validations. Format 458 fichiers check zéro ; naming dix unités/douze chemins
+changés parsés, zéro diagnostic, 399 autres chemins hors audit. Layout sonde
+MinGW temporaire 2920 -> 1472 bytes inline, pas de RSS/CPU revendiqué.
+Builds dépendants séquencés, pas de campagne Studio/Paper ni SDK neuf.

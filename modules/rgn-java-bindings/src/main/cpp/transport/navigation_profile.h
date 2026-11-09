@@ -1,12 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "plan.h"
+#include <rgn/navigation/profile.h>
 #include <cmath>
 
 struct RgnNavigationProfile {
     const std::thread::id owner = std::this_thread::get_id();
-    const rgn::NavigationConfiguration configuration;
-    const std::unique_ptr<const rgn::NavigationConfiguration> repair{};
+    const rgn::NavigationProfile value;
     const rgn::SourceRevision orientationFrame{};
     // External grants are distinct from the native permissions used to derive
     // the incremental snapshot internally. A request never grants these bits.

@@ -776,7 +776,7 @@ RgnStatus rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfi
     if (!request || request->reserved || !source
         || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
         return refuseProfileOpen(rgnInvalid, handle, report);
-    const auto input = profileGroundInput(*request, *source, profile->configuration);
+    const auto input = profileGroundInput(*request, *source, profile->value.configuration);
     return openGroundPlan(&input,
                           triangles,
                           triangleCount,
@@ -787,7 +787,7 @@ RgnStatus rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfi
                           nullptr,
                           handle,
                           report,
-                          &profile->configuration,
+                          &profile->value.configuration,
                           following);
 }
 

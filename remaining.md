@@ -155,8 +155,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [profil possédé C++ P31a](docs/build.md#native-profile-composition)
   compose désormais les snapshots statique/réparation ; la création initiale
   C/Java délègue à ce builder. Neuf tests natifs, vingt contrôles C et sept
-  tâches JVM ciblés par OS passent. La demande couplée reste à migrer du
-  transport, puis le grand chaînage possédé reste à compléter en C++ :
+  tâches JVM ciblés par OS passent. Les [demandes couplées P31b](docs/build.md#native-profile-requests)
+  sont désormais résolues par ce propriétaire C++, avec plafonds combinés,
+  snapshots et inspections partagés : onze tests natifs, vingt-trois contrôles
+  C et treize tâches JVM ciblés par OS. Le grand chaînage possédé reste à
+  compléter en C++ :
   couches communes/profils complètes, sélection conditionnelle durable et
   chaîne robotique générale restent ouvertes.
   Le [raccord Java T170](docs/build.md#java-request-sections) expose les autres

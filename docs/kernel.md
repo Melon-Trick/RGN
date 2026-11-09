@@ -12359,6 +12359,9 @@ fait pas de lookup de registre et ne promet pas qu'un mode est disponible.
 Exemple de composition native, avec quotas/révisions choisis par l'hôte :
 
 ~~~cpp
+#include <rgn/navigation/profile.h>
+#include <rgn/planning/search_registry.h>
+
 auto built = rgn::NavigationProfileBuilder()
     .configuration(std::move(resolvedConfiguration))
     .repair({std::string(rgn::searchAlgorithms::dStarLite),
@@ -12401,3 +12404,66 @@ gain de performance n'est déduit de ce partage.
 
 [Décision, alternatives, cartographie et sources](architecture.md#native-profile-composition).
 [Preuves et limites](build.md#native-profile-composition).
+
+<a id="native-profile-requests"></a>
+## Demande atomique sur profil C++ — T172 P31b
+
+NavigationProfile::request reçoit NavigationProfileRequest et retourne
+NavigationProfileBuild. L'entrée est une vue SYNCHRONE : la référence
+NavigationOverrides, ses spans et ceux des mouvements restent valides et
+inchangés jusqu'au retour. Ce terminal ne promet pas une capture durable
+d'une chaîne qui survit à son expression. Le résultat possède ses valeurs.
+
+Avec un profil dont la réparation est activée :
+
+~~~cpp
+rgn::NavigationOverrides changes;
+changes.search = requestSearchLimits;
+auto resolved = profile.request(
+    {changes, requestRevision,
+     rgn::NavigationRepairRequest{repairRevision, {}}},
+    resolutionLimits, requestWork, memory);
+~~~
+
+L'absence d'override dans NavigationRepairRequest hérite de la sélection du
+profil. Pour la remplacer, NavigationRepairOverride porte une clé empruntée
+pendant l'appel et les ressources incrémentales ensemble. Sans réparation
+dans le profil, omettre ce rôle et sa révision. configuration.incremental
+n'est pas un deuxième canal pour sélectionner la réparation. La clé reste
+extensible, validée comme configuration ; le registre est consulté lors
+de la recherche, sans présumer de sa disponibilité ici.
+
+validRequestRevisions est un précontrôle de provenance et de fraîcheur :
+il ne valide ni permissions, ni physique, ni admission. request vérifie le
+même contrat. Les nouvelles révisions sont valides, distinctes entre elles
+et différentes des snapshots de départ. Une demande dérivée ne devient
+pas une autre base. Les deux résolutions partent toujours de configuration
+originale, sous le même grant et les permissions du résolveur.
+
+Le profil possède sa configuration statique. repair est maintenant un
+shared_ptr<const NavigationConfiguration> : pas de gros optional inline
+pour le cas sans réparation, copies du snapshot incrémental partagées.
+Le résultat n'a aucune autorité, observation ou budget retenu. Le PMR des
+tables doit survivre à leurs copies. Les réglages standard et le contrôle
+du snapshot partagé restent hors des compteurs de tables.
+
+Pour chaque famille de tables, un plafond B couvre les deux résolutions :
+si le premier résultat retient r1, le second reçoit B-r1. Le total publié
+est r1+r2, le pic max(p1, r1+p2), avec calculs bornés avant opérations
+non signées. NavigationProfileBuild.memory expose ces quatre totaux :
+movementResidentBytes/movementPeakBytes et
+followingResidentBytes/followingPeakBytes. Les blocs hérités partagés
+ne constituent pas une nouvelle allocation. Les compteurs sont nuls
+sur échec parce qu'aucun résultat n'est publié ; les crédits et allocations
+temporaires déjà consommés ne sont pas remboursés ni annoncés nuls.
+
+Les temporaires restent locaux jusqu'au succès des deux résolutions.
+Une erreur de la seconde libère les deux propositions et conserve son
+ConfigurationStatus/movementIssue, sans fallback ou retry automatique.
+Les appels distincts isolent leur état ; l'hôte fournit la synchronisation
+nécessaire aux upstreams et ne mute pas les entrées depuis un callback.
+Le transport conserve son CallGuard non réentrant, son thread et ses bits
+externes ; il ne recopie plus les règles d'assemblage ou de plafond.
+
+[Sources, alternatives, coûts et limites](architecture.md#native-profile-requests).
+[Preuves ciblées](build.md#native-profile-requests).

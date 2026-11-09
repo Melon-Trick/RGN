@@ -7716,9 +7716,10 @@ PMR de tables. Aucun gain CPU/RSS ou quota agrégé exact n'est revendiqué.
 Le raccord de création initiale C consomme maintenant NavigationProfileBuilder.
 L'ancien bloc de dérivation initiale dans navigation_profile.cpp disparaît ;
 le C transporte les paramètres et transfère les deux résultats natifs.
-ABI 5 et signatures Java restent inchangées. Les demandes continuent
-actuellement à composer leurs deux résolutions dans navigation_request.cpp :
-ce raccord natif reste à faire, avec les sous-chaînes encore ouvertes.
+ABI 5 et signatures Java restent inchangées. À la fin de P31a, les demandes
+composaient encore leurs deux résolutions dans navigation_request.cpp ;
+le [raccord P31b](#native-profile-requests) qualifie maintenant leur déplacement.
+Les grandes sous-chaînes restent ouvertes.
 
 Vingt contrôles C passent par OS : profile-steering-* (5),
 section-request-* (5), profile-request-* (5), movement-request-{resources,repair}
@@ -7742,3 +7743,65 @@ Arbres de build, outils et packages réutilisés, aucune nouvelle copie SDK,
 campagne Studio/Paper/Minecraft ou mesure FlameGraph : pas de calcul/hot path
 modifié ni de gain CPU/RSS revendiqué. Cette tranche ne conclut pas T172 ;
 les cinq obligations globales ouvertes restent ouvertes, compteur 17/22.
+
+<a id="native-profile-requests"></a>
+## Demandes résolues dans le kernel C++ — T172 P31b
+
+NavigationProfile::request réalise les deux résolutions, la fraîcheur des
+révisions, les plafonds combinés et les totaux de tables. Le transport C
+conserve directement const NavigationProfile avec ses métadonnées de thread,
+frame et permissions externes. Son ancienne dérivation couplée et ses calculs
+de pic sont supprimés. L'ABI 5 et le Java n'ont pas changé ; les DLL/SO des
+packages existants ont été remplacées par les produits reconstruits.
+
+Onze tests natifs distincts passent par OS : les huit catégories de
+navigation-profile et les trois navigation-configuration-incremental-*
+directement liées. Les quatre nouvelles catégories couvrent :
+- request-resolution : recherche statique/réparation héritée ou remplacée,
+  ressource nulle explicite, versions distinctes et tables inchangées partagées.
+- request-permissions : précontrôle de versions, présence de réparation,
+  permissions non élargies, canal incrémental unique et refus d'une base
+  déjà issue d'une demande.
+- request-lifetime : nouveaux poids et durées, deux owners de quota survivants,
+  copie/move, fermeture du parent et des tableaux d'entrée ; dernière copie
+  libérant tous les blocs PMR.
+- request-resources : budget cumulatif nul ou trop court, pics combinés des
+  deux familles, plafond mesuré puis un octet en moins, faute à CHAQUE
+  allocation PMR observée de la résolution couplée et épuisement injecté
+  depuis une métadonnée du modèle. Aucun échec ne publie un profil partiel
+  ni ne conserve un bloc temporaire de table.
+
+Deux nouveaux cas avaient d'abord des données de fixture invalides : les
+poids following doivent être décroissants et dans [0,1], les durées de demande
+un sous-ensemble autorisé. La fixture déclare maintenant {1,2,4} puis demande
+{2,4}, et utilise {.75,.25}. Les validations de production n'ont pas été
+affaiblies ; les huit catégories de profil passent après cette correction.
+Un chevauchement de liaison Windows sur l'archive a aussi été résolu en
+séquençant les builds dépendants ; les produits finaux ont été reconstruits.
+
+Vingt-trois contrôles C/OS : cinq catégories dans chacune des familles
+profile-steering, section-request, profile-request, movement-request, plus
+ground/volume/mixed-contract. Treize tâches JVM/OS :
+SectionRequestJava/Package, ProfileRequestJava/Package,
+MovementRequestJava/Package, ProfileOwnerJava/Package,
+SteeringRecipePhaseJava/Package et trois *ParityJava de domaines.
+Sélections, générations autorisées/refusées, ownership, thread/réentrance,
+grants, fermetures, effets/interruptions et réparations LPA*/D* Lite/D*
+restent qualifiés sur les consommateurs concernés. Les traces physiques
+C++/C/Java concordent ; aucune campagne Studio/Paper/Minecraft.
+
+clang-format 22.1.8 write/check : 458 fichiers détenus, zéro écart final.
+clang-tidy 22 via tools/check_cpp_naming.py : dix unités, douze chemins
+changés parsés avec les deux headers, zéro diagnostic ; aucun changé non
+parsé. Les 399 autres chemins d'inventaire restent hors audit.
+Sonde de layout MinGW x64 temporaire : profil inline 2920 -> 1472 octets,
+configuration 1456 et handle partagé 16. Cela exclut les allocations du
+snapshot, de ses tables, chaînes et contrôles ; pas de claim RSS ou CPU.
+Aucun hot path de recherche/physique n'est modifié, pas de nouveau profil
+FlameGraph pour cet assemblage. Arbres, outils et packages réutilisés ;
+aucune copie SDK neuve, édition utilisateur et intégrations préservées.
+
+La capture durable des entrées common/profile/request et les autres
+sous-chaînes du DSL complet restent ouvertes. Compteur global 17/22.
+[Contrat C++](kernel.md#native-profile-requests) ;
+[décisions et sources indépendantes](architecture.md#native-profile-requests).

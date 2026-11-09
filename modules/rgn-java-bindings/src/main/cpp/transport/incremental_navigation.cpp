@@ -363,13 +363,13 @@ RgnStatus rgnNavigationProfileOpenGroundSessionWithOrientation(
             profileFollowingStatus(*profile, orientation ? &orientation->live : nullptr);
         bound != rgnReady)
         return refuseSessionOpen(bound, handle, output);
-    if (!profile->repair)
+    if (!profile->value.repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);
     if (!request || request->reserved || !source || !revisions
         || (orientation && !orientation->snapshot.sample)
         || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
         return refuseSessionOpen(rgnInvalid, handle, output);
-    const auto ground = profileGroundInput(*request, *source, *profile->repair);
+    const auto ground = profileGroundInput(*request, *source, *profile->value.repair);
     const RgnGroundSessionInput input{ground, revisions->source, revisions->graph, 0, 0};
     return openGroundSession(&input,
                              triangles,
@@ -381,7 +381,7 @@ RgnStatus rgnNavigationProfileOpenGroundSessionWithOrientation(
                              {},
                              handle,
                              output,
-                             &*profile->repair,
+                             &*profile->value.repair,
                              orientation);
 }
 
