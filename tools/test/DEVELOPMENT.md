@@ -3503,3 +3503,15 @@ Anciennes familles/classes imbriquées et terminaux retirés, contrat sans FFM,
 valeurs avant load. Seize fichiers substantiels du module formatés, tokens/
 idempotence vérifiés ; intégrations non formatées. C++/ABI 4 inchangés ;
 pas de campagne Studio/Paper ou rebuild natif.
+
+T172 P27 sessions : dix-huit tâches ciblées/OS, BindingRuntimeJava/Package,
+GroundSessionJava, VolumeJava, MixedJava, GroupJava, RegionalRouteJava,
+GroundParityJava, VolumeParityJava, MixedParityJava, FollowingOwnersJava/Package,
+ProfileOwnerJava/Package, ProfileRequestJava/Package, SectionRequestJava/Package.
+Cinq catégories : valeurs/contrats avant load, thread/propriété/fermeture,
+snapshot/callback/exception, quotas/diagnostics et physique/composition/
+réparation. Inspecter scopes réels et leur adoption/refus/destruction, identité
+de l'autorité, corps/factories/cleanup/codecs conservés et six codes Disposition.
+Contrats sans FFM, anciennes familles/classes imbriquées absentes des JAR.
+Minecraft modifié hors serveur avec client/contract/adapters sur les deux OS.
+Réutiliser arbres/probes/paquets ; pas de rebuild C++ ou campagne Studio.

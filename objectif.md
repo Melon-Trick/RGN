@@ -1230,3 +1230,74 @@ corps des trois requêtes/records, codecs et terminaux, six codes Up, autres
 consommateurs ; anciens types/terminaux absents des JAR, contrats sans FFM.
 Minecraft modifié : client/contract/adapters hors serveur, deux OS.
 Arbres/probes/paquets existants réutilisés ; pas de rebuild C++/Studio.
+
+### P27 — Contrats de session et propriétaires internes
+
+U19/U25, le rangement Java et l'ownership approuvé imposent un contrat public
+sans arène/pointeur, tout en conservant une session/un plan/une autorité.
+NavigationSession contient aujourd'hui six records et les opérations natives ;
+GroundSession possède aussi cinq types de résultats communs utilisés par
+Volume/Mixed. Ses factories et le constructeur de la base partagent rgn.
+Les rendre raw publics dans ces contrats n'est pas une solution de migration.
+
+Décision : navigation/session/NavigationSession devient une interface avec
+ses opérations publiques inchangées et onze types de valeurs communs
+(six existants plus Change/Report/Disposition/Repair/Admission). GroundSession
+sous navigation/ground étend le contrat et conserve Input. MixedSession sous
+navigation/mixed étend le contrat, conserve Crossing/Ports et ports().
+Les six Disposition deviennent des valeurs pures avant load ; leur décodage
+explicite non ordinal appartient à SessionWire interne. Conserver diagnostics,
+ordre/champs/validations, zéro versus absence et signatures de fermeture
+sans nouvelle exception checked. Aucun alias des anciennes racines.
+
+NativeNavigationSession sous internal/runtime/session reprend le même état,
+constructeur, protocole Factory/OpenSession et corps complets des opérations.
+NativeGroundSession/NativeMixedSession reprennent leurs propriétaires concrets,
+sans façade objet supplémentaire ni délégation des méthodes de session.
+Le constructeur/factories techniques raw deviennent accessibles uniquement
+dans les classes internal, jamais les contrats publics. Les planners existants
+sélectionnent ces mêmes implémentations réelles ; aucun SessionAccess, map,
+événement ou owner concurrent. SessionWire rejoint internal/transport/session ;
+ses conversions sont communes, ses entrées Ground/Volume restent explicites.
+
+Conserver exactement : PlanAccess et son thread/borrow/fault ; instance unique
+MovementExecution ; buffers/close ; snapshot initial possédé ; staged fermé
+sur refus/exception et ancien snapshot libéré seulement après committed ;
+callbacks live en lifetime ; fermeture du plan avant snapshot, sans fermer
+ce dernier si le plan refuse. Ports immuables conservent leur lecture après
+close comme auparavant. Grants, reçus, budgets de copie/réparation, C/ABI 4 et
+C++ inchangés. Adaptation de la réflexion du fixture vers l'owner interne
+réel, sans hook de cycle de vie public ni assouplissement des critères.
+
+Alternatives : constructeurs raw dans les contrats, classe publique porteuse
+de FFM, wrapper par owner, copies des résultats par domaine, nouvelle map/
+protocole de session. Interfaces et propriétaires existants évitent ces
+coûts/risques. Recompilation Java requise, internal classpath conventionnel,
+pas de confinement JPMS. Aucun objet/protocole supplémentaire par opération,
+mêmes parcours et buffers bornés ; aucun gain CPU/RSS annoncé. Décodage de
+six valeurs en O(1), sans table par appel ; coût d'initialisation FFM distinct.
+
+Trois sources primaires indépendantes revérifiées :
+- [JLS 25 interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html) :
+  séparation contrat/implémentation et héritage de contrats sans état.
+  [Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+  précise confinement/fermeture ; même organisme, pas une source indépendante.
+- [Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  propriétaire de ressource explicite, libération par portée et contrats typés.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  propriété versus emprunt, rétention et références pendantes ; sans adopter
+  JNI/finalizers. Ces textes motivent les frontières, pas nos noms, quotas
+  ou une nouvelle garantie d'exécution physique.
+
+Dix-huit tâches ciblées/OS : BindingRuntimeJava/Package, GroundSessionJava,
+VolumeJava, MixedJava, GroupJava, RegionalRouteJava, GroundParityJava,
+VolumeParityJava, MixedParityJava, FollowingOwnersJava/Package,
+ProfileOwnerJava/Package, ProfileRequestJava/Package, SectionRequestJava/Package.
+Cinq catégories valeurs/contrats avant load, thread/propriété/fermeture,
+snapshot/callback/exception, quotas/diagnostics et physique/composition/
+réparation. Comparer tous les corps, champs, factories/cleanup et codecs,
+six codes Disposition ; anciennes familles/classes imbriquées absentes des
+JAR, contrats sans FFM. Les tests existants inspectent déjà les scopes réels,
+le refus gardant le snapshot et sa destruction après adoption.
+Minecraft touché : client/contract/adapters hors serveur, deux OS.
+Arbres/probes/paquets existants ; pas de rebuild C++ ou campagne Studio.
