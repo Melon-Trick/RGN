@@ -623,3 +623,53 @@ Sources indépendantes revérifiées :
 Ces sources motivent les frontières, pas les noms de packages ou les quotas RGN.
 Le runner ciblé SteeringComposition réutilise les assertions existantes sans
 lancer les campagnes Following/OrientedFollowing/formation de SteeringJava.
+
+
+P17 range les cibles et modes : SteeringTargets reste le service commun de
+motion/steering ; FieldSteering, QueueSteering, SectionSteering, SideSteering,
+TrafficSteering, YieldSteering et Flock sont sous motion/steering/modes.
+Ces façades n'effectuent pas les calculs des modes natifs. TargetWire possède
+les lecteurs/rapports/arènes de résolution partagés, sans méthode FFM exposée
+dans SteeringTargets pour contourner le sous-package. Le champ observé partagé
+par FieldSteering et DestinationField est encodé une fois dans SteeringWire.
+
+Observation rejoint movement : body, source, version, time, state et owner sont
+des valeurs physiques datées partagées par steering, populations et exécution.
+Les noms/ordre/types des champs sont conservés. MovementWire reprend les deux
+conversions existantes ; ExecutionWire délègue, sans codec par champ ou par
+domaine. Le flag owner absent reste distinct de la révision zéro. Cette donnée
+hôte ne possède pas l'autorité de mouvement qu'elle décrit.
+
+AvoidanceSnapshot et AvoidanceTrace sont sous motion/avoidance. Le snapshot est
+un contrat dont NativeAvoidanceSnapshot constitue l'unique objet propriétaire :
+construction, copie native, cleanup, thread et fermeture sont conservés.
+Le transfert Java reste temporaire ; aucun acteur/list/arène Java n'est retenu,
+aucun wrapper par consommateur. Le cast interne contrôlé refuse une instance
+externe avant appel natif, et garde les refus de thread/fermeture. La trace
+reste une vérification sous contrat d'observation/publication hôte, sans seconde
+autorité. GroupWire rejoint internal/transport/coordination ; il contient
+préflights, acteurs, epochs, rapports et callback de bornes, sans planHandle.
+
+Les interfaces de preuves GroupStart/GroupStop et leur metadata historique
+restent à organiser avec les propriétaires d'exécution. Leurs contrôles
+planHandle ne sont pas rendus publics. Les corps des sept modes, opérations
+de cibles, codecs, snapshot et protocoles physiques sont conservés par
+comparaison normalisée ; le rangement ne change ni budget ni coût natif.
+
+Alternatives : dupliquer Observation ou le codec de champ, helper par champ,
+map globale de snapshots, wrappers de durée de vie supplémentaires, accès
+raw public, ou fusion steering/ORCA/admission. Les mécanismes communs et
+un seul owner évitent ces écarts. Les noms binaires Java changent et exigent
+recompilation ; ABI C 4 et algorithmes C++ conservés. internal reste conventionnel
+en classpath, sans garantie JPMS. Quarante-six fichiers demeurent dans rgn ;
+navigation, phase physique, following, déclarations et coordination restent à
+migrer avant de reprendre la composition durable des profils.
+
+Sources primaires indépendantes revérifiées :
+[Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/)
+(préférences de steering distinctes de locomotion/choix de haut niveau),
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+(durée de vie/thread de la mémoire temporaire),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(proxy/objet possédé/emprunt). Elles motivent les frontières et lifetimes,
+pas les noms de dossiers, nos quotas ou une garantie universelle de collision.
