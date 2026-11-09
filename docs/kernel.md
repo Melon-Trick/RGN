@@ -12344,3 +12344,60 @@ Trois références primaires indépendantes revérifiées :
 [Core Guidelines I.4/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
 [ROS 2 paramètres](https://design.ros2.org/articles/ros_parameters.html)
 (texte de conception pour validation/autorité, pas preuve de nos résultats).
+
+<a id="native-profile-composition"></a>
+## Profil possédé et routing natif — T172 P31a
+
+Le header public rgn/navigation/profile.h expose NavigationProfileBuilder,
+NavigationRepairSettings, NavigationProfile et NavigationProfileBuild.
+La configuration initiale est un snapshot NavigationConfiguration déjà
+résolu, avec ses owners de mouvements, following et recette ; le builder
+la capture par valeur. repair capture une clé possédée, des ressources
+incrémentales et une révision. Les clés restent extensibles : build ne
+fait pas de lookup de registre et ne promet pas qu'un mode est disponible.
+
+Exemple de composition native, avec quotas/révisions choisis par l'hôte :
+
+~~~cpp
+auto built = rgn::NavigationProfileBuilder()
+    .configuration(std::move(resolvedConfiguration))
+    .repair({std::string(rgn::searchAlgorithms::dStarLite),
+             repairResources,
+             repairRevision})
+    .build(repairResolutionLimits, setupWork, memory);
+if (!built.profile) {
+    // Inspect built.status and built.movementIssue; no profile was published.
+    return;
+}
+auto profile = std::move(*built.profile);
+~~~
+
+profile.configuration conserve la stratégie statique et sa révision ;
+profile.repair est absent sans sélection explicite, ou possède le snapshot
+de réparation. Les copies et déplacements du résultat gardent les tables
+partagées ; les vues des configurations empruntent toujours leur owner.
+Le PMR d'origine doit survivre à toutes ses copies. Le builder lui-même
+est un setup sérialisé, non copiable/non déplaçable.
+
+Le terminal charge son assemblage au grant explicite puis délègue au même
+résolveur pour la réparation. Une base issue d'une demande, une révision
+invalide/identique, une permission manquante, une limite ou une réentrance
+refuse tout le résultat ; pas de fallback silencieux sur le statique.
+Les plafonds fournis au terminal s'appliquent à la dérivation ; le snapshot
+statique possède déjà son contrat de résolution. Zéro reste explicite.
+
+Ce profil n'est ni un plan, ni une autorité. Les registres et mondes restent
+aux opérations de navigation existantes. Le corps actif, le but, les voisins,
+les observations et les permissions liées à une proposition ne sont pas
+figés par ce builder. Il ne réalise pas encore le grand profil fluent
+common/profile/request et ses sous-chaînes non résolues.
+
+Complexité : pour S octets/entrées standard de navigation, M mouvements
+hérités et F unités clés/poids following, capture/copie O(S), handles O(1),
+dérivation O(M + F + S) selon le résolveur. Aucune table payload n'est clonée.
+Les allocations standard de valeurs et le coût des extensions/allocateurs
+sont distincts des compteurs PMR de tables ; aucun plafond RSS agrégé ou
+gain de performance n'est déduit de ce partage.
+
+[Décision, alternatives, cartographie et sources](architecture.md#native-profile-composition).
+[Preuves et limites](build.md#native-profile-composition).

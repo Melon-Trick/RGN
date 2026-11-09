@@ -3637,3 +3637,9 @@ navigation-steering-recipe-lifetime/resources, sans campagne générale.
 Cibler ensuite les seuls témoins de root profile/repair touchés et les trois
 parités JVM ; pas d'ABI modifiée, nouvelle génération FFM, nouvelle copie
 SDK ou campagne Studio/Paper. Réutiliser les arbres Windows/Linux.
+
+P31a natif qualifié : les quatre catégories navigation-profile et cinq
+régressions directes passent sur Windows/Linux. Copie/move du résultat,
+sources temporaires, tables partagées, dernier owner et reentrance via
+metadata du modèle sont vérifiés ; aucun trajet physique déduit de ces
+seuls tests. Le raccord C initial et les parités sont un lot distinct.

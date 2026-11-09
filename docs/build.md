@@ -7674,3 +7674,40 @@ Le DSL C++/Java entier, la capture possédée des entrées jusqu'à build, la
 composition complète des couches communes/profils, les gardes durables et
 les autres sous-chaînes restent ouverts dans T172. Compteur global 17/22.
 [Décisions, alternatives et sources](architecture.md#java-family-packages).
+
+<a id="native-profile-composition"></a>
+## Profil composé en C++ — T172 P31a
+
+Le DSL doit prendre sa définition dans le kernel C++, avant ses façades.
+NavigationProfileBuilder possède la configuration résolue et la sélection
+de réparation ; il produit les deux snapshots en réutilisant le résolveur.
+[Contrat natif et exemple](kernel.md#native-profile-composition) ;
+[cartographie, sources et limites](architecture.md#native-profile-composition).
+
+Neuf tests natifs ciblés passent sur Windows et Linux dans les arbres
+existants : navigation-profile-{composition,ownership,permissions,resources},
+navigation-configuration-incremental-{resolution,permissions,snapshot},
+navigation-steering-recipe-{lifetime,resources}. La nouvelle cible est
+rgn.navigation-profile-contracts, les deux autres cibles existaient.
+
+Les quatre catégories nouvelles vérifient :
+- A*/Dijkstra et LPA*/D* Lite/D*, ainsi qu'une clé d'extension opaque :
+  le profil possède les sélections, le registre reste au service de recherche.
+  Quotas nuls explicites et révisions distinctes ne sont pas réinterprétés.
+- Snapshots temporaires, copie/déplacement du résultat, fermeture des sources
+  et du builder : poids following, entrées de mouvements et recette partagent
+  leurs vrais owners. Le steering natif utilise encore la recette survivante.
+  La dernière copie libère les allocations PMR de setup.
+- Permissions des deux sections nécessaires, refus d'une base issue d'une
+  demande, révisions invalides/identiques et provenance exacte, sans élargir
+  la politique de la configuration initiale.
+- Work nul/insuffisant, caps de clés/following/mouvements, publication
+  atomique et causes imbriquées préservées. Avec tables inchangées, aucune
+  nouvelle allocation PMR même sous quotas de nouvelle mémoire nuls.
+  Un modèle de test injecte une réentrance dans revision() : construction
+  imbriquée et mutation du builder sont refusées ; un appel ultérieur
+  explicite réutilise les données et le même grant restant.
+
+Ces contrôles ne qualifient pas un nouveau grand DSL complet ni un trajet
+Studio. Les copies standard de configuration restent hors des compteurs
+PMR de tables. Aucun gain CPU/RSS ou quota agrégé exact n'est revendiqué.

@@ -1362,3 +1362,92 @@ une couche profil typée sur son setup commun partiel, puis une requête.
 Ce résultat ne remplace pas les grands builders C++ possédés ou leur future
 parité complète. Les recettes des builders Java restent ouvertes jusqu'au
 terminal resolve ; après résolution, leur fermeture est indépendante.
+
+<a id="native-profile-composition"></a>
+## Composition de profil détenue par le kernel — T172 P31a
+
+Contexte : le DSL demandé est défini en C++, puis reflété par les bindings.
+L'audit suivant décrit l'état AVANT cette tranche, afin de distinguer les
+services existants de la syntaxe d'assemblage encore manquante.
+
+
+| Portion demandée | Contrat C++ actuel / propriétaire | Entrées et lacune constatée |
+| --- | --- | --- |
+| Corps et géométrie hôte | MovementBody, MovementWorld, MovementObservation | Le corps est une identité hôte, pas une hitbox copiée dans un profil. NavigationBuilder retient soit une référence, soit un shared_ptr de monde. Les observations appartiennent à la demande. |
+| Catalogue / sélection | MovementCatalogue, NavigationConfigurationBuilder::movements | Le catalogue publié partage ses entrées immuables. Avant resolve, clés, overrides et durées sont empruntés ; MovementGeneration contient un span. Le DSL durable devra les capturer, pas seulement copier ce record. |
+| Common / profile / request | NavigationSettings, NavigationOverrides, NavigationConfiguration | Le résolveur possède les valeurs publiées, les tables following/mouvements et la recette. Les entrées common/profile/request/base sont des pointeurs jusqu'au terminal. Une copie de following conserve des vues : il faut son owner. |
+| Recherche / réparation | SearchRegistry, IncrementalSearchRegistry, NavigationSession | NavigationBuilder::search sélectionne une famille et efface l'autre. Les deux familles lisent values().strategy. La paire A* + D* Lite est assemblée uniquement dans transport/navigation_profile.cpp par deux snapshots résolus : cette composition doit devenir native. |
+| Domaines / but | GroundMesh, Volume, MovementSource, AgentPlanRequest | Ground et Volume ont des surcharges partagées ; variantes Volume et choix restent empruntés avant construction. source() avancé est exclusif d'une sélection catalogue. Le source mixte utilise les services communs, pas ground().volume() qui se remplacent. |
+| Smoothing ordonné | SmoothingSettings / SmoothingRegistry / smooth | Les clés de passes sont possédées par des strings/vector. Les permissions portent la révision exacte de la proposition et sont fournies au moment d'opérer ; elles ne sont pas une permission générale persistante du profil. |
+| Steering / conditions | SteeringRecipe, SteeringGuards, SteeringSelection | Recette et gardes partagent leurs programmes sous quotas. Les choix conditionnels/observations restent des vues d'appel ; la configuration durable ne possède actuellement que la recette fixe. |
+| Following / avoidance | NavigationFollowingSettings, PathFollowingBuilder, AvoidancePhaseSettings | Les poids et clés orientées sont des vues jusqu'à resolve, puis une table possédée. Les voisins/frame/certificats sont des observations d'appel, pas de la configuration à figer dans le profil. |
+| Reprise / longue distance | MovementExecution, NavigationSession, guideRecovery, regional route | Rejointure et arrêt observé ont des services réels ; il n'existe pas encore de builder unique recovery(). Une nouvelle recherche ne remplace jamais une autorité engagée ni son grant. |
+| Agent / session | NavigationBuilder::open/buildSession | Le plan/session copie la configuration et retient les sources construites. Le builder emprunte encore la configuration et les registres. Les durées de vie PMR/hôte restent explicites au-delà du terminal. |
+
+La façade Java NavigationProfile.Builder crée actuellement un setup commun
+partiel, une couche typée de profil puis les demandes. Ses champs repair
+sont traduits dans le transport en deuxième résolution ; la présence du code
+C++ dans ce transport ne fait pas de cette composition une API du kernel.
+Ce constat est la priorité concrète, avant de reproduire ce mécanisme dans
+une nouvelle façade fluent Java.
+
+La paire statique/réparation dispose maintenant d'un propriétaire C++ :
+NavigationProfileBuilder capture des valeurs déjà résolues et produit un
+NavigationProfile de deux snapshots au plus. Le résultat ne porte aucun
+monde, observation, registre ou corps actif. La dérivation réutilise
+NavigationConfigurationBuilder ; les tables mouvements/following et recettes
+restent partagées, avec leur upstream explicite. Les fonctions de calcul
+restent dans leurs familles, pas dans ce propriétaire de composition.
+
+Les révisions statique et de réparation sont valides et distinctes. Une
+configuration issue d'une demande ne devient pas un profil réutilisable.
+La politique de base autorise explicitement stratégie et ressources
+incrémentales ; le builder ne l'élargit jamais. Les limites de build bornent
+la dérivation de réparation ; le snapshot statique garde son contrat de
+résolution d'origine. Aucun grant n'est retenu ou recréé automatiquement.
+
+Le builder de setup est sérialisé et non copiable/non déplaçable ; son
+résultat contient des valeurs copiables/déplaçables. Les entrées par valeur
+survivent aux temporaires. Toute erreur de dérivation ou réentrance refuse
+le résultat entier. Construire un profil ne prépare/applique aucun mouvement.
+Le coût supplémentaire fixe du terminal est débité du grant fourni.
+
+Alternative retenue : valeurs possédées et résolution existante, plutôt
+qu'un arbre d'expressions général ou une chaîne de callbacks. Les gardes
+ont déjà un programme borné approprié à leur rôle ; elles ne justifient
+pas une deuxième machine d'exécution. Une unique strategy mutable entre
+recherche statique et réparation ne préserverait pas les demandes ouvertes.
+Introduire deux nouvelles clés dans chaque ancien snapshot toucherait
+aussi leurs origines et permissions ; les deux snapshots réutilisent ici
+les contrats opérationnels existants sous un seul résultat de profil.
+
+Cette première tranche ne capture PAS encore les couches common/profile/
+request non résolues. Les copies de records/string/vector standard ne
+rentrent pas dans les compteurs PMR des tables : pas de plafond agrégé
+exact de mémoire du profil revendiqué. La capture bornée des sous-chaînes,
+gardes durables, ouverture d'agent et grande syntaxe utilisateur restent
+dans T172. Une façade Java seule ne peut pas fermer ces obligations.
+
+Sources primaires indépendantes revérifiées le 9 novembre :
+- [C++ Core Guidelines, ownership et transfert](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) :
+  valeurs, RAII et distinction des références empruntées ; appui au contrat
+  de capture, sans spécifier nos quotas ou notre API.
+- [Eigen, pièges des expressions et temporaires](https://libeigen.gitlab.io/eigen/docs-nightly/TopicPitfalls.html) :
+  une expression paresseuse peut garder une référence expirée. Comparaison
+  des mécanismes, sans dépendance ou reprise d'algorithme Eigen.
+- [ROS 2, conception des paramètres](https://design.ros2.org/articles/ros_parameters.html) :
+  propriétaire identifié et validation atomique des groupes. Source de
+  conception, pas preuve d'une réalisation de notre profil.
+- [Standard C++, memory_resource](https://eel.is/c++draft/mem.res) :
+  ressource d'allocation/désallocation et contrat de durée de vie ; le
+  partage des données n'allonge pas la vie d'un upstream emprunté.
+- [Boost.Parameter, catégories d'arguments](https://www.boost.org/doc/libs/latest/libs/parameter/doc/html/index.html) :
+  entrée, transfert et forwarding sont des choix différents de la syntaxe
+  nommée. RGN n'ajoute ni Boost ni un framework d'expressions.
+
+Contrat : [profil natif](kernel.md#native-profile-composition).
+Qualification native : [contrôles ciblés](build.md#native-profile-composition).
+Le raccord de création initiale du transport C est la suite directe de
+cette unité. La résolution couplée des deux snapshots de demande reste
+dans navigation_request.cpp : elle doit également rejoindre le kernel ;
+le déplacement du seul assemblage initial ne clôt pas ce travail.
