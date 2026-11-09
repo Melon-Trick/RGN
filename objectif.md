@@ -198,6 +198,79 @@ Préserver les documents utilisateur, réutiliser arbres/caches, documenter les
 résultats dans les propriétaires et commit/push par unités cohérentes. Objectif
 global actif et backlog 17/22 tant que les obligations ouvertes ne sont pas prouvées.
 
+### P33 — décision du transport avant implémentation
+
+Premier raccord : ajouter rgnNavigationProfileCompose, appel C synchrone vers le
+constructeur composé existant. Il réutilise les entrées catalogue/options/sections
+et la publication de profils ; pas d'owner C mutable supplémentaire. Les fonctions
+existantes restent utilisées par leurs consommateurs et ne sont pas du code mort.
+Le nouveau descriptor distingue recherche (clé + limites), réparation (clé,
+ressources, révision) et smoothing (paramètres fixes + clés ordonnées). Absence
+hérite ; une sélection vide ou une collision dans la couche profil est refusée.
+Les clés extensibles restent des bytes explicites, jamais un enum de stratégies.
+Les déclarations communes et les sections capturées ne sont pas fusionnées dans C.
+
+Publier séparément les plafonds NavigationCaptureLimits et
+NavigationCompositionLimits, plus la longueur maximale de clé de résolution.
+input.work couvre conversion/capture/setup/résolution ; input.inputBytes borne
+le stockage temporaire C, capture et composition ensemble via son QuotaResource.
+Les quotas internes de capture/setup partagent cet upstream local ; tous leurs
+owners sont détruits avant son retour. Les snapshots/tables utilisent l'upstream
+durable existant et ne retiennent ni scratch, pointeur C, grant ou builder. Les
+recettes empruntées restent protégées par leurs owners existants pendant l'appel.
+Les statistiques distinguent conversion agrégée, capture, composition et tables ;
+les capacités standard de publication et métadonnées durables ne deviennent pas
+une promesse RSS. Aucun plafond implicite dérivé de la taille d'une fixture.
+
+Le smoothing réutilise son record de paramètres. Dans cette entrée, strategies
+et strategyCount doivent être nuls ; les clés viennent de la sélection ordonnée.
+maximumConfigurationBytes borne les records de clés wire et leurs bytes avant
+parcours ; les paramètres gradient/natural gardent le même décodage partagé.
+Pas de fausse passe pour contourner la validation existante. options.repair et
+la réparation de composition sont exclusifs ; une réparation commune est traduite
+par la même sous-chaîne native. La permission interne de dérivation ne donne pas
+de permission externe de requête.
+
+API additive : conserver les layouts/entrées ABI 5 existants ; nouveaux records
+et nouvelle fonction, sans les insérer dans un struct existant. Une ancienne
+bibliothèque ABI 5 ne promet pas ce nouveau symbole ; pas de fallback silencieux.
+Ajouter l'entrée au filtre jextract et vérifier sa génération et ses layouts.
+La façade Java restera à raccorder après cette unité C ; ne pas la déclarer
+qualifiée par une génération FFM seule.
+
+Alternatives : un handle de builder C ajouterait destruction, état partiel et
+pins persistants sans besoin pour ce setup data-only ; fusionner les sections
+dans Java/C créerait une deuxième sémantique ; modifier les layouts existants
+forcerait une rupture de tous leurs consommateurs ; limiter les clés aux enums
+existants perdrait le contrat extensible natif. L'appel synchrone reste O(C+S+K+P)
+de conversion pour C mouvements, S sélections, K caractères et P passes, auxquels
+s'ajoutent les coûts déjà chargés par les builders ; pas d'optimisation CPU annoncée.
+
+Sources primaires indépendantes revérifiées :
+
+- [C++ Core Guidelines I.26 et I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i26-if-you-want-a-cross-compiler-abi-use-a-c-style-subset) :
+  frontière C explicite, sans conteneur STL ni exception exportée. Ne prescrit
+  pas notre version ABI ou nos unités de quota.
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+  et [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  layouts natifs, portées, confinement et responsabilité des pointeurs étrangers.
+  Motive l'appel borné à l'arène et les layouts générés ; deux pages d'un même
+  travail, pas deux sources indépendantes.
+- [David Abrahams, Exception-Safety in Generic Components](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants et publication tout-ou-rien en cas de faute. Le grant consommé n'est
+  pas remboursé ; aucune dépendance Boost ajoutée.
+- [WG21 memory_resource](https://eel.is/c++draft/mem.res) :
+  contrat de ressource et durée de vie de l'allocateur utilisé par les conteneurs.
+  Le quota et la distinction scratch/durable restent notre responsabilité.
+
+Qualification déclarée : étendre les cinq catégories C section-request existantes
+avec composition/ordre, collisions/permissions, ressources, fermeture/threads,
+réalisation physique. Régressions profils/sections/mouvements et parités directes
+Ground/Volume/mixte concernées. Garder les 29 contrôles natifs comme preuve du
+contrat source, sans les relancer si le kernel ne change pas. Rebuild C et
+génération FFM Windows/Linux, vérification des nouveaux layouts ; aucune campagne
+Studio/Paper, aucune qualification de la future façade Java par ce seul lot.
+
 ### Critères de fin et suite de T172
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs

@@ -3756,3 +3756,11 @@ catégories fluent couvrent aussi les sections capturées et leur complétion
 disjointe. Ressources recompilées/repassées après ajout des compteurs stdout.
 Portée, commandes, compteurs et exclusions :
 docs/build.md#captured-profile-completion. Aucune nouvelle qualification C/Java.
+
+T172 P33 transport C : étendre les cinq catégories existantes section-request
+pour la composition native (valeurs/ordre, collisions/permissions, ressources,
+propriété/threads et parcours physiques). Régressions directes profile-request,
+profile-steering, movement-request, contrats/parités Ground/Volume/mixte.
+Rebuild des cibles affectées dans les deux arbres bindings existants, générer
+FFM sur les deux OS et comparer les nouveaux layouts C/Java. Pas de nouvelle
+qualification de la façade fluide Java, pas de campagne Studio/Paper ou SDK neuf.
