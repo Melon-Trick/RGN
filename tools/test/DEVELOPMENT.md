@@ -3715,3 +3715,11 @@ movements, resources, consumers. Tester la capture native et sa résolution cano
 puis les régressions directes navigation-profile et configuration/selection/validity/resources,
 profils de mouvements et following-configuration. Pas de campagne générale,
 ABI C inchangée et layout existant inchangé ; aucun Java/Studio modifié.
+
+
+P31c2 qualifié : cinq catégories configuration-capture et 22 régressions directes,
+27 contrôles distincts/OS. Propagation PMR des durées imbriquées vérifiée sous
+PMR global refusant ; trois couches cumulent passes/poids. Injection à chaque
+allocation du fixture de capture, mémoire/grant exacts et limites réduites.
+Ground/Volume physiquement préparés, sans nouvelle actuation/GUI/Java/sanitizer.
+Compteurs, commande et limites dans docs/build.md#captured-navigation-input.

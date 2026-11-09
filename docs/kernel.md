@@ -12520,3 +12520,66 @@ n'ajoute aucune synchronisation à une ressource PMR ou à une extension hôte.
 [Décisions, alternatives et trois sources indépendantes](architecture.md#shared-navigation-configuration).
 [Qualifications et mesures bornées](build.md#shared-navigation-configuration).
 Le grand DSL C++ et sa parité Java restent dans T172.
+
+
+<a id="captured-navigation-input"></a>
+## Capturer une composition non résolue — T172 P31c2
+
+NavigationConfigurationBuilder::capture fige les entrées actuellement fournies
+dans un NavigationConfigurationInput immuable. L'entrée détient les clés et
+passes de smoothing, poids/axes de following, sélections et surcharges de
+mouvements/durées ; elle partage catalogue, base, modèles et recettes possédés.
+
+~~~cpp
+auto captured = rgn::NavigationConfigurationBuilder()
+    .common(commonSettings, commonRevision)
+    .profile(profileOverrides, profileRevision)
+    .requestPolicy(requestPermissions)
+    .movements(catalogue, selectedKeys, movementRevision, movementOverrides)
+    .movementRequestPolicy(movementPermissions)
+    .capture(captureLimits, setupWork, durableMemory);
+
+// Après succès, les records/listes d'entrée peuvent disparaître.
+// Les upstreams et programmes hôtes partagés gardent leur contrat de durée de vie.
+if (captured.input) {
+    auto resolved = captured.input->resolve(
+        configurationRevision, resolutionLimits, requestWork, resultMemory);
+    // Le résultat publié possède ses valeurs ; captured.input peut être fermé.
+}
+~~~
+
+Les références restent valides jusqu'au retour de capture. Un temporaire passé
+dans LA MÊME expression que capture est admis ; appeler capture plus tard sur un
+builder dont les entrées sont déjà détruites reste invalide. Les setters
+synchrones existants ne changent pas silencieusement de contrat. Le DSL durable
+doit retenir l'input capturé, pas son builder emprunté.
+
+NavigationCaptureLimits possède maximumKeyBytes, maximumPasses, maximumWeights,
+maximumMovementItems, maximumDurations et maximumBytes : sommes sur toutes les
+couches et listes fournies, même si une couche sera remplacée à la résolution.
+Une stratégie simple de smoothing compte une passe ; les items comptent clés
+de sélection et patches. Zéro reste zéro. Les capacités physiques, coûts et
+durées ne sont pas validés par la capture ; le résolveur canonique reste l'unique
+responsable de leurs permissions, versions et cohérence.
+
+Le grant fourni couvre l'acquisition : éléments et caractères chargés avant
+copie/allocation variable. Il n'est pas retenu ou renouvelé. Les octets demandés
+du nouveau stockage PMR incluent état/contrôle d'input, conteneurs et croissance ;
+le contrôle de quota lui-même est upstream-owned et rapporté séparément.
+Les compteurs de travail/unités peuvent décrire un préfixe refusé ; aucun input
+partiel n'est publié. Sur échec, résidence publiée nulle, pic temporaire demandé
+conservé. Copies de l'input : partage O(1), sans parent supplémentaire.
+Une instance déplacée sans owner refuse resolve avec invalidSettings.
+
+resolve matérialise ses clés/passes dans les records standard du résolveur
+existant, après charges explicites, puis réutilise intégralement sa validation.
+Ces temporaires ont une taille logique bornée par l'input mais leurs capacités,
+contrôles standard et valeurs publiées ne sont pas comptés dans la limite PMR
+de capture. Ce contrat ne constitue pas une borne mémoire/RSS du moteur entier.
+Chaque résolution a ses temporaires/grant/PMR fournis ; l'immutabilité ne rend
+pas un upstream ou un modèle hôte automatiquement utilisable en concurrence.
+
+[Décisions, alternatives et trois sources indépendantes](architecture.md#captured-navigation-input).
+[Qualifications ciblées](build.md#captured-navigation-input).
+Les sous-chaînes de famille lisibles, conditions durables, agent/monde/but et
+leur exposition Java restent dans le grand DSL T172.

@@ -7899,3 +7899,94 @@ intégrations et arbres hors portée préservés. Pas de nouvelle copie SDK.
 Les captures non résolues common/profile/request, quotas agrégés et autres
 portions du DSL restent ouvertes. Le contrat natif reste la source du Java.
 Compteur global inchangé 17/22 : cette unité ne ferme pas une obligation globale.
+
+
+<a id="captured-navigation-input"></a>
+## Capture native des entrées non résolues — T172 P31c2
+
+NavigationConfigurationBuilder::capture produit un NavigationConfigurationInput
+partagé immuable, avec limites cumulées AVANT copie/allocation variable.
+input.resolve prépare des records locaux puis appelle le résolveur canonique ;
+permissions, fraîcheur, validation de toutes les couches et génération restrictive
+des mouvements gardent leur propriétaire existant. Aucun calcul Java ajouté.
+[Contrat et exemple](kernel.md#captured-navigation-input) ;
+[décisions, alternatives et trois sources indépendantes](architecture.md#captured-navigation-input).
+
+Cinq catégories nouvelles et 22 régressions directes, soit **27 CTests distincts
+validés par OS** Windows/Linux x64. Les régressions sont les douze navigation-profile,
+navigation-{configuration,selection,validity,resources}, les cinq profile et
+navigation-following-configuration. La portée a été déclarée avant code dans
+tools/test/DEVELOPMENT.md ; aucun lancement de campagne générale.
+
+- layers : common/profile/request, zéro explicite, origines/révisions, copie des
+  passes et poids avant mutation des sources ; refus canonique d'une permission
+  absente et d'une couche commune invalide malgré une surcharge ultérieure valide.
+- lifetime : clés longues et SSO, trois axes orientés, copie/move du handle,
+  source déplacée refusée, destruction de toutes les entrées puis deux résolutions
+  distinctes ; fermeture de l'input et conservation du résultat, libération finale.
+  Un record temporaire est aussi capturé dans la même expression.
+- movements : sélection/clés et catalogue hôte conservés, coûts/priorités sous
+  nouvelles révisions, générations profil/demande avec durées copiées ; sélection
+  explicitement vide distincte de l'héritage. Des descriptions fixes et modèles
+  opaques partagés sont capturés après suppression des variables de définition.
+  Base de profil retenue ; base issue d'une demande refusée par le même résolveur.
+- resources : trois couches de passes/poids comptées ensemble, plafonds mémoire
+  et collections, grant exact puis un crédit en moins, injection à chacun des
+  onze appels d'allocation observés du fixture, absence d'input partiel/fuite.
+  Items/durées de profil et demande partagent aussi leurs plafonds ; PMR global
+  rendu refusant pendant la capture de mouvements, pour contrôler les durées
+  imbriquées. Refus d'une réentrance depuis l'allocateur et du terminal à grant court.
+- consumers : capture de settings temporaires et listes/catalogues locaux,
+  destruction des entrées avant résolution puis des inputs/configurations avant
+  fin de plan ; préparation physique Ground et Volume sous gravité par les mêmes
+  NavigationBuilder, providers et modèles hôtes. Ce lot ne qualifie pas une
+  nouvelle actuation, observation, fenêtre Studio ou intégration Minecraft.
+
+Le fixture ressource à trois couches donne les mêmes compteurs sur les deux OS :
+169 crédits, 135 octets de clés, six passes, neuf poids, 5197 octets demandés
+résidents/pic de capture et onze allocations upstream observées. Le contrôle
+du quota est séparé ; aucun modèle/catalogue externe n'est dans ce fixture.
+Ce sont des compteurs d'un input de test, pas un budget recommandé, une mesure
+de RSS ou une borne de mémoire globale du moteur.
+
+Deux premières données de test étaient invalides et ont été corrigées : le
+suivi orienté simple exige zéro phases de look-ahead et une normale tangentielle ;
+chaque surcharge d'objectif exige une nouvelle révision de modèle. Un contrôle
+de permissions utilise également un fixture frais après la mutation volontaire
+des sources du cas de propriété. La validation de production n'a pas été réduite.
+Le témoin natif est lié à la fixture de forces déjà présente ; la configuration
+Linux a été régénérée explicitement après cette dépendance, sans inventer un
+exécutable sanitizer correspondant. Aucun résultat ASan/UBSan revendiqué.
+
+Reproduction, arbres existants et runtime MinGW configuré avant exécution :
+
+~~~text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target
+  rgn.configuration-capture-contracts rgn.navigation-profile-contracts
+  rgn.navigation-contracts rgn.profile-contracts rgn.navigation-following-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R
+  "^rgn[.](configuration-capture-.*|navigation-profile-.*|navigation-(configuration|selection|validity|resources)|profile-.*|navigation-following-configuration)$"
+~~~
+
+Les retours à la ligne ci-dessus servent la lecture ; chaque commande est à
+réunir sur une ligne. Après les diagnostics, seuls les cas touchés sont rejoués ;
+27 désigne les contrôles distincts, pas une campagne réexécutée inutilement.
+
+clang-format 22.1.8 write/check : 460 fichiers détenus, zéro écart final.
+clang-tidy 22 : deux nouvelles unités et header configuration, trois chemins
+changés parsés, zéro diagnostic et aucun changé non parsé ; 407 autres chemins
+d'inventaire restent hors de cet audit. Revue des emprunts, copies, offsets SSO
+et coûts complétée au code. Les vues de clés sont formées après reserve du
+conteneur pour rester stables, y compris avec des petites chaînes inline.
+
+API native ajoutée, layout des classes préexistantes et ABI C inchangés.
+Les bindings ne sont pas encore exposés à ce nouvel input durable ; aucune
+qualification Java/package/Studio/Paper supplémentaire déduite du lot.
+Les copies standard temporaires/publication sont hors du compteur PMR de capture :
+taille logique bornée, capacité/métadonnées standard distinctes. Pas de gain
+CPU/RSS revendiqué, pas de hot path de recherche ou mouvement remplacé ;
+les FlameGraphs de P31c1 sont conservés. Arbres/outils/fixtures réutilisés,
+aucune copie SDK, rapport/cache/runtime implicite ou modification des licences.
+
+Le vocabulaire fluent de routing/smoothing et du profil complet, les conditions,
+agent/monde/but et leur parité Java restent dans T172. Compteur global 17/22.

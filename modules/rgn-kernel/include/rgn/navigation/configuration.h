@@ -147,6 +147,7 @@ struct FollowingConfigurationStatistics {
 namespace navigation_detail {
 struct MovementConfiguration;
 struct FollowingConfiguration;
+struct ConfigurationInput;
 }
 class NavigationConfigurationBuilder;
 class NavigationConfiguration {
@@ -252,6 +253,19 @@ struct NavigationConfigurationResult {
     std::optional<NavigationConfiguration> configuration;
     MovementCatalogueStatus movementIssue{MovementCatalogueStatus::ready};
 };
+// Aggregate limits on new captured data across all supplied layers. Existing
+// catalogue/base/recipe/model owners are shared and excluded from new bytes.
+struct NavigationCaptureLimits {
+    std::size_t maximumKeyBytes, maximumPasses, maximumWeights, maximumMovementItems,
+        maximumDurations, maximumBytes;
+};
+struct NavigationCaptureStatistics {
+    std::uint64_t work{};
+    std::size_t keyBytes{}, passes{}, weights{}, movementItems{}, durations{};
+    std::size_t residentBytes{}, peakBytes{}, quotaControlBytes{};
+};
+class NavigationConfigurationInput;
+struct NavigationConfigurationCapture;
 // Setup only: unresolved inputs borrowed through resolve; base captures its
 // immutable snapshot. Result owns/shares all values/keys. Every resourceful
 // snapshot retains an upstream allocation even when no tables are configured.
@@ -291,8 +305,14 @@ public:
                                           NavigationResolutionLimits,
                                           WorkBudget&,
                                           std::pmr::memory_resource&) const;
+    // All borrowed inputs must remain valid/unchanged through capture. This
+    // freezes data only: permissions, revisions and model validity are resolved
+    // later. Captured inputs retain their upstream, not a work grant.
+    NavigationConfigurationCapture
+    capture(NavigationCaptureLimits, WorkBudget&, std::pmr::memory_resource&) const noexcept;
 
 private:
+    friend class NavigationConfigurationInput;
     struct Draft {
         ConfigurationStatus status;
         std::shared_ptr<NavigationConfiguration::State> data;
@@ -319,5 +339,28 @@ private:
     std::optional<SourceRevision> movementRequestRevision_;
     std::optional<MovementRequestPolicy> movementPolicy_;
     mutable bool busy_{}, fault_{};
+};
+
+// Immutable, transferable input composition. Copies share all captured data.
+// Upstreams and shared host extensions outlive the last copy. A moved-from
+// input rejects resolve. No registry, live body/world, grant or authority retained.
+class NavigationConfigurationInput {
+public:
+    NavigationConfigurationResult resolve(SourceRevision,
+                                          NavigationResolutionLimits,
+                                          WorkBudget&,
+                                          std::pmr::memory_resource&) const noexcept;
+
+private:
+    friend class NavigationConfigurationBuilder;
+    explicit NavigationConfigurationInput(
+        std::shared_ptr<const navigation_detail::ConfigurationInput> data) noexcept
+        : data_(std::move(data)) {}
+    std::shared_ptr<const navigation_detail::ConfigurationInput> data_;
+};
+struct NavigationConfigurationCapture {
+    ConfigurationStatus status;
+    std::optional<NavigationConfigurationInput> input;
+    NavigationCaptureStatistics statistics;
 };
 } // namespace rgn
