@@ -5,6 +5,7 @@
 #include "declared_input.h"
 #include "execution_proposal.h"
 #include "steering_wire.h"
+#include "steering_recipe.h"
 #include "steering_phase_host.h"
 #include <rgn/movement/sampled_movement.h>
 #include <rgn/support/quota_resource.h>
@@ -394,7 +395,9 @@ RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
                                  CompositionStorage& storage,
                                  SteeringComposition& decoded,
                                  RgnSteeringPhaseReport& output,
-                                 RgnSteeringSelectedPhaseReport* selected) {
+                                 RgnSteeringSelectedPhaseReport* selected,
+                                 const SteeringRecipe* recipe,
+                                 std::optional<BoundSteeringComposition>& bound) {
     if (selection) {
         QuotaResource conversion(input.maximumConversionBytes, *std::pmr::new_delete_resource());
         const auto chosen = selectComposition(input, selection, work, conversion);
@@ -408,8 +411,16 @@ RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
         selected->hasBranch = 1;
         composition = &selection.choices()[*chosen.branch];
     }
-    const auto status =
-        decodeComposition(input, &composition->axes, composition, work, storage, decoded);
+    SteeringStatus status;
+    if (recipe) {
+        auto binding = bindRecipe(*recipe, input, composition, work);
+        status = binding.status;
+        bound = std::move(binding.composition);
+        if (bound)
+            decoded = bound->view();
+    } else {
+        status = decodeComposition(input, &composition->axes, composition, work, storage, decoded);
+    }
     if (status != SteeringStatus::ready) {
         output.preferenceStatus = reportStatus(status, output.preference.preference.issue);
         return output.preferenceStatus;
@@ -486,7 +497,8 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        RgnSteeringPhaseReport* output,
                        RgnSteeringSelectedPhaseReport* selected,
                        const RgnSteeringSpringSettings* spring = nullptr,
-                       const ProfilePhase* profile = nullptr) {
+                       const ProfilePhase* profile = nullptr,
+                       const SteeringRecipe* recipe = nullptr) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -494,7 +506,8 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
     output->preferenceStatus = rgnAbsent;
     if (CallGuard::busy())
         return rgnReentrant;
-    if (!input || bool(composition) == bool(selection) || !host || !host->resolve || !host->validate
+    if (!input || bool(composition) == bool(selection) || (recipe && selection) || !host
+        || !host->resolve || !host->validate
         || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
         || !validPhaseInput(*input, !profile))
         return rgnInvalid;
@@ -512,8 +525,17 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         const ReportWork reportWork{plan->work, *output};
         CompositionStorage storage;
         SteeringComposition decoded{};
-        const auto status = decodePhaseComposition(
-            steering, composition, selection, plan->work, storage, decoded, *output, selected);
+        std::optional<BoundSteeringComposition> bound;
+        const auto status = decodePhaseComposition(steering,
+                                                   composition,
+                                                   selection,
+                                                   plan->work,
+                                                   storage,
+                                                   decoded,
+                                                   *output,
+                                                   selected,
+                                                   recipe,
+                                                   bound);
         if (status != rgnReady)
             return status;
         std::optional<NavigationConfiguration> standalone;
@@ -715,7 +737,8 @@ RgnStatus continuePhase(RgnPlan* plan,
                         RgnExecutionCommand* command,
                         RgnRevision* steeringBoundary,
                         RgnSteeringSelectedPhaseReport* output,
-                        const ProfilePhase* profile = nullptr) {
+                        const ProfilePhase* profile = nullptr,
+                        const SteeringRecipe* recipe = nullptr) {
     if (!command || !steeringBoundary || !output)
         return rgnInvalid;
     *command = {};
@@ -731,7 +754,8 @@ RgnStatus continuePhase(RgnPlan* plan,
     const ReportWork reportWork{plan->work, phase};
     phase.hasExecution = 1;
     executionReport(phase.execution, *plan, {ExecutionEvent::none, owner.report()});
-    if (!input || bool(composition) == bool(selection) || !host || !host->resolve || !host->validate
+    if (!input || bool(composition) == bool(selection) || (recipe && selection) || !host
+        || !host->resolve || !host->validate
         || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
         || (!profile && !validPhaseModel(*input)) || !std::isfinite(input->duration)
         || input->duration <= 0)
@@ -755,8 +779,17 @@ RgnStatus continuePhase(RgnPlan* plan,
         steering.maximumConversionBytes = retained.conversionBytes;
         CompositionStorage storage;
         SteeringComposition decoded{};
-        const auto status = decodePhaseComposition(
-            steering, composition, selection, plan->work, storage, decoded, phase, output);
+        std::optional<BoundSteeringComposition> bound;
+        const auto status = decodePhaseComposition(steering,
+                                                   composition,
+                                                   selection,
+                                                   plan->work,
+                                                   storage,
+                                                   decoded,
+                                                   phase,
+                                                   output,
+                                                   recipe,
+                                                   bound);
         if (status != rgnReady)
             return status;
         const auto& settings = *retained.configuration.values().steering;
@@ -914,18 +947,19 @@ bool validProfileIntent(const RgnSteeringExtendedComposition* composition,
 }
 }
 
-extern "C" RgnStatus
-rgnNavigationProfilePrepareSteeringPhase(const RgnNavigationProfile* profile,
-                                         const RgnProfileSteeringPhaseInput* input,
-                                         const RgnSteeringExtendedComposition* composition,
-                                         const RgnSteeringSelection* selection,
-                                         const RgnSteeringGuardSelection* guards,
-                                         const RgnSteeringPhaseHost* host,
-                                         const RgnSnapshotPoseHost* pose,
-                                         const RgnAvoidanceAttempt* avoidance,
-                                         const RgnSteeringBoundary* boundary,
-                                         RgnPlan** handle,
-                                         RgnSteeringSelectedPhaseReport* output) {
+namespace {
+RgnStatus prepareProfilePhase(const RgnNavigationProfile* profile,
+                              const RgnProfileSteeringPhaseInput* input,
+                              const RgnSteeringExtendedComposition* composition,
+                              const RgnSteeringSelection* selection,
+                              const RgnSteeringGuardSelection* guards,
+                              const RgnSteeringPhaseHost* host,
+                              const RgnSnapshotPoseHost* pose,
+                              const RgnAvoidanceAttempt* avoidance,
+                              const RgnSteeringBoundary* boundary,
+                              RgnPlan** handle,
+                              RgnSteeringSelectedPhaseReport* output,
+                              const SteeringRecipe* recipe = nullptr) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -972,21 +1006,22 @@ rgnNavigationProfilePrepareSteeringPhase(const RgnNavigationProfile* profile,
                         &output->phase,
                         output,
                         nullptr,
-                        &resolved);
+                        &resolved,
+                        recipe);
 }
 
-extern "C" RgnStatus
-rgnSteeringContinueProfilePhase(RgnPlan* plan,
-                                const RgnProfileSteeringNextPhase* input,
-                                const RgnSteeringExtendedComposition* composition,
-                                const RgnSteeringSelection* selection,
-                                const RgnSteeringGuardSelection* guards,
-                                const RgnSteeringPhaseHost* host,
-                                const RgnAvoidanceAttempt* avoidance,
-                                const RgnSteeringBoundary* boundary,
-                                RgnExecutionCommand* command,
-                                RgnRevision* permit,
-                                RgnSteeringSelectedPhaseReport* output) {
+RgnStatus continueProfilePhase(RgnPlan* plan,
+                               const RgnProfileSteeringNextPhase* input,
+                               const RgnSteeringExtendedComposition* composition,
+                               const RgnSteeringSelection* selection,
+                               const RgnSteeringGuardSelection* guards,
+                               const RgnSteeringPhaseHost* host,
+                               const RgnAvoidanceAttempt* avoidance,
+                               const RgnSteeringBoundary* boundary,
+                               RgnExecutionCommand* command,
+                               RgnRevision* permit,
+                               RgnSteeringSelectedPhaseReport* output,
+                               const SteeringRecipe* recipe = nullptr) {
     if (!command || !permit || !output)
         return rgnInvalid;
     *command = {};
@@ -1015,5 +1050,176 @@ rgnSteeringContinueProfilePhase(RgnPlan* plan,
                          command,
                          permit,
                          output,
-                         &resolved);
+                         &resolved,
+                         recipe);
+}
+
+} // namespace
+
+extern "C" RgnStatus
+rgnNavigationProfilePrepareSteeringPhase(const RgnNavigationProfile* profile,
+                                         const RgnProfileSteeringPhaseInput* input,
+                                         const RgnSteeringExtendedComposition* composition,
+                                         const RgnSteeringSelection* selection,
+                                         const RgnSteeringGuardSelection* guards,
+                                         const RgnSteeringPhaseHost* host,
+                                         const RgnSnapshotPoseHost* pose,
+                                         const RgnAvoidanceAttempt* avoidance,
+                                         const RgnSteeringBoundary* boundary,
+                                         RgnPlan** handle,
+                                         RgnSteeringSelectedPhaseReport* output) {
+    return prepareProfilePhase(profile,
+                               input,
+                               composition,
+                               selection,
+                               guards,
+                               host,
+                               pose,
+                               avoidance,
+                               boundary,
+                               handle,
+                               output);
+}
+extern "C" RgnStatus
+rgnSteeringContinueProfilePhase(RgnPlan* plan,
+                                const RgnProfileSteeringNextPhase* input,
+                                const RgnSteeringExtendedComposition* composition,
+                                const RgnSteeringSelection* selection,
+                                const RgnSteeringGuardSelection* guards,
+                                const RgnSteeringPhaseHost* host,
+                                const RgnAvoidanceAttempt* avoidance,
+                                const RgnSteeringBoundary* boundary,
+                                RgnExecutionCommand* command,
+                                RgnRevision* permit,
+                                RgnSteeringSelectedPhaseReport* output) {
+    return continueProfilePhase(plan,
+                                input,
+                                composition,
+                                selection,
+                                guards,
+                                host,
+                                avoidance,
+                                boundary,
+                                command,
+                                permit,
+                                output);
+}
+
+extern "C" RgnStatus
+rgnSteeringRecipePreparePhase(const RgnSteeringRecipe* handle,
+                              const RgnSteeringPhaseInput* input,
+                              const RgnSteeringExtendedComposition* composition,
+                              const RgnSteeringSpringSettings* spring,
+                              const RgnSteeringPhaseHost* host,
+                              const RgnSteeringBoundary* boundary,
+                              RgnPlan** plan,
+                              RgnSteeringSelectedPhaseReport* output) {
+    if (!plan || !output)
+        return rgnInvalid;
+    *plan = nullptr;
+    *output = {};
+    output->phase.preferenceStatus = rgnAbsent;
+    const SteeringRecipe* recipe{};
+    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
+        return status;
+    return preparePhase(input,
+                        composition,
+                        {},
+                        host,
+                        boundary,
+                        plan,
+                        &output->phase,
+                        output,
+                        spring,
+                        nullptr,
+                        recipe);
+}
+
+extern "C" RgnStatus
+rgnNavigationProfilePrepareSteeringRecipePhase(const RgnSteeringRecipe* handle,
+                                               const RgnNavigationProfile* profile,
+                                               const RgnProfileSteeringPhaseInput* input,
+                                               const RgnSteeringExtendedComposition* composition,
+                                               const RgnSteeringPhaseHost* host,
+                                               const RgnSnapshotPoseHost* pose,
+                                               const RgnAvoidanceAttempt* avoidance,
+                                               const RgnSteeringBoundary* boundary,
+                                               RgnPlan** plan,
+                                               RgnSteeringSelectedPhaseReport* output) {
+    if (!plan || !output)
+        return rgnInvalid;
+    *plan = nullptr;
+    *output = {};
+    output->phase.preferenceStatus = rgnAbsent;
+    const SteeringRecipe* recipe{};
+    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
+        return status;
+    return prepareProfilePhase(profile,
+                               input,
+                               composition,
+                               nullptr,
+                               nullptr,
+                               host,
+                               pose,
+                               avoidance,
+                               boundary,
+                               plan,
+                               output,
+                               recipe);
+}
+
+extern "C" RgnStatus
+rgnSteeringRecipeContinuePhase(const RgnSteeringRecipe* handle,
+                               RgnPlan* plan,
+                               const RgnSteeringNextPhase* input,
+                               const RgnSteeringExtendedComposition* composition,
+                               const RgnSteeringPhaseHost* host,
+                               const RgnSteeringBoundary* boundary,
+                               RgnExecutionCommand* command,
+                               RgnRevision* permit,
+                               RgnSteeringSelectedPhaseReport* output) {
+    if (!command || !permit || !output)
+        return rgnInvalid;
+    *command = {};
+    *permit = {};
+    *output = {};
+    output->phase.preferenceStatus = rgnAbsent;
+    const SteeringRecipe* recipe{};
+    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
+        return status;
+    return continuePhase(
+        plan, input, composition, {}, host, boundary, command, permit, output, nullptr, recipe);
+}
+extern "C" RgnStatus
+rgnSteeringRecipeContinueProfilePhase(const RgnSteeringRecipe* handle,
+                                      RgnPlan* plan,
+                                      const RgnProfileSteeringNextPhase* input,
+                                      const RgnSteeringExtendedComposition* composition,
+                                      const RgnSteeringPhaseHost* host,
+                                      const RgnAvoidanceAttempt* avoidance,
+                                      const RgnSteeringBoundary* boundary,
+                                      RgnExecutionCommand* command,
+                                      RgnRevision* permit,
+                                      RgnSteeringSelectedPhaseReport* output) {
+    if (!command || !permit || !output)
+        return rgnInvalid;
+    *command = {};
+    *permit = {};
+    *output = {};
+    output->phase.preferenceStatus = rgnAbsent;
+    const SteeringRecipe* recipe{};
+    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
+        return status;
+    return continueProfilePhase(plan,
+                                input,
+                                composition,
+                                nullptr,
+                                nullptr,
+                                host,
+                                avoidance,
+                                boundary,
+                                command,
+                                permit,
+                                output,
+                                recipe);
 }

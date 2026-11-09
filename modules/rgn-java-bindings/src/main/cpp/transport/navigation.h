@@ -3259,6 +3259,48 @@ RGN_JAVA_API RgnStatus rgnExecutionSample(RgnPlan* plan,
                                           uint64_t maximumWork,
                                           RgnExecutionSamples* samples);
 
+/* Recipes are borrowed only through these synchronous attempts. The published
+ * phase never retains the recipe handle. Continuation consumes the plan's
+ * remaining grant and retained configuration; no grant or profile replacement. */
+RGN_JAVA_API RgnStatus rgnSteeringRecipePreparePhase(const RgnSteeringRecipe*,
+                                                     const RgnSteeringPhaseInput*,
+                                                     const RgnSteeringExtendedComposition*,
+                                                     const RgnSteeringSpringSettings*,
+                                                     const RgnSteeringPhaseHost*,
+                                                     const RgnSteeringBoundary*,
+                                                     RgnPlan**,
+                                                     RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus
+rgnNavigationProfilePrepareSteeringRecipePhase(const RgnSteeringRecipe*,
+                                               const RgnNavigationProfile*,
+                                               const RgnProfileSteeringPhaseInput*,
+                                               const RgnSteeringExtendedComposition*,
+                                               const RgnSteeringPhaseHost*,
+                                               const RgnSnapshotPoseHost*,
+                                               const RgnAvoidanceAttempt*,
+                                               const RgnSteeringBoundary*,
+                                               RgnPlan**,
+                                               RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRecipeContinuePhase(const RgnSteeringRecipe*,
+                                                      RgnPlan*,
+                                                      const RgnSteeringNextPhase*,
+                                                      const RgnSteeringExtendedComposition*,
+                                                      const RgnSteeringPhaseHost*,
+                                                      const RgnSteeringBoundary*,
+                                                      RgnExecutionCommand*,
+                                                      RgnRevision*,
+                                                      RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRecipeContinueProfilePhase(const RgnSteeringRecipe*,
+                                                             RgnPlan*,
+                                                             const RgnProfileSteeringNextPhase*,
+                                                             const RgnSteeringExtendedComposition*,
+                                                             const RgnSteeringPhaseHost*,
+                                                             const RgnAvoidanceAttempt*,
+                                                             const RgnSteeringBoundary*,
+                                                             RgnExecutionCommand*,
+                                                             RgnRevision*,
+                                                             RgnSteeringSelectedPhaseReport*);
+
 #ifdef __cplusplus
 }
 #endif
