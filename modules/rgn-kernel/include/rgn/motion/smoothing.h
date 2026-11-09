@@ -12,12 +12,17 @@ namespace smoothingAlgorithms {
 inline constexpr std::string_view greedyShortcut = "rgn.greedy-shortcut";
 inline constexpr std::string_view catmullRom = "rgn.catmull-rom";
 inline constexpr std::string_view gradientDescent = "rgn.gradient-descent";
+inline constexpr std::string_view naturalCubic = "rgn.natural-cubic";
 }
 struct SmoothingGradientSettings {
     // Dimensionless fidelity and projected step. step <= 1/(4 + fidelityWeight).
     double fidelityWeight, step;
     double maximumDisplacement, convergenceDistance; // World length.
     std::size_t maximumIterations;                   // Per eligible window.
+};
+struct SmoothingNaturalSettings {
+    double maximumDisplacement;      // Length of any editable knot's change.
+    double maximumAccelerationError; // Length/time^2, realized cubic residual.
 };
 struct SmoothingSettings {
     std::string strategy;
@@ -27,6 +32,7 @@ struct SmoothingSettings {
     std::vector<std::string> chain{};
     std::size_t maximumPasses{};
     std::optional<SmoothingGradientSettings> gradient{};
+    std::optional<SmoothingNaturalSettings> natural{};
 
     [[nodiscard]] std::span<const std::string> strategies() const noexcept {
         return chain.empty() ? std::span(&strategy, 1) : std::span(chain);
@@ -64,6 +70,12 @@ struct SmoothingKnot {
     Vec3 position, velocity; // World length and length/time.
     double time;             // Sequence-local time, in the same units as phase.end.
 };
+// Constraints on the realized cubic reference, not only proposed knots.
+// The finite nonnegative allowance is an acceleration norm in length/time^2.
+struct SmoothingCurveConstraints {
+    double maximumAccelerationError;
+    bool zeroBoundaryAcceleration;
+};
 // Strategy selects trials; the shared service owns eligibility, physical
 // preparation, exact objective checks, atomic buffers and publication. Shortcut
 // ranges start at position() and have an EXCLUSIVE end. keep() advances one phase.
@@ -84,6 +96,12 @@ public:
     // The outer times/states, model, support and host state remain fixed.
     // A rejected proposal leaves the cursor and all selected phases intact.
     virtual SmoothingTrial reshape(std::span<const SmoothingKnot> knots) = 0;
+    // Optional stronger trial: preserve the same outer states/times and require
+    // the realized references to satisfy the curve constraints. A legacy pass
+    // cannot claim these guarantees from knots or endpoint samples alone.
+    virtual SmoothingTrial reshape(std::span<const SmoothingKnot>, SmoothingCurveConstraints) {
+        return {MovementStatus::unsupported, false};
+    }
     virtual MovementStatus keep() = 0;
 };
 using SmoothingFunction = std::function<MovementStatus(SmoothingPass&, WorkContext&)>;

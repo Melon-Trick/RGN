@@ -3116,3 +3116,12 @@ résolus, l'effet d'une population courante, les refus physiques/quotas,
 la fermeture du profil, la réentrance et les continuations de l'autorité
 existante. Reprendre ensuite les tâches JVM ciblées correspondantes avec
 les déclarations FFM régénérées ; aucune campagne Studio/Paper globale.
+
+Pour le noyau de spline naturelle T171, cibler les cinq catégories
+`^rgn[.]smoothing-natural-(geometry|numeric|physics|resources|composition)$`,
+puis les régressions directes `^rgn[.]smoothing-(catmull-|gradient-|chain|validity|configuration)`
+et `rgn.navigation-smoothing-native-integration`. Vérifier les dérivées
+réalisées et conditions de bord, le déplacement minimal borné, les refus du
+corps/modèle, les quotas et le rollback. Pas de campagne entière du kernel
+ou Studio. Le transport C/Java est une unité ultérieure de T171, non qualifiée
+par ces seuls tests C++.

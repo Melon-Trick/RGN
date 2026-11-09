@@ -56,6 +56,11 @@ public:
     SourceRevision revision() const noexcept override {
         return revision_;
     }
+    std::optional<MovementCubicReference>
+    cubicReference(const MovementCandidate& candidate) const noexcept override {
+        const auto controls = movement_detail::controls(candidate.request(), candidate.program());
+        return controls ? std::optional{MovementCubicReference{*controls}} : std::nullopt;
+    }
     MovementPrediction
     predict(const MovementRequest& r, Vec3 gravity, WorkContext& context) const override {
         return predictReference(r, gravity, context, description_.poseFromWorld);

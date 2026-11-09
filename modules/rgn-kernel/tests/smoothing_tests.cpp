@@ -48,9 +48,14 @@ struct MutableModel final : MovementModel {
     std::shared_ptr<const MovementModel> base;
     SourceRevision version{13, 1};
     std::function<double(const MovementRequest&, double)> price;
+    bool attestCubic{};
     explicit MutableModel(std::shared_ptr<const MovementModel> value) : base(std::move(value)) {}
     SourceRevision revision() const noexcept override {
         return version;
+    }
+    std::optional<MovementCubicReference>
+    cubicReference(const MovementCandidate& candidate) const noexcept override {
+        return attestCubic ? base->cubicReference(candidate) : std::nullopt;
     }
     MovementPrediction predict(const MovementRequest& r, Vec3 g, WorkContext& c) const override {
         auto p = base->predict(r, g, c);
@@ -97,13 +102,13 @@ struct Fixture {
     void rebuild() {
         rebuild(phases);
     }
-    void rebuild(std::span<const MovementPhase> path) {
+    void rebuild(std::span<const MovementPhase> path, MovementState initial = state(0)) {
         WorkBudget work(credits);
         auto p = MovementSequenceBuilder()
                      .phases(path)
                      .checks({65536, 1e-7, 1e-7})
                      .limits(caps)
-                     .prepare({state(0), path.back().endpoint.value(), {1}},
+                     .prepare({initial, path.back().endpoint.value(), {1}},
                               world,
                               endpointQueries,
                               {15, 1},
@@ -256,25 +261,41 @@ void preparePhysicalBend(Fixture& f) {
                           MovementPhase{f.model, {}, 2, point(2, 6)}};
     f.rebuild(path);
 }
-void executeSmoothed(Fixture& f, std::unique_ptr<MovementSequence> sequence, Vec3 midpoint) {
+void executeSmoothed(Fixture& f,
+                     std::unique_ptr<MovementSequence> sequence,
+                     Vec3 midpoint,
+                     bool ground = false) {
     WorkBudget physics(credits), executionWork(credits);
     const auto terminal = sequence->request().terminal.position;
-    struct AirContacts final : GroundContacts {
+    struct PlaneContacts final : GroundContacts {
+        bool supported{};
         double plane() const noexcept override {
             return 0;
         }
-        std::optional<MovementSupport> contact(Vec3, Vec3) const override {
-            return {};
+        std::optional<MovementSupport> contact(Vec3 position, Vec3 velocity) const override {
+            return supported && position.y == 0 && velocity.y == 0
+                       ? std::optional{MovementSupport{1}}
+                       : std::nullopt;
         }
         bool covers(const Aabb&) const override {
-            return false;
+            return supported;
         }
     } contacts;
+    contacts.supported = ground;
     ForceHost host(f.world,
                    contacts,
                    {1},
-                   point(0, 0),
-                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7});
+                   sequence->request().initial,
+                   {2,
+                    1000,
+                    20,
+                    20,
+                    1e-7,
+                    1e-7,
+                    1e-7,
+                    1 << 16,
+                    ground ? ForceConstraint::support : ForceConstraint::freeSpace,
+                    1e-7});
     MovementExecution execution(std::move(sequence),
                                 f.world,
                                 nullptr,
@@ -455,6 +476,378 @@ void gradientPhysical(bool chainMode) {
     const auto midpoint = chainMode ? Vec3{.675, 0, .075} : Vec3{.8, 0, .2};
     executeSmoothed(f, std::move(result.sequence), midpoint);
 }
+
+SmoothingSettings naturalSettings() {
+    auto result = settings();
+    result.strategy = smoothingAlgorithms::naturalCubic;
+    result.natural = SmoothingNaturalSettings{8, 1e-8};
+    return result;
+}
+void naturalLine(Fixture& fixture, bool ground = false, Vec3 origin = {}) {
+    auto initial = state(0);
+    initial.position = origin;
+    initial.support = ground ? std::optional{MovementSupport{1}} : std::nullopt;
+    std::array<MovementPhase, 3> path;
+    for (std::size_t i = 0; i < path.size(); ++i) {
+        auto endpoint = initial;
+        endpoint.position.x += i + 1;
+        path[i] = {fixture.model, {}, 1, endpoint};
+    }
+    fixture.allowReshape = true;
+    fixture.rebuild(path, initial);
+}
+void verifyNatural(const MovementSequence& sequence,
+                   MovementWorld& world,
+                   rgn_tests::TrackingResource& memory,
+                   double error = 1e-8) {
+    WorkBudget work(credits);
+    std::optional<Vec3> previous;
+    const auto phases = sequence.phases();
+    for (std::size_t i = 0; i < phases.size(); ++i) {
+        const auto& phase = phases[i];
+        const auto duration = phase.candidate.request().duration;
+        const auto begin =
+            sampleMovement(*phase.model, phase.candidate, 0, world, 65536, work, memory);
+        const auto end =
+            sampleMovement(*phase.model, phase.candidate, duration, world, 65536, work, memory);
+        require(begin.status == MovementStatus::ready && end.status == MovementStatus::ready,
+                "actual model reference is sampleable");
+        require(i != 0 || begin.sample.acceleration.length() <= error,
+                "natural initial acceleration");
+        require(i + 1 != phases.size() || end.sample.acceleration.length() <= error,
+                "natural terminal acceleration");
+        require(!previous || (begin.sample.acceleration - *previous).length() <= error,
+                "actual acceleration is continuous across each unprotected join");
+        previous = end.sample.acceleration;
+    }
+}
+void naturalGeometry() {
+    Fixture f;
+    naturalLine(f);
+    WorkBudget work(credits);
+    auto result = f.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    require(result.report.changed && result.report.statistics.reshapes == 1,
+            "one natural run accepted");
+    const auto phases = result.sequence->phases();
+    require(
+        (phases[0].candidate.request().terminal.position - Vec3{.5, 0, 0}).length() < 1e-12
+            && (phases[1].candidate.request().terminal.position - Vec3{2.5, 0, 0}).length() < 1e-12
+            && (phases[0].candidate.request().terminal.velocity - Vec3{1.5, 0, 0}).length() < 1e-12
+            && phases[0].candidate.request().initial == f.input->request().initial
+            && result.sequence->request().terminal == f.input->request().terminal,
+        "analytic three-segment rest-to-rest curve, with all protected states intact");
+    auto sample =
+        sampleMovement(*phases[0].model, phases[0].candidate, .5, f.world, 65536, work, f.memory);
+    require(sample.status == MovementStatus::ready
+                && (sample.sample.position - Vec3{.0625, 0, 0}).length() < 1e-12
+                && (sample.sample.acceleration - Vec3{1.5, 0, 0}).length() < 1e-12,
+            "first segment is x(t)=t^3/2, not a Catmull tangent approximation");
+    verifyNatural(*result.sequence, f.world, f.memory);
+
+    // Exact rational oracle: dense interpolation/KKT elimination using rational
+    // arithmetic, independently of the production adjoints and QR projection.
+    const std::array path{MovementPhase{f.model, {}, 1, point(1, 0)},
+                          MovementPhase{f.model, {}, 1, point(1, 2)},
+                          MovementPhase{f.model, {}, 2, point(2, 2)},
+                          MovementPhase{f.model, {}, 1, point(3, 2)}};
+    f.rebuild(path);
+    result = f.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    const std::array<Vec3, 3> expected{
+        {{36. / 209, 0, 78. / 209}, {881. / 836, 0, 2393. / 1254}, {2395. / 836, 0, 2611. / 1254}}};
+    for (std::size_t i = 0; i < expected.size(); ++i)
+        require((result.sequence->phases()[i].candidate.request().terminal.position - expected[i])
+                        .length()
+                    < 1e-11,
+                "nonuniform minimum-deformation positions match the rational oracle");
+    verifyNatural(*result.sequence, f.world, f.memory);
+    auto spatial = path;
+    for (auto& phase : spatial)
+        phase.endpoint->position.y = phase.endpoint->position.z / 2;
+    f.rebuild(spatial);
+    result = f.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    require(result.report.changed, "the same solver operates on all three components");
+    verifyNatural(*result.sequence, f.world, f.memory);
+}
+void naturalNumeric() {
+    Fixture f;
+    f.allowReshape = true;
+    WorkBudget work(credits);
+    const std::array single{MovementPhase{f.model, {}, 1, state(1)}};
+    f.rebuild(single);
+    auto result = f.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    require(!result.report.changed && !result.report.statistics.attempts,
+            "two nodes offer no editable interior boundary, not a fake natural success");
+    const std::array two{MovementPhase{f.model, {}, 1, state(1)},
+                         MovementPhase{f.model, {}, 1, state(2)}};
+    f.rebuild(two);
+    result = f.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    require(!result.report.changed && result.report.statistics.rejectedReshapes == 1,
+            "one free point cannot satisfy incompatible rest-to-rest natural conditions");
+    const std::array stationary{MovementPhase{f.model, {}, 1, state(0)},
+                                MovementPhase{f.model, {}, 1, state(0)},
+                                MovementPhase{f.model, {}, 1, state(0)}};
+    f.rebuild(stationary);
+    result = f.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    require(!result.report.changed, "coincident positions with positive times remain valid");
+    verifyNatural(*result.sequence, f.world, f.memory);
+    naturalLine(f, false, {1e12, 0, -1e12});
+    result = f.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    require(result.report.changed
+                && result.sequence->phases()[0].candidate.request().terminal.position
+                       == Vec3{1e12 + .5, 0, -1e12},
+            "relative coordinates preserve the distant analytic curve");
+    verifyNatural(*result.sequence, f.world, f.memory);
+    auto invalid = naturalSettings();
+    invalid.natural->maximumDisplacement = std::numeric_limits<double>::quiet_NaN();
+    expect(f.smooth(work, invalid), MovementStatus::invalidSettings);
+    invalid = naturalSettings();
+    invalid.natural->maximumAccelerationError = -1;
+    expect(f.smooth(work, invalid), MovementStatus::invalidSettings);
+    invalid = naturalSettings();
+    invalid.natural.reset();
+    expect(f.smooth(work, invalid), MovementStatus::invalidSettings);
+
+    // The sequence owner rejects a phase whose timestamp cannot advance.
+    auto model = MovementBuilder()
+                     .kinematics({100, 100, 100, 1e18}, MovementMetric::spatial)
+                     .objective({1, 0, 0})
+                     .contacts(MovementContact::endpointSupport, EndpointSupport::any)
+                     .velocityTransfer(std::nullopt)
+                     .controlAcceleration(std::nullopt)
+                     .build({12, 9})
+                     .model;
+    const std::array tiny{MovementPhase{model, {}, 1e17, state(0)},
+                          MovementPhase{model, {}, .5, state(0)}};
+    const auto rejected =
+        MovementSequenceBuilder()
+            .phases(tiny)
+            .checks({65536, 1e-7, 1e-7})
+            .limits(caps)
+            .prepare({state(0), state(0), {1}}, f.world, nullptr, {15, 2}, work, f.memory);
+    require(rejected.status == MovementStatus::numericRange && !rejected.sequence,
+            "under-resolved time cannot enter the smoothing input");
+    auto malformed = single;
+    malformed[0].endpoint->position.x = std::numeric_limits<double>::quiet_NaN();
+    const auto invalidInput =
+        MovementSequenceBuilder()
+            .phases(malformed)
+            .checks({65536, 1e-7, 1e-7})
+            .limits(caps)
+            .prepare({state(0), state(1), {1}}, f.world, nullptr, {15, 3}, work, f.memory);
+    require(invalidInput.status == MovementStatus::invalidInput && !invalidInput.sequence,
+            "nonfinite geometry is refused before smoothing");
+}
+void naturalPhysics() {
+    for (bool ground : {false, true}) {
+        Fixture f;
+        f.model = MovementBuilder()
+                      .kinematics({100, 100, 100, 40}, MovementMetric::spatial)
+                      .objective({1, 1, 0})
+                      .contacts(ground ? MovementContact::continuousSupport
+                                       : MovementContact::endpointSupport,
+                                ground ? EndpointSupport::required : EndpointSupport::forbidden)
+                      .velocityTransfer(std::nullopt)
+                      .controlAcceleration(std::nullopt)
+                      .build({12, 1})
+                      .model;
+        require(bool(f.model), "host model built");
+        f.allowed[0] = f.model;
+        naturalLine(f, ground);
+        if (!ground) {
+            const std::array diagonal{
+                MovementPhase{f.model, {}, 1, MovementState{{1, 1, -1}, {}, {}, 0}},
+                MovementPhase{f.model, {}, 1, MovementState{{2, 2, -2}, {}, {}, 0}},
+                MovementPhase{f.model, {}, 1, MovementState{{3, 3, -3}, {}, {}, 0}}};
+            f.rebuild(diagonal);
+        }
+        WorkBudget work(credits);
+        auto result = f.smooth(work, naturalSettings());
+        expect(result, MovementStatus::ready);
+        require(result.report.changed, "natural motion is prepared on ground and in volume");
+        verifyNatural(*result.sequence, f.world, f.memory);
+        executeSmoothed(
+            f, std::move(result.sequence), ground ? Vec3{.5, 0, 0} : Vec3{.5, .5, -.5}, ground);
+    }
+    Fixture blocked;
+    blocked.allowReshape = true;
+    blocked.world.obstacles = {*Aabb::fromCorners({.9, -.1, .9}, {1.1, .1, 1.1})};
+    const std::array detour{MovementPhase{blocked.model, {}, 1, point(2, 0)},
+                            MovementPhase{blocked.model, {}, 1, point(2, 2)},
+                            MovementPhase{blocked.model, {}, 1, point(2, 4)},
+                            MovementPhase{blocked.model, {}, 1, point(4, 4)}};
+    blocked.rebuild(detour);
+    WorkBudget work(credits);
+    const auto result = blocked.smooth(work, naturalSettings());
+    expect(result, MovementStatus::ready);
+    require(!result.report.changed && result.report.statistics.rejectedReshapes == 1
+                && result.sequence->phases()[0].candidate.request().terminal == point(2, 0),
+            "body collision in a later new cubic rolls back the earlier prepared prefix");
+
+    Fixture opaque;
+    auto model = std::make_shared<MutableModel>(opaque.model);
+    opaque.model = model;
+    opaque.allowed[0] = model;
+    naturalLine(opaque);
+    const auto unchanged = opaque.smooth(work, naturalSettings());
+    expect(unchanged, MovementStatus::ready);
+    require(!unchanged.report.changed && !unchanged.report.statistics.attempts,
+            "opaque models without a cubic attestation are never certified by finite samples");
+    Fixture priced;
+    auto certified = std::make_shared<MutableModel>(priced.model);
+    certified->attestCubic = true;
+    certified->price = [](const MovementRequest& request, double price) {
+        return price
+               + (request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{} ? 1
+                                                                                            : 0);
+    };
+    priced.model = certified;
+    priced.allowed[0] = certified;
+    naturalLine(priced);
+    const auto costly = priced.smooth(work, naturalSettings());
+    expect(costly, MovementStatus::ready);
+    require(!costly.report.changed && costly.report.statistics.rejectedReshapes == 1,
+            "C2 geometry cannot bypass the exact cost gate");
+    Fixture invalid;
+    naturalLine(invalid);
+    require(invalid.registry.add("test.invalid-curve",
+                                 [](SmoothingPass& pass, WorkContext&) {
+                                     const std::array knots{
+                                         SmoothingKnot{{.5, 0, 0}, {1.5, 0, 0}, 1},
+                                         SmoothingKnot{{2.5, 0, 0}, {1.5, 0, 0}, 2}};
+                                     const auto ignored = pass.reshape(knots, {-1, true});
+                                     require(ignored.status == MovementStatus::invalidSettings,
+                                             "constraint validation belongs to the owner");
+                                     while (pass.position() < pass.phases().size()) {
+                                         const auto status = pass.keep();
+                                         if (status != MovementStatus::ready)
+                                             return status;
+                                     }
+                                     return MovementStatus::ready;
+                                 }),
+            "register malformed curve probe");
+    auto request = naturalSettings();
+    request.strategy = "test.invalid-curve";
+    expect(invalid.smooth(work, request), MovementStatus::invalidSettings);
+}
+void naturalResources() {
+    Fixture f;
+    naturalLine(f);
+    WorkBudget work(credits);
+    auto options = naturalSettings();
+    std::uint64_t exactWork{};
+    std::size_t peak{};
+    {
+        const auto baseline = f.smooth(work, options);
+        expect(baseline, MovementStatus::ready);
+        require(baseline.report.changed, "baseline curve accepted");
+        exactWork = baseline.report.statistics.work;
+        peak = baseline.report.statistics.peakScratchBytes;
+    }
+    const auto live = f.memory.live;
+    WorkBudget exact(exactWork);
+    {
+        const auto result = f.smooth(exact, options);
+        expect(result, MovementStatus::ready);
+        require(result.report.changed && exact.used() == exactWork,
+                "exact work grant is sufficient");
+    }
+    WorkBudget shortWork(exactWork - 1);
+    expect(f.smooth(shortWork, options), MovementStatus::workLimit);
+    require(f.memory.live == live && f.input->phases()[0].candidate.request().terminal == state(1),
+            "budget refusal releases all temporary/output data and preserves the input");
+    options.maximumScratchBytes = peak;
+    {
+        const auto result = f.smooth(work, options);
+        expect(result, MovementStatus::ready);
+        require(result.report.changed, "exact scratch ceiling is sufficient");
+    }
+    options.maximumScratchBytes = peak - 1;
+    expect(f.smooth(work, options), MovementStatus::memoryLimit);
+    options = naturalSettings();
+    options.maximumOutputBytes = 0;
+    expect(f.smooth(work, options), MovementStatus::memoryLimit);
+    require(f.memory.live == live, "failed output publication releases solver buffers");
+    options = naturalSettings();
+    options.maximumAttempts = 0;
+    {
+        const auto result = f.smooth(work, options);
+        expect(result, MovementStatus::ready);
+        require(!result.report.changed && result.report.statistics.attemptLimited,
+                "no implicit trial after the attempt quota is exhausted");
+    }
+    options = naturalSettings();
+    options.natural->maximumDisplacement = .49;
+    const auto capped = f.smooth(work, options);
+    expect(capped, MovementStatus::ready);
+    require(!capped.report.changed, "minimal correction must respect the public displacement cap");
+    std::uint64_t previousWork{};
+    std::size_t previousScratch{};
+    for (std::size_t count : {16u, 32u}) {
+        std::vector<MovementPhase> path;
+        for (std::size_t i = 0; i < count; ++i)
+            path.push_back({f.model, {}, 1, state(double(i + 1))});
+        f.rebuild(path);
+        const auto measured = f.smooth(work, naturalSettings());
+        expect(measured, MovementStatus::ready);
+        require(measured.report.changed, "long run remains physically admissible");
+        const auto stats = measured.report.statistics;
+        if (previousWork)
+            require(stats.work < 3 * previousWork && stats.peakScratchBytes < 3 * previousScratch,
+                    "doubling a run does not introduce quadratic work or scratch");
+        std::printf("natural phases=%zu credits=%llu scratch=%zu\n",
+                    count,
+                    static_cast<unsigned long long>(stats.work),
+                    stats.peakScratchBytes);
+        previousWork = stats.work;
+        previousScratch = stats.peakScratchBytes;
+    }
+}
+void naturalComposition() {
+    Fixture f;
+    naturalLine(f);
+    WorkBudget work(credits);
+    auto options = naturalSettings();
+    options.strategy.clear();
+    options.chain = {std::string(smoothingAlgorithms::gradientDescent),
+                     std::string(smoothingAlgorithms::naturalCubic)};
+    options.maximumPasses = 2;
+    options.gradient = SmoothingGradientSettings{1, .125, 1, 0, 1};
+    const auto result = f.smooth(work, options);
+    expect(result, MovementStatus::ready);
+    require(result.report.changed && result.report.statistics.completedPasses == 2,
+            "the natural pass composes with the existing gradient under one owner");
+    verifyNatural(*result.sequence, f.world, f.memory);
+    auto bad = options;
+    bad.maximumPasses = 1;
+    expect(f.smooth(work, bad), MovementStatus::invalidSettings);
+    f.fences = {3};
+    const std::array path{MovementPhase{f.model, {}, 1, state(1)},
+                          MovementPhase{f.model, {}, 1, state(2)},
+                          MovementPhase{f.model, {}, 1, state(3)},
+                          MovementPhase{f.model, {}, 1, state(4)},
+                          MovementPhase{f.model, {}, 1, state(5)},
+                          MovementPhase{f.model, {}, 1, state(6)}};
+    f.rebuild(path);
+    const auto fenced = f.smooth(work, naturalSettings());
+    expect(fenced, MovementStatus::ready);
+    require(fenced.report.statistics.reshapes == 2 && fenced.sequence->phases()[2].end == 3
+                && fenced.sequence->phases()[2].candidate.request().terminal == state(3),
+            "a protected stop splits two independently natural runs without moving its state/time");
+    verifyNatural(*fenced.sequence, f.world, f.memory);
+    options = naturalSettings();
+    options.maximumScratchBytes = 0;
+    const auto before = f.memory.live;
+    expect(f.smooth(work, options), MovementStatus::memoryLimit);
+    require(f.memory.live == before, "composite/fence metadata does not escape on quota failure");
+}
+
 void mergeFirst(Fixture& f, unsigned& calls) {
     require(f.registry.add("host.merge-first",
                            [&](SmoothingPass& pass, WorkContext&) {
@@ -1414,6 +1807,16 @@ int main(int argc, char** argv) {
             catmullPhysical(false);
         else if (category == "catmull-chain")
             catmullPhysical(true);
+        else if (category == "natural-geometry")
+            naturalGeometry();
+        else if (category == "natural-numeric")
+            naturalNumeric();
+        else if (category == "natural-physics")
+            naturalPhysics();
+        else if (category == "natural-resources")
+            naturalResources();
+        else if (category == "natural-composition")
+            naturalComposition();
         else if (category == "gradient-energy")
             gradientEnergy();
         else if (category == "gradient-limits")

@@ -3,6 +3,7 @@
 #include <rgn/world/geometry.h>
 #include <rgn/support/source_revision.h>
 #include <rgn/support/work_context.h>
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -92,6 +93,13 @@ struct MovementPrediction {
     MovementRefusal refusal;
     MovementProgram program;
 };
+// Optional exact translation reference, not a fit to sampled points.
+// Controls are offsets from request.initial.position in phase-local time.
+// The model attests that sample/sampleInWorld/bounds interpret this same cubic;
+// pose/contact programs may remain separate. No retained or borrowed storage.
+struct MovementCubicReference {
+    std::array<Vec3, 4> controls;
+};
 class MovementModel;
 // Finite model/duration generation choices, independent of Ground/Volume or
 // search. Horizon does not replace physical model/body validation. Builders
@@ -173,6 +181,12 @@ class MovementModel {
 public:
     virtual ~MovementModel() = default;
     virtual SourceRevision revision() const noexcept = 0;
+    // O(1) pure capability query for this model's coherent candidate. Unknown
+    // models cannot be certified as cubic by a finite set of samples.
+    virtual std::optional<MovementCubicReference>
+    cubicReference(const MovementCandidate&) const noexcept {
+        return std::nullopt;
+    }
     // Every program from this model uses no active translation or velocity
     // impulses. A command target must implement those semantics or decline.
     virtual bool passiveTranslation() const noexcept {

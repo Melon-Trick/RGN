@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/smoothing.h>
 #include "builtins.h"
+#include "detail/curve_constraints.h"
 #include <rgn/support/quota_resource.h>
 #include "../../support/binary_cost.h"
 #include <algorithm>
@@ -205,7 +206,8 @@ public:
                                     const PreparedMovementPhase& last,
                                     MovementState initial,
                                     MovementState terminal,
-                                    double duration) {
+                                    double duration,
+                                    std::optional<MovementCubicReference>* cubic = nullptr) {
         const auto prepared = prepareMovement(*first.model,
                                               {initial, terminal, input_.request().body, duration},
                                               world_,
@@ -224,6 +226,15 @@ public:
             || program.initialVelocityChange != first.candidate.program().initialVelocityChange
             || program.terminalVelocityChange != last.candidate.program().terminalVelocityChange)
             return {};
+        if (cubic) {
+            charge();
+            *cubic = first.model->cubicReference(*prepared.candidate);
+            health();
+            if (!*cubic)
+                return {};
+            for (const auto point : (*cubic)->controls)
+                require(point.finite(), MovementStatus::invalidInput);
+        }
         return program.cost;
     }
     template <class Operation>
@@ -277,13 +288,23 @@ public:
         return permissions_.allowReshape;
     }
     SmoothingTrial reshape(std::span<const SmoothingKnot> knots) override {
+        return reshapeTrial(knots, nullptr);
+    }
+    SmoothingTrial reshape(std::span<const SmoothingKnot> knots,
+                           SmoothingCurveConstraints constraints) override {
+        return reshapeTrial(knots, &constraints);
+    }
+    SmoothingTrial reshapeTrial(std::span<const SmoothingKnot> knots,
+                                const SmoothingCurveConstraints* constraints) {
         return trial([&] {
+            require(!constraints || nonnegative(constraints->maximumAccelerationError),
+                    MovementStatus::invalidSettings);
             require(reshapingAllowed(), MovementStatus::unsupported);
             const auto first = position();
             require(!knots.empty() && knots.size() < windowEnd() - first,
                     MovementStatus::invalidInput);
             ++statistics_.attempts;
-            const bool accepted = applyShape(first, knots);
+            const bool accepted = applyShape(first, knots, constraints);
             if (accepted)
                 ++statistics_.reshapes;
             else
@@ -291,7 +312,9 @@ public:
             return accepted;
         });
     }
-    bool applyShape(std::size_t first, std::span<const SmoothingKnot> knots) {
+    bool applyShape(std::size_t first,
+                    std::span<const SmoothingKnot> knots,
+                    const SmoothingCurveConstraints* constraints) {
         // N phases: O(N) selections plus physical and exact cost work.
         // Trial entries use the pass's pre-reserved output and cursor arrays;
         // undo drops only the appended suffix, with no retained trial buffer.
@@ -314,6 +337,7 @@ public:
         auto time = phases()[first].begin;
         detail::BinaryCost total(0);
         bool changed = false;
+        std::optional<Vec3> previousAcceleration;
         for (auto index = first; index < end; ++index) {
             charge();
             const auto& phase = phases()[index];
@@ -335,9 +359,27 @@ public:
             const auto duration = next - time;
             if (!std::isfinite(duration) || duration <= 0 || time + duration != next)
                 return false;
-            const auto price = trialCost(phase, phase, initial, terminal, duration);
+            std::optional<MovementCubicReference> cubic;
+            const auto price = trialCost(
+                phase, phase, initial, terminal, duration, constraints ? &cubic : nullptr);
             if (!price)
                 return false;
+            if (constraints) {
+                // One O(1) shared reference check per realized phase; the
+                // algebra lives with the family's mechanical constraints.
+                const auto checked = smoothing_detail::checkCurveJoin(
+                    *cubic,
+                    {initial, terminal, input_.request().body, duration},
+                    checks_,
+                    *constraints,
+                    previousAcceleration,
+                    index == first,
+                    index + 1 == end);
+                if (checked.status == MovementStatus::refused)
+                    return false;
+                require(checked.status == MovementStatus::ready, checked.status);
+                previousAcceleration = checked.acceleration;
+            }
             const auto sumPrice = detail::BinaryCost::sum(total, *price, memory_);
             require(bool(sumPrice), MovementStatus::numericRange);
             total = *sumPrice;
@@ -447,15 +489,23 @@ bool validSmoothingSettings(const SmoothingSettings& settings) noexcept {
                   && std::ranges::none_of(settings.chain, &std::string::empty);
     if (settings.maximumSpan < 2 || !validSelection)
         return false;
-    if (!settings.gradient)
-        return std::ranges::none_of(settings.strategies(), [](std::string_view key) {
-            return key == smoothingAlgorithms::gradientDescent;
-        });
-    const auto& gradient = *settings.gradient;
-    return nonnegative(gradient.fidelityWeight) && std::isfinite(gradient.step) && gradient.step > 0
-           && gradient.step <= 1 / (4 + gradient.fidelityWeight)
-           && nonnegative(gradient.maximumDisplacement) && nonnegative(gradient.convergenceDistance)
-           && gradient.maximumIterations > 0;
+    const auto selected = [&](std::string_view key) {
+        return std::ranges::any_of(settings.strategies(),
+                                   [key](std::string_view value) { return value == key; });
+    };
+    if (!settings.gradient && selected(smoothingAlgorithms::gradientDescent))
+        return false;
+    if (settings.gradient) {
+        const auto& gradient = *settings.gradient;
+        if (!nonnegative(gradient.fidelityWeight) || !std::isfinite(gradient.step)
+            || gradient.step <= 0 || gradient.step > 1 / (4 + gradient.fidelityWeight)
+            || !nonnegative(gradient.maximumDisplacement)
+            || !nonnegative(gradient.convergenceDistance) || !gradient.maximumIterations)
+            return false;
+    }
+    return settings.natural ? nonnegative(settings.natural->maximumDisplacement)
+                                  && nonnegative(settings.natural->maximumAccelerationError)
+                            : !selected(smoothingAlgorithms::naturalCubic);
 }
 bool smoothingKeysFit(const SmoothingSettings& settings, std::size_t maximum) noexcept {
     return std::ranges::all_of(settings.strategies(),
@@ -465,6 +515,7 @@ SmoothingRegistry::SmoothingRegistry() {
     functions_.emplace(smoothingAlgorithms::greedyShortcut, smoothing_detail::greedyShortcut);
     functions_.emplace(smoothingAlgorithms::catmullRom, smoothing_detail::catmullRom);
     functions_.emplace(smoothingAlgorithms::gradientDescent, smoothing_detail::gradientDescent);
+    functions_.emplace(smoothingAlgorithms::naturalCubic, smoothing_detail::naturalCubic);
 }
 bool SmoothingRegistry::add(std::string key, SmoothingFunction function) {
     if (busy_) {

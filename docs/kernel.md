@@ -11991,3 +11991,94 @@ Windows et Linux, avec ses parcours Ground/Volume, libres/obstrués,
 publication par le propriétaire et arrivée physiquement observée.
 Les 21 autres contrats ciblés de smoothing passent aussi par OS. Cette
 correction de géométrie du banc n'ajoute pas de capacité au moteur.
+
+<a id="natural-cubic-smoothing"></a>
+
+## Spline cubique naturelle et réalisation physique — T171, lot C++
+
+U24 demande des passes natives composables ; U04/U07 imposent réglages publics
+et ressources bornées ; U19–U22 conservent les modèles chez l'hôte. La précision
+« naturelle » de l'utilisateur désigne une spline C² à dérivées secondes nulles
+aux bords. Catmull–Rom ne remplit pas ce contrat par son seul nom.
+
+Le registre commun expose `smoothingAlgorithms::naturalCubic`. Le paramètre
+est le temps physique, avec intervalles positifs non uniformes. États, vitesses
+et temps extérieurs restent fixes. La naturelle interpole les nœuds libres
+ajustés ; un passage obligatoire doit rester une jonction protégée divisant
+les fenêtres. Aucun retiming ou relâchement des états extérieurs n'est implicite.
+
+La factorisation tridiagonale des dérivées secondes est commune aux trois
+composantes et à deux adjoints donnant la sensibilité des vitesses extérieures
+aux positions libres. Une projection QR à deux lignes choisit la correction
+de norme euclidienne minimale sous ces vitesses, avec deux passages fixes
+d'orthogonalisation, sans équations normales. Non-finis, pivots et normes hors
+plage donnent une erreur numérique explicite. Le rang insuffisant peut mener
+au refus, en conservant l'entrée, sans fausse preuve.
+
+`SmoothingNaturalSettings` impose `maximumDisplacement` en longueur pour
+les nœuds libres et `maximumAccelerationError` en longueur/temps² pour
+les raccords réalisés. Aucun défaut caché. La première n'est pas une distance
+continue maximale à l'ancien trajet ; toute la courbe reste physiquement validée.
+
+`MovementModel::cubicReference` atteste facultativement quatre contrôles Bézier
+relatifs à la position initiale, référence exacte interprétée par le modèle.
+L'interpréteur déclaratif réutilise ses contrôles existants. Un modèle opaque
+sans attestation conserve son parcours ; un échantillonnage fini n'est jamais
+présenté comme une preuve de polynomialité. L'extension virtuelle est compatible
+source par défaut, mais impose de reconstruire les binaires C++.
+
+La surcharge `SmoothingPass::reshape` transmet les contraintes de courbe à
+la transaction existante : dérivées de la référence réellement préparée, raccord
+d'accélération et bords naturels sous la borne publique, corps/contacts, prix
+exact et rollback. Les anciens appels gardent leur contrat. Les propriétaires
+existants conservent modèles, versions, publication et autorité. Obstacle,
+mauvaise réalisation, coût accru ou déplacement excessif refusent la proposition.
+READY inchangé n'atteste pas de naturelle réalisée ; les statistiques de
+reshapes/refus le distinguent. Une passe ultérieure peut modifier la propriété C².
+
+Pour P phases et W phases dans la plus grande fenêtre admissible, les balayages
+géométriques sont O(P), avec O(W) scratch et aucun état de solveur retenu.
+Une fenêtre avance aussi sur refus, sans reprises chevauchantes de longueur W.
+Chaque balayage débite le travail. Recherche de modèle, préparation hôte,
+coût exact, allocations et sortie sont des coûts supplémentaires explicites.
+
+Cinq catégories natives qualifient valeurs/dérivées analytiques et oracle
+non uniforme par élimination/KKT rationnelle indépendant du solveur adjoint/QR ;
+deux nœuds, rang insuffisant, points confondus, non-finis, timestamps sous-résolus
+et translation à 10¹² ; Ground et diagonale réellement 3D sur l'hôte de forces
+avec arrivée observée, collision à mi-proposition, modèle opaque et prix refusé ;
+travail/scratch/sortie à leur limite et juste en dessous ; composition gradient
+puis naturelle, fenêtres protégées, rollback et scratch libéré.
+
+Les 22 tests ciblés, cinq nouveaux et dix-sept régressions directes, passent
+sur Windows et Linux x64. Le banc mesure 914 crédits / 6 088 octets de scratch
+pour 16 phases, puis 1 842 / 10 632 pour 32 phases sur les deux OS. Ce ne sont
+ni du temps processeur ni du RSS ; aucune qualification Studio/Paper, bindings
+ou de tous les profils n'en est déduite.
+
+Alternatives : une naturelle temporelle sans ajustement refuserait couramment
+les vitesses repos–repos ; une interpolation à dérivées imposées ne serait pas
+naturelle. La projection bornée convient aux nœuds déclarés libres et garde
+les états extérieurs. Une géométrie naturelle avec retiming demanderait une
+réalisation hôte supplémentaire, non annoncée ici.
+
+Fondements indépendants et limites :
+[de Boor](https://pages.cs.wisc.edu/~deboor/pgs/cubspl.f),
+[SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.CubicSpline.html)
+et [Boost Math](https://www.boost.org/doc/libs/latest/libs/math/doc/html/math_toolkit/cardinal_cubic_b.html)
+définissent famille et alternatives, sans certifier nos mouvements.
+[Stanford EE263](https://web.stanford.edu/class/archive/ee/ee263/ee263.1082/lectures/min-norm.pdf)
+motive la projection minimale ;
+[LAPACK DGTSV](https://netlib.org/lapack/explore-html/d6/ddb/group__gtsv_ga6b06a11b8e2dced10bc9cd3c20a09484.html)
+la structure à plusieurs RHS et les échecs explicites ;
+[LAPACK WN204](https://netlib.org/lapack/lawnspdf/lawn204.pdf) et
+[Eigen](https://libeigen.gitlab.io/eigen/docs-nightly/group__LeastSquares.html)
+la réorthogonalisation et les limites des équations normales.
+[OMPL](https://ompl.kavrakilab.org/stateValidation.html) distingue états et
+validation de mouvement. Aucun code consulté importé ni dépendance runtime
+supplémentaire. Le transport C/Java de T171 reste à terminer.
+
+Contrôles du lot natif : clang-format 22.1.8 conforme sur 441 fichiers possédés ;
+nommage sans diagnostic via les quatre unités modifiées, 58 fichiers couverts.
+Les 383 autres fichiers sont hors de cette base ciblée et ne sont pas audités
+par ce résultat. Aucun changement du document utilisateur steering.txt.
