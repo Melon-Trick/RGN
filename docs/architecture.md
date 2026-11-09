@@ -673,3 +673,60 @@ Sources primaires indépendantes revérifiées :
 [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
 (proxy/objet possédé/emprunt). Elles motivent les frontières et lifetimes,
 pas les noms de dossiers, nos quotas ou une garantie universelle de collision.
+
+
+P18 sépare les propriétaires publics : navigation.NavigationPlan (rapport,
+diagnostic et plan) et navigation/execution.MovementExecution (données et
+opérations observées). Les anciens types GroundPlanner.Plan/Report/
+PlanningException/HostCallbacks et GroundExecution sont retirés, sans alias.
+NativePlan et NativeExecution déplacent les deux objets existants sous
+internal/runtime/navigation : pas de façade ou propriétaire supplémentaire.
+MovementExecution n'est pas Closeable ; son scope Plan/Session/Phase conserve
+la fermeture. Une implémentation Java externe ne constitue pas une capability
+native : le raccord vérifie les types avant référence native/adoption.
+
+Leurs opérations fréquentes conservent les accès directs privés dans le même
+package, sans nouvel objet par propose/acknowledge. PlanAccess fournit les
+scopes inter-familles : borrow exclusif réutilise enter/leave et reset d'erreur,
+read vérifie thread/lifetime sans entrer en exécution ni effacer la faute.
+Un scope fermé ou utilisé depuis un autre thread est refusé ; une lecture ne
+retient pas le propriétaire fermé. Cette abstraction ajoute O(1) objet Java
+temporaire par scope inter-familles ; elle ne prouve pas une taille JVM/latence,
+et ne participe pas aux octets wire ou grants natifs. Aucun gain CPU revendiqué.
+
+HostCallbacks garde une unique faute et les mêmes adapters/arènes, sous
+internal/transport/navigation. NativePlan.open conserve le transfert/cleanup,
+le cas retainNoPath et les erreurs du propriétaire existant. PlanWire reçoit les
+diagnostics partagés. Les enums publics sont purs ; ExecutionWire garde les six
+catalogues fermés et leurs 38 associations C explicites. L'ordinal indexe le
+tableau Java et n'est jamais envoyé comme code C. Décodage O(S), stockage
+retenu O(S) pour S valeurs, sans objet par décodage.
+
+motion/following.PathFollowing contient les réglages/résultats ; FollowingWire
+possède le guide, les conversions et l'admission. Cette dernière utilise le scope
+déjà entré par Plan/Session, sans second borrow réentrant. La sérialisation
+coordonnée partagée rejoint ExecutionWire ; les modèles purs de permis vont
+sous coordination.PhaseCoordination. Les références de peers sont vérifiées par
+NativeExecution ; aucune méthode handle/enter/leave n'est ouverte sur les
+contrats publics. Les diagnostics restent des valeurs, sans autorité.
+
+Alternatives : propriétaires/wrappers supplémentaires, exposition raw sur les
+contrats, map globale, réflexion friend, ou nouvel adaptateur par opération du
+hot path. Le contrat + owner interne et try-with-resources expriment une même
+propriété sans moteur parallèle. Les noms binaires Java changent et exigent
+recompilation ; ABI C 4, algorithmes, budgets et politiques physiques restent
+inchangés. internal reste une convention de classpath, pas une garantie JPMS.
+
+Trois sources primaires indépendantes revérifiées :
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+(thread et durée de vie),
+[SWIG Java memory management](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(proxy/owner/emprunt),
+[Core Guidelines R.1/R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(portée/RAII et propriété explicite). Ces sources motivent le contrôle de
+ressources, pas nos noms, quotas, reçus ou une garantie universelle de collision.
+
+Quarante-deux fichiers restent directement dans rgn. La migration de
+SteeringPhase/OrientedFollowing, des déclarations de mouvement et des autres
+familles reste ouverte ; la possession des recettes par profil attend toujours
+la fin de cette priorité d'organisation.
