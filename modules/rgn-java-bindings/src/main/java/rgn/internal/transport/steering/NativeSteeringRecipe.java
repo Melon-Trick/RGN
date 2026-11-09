@@ -6,6 +6,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringRecipeInfo;
@@ -16,6 +17,7 @@ import rgn.motion.steering.Steering.ExtendedComposition;
 import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
 import rgn.motion.steering.Steering.SpringSettings;
+import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
@@ -27,6 +29,7 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
     private final Axes axes;
     private final Report report;
     private MemorySegment handle;
+    private boolean borrowed;
 
     private NativeSteeringRecipe(MemorySegment handle, Axes axes, Report report) {
         this.handle = handle;
@@ -55,8 +58,16 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
     @Override
     public ExtendedReport compose(
         Input input, ExtendedComposition observations, SpringSettings spring) {
-        requireOpen();
-        return SteeringWire.composeRecipe(handle, input, observations, spring);
+        try (var access = borrow(this)) {
+            return SteeringWire.composeRecipe(access.handle(), input, observations, spring);
+        } catch (ExecutionException refused) {
+            if (refused.status() != Status.REENTRANT)
+                throw refused;
+            return new ExtendedReport(
+                new Steering.Report(Status.REENTRANT, Steering.Issue.NONE, Optional.empty(),
+                    Optional.empty(), Optional.empty(), Optional.empty(), 0, 0, 0, 0),
+                false, OptionalDouble.empty());
+        }
     }
 
     /** Prepare a direct composition through the existing physical authority builder. */
@@ -73,11 +84,6 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
         return SteeringPhase.prepareRecipe(this, request, host, boundary);
     }
 
-    private MemorySegment handle() {
-        requireOpen();
-        return handle;
-    }
-
     private void requireOpen() {
         requireOwner();
         if (handle.equals(MemorySegment.NULL))
@@ -92,16 +98,50 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
         requireOwner();
         if (handle.equals(MemorySegment.NULL))
             return;
+        if (borrowed)
+            throw new ExecutionException(Status.REENTRANT, null);
         var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeDestroy(handle));
         if (status != Status.READY)
             throw new ExecutionException(status, null);
         handle = MemorySegment.NULL;
     }
 
-    public static MemorySegment handle(SteeringRecipe recipe) {
-        if (!(recipe instanceof NativeSteeringRecipe nativeRecipe))
+    /** O(1) scoped pin, fixed Java storage, no new C owner/map/payload.
+     * Holds through encoding and synchronous callbacks; native work/VM costs are separate. */
+    public static Borrow borrow(SteeringRecipe recipe) {
+        if (!(recipe instanceof NativeSteeringRecipe owner))
             throw new IllegalArgumentException("An RGN-built steering recipe is required");
-        return nativeRecipe.handle();
+        return new Borrow(owner);
+    }
+
+    /** Null means no resource and allocates no scope; try-with-resources accepts it. */
+    public static Borrow borrowOptional(SteeringRecipe recipe) {
+        return recipe == null ? null : borrow(recipe);
+    }
+
+    public static final class Borrow implements AutoCloseable {
+        private NativeSteeringRecipe recipe;
+        private Borrow(NativeSteeringRecipe recipe) {
+            recipe.requireOpen();
+            if (recipe.borrowed)
+                throw new ExecutionException(Status.REENTRANT, null);
+            this.recipe = recipe;
+            recipe.borrowed = true;
+        }
+        public MemorySegment handle() {
+            if (recipe == null)
+                throw new IllegalStateException("Steering recipe borrow has ended");
+            recipe.requireOwner();
+            return recipe.handle;
+        }
+        @Override
+        public void close() {
+            if (recipe == null)
+                return;
+            recipe.requireOwner();
+            recipe.borrowed = false;
+            recipe = null;
+        }
     }
 
     public static Build create(Limits limits, String radial, String tangential, String linear,

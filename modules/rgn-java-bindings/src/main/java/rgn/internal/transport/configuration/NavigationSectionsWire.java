@@ -11,6 +11,7 @@ import rgn.internal.ffm.RgnNavigationExecution;
 import rgn.internal.ffm.RgnNavigationFollowing;
 import rgn.internal.ffm.RgnNavigationFollowingAxes;
 import rgn.internal.ffm.RgnNavigationIncremental;
+import rgn.internal.ffm.RgnNavigationProfileSections;
 import rgn.internal.ffm.RgnNavigationSectionLimits;
 import rgn.internal.ffm.RgnNavigationSections;
 import rgn.internal.ffm.RgnNavigationSequence;
@@ -18,7 +19,6 @@ import rgn.internal.ffm.RgnNavigationSteering;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.transport.GeometryWire;
-import rgn.internal.transport.configuration.MovementRequestWire;
 import rgn.internal.transport.search.SearchWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.steering.SteeringWire;
@@ -31,10 +31,11 @@ import rgn.navigation.configuration.NavigationSections.Policy;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.profile.NavigationProfile.ConfigurationLimits;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
+
 public final class NavigationSectionsWire {
     private NavigationSectionsWire() {}
     public static int policy(Policy policy) {
@@ -49,11 +50,11 @@ public final class NavigationSectionsWire {
         RgnNavigationSectionLimits.followingBytes(output, input.followingBytes());
         return output;
     }
-    // Nine fixed descriptors plus P pass IDs, W weights and K UTF-16 key units:
+    // Ten fixed descriptors plus P pass IDs, W weights and K UTF-16 key units:
     // O(P+W+K) encoding time and bounded arena payload. Permission/physics
     // resolution remains native; fixed outer request/report controls are separate.
-    public static MemorySegment request(
-        SteeringWire wire, NavigationSections input, Limits limits) {
+    public static MemorySegment request(SteeringWire wire, NavigationSections input,
+        long maximumFollowingCandidates, MemorySegment recipe) {
         var output = RgnNavigationSections.allocate(wire);
         input.strategy().ifPresent(value -> {
             var choice = wire.allocate(JAVA_INT);
@@ -93,12 +94,27 @@ public final class NavigationSectionsWire {
         input.steering().ifPresent(v -> RgnNavigationSections.steering(output, steering(wire, v)));
         input.smoothing().ifPresent(
             v -> RgnNavigationSections.smoothing(output, SmoothingWire.write(wire, v)));
-        input.following().ifPresent(
-            v -> RgnNavigationSections.following(output, following(wire, v, limits)));
+        input.following().ifPresent(v
+            -> RgnNavigationSections.following(
+                output, following(wire, v, maximumFollowingCandidates)));
         input.steeringAvoidance().ifPresent(
             v -> RgnNavigationSections.steeringAvoidance(output, avoidance(wire, v)));
+        RgnNavigationSections.steeringRecipe(output, recipe);
         return output;
     }
+
+    public static MemorySegment profile(SteeringWire wire, NavigationSections input,
+        ConfigurationLimits limits, MemorySegment recipe) {
+        var output = RgnNavigationProfileSections.allocate(wire);
+        RgnNavigationProfileSections.values(
+            output, request(wire, input, limits.maximumFollowingCandidates(), recipe));
+        RgnNavigationProfileSections.maximumKeyBytes(output, limits.maximumKeyBytes());
+        RgnNavigationProfileSections.maximumFollowingCandidates(
+            output, limits.maximumFollowingCandidates());
+        RgnNavigationProfileSections.maximumFollowingBytes(output, limits.maximumFollowingBytes());
+        return output;
+    }
+
     private static MemorySegment steering(SteeringWire wire, SteeringSettings input) {
         var output = RgnNavigationSteering.allocate(wire);
         var value = input.settings();
@@ -147,10 +163,10 @@ public final class NavigationSectionsWire {
             settings, input.settings().maximumSubdivision());
         return output;
     }
-    private static MemorySegment following(SteeringWire wire, Following input, Limits limits) {
+    private static MemorySegment following(
+        SteeringWire wire, Following input, long maximumFollowingCandidates) {
         int count = input.weights().size();
-        if (count > limits.movement().navigation().followingCandidates()
-            || count > input.maximumCandidates())
+        if (count > maximumFollowingCandidates || count > input.maximumCandidates())
             throw new SteeringWire.Failure(Status.MEMORY_LIMIT, Issue.NONE);
         var output = RgnNavigationFollowing.allocate(wire);
         wire.writeKey(
@@ -208,6 +224,7 @@ public final class NavigationSectionsWire {
             case SMOOTHING -> RgnNative.rgnProfileRequestSmoothing();
             case FOLLOWING -> RgnNative.rgnProfileRequestFollowing();
             case STEERING_AVOIDANCE -> RgnNative.rgnProfileRequestSteeringAvoidance();
+            case STEERING_RECIPE -> RgnNative.rgnProfileRequestSteeringRecipe();
         };
     }
 }

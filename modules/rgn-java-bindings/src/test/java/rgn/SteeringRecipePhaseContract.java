@@ -3,9 +3,11 @@ package rgn;
 
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
+import java.util.AbstractList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.motion.steering.Steering.Composition;
@@ -29,8 +31,15 @@ import rgn.motion.steering.SteeringPhase.ProfileRequest;
 import rgn.motion.steering.SteeringPhase.Request;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -40,6 +49,7 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -53,14 +63,259 @@ public final class SteeringRecipePhaseContract {
         if (args.length == 2)
             BindingPackageContract.verifyPackage(args);
         GroundPlanner.load(Path.of(args[0]));
+        safeEncodingPin();
+        configuredResolution();
+        configuredAxes();
+        configuredProfiles();
         physics();
         validity();
         ownership();
+        sharedRecipeCallbacks();
         resources();
         continuation();
         System.out.println(
             "PASS recipe phases: physics, validity, ownership, resources, continuation");
     }
+    private static final class EncodingInterrupted extends RuntimeException {}
+    private static void safeEncodingPin() {
+        try (var selected = recipe("rgn.seek", false)) {
+            var base = standalone(true);
+            var pinned = new boolean[1];
+            var steps = new AbstractList<SampledMovementStep>() {
+                @Override
+                public int size() {
+                    try {
+                        selected.close();
+                    } catch (ExecutionException expected) {
+                        require(expected.status() == Status.REENTRANT, "encoding close status");
+                        pinned[0] = true;
+                    }
+                    // Always abort BEFORE any C use, including when testing the old missing pin.
+                    throw new EncodingInterrupted();
+                }
+                @Override
+                public SampledMovementStep get(int index) {
+                    throw new AssertionError("size must interrupt before reading a step");
+                }
+            };
+            var trace = new SampledMovement(new Revision(9060, 1), base.observed().state(), steps,
+                Contact.CONTINUOUS_SUPPORT, 1, 0, 8192);
+            var input =
+                new Request(base.world(), base.body(), base.execution(), base.configuration(),
+                    base.observed(), base.duration(), base.steering(), base.limits(),
+                    base.physical(), new SteeringPhase.SampledModel(trace), base.composition());
+            var host = new Host();
+            try {
+                selected.preparePhase(input, host);
+                throw new AssertionError("encoding did not interrupt");
+            } catch (EncodingInterrupted expected) {
+                require(pinned[0] && host.resolves == 0,
+                    "recipe pinned through Java encoding; no physical or stale-pointer call");
+            }
+            try (var phase = ready(selected.preparePhase(base, host))) {
+                require(
+                    host.resolves == 1, "exception releases the pin for an ordinary preparation");
+            }
+        }
+    }
+
+    private static NavigationProfile configuredProfile(boolean ground, SteeringRecipe selected,
+        NavigationSections.Policy policy, NavigationProfile.ConfigurationLimits caps) {
+        var key = request(ground, LIMITS).movement();
+        var sections = NavigationSections.builder()
+                           .checks(new NavigationSections.Checks(65536, .001, .002))
+                           .execution(new NavigationSections.Execution(.01, .02, .003, STEP, 65536))
+                           .steering(new NavigationSections.SteeringSettings(
+                               ProfileSteeringContract.steeringSettings(false), 4, 65536,
+                               new Steering.CompositionSettings(
+                                   OptionalDouble.empty(), OptionalDouble.empty()),
+                               Optional.empty()))
+                           .steeringRecipe(selected)
+                           .build();
+        return ProfileRequestContract.root(ProfileRequestContract.builder()
+                .movements(List.of(new NavigationProfile.NamedMove(
+                               key, ProfileSteeringContract.model(ground), OptionalDouble.empty())),
+                    List.of(key))
+                .requestPolicy(policy)
+                .configuration(sections, caps));
+    }
+    private static NavigationProfile configuredProfile(
+        boolean ground, SteeringRecipe selected, boolean allowReplacement) {
+        return configuredProfile(ground, selected,
+            NavigationSections.Policy.allow(
+                allowReplacement ? new Section[] {Section.STEERING_RECIPE} : new Section[] {}),
+            new NavigationProfile.ConfigurationLimits(128, 0, 0));
+    }
+    private static NavigationRequest query(long identity) {
+        return new NavigationRequest(
+            new Revision(identity, 1), Optional.empty(), Optional.empty(), OptionalLong.empty());
+    }
+    private static void configuredResolution() {
+        NavigationSections.Report saved;
+        try (var selected = recipe("rgn.seek", false);
+            var replacement = recipe("rgn.arrive", false)) {
+            var change = NavigationSections.builder().steeringRecipe(replacement).build();
+            try (var denied = configuredProfile(true, selected, false)) {
+                try {
+                    denied.forRequest(query(9050), change, SectionRequestContract.LIMITS);
+                    throw new AssertionError("ungranted recipe replacement");
+                } catch (PlanningException expected) {
+                    require(expected.report().status() == Status.REFUSED,
+                        "recipe permission is independent of physical settings");
+                }
+            }
+            try {
+                configuredProfile(true, selected, NavigationSections.Policy.allow(),
+                    new NavigationProfile.ConfigurationLimits(0, 0, 0));
+                throw new AssertionError("zero key cap accepted");
+            } catch (PlanningException expected) {
+                require(expected.report().status() == Status.MEMORY_LIMIT, "explicit key cap");
+            }
+            try (var parent = configuredProfile(true, selected, true);
+                var inherited = parent.forRequest(query(9051), NavigationSections.builder().build(),
+                    SectionRequestContract.LIMITS);
+                var changed =
+                    parent.forRequest(query(9052), change, SectionRequestContract.LIMITS)) {
+                var inheritedValues =
+                    inherited.sectionRequestReport().orElseThrow().configuration().orElseThrow();
+                require(
+                    inheritedValues.steeringRecipe().orElseThrow().linear().orElseThrow().equals(
+                        "rgn.seek")
+                        && inheritedValues.origins().profile().contains(Section.STEERING_RECIPE)
+                        && !inheritedValues.origins().request().contains(Section.STEERING_RECIPE),
+                    "profile layer and recipe survive request inheritance");
+                saved = changed.sectionRequestReport().orElseThrow();
+                require(saved.configuration().orElseThrow().origins().request().contains(
+                            Section.STEERING_RECIPE),
+                    "replacement has independent request provenance");
+                parent.close();
+                selected.close();
+                replacement.close();
+                var base = request(true, LIMITS);
+                var old = base.composition();
+                var closeTarget = new ExtendedComposition(
+                    new Composition(new Target(new Vec3(.5, 0, 0), null), null, null, null, null),
+                    null, null, null, OptionalDouble.empty(), null, null, null, null,
+                    old.settings());
+                var host = new Host();
+                try (var phase =
+                         ready(changed.prepareSteeringPhase(withIntent(base, closeTarget), host))) {
+                    changed.close();
+                    require(host.speed > 0 && host.speed < 3,
+                        "request-selected arrive changes the native physical endpoint");
+                    var driver = new ExecutionDriver(
+                        base.observed().body(), base.world().source(), base.observed().state());
+                    drive(phase, driver, false);
+                    arrival(phase, driver, true);
+                }
+            }
+        }
+        require(saved.configuration()
+                    .orElseThrow()
+                    .steeringRecipe()
+                    .orElseThrow()
+                    .linear()
+                    .orElseThrow()
+                    .equals("rgn.arrive"),
+            "bounded copied recipe report survives all native owners");
+    }
+    private static void configuredAxes() {
+        try (var composite = SteeringRecipe.builder(SETUP)
+                 .radial("rgn.maintain-range")
+                 .tangential("rgn.strafe")
+                 .normal("rgn.maintain-plane")
+                 .facing("rgn.face-target")
+                 .build()
+                 .recipe()
+                 .orElseThrow();
+            var normalVelocity = SteeringRecipe.builder(SETUP)
+                .linear("rgn.seek")
+                .normalVelocity()
+                .build()
+                .recipe()
+                .orElseThrow();
+            var driven = recipe("rgn.move-velocity", true)) {
+            long revision = 9090;
+            for (var selected : List.of(composite, normalVelocity, driven)) {
+                var expected = selected.axes();
+                NavigationSections.Configuration saved;
+                try (var parent = configuredProfile(true, selected, true)) {
+                    selected.close();
+                    try (var query = parent.forRequest(query(revision++),
+                             NavigationSections.builder().build(), SectionRequestContract.LIMITS)) {
+                        saved = query.sectionRequestReport()
+                                    .orElseThrow()
+                                    .configuration()
+                                    .orElseThrow();
+                    }
+                }
+                require(saved.steeringRecipe().orElseThrow().equals(expected),
+                    "all axis slots and normal-velocity flag survive bounded profile inspection");
+            }
+        }
+    }
+
+    private static void configuredProfiles() {
+        for (boolean ground : List.of(true, false))
+            for (boolean retained : List.of(false, true)) {
+                var input = request(ground, LIMITS);
+                var host = new Host();
+                try (var selected = recipe("rgn.seek", false);
+                    var profile = configuredProfile(ground, selected, true)) {
+                    require(
+                        profile.prepareSteeringPhase(selected, input, host).diagnostics().status()
+                                == Status.INVALID
+                            && host.resolves == 0,
+                        "ad hoc recipe cannot replace an already configured choice");
+                    var boundary = retained
+                        ? new Boundary(new Revision(9070, 1),
+                              (permit, body, movement, path, work)
+                                  -> new SteeringPhase.BoundaryProof(
+                                      path.bounds(0, movement.duration()).status(), 1))
+                        : null;
+                    var selection = new Steering.Selection(
+                        List.of(new Steering.Branch(
+                            new Steering.Condition(
+                                Steering.SupportCondition.PRESENT, OptionalDouble.empty()),
+                            request(true, LIMITS).composition())),
+                        request(false, LIMITS).composition(), 1);
+                    var conditional = new ProfileRequest(input.world(), input.execution(),
+                        input.observed(), input.movement(), input.duration(), input.limits(), null,
+                        selection, null, null, null);
+                    var prepared = profile.prepareSteeringPhase(conditional, host, boundary);
+                    require(prepared.diagnostics().branch().orElseThrow() == (ground ? 0 : 1),
+                        "native support condition chooses current target under the fixed recipe");
+                    try (var phase = ready(prepared)) {
+                        selected.close();
+                        profile.close();
+                        var driver = new ExecutionDriver(input.observed().body(),
+                            input.world().source(), input.observed().state());
+                        drive(phase, driver, retained);
+                        if (retained) {
+                            var frontier = phase.frontier().value().orElseThrow();
+                            long before = frontier.remainingWork();
+                            var next = new ProfileNextPhase(
+                                input.movement(), .5, input.composition(), null, null, null);
+                            var continued = phase.continueProfilePhase(frontier, next, host);
+                            require(continued.diagnostics().status() == Status.READY,
+                                "closed-source recipe continuation " + continued.diagnostics());
+                            var command = continued.proposal().command().orElseThrow();
+                            require(command.kind() == CommandKind.TRANSITION
+                                    && command.execution().equals(
+                                        frontier.observation().owner().orElseThrow()),
+                                "same observed authority retains the configured recipe");
+                            apply(phase, driver, command);
+                            drive(phase, driver, false);
+                            require(phase.execution().report().work() > LIMITS.work() - before
+                                    && phase.execution().report().work() <= LIMITS.work(),
+                                "remaining grant, no renewal");
+                        }
+                        arrival(phase, driver, ground);
+                    }
+                }
+            }
+    }
+
     private static SteeringRecipe recipe(String key, boolean drive) {
         var builder = SteeringRecipe.builder(SETUP);
         return (drive ? builder.drive(key) : builder.linear(key)).build().recipe().orElseThrow();
@@ -352,6 +607,50 @@ public final class SteeringRecipePhaseContract {
             profile.close();
         }
     }
+    private static void sharedRecipeCallbacks() {
+        var input = request(true, LIMITS);
+        var direct = standalone(true);
+        try (var selected = recipe("rgn.seek", false);
+            var parent = ProfileSteeringContract.profile(true, false, 0, false);
+            var other = ProfileSteeringContract.profile(true, false, 0, false)) {
+            var host = new Host();
+            host.duringValidation = () -> {
+                require(
+                    other.prepareSteeringPhase(selected, input, new Host()).diagnostics().status()
+                        == Status.REENTRANT,
+                    "a shared recipe preserves structured profile preparation refusal");
+                require(selected.preparePhase(direct, new Host()).diagnostics().status()
+                        == Status.REENTRANT,
+                    "direct preparation preserves its structured callback refusal");
+                var raw = new Steering.Input(direct.observed().state(), direct.configuration(),
+                    new Epoch(direct.world().frame(), direct.observed().time()), direct.duration(),
+                    direct.steering(), direct.limits());
+                require(selected.compose(raw, direct.composition()).preference().status()
+                        == Status.REENTRANT,
+                    "composition preserves a structured refusal without encoding");
+                try {
+                    other.forRequest(query(9080),
+                        NavigationSections.builder().steeringRecipe(selected).build(),
+                        SectionRequestContract.LIMITS);
+                    throw new AssertionError("callback recipe resolution accepted");
+                } catch (PlanningException expected) {
+                    require(expected.report().status() == Status.REENTRANT
+                            && expected.report().work() == 0,
+                        "typed resolution preserves its established failure role");
+                }
+            };
+            try (var phase = ready(parent.prepareSteeringPhase(selected, input, host))) {
+                selected.close();
+                parent.close();
+                other.close();
+                var driver = new ExecutionDriver(
+                    input.observed().body(), input.world().source(), input.observed().state());
+                drive(phase, driver, false);
+                arrival(phase, driver, true);
+            }
+        }
+    }
+
     private static void resources() {
         var input = request(true, LIMITS);
         var host = new Host();

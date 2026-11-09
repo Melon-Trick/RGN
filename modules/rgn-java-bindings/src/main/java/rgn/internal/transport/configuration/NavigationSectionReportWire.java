@@ -25,9 +25,9 @@ import rgn.internal.ffm.RgnNavigationSteeringInfo;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
+import rgn.internal.ffm.RgnSteeringRecipeInfo;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.configuration.NavigationSectionsWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing.FacingTarget;
 import rgn.motion.following.OrientedFollowing;
@@ -39,6 +39,7 @@ import rgn.motion.steering.Steering.PredictionSettings;
 import rgn.motion.steering.Steering.RangeSettings;
 import rgn.motion.steering.Steering.Settings;
 import rgn.motion.steering.Steering.SpringSettings;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.configuration.NavigationSections.Axes;
@@ -56,7 +57,6 @@ import rgn.navigation.configuration.NavigationSections.Sequence;
 import rgn.navigation.configuration.NavigationSections.Smoothing;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
@@ -170,8 +170,27 @@ public final class NavigationSectionReportWire {
                     : Optional.empty(),
                 origin.present().contains(Section.STEERING_AVOIDANCE)
                     ? Optional.of(avoidanceInfo(RgnNavigationSectionInfo.steeringAvoidance(input)))
+                    : Optional.empty(),
+                origin.present().contains(Section.STEERING_RECIPE)
+                    ? Optional.of(
+                          recipeInfo(RgnNavigationSectionInfo.steeringRecipe(input), budget))
                     : Optional.empty());
         }
+    }
+    private static SteeringRecipe.Axes recipeInfo(MemorySegment input, ReportBudget budget) {
+        int normal = RgnSteeringRecipeInfo.normalVelocity(input);
+        if (normal < 0 || normal > 1 || RgnSteeringRecipeInfo.reserved(input) != 0)
+            throw new LinkageError("Invalid native recipe flags");
+        return new SteeringRecipe.Axes(recipeKey(RgnSteeringRecipeInfo.radial(input), budget),
+            recipeKey(RgnSteeringRecipeInfo.tangential(input), budget),
+            recipeKey(RgnSteeringRecipeInfo.linear(input), budget),
+            recipeKey(RgnSteeringRecipeInfo.normal(input), budget),
+            recipeKey(RgnSteeringRecipeInfo.facing(input), budget),
+            recipeKey(RgnSteeringRecipeInfo.drive(input), budget), normal != 0);
+    }
+    private static Optional<String> recipeKey(MemorySegment input, ReportBudget budget) {
+        var value = budget.key(input);
+        return value.isEmpty() ? Optional.empty() : Optional.of(value);
     }
     private static OptionalDouble optional(int mask, int bit, double value) {
         return (mask & bit) != 0 ? OptionalDouble.of(value) : OptionalDouble.empty();

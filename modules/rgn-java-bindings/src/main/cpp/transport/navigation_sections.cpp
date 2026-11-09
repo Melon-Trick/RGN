@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
+#include "steering_recipe.h"
 #include "steering_wire.h"
 #include <algorithm>
 #include <bit>
@@ -138,6 +139,7 @@ rgn_java::navigationSectionOrigins(const NavigationConfiguration& config) noexce
     add(rgnProfileRequestSmoothing, origin.smoothing);
     add(rgnProfileRequestFollowing, origin.following);
     add(rgnProfileRequestSteeringAvoidance, origin.steeringAvoidance);
+    add(rgnProfileRequestSteeringRecipe, origin.steeringRecipe);
     return result;
 }
 
@@ -150,7 +152,8 @@ uint32_t rgn_java::requestedSections(const RgnNavigationSections& input) noexcep
            | (input.steering ? rgnProfileRequestSteering : 0)
            | (input.smoothing ? rgnProfileRequestSmoothing : 0)
            | (input.following ? rgnProfileRequestFollowing : 0)
-           | (input.steeringAvoidance ? rgnProfileRequestSteeringAvoidance : 0);
+           | (input.steeringAvoidance ? rgnProfileRequestSteeringAvoidance : 0)
+           | (input.steeringRecipe ? rgnProfileRequestSteeringRecipe : 0);
 }
 
 RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
@@ -158,7 +161,7 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
                                            SourceRevision frame,
                                            NavigationOverrides& output,
                                            WorkBudget& work) {
-    // Nine optional descriptors: O(1) fixed conversion, plus the charged
+    // Ten optional descriptors: O(1) fixed conversion, plus the charged
     // following key/smoothing chain costs. Inputs borrow scalars and spans only
     // until resolution; the kernel owns published settings and immutable tables.
     if (!work.consume(std::popcount(requestedSections(input))))
@@ -191,6 +194,11 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
         return rgnInvalid;
     if (input.steering)
         output.steering = steering(*input.steering);
+    if (input.steeringRecipe) {
+        const auto status = steering_wire::copyRecipe(input.steeringRecipe, output.steeringRecipe);
+        if (status != rgnReady)
+            return status;
+    }
     if (input.smoothing) {
         if (const auto status = configureSmoothing(output.smoothing, *input.smoothing, work);
             status != rgnReady)
@@ -392,6 +400,8 @@ RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profil
         output->following = followingInfo(*values.following);
     if (values.steeringAvoidance)
         output->steeringAvoidance = avoidanceInfo(*values.steeringAvoidance);
+    if (values.steeringRecipe)
+        output->steeringRecipe = steering_wire::recipeInfo(*values.steeringRecipe);
     return rgnReady;
 }
 RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,

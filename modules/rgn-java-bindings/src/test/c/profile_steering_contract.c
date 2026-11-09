@@ -280,8 +280,40 @@ static void resources(void) {
     REQUIRE(rgnAvoidanceSnapshotDestroy(snapshot) == rgnReady);
     REQUIRE(rgnNavigationProfileDestroy(profile) == rgnReady);
 }
-static void lifetime(void) {
-    RgnNavigationProfile* profile = makeProfile(0, 0);
+static RgnNavigationProfile* makeConfiguredProfile(void) {
+    const RgnSteeringKey seek = {"rgn.seek", 8};
+    const RgnSteeringRecipeInput recipeInput = {
+        .linear = &seek, .maximumKeyBytes = 128, .maximumBytes = 8192, .work = 2048};
+    RgnSteeringRecipe* recipe = NULL;
+    RgnSteeringRecipeReport recipeReport;
+    REQUIRE(rgnSteeringRecipeCreate(&recipeInput, &recipe, &recipeReport) == rgnReady && recipe);
+    const RgnNavigationSteering steering = {3, 8, .1, 1, 4, 65536};
+    const RgnNavigationChecks checks = {65536, .001, .002};
+    const RgnNavigationExecution executionSettings = {.01, .02, .003, .125, 65536};
+    const RgnNavigationSections sections = {.checks = &checks,
+                                            .execution = &executionSettings,
+                                            .steering = &steering,
+                                            .steeringRecipe = recipe};
+    RgnNavigationProfileSections caps = {.values = &sections};
+    RgnNavigationProfile* profile = NULL;
+    REQUIRE(profileRootConfigured(
+                rgnProfileRequestSteeringRecipe, 0, NULL, 0, NULL, NULL, &caps, &profile)
+                == rgnMemoryLimit
+            && !profile);
+    caps.maximumKeyBytes = 128;
+    REQUIRE(profileRootConfigured(
+                rgnProfileRequestSteeringRecipe, 0, NULL, 0, NULL, NULL, &caps, &profile)
+                == rgnReady
+            && profile);
+    REQUIRE(rgnSteeringRecipeDestroy(recipe) == rgnReady);
+    RgnNavigationSectionInfo info;
+    REQUIRE(rgnNavigationProfileInspectSections(profile, 0, &info) == rgnReady);
+    REQUIRE((info.origins.profile & rgnProfileRequestSteeringRecipe)
+            && info.steeringRecipe.linear.bytes == 8
+            && !memcmp(info.steeringRecipe.linear.data, "rgn.seek", 8));
+    return profile;
+}
+static void lifetimeOf(RgnNavigationProfile* profile) {
     RgnProfileSteeringPhaseInput input = phaseInput();
     HostState host = {.reenter = 1, .profile = profile, .input = &input};
     RgnPlan* plan = NULL;
@@ -318,6 +350,10 @@ static void lifetime(void) {
                                     .hasObservation = 1};
     REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &executionReport) == rgnReady);
     REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+}
+static void lifetime(void) {
+    lifetimeOf(makeProfile(0, 0));
+    lifetimeOf(makeConfiguredProfile());
 }
 static void continuation(void) {
     RgnNavigationProfile* profile = makeProfile(1, 4);

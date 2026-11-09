@@ -148,9 +148,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [choix détenu par la configuration C++ P30](docs/build.md#native-profile-steering-recipe)
   est désormais qualifié : héritage/permissions/partage, préférences et phases
   physiques sol/volume/continuation, cinq nouvelles catégories et régressions
-  ciblées Windows/Linux, contrôle mémoire Linux. Le raccord C/Java de ce
-  choix reste ouvert ; dans les bindings, il est encore fourni à l'appel.
-  Sélection conditionnelle durable et chaîne robotique générale restent ouvertes.
+  ciblées Windows/Linux, contrôle mémoire Linux. Le [raccord C/Java P30](docs/build.md#profile-steering-recipe-binding)
+  expose maintenant ce choix par profil et demande, avec pin de l'owner,
+  origines, ABI 5, fermeture avant effets et conditions sol/volume.
+  Vingt-trois contrôles C et quatorze tâches JVM ciblés par OS passent.
+  Le grand chaînage possédé est à définir d'abord en C++, puis exposer :
+  couches communes/profils complètes, sélection conditionnelle durable et
+  chaîne robotique générale restent ouvertes.
   Le [raccord Java T170](docs/build.md#java-request-sections) expose les autres
   sections, avec effets des surcharges dans les trois domaines et paquets
   Windows/Linux qualifiés. Le [raccord local T170](docs/build.md#profile-local-steering-java)

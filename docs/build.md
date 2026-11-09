@@ -7565,7 +7565,112 @@ Aucun rapport/capture persistant ou copie de cache créé.
 
 Limites : modèle physique analytique de ces contrats, pas de nouvelle scène
 Studio/Paper/Minecraft, profilage ou qualification de tout le produit.
-Les bindings C/Java et packages ne sont ni étendus ni reconstruits pour P30 ;
-ne pas y annoncer encore la sélection détenue par profil. C++ : recompiler
-ses consommateurs. Le compteur global reste 17/22 et T172/P30 restent ouverts
-pour le raccord C/Java, les gardes durables et la composition fluide entière.
+Lors du premier raccord C++ (3b023fd83), les bindings/packages n'étaient pas
+encore étendus. Le [raccord suivant](#profile-steering-recipe-binding) expose
+depuis cette sélection. C++ : recompiler ses consommateurs. Le compteur
+global reste 17/22 et T172 reste ouverte pour les grands chaînages C++,
+les gardes durables et leur parité complète dans les bindings.
+
+
+<a id="profile-steering-recipe-binding"></a>
+## Choix de steering par profil : raccord C/FFM/Java — T172 P30
+
+La section native steeringRecipe est exposée dans NavigationSections, sa
+permission dédiée STEERING_RECIPE et son inspection copiée sous quota.
+NavigationProfile.Builder.configuration(sections, ConfigurationLimits) fournit
+une couche profil à la même résolution atomique ; C utilise l'option
+configuration de RgnNavigationProfileOptions, sans nouvelle fonction Create
+ou publication intermédiaire. Le C++ reste la source de la composition.
+
+    var sections = NavigationSections.builder()
+        .steering(steeringSettings)
+        .steeringRecipe(recipe)
+        .build();
+    var profile = NavigationProfile.profile()
+        .movements(catalogue, selection)
+        .routing(search)
+        .execution(preparation)
+        .limits(planLimits)
+        .configuration(sections, configurationLimits)
+        .resolve(profileRevision, catalogueRevision, setupLimits);
+
+Les caps de ConfigurationLimits bornent clés, candidats et table following ;
+setup conserve le seul grant de résolution et le quota de wire d'entrée.
+Absence hérite, zéro reste explicite. Le remplacement par forRequest exige
+sa propre permission ; les origines distinguent profil et requête.
+Le setup common/profile/request C++ est plus général que cette façade
+historique de création Java. Ce lot ne clôt pas leur assemblage fluide complet.
+
+NativeSteeringRecipe est le même owner, avec pin avant encodage Java et
+jusqu'au retour natif/callbacks. Scope O(1) en stockage temporaire, un objet
+Java par emprunt présent, aucun nouveau handle C, map ou copie des clés.
+Les coûts VM/native/callback restent séparés. Suppression du getter brut
+de handle et de tous ses consommateurs ; une recette étrangère/fermée ou
+sur un autre thread est refusée avant accès natif. Les rapports de réentrance
+gardent le rôle de chaque opération ; le même champ partagé ne force pas
+l'échec d'une préparation extérieure lorsque son callback traite le refus.
+
+Témoin négatif sûr : retrait temporaire de la seule garde de close, puis
+RecipePhaseJava échoue sur le pin. La liste hôte size interrompt toujours
+avant préparation C/utilisation d'un pointeur libéré ; aucune actuation.
+Source restaurée octet pour octet, test repassé, pas de hook de test en production.
+Succès/refus/exception libèrent ensuite le pin pour la prochaine opération.
+
+Le codec C réutilise l'overlay et décode dans le stockage existant ; le noyau
+effectue un seul bind de la recette configurée. Une recette ad hoc ne peut
+remplacer un profil déjà configuré, même identique, avant callback physique.
+Sans recette fixe, les services précédents restent qualifiés. Les registres,
+modèles, géométrie, contrôles physiques et autorités n'ont pas d'algorithme Java.
+
+Cinq catégories qualifiées : sélection/origines, ownership/pin/thread,
+quotas/refus/ABI, effets Ground/Volume et continuation. La recette source et
+le profil ferment avant arrivée ou continuation ; le même propriétaire/grant
+subsiste. Une demande choisissant arrive produit un endpoint plus lent que
+seek ; l'inspection des six slots d'axes/normal-velocity est copiée et survit
+aux owners. Les conditions natives choisissent branche supportée au sol
+et fallback en volume sous le même choix fixe, sans préférence tenant lieu
+de certificat physique. Les gardes/branches restent fournies à l'appel ici.
+
+ABI 5 : records modifiés/nouveau, FFM régénéré du même header par les deux
+jextract 25 locaux conservés dans binding-probe/tools. NativeAbiJava compare
+quinze nombres du témoin C profile_layout aux layouts FFM (version, sizeof,
+alignement, offsets), puis refuse la bibliothèque ABI précédente. Aucun
+témoin ou hook d'inspection de tests ajouté à l'API de production.
+Recompilation requise, aucun alias ABI ancien. Le cas négatif Linux chargeant
+délibérément le JAR comme bibliothèque peut produire le warning VM déjà documenté.
+
+Vingt-trois contrats C distincts passent sur chaque OS : cinq profile-steering,
+cinq section-request, cinq profile-request, cinq steering-recipe et
+ground/volume/mixed-contract. Vingt-deux passent d'abord ; le seul ancien
+attendu section-request-resolution fondé sur toutes les permissions est remplacé
+par les huit sections réellement fournies, avec assertion d'absence de recette,
+puis ce seul cas repasse. Aucune modification des algorithmes ou baisse de sûreté.
+
+Quatorze tâches JVM distinctes par OS, préfixe :rgn-java-bindings:test :
+
+    BindingRuntimeJava/Package, NativeAbiJava
+    SectionRequestJava/Package
+    SteeringRecipePhaseJava/Package
+    SteeringRecipeJava/Package
+    ProfileOwnerJava/Package
+    GroundParityJava, VolumeParityJava, MixedParityJava
+
+Les deux tâches RecipePhase sont seules relancées après ajout de l'inspection
+complète et des conditions ; les autres résultats restent applicables.
+Les trois parités conservent leurs traces de recherche, smoothing/suivi,
+réparation et reçus observés. Contrats publics sans FFM ; nouveaux types
+packagés, getter technique retiré. Tous les consommateurs Java compilent.
+
+Formatter C++ 22.1.8 : write puis check, 455 fichiers détenus, zéro écart final.
+Dix fichiers Java substantiels formatés, tokens/idempotence vérifiés.
+tools/check_cpp_naming.py et clang-tidy 22 : sept unités des commandes Linux
+existantes, dix chemins changés parsés avec leurs trois headers, zéro diagnostic.
+Aucun chemin changé non parsé ; 402 autres chemins sont hors audit, aucune
+couverture globale revendiquée. Arbres/paquets/outils réutilisés, sous-ensemble
+de base naming et sortie ABI temporaires uniquement, aucun SDK neuf par essai.
+
+Aucune campagne Studio/Paper/Minecraft ou nouvelle prétention CPU/RSS.
+Le DSL C++/Java entier, la capture possédée des entrées jusqu'à build, la
+composition complète des couches communes/profils, les gardes durables et
+les autres sous-chaînes restent ouverts dans T172. Compteur global 17/22.
+[Décisions, alternatives et sources](architecture.md#java-family-packages).

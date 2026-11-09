@@ -92,7 +92,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   WorkBudget& work,
                   QuotaResource& scratch,
                   uint32_t allowedRequestSections,
-                  MovementRequestPolicy movementPolicy) {
+                  MovementRequestPolicy movementPolicy,
+                  const RgnNavigationProfileSections* configuration) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
@@ -169,32 +170,57 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     const auto* following = options ? options->following : nullptr;
     if (following)
         maximumKeyBytes = std::max(maximumKeyBytes, std::size_t{following->maximumKeyBytes});
+    NavigationOverrides profileValues;
+    if (configuration) {
+        if (!configuration->values)
+            return rgnInvalid;
+        if (configuration->values->incremental)
+            return rgnUnsupported; // Repair owns its strategy/revision and separate snapshot.
+        RgnNavigationResolutionLimits sectionLimits{};
+        sectionLimits.maximumStrategyKeyBytes = configuration->maximumKeyBytes;
+        sectionLimits.followingCandidates = configuration->maximumFollowingCandidates;
+        const auto status =
+            readNavigationSections(*configuration->values,
+                                   sectionLimits,
+                                   orientation ? revision(orientation->frame) : SourceRevision{},
+                                   profileValues,
+                                   work);
+        if (status != rgnReady)
+            return status;
+        maximumKeyBytes = configuration->maximumKeyBytes;
+    }
     limits.maximumBytes = input.selectionBytes;
     const auto profileRevision = revision(input.profile);
-    const NavigationResolutionLimits resolution{maximumKeyBytes,
-                                                limits,
-                                                following ? following->maximumCandidates : 0,
-                                                following ? following->maximumConfigurationBytes
-                                                          : 0};
-    auto resolved =
+    const NavigationResolutionLimits resolution{
+        maximumKeyBytes,
+        limits,
+        configuration ? configuration->maximumFollowingCandidates
+                      : (following ? following->maximumCandidates : 0),
+        configuration ? configuration->maximumFollowingBytes
+                      : (following ? following->maximumConfigurationBytes : 0)};
+    auto builder =
         NavigationConfigurationBuilder()
             .common(values, profileRevision)
-            .requestPolicy({.strategy = repair != nullptr
-                                        || (allowedRequestSections & rgnProfileRequestStrategy),
-                            .search = (allowedRequestSections & rgnProfileRequestSearch) != 0,
-                            .checks = (allowedRequestSections & rgnProfileRequestChecks) != 0,
-                            .sequence = (allowedRequestSections & rgnProfileRequestSequence) != 0,
-                            .execution = (allowedRequestSections & rgnProfileRequestExecution) != 0,
-                            .path = (allowedRequestSections & rgnProfileRequestPath) != 0,
-                            .incremental = repair != nullptr,
-                            .steering = (allowedRequestSections & rgnProfileRequestSteering) != 0,
-                            .smoothing = (allowedRequestSections & rgnProfileRequestSmoothing) != 0,
-                            .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
-                            .steeringAvoidance =
-                                (allowedRequestSections & rgnProfileRequestSteeringAvoidance) != 0})
+            .requestPolicy(
+                {.strategy =
+                     repair != nullptr || (allowedRequestSections & rgnProfileRequestStrategy),
+                 .search = (allowedRequestSections & rgnProfileRequestSearch) != 0,
+                 .checks = (allowedRequestSections & rgnProfileRequestChecks) != 0,
+                 .sequence = (allowedRequestSections & rgnProfileRequestSequence) != 0,
+                 .execution = (allowedRequestSections & rgnProfileRequestExecution) != 0,
+                 .path = (allowedRequestSections & rgnProfileRequestPath) != 0,
+                 .incremental = repair != nullptr,
+                 .steering = (allowedRequestSections & rgnProfileRequestSteering) != 0,
+                 .smoothing = (allowedRequestSections & rgnProfileRequestSmoothing) != 0,
+                 .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
+                 .steeringAvoidance =
+                     (allowedRequestSections & rgnProfileRequestSteeringAvoidance) != 0,
+                 .steeringRecipe = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
             .movements(*available.catalogue, keys, profileRevision)
-            .movementRequestPolicy(movementPolicy)
-            .resolve(profileRevision, resolution, work, memory);
+            .movementRequestPolicy(movementPolicy);
+    if (configuration)
+        builder.profile(profileValues, profileRevision);
+    auto resolved = builder.resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
                    ? catalogueStatus(resolved.movementIssue)
@@ -234,7 +260,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         const RgnNavigationRepairSettings* repair = nullptr,
                         const RgnProfileOrientation* orientation = nullptr,
                         uint32_t allowedRequestSections = 0,
-                        MovementRequestPolicy movementPolicy = {}) {
+                        MovementRequestPolicy movementPolicy = {},
+                        const RgnNavigationProfileSections* profileSections = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -268,7 +295,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          work,
                          scratch,
                          allowedRequestSections,
-                         movementPolicy);
+                         movementPolicy,
+                         profileSections);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration), std::move(repairConfiguration));
     } catch (const std::bad_alloc&) {
@@ -502,5 +530,6 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
         policy ? MovementRequestPolicy{policy->selection != 0,
                                        policy->objective != 0,
                                        policy->generation != 0}
-               : MovementRequestPolicy{});
+               : MovementRequestPolicy{},
+        valid ? options->configuration : nullptr);
 }

@@ -24,13 +24,24 @@ RgnStatus borrowRecipe(const RgnSteeringRecipe* handle, const SteeringRecipe*& r
     return rgnReady;
 }
 
-SteeringRecipeBinding bindRecipe(const SteeringRecipe& recipe,
-                                 const RgnSteeringInput& input,
-                                 const RgnSteeringExtendedComposition* value,
-                                 WorkBudget& work) noexcept {
-    const auto before = work.used();
+RgnStatus copyRecipe(const RgnSteeringRecipe* handle,
+                     std::optional<SteeringRecipe>& output) noexcept {
+    if (!handle)
+        return rgnInvalid;
+    if (handle->owner != std::this_thread::get_id())
+        return rgnWrongThread;
+    output = handle->recipe;
+    return rgnReady;
+}
+
+SteeringStatus decodeRecipeComposition(const SteeringRecipe& recipe,
+                                       const RgnSteeringInput& input,
+                                       const RgnSteeringExtendedComposition* value,
+                                       WorkBudget& work,
+                                       CompositionStorage& storage,
+                                       SteeringComposition& decoded) noexcept {
     if (!value)
-        return {SteeringStatus::invalidInput, {}, 0};
+        return SteeringStatus::invalidInput;
     // Six axes and at most three wire blocks: O(1) temporary storage and
     // overlay time, no heap allocation. Only canonical absence inherits a key;
     // malformed/contradictory explicit keys still reach the existing decoder
@@ -62,9 +73,19 @@ SteeringRecipeBinding bindRecipe(const SteeringRecipe& recipe,
         inherit(drive->strategy, axes.drive);
         overlay.drive = &*drive;
     }
+    return decodeComposition(input, &overlay.axes, &overlay, work, storage, decoded);
+}
+
+SteeringRecipeBinding bindRecipe(const SteeringRecipe& recipe,
+                                 const RgnSteeringInput& input,
+                                 const RgnSteeringExtendedComposition* value,
+                                 WorkBudget& work) noexcept {
+    const auto before = work.used();
+    if (!value)
+        return {SteeringStatus::invalidInput, {}, 0};
     CompositionStorage storage;
     SteeringComposition decoded{};
-    const auto status = decodeComposition(input, &overlay.axes, &overlay, work, storage, decoded);
+    const auto status = decodeRecipeComposition(recipe, input, value, work, storage, decoded);
     if (status != SteeringStatus::ready)
         return {status, {}, work.used() - before};
     auto bound = recipe.bind(decoded, work);
@@ -80,6 +101,18 @@ using namespace rgn_java::steering_wire;
 RgnSteeringKey inspected(std::optional<std::string_view> key) noexcept {
     return key ? RgnSteeringKey{key->data(), key->size()} : RgnSteeringKey{};
 }
+}
+
+RgnSteeringRecipeInfo rgn_java::steering_wire::recipeInfo(const SteeringRecipe& recipe) noexcept {
+    const auto axes = recipe.axes();
+    return {inspected(axes.radial),
+            inspected(axes.tangential),
+            inspected(axes.linear),
+            inspected(axes.normal),
+            inspected(axes.facing),
+            inspected(axes.drive),
+            axes.normalVelocity,
+            0};
 }
 
 extern "C" RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput* input,
@@ -167,15 +200,7 @@ extern "C" RgnStatus rgnSteeringRecipeInspect(const RgnSteeringRecipe* handle,
     if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
         return status;
     const CallGuard call;
-    const auto axes = recipe->axes();
-    *output = {inspected(axes.radial),
-               inspected(axes.tangential),
-               inspected(axes.linear),
-               inspected(axes.normal),
-               inspected(axes.facing),
-               inspected(axes.drive),
-               axes.normalVelocity,
-               0};
+    *output = recipeInfo(*recipe);
     return rgnReady;
 }
 

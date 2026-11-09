@@ -244,10 +244,13 @@ static void resolution(void) {
     input.incremental = &incremental;
     RgnNavigationProfile* child = NULL;
     const RgnNavigationSectionReport report = accepted(root, &input, &child);
-    const uint32_t expected =
-        rgnProfileRequestAll
-        & ~(rgnProfileRequestSearch | rgnProfileRequestPath | rgnProfileRequestIncremental);
+    const uint32_t expected = rgnProfileRequestStrategy | rgnProfileRequestChecks
+                              | rgnProfileRequestSequence | rgnProfileRequestExecution
+                              | rgnProfileRequestSteering | rgnProfileRequestSmoothing
+                              | rgnProfileRequestFollowing | rgnProfileRequestSteeringAvoidance;
     REQUIRE((report.configuration.request & expected) == expected);
+    REQUIRE(!(report.configuration.present & rgnProfileRequestSteeringRecipe)
+            && !(report.configuration.request & rgnProfileRequestSteeringRecipe));
     REQUIRE(report.repair.request & rgnProfileRequestIncremental);
     REQUIRE(!report.following.sharedTable && !report.repairFollowing.sharedTable
             && report.following.candidates == 3);

@@ -3606,3 +3606,22 @@ SteeringRecipeJava/Package, ProfileOwnerJava/Package et trois parités domaines.
 Même en-tête ABI 5, FFM généré, arbres/produits existants ; pas de campagne
 Studio/Paper ou copie SDK neuve. Les limites réelles du décodeur restent
 explicites ; les nouvelles recettes n'introduisent aucun mouvement du kernel.
+
+P30 ABI : le témoin C profile_layout imprime uniquement ABI, sizeof, alignof
+et offsets des quatre records modifiés/nouveau ; NativeAbiJava compare ces
+quinze nombres aux layouts FFM générés du même header, puis refuse la DLL
+ABI précédente. Sortie bornée à 4096 octets, aucun fichier de rapport.
+Recompiler ce témoin et abi_mismatch dans les arbres existants avant le test.
+
+P30 mapping qualifié : 23 contrats C distincts/OS (22 passent puis le seul
+attendu de provenance corrigé repasse) et 14 tâches JVM distinctes/OS.
+RecipePhase seule relancée après inspection six axes/flag et conditions
+support/fallback ; effets Ground/Volume, choix arrive distinct, fermetures
+et continuation sur autorité/grant restant. Témoin négatif du pin échoue
+sans sa garde avant toute utilisation de pointeur libéré, source restaurée,
+test repassé. Refus structurés entre utilisateurs d'une même recette conservés.
+Probe C/FFM : 15 nombres pour ABI/taille/alignements/offsets, ancienne ABI refusée.
+455 fichiers C++ check zéro, dix fichiers Java formatés tokens/idempotence.
+Naming ciblé : sept unités, dix chemins changés parsés, zéro diagnostic ;
+aucun changé non parsé, 402 autres chemins hors audit. Pas de campagne
+Studio/Paper, nouvelle copie SDK ou gain performance revendiqué.

@@ -28,6 +28,7 @@ import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.steering.NativeSteeringPhase;
+import rgn.internal.transport.steering.NativeSteeringRecipe;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
@@ -44,6 +45,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
@@ -114,6 +116,8 @@ public final class NativeNavigationProfile implements NavigationProfile {
         private PathFollowing.Settings following;
         private OrientedFollowing.Policy orientation;
         private RepairSettings repair;
+        private NavigationSections configuration;
+        private ConfigurationLimits configurationLimits;
         private MovementRequest.Policy movementRequestPolicy;
         private NavigationSections.Policy sectionRequestPolicy;
         private NavigationRequest.Policy requestPolicy = new NavigationRequest.Policy(false, false);
@@ -160,6 +164,14 @@ public final class NativeNavigationProfile implements NavigationProfile {
             return this;
         }
 
+        public NativeBuilder configuration(NavigationSections value, ConfigurationLimits limits) {
+            Objects.requireNonNull(value);
+            Objects.requireNonNull(limits);
+            configuration = value;
+            configurationLimits = limits;
+            return this;
+        }
+
         public NativeBuilder repair(RepairSettings value) {
             repair = Objects.requireNonNull(value);
             return this;
@@ -195,12 +207,14 @@ public final class NativeNavigationProfile implements NavigationProfile {
 
     private static NavigationProfile resolve(
         NativeBuilder builder, Revision profile, Revision catalogueRevision, SetupLimits setup) {
-        int entryCount = builder.catalogue.size();
-        int selectedCount = builder.selection.size();
-        if (entryCount > setup.entries() || selectedCount > setup.entries()) {
-            throw BindingFailures.inputLimit();
-        }
-        try (var call = Arena.ofConfined()) {
+        var configuration = builder.configuration;
+        try (var recipeAccess = NativeSteeringRecipe.borrowOptional(
+                 configuration == null ? null : configuration.steeringRecipe().orElse(null));
+            var call = Arena.ofConfined()) {
+            int entryCount = builder.catalogue.size();
+            int selectedCount = builder.selection.size();
+            if (entryCount > setup.entries() || selectedCount > setup.entries())
+                throw BindingFailures.inputLimit();
             var wire = new SteeringWire(call, setup.inputBytes(), Long.MAX_VALUE);
             boolean oriented = builder.orientation != null;
             var entries = RgnNamedProfileMove.allocateArray(entryCount, wire);
@@ -250,6 +264,14 @@ public final class NativeNavigationProfile implements NavigationProfile {
             if (builder.sectionRequestPolicy != null)
                 allowed = NavigationSectionsWire.policy(builder.sectionRequestPolicy);
             RgnNavigationProfileOptions.allowedRequestSections(options, allowed);
+            if (configuration != null) {
+                var caps = builder.configurationLimits;
+                var sectionsWire = new SteeringWire(
+                    call, setup.inputBytes() - wire.used(), caps.maximumKeyBytes());
+                RgnNavigationProfileOptions.configuration(options,
+                    NavigationSectionsWire.profile(sectionsWire, configuration, caps,
+                        recipeAccess == null ? MemorySegment.NULL : recipeAccess.handle()));
+            }
             int code = builder.movementRequestPolicy == null
                 ? RgnNative.rgnNavigationProfileCreateConfigured(
                       input, entries, entryCount, keys, selectedCount, options, result, work)
@@ -274,6 +296,10 @@ public final class NativeNavigationProfile implements NavigationProfile {
             }
         } catch (SteeringWire.Failure error) {
             throw failure(error.status, 0);
+        } catch (ExecutionException refused) {
+            if (refused.status() != Status.REENTRANT)
+                throw refused;
+            throw failure(Status.REENTRANT, 0);
         }
     }
 
@@ -339,10 +365,14 @@ public final class NativeNavigationProfile implements NavigationProfile {
             Objects.requireNonNull(request);
             Objects.requireNonNull(sections);
             Objects.requireNonNull(limits);
-            try (var call = Arena.ofConfined()) {
+            try (var recipeAccess =
+                     NativeSteeringRecipe.borrowOptional(sections.steeringRecipe().orElse(null));
+                var call = Arena.ofConfined()) {
                 var wire = new SteeringWire(call, limits.movement().wireBytes(),
                     limits.movement().navigation().strategyKeyBytes());
-                var input = NavigationSectionsWire.request(wire, sections, limits);
+                var input = NavigationSectionsWire.request(wire, sections,
+                    limits.movement().navigation().followingCandidates(),
+                    recipeAccess == null ? MemorySegment.NULL : recipeAccess.handle());
                 // Both encodings share B bytes, but strategy and movement keys
                 // have independent native limits. The second writer only gets B-used.
                 var movementInput = movements == null
@@ -362,6 +392,10 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     limits);
             } catch (SteeringWire.Failure error) {
                 throw failure(error.status, 0);
+            } catch (ExecutionException refused) {
+                if (refused.status() != Status.REENTRANT)
+                    throw refused;
+                throw failure(Status.REENTRANT, 0);
             }
         }
     }
@@ -438,14 +472,15 @@ public final class NativeNavigationProfile implements NavigationProfile {
 
     /** Plan with the immutable snapshot and admit later against the live validator. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live) {
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot,
+        MovementValidator live) {
         return openGroundSession(attempt, source, limits, revisions, snapshot, live, null);
     }
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live,
-        OrientedFollowing.SessionBinding following) {
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot,
+        MovementValidator live, OrientedFollowing.SessionBinding following) {
         requireOpen();
         return NativeGroundPlanner.openResolvedProfileSession(
             this, attempt, source, limits, revisions, snapshot, live, following);

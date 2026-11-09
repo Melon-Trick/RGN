@@ -53,7 +53,7 @@ factices ; toute limite du DSL reste explicite dans l'audit/backlog global.
 3. Comparer builders de valeurs/résolution existante, arbre d'expressions borné
    et chaînes de callbacks. Documenter granularité, allocations/complexités et
    substituabilité ; préférer le mécanisme standard le plus simple qui exprime
-   réellement les besoins. Aucune décision de détail n'est encore prise.
+   réellement les besoins. Le mécanisme d'assemblage global reste à décider.
 4. Préserver l'unique autorité observée et les garanties physiques lors du
    raccord des expressions. Une syntaxe composable n'autorise ni validation
    élidée, ni ouverture implicite, ni renouvellement d'un grant épuisé.
@@ -130,13 +130,15 @@ Les décisions et qualifications terminées sont dans leurs documents propriéta
   dernières familles racine rangées ; six tâches ciblées/OS, directes/paquet,
   calculs et durées de vie conservés, refus des mondes étrangers explicite.
   Aucun C++/ABI modifié, aucune nouvelle qualification Studio/Paper.
+- [Choix de steering des profils](docs/build.md#profile-steering-recipe-binding) :
+  section native exposée en C/Java, résolution atomique, pin avant encodage,
+  conditions et effets/continuations après fermeture, ABI 5 vérifiée.
 - [Audit de couverture](docs/build.md#binding-contract-coverage) et backlog
   global : les services accessibles en direct ne prouvent pas le DSL entier.
 
-Le raccord C++ de la possession des recettes par le profil est qualifié ;
-son exposition C/Java, les choix conditionnels et les autres sous-chaînes
-restent à réaliser. Dans les bindings, le choix est encore fourni à l'appel ;
-ne pas y présenter une sélection persistante complètement configurée.
+Le choix fixe des recettes par profil est maintenant qualifié en C++ et
+C/Java. Le grand chaînage possédé, la composition complète des couches,
+les gardes durables et les autres sous-chaînes restent à réaliser.
 
 Cartographie de composition à poursuivre (les services réels et limites
 restent ceux des documents propriétaires, pas une nouvelle architecture) :
@@ -146,175 +148,59 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Terminal possédé, préparation empruntée |
 | Routing/réparation | registres et NavigationBuilder | routing/repair et sessions | Pas de sous-chaîne native possédée commune |
 | Smoothing | SmoothingSettings.chain et SmoothingRegistry | PlanSmoothing.Settings | Assemblage fluide de famille absent |
-| Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Recette possédée et choix C++ détenu ; mapping C/Java du choix et gardes durables restant |
+| Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Choix fixe C++/C/Java qualifié ; chaînage possédé global et gardes durables restant |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P30 : composition durable du steering par profil
+### Action courante — P31 : grand chaînage possédé, défini en C++ d'abord
 
-Contexte : le rangement des familles Java est qualifié jusqu'aux régions et
-au champ ; il n'y a plus de source de production directement sous rgn.
-Les contrats publics, owners et codecs sont séparés sans changer les calculs
-natifs. Revenir maintenant à U19/U25 : la recette native/Java existe et sa
-réalisation physique est qualifiée, mais les ouvertures de phase reçoivent
-encore le choix à chaque appel dans les bindings. Le raccord C++ du choix
-durable est désormais qualifié ; le DSL n'assemble pas encore toutes les
-sous-chaînes demandées.
+Contexte : les familles Java sont rangées. La recette fixe est possédée par
+les configurations C++, exposée en C/Java et réalisée physiquement dans les
+[contrats ciblés P30](docs/build.md#profile-steering-recipe-binding).
+L'utilisateur réaffirme que le DSL doit être de base en C++ ; Java expose
+ce contrat et ne le définit pas séparément. Les phases conditionnelles
+consomment déjà les services natifs ; leurs gardes ne sont pas encore une
+configuration durable du profil.
 
-Première unité à instruire, puis implémenter sans nouvelle validation :
+Le déficit principal reste l'assemblage utilisateur : les builders C++ actuels
+reçoivent plusieurs entrées empruntées jusqu'au terminal, et le profil Java
+historique fournit une couche typée sur son setup commun partiel puis une
+demande. Ni cette façade ni la recette seule ne réalisent le grand profil
+possédé de l'exemple utilisateur. Ne pas prendre ces limites pour le périmètre
+final : corps, catalogue/mouvements, routing/réparation, smoothing ordonné,
+steering multi-axes/conditions, évitement, reprise, limites et agent/monde/but.
 
-1. Cartographier SteeringRecipe/BoundSteeringComposition,
-   NavigationConfigurationBuilder, la résolution des profils et les terminaux
-   de préparation/continuation. Décrire ce qui est possédé, copié ou emprunté,
-   les ressources PMR, versions et grants ; ne pas déduire la possession d'une
-   signature fluide. Réutiliser les propriétaires natifs avant l'API Java.
-2. Définir la sélection durable commune/profil/requête et son exposition fluide :
-   absence versus choix vide, provenance, permissions, overrides, quotas de
-   résolution et bornes de partage. L'observation et le corps restent des
-   entrées courantes ; une recette choisie ne vaut pas preuve physique.
-3. Comparer rétention immuable dans la configuration existante, références
-   temporaires et propriétaire de recettes parallèle. Consigner avant code
-   chaque décision avec rationale, alternatives, limites et trois sources
-   primaires indépendantes pertinentes revérifiées. Aucun second registry,
-   owner de mouvement ou calcul Java ; demander seulement une intention
-   produit manquante ou un changement réel de périmètre.
-4. Réaliser une tranche C++ puis C/Java avec les mêmes sélecteurs et erreurs,
-   fermeture des temporaires/profils avant effet, conditions/gardes disponibles
-   et budgets conservés. Ne pas ajouter une syntaxe sans service réalisé.
-   Les chaînes et modes restent dans leurs familles, implémentations séparées.
-5. Déclarer dans tools/test/DEVELOPMENT.md trois à cinq catégories ciblées :
-   propriété/durée de vie, résolution/permissions/provenance, quotas/refus,
-   substitutions et effets physiques Ground/Volume/continuation effectivement
-   modifiés. Qualifier les unités concernées, pas toute la campagne.
+Avant la prochaine implémentation :
 
-Décision P30 — raccord natif instruit avant code (9 novembre 2026) :
+1. Cartographier toutes les portions de l'exemple vers les contrats/propriétaires
+   C++ actuels, avec les entrées possédées/empruntées et les lacunes. Distinguer
+   définition partageable d'un profil, observations et unique autorité par agent.
+   Identifier aussi l'écart common/profile/request de la façade historique.
+2. Définir en C++ le premier chaînage possédé qui compose réellement les
+   propriétaires existants, sans nouveau moteur de profils ni wrapper par preset.
+   Prévoir temporaires, copies/déplacements, capacités/types/unités, erreurs,
+   quotas de construction/résolution, durées de vie PMR, révisions et arrêt.
+   Ne pas promettre la possession d'un span ou d'un handle par une syntaxe fluide.
+3. Comparer builders possédant leurs valeurs/résolution actuelle, expressions
+   bornées et callbacks. Consigner avant code les choix, alternatives, limites
+   et au moins trois sources primaires indépendantes revérifiées. Réutiliser
+   les mécanismes standard et noyaux calculatoires. Pas de réglage caché.
+4. Réaliser puis qualifier ce contrat en C++ avant son exposition Java. Garder
+   common/profile/request explicites et cohérents ; supprimer les chemins
+   remplacés seulement après preuve de remplacement, avec consommateurs.
+   Le C et Java doivent ensuite refléter ce contrat, sans recomposer sa logique.
+5. Déclarer trois à cinq catégories ciblées : expressions/type/substitutions,
+   propriété des temporaires et partage, couches/permissions, quotas/refus,
+   effets physiques Ground/Volume/continuation des seules parties modifiées.
+   Réutiliser les arbres et mesures ; profilage seulement si calcul/hot path
+   changé, sans claim CPU/RSS sans preuve comparable.
 
-- Ajouter une section optionnelle steeringRecipe aux valeurs/overrides du
-  résolveur existant, une permission distincte et son origine. Recette par
-  valeur partagée immuable, sans table ou propriétaire parallèle. Toutes les
-  couches fournies sont contrôlées, y compris celles ensuite remplacées.
-  L'absence hérite comme les sections actuelles ; une recette vide ou déplacée
-  n'est pas un effacement implicite et est refusée. Aucun clear de section
-  ajouté à cette unité ; interrompre le mouvement reste une opération explicite.
-- Le maximum de longueur existant borne chacune des six clés. La construction
-  de recette conserve ses propres quotas/work/PMR et statistiques : le résolveur
-  partage cette allocation déjà bornée, n'annonce pas zéro mémoire totale et
-  n'alloue pas de copie des clés. Upstream/thread et dernière référence gardent
-  leur contrat. Validation des six axes O(1), un handle O(1) par configuration ;
-  coûts des autres sections, atomiques et allocations d'origine séparés.
-- La recette résolue exige les réglages steering effectifs. Une demande ne peut
-  la remplacer sans permission dédiée, même avec la même valeur ; dériver un
-  snapshot ne peut élargir cette permission. Les origines/révisions distinguent
-  héritage, profil et requête. Une tentative engagée n'est pas reconfigurée.
-- NavigationBuilder applique la recette aux compositions de préférences et à
-  l'unique préparation commune des phases/continuations. Inputs courants et
-  modèles restent hôtes, même registry/physique/admission ; refus d'une clé
-  contradictoire et du chemin weighted-terms qui contournerait le choix fixe.
-  Bind utilise son grant courant, sans allocation ; son travail est compté,
-  sans double bind dans une même préparation. Gardes existantes : sélectionner
-  une branche ne permet pas d'échanger les axes du profil. La sélection durable
-  de plusieurs recettes/gardes n'est pas encore cette section unique.
-- Réaliser/qualifier ce raccord natif avant le mapping C/Java. Puis exposer la
-  même section dans les owners/profils/requests et les terminaux existants,
-  avec contrôle explicite des anciennes entrées recevant une recette à l'appel.
-  La tranche C++ seule ne conclut ni P30 ni T172 ; conserver ce périmètre complet.
-
-Alternatives : conserver un pointeur emprunté, recopier des clés à chaque
-évaluation, nouveau catalogue parallèle, réutiliser la permission des paramètres
-physiques, autoriser une commande courante à remplacer la recette résolue.
-Le partage immuable et la permission indépendante évitent ces ambiguïtés.
-Pas d'évaluation/certificat physique à la résolution ; aucune promesse CPU/RSS.
-Les chaînes possédées et gardes durables restent à réaliser ensuite.
-
-Trois sources primaires indépendantes revérifiées :
-[WG21, shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
-(partage, copies et dernière référence),
-[Core Guidelines I.4/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
-(contrats typés et propriété),
-[ROS 2, paramètres](https://design.ros2.org/articles/ros_parameters.html)
-(validation atomique et autorité de refus ; texte de conception, pas preuve
-de notre implémentation). Ces travaux motivent les mécanismes, pas la forme
-de nos méthodes ni des garanties de navigation universelles.
-
-Décision P30 — mapping C/Java instruit avant code :
-
-- Étendre les mêmes sections typées avec la recette, sa permission et ses
-  origines/axes inspectés. RgnNavigationProfileOptions reçoit une configuration
-  de profil optionnelle (sections existantes + caps explicites de longueur,
-  candidats following et mémoire following). Même grant/inputBytes du setup,
-  même résolveur : pas de profil intermédiaire ou nouveau terminal Create.
-  Cette couche profile peut remplacer les valeurs communes existantes.
-- Java expose Builder.configuration(NavigationSections, ConfigurationLimits).
-  steering et steeringRecipe se configurent ainsi sans following fictif.
-  Les sections de création conservent les capacités de leur décodeur :
-  incremental se règle par repair ; axes orientés/évitement liés à un frame
-  requièrent le contexte d'orientation existant. Refuser explicitement les
-  entrées non supportées, jamais les ignorer. Le DSL complet reste plus large.
-- Absence de recette hérite ; pas de clear implicite. Le builder conserve une
-  référence Java, la recette native reste ouverte jusqu'à resolve. Le profil
-  copie ensuite son handle partagé C++ ; recette/profil sources peuvent fermer
-  avant effet. Les snapshots inspectés copient leurs clés sous la limite du
-  rapport et restent lisibles après fermeture.
-- Pin de l'owner existant NativeSteeringRecipe avant toute lecture de données
-  hôtes jusqu'au retour natif. Scope temporaire, pas nouveau propriétaire C,
-  map ou payload copié ; O(1) objet Java par emprunt, flag restauré sur tous
-  les retours. Recette fermée/étrangère/mauvais thread refusée ; close/opération
-  imbriquée refusée pendant l'encodage et les callbacks. Appliquer le même
-  scope aux terminaux ad hoc existants qui transportent ce handle.
-- Copier la recette dans le décodeur C interne sous le CallGuard déjà acquis,
-  après contrôle thread/handle. La copie immuable ne réutilise pas l'entrée
-  publique qui refuse justement une réentrance sous ce guard. Les entrées
-  publiques conservent leurs contrôles. Aucun pointeur C brut dans l'API Java.
-- Une entrée ad hoc portant une autre recette n'altère pas un profil déjà
-  configuré : refus explicite si les deux sélections coexistent, avant bind/
-  callback. Sans sélection détenue, les services ad hoc restent disponibles.
-  Le noyau garde son binding unique sous le grant courant ; préférences et
-  admission restent séparées.
-- Les records C changent de layout : ABI 5, génération FFM et probe du même
-  en-tête, rejet des anciennes bibliothèques. Recompiler consommateurs/produits
-  dans les arbres existants ; pas d'alias binaire, stub ou SDK neuf par essai.
-  Retirer les anciennes signatures Java internes et adapter leurs consommateurs.
-
-Alternatives écartées : CreateWithRecipe séparé, publication puis patch,
-following obligatoire, capture d'un handle sans pin, reconstruction de recette
-depuis une copie Java des axes, grant supplémentaire pour les sections.
-Le raccord retenu conserve résolution atomique et stockage partagé natifs.
-Les builders ne possèdent pas encore toutes les ressources du futur DSL
-robotique ; la recette doit rester ouverte jusqu'au terminal de résolution.
-
-Sources indépendantes revérifiées :
-[WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) pour le partage,
-[Arena Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-pour scopes/thread et les limites de leur sécurité sur les handles opaques,
-[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
-pour la rétention des objets natifs liés, sans reprendre JNI/finalizers.
-[ROS 2 paramètres](https://design.ros2.org/articles/ros_parameters.html)
-complète la résolution atomique/autorité de refus. Ces références ne prouvent
-ni nos layouts ABI, quotas ou garanties physiques ; les probes/tests le feront.
-
-État courant : [raccord natif et cinq catégories qualifiés](docs/build.md#native-profile-steering-recipe).
-Le contrat et les alternatives sont aussi archivés dans
-[le document propriétaire](docs/kernel.md#profile-steering-recipe).
-P30 reste ouverte ; aucune parité des bindings déduite du C++ seul.
-
-Prochaine action : instruire puis réaliser le mapping C/Java de la même
-section dans les owners, builders et demandes existants. Le mapping observé
-a deux points à résoudre explicitement : RgnNavigationProfileOptions ne
-reçoit pas les sections typées de création, et NavigationProfile.Builder
-n'a pas de réglages steering autonomes (ceux-ci viennent aujourd'hui du
-following ou d'une section de demande). Ne pas imposer un following fictif
-pour configurer une phase locale. Utiliser le résolveur natif pour le tout ;
-une ouverture intermédiaire puis un patch de profil serait une publication
-supplémentaire à éviter. Définir limites/ABI, propriété et pin de recette
-avant encodage, origines/permission et coexistence des entrées ad hoc,
-avec les sources requises, puis coder et qualifier le raccord réellement
-consommé jusqu'à l'effet Ground/Volume/continuation et fermeture des sources.
-
-Conserver l'unique autorité et les grants ; ni renouvellement implicite,
-paramètre comportemental caché, wrapper par preset ou compatibilité factice.
-Réutiliser arbres/paquets/probes ; aucun profil/report/copie SDK automatique.
-Ne supprimer le profil Ground spécialisé qu'après preuve de remplacement.
-Les autres sous-chaînes T172 restent dans les critères ci-dessous.
+Première action : lire les contrats/factories C++ et leur cartographie, définir
+une tranche native unifiée et sourcée, puis l'implémenter. Pas de feature Java
+isolée pour contourner une lacune native. Les services disponibles restent
+ceux des documents propriétaires ; pas de nouvelles options factices,
+renouvellement de grant, autorité concurrente ou arrêt de sûreté affaibli.
+Ne supprimer GroundProfile spécialisé qu'après preuve de parité de remplacement.
 
 ### Critères de fin et suite de T172
 

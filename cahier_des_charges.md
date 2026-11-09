@@ -176,6 +176,8 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   tranche se qualifie en C++ et en Java sur un hôte de test générique avant
   une intégration Minecraft. Une syntaxe textuelle peut être étudiée
   ultérieurement au-dessus du même contrat.
+  Le 9 novembre, l’utilisateur réaffirme que le DSL doit être de base en
+  C++ : Java expose ce contrat et ne le définit pas séparément.
 
 ### Portée du brainstorm conservée
 

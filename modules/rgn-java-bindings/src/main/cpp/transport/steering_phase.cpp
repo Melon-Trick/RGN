@@ -397,7 +397,8 @@ RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
                                  RgnSteeringPhaseReport& output,
                                  RgnSteeringSelectedPhaseReport* selected,
                                  const SteeringRecipe* recipe,
-                                 std::optional<BoundSteeringComposition>& bound) {
+                                 std::optional<BoundSteeringComposition>& bound,
+                                 const SteeringRecipe* configuredRecipe = nullptr) {
     if (selection) {
         QuotaResource conversion(input.maximumConversionBytes, *std::pmr::new_delete_resource());
         const auto chosen = selectComposition(input, selection, work, conversion);
@@ -418,6 +419,9 @@ RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
         bound = std::move(binding.composition);
         if (bound)
             decoded = bound->view();
+    } else if (configuredRecipe) {
+        status =
+            decodeRecipeComposition(*configuredRecipe, input, composition, work, storage, decoded);
     } else {
         status = decodeComposition(input, &composition->axes, composition, work, storage, decoded);
     }
@@ -526,16 +530,20 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         CompositionStorage storage;
         SteeringComposition decoded{};
         std::optional<BoundSteeringComposition> bound;
-        const auto status = decodePhaseComposition(steering,
-                                                   composition,
-                                                   selection,
-                                                   plan->work,
-                                                   storage,
-                                                   decoded,
-                                                   *output,
-                                                   selected,
-                                                   recipe,
-                                                   bound);
+        const auto status =
+            decodePhaseComposition(steering,
+                                   composition,
+                                   selection,
+                                   plan->work,
+                                   storage,
+                                   decoded,
+                                   *output,
+                                   selected,
+                                   recipe,
+                                   bound,
+                                   profile && profile->configuration->values().steeringRecipe
+                                       ? &*profile->configuration->values().steeringRecipe
+                                       : nullptr);
         if (status != rgnReady)
             return status;
         std::optional<NavigationConfiguration> standalone;
@@ -770,6 +778,8 @@ RgnStatus continuePhase(RgnPlan* plan,
     const CallGuard call;
     auto* world = static_cast<SteeringHostWorld*>(plan->steeringWorld());
     const auto& retained = *world->continuation;
+    if (recipe && retained.configuration.values().steeringRecipe)
+        return rgnInvalid;
     if (retained.profile != bool(profile))
         return rgnUnsupported;
     try {
@@ -780,16 +790,20 @@ RgnStatus continuePhase(RgnPlan* plan,
         CompositionStorage storage;
         SteeringComposition decoded{};
         std::optional<BoundSteeringComposition> bound;
-        const auto status = decodePhaseComposition(steering,
-                                                   composition,
-                                                   selection,
-                                                   plan->work,
-                                                   storage,
-                                                   decoded,
-                                                   phase,
-                                                   output,
-                                                   recipe,
-                                                   bound);
+        const auto status =
+            decodePhaseComposition(steering,
+                                   composition,
+                                   selection,
+                                   plan->work,
+                                   storage,
+                                   decoded,
+                                   phase,
+                                   output,
+                                   recipe,
+                                   bound,
+                                   retained.configuration.values().steeringRecipe
+                                       ? &*retained.configuration.values().steeringRecipe
+                                       : nullptr);
         if (status != rgnReady)
             return status;
         const auto& settings = *retained.configuration.values().steering;
@@ -967,6 +981,8 @@ RgnStatus prepareProfilePhase(const RgnNavigationProfile* profile,
     output->phase.preferenceStatus = rgnAbsent;
     if (const auto status = access(profile); status != rgnReady)
         return status;
+    if (recipe && profile->configuration.values().steeringRecipe)
+        return rgnInvalid;
     if (!input || !validProfileIntent(composition, selection, guards) || !valid(input->observed)
         || input->observed.hasOwner || (pose && !pose->sample))
         return rgnInvalid;

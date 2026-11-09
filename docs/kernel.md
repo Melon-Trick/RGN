@@ -12327,12 +12327,13 @@ préférence ne certifie aucune phase ; la recette peut disparaître après
 préparation, les valeurs physiques préparées restent sous leur autorité.
 La continuation exige toujours le même snapshot/révision et le grant restant.
 
-Ce raccord C++ ne conclut pas P30 : transport C et builders/sections Java
-restent à étendre et qualifier. Les entrées ad hoc recevant une recette
-existent encore ; contrôler leur coexistence avec un profil configuré avant
-l'exposition de cette section aux bindings. Pas de nouvelle qualification
-Studio, de DSL complet, de gardes durables ou de mouvements hôtes génériques
-annoncée par ce lot. Recompilation des consommateurs C++ requise.
+Le [raccord C/Java de cette section](build.md#profile-steering-recipe-binding)
+est maintenant qualifié. Les entrées ad hoc restent disponibles pour les profils
+sans sélection fixe ; elles refusent la coexistence avec une recette configurée.
+Le DSL reste défini d'abord en C++ et son grand chaînage possédé est à réaliser :
+le binding ne remplace pas cette API native. Pas de nouvelle qualification
+Studio, du DSL entier, de gardes durables ou de mouvements hôtes génériques
+déduite de ce lot. Recompilation des consommateurs C++ et ABI C/Java 5 requises.
 
 Alternatives écartées : pointeur de recette emprunté, copie des clés par appel,
 propriétaire de sélection parallèle et permission confondue avec les paramètres

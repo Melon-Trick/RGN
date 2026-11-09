@@ -12,7 +12,7 @@ import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering.CompositionSettings;
 import rgn.motion.steering.Steering.Settings;
 import rgn.motion.steering.Steering.SpringSettings;
-import rgn.navigation.configuration.MovementRequest;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
@@ -21,7 +21,8 @@ import rgn.support.Revision;
 public record NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
     Optional<Sequence> sequence, Optional<Execution> execution, Optional<Incremental> incremental,
     Optional<SteeringSettings> steering, Optional<PlanSmoothing.Settings> smoothing,
-    Optional<Following> following, Optional<Avoidance> steeringAvoidance) {
+    Optional<Following> following, Optional<Avoidance> steeringAvoidance,
+    Optional<SteeringRecipe> steeringRecipe) {
     public NavigationSections {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(checks);
@@ -32,6 +33,7 @@ public record NavigationSections(Optional<SearchStrategy> strategy, Optional<Che
         Objects.requireNonNull(smoothing);
         Objects.requireNonNull(following);
         Objects.requireNonNull(steeringAvoidance);
+        Objects.requireNonNull(steeringRecipe);
     }
 
     /** Closed section permissions, granted only by the root profile's owner. */
@@ -46,7 +48,8 @@ public record NavigationSections(Optional<SearchStrategy> strategy, Optional<Che
         STEERING,
         SMOOTHING,
         FOLLOWING,
-        STEERING_AVOIDANCE
+        STEERING_AVOIDANCE,
+        STEERING_RECIPE
     }
 
     public record Policy(Set<Section> allowed) {
@@ -164,7 +167,8 @@ public record NavigationSections(Optional<SearchStrategy> strategy, Optional<Che
     public record Configuration(Origins origins, String strategy, Checks checks, Sequence sequence,
         Execution execution, Optional<IncrementalResources> incremental,
         Optional<SteeringSettings> steering, Optional<Smoothing> smoothing,
-        Optional<Following> following, Optional<Avoidance> steeringAvoidance) {}
+        Optional<Following> following, Optional<Avoidance> steeringAvoidance,
+        Optional<SteeringRecipe.Axes> steeringRecipe) {}
     public record FollowingStatistics(long candidates, long residentBytes, long peakBytes,
         long quotaControlBytes, boolean sharedTable) {}
     /** Successful snapshots own all Java values. Failed resolutions have no partial configuration. */
@@ -186,6 +190,7 @@ public record NavigationSections(Optional<SearchStrategy> strategy, Optional<Che
         private Optional<PlanSmoothing.Settings> smoothing = Optional.empty();
         private Optional<Following> following = Optional.empty();
         private Optional<Avoidance> steeringAvoidance = Optional.empty();
+        private Optional<SteeringRecipe> steeringRecipe = Optional.empty();
         private Builder() {}
         public Builder strategy(SearchStrategy value) {
             strategy = Optional.of(Objects.requireNonNull(value));
@@ -223,9 +228,14 @@ public record NavigationSections(Optional<SearchStrategy> strategy, Optional<Che
             steeringAvoidance = Optional.of(Objects.requireNonNull(value));
             return this;
         }
+        /** The native capability stays open through resolution, then its keys are shared. */
+        public Builder steeringRecipe(SteeringRecipe value) {
+            steeringRecipe = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
         public NavigationSections build() {
             return new NavigationSections(strategy, checks, sequence, execution, incremental,
-                steering, smoothing, following, steeringAvoidance);
+                steering, smoothing, following, steeringAvoidance, steeringRecipe);
         }
     }
     private static void requireNonnegative(long... values) {

@@ -62,6 +62,16 @@ public interface NavigationProfile extends AutoCloseable {
         }
     }
 
+    /** Profile-layer caps; setup owns the single work/input-wire grant. Zero is explicit. */
+    public record ConfigurationLimits(
+        long maximumKeyBytes, long maximumFollowingCandidates, long maximumFollowingBytes) {
+        public ConfigurationLimits {
+            if (maximumKeyBytes < 0 || maximumFollowingCandidates < 0 || maximumFollowingBytes < 0)
+                throw new IllegalArgumentException(
+                    "Profile configuration limits must be nonnegative");
+        }
+    }
+
     public record Limits(long searchStates, long queueEntries, long searchBytes, long pathBytes,
         long checkBytes, long sequencePhases, long sequenceScratchBytes, long sequenceBytes,
         long samplingBytes) {
@@ -121,6 +131,11 @@ public interface NavigationProfile extends AutoCloseable {
 
         public Builder orientedFollowing(OrientedFollowing.Policy value);
 
+        /** Atomic typed profile layer over the common setup. Recipe capabilities stay open
+         * through resolve; published profiles own their native shared selection.
+         * Use repair for incremental setup; oriented sections use the existing frame context. */
+        public Builder configuration(NavigationSections value, ConfigurationLimits limits);
+
         public Builder repair(RepairSettings value);
 
         public Builder requestPolicy(NavigationRequest.Policy value);
@@ -157,12 +172,13 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Plan with the immutable snapshot and admit later against the live validator. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live);
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot,
+        MovementValidator live);
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live,
-        OrientedFollowing.SessionBinding following);
+        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot,
+        MovementValidator live, OrientedFollowing.SessionBinding following);
 
     /** The Volume classifier is used only during construction of the initial snapshot. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,

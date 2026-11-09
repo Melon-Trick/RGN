@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 4
+    rgnAbiCurrent = 5
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -2041,13 +2041,15 @@ enum {
     rgnProfileRequestSmoothing = 256,
     rgnProfileRequestFollowing = 512,
     rgnProfileRequestSteeringAvoidance = 1024,
-    rgnProfileRequestAll = 2047
+    rgnProfileRequestSteeringRecipe = 2048,
+    rgnProfileRequestAll = 4095
 };
 typedef struct RgnNavigationProfileOptions {
     const RgnNavigationOptions* navigation;
     const RgnNavigationRepairSettings* repair;
     const RgnProfileOrientation* orientation;
     uint32_t allowedRequestSections, reserved;
+    const struct RgnNavigationProfileSections* configuration;
 } RgnNavigationProfileOptions;
 typedef struct RgnNavigationRequest {
     RgnRevision revision, repairRevision;
@@ -2255,7 +2257,15 @@ typedef struct RgnNavigationSections {
     const RgnSmoothingSettings* smoothing;
     const RgnNavigationFollowing* following;
     const RgnNavigationAvoidance* steeringAvoidance;
+    const RgnSteeringRecipe* steeringRecipe; /* Borrowed until resolution; absence inherits. */
 } RgnNavigationSections;
+/* Optional profile layer in the SAME atomic creation. Uses input.work/inputBytes;
+   these caps bound all common/profile keys and following tables. Incremental
+   creation uses repair; oriented axes use the existing profile frame context. */
+typedef struct RgnNavigationProfileSections {
+    const RgnNavigationSections* values;
+    uint64_t maximumKeyBytes, maximumFollowingCandidates, maximumFollowingBytes;
+} RgnNavigationProfileSections;
 typedef struct RgnNavigationSectionLimits {
     RgnMovementResolutionLimits movement;
     uint64_t followingBytes; /* Combined new following-table payload peak. */
@@ -2350,6 +2360,7 @@ typedef struct RgnNavigationSectionInfo {
     RgnNavigationSmoothingInfo smoothing;
     RgnNavigationFollowingInfo following;
     RgnNavigationAvoidance steeringAvoidance;
+    RgnSteeringRecipeInfo steeringRecipe;
 } RgnNavigationSectionInfo;
 /* O(1) borrowed view, no allocation/callback. Optional fields use origins.present.
    On non-reentrant failure output is cleared. repair is 0 or 1; absent repair

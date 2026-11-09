@@ -3,13 +3,14 @@
 #include "navigation.h"
 #include <stddef.h>
 
-static RgnStatus profileRootOptions(uint32_t allowed,
-                                    int repair,
-                                    const RgnMovementRequestPolicy* policy,
-                                    int selectBoth,
-                                    const RgnNavigationOptions* navigation,
-                                    const RgnProfileOrientation* orientation,
-                                    RgnNavigationProfile** output) {
+static RgnStatus profileRootConfigured(uint32_t allowed,
+                                       int repair,
+                                       const RgnMovementRequestPolicy* policy,
+                                       int selectBoth,
+                                       const RgnNavigationOptions* navigation,
+                                       const RgnProfileOrientation* orientation,
+                                       const RgnNavigationProfileSections* configuration,
+                                       RgnNavigationProfile** output) {
     const RgnNavigationProfileInput input = {.profile = {200, 1},
                                              .catalogue = {201, 1},
                                              .strategy = rgnAStar,
@@ -48,7 +49,8 @@ static RgnStatus profileRootOptions(uint32_t allowed,
     const RgnNavigationProfileOptions options = {.navigation = navigation,
                                                  .repair = repair ? &incremental : NULL,
                                                  .orientation = orientation,
-                                                 .allowedRequestSections = allowed};
+                                                 .allowedRequestSections = allowed,
+                                                 .configuration = configuration};
     uint64_t work;
     RgnNamedProfileMove catalogue[] = {entry, entry};
     catalogue[1].entry.key = (RgnSteeringKey){"other", 5};
@@ -67,6 +69,17 @@ static RgnStatus profileRootOptions(uint32_t allowed,
                                                               &work)
                : rgnNavigationProfileCreateConfigured(
                      &input, catalogue, 2, selected, selectBoth ? 2 : 1, &options, output, &work);
+}
+
+static RgnStatus profileRootOptions(uint32_t allowed,
+                                    int repair,
+                                    const RgnMovementRequestPolicy* policy,
+                                    int selectBoth,
+                                    const RgnNavigationOptions* navigation,
+                                    const RgnProfileOrientation* orientation,
+                                    RgnNavigationProfile** output) {
+    return profileRootConfigured(
+        allowed, repair, policy, selectBoth, navigation, orientation, NULL, output);
 }
 
 static RgnStatus profileRoot(uint32_t allowed,
