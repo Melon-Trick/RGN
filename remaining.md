@@ -98,6 +98,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   objectifs et génération restrictive en Java, sous permissions, avec plans
   trois domaines et réparations qualifiés sur Windows/Linux x64. Les autres
   écarts de l'audit restent ouverts.
+  Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
+  sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
+  profils résolus, continuation sous grant restant et fermeture des sources
+  avant effet. Cinq catégories direct/paquet Windows/Linux sont qualifiées.
+  Le choix reste fourni à l'appel : possession par le profil, sélection durable
+  conditionnelle et chaîne robotique générale restent ouverts.
   Le [raccord Java T170](docs/build.md#java-request-sections) expose les autres
   sections, avec effets des surcharges dans les trois domaines et paquets
   Windows/Linux qualifiés. Le [raccord local T170](docs/build.md#profile-local-steering-java)

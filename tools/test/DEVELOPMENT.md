@@ -3203,3 +3203,20 @@ P07–P09 transport qualifié via rgn_java_steering_recipe_contract (C++ consomm
 l'ABI C, dont thread étranger), cinq CTests et les deux régressions C existantes
 par OS ; testSteeringRecipeJava/Package + testSteeringJava Windows/Linux.
 Pas de nouveau scope physique tant que cette recette n'atteint pas preparePhase.
+
+P10–P12 : nouveau SteeringRecipePhaseContract, cinq catégories (physics,
+validity, ownership, resources, continuation), Java direct et paquet sur
+Windows/Linux. Réutiliser ExecutionDriver et les fixtures de profil ; intégrer
+les accélérations, conserver les reçus de frontière et tester le grant restant.
+Cibler testSteeringRecipePhaseJava/Package ; régressions testSteeringRecipeJava,
+testProfileSteeringJava/Package, testSteeringJava et CTests
+^rgn[.]java-(steering(-recipe-.*|-phase-contract|-contract)|profile-steering-.*)$.
+Pas de campagne Studio/Paper ; ni sélection durable de recettes annoncée.
+
+P10–P12 qualifié : testSteeringRecipePhaseJava/Package passe cinq catégories
+sur les deux OS. Les quatre nouvelles entrées C sont exercées par ces appels
+FFM ; 12 CTests vérifient les consommateurs de transport existants. Les
+régressions Java ciblées ci-dessus passent aussi. Le scénario de continuation
+périmée s'arrête depuis un reçu de freinage indépendant ; ce n'est pas une
+tentative automatiquement renouvelée. Evitement testé sur son plan déclaré,
+pas de garantie ORCA non planaire ou de qualification Studio/Paper.

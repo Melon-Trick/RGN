@@ -106,7 +106,7 @@ final class SteeringWire implements SegmentAllocator {
         this(arena, maximumWireBytes, maximumKeyBytes, false);
     }
 
-    private SteeringWire(Arena arena, long maximumWireBytes, long maximumKeyBytes, boolean recipeKeys) {
+    SteeringWire(Arena arena, long maximumWireBytes, long maximumKeyBytes, boolean recipeKeys) {
         this.recipeKeys = recipeKeys;
         this.arena = arena;
         this.maximumWireBytes = maximumWireBytes;

@@ -116,17 +116,23 @@ restent ouverts.
 Le [premier raccord C/Java de recette](docs/build.md#owned-steering-recipe-binding)
 P07–P09 est qualifié : création/inspection/fermeture et préférence multi-axes,
 cinq catégories en direct/paquet sur les deux OS, avec régressions du wire.
-Priorité suivante : intégrer cette même recette aux phases physiques,
-profils et continuations existants avant d'ajouter d'autres familles natives
-au DSL. Réutiliser bindRecipe/decodeComposition et preparePhase ; ne pas
-composer une préférence puis la réévaluer comme un nouveau drive (double
-pipeline/grant). Garder observations et sélection par phase, unique autorité,
-mouvement autorisé par le profil, réglages résolus et grant restant. Définir
-la propriété d'une recette refermée pendant un callback et les intentions
-conditionnelles ; aucun pointeur/handle fermé ne doit être retenu dans la phase.
-Qualifier les effets observés Ground/Volume et refus physiques via Java direct
-et paquets sur les deux OS. T172 reste ouverte, sans nouvelle validation
-d'architecture dans le périmètre délégué.
+P10–P12 sont qualifiés dans [la réalisation de recettes](docs/build.md#steering-recipe-execution-binding) :
+préparation et continuation standalone/profil, effets observés Ground/Volume,
+spring, évitement déclaré et arrêt après refus physique ; cinq catégories
+en direct/paquet Windows/Linux et régressions ciblées.
+
+Priorité suivante : posséder les choix durables dans les profils natifs et
+la composition fluide, avant d'ajouter d'autres modes ou wrappers isolés.
+Aujourd'hui le profil conserve settings/mouvements mais la recette est fournie
+à chaque appel. Auditer NavigationConfigurationBuilder/NavigationSettings,
+le partage immuable et leurs consommateurs pour intégrer ce choix dans le
+propriétaire commun, sans y retenir des observations. Définir ensuite la
+sélection/garde de recettes et son raccord à la même autorité ; aucune option
+conditionnelle factice. Documenter au moins trois sources et alternatives
+avant de choisir la représentation, puis appliquer la parité Java depuis
+ce contrat C++ et qualifier les familles réelles. Routing/réparation,
+smoothing possédé et chaîne agent/monde/but/reprise de la table restent ouverts.
+T172 reste ouverte, sans nouvelle validation d'architecture dans ce périmètre.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 
@@ -289,3 +295,57 @@ Sources indépendantes relues pour ce raccord :
   sur les membres montre le risque d'un enfant survivant à son parent natif.
   Aucun changement de générateur ni reprise de code SWIG ; jextract reste
   le générateur du transport FFM et Java copie les inspections.
+
+### P10–P12 — Recette dans la réalisation existante
+
+P10 — Étendre les points de composition des helpers privés preparePhase et
+continuePhase, puis leurs entrées standalone/profil, avec une recette native
+optionnelle. Le décodeur partagé produit une BoundSteeringComposition locale
+qui survit jusqu'au builder physique. Aucun résultat de préférence intermédiaire
+retransformé en drive et aucune seconde autorité. La recette reste un choix
+d'axes ; les observations et le mouvement sont fournis pour chaque phase.
+Ce lot accepte une composition directe avec recette ; les sélections/gardes
+de recettes durables restent un lot ultérieur, sans option factice.
+
+P11 — L'ouverture utilise le grant de plan ; la continuation utilise uniquement
+son reste et la configuration retenue. Le mouvement du profil demeure une clé
+sélectionnée ; corps/contacts, pose, évitement et preuve de frontière traversent
+les contrôles existants. Aucun changement de réglages par la recette.
+La liaison est locale, le handle n'est pas conservé par la phase. Fermer recette
+ou profil après préparation est permis ; fermer la recette dans un callback
+est refusé par CallGuard et conserve le handle. Un échec de préparation ou de
+continuation ne publie pas d'effet et ne relâche pas l'autorité déjà engagée.
+
+P12 — Ajouter des fonctions C, sans modifier les DTO ABI 4, pour préparer et
+continuer standalone/profil avec recette. Java fournit des surcharges dans les
+façades existantes et un terminal preparePhase sur SteeringRecipe ; conversions,
+callbacks, rapports et ouverture restent partagés. Une recette doit être
+ouverte sur son thread pour chaque appel ; la phase peut lui survivre.
+Alternatives rejetées : attacher un handle Java emprunté au plan (dangling),
+retenir des observations dans le profil (fraîcheur masquée), composer puis
+recalculer un drive (double pipeline/budget), copier le protocole de phase.
+
+Sources primaires indépendantes revérifiées :
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : séparation choix/
+  steering/locomotion ; une préférence n'est pas une réalisation physique.
+  Ce modèle ne prouve pas nos garanties de collision ou de reçus.
+- [Oracle Arena Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  borrows confinés à l'appel et durée de vie explicite ; pas de pointeur
+  d'arène retenu par la recette/phase, ni de fermeture pendant son accès.
+- [Core Guidelines R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) :
+  propriétaires explicites ; réutiliser l'autorité existante et la liaison
+  possédée, sans duplication du plan. Les quotas restent propres à RGN.
+
+Qualifier cinq catégories : effets physiques Ground/Volume, refus (géométrie/
+fraîcheur/capacité), ownership/réentrance, ressources, continuation observée.
+L'hôte ExecutionDriver existant intègre les accélérations ; il ne remplace pas
+un serveur réel ni une collision générique pour toute géométrie.
+
+Constat d'implémentation P11 : un refus de préflight (clé contradictoire)
+laisse la frontière disponible ; une erreur pendant la préparation physique
+de continueSteeringExecution mémorise le problème dans l'autorité et exige
+son arrêt. Ne pas présenter cette dernière comme réessayable avec des entrées
+corrigées. Les essais distinguent le refus de fraîcheur à l'ouverture, le préflight qui
+préserve une continuation et l'échec physique qui impose un arrêt observé
+(ExecutionDriver.Braking). Ne pas assouplir le moteur pour rendre ce dernier
+réessayable.

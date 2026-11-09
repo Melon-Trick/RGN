@@ -256,6 +256,15 @@ public final class SteeringPhase implements AutoCloseable {
         }
     }
 
+    private static void requireRecipeComposition(SteeringRecipe recipe, ExtendedComposition composition,
+                                                   Selection selection, SteeringGuard.Selection guards) {
+        if (recipe == null)
+            return;
+        recipe.handle();
+        if (composition == null || selection != null || guards != null)
+            throw new IllegalArgumentException("A recipe requires direct composition observations");
+    }
+
     private static void requireIntent(ExtendedComposition composition, Selection selection,
                                       SteeringGuard.Selection guards) {
         int provided = (composition == null ? 0 : 1) + (selection == null ? 0 : 1) + (guards == null ? 0 : 1);
@@ -368,9 +377,40 @@ public final class SteeringPhase implements AutoCloseable {
         return continuePhase(expected, null, Objects.requireNonNull(next), host, boundary);
     }
 
+    /** Direct recipe observations; the retained configuration and remaining grant apply. */
+    public Continuation continuePhase(SteeringRecipe recipe, Frontier expected, NextPhase next, Host host) {
+        return continuePhase(recipe, expected, next, host, null);
+    }
+
+    public Continuation continuePhase(SteeringRecipe recipe, Frontier expected, NextPhase next,
+                                      Host host, Boundary boundary) {
+        return continuePhase(expected, Objects.requireNonNull(next), null, host, boundary,
+                             Objects.requireNonNull(recipe));
+    }
+
+    public Continuation continueProfilePhase(SteeringRecipe recipe, Frontier expected,
+                                             ProfileNextPhase next, Host host) {
+        return continueProfilePhase(recipe, expected, next, host, null);
+    }
+
+    public Continuation continueProfilePhase(SteeringRecipe recipe, Frontier expected,
+                                             ProfileNextPhase next, Host host, Boundary boundary) {
+        return continuePhase(expected, null, Objects.requireNonNull(next), host, boundary,
+                             Objects.requireNonNull(recipe));
+    }
+
     private Continuation continuePhase(Frontier expected, NextPhase next, ProfileNextPhase profile,
                                        Host host, Boundary boundary) {
+        return continuePhase(expected, next, profile, host, boundary, null);
+    }
+
+    private Continuation continuePhase(Frontier expected, NextPhase next, ProfileNextPhase profile,
+                                       Host host, Boundary boundary, SteeringRecipe recipe) {
         Objects.requireNonNull(expected);
+        if (profile == null && next != null)
+            requireRecipeComposition(recipe, next.composition(), next.selection(), next.guards());
+        else if (profile != null)
+            requireRecipeComposition(recipe, profile.composition(), profile.selection(), profile.guards());
         if (profile == null)
             Objects.requireNonNull(next);
         Objects.requireNonNull(host);
@@ -391,9 +431,9 @@ public final class SteeringPhase implements AutoCloseable {
             if ((profile != null) != (profileLimits != null))
                 return continuationRefused(Status.UNSUPPORTED, previous);
             var wire = profileLimits == null
-                           ? new SteeringWire(arena, limits)
+                           ? new SteeringWire(arena, limits, recipe != null)
                            : new SteeringWire(arena, profileLimits.maximumWireBytes(),
-                                              profileLimits.maximumKeyBytes());
+                                              profileLimits.maximumKeyBytes(), recipe != null);
             MemorySegment input;
             if (profile != null) {
                 input = RgnProfileSteeringNextPhase.allocate(wire);
@@ -435,22 +475,33 @@ public final class SteeringPhase implements AutoCloseable {
             var permit = RgnRevision.allocate(wire);
             var selected = RgnSteeringSelectedPhaseReport.allocate(wire);
             var output = RgnSteeringSelectedPhaseReport.phase(selected);
-            var status = Status.fromWire(
-                profile != null
-                    ? RgnNative.rgnSteeringContinueProfilePhase(
-                          plan.handle(), input, composition != null ? intent : MemorySegment.NULL,
-                          selection != null ? intent : MemorySegment.NULL,
-                          guards != null ? intent : MemorySegment.NULL, nativeHost,
-                          writeLocalAvoidance(wire, profile.avoidance()), nativeBoundary, command,
-                          permit, selected)
-                : guards != null
-                    ? RgnNative.rgnSteeringContinueGuardPhase(plan.handle(), input, intent,
-                                                              nativeHost, nativeBoundary, command,
-                                                              permit, selected)
-                    : RgnNative.rgnSteeringContinuePhase(
-                          plan.handle(), input, conditional ? MemorySegment.NULL : intent,
-                          conditional ? intent : MemorySegment.NULL, nativeHost, nativeBoundary,
-                          command, permit, selected));
+            int code;
+            if (recipe != null) {
+                code = profile != null
+                    ? RgnNative.rgnSteeringRecipeContinueProfilePhase(
+                          recipe.handle(), plan.handle(), input, intent, nativeHost,
+                          writeLocalAvoidance(wire, profile.avoidance()), nativeBoundary,
+                          command, permit, selected)
+                    : RgnNative.rgnSteeringRecipeContinuePhase(
+                          recipe.handle(), plan.handle(), input, intent, nativeHost,
+                          nativeBoundary, command, permit, selected);
+            } else if (profile != null) {
+                code = RgnNative.rgnSteeringContinueProfilePhase(
+                    plan.handle(), input, composition != null ? intent : MemorySegment.NULL,
+                    selection != null ? intent : MemorySegment.NULL,
+                    guards != null ? intent : MemorySegment.NULL, nativeHost,
+                    writeLocalAvoidance(wire, profile.avoidance()), nativeBoundary,
+                    command, permit, selected);
+            } else if (guards != null) {
+                code = RgnNative.rgnSteeringContinueGuardPhase(
+                    plan.handle(), input, intent, nativeHost, nativeBoundary, command, permit, selected);
+            } else {
+                code = RgnNative.rgnSteeringContinuePhase(
+                    plan.handle(), input, conditional ? MemorySegment.NULL : intent,
+                    conditional ? intent : MemorySegment.NULL, nativeHost, nativeBoundary,
+                    command, permit, selected);
+            }
+            var status = Status.fromWire(code);
             var report = RgnSteeringPhaseReport.hasExecution(output) != 0
                 ? execution.readNativeReport(RgnSteeringPhaseReport.execution(output)) : previous;
             if (plan.callbackFailure() != null) {
@@ -505,18 +556,27 @@ public final class SteeringPhase implements AutoCloseable {
     }
 
     static Preparation prepare(Request request, Host host, Boundary boundary) {
+        return prepare(request, host, boundary, null);
+    }
+
+    static Preparation prepareRecipe(SteeringRecipe recipe, Request request, Host host, Boundary boundary) {
+        return prepare(request, host, boundary, Objects.requireNonNull(recipe));
+    }
+
+    private static Preparation prepare(Request request, Host host, Boundary boundary, SteeringRecipe recipe) {
         Objects.requireNonNull(request);
+        requireRecipeComposition(recipe, request.composition(), request.selection(), request.guards());
         Objects.requireNonNull(host);
         try (var arena = Arena.ofConfined()) {
-            var wire = new SteeringWire(arena, request.limits());
+            var wire = new SteeringWire(arena, request.limits(), recipe != null);
             try {
                 var input = writeRequest(wire, request);
                 boolean conditional = request.selection() != null;
                 var intent = writeIntent(wire, request.composition(), request.selection(), request.guards(), request.limits().work());
                 boolean guarded = request.guards() != null;
                 var spring = request.spring();
-                boolean extended = conditional || guarded || boundary != null || spring != null;
-                var springRequest = spring == null ? MemorySegment.NULL : wire.springRequest(spring,
+                boolean extended = recipe != null || conditional || guarded || boundary != null || spring != null;
+                var springRequest = spring == null || recipe != null ? MemorySegment.NULL : wire.springRequest(spring,
                     request.composition() == null ? MemorySegment.NULL : intent,
                     conditional ? intent : MemorySegment.NULL, guarded ? intent : MemorySegment.NULL);
                 var selected = extended ? RgnSteeringSelectedPhaseReport.allocate(wire) : MemorySegment.NULL;
@@ -528,7 +588,11 @@ public final class SteeringPhase implements AutoCloseable {
                     wire, callbacks, output, selected, request.limits(), null,
                     (call, lifetime, ignored, handle, planReport) -> {
                         int result;
-                        if (spring != null) {
+                        if (recipe != null) {
+                            result = RgnNative.rgnSteeringRecipePreparePhase(recipe.handle(), input, intent,
+                                spring == null ? MemorySegment.NULL : wire.springSettings(spring),
+                                nativeHost, nativeBoundary, handle, selected);
+                        } else if (spring != null) {
                             result = RgnNative.rgnSteeringPreparePhaseWithSpring(input, springRequest, nativeHost,
                                 nativeBoundary, handle, selected);
                         } else if (guarded) {
@@ -588,11 +652,17 @@ public final class SteeringPhase implements AutoCloseable {
 
     static Preparation prepareProfile(MemorySegment profile, ProfileRequest request, Host host,
                                       Boundary boundary) {
+        return prepareProfile(profile, request, host, boundary, null);
+    }
+
+    static Preparation prepareProfile(MemorySegment profile, ProfileRequest request, Host host,
+                                      Boundary boundary, SteeringRecipe recipe) {
         Objects.requireNonNull(request);
+        requireRecipeComposition(recipe, request.composition(), request.selection(), request.guards());
         Objects.requireNonNull(host);
         var limits = request.limits();
         try (var arena = Arena.ofConfined()) {
-            var wire = new SteeringWire(arena, limits.maximumWireBytes(), limits.maximumKeyBytes());
+            var wire = new SteeringWire(arena, limits.maximumWireBytes(), limits.maximumKeyBytes(), recipe != null);
             try {
                 var input = RgnProfileSteeringPhaseInput.allocate(wire);
                 GroundWire.write(RgnProfileSteeringPhaseInput.world(input),
@@ -630,6 +700,10 @@ public final class SteeringPhase implements AutoCloseable {
                         if (request.pose() != null)
                             OrientedFollowing.writeSnapshotPose(pose, lifetime, callbacks,
                                                                 request.pose());
+                        if (recipe != null)
+                            return RgnNative.rgnNavigationProfilePrepareSteeringRecipePhase(
+                                recipe.handle(), profile, input, intent, nativeHost,
+                                pose, avoidance, nativeBoundary, handle, selected);
                         return RgnNative.rgnNavigationProfilePrepareSteeringPhase(
                             profile, input,
                             request.composition() != null ? intent : MemorySegment.NULL,

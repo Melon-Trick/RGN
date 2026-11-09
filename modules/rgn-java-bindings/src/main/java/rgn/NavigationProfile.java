@@ -604,6 +604,21 @@ public final class NavigationProfile implements AutoCloseable {
         return SteeringPhase.prepareProfile(handle, request, host, boundary);
     }
 
+    /** Recipe choices, fresh observations and this profile's selected movement/settings. */
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
+                                                          SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host) {
+        return prepareSteeringPhase(recipe, request, host, null);
+    }
+
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
+                                                          SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host,
+                                                          SteeringPhase.Boundary boundary) {
+        requireOpen();
+        return SteeringPhase.prepareProfile(handle, request, host, boundary, Objects.requireNonNull(recipe));
+    }
+
     @Override
     public void close() {
         requireOwner();

@@ -5407,7 +5407,7 @@ du transport reste un écart U25.
 
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
-| SteeringRecipeBuilder / SteeringRecipe.bind | rgnSteeringRecipeCreate/Inspect/Destroy/Compose ; SteeringRecipe.Builder/AutoCloseable | [Recette C/Java possédée](#owned-steering-recipe-binding), cinq catégories direct/paquet Windows/Linux | Préférence seulement ; phase/profil/continuation et gardes de recette non raccordés, registre builtin du binding uniquement |
+| SteeringRecipeBuilder / SteeringRecipe.bind | Recette C opaque ; SteeringRecipe.Builder/AutoCloseable, préparation/continuation standalone et profil | [Recette possédée](#owned-steering-recipe-binding) et [réalisation observée](#steering-recipe-execution-binding), cinq catégories direct/paquet Windows/Linux | Choix fourni à chaque appel ; pas encore possédé par le profil, ni sélection durable de recettes/gardes ; registre builtin du binding uniquement |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `RgnGroundInput`, `RgnVolumeInput`, repères mixtes ; `GroundRequest`, `VolumeRequest`, `MixedRequest`, `RegionalGeometry` | Mondes des trois chaînes ; [dimensions](#dimensional-qualification), [profil commun](#shared-native-navigation-profile) | Les demandes ordinaires reconstruisent leur vue ; pas de handle Java générique pour chaque ressource géométrique |
 | Déclarations, samples, séquences, catalogue `movement/` | `RgnMove`, sampled search, séquences, `RgnNamedProfileMove` ; requests et `NavigationProfile` | Catalogue + sélection explicite ; [profil](#shared-native-navigation-profile), [pose hôte](#resolved-oriented-following) | Pas toute extension opaque `MovementModel` C++, ni catalogue autonome partageable Java |
@@ -6299,10 +6299,10 @@ utilise le même lien runtime statique MinGW que les probes existantes pour ne
 pas réintroduire les DLL de toolchain manquantes. Les tests C existants
 continuent aussi à compiler le header ajouté.
 
-Les phases/profils physiques/continuations de recette et la composition
-conditionnelle durable restent ouverts dans T172. Les régressions de phases
-existantes ne prouvent pas le raccord de cette nouvelle API à ces phases.
-Pas de qualification Studio/Paper déduite, backlog global inchangé à 17/22.
+Ce premier lot ne qualifiait que la préférence. Le raccord de réalisation est
+qualifié séparément [ci-dessous](#steering-recipe-execution-binding) ; la
+composition conditionnelle durable et la possession par le profil restent
+ouvertes. Pas de qualification Studio/Paper déduite, backlog inchangé à 17/22.
 
 
 Clang-format 22.1.8 : 453 fichiers possédés conformes. Audit de nommage
@@ -6310,3 +6310,76 @@ ciblé via trois unités C++, 41 fichiers couverts, 412 hors de cette base
 ciblée, aucun diagnostic/échec de parsing. Ce scope n'est pas un nouvel
 audit de tout le dépôt. Arbres/paquets réutilisés ; jextract temporaire
 supprimé après génération. Document utilisateur steering.txt inchangé.
+
+
+<a id="steering-recipe-execution-binding"></a>
+
+## Recettes dans les phases physiques C/Java — T172 P10–P12
+
+Le transport réutilise preparePhase/continuePhase et leurs adaptations de profil.
+Seule la conversion de composition choisit decodeComposition ou la liaison
+native bindRecipe. La BoundSteeringComposition locale conserve ses entrées
+jusqu'au builder physique. La recette ne déclenche aucune préférence provisoire,
+deuxième calcul de drive ou nouvelle autorité. La phase ne conserve aucun
+handle de recette ; ses observations/candidats sont ceux des owners existants.
+
+Quatre fonctions C sont ajoutées sans changer les DTO ABI 4 :
+rgnSteeringRecipePreparePhase, rgnNavigationProfilePrepareSteeringRecipePhase,
+rgnSteeringRecipeContinuePhase et rgnSteeringRecipeContinueProfilePhase.
+Java expose SteeringRecipe.preparePhase, les surcharges de
+NavigationProfile.prepareSteeringPhase et de SteeringPhase.continuePhase/
+continueProfilePhase. Elles partagent conversions, callbacks, rapports et
+l'ouverture existante. Les anciennes entrées restent consommées/qualifiées ;
+elles ne sont pas des runtimes concurrents ni des aliases factices.
+
+Le choix de recette est fourni pour chaque tentative. Les réglages et
+mouvements du profil restent résolus, immuables et sélectionnés ; la recette
+ne permet ni nouveau mouvement, ni remplacement des settings. Une continuation
+reprend la configuration et le reste du grant d'ouverture ; aucun nouveau grant
+n'est accepté. Une recette/profil/snapshot de voisins fermé après préparation
+n'invalide pas l'exécution. La fermeture de recette pendant un callback est
+refusée par CallGuard, sans perdre son handle. Java récupère le handle ouvert
+au dernier moment, après conversion, et ne le retient pas dans le plan.
+
+Les refus restent distincts : une clé contraire est refusée avant le builder,
+sans effet ni perte de frontière ; un problème pendant la préparation physique
+de continuation est mémorisé par l'autorité et impose son arrêt. Ce dernier
+cas ne devient pas réessayable par rafraîchissement d'une observation. Le test
+confirme STALE, frontière indisponible, propriétaire conservé, puis commande
+INTERRUPT et reçu de freinage observé avant libération.
+
+Choix et alternatives : liaison possédée locale plutôt que handle d'arène
+retenu ; mêmes helpers/owner plutôt que copie du protocole ; modèle hôte plutôt
+que mouvement imposé ; grant restant plutôt que nouvelle demande autonome.
+Sources indépendantes revérifiées :
+[Reynolds 1999, steering/locomotion](https://www.red3d.com/cwr/steer/gdc99/),
+[Oracle Arena 25, scopes et confinement](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
+[Core Guidelines R.20/R.21, ownership](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership).
+Ces références ne certifient ni les collisions, ni nos garanties de reçus.
+
+Cinq catégories de SteeringRecipePhaseContract passent sur Windows/Linux x64,
+en direct et dans les paquets isolés : effets physiques, validité, propriété/
+réentrance, ressources, continuation. ExecutionDriver intègre les accélérations
+avec son état observé ; aucune position finale n'est copiée dans les reçus.
+Parcours Ground sur plan et Volume avec déplacement sur trois axes, avec et
+sans profil ; spring standalone ; ORCA dans le plan de vitesse déclaré des deux
+domaines ; destruction des sources avant effet ; obstacle intérieur avec deux
+extrémités libres via bornes de trajectoire conservatrices et corps AABB fixe.
+Les continuations passent standalone/profil dans les deux domaines avec une
+transition observée, reçu inconnu non rejouable et libération finale.
+Le grant exact de la fixture Ground est de 74 crédits d'ouverture sur les
+deux OS ; 73 refuse sans publication. Ce n'est pas une mesure de CPU/RSS.
+
+Régressions : douze CTests transport steering/recipe/profile par OS et
+testSteeringRecipeJava, testProfileSteeringJava/Package, testSteeringJava.
+Le scénario d'évitement conserve sa projection déclarée : ce n'est pas une
+qualification d'ORCA volumique non planaire. Le banc de géométrie AABB fixe
+ne qualifie pas toutes les formes/rotations ou un serveur Paper/Studio.
+Format C++ 22.1.8 conforme sur 453 fichiers ; nommage via l'unité de phase,
+46 fichiers couverts et 407 hors base ciblée, aucun diagnostic/parsing échoué.
+Le nouveau banc Java est aussi formaté avec 22.1.8 en mode Java, sans changement
+de tokens. Arbres/paquets réutilisés et outils jextract temporaires supprimés.
+
+T172 reste ouverte : le profil ne possède pas encore la recette et la
+composition durable conditionnelle/les autres familles du DSL restent à traiter.
+Le backlog global demeure 17/22 ; aucun point large n'est coché par ce seul lot.

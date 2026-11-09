@@ -70,6 +70,22 @@ public final class SteeringRecipe implements AutoCloseable {
         return Steering.composeRecipe(handle, input, observations, spring);
     }
 
+    /** Prepare a direct composition through the existing physical authority builder. */
+    public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request, SteeringPhase.Host host) {
+        return preparePhase(request, host, null);
+    }
+
+    public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request, SteeringPhase.Host host,
+                                                   SteeringPhase.Boundary boundary) {
+        requireOpen();
+        return SteeringPhase.prepareRecipe(this, request, host, boundary);
+    }
+
+    MemorySegment handle() {
+        requireOpen();
+        return handle;
+    }
+
     private void requireOpen() {
         requireOwner();
         if (handle.equals(MemorySegment.NULL))

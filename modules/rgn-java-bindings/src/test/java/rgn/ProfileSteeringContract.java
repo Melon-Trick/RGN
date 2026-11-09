@@ -73,11 +73,18 @@ public final class ProfileSteeringContract {
         if (!value)
             throw new AssertionError(message);
     }
-    private static NavigationProfile profile(boolean ground, boolean avoiding, int neighbors,
+    static Move model(boolean ground) {
+        return new Move(new Revision(3, 1), 12, 32, 8, 2, 8, 2, 1, 0, 0, Metric.SPATIAL,
+                        ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
+                        ground ? EndpointSupport.REQUIRED : EndpointSupport.FORBIDDEN);
+    }
+    static Settings steeringSettings(boolean pose) {
+        return new Settings(3, 8, .1, 1, OptionalDouble.empty(), null, null, OptionalDouble.empty(),
+                            pose ? new Steering.FacingSettings(2, 4, 8) : null);
+    }
+    static NavigationProfile profile(boolean ground, boolean avoiding, int neighbors,
                                              boolean pose) {
-        var model = new Move(new Revision(3, 1), 12, 32, 8, 2, 8, 2, 1, 0, 0, Metric.SPATIAL,
-                             ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
-                             ground ? EndpointSupport.REQUIRED : EndpointSupport.FORBIDDEN);
+        var model = model(ground);
         var builder = ProfileRequestContract.builder()
                           .requestPolicy(SectionRequestContract.ALL)
                           .movements(List.of(new NavigationProfile.NamedMove(
@@ -86,9 +93,7 @@ public final class ProfileSteeringContract {
         if (pose)
             builder.orientedFollowing(OrientedFollowingContract.fixedPosePolicy());
         try (var root = ProfileRequestContract.root(builder)) {
-            var settings = new Settings(3, 8, .1, 1, OptionalDouble.empty(), null, null,
-                                        OptionalDouble.empty(),
-                                        pose ? new Steering.FacingSettings(2, 4, 8) : null);
+            var settings = steeringSettings(pose);
             var sections =
                 NavigationSections.builder()
                     .checks(new Checks(65536, .001, .002))
@@ -104,18 +109,18 @@ public final class ProfileSteeringContract {
                                    SectionRequestContract.LIMITS);
         }
     }
-    private static Observation initial(boolean ground) {
+    static Observation initial(boolean ground) {
         return new Observation(
             1, WORLD, 1, 0,
             new State(ZERO, ZERO, ground ? OptionalLong.of(8) : OptionalLong.empty(), 5),
             Optional.empty());
     }
-    private static ProfileRequest request(Observation observed, ProfileLimits limits,
+    static ProfileRequest request(Observation observed, ProfileLimits limits,
                                           LocalAvoidance avoiding, PoseSampler pose) {
         return new ProfileRequest(new World(WORLD, FRAME, ZERO), EXECUTION, observed, KEY, .5,
                                   limits, INTENT, null, null, pose, avoiding);
     }
-    private static final class Host implements SteeringPhase.Host {
+    static class Host implements SteeringPhase.Host {
         int resolves, validations, poseCalls;
         boolean blocked, endpointsOnly, changingPose;
         double speed;
@@ -167,7 +172,7 @@ public final class ProfileSteeringContract {
             };
         }
     }
-    private static AvoidanceSnapshot snapshot(Observation observed, boolean neighbor,
+    static AvoidanceSnapshot snapshot(Observation observed, boolean neighbor,
                                               Revision world) {
         var source = new Snapshot(world, new Revision(194, observed.version()), FRAME,
                                   new Bounds(new Vec3(-100, -100, -100), new Vec3(100, 100, 100)),
