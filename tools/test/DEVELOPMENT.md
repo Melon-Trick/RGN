@@ -3654,3 +3654,17 @@ La demande couplée reste dans navigation_request.cpp : prochaine action,
 pas de qualification d'un grand DSL complet. Format 458 fichiers, zéro écart ;
 naming ciblé trois unités/quatre chemins parsés, zéro diagnostic, 416 autres
 chemins hors audit. Liens documentaires vérifiés, pas de nouvelle copie SDK.
+
+
+T172 P31b demande couplée native : quatre nouvelles catégories ciblées
+navigation-profile-request-{resolution,permissions,lifetime,resources}.
+Cinquième catégorie, consommateurs : sections/profil/mouvement C, trois
+domaines physiques et steering de profil, avec réparation incrémentale ;
+JVM SectionRequestJava/Package, ProfileRequestJava/Package,
+MovementRequestJava/Package, ProfileOwnerJava/Package,
+SteeringRecipePhaseJava/Package et les trois parités domaines.
+Rejouer les quatre catégories P31a et les trois configuration-incremental-*
+seulement comme régressions natives directes. Tous les accès C++ modifiés
+à l'owner opaque doivent compiler sur Windows/Linux ; en-tête ABI 5 et
+Java inchangés, pas de régénération FFM, campagne Studio/Paper ou SDK neuf.
+Nommer les fichiers parsés et ceux hors audit de nommage.

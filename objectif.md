@@ -211,6 +211,108 @@ ne pas promettre un plafond exact du profil entier avec ces seuls compteurs.
 Ne pas remplacer la grande chaîne par une API qui exige partout des snapshots
 pré-résolus ; le résultat P31a est un socle de composition, pas sa conclusion.
 
+#### Décision P31b instruite avant code
+
+Audit : resolveProfileRequest convertit les sections, résout la demande
+statique depuis parent.configuration, puis dérive la demande incrémentale
+depuis cette MÊME base originale. Il remplace seulement stratégie/ressources
+de réparation et réduit les plafonds du second par la résidence nouvelle du
+premier. Les rapports recalculent actuellement ces totaux côté transport.
+RgnNavigationProfile sépare encore configuration et unique_ptr de réparation,
+bien que le kernel fournisse maintenant un seul résultat NavigationProfile.
+
+Choix :
+- Ajouter une opération synchrone request au NavigationProfile natif. Son
+  entrée typée référence les NavigationOverrides et les éventuels mouvements
+  seulement pendant l'appel. Elle porte la révision statique et, si le profil
+  a une réparation, une NavigationRepairRequest : révision et éventuelle
+  NavigationRepairOverride (clé et ressources ensemble). Absence d'override
+  hérite de la sélection de réparation du profil ; une valeur zéro reste zéro.
+  configuration.incremental n'est pas un deuxième canal ambigu de sélection :
+  le nouveau contrat emploie le rôle repair pour cette section.
+- Une entrée de demande n'est jamais une nouvelle base de profil. Révisions
+  valides, fraîches vis-à-vis des deux snapshots, distinctes entre elles ;
+  requête de réparation requise exactement quand le profil en possède une.
+  Les permissions du résolveur restent effectives, sans élargissement.
+- Résoudre deux fois depuis la même configuration statique originale, sous le
+  même grant, puis publier un seul résultat NavigationProfileBuild. Échec du
+  deuxième : destruction des temporaires, cause imbriquée préservée, aucune
+  publication partielle. Pas de requête imbriquée via une base déjà dérivée.
+- Pour chaque famille de tables, avec B le plafond fourni : résidence r1 et
+  pic p1 du premier ; plafond restant B-r1 du second. Vérifier r1 <= B avant
+  soustraction. Total r1+r2 ; pic max(p1, r1+p2), avec additions bornées par B.
+  Les blocs hérités partagés ne constituent pas une nouvelle allocation.
+  Ajouter au résultat les quatre totaux de tables publiées, calculés au kernel ;
+  zéro sur échec signifie absence de tables publiées, pas absence de coût.
+  Ressource de quota survivante par résolution, upstream durable ; pas de
+  QuotaResource scratch capturée par un résultat retourné.
+- RgnNavigationProfile conservera directement const NavigationProfile au lieu
+  de deux champs et d'une allocation unique_ptr de réparation. Métadonnées
+  thread/frame/autorisations externes restent dans le transport. Celui-ci
+  conserve la validation des bits wire et conversions hôte ; il délègue
+  fraîcheur, héritage, ordre, plafonds combinés et totaux au propriétaire natif.
+  Aucune nouvelle ABI publique ni copie supplémentaire d'un profil parent.
+  Mesure du layout MinGW x64 dans une sonde temporaire nettoyée :
+  sizeof(NavigationConfiguration)=1456, sizeof(NavigationProfile)=2920 avec
+  optional inline, handle partagé=16 octets. Pour ne pas doubler la réserve
+  inline de chaque profil statique, le snapshot de réparation sera détenu
+  par shared_ptr<const NavigationConfiguration>, alloué seulement si présent.
+  Sa copie partage une valeur immuable ; les tables restent partagées comme
+  auparavant. Alternative unique_ptr : ne permet pas la copie du résultat
+  sans recopie profonde des settings. Limite : contrôle partagé/allocation
+  standard hors compteurs PMR, pas de gain RSS total déduit de sizeof ;
+  les profils avec réparation paient ce contrôle supplémentaire. La prochaine
+  capture sous quotas doit traiter ces allocations standard également.
+  Un validRequestRevisions natif partagé permet aussi au transport son
+  précontrôle avant conversion, sans recopier les comparaisons de révision ;
+  request revérifie le même contrat avant toute résolution.
+- request est une opération constante sans état de query/autorité partagé :
+  vues et profil restent inchangés pendant l'appel, PMR/grant fournis par appel.
+  Le CallGuard du transport continue à refuser sa réentrance ; aucune extension
+  native n'est autorisée à muter les entrées depuis un callback. Les requêtes
+  distinctes gardent des états isolés, sous upstream/global quotas appropriés,
+  sans ajouter un verrou mutable commun au profil.
+- Limites : ce terminal synchrone n'est pas encore la capture durable des
+  sous-chaînes non résolues. Les allocations standard de settings sont toujours
+  distinctes des compteurs PMR ; corps actif, mondes et autorité ne sont pas
+  détenus par le profil. Pas de gain CPU/RSS revendiqué.
+
+Alternatives : garder deux résolutions dans le binding laisserait la sémantique
+C++ incomplète. Faire de la demande statique la base de réparation contournerait
+le contrat de provenance et empilerait les couches. Un unique quota scratch
+local commun ne doit pas survivre par des pointeurs de tables. Un moteur de
+transaction générique ou un event bus n'est pas requis pour deux résultats
+locaux et un déplacement final.
+
+Sources primaires indépendantes revérifiées :
+- [David Abrahams, Exception-Safety in Generic Components](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  résultat transactionnel et garanties conditionnées aux contrats des composants.
+  Appui au tout-ou-rien des résultats, sans rembourser les crédits déjà consommés ;
+  aucune dépendance Boost n'est introduite.
+- [ROS 2, Parameter API design](https://design.ros2.org/articles/ros_parameters.html) :
+  propriétaire de configuration et validation de groupes atomiques. Document de
+  conception, pas une preuve de cette implémentation ni de nos bornes mémoire.
+- [WG21, memory_resource](https://eel.is/c++draft/mem.res) :
+  allocation/désallocation via la bonne ressource et durée de vie des upstreams ;
+  la formule de pic est notre déduction pour deux résolutions séquentielles,
+  à prouver par des compteurs/fautes ciblés, pas un théorème fourni par ce texte.
+- [WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) et
+  [C++ Core Guidelines R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) :
+  propriété partagée explicite et durée de vie du snapshot, avec la garantie
+  transactionnelle décrite par Abrahams ci-dessus. Ces sources ne promettent
+  ni une taille ABI particulière ni un allocateur rendu thread-safe.
+- [LLVM Programmer's Manual, Error handling](https://llvm.org/docs/ProgrammersManual.html#error-handling) :
+  erreurs typées inspectables, propagation explicite et ownership des résultats.
+  RGN conserve ses ConfigurationStatus/movementIssue, sans importer LLVM.
+
+Qualification : cinq catégories nouvelles dans la cible native de profil,
+request-resolution, request-permissions, request-lifetime, request-resources,
+request-consumers (cette dernière portée par les contrats C/Java physiques).
+Régressions natives P31a et politiques incrementales directement concernées ;
+transport : sections, demandes profils/mouvements et consommateurs Ground/
+Volume/mixte/steering/incrémentaux dont les accès au même owner changent.
+Détailler les cibles dans tools/test/DEVELOPMENT.md avant leurs exécutions.
+
 Première action : cartographier les branches de navigation_request.cpp vers
 les contrats natifs et leurs plafonds simultanés, puis consigner et réaliser
 la même opération sous le propriétaire natif. Pas de validation d'architecture
