@@ -177,15 +177,20 @@ exposent leurs contrats de famille, l'owner et les codecs restent internes.
 Seize tâches ciblées passent par OS, avec thread/expiration de trajectoire et
 noms obsolètes vérifiés. 39 fichiers restent directement sous rgn.
 
-Prochaine action : organiser les propriétaires de coordination encore à la
-racine (GroupStart, GroupStop, PermitProtection) avec leurs preuves et accès
-contrôlés à l'exécution. Auditer les dépendances et responsabilités avant le
-déplacement ; garder un propriétaire et les codecs communs, sans rendre les
-handles publics sur les contrats. Ensuite ranger demandes/profils/providers
-et les régions dans les familles convenues. Ne pas utiliser un package unique
-pour masquer le fourre-tout ou dupliquer les protocoles pour compiler.
-Tester les seuls composants déplacés et leurs régressions directes, conserver
-les consommateurs platform-test hors modules et expliciter les limites.
+La [coordination P21](docs/build.md#java-coordination-proof-contracts) est rangée :
+GroupStart/GroupStop et contrat PermitProtection, owner interne ; les données de
+population et preuves réellement communes appartiennent à l'évitement.
+Évitement/adaptation n'importent plus coordination. Huit tâches ciblées et
+adaptateurs Minecraft hors serveur passent par OS. 36 fichiers restent sous rgn.
+
+Prochaine action : organiser les demandes communes NavigationRequest,
+NavigationSections et MovementRequest avec leurs codecs/diagnostics, pour
+préparer le rangement des profils/providers et régions. Auditer leurs enums
+et accès package-private avant le déplacement ; contrats publics typés,
+codes natifs et conversions internes possédés par la famille, sans élargir les
+handles ou recopier la résolution C++. Conserver propriété, permissions,
+révisions et quotas. Tester ces seuls composants et leurs consommateurs
+directs dans les arbres existants ; retirer les anciens chemins sans alias.
 La possession durable des recettes par profil et les autres sous-chaînes restent
 dans T172, après cette priorité de rangement.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
@@ -840,3 +845,48 @@ Renforcer l'absence de FFM dans les contrats et la durée de vie de Trajectory.
 Compiler les consommateurs ; l'inspection P20 constate qu'aucun source
 platform-test ne consomme ces trois types, donc aucun adaptateur modifié ou
 banc Minecraft relancé. Pas de campagne C++/Studio ou de reconstruction native.
+
+
+### P21 — Coordination et preuves communes Java
+
+U02/U19/U25 et la priorité de rangement imposent des propriétaires cohérents,
+sans algorithme multi-agent Java. GroupStart/GroupStop rejoignent coordination
+pour leurs Member et vérifications typées ; GroupWire contient leur transport.
+PermitProtection est le contrat AutoCloseable, State/Report purs ;
+NativePermitProtection conserve l'enregistrement, six buffers/handle/arène/
+thread, effets hôtes et refus de fermeture engagée. Quatre codes d'état C
+explicites, sans ordinal transmis ni nouvelle allocation par lecture.
+
+L'inspection montre que l'évitement local empruntait ses données au groupe.
+Actor/Metadata (ancien Snapshot)/Separation appartiennent donc à l'owner
+AvoidanceSnapshot ; SeparationProof possède ProofEpoch/ProofLimits/Limits/
+Report et BoundsQuery/BoundsResult. Les codecs/preflights/acteurs/callbacks
+communs et le transport d'AvoidanceTrace vont à SeparationWire. Aucun record
+dupliqué, alias, wrapper ou map globale. Évitement/adaptation indépendants
+de coordination ; formats C historiques Group conservés, ABI 4 inchangé.
+
+Alternatives : fourre-tout déplacé intact, dépendance de l'évitement au groupe,
+DTO/codecs dupliqués, module common global ou factory par overload.
+Le propriétaire de population et le contrat de preuve partagés suivent les
+usages réels ; aucun nouveau framework, grant/retry ou gain CPU/JVM annoncé.
+Noms binaires changés, recompilation requise ; internal conventionnel en classpath.
+
+Trois sources primaires indépendantes revérifiées :
+- [Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  mémoire confinée, fermeture et expiration explicites.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  propriétaire/emprunt et références retenues, sans reprendre finalizer/JNI.
+- [Core Guidelines I.4/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrat typé et ressources explicites, confrontés au noyau existant.
+[JLS 25](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+complète visibilité/packages. Ces sources motivent propriété et lifetimes ;
+elles ne prouvent ni collision universelle ni publication atomique hôte.
+
+Huit tâches/OS : BindingRuntime, Group, Coordination et FollowingOwners,
+direct/paquet. Cinq catégories valeurs/API, physique/refus, ownership/thread,
+ressources/erreurs, composition/reçus. Coordination réutilise les anneaux
+Ground/Volume et vérifie confinement/fermeture/cap de la protection ;
+FollowingOwners conserve engagement/révocation/freinage sous reçus.
+Minecraft modifié qualifié hors serveur sur les deux OS ; pas de campagne
+C++/Studio ou reconstruction native. Corps complets de preuve/trace/owners
+et codecs comparés à la base, types/diagnostics et budgets conservés.

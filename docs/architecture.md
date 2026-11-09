@@ -809,3 +809,54 @@ Sources indépendantes revérifiées :
 Ces sources motivent les frontières et lifetimes ; elles ne prouvent pas nos
 quotas, collision ou résultats de test. Les providers/profils, régions,
 coordination et autres codecs historiques restent à organiser.
+
+
+P21 place GroupStart/GroupStop et PermitProtection sous coordination, en
+séparant contrats et transport. Les groupes conservent leurs Member et
+vérifications typées ; GroupWire contient uniquement conversion/preuve de
+départ ou d'arrêt. PermitProtection est un contrat, avec State/Report purs ;
+NativePermitProtection conserve l'unique enregistrement existant, six buffers,
+handle/arène/thread et toutes ses opérations. Quatre codes d'état C sont
+décodés explicitement dans cet owner, sans ordinal transmis ni tableau par
+lecture. Aucun wrapper, grant ou propriétaire supplémentaire.
+
+L'audit des usages corrige une propriété auparavant fausse : l'évitement
+local empruntait ses données communes à GroupStart/GroupStop. Actor,
+Metadata (ancien Snapshot) et Separation appartiennent à AvoidanceSnapshot ;
+SeparationProof possède ProofEpoch/ProofLimits/Limits/Report et le contrat
+BoundsQuery/BoundsResult. Les coordonnées, champs/ordre/unités, validations
+et diagnostics sont conservés. Aucun record dupliqué ou alias de compatibilité.
+
+SeparationWire possède codecs, préflights, acteurs, résultats et callback de
+bornes partagés sous internal/transport/avoidance. AvoidanceTrace expose ses
+données/vérifications typées et y délègue le transport. GroupWire réutilise ce
+socle. L'évitement public et son adaptation n'importent plus coordination :
+l'assemblage supérieur dépend des populations/preuves communes. Les formats
+C historiquement nommés Group restent identiques ; leurs noms ne prescrivent
+pas un propriétaire Java de haut niveau.
+
+Les corps complets des preuves groupées, des conversions et de la trace,
+ainsi que les opérations/ressources/lifetimes des owners snapshot et protection,
+sont conservés par comparaison normalisée. Les publications atomiques restent
+à l'hôte ; un résultat READY ne remplace ni les contrôles de physique ni les
+reçus des autorités individuelles. Fermeture engagée peut toujours être refusée.
+
+Alternatives : déplacer les fourre-tout intacts, garder l'évitement dépendant
+du groupe, dupliquer DTO/codecs, module common global, factory par overload,
+map de handles ou wrappers d'owners. Les propriétaires réels et les mécanismes
+de famille partagés expriment la propriété sans nouveau framework. Noms
+binaires Java changés, recompilation requise ; internal reste conventionnel
+en classpath, sans JPMS. ABI C 4 et C++ inchangés ; aucun gain CPU/JVM annoncé.
+Trente-six fichiers restent à la racine ; profils/providers/demandes/régions
+et la composition durable des recettes restent à traiter.
+
+Sources primaires indépendantes revérifiées :
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+(confinement/fermeture/expiration),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(propriétaire/emprunt et références, sans finalizer/JNI),
+[Core Guidelines I.4/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+(contrat typé et propriété explicite, comparés au noyau existant).
+[JLS 25](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+complète visibilité/packages. Ces sources motivent les responsabilités et
+durées de vie ; elles ne prouvent ni nos quotas ni la sécurité universelle.
