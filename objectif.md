@@ -186,6 +186,55 @@ Première unité à instruire, puis implémenter sans nouvelle validation :
    substitutions et effets physiques Ground/Volume/continuation effectivement
    modifiés. Qualifier les unités concernées, pas toute la campagne.
 
+Décision P30 — raccord natif instruit avant code (9 novembre 2026) :
+
+- Ajouter une section optionnelle steeringRecipe aux valeurs/overrides du
+  résolveur existant, une permission distincte et son origine. Recette par
+  valeur partagée immuable, sans table ou propriétaire parallèle. Toutes les
+  couches fournies sont contrôlées, y compris celles ensuite remplacées.
+  L'absence hérite comme les sections actuelles ; une recette vide ou déplacée
+  n'est pas un effacement implicite et est refusée. Aucun clear de section
+  ajouté à cette unité ; interrompre le mouvement reste une opération explicite.
+- Le maximum de longueur existant borne chacune des six clés. La construction
+  de recette conserve ses propres quotas/work/PMR et statistiques : le résolveur
+  partage cette allocation déjà bornée, n'annonce pas zéro mémoire totale et
+  n'alloue pas de copie des clés. Upstream/thread et dernière référence gardent
+  leur contrat. Validation des six axes O(1), un handle O(1) par configuration ;
+  coûts des autres sections, atomiques et allocations d'origine séparés.
+- La recette résolue exige les réglages steering effectifs. Une demande ne peut
+  la remplacer sans permission dédiée, même avec la même valeur ; dériver un
+  snapshot ne peut élargir cette permission. Les origines/révisions distinguent
+  héritage, profil et requête. Une tentative engagée n'est pas reconfigurée.
+- NavigationBuilder applique la recette aux compositions de préférences et à
+  l'unique préparation commune des phases/continuations. Inputs courants et
+  modèles restent hôtes, même registry/physique/admission ; refus d'une clé
+  contradictoire et du chemin weighted-terms qui contournerait le choix fixe.
+  Bind utilise son grant courant, sans allocation ; son travail est compté,
+  sans double bind dans une même préparation. Gardes existantes : sélectionner
+  une branche ne permet pas d'échanger les axes du profil. La sélection durable
+  de plusieurs recettes/gardes n'est pas encore cette section unique.
+- Réaliser/qualifier ce raccord natif avant le mapping C/Java. Puis exposer la
+  même section dans les owners/profils/requests et les terminaux existants,
+  avec contrôle explicite des anciennes entrées recevant une recette à l'appel.
+  La tranche C++ seule ne conclut ni P30 ni T172 ; conserver ce périmètre complet.
+
+Alternatives : conserver un pointeur emprunté, recopier des clés à chaque
+évaluation, nouveau catalogue parallèle, réutiliser la permission des paramètres
+physiques, autoriser une commande courante à remplacer la recette résolue.
+Le partage immuable et la permission indépendante évitent ces ambiguïtés.
+Pas d'évaluation/certificat physique à la résolution ; aucune promesse CPU/RSS.
+Les chaînes possédées et gardes durables restent à réaliser ensuite.
+
+Trois sources primaires indépendantes revérifiées :
+[WG21, shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(partage, copies et dernière référence),
+[Core Guidelines I.4/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+(contrats typés et propriété),
+[ROS 2, paramètres](https://design.ros2.org/articles/ros_parameters.html)
+(validation atomique et autorité de refus ; texte de conception, pas preuve
+de notre implémentation). Ces travaux motivent les mécanismes, pas la forme
+de nos méthodes ni des garanties de navigation universelles.
+
 Première action : examiner le mapping et les durées de vie ci-dessus, écrire
 la décision sourcée et un périmètre de réalisation limité avant toute extension.
 Conserver l'unique autorité et les grants ; ni renouvellement implicite,

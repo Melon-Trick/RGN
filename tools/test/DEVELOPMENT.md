@@ -3568,3 +3568,12 @@ aucune classe de production directement sous rgn. Seize fichiers Java formatés,
 tokens/idempotence vérifiés ; commentaire public de capacité revérifié.
 Arbres/paquets réutilisés, C++/ABI 4 inchangés ; aucun adaptateur platform-test,
 rebuild natif ou campagne Minecraft/Paper/Studio.
+
+T172 P30 raccord natif : cinq catégories, résolution, permissions,
+lifetime/partage, ressources/refus et réalisation/continuation physique.
+Cibler les nouveaux contrats navigation-steering-recipe et la catégorie
+configured-recipe de steering-execution ; régressions directes configuration,
+steering-recipe et steering-execution (ground/volume/continuation-refusals).
+Arbres Windows/Linux existants, builds des seules cibles concernées ; pas de
+campagne Studio, package neuf ou C/Java avant mapping de la même section.
+La tranche native ne qualifie pas les bindings ni ne conclut P30/T172.
