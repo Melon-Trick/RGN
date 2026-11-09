@@ -3,12 +3,20 @@ package rgn.internal.transport;
 
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
+import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnPhase;
+import rgn.internal.ffm.RgnSampledMove;
+import rgn.internal.ffm.RgnSampledStep;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.support.Revision;
 
 /** Internal conversion of common physical metadata; retains no input memory. */
@@ -60,5 +68,49 @@ public final class MovementWire {
         return new Observation(RgnObservation.body(value),
             GeometryWire.revision(RgnObservation.source(value)), RgnObservation.version(value),
             RgnObservation.time(value), GeometryWire.state(RgnObservation.state(value)), owner);
+    }
+    public static void write(MemorySegment output, CubicMovement value) {
+        GeometryWire.write(RgnMove.model(output), value.model());
+        RgnMove.speed(output, value.speed());
+        RgnMove.acceleration(output, value.acceleration());
+        RgnMove.range(output, value.range());
+        RgnMove.maximumDuration(output, value.maximumDuration());
+        RgnMove.generationDistance(output, value.generationDistance());
+        RgnMove.duration(output, value.duration());
+        RgnMove.costPerSecond(output, value.costPerSecond());
+        RgnMove.fixedCost(output, value.fixedCost());
+        RgnMove.priority(output, value.priority());
+        RgnMove.metric(output, metric(value.metric()));
+        RgnMove.contact(output, MovementWire.contact(value.contact()));
+        RgnMove.endpoints(output, endpoints(value.endpoints()));
+    }
+    public static void write(
+        MemorySegment output, SampledMovement value, long firstStep, long stepCount) {
+        GeometryWire.write(RgnSampledMove.model(output), value.model());
+        GeometryWire.write(RgnSampledMove.initial(output), value.initial());
+        RgnSampledMove.firstStep(output, firstStep);
+        RgnSampledMove.stepCount(output, stepCount);
+        RgnSampledMove.maximumBytes(output, value.maximumBytes());
+        RgnSampledMove.cost(output, value.cost());
+        RgnSampledMove.priority(output, value.priority());
+        RgnSampledMove.contact(output, MovementWire.contact(value.contact()));
+    }
+    public static void write(MemorySegment output, SampledMovementStep value) {
+        GeometryWire.write(RgnSampledStep.terminal(output), value.terminal());
+        GeometryWire.write(RgnSampledStep.sweep(output), value.sweep());
+    }
+    public static int metric(MovementMetric value) {
+        return switch (value) {
+            case SPATIAL -> RgnNative.rgnSpatial();
+            case GRAVITY_PLANE -> RgnNative.rgnGravityPlane();
+        };
+    }
+
+    public static int endpoints(EndpointSupport value) {
+        return switch (value) {
+            case ANY -> RgnNative.rgnSupportAny();
+            case REQUIRED -> RgnNative.rgnSupportRequired();
+            case FORBIDDEN -> RgnNative.rgnSupportForbidden();
+        };
     }
 }

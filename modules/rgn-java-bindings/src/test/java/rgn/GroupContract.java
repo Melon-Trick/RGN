@@ -9,9 +9,6 @@ import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.Member;
@@ -25,6 +22,9 @@ import rgn.geometry.Vec3;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
@@ -94,7 +94,7 @@ public final class GroupContract {
         long body, double start, double goal, double lane) {
         var initial = supported(start, lane);
         var terminal = supported(goal, lane);
-        var move = new Move(new Revision(5, 1), 10, 20, 10, 2, 0, 2, 1, 0, 0, Metric.SPATIAL,
+        var move = new CubicMovement(new Revision(5, 1), 10, 20, 10, 2, 0, 2, 1, 0, 0, MovementMetric.SPATIAL,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         return new GroundSequenceRequest(WORLD, new Revision(4, body), body, new Vec3(0, -10, 0),
             initial, terminal, List.of(move),

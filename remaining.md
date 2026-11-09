@@ -112,9 +112,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   observation physique commune, dix tâches ciblées par OS et consommateurs
   hors serveur qualifiés. Le [propriétaire commun P18](docs/build.md#java-plan-execution-owners)
   sépare aussi contrats plan/exécution, implémentations natives, borrows et
-  following, avec 21 tâches ciblées par OS. Façades physiques, providers/profils,
-  déclarations, coordination et chaînage restent ouverts ; aucun point global
-  n'est fermé par ces seuls lots.
+  following, avec 21 tâches ciblées par OS. Les [déclarations communes
+  P19](docs/build.md#java-movement-declarations) rejoignent movement et leur
+  codec partagé ; douze tâches ciblées par OS et consommateurs hors serveur
+  passent. Façades physiques, providers/profils, coordination et chaînage
+  restent ouverts ; aucun point global n'est fermé par ces seuls lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

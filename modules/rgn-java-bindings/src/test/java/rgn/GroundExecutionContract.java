@@ -6,13 +6,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
@@ -93,8 +93,8 @@ final class GroundExecutionContract {
         var base = GroundContract.request(12, 1024, PLAN_WORK);
         var junction = new State(new Vec3(3, .5, 0), REST, base.start().support(), 0);
         var apex = new State(new Vec3(5, 1.5, 0), new Vec3(2, 1, 0), OptionalLong.empty(), 9);
-        var steps = List.of(new SampledStep(apex, new Bounds(junction.position(), new Vec3(5, 1.5, 0))),
-            new SampledStep(base.goal(), new Bounds(new Vec3(5, .5, 0), new Vec3(7, 1.5, 0))));
+        var steps = List.of(new SampledMovementStep(apex, new Bounds(junction.position(), new Vec3(5, 1.5, 0))),
+            new SampledMovementStep(base.goal(), new Bounds(new Vec3(5, .5, 0), new Vec3(7, 1.5, 0))));
         var buffered = new ArrayList<>(steps);
         var host = new SampledHost(false);
         try (var plan = planner.prepare(sampledRequest(base, junction, buffered, 8192), host)) {
@@ -134,8 +134,8 @@ final class GroundExecutionContract {
     }
 
     private static GroundSequenceRequest sampledRequest(GroundRequest base, State junction,
-                                                         List<SampledStep> steps, long bytes) {
-        var sampled = new SampledMove(new Revision(7, 1), junction, steps, Contact.TAKEOFF_AND_LANDING, 2, 0, 4096);
+                                                         List<SampledMovementStep> steps, long bytes) {
+        var sampled = new SampledMovement(new Revision(7, 1), junction, steps, Contact.TAKEOFF_AND_LANDING, 2, 0, 4096);
         return new GroundSequenceRequest(base.world(), base.request(), base.body(), base.gravity(),
             base.start(), base.goal(), base.moves(), List.of(sampled),
             List.of(new GroundSequenceRequest.Phase(0, junction, 1), new GroundSequenceRequest.Phase(1, base.goal(), 2)),

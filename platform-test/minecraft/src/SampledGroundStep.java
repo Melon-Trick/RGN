@@ -2,10 +2,10 @@
 package rgn.minecraft.probe;
 
 import rgn.GroundHost;
-import rgn.GroundSequenceRequest.SampledMove;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.MovementPhase;
+import rgn.movement.SampledMovement;
 import rgn.support.Status;
 
 /** Restricts the shared sampled proof to one rise followed by supported braking. */
@@ -13,7 +13,7 @@ final class SampledGroundStep implements GroundHost {
     private final SampledGround sampled;
     private final boolean withinCapability;
 
-    SampledGroundStep(Terrain terrain, SampledMove move, double maximumRise) {
+    SampledGroundStep(Terrain terrain, SampledMovement move, double maximumRise) {
         if (!Double.isFinite(maximumRise) || maximumRise < 0) {
             throw new IllegalArgumentException("Ground step needs a bounded rise");
         }
@@ -28,7 +28,7 @@ final class SampledGroundStep implements GroundHost {
             && supportedTail(move, forward);
     }
 
-    private static boolean supportedTail(SampledMove move, double forward) {
+    private static boolean supportedTail(SampledMovement move, double forward) {
         var first = move.steps().getFirst().terminal();
         var previous = first.position();
         // O(N) over the owned trace, O(1) scratch. Collision and contact

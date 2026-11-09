@@ -5,15 +5,15 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.RegionalRefinement.Departure;
 import rgn.RegionalRoute.Input;
 import rgn.RegionalRouteContract.DetailKind;
 import rgn.RegionalRouteContract.Host;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
@@ -133,8 +133,8 @@ final class RegionalRestartContract {
                 require(proof.observation().equals(driver.current) && proof.destination() == GOAL
                     && proof.topologyIdentity() == nextGuide.report().topology().identity()
                     && execution.regionalResidentBytes() == 0, "confirmed stop retains only the original destination and observation");
-                var connector = moved ? Optional.of(new Move(CONNECTOR, 2, 4, 4, 2, 0, 2, 1, 0, 0,
-                    Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY)) : Optional.<Move>empty();
+                var connector = moved ? Optional.of(new CubicMovement(CONNECTOR, 2, 4, 4, 2, 0, 2, 1, 0, 0,
+                    MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY)) : Optional.<CubicMovement>empty();
                 if (moved) {
                     driver.revise();
                 }

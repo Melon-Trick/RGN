@@ -8,9 +8,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Member;
 import rgn.GroupStart.ProofEpoch;
@@ -43,6 +40,9 @@ import rgn.motion.steering.SteeringTargets.FormationAssignments;
 import rgn.motion.steering.SteeringTargets.FormationFrame;
 import rgn.motion.steering.SteeringTargets.FormationSlot;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.navigation.execution.MovementExecution.Authority;
@@ -257,7 +257,7 @@ final class FormationGroupContract {
     private static SteeringPhase prepare(Steering steering, boolean ground, ExecutionDriver driver, Target target,
                                          int phase, boolean retained) {
         var current = driver.current;
-        var move = new Move(new Revision(84, 1), 4, 20, 10, DURATION, 0, DURATION, 1, 0, 0, Metric.SPATIAL,
+        var move = new CubicMovement(new Revision(84, 1), 4, 20, 10, DURATION, 0, DURATION, 1, 0, 0, MovementMetric.SPATIAL,
             ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
             ground ? EndpointSupport.REQUIRED : EndpointSupport.FORBIDDEN);
         var axes = new Composition(target, null, null, null, null);

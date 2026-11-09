@@ -8,7 +8,6 @@ import java.util.Objects;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Settings;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNamedGroundMove;
@@ -18,6 +17,7 @@ import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.movement.CubicMovement;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
@@ -30,7 +30,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Immutable resolved native Ground profile. Use and close it on its creating thread. */
 public final class GroundProfileHandle implements AutoCloseable {
-    public record NamedMove(String key, Move movement) {
+    public record NamedMove(String key, CubicMovement movement) {
         public NamedMove {
             Objects.requireNonNull(key);
             Objects.requireNonNull(movement);

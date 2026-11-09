@@ -3,9 +3,6 @@ package rgn;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.RegionalRoute.AnchorLookup;
 import rgn.RegionalRoute.Evaluation;
@@ -18,6 +15,9 @@ import rgn.RegionalRoute.RepairSettings;
 import rgn.RegionalRouteContract.DetailKind;
 import rgn.RegionalRouteContract.Host;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
@@ -71,8 +71,8 @@ final class RegionalRepairContract {
             long parallel = FIRST_ACTION + 2 * from;
             require(target == from + 1 && (action == parallel || action == parallel + 1), "exact directed arc identity");
             double range = from == FAILED_STEP && action == parallel + 1 ? .125 : 4;
-            var movement = new Move(new Revision(action, 1), 2, 4, range, 2, 0, 2, 0, 0, 0,
-                Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
+            var movement = new CubicMovement(new Revision(action, 1), 2, 4, range, 2, 0, 2, 0, 0, 0,
+                MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
             return new PortLookup(Status.READY, Optional.of(new Port(1, 0, movement)), 1);
         }
     }

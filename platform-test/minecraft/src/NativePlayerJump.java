@@ -4,8 +4,6 @@ package rgn.minecraft.probe;
 import java.util.List;
 import java.util.OptionalLong;
 import org.bukkit.entity.Player;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.GroundSequenceRequest;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
@@ -15,6 +13,8 @@ import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire.Order;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Contact;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -43,8 +43,8 @@ final class NativePlayerJump {
         supportHeight = initial.position().y();
         var world = player.getWorld();
         var source = new Revision(world.getUID().getMostSignificantBits() | 1L, owner.revision());
-        var steps = trace.steps().stream().map(step -> new SampledStep(effective(step.terminal()), step.sweep())).toList();
-        var model = new SampledMove(new Revision(1, 1), initial, steps, Contact.TAKEOFF_AND_LANDING,
+        var steps = trace.steps().stream().map(step -> new SampledMovementStep(effective(step.terminal()), step.sweep())).toList();
+        var model = new SampledMovement(new Revision(1, 1), initial, steps, Contact.TAKEOFF_AND_LANDING,
             0, 0, NativeGroundBatch.traceBytes());
         int duration = steps.size();
         var request = new GroundSequenceRequest(source, new Revision(2, owner.revision()), player.getEntityId(),

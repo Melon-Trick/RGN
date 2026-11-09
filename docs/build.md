@@ -6780,3 +6780,52 @@ conventionnel en classpath, sans garantie JPMS. 42 fichiers restent dans rgn.
 Déclarations de mouvement, façades physiques SteeringPhase/OrientedFollowing,
 providers/profils et coordination attendent leur migration. T172 reste ouverte,
 dont recettes possédées par profil et conditions durables. Backlog 17/22 inchangé.
+
+
+<a id="java-movement-declarations"></a>
+
+## Déclarations Java communes de mouvement — T172 P19
+
+CubicMovement, MovementMetric, EndpointSupport, SampledMovement et
+SampledMovementStep appartiennent à movement, indépendamment de Ground.
+Les cinq anciens types imbriqués sont supprimés, sans alias. VolumeRequest.Move
+conserve sa limite de contrôle et contient la déclaration commune.
+
+MovementWire reprend trois écritures natives ; GroundWire délègue pour ses
+consommateurs de domaine. Audit de source : composantes/ordre/types des trois
+records, validation du plafond de trace, trois corps d'encodage et cinq
+associations d'enums identiques. Les corps des 43 autres consommateurs ne
+changent que par les cinq migrations de types/imports, comparés lexicalement.
+Le sampled reste emprunté pendant prepare et copié par le natif ; balayage
+entier par tick, absence/identité et unités conservés. Aucun nouveau DTO
+universel, propriétaire, copie de liste ou algorithme Java.
+
+Les douze tâches ciblées distinctes passent sur Windows et Linux x64 :
+BindingRuntime direct/paquet, Ground, parités C/Java Ground/Volume/Mixed,
+SteeringRecipePhase direct/paquet, SteeringModes direct/paquet,
+MovementRequest et SectionRequest. Les cinq catégories couvrent valeurs,
+physique, refus/ressources, ownership/lifetimes, composition/continuation.
+Tous les contrats Java compilent. Les nouveaux noms sont présents dans le
+JAR et les cinq anciens noms imbriqués sont absents, en direct et paquet.
+
+Les parcours existants réutilisent cubic et sampled : jonctions observées,
+refus sur collision/couverture, trace copiée, source fermée après préparation,
+quotas exacts, interruption et continuation sous la même autorité. Le banc
+Ground reste READY à 236352 crédits, coût/durée 2/2 ; l'ouverture physique
+de recette reste à 74 crédits. Les probes de parité C/Java conservent leurs
+résultats. Aucun gain de temps CPU ou de mémoire JVM n'est revendiqué.
+
+Les consommateurs Minecraft sont recompilés avec le produit courant sur les
+deux OS : contrats client/Paper hors serveur et compilation des adaptateurs
+Paper/Fabric passent, sans connexion au serveur ni qualification nouvelle en jeu.
+Le terrain conserve 545243 crédits pour ses deux phases et les refus attendus.
+
+Neuf fichiers Java substantiels formatés/vérifiés avec 22.1.8, tokens préservés.
+C++ et ABI 4 inchangés ; arbres, probes, paquets et dépendances existants
+réutilisés. Le document utilisateur steering demeure intact et hors commit.
+[Architecture, trois sources indépendantes, alternatives et limites](architecture.md#java-family-packages).
+
+Les noms binaires Java changent et imposent recompilation. Ce lot ne termine
+pas le rangement : 42 fichiers restent dans rgn, dont les façades physiques,
+les providers/profils et la coordination. T172, ses chaînes/profils durables
+et les cinq obligations globales restent ouverts ; remaining reste à 17/22.

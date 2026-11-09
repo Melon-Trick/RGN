@@ -9,8 +9,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.function.LongFunction;
-import rgn.GroundRequest.Move;
-import rgn.GroundSequenceRequest.SampledMove;
 import rgn.OrientedFollowing.PoseSampler;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -67,8 +65,10 @@ import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
@@ -99,10 +99,10 @@ public final class SteeringPhase implements AutoCloseable {
     public sealed interface Model permits CubicModel, SampledModel {}
 
     /** The cubic model keeps one host state. Use sampled states when the state identity changes. */
-    public record CubicModel(Move move, OptionalDouble maximumControlAcceleration)
+    public record CubicModel(CubicMovement move, OptionalDouble maximumControlAcceleration)
         implements Model {}
 
-    public record SampledModel(SampledMove move) implements Model {}
+    public record SampledModel(SampledMovement move) implements Model {}
 
     public record Request(World world, long body, Revision execution, Revision configuration,
         Observation observed, double duration, Settings steering, Limits limits,
@@ -842,7 +842,7 @@ public final class SteeringPhase implements AutoCloseable {
 
     // N caller-owned ticks are copied in O(N) time and bounded arena bytes.
     // Native conversion and retained trace storage have a separate byte limit.
-    private static ModelWire writeSampledModel(SteeringWire wire, SampledMove model, long work) {
+    private static ModelWire writeSampledModel(SteeringWire wire, SampledMovement model, long work) {
         int count = model.steps().size();
         if (count == 0) {
             throw new SteeringWire.Failure(Status.INVALID, Steering.Issue.INVALID_INPUT);

@@ -3,22 +3,22 @@ package rgn.minecraft.probe;
 
 import java.util.List;
 import rgn.GroundHost;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.support.Status;
 
 /** Gives a declared sampled phase a contact and clearance proof over one terrain view. */
 final class SampledGround implements GroundHost {
     private final Terrain terrain;
-    private final SampledMove movement;
-    private final List<SampledStep> steps;
+    private final SampledMovement movement;
+    private final List<SampledMovementStep> steps;
 
-    SampledGround(Terrain terrain, SampledMove movement) {
+    SampledGround(Terrain terrain, SampledMovement movement) {
         this.terrain = terrain;
         this.movement = movement;
         steps = List.copyOf(movement.steps());

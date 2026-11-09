@@ -3,11 +3,8 @@ package rgn.minecraft.probe;
 
 import java.util.List;
 import java.util.OptionalLong;
-import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Settings;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
@@ -16,6 +13,9 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.support.Revision;
@@ -35,9 +35,9 @@ final class Fixture {
 
     private Fixture() {}
 
-    static Move motion(int duration) {
-        return new Move(new Revision(1, 1), .10, .01, 12, duration, 12, duration,
-            1, 0, 0, Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
+    static CubicMovement motion(int duration) {
+        return new CubicMovement(new Revision(1, 1), .10, .01, 12, duration, 12, duration,
+            1, 0, 0, MovementMetric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
     }
 
     static GroundRequest request(Terrain terrain, Observation observed) {

@@ -11,7 +11,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundHost.Validator;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.RegionalRefinement.Departure;
 import rgn.internal.ffm.RgnNative;
@@ -26,6 +25,7 @@ import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.movement.CubicMovement;
 import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -49,7 +49,7 @@ public final class RegionalRoute implements AutoCloseable {
         boolean complete, Limits limits) {}
     public record Edge(long target, long action, double cost, int priority) {}
     public record Anchor(Revision region, long local) {}
-    public record Port(long departure, long arrival, Move movement) {}
+    public record Port(long departure, long arrival, CubicMovement movement) {}
     public record PortInfo(long departure, long arrival, Revision model, double duration) {}
     public record Evaluation(Status status, double heuristic, long work) {}
     public record Expansion(Status status, List<Edge> edges, long work) {}

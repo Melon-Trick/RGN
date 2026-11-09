@@ -4,11 +4,11 @@ package rgn;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest.Move;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
+import rgn.geometry.Vec3;
+import rgn.movement.CubicMovement;
+import rgn.movement.State;
 
 /** One planning request with two directed ports and a shared world, body and grant. */
 public record MixedRequest(GroundRequest ground, Volume volume, Port departure, Port arrival) {
@@ -66,7 +66,7 @@ public record MixedRequest(GroundRequest ground, Volume volume, Port departure, 
     }
 
     /** The Ground endpoint is world-space. The Volume endpoint is Volume-local. */
-    public record Port(State ground, State volume, Move transfer) {}
+    public record Port(State ground, State volume, CubicMovement transfer) {}
 
     /** Scalar-first rotation from Volume axes to world axes, with per-component round-trip bounds. */
     public record Frame(double scalar, Vec3 vector, double maximumPositionError, double maximumVelocityError) {}

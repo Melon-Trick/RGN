@@ -12,7 +12,6 @@ import rgn.DestinationField.ReadLimits;
 import rgn.DestinationField.Revisions;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
-import rgn.GroundRequest.Move;
 import rgn.SteeringPhase.Coverage;
 import rgn.SteeringPhase.CubicModel;
 import rgn.SteeringPhase.Endpoint;
@@ -36,6 +35,7 @@ import rgn.motion.steering.Steering.Velocity;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.motion.steering.modes.SideSteering.GuideEpoch;
+import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
@@ -102,8 +102,8 @@ public final class DestinationFieldContract {
         }
     }
 
-    private static Move zeroCost(Move move, double distance) {
-        return new Move(move.model(), move.speed(), move.acceleration(), move.range(),
+    private static CubicMovement zeroCost(CubicMovement move, double distance) {
+        return new CubicMovement(move.model(), move.speed(), move.acceleration(), move.range(),
                         move.maximumDuration(), distance, move.duration(), 0, 0, move.priority(),
                         move.metric(), move.contact(), move.endpoints());
     }

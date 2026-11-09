@@ -13,7 +13,6 @@ import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Settings;
-import rgn.GroundSequenceRequest.SampledMove;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
@@ -25,6 +24,7 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.SampledMovement;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
@@ -251,7 +251,7 @@ public final class GroundPlanner {
         });
     }
 
-    private static long sampledStepCount(List<SampledMove> sampled, long availableBytes) {
+    private static long sampledStepCount(List<SampledMovement> sampled, long availableBytes) {
         long count = 0;
         for (var move : sampled) {
             int steps = move.steps().size();
@@ -270,7 +270,7 @@ public final class GroundPlanner {
 
     // S ticks and M models are copied in O(S+M) into two arena-owned buffers.
     // O(1) local state. Native ownership starts with its separately bounded copy.
-    private static void writeSampled(List<SampledMove> sampled, MemorySegment models, int modelCount,
+    private static void writeSampled(List<SampledMovement> sampled, MemorySegment models, int modelCount,
                                      MemorySegment steps, long stepCount) {
         long offset = 0;
         int index = 0;

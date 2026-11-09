@@ -8,19 +8,19 @@ import java.util.function.ToLongFunction;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
-import rgn.support.Status;
 import rgn.geometry.Bounds;
-import rgn.movement.State;
 import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.minecraft.probe.BlockCollision.Axis;
 import rgn.minecraft.probe.PlayerGroundMotion.Drive;
 import rgn.minecraft.transport.PlayerWire;
+import rgn.movement.SampledMovementStep;
+import rgn.movement.State;
+import rgn.support.Status;
 
 /** Pinned Minecraft 26.1.2 integration fixture on uniform dry ground. */
 record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, float groundDrag,
                             float airDrag, float verticalDrag, double gravity, float impulse, double deadZone) {
-    record Trace(State initial, List<SampledStep> steps, int landingTick, double rise, double gravity) {}
+    record Trace(State initial, List<SampledMovementStep> steps, int landingTick, double rise, double gravity) {}
 
     private record Motion(Vec3 position, long support) {}
 
@@ -137,7 +137,7 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
             || !Double.isFinite(start.x()) || !Double.isFinite(start.y()) || !Double.isFinite(start.z())) {
             throw new IllegalArgumentException("Invalid jump trace interval");
         }
-        var result = new ArrayList<SampledStep>(ticks);
+        var result = new ArrayList<SampledMovementStep>(ticks);
         var initial = state(start, 0, -gravity * verticalDrag, requireSupport(floor, start, 0));
         var before = initial;
         int landing = 0;
@@ -159,7 +159,7 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
                 verticalVelocity(vy, support != 0), support);
             var low = new Vec3(position.x(), Math.min(position.y(), end.y()), position.z());
             var high = new Vec3(end.x(), Math.max(position.y(), end.y()), end.z());
-            result.add(new SampledStep(next, new Bounds(low, high)));
+            result.add(new SampledMovementStep(next, new Bounds(low, high)));
             if (!ground && support != 0) {
                 landing = tick;
             }

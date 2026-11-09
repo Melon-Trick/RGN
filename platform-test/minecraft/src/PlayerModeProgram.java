@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.OptionalLong;
 import java.util.function.ToLongFunction;
 import rgn.GroundHost;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.GroundSequenceRequest;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -15,6 +13,8 @@ import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -24,7 +24,7 @@ import static rgn.minecraft.probe.PlayerFlightPrediction.verticalVelocity;
 
 /** Host-described motions on a dry uniform floor and in the volume above it. */
 record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
-    record Leg(State initial, List<SampledStep> steps, int modeChangeStep) {
+    record Leg(State initial, List<SampledMovementStep> steps, int modeChangeStep) {
         State at(int tick) { return tick == 0 ? initial : steps.get(tick - 1).terminal(); }
         State terminal() { return steps.getLast().terminal(); }
         int duration() { return steps.size(); }
@@ -57,8 +57,8 @@ record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
         };
     }
 
-    private static SampledMove move(long id, Leg leg, long traceBytes) {
-        return new SampledMove(new Revision(id, 1), leg.initial(), leg.steps(), Contact.ENDPOINT_SUPPORT, 0, 0,
+    private static SampledMovement move(long id, Leg leg, long traceBytes) {
+        return new SampledMovement(new Revision(id, 1), leg.initial(), leg.steps(), Contact.ENDPOINT_SUPPORT, 0, 0,
             traceBytes);
     }
 
@@ -85,7 +85,7 @@ record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
     private static Leg lift(Vec3 start, PlayerJumpPrediction ground, PlayerFlightPrediction flight,
                             ToLongFunction<Vec3> support, int toggle, int ticks) {
         var initial = supported(start, support);
-        var steps = new ArrayList<SampledStep>(ticks);
+        var steps = new ArrayList<SampledMovementStep>(ticks);
         var position = start;
         double velocity = 0;
         for (int tick = 1; tick <= ticks; ++tick) {
@@ -110,14 +110,14 @@ record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
         var trace = flight.trace(start.position(), true, 0, drive, ticks);
         var steps = trace.steps().stream().map(step -> {
             var end = step.terminal();
-            return new SampledStep(free(end.position(), end.velocity(), Mode.FLIGHT), step.sweep());
+            return new SampledMovementStep(free(end.position(), end.velocity(), Mode.FLIGHT), step.sweep());
         }).toList();
         return new Leg(start, steps, 0);
     }
 
     private static Leg land(State start, double floor, PlayerFlightPrediction flight, ToLongFunction<Vec3> support,
                             int maximumLanding, int quiet) {
-        var steps = new ArrayList<SampledStep>(maximumLanding + quiet);
+        var steps = new ArrayList<SampledMovementStep>(maximumLanding + quiet);
         var position = start.position();
         double velocity = 0;
         for (int tick = 1; tick <= maximumLanding; ++tick) {
@@ -154,7 +154,7 @@ record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
 
     static long hostState(Mode mode) { return mode == Mode.FLIGHT ? 1 : 0; }
 
-    private static SampledStep knot(Vec3 previous, State next) {
-        return new SampledStep(next, Terrain.between(previous, next.position(), REFERENCE_POINT));
+    private static SampledMovementStep knot(Vec3 previous, State next) {
+        return new SampledMovementStep(next, Terrain.between(previous, next.position(), REFERENCE_POINT));
     }
 }

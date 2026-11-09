@@ -17,8 +17,6 @@ import org.bukkit.block.data.type.Stairs;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.VoxelShape;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.GroundSequenceRequest;
 import rgn.VolumeHost.Classification;
 import rgn.VolumeHost;
@@ -29,6 +27,8 @@ import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -213,21 +213,21 @@ final class TerrainContract {
             "partial support never projects to the flat mesh floor");
         var initial = new State(start, Fixture.ZERO, OptionalLong.of(floor), 0);
         var terminal = new State(end, Fixture.ZERO, OptionalLong.of(slab), 0);
-        var move = new SampledMove(new Revision(3, 1), initial,
-            List.of(new SampledStep(terminal, new Bounds(start, end))), Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
+        var move = new SampledMovement(new Revision(3, 1), initial,
+            List.of(new SampledMovementStep(terminal, new Bounds(start, end))), Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
         preparePartialStep(planner, terrain, move, .6, Status.READY);
         preparePartialStep(planner, terrain, move, .49, Status.REFUSED);
         var rising = new State(end, new Vec3(.125, 0, 0), terminal.support(), 0);
         var rest = new State(new Vec3(21.25, 80.5, -1.25), Fixture.ZERO, terminal.support(), 0);
-        var lift = new SampledStep(rising, new Bounds(start, end));
-        var coast = new SampledStep(rest, new Bounds(end, rest.position()));
-        var trace = new SampledMove(move.model(), initial, List.of(lift, coast), move.contact(), 0, 0, 4096);
+        var lift = new SampledMovementStep(rising, new Bounds(start, end));
+        var coast = new SampledMovementStep(rest, new Bounds(end, rest.position()));
+        var trace = new SampledMovement(move.model(), initial, List.of(lift, coast), move.contact(), 0, 0, 4096);
         preparePartialStep(planner, terrain, trace, .6, Status.READY);
         var wrongContact = new State(rest.position(), Fixture.ZERO, OptionalLong.of(floor), 0);
-        var lostSupport = new SampledMove(move.model(), initial,
-            List.of(lift, new SampledStep(wrongContact, coast.sweep())), move.contact(), 0, 0, 4096);
+        var lostSupport = new SampledMovement(move.model(), initial,
+            List.of(lift, new SampledMovementStep(wrongContact, coast.sweep())), move.contact(), 0, 0, 4096);
         preparePartialStep(planner, terrain, lostSupport, .6, Status.REFUSED);
-        var stillMoving = new SampledMove(move.model(), initial, List.of(lift), move.contact(), 0, 0, 4096);
+        var stillMoving = new SampledMovement(move.model(), initial, List.of(lift), move.contact(), 0, 0, 4096);
         preparePartialStep(planner, terrain, stillMoving, .6, Status.REFUSED);
         var prediction = PlayerStepPrediction.trace(terrain, start, end.y(), .375, .25F, .025, 5);
         require(prediction.initial().equals(initial) && prediction.steps().getFirst().terminal().position().equals(end)
@@ -262,8 +262,8 @@ final class TerrainContract {
         var end = new Vec3(21.025, 80.5, -1.5);
         var initial = new State(start, Fixture.ZERO, OptionalLong.of(small.supportAt(start)), 0);
         var terminal = new State(end, Fixture.ZERO, OptionalLong.of(small.supportAt(end)), 0);
-        var move = new SampledMove(new Revision(3, 1), initial,
-            List.of(new SampledStep(terminal, new Bounds(start, end))), Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
+        var move = new SampledMovement(new Revision(3, 1), initial,
+            List.of(new SampledMovementStep(terminal, new Bounds(start, end))), Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
         require(initial.support().orElseThrow() == ordinary.supportAt(start)
             && terminal.support().orElseThrow() == ordinary.supportAt(end)
             && !small.coversShape(ordinary.shape()), "same supports with distinct body envelopes");
@@ -323,7 +323,7 @@ final class TerrainContract {
         });
     }
 
-    private static void preparePartialStep(GroundPlanner planner, Terrain terrain, SampledMove move, double rise,
+    private static void preparePartialStep(GroundPlanner planner, Terrain terrain, SampledMovement move, double rise,
                                            Status expected) {
         var end = move.steps().getLast().terminal();
         int duration = move.steps().size();
@@ -375,9 +375,9 @@ final class TerrainContract {
         var initial = new State(Fixture.START, Fixture.ZERO, support, 0);
         var landing = new State(Fixture.GOAL, Fixture.ZERO, support, 0);
         var apex = new State(new Vec3(8.5, 81.25, 8.5), new Vec3(2, 0, 0), OptionalLong.empty(), 0);
-        var steps = List.of(new SampledStep(apex, new Bounds(initial.position(), apex.position())),
-            new SampledStep(landing, new Bounds(new Vec3(8.5, 80, 8.5), new Vec3(10.5, 81.25, 8.5))));
-        var move = new SampledMove(new Revision(3, 1), initial, steps, Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
+        var steps = List.of(new SampledMovementStep(apex, new Bounds(initial.position(), apex.position())),
+            new SampledMovementStep(landing, new Bounds(new Vec3(8.5, 80, 8.5), new Vec3(10.5, 81.25, 8.5))));
+        var move = new SampledMovement(new Revision(3, 1), initial, steps, Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
         var shape = shapeAtStart(.75);
         exerciseSampled(planner, slab(Barrier.OPEN, shape), move, Status.READY);
         var roof = slab(Barrier.OVERHANG, shape);
@@ -396,23 +396,23 @@ final class TerrainContract {
         long second = trace.steps().get(trace.landingTick() - 1).terminal().support().orElseThrow();
         require(first != second && gap(7, false).supportAt(trace.steps().getLast().terminal().position()) == second,
             "separate supports have repeatable identities within the captured region");
-        require(trace.steps().stream().map(SampledStep::terminal).anyMatch(state -> state.support().isEmpty()
+        require(trace.steps().stream().map(SampledMovementStep::terminal).anyMatch(state -> state.support().isEmpty()
             && state.position().x() > 6.25 && state.position().x() < 6.75 && state.position().y() > Fixture.START.y()),
             "the whole footprint crosses the empty strip while airborne");
         require(terrain.supportAt(new Vec3(6.5, Fixture.START.y(), Fixture.START.z()), 4).status() == Status.ABSENT
             && terrain.supportAt(new Vec3(1, Fixture.START.y(), Fixture.START.z()), 4).status() == Status.MISSING_DATA
             && terrain.supportAt(Fixture.START, 0).status() == Status.WORK_LIMIT,
             "missing capture and exhausted work are distinct from absence of support");
-        var move = new SampledMove(new Revision(3, 1), trace.initial(), trace.steps(),
+        var move = new SampledMovement(new Revision(3, 1), trace.initial(), trace.steps(),
             Contact.TAKEOFF_AND_LANDING, 0, 0, 8192);
         exerciseSampled(planner, terrain, move, Status.READY);
         exerciseSampled(planner, gap(7, true), move, Status.COLLISION);
         var corrupt = new ArrayList<>(trace.steps());
         var sample = corrupt.getFirst();
         var state = sample.terminal();
-        corrupt.set(0, new SampledStep(new State(state.position(), state.velocity(), OptionalLong.of(second),
+        corrupt.set(0, new SampledMovementStep(new State(state.position(), state.velocity(), OptionalLong.of(second),
             state.hostState()), sample.sweep()));
-        var falseContact = new SampledMove(move.model(), move.initial(), corrupt, move.contact(), 0, 0, 8192);
+        var falseContact = new SampledMovement(move.model(), move.initial(), corrupt, move.contact(), 0, 0, 8192);
         exerciseSampled(planner, terrain, falseContact, Status.REFUSED);
         var last = trace.steps().getLast().terminal();
         var phase = new MovementPhase(move.initial(), last, move.model(), move.steps().size(), move.cost(), move.contact());
@@ -449,7 +449,7 @@ final class TerrainContract {
                 "vertical clipping resolves the real reception surface");
             require(trace.steps().get(trace.landingTick() - 2).terminal().support().isEmpty(),
                 "the body was airborne immediately before receiving support");
-            var move = new SampledMove(new Revision(3, 1), trace.initial(), trace.steps(),
+            var move = new SampledMovement(new Revision(3, 1), trace.initial(), trace.steps(),
                 Contact.TAKEOFF_AND_LANDING, 0, 0, 8192);
             exerciseSampled(planner, terrain, move, Status.READY);
             if (offset > 0) {
@@ -494,7 +494,7 @@ final class TerrainContract {
         Arrays.fill(cells, layer + (start - region.minX()) * depth, layer + (end - region.minX()) * depth, true);
     }
 
-    private static void exerciseSampled(GroundPlanner planner, Terrain terrain, SampledMove move, Status expected) {
+    private static void exerciseSampled(GroundPlanner planner, Terrain terrain, SampledMovement move, Status expected) {
         var landing = move.steps().getLast().terminal();
         int duration = move.steps().size();
         var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, new Vec3(0, -.08, 0),

@@ -3,10 +3,10 @@ package rgn;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.movement.CubicMovement;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
@@ -32,11 +32,11 @@ public record RegionalRefinement(Revision world, Revision window, Vec3 gravity, 
     }
 
     public record Node(State state, long firstEdge, long edgeCount) {}
-    public record Edge(long target, Move movement) {}
+    public record Edge(long target, CubicMovement movement) {}
     public record Region(Revision revision, Bounds bounds, List<Node> nodes, List<Edge> edges, boolean complete) {}
     public record Load(Status status, Region region, long work) {}
     /** A connector is required off anchor and when validating a newer world. */
-    public record Departure(MovementExecution previous, Observation observation, Optional<Move> connector) {}
+    public record Departure(MovementExecution previous, Observation observation, Optional<CubicMovement> connector) {}
 
     @FunctionalInterface
     public interface Provider {

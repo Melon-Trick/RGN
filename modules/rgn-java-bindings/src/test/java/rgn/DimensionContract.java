@@ -5,21 +5,21 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
-import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Settings;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
@@ -82,8 +82,8 @@ public final class DimensionContract {
         var mesh = new Mesh(triangles, host.origin, host.rotated ? Up.NEGATIVE_Z : Up.POSITIVE_Y,
             new Bounds(new Vec3(-1, -1, -1), new Vec3(19, 7, 15)), .25, .25, 1, .25, .5,
             .0001, 45, 1.3F, 12, 0, 0, 6);
-        var motion = new Move(new Revision(3, 1), 32, 64, 16, 2, 5, 1, 1, 0, 0,
-            host.scene == Scene.RAMP ? Metric.SPATIAL : Metric.GRAVITY_PLANE,
+        var motion = new CubicMovement(new Revision(3, 1), 32, 64, 16, 2, 5, 1, 1, 0, 0,
+            host.scene == Scene.RAMP ? MovementMetric.SPATIAL : MovementMetric.GRAVITY_PLANE,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         var strategy = host.rotated && host.scene == Scene.PLANE ? Strategy.DIJKSTRA : Strategy.A_STAR;
         var settings = new Settings(strategy, 2, .5, ERROR, ERROR, ERROR, STEP);
@@ -209,8 +209,8 @@ public final class DimensionContract {
         var terminal = new Vec3(4, 0, 4);
         var start = host.at(START);
         var end = host.at(terminal);
-        var sampled = new SampledMove(new Revision(5, 1), start,
-            List.of(new SampledStep(end, new Bounds(START, new Vec3(4, .5, 4)))),
+        var sampled = new SampledMovement(new Revision(5, 1), start,
+            List.of(new SampledMovementStep(end, new Bounds(START, new Vec3(4, .5, 4)))),
             Contact.CONTINUOUS_SUPPORT, 1, 0, 4096);
         var request = new GroundSequenceRequest(WORLD, REQUEST, BODY, new Vec3(0, -8, 0), start, end, List.of(),
             List.of(sampled), List.of(new GroundSequenceRequest.Phase(0, end, 1)),

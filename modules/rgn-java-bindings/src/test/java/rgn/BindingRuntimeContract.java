@@ -33,8 +33,13 @@ import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringTargets;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
@@ -103,7 +108,9 @@ public final class BindingRuntimeContract {
                  SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class,
                  Observation.class, AvoidanceSnapshot.class, AvoidanceTrace.class,
                  SteeringTargets.class, NavigationPlan.class, MovementExecution.class,
-                 PathFollowing.class, PhaseCoordination.class})
+                 PathFollowing.class, PhaseCoordination.class, CubicMovement.class,
+                 MovementMetric.class, EndpointSupport.class, SampledMovement.class,
+                 SampledMovementStep.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
@@ -115,7 +122,9 @@ public final class BindingRuntimeContract {
                  "YieldSteering", "Flock", "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire",
                  "GroundPlanner$Plan", "GroundPlanner$Report", "GroundPlanner$PlanningException",
                  "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
-                 "PhaseCoordination"})
+                 "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
+                 "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
+                 "GroundSequenceRequest$SampledStep"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 

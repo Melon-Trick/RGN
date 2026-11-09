@@ -8,15 +8,15 @@ import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundProfileHandle;
 import rgn.GroundRequest.Limits;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Settings;
 import rgn.NavigationOptions;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.CubicMovement;
 import rgn.support.Revision;
 
 /** Reusable Ground profile input. RGN resolves it when opening a native plan. */
-public record GroundProfile(List<Move> movements, Settings routing, Limits limits, NavigationOptions options) {
+public record GroundProfile(List<CubicMovement> movements, Settings routing, Limits limits, NavigationOptions options) {
     public GroundProfile {
         movements = List.copyOf(movements);
         Objects.requireNonNull(routing, "routing");
@@ -29,7 +29,7 @@ public record GroundProfile(List<Move> movements, Settings routing, Limits limit
     }
 
     public static final class Builder {
-        private List<Move> movements;
+        private List<CubicMovement> movements;
         private List<NamedMove> catalogue;
         private List<String> selection;
         private Settings routing;
@@ -39,7 +39,7 @@ public record GroundProfile(List<Move> movements, Settings routing, Limits limit
 
         private Builder() {}
 
-        public Builder movements(List<Move> selection) {
+        public Builder movements(List<CubicMovement> selection) {
             movements = List.copyOf(selection);
             catalogue = null;
             this.selection = null;

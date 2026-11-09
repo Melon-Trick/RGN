@@ -6,9 +6,6 @@ import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
 import rgn.GroundHost;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest;
 import rgn.MixedPlanner;
 import rgn.MixedRequest.Port;
@@ -19,6 +16,9 @@ import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
@@ -213,8 +213,8 @@ final class PaperMixedPlan implements GroundHost, TickJourney.Collision {
         return new State(subtract(add(port, LIFT), ORIGIN), ZERO, OptionalLong.empty(), 0);
     }
 
-    private static Move motion(long id, EndpointSupport endpoints) {
-        return new Move(new Revision(id, 1), .6, .05, 12, DURATION, 12, DURATION,
-            1, 0, 0, Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, endpoints);
+    private static CubicMovement motion(long id, EndpointSupport endpoints) {
+        return new CubicMovement(new Revision(id, 1), .6, .05, 12, DURATION, 12, DURATION,
+            1, 0, 0, MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, endpoints);
     }
 }

@@ -7,9 +7,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
@@ -36,6 +33,9 @@ import rgn.motion.steering.Steering.Target;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
@@ -79,8 +79,8 @@ public final class ProfileSteeringContract {
         if (!value)
             throw new AssertionError(message);
     }
-    static Move model(boolean ground) {
-        return new Move(new Revision(3, 1), 12, 32, 8, 2, 8, 2, 1, 0, 0, Metric.SPATIAL,
+    static CubicMovement model(boolean ground) {
+        return new CubicMovement(new Revision(3, 1), 12, 32, 8, 2, 8, 2, 1, 0, 0, MovementMetric.SPATIAL,
                         ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
                         ground ? EndpointSupport.REQUIRED : EndpointSupport.FORBIDDEN);
     }

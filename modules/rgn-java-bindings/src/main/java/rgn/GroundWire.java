@@ -4,10 +4,7 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import rgn.GroundRequest.Move;
 import rgn.GroundSequenceRequest.Limits;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
@@ -15,14 +12,15 @@ import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMove;
-import rgn.internal.ffm.RgnSampledMove;
-import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.navigation.PlanWire;
+import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Revision;
@@ -41,7 +39,7 @@ final class GroundWire {
         return geometry;
     }
 
-    record Geometry(List<Triangle> triangles, List<Move> moves, int triangleCount, int moveCount) {
+    record Geometry(List<Triangle> triangles, List<CubicMovement> moves, int triangleCount, int moveCount) {
         long wireBytes() {
             return RgnTriangle.sizeof() * triangleCount + RgnMove.sizeof() * moveCount;
         }
@@ -61,7 +59,7 @@ final class GroundWire {
         }
     }
 
-    static MemorySegment moves(Arena call, List<Move> moves, int count) {
+    static MemorySegment moves(Arena call, List<CubicMovement> moves, int count) {
         var output = RgnMove.allocateArray(count, call);
         int index = 0;
         for (var move : moves) {
@@ -97,20 +95,8 @@ final class GroundWire {
         GeometryWire.write(output, value);
     }
 
-    static void write(MemorySegment output, Move value) {
-        write(RgnMove.model(output), value.model());
-        RgnMove.speed(output, value.speed());
-        RgnMove.acceleration(output, value.acceleration());
-        RgnMove.range(output, value.range());
-        RgnMove.maximumDuration(output, value.maximumDuration());
-        RgnMove.generationDistance(output, value.generationDistance());
-        RgnMove.duration(output, value.duration());
-        RgnMove.costPerSecond(output, value.costPerSecond());
-        RgnMove.fixedCost(output, value.fixedCost());
-        RgnMove.priority(output, value.priority());
-        RgnMove.metric(output, value.metric().wire);
-        RgnMove.contact(output, MovementWire.contact(value.contact()));
-        RgnMove.endpoints(output, value.endpoints().wire);
+    static void write(MemorySegment output, CubicMovement value) {
+        MovementWire.write(output, value);
     }
 
     static void write(MemorySegment output, GroundSequenceRequest.Phase value) {
@@ -119,20 +105,12 @@ final class GroundWire {
         RgnDeclaredPhase.moveIndex(output, value.moveIndex());
     }
 
-    static void write(MemorySegment output, SampledMove value, long firstStep, long stepCount) {
-        write(RgnSampledMove.model(output), value.model());
-        write(RgnSampledMove.initial(output), value.initial());
-        RgnSampledMove.firstStep(output, firstStep);
-        RgnSampledMove.stepCount(output, stepCount);
-        RgnSampledMove.maximumBytes(output, value.maximumBytes());
-        RgnSampledMove.cost(output, value.cost());
-        RgnSampledMove.priority(output, value.priority());
-        RgnSampledMove.contact(output, MovementWire.contact(value.contact()));
+    static void write(MemorySegment output, SampledMovement value, long firstStep, long stepCount) {
+        MovementWire.write(output, value, firstStep, stepCount);
     }
 
-    static void write(MemorySegment output, SampledStep value) {
-        write(RgnSampledStep.terminal(output), value.terminal());
-        write(RgnSampledStep.sweep(output), value.sweep());
+    static void write(MemorySegment output, SampledMovementStep value) {
+        MovementWire.write(output, value);
     }
 
     static void write(MemorySegment output, Bounds value) {

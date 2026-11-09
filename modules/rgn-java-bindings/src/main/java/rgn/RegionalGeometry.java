@@ -4,16 +4,16 @@ package rgn;
 import java.util.List;
 import java.util.Optional;
 import rgn.GroundHost.Sampler;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
 import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.VolumeHost.Classifier;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.CubicMovement;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Regional source inputs consumed by the native geometry and movement builders. */
 public final class RegionalGeometry {
@@ -32,7 +32,7 @@ public final class RegionalGeometry {
     }
 
     /** Triangles, sampled states and anchors use the region's coordinates before placement. */
-    public record Ground(Mesh mesh, List<State> anchors, List<Move> moves, double edgeSpacing,
+    public record Ground(Mesh mesh, List<State> anchors, List<CubicMovement> moves, double edgeSpacing,
                          double projectionDistance, GroundLimits limits, Sampler sampler) implements Source {}
 
     public record VolumeLimits(long temporaryBytes, long retainedBytes, long cells, long sourceBytes,

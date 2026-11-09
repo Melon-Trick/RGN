@@ -53,6 +53,7 @@ import rgn.motion.steering.Steering.FacingSettings;
 import rgn.motion.steering.Steering.PredictionSettings;
 import rgn.motion.steering.Steering.Target;
 import rgn.motion.steering.Steering;
+import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
@@ -108,7 +109,7 @@ final class OrientedFollowingContract {
 
     private static NavigationProfile.Builder profile(Options options, GroundRequest.Strategy strategy,
                                                        GroundSequenceRequest.Settings execution,
-                                                       NavigationProfile.Limits caps, GroundRequest.Move move,
+                                                       NavigationProfile.Limits caps, CubicMovement move,
                                                        OptionalDouble control) {
         return NavigationProfile.profile().routing(strategy).execution(execution).limits(caps)
             .movements(List.of(new NavigationProfile.NamedMove("host-motion", move, control, true)), List.of("host-motion"))

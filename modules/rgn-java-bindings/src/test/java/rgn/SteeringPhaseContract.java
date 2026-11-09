@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.SteeringPhase.Coverage;
 import rgn.SteeringPhase.Endpoint;
 import rgn.SteeringPhase.Host;
@@ -62,6 +60,8 @@ import rgn.motion.steering.modes.YieldSteering;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
@@ -89,7 +89,7 @@ final class SteeringPhaseContract {
 
     private static final class Fixture implements Host {
         final State start, middle, terminal;
-        final SampledMove model;
+        final SampledMovement model;
         Trajectory borrow;
         int validations;
         boolean collision;
@@ -104,9 +104,9 @@ final class SteeringPhaseContract {
             start = new State(ZERO, ZERO, support, 101);
             middle = new State(new Vec3(.5, 0, lateralSpeed / 4), new Vec3(1, 0, lateralSpeed / 2), support, 102);
             terminal = new State(new Vec3(2, 0, lateralSpeed), new Vec3(2, 0, lateralSpeed), support, 103);
-            model = new SampledMove(new Revision(24, 1), start, List.of(
-                new SampledStep(middle, new Bounds(start.position(), middle.position())),
-                new SampledStep(terminal, new Bounds(middle.position(), terminal.position()))),
+            model = new SampledMovement(new Revision(24, 1), start, List.of(
+                new SampledMovementStep(middle, new Bounds(start.position(), middle.position())),
+                new SampledMovementStep(terminal, new Bounds(middle.position(), terminal.position()))),
                 ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT, 2, 0, 2048);
         }
 
@@ -1301,8 +1301,8 @@ final class SteeringPhaseContract {
             var atFrontier = current;
             var end = new State(new Vec3(4, 0, 0), VELOCITY, current.state().support(), 104);
             var contact = ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT;
-            var model = new SampledModel(new SampledMove(new Revision(24, 2), current.state(),
-                List.of(new SampledStep(end, new Bounds(current.state().position(), end.position()))),
+            var model = new SampledModel(new SampledMovement(new Revision(24, 2), current.state(),
+                List.of(new SampledMovementStep(end, new Bounds(current.state().position(), end.position()))),
                 contact, 1, 0, 2048));
             var target = spring ? new Target(current.state().position(), new TargetMotion(VELOCITY, FRAME,
                 new Revision(27, 1), current.time(), current.time(), TimeModel.INSTANTANEOUS))

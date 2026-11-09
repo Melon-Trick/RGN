@@ -8,14 +8,14 @@ import java.util.OptionalLong;
 import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
 import rgn.GroundRequest.Strategy;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.SampledSearchRequest.Edge;
 import rgn.SampledSearchRequest.Node;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
@@ -113,14 +113,14 @@ final class SampledSearchContract {
             Strategy.DIJKSTRA, new GroundSequenceRequest.Settings(0, 0, 0, 1), limits);
     }
 
-    private static SampledMove move(long id, int from, int target, double cost) {
+    private static SampledMovement move(long id, int from, int target, double cost) {
         var start = STATES.get(from);
         var end = STATES.get(target);
         var a = start.position();
         var b = end.position();
         var sweep = new Bounds(new Vec3(a.x(), Math.min(a.y(), b.y()), Math.min(a.z(), b.z())),
             new Vec3(b.x(), Math.max(a.y(), b.y()), Math.max(a.z(), b.z())));
-        return new SampledMove(new Revision(id, 1), start, List.of(new SampledStep(end, sweep)),
+        return new SampledMovement(new Revision(id, 1), start, List.of(new SampledMovementStep(end, sweep)),
             Contact.ENDPOINT_SUPPORT, cost, 0, 4096);
     }
 

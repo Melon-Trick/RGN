@@ -11,7 +11,6 @@ import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.MixedRequest.Frame;
@@ -32,6 +31,7 @@ import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.CubicMovement;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
@@ -44,9 +44,9 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 /** Resolved, owner-thread-confined native profile shared by Ground, Volume and mixed attempts. */
 public final class NavigationProfile implements AutoCloseable {
     /** An empty acceleration limit leaves that bound to the host validator. */
-    public record NamedMove(String key, Move movement, OptionalDouble maximumControlAcceleration,
+    public record NamedMove(String key, CubicMovement movement, OptionalDouble maximumControlAcceleration,
                             boolean poseFromWorld) {
-        public NamedMove(String key, Move movement, OptionalDouble maximumControlAcceleration) {
+        public NamedMove(String key, CubicMovement movement, OptionalDouble maximumControlAcceleration) {
             this(key, movement, maximumControlAcceleration, false);
         }
 

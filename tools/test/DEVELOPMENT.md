@@ -3342,3 +3342,21 @@ JAR et parité C/Java vérifiés. Corps d'owners/adapters/conversions conservés
 par comparaison normalisée ; six enums/38 codes C identiques. Minecraft hors
 serveur et compilation Paper/Fabric passent ; 17 fichiers Java formatés.
 Aucun source C++/ABI ou Studio modifié.
+
+
+T172 P19 déclarations de mouvement : douze tâches Java ciblées/OS.
+BindingRuntimeJava/Package, GroundJava, GroundParityJava, VolumeParityJava,
+MixedParityJava, SteeringRecipePhaseJava/Package, SteeringModesJava/Package,
+MovementRequestJava, SectionRequestJava. Compilation de tous les consommateurs.
+Cinq catégories : valeurs, physique, refus/ressources, ownership/lifetimes,
+composition/continuation. Vérifier les cinq anciens types imbriqués absents
+des JAR ; codecs et cinq associations d'enums conservés. Minecraft modifié
+hors serveur, arbres/paquets existants. Pas de reconstruction native/Studio.
+
+
+P19 qualifié : douze tâches distinctes passent Windows/Linux, cinq anciens
+types imbriqués absents des JAR, parités et effets physiques conservés.
+Trois shapes de records, validation du plafond de trace, trois codecs,
+cinq associations d'enums et 43 corps de consommateurs comparés à la base.
+Minecraft client/Paper hors serveur et compilation des adaptateurs passent
+sur les deux OS. Neuf fichiers Java formatés/vérifiés ; C++/ABI 4 inchangés.

@@ -5,16 +5,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import rgn.geometry.Bounds;
-import rgn.movement.State;
 import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.minecraft.transport.PlayerWire;
+import rgn.movement.SampledMovementStep;
+import rgn.movement.State;
 
 import static rgn.minecraft.probe.Fixture.ZERO;
 
 /** Pinned dry Creative flight from rest, without sprint, at the fixture's fixed +X look. */
 record PlayerFlightPrediction(float speed, float inputScale, float horizontalRetention, double deadZone) {
-    record Trace(State initial, List<SampledStep> steps) {}
+    record Trace(State initial, List<SampledMovementStep> steps) {}
 
     private static final float INTERNAL_SPEED_FACTOR = 0.5F;
     private static final float VERTICAL_INPUT_FACTOR = 3.0F;
@@ -43,7 +43,7 @@ record PlayerFlightPrediction(float speed, float inputScale, float horizontalRet
         }
         var initial = state(start, ZERO);
         var before = initial;
-        var result = new ArrayList<SampledStep>(ticks);
+        var result = new ArrayList<SampledMovementStep>(ticks);
         double thrust = speed * INTERNAL_SPEED_FACTOR * (double) inputScale;
         for (int tick = 1; tick <= ticks; ++tick) {
             boolean drive = tick <= driveTicks;
@@ -57,7 +57,7 @@ record PlayerFlightPrediction(float speed, float inputScale, float horizontalRet
                 throw new IllegalArgumentException("Flight trace exceeded its coordinate range");
             }
             var next = state(end, new Vec3(dx * horizontalRetention, verticalVelocity(dy), 0));
-            result.add(new SampledStep(next, Terrain.between(origin, end, REFERENCE_POINT)));
+            result.add(new SampledMovementStep(next, Terrain.between(origin, end, REFERENCE_POINT)));
             before = next;
         }
         if (!before.velocity().equals(ZERO)) {

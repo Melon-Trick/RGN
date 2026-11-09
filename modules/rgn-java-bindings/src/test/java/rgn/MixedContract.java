@@ -9,10 +9,7 @@ import java.util.OptionalLong;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Settings;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
@@ -41,6 +38,9 @@ import rgn.geometry.Vec3;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -124,9 +124,9 @@ public final class MixedContract {
             new Port(ground(13), localAir(9), move(6, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY, 5)));
     }
 
-    private static Move move(long id, Contact contact, EndpointSupport endpoints, double range) {
-        return new Move(new Revision(id, 1), 20, 40, range, 2, range, 2, 1, 0, 0,
-            Metric.SPATIAL, contact, endpoints);
+    private static CubicMovement move(long id, Contact contact, EndpointSupport endpoints, double range) {
+        return new CubicMovement(new Revision(id, 1), 20, 40, range, 2, range, 2, 1, 0, 0,
+            MovementMetric.SPATIAL, contact, endpoints);
     }
 
     private static State ground(double x) {
@@ -184,7 +184,7 @@ public final class MixedContract {
         var move = original.movement();
         // The two generated legs may merge into one four-second phase.
         var model = resolved ? move.model() : request.departure().transfer().model();
-        var boundedLeg = new Move(model, move.speed(), move.acceleration(), move.range(),
+        var boundedLeg = new CubicMovement(model, move.speed(), move.acceleration(), move.range(),
             4, 6, move.duration(), move.costPerSecond(), move.fixedCost(), move.priority(),
             move.metric(), move.contact(), move.endpoints());
         var volume = new Volume(air.domain(), air.variants(),

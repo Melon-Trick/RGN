@@ -3,21 +3,21 @@ package rgn.minecraft.probe;
 
 import java.util.List;
 import rgn.GroundHost;
-import rgn.GroundSequenceRequest.SampledMove;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
+import rgn.movement.SampledMovement;
+import rgn.movement.SampledMovementStep;
 import rgn.support.Status;
 
 /** Certifies one declared, support-free phase against the captured Volume world. */
 final class SampledVolume implements GroundHost {
     private final VolumeTerrain terrain;
-    private final SampledMove move;
-    private final List<SampledStep> steps;
+    private final SampledMovement move;
+    private final List<SampledMovementStep> steps;
 
-    SampledVolume(VolumeTerrain terrain, SampledMove move) {
+    SampledVolume(VolumeTerrain terrain, SampledMovement move) {
         steps = List.copyOf(move.steps());
         if (steps.isEmpty() || move.contact() != Contact.ENDPOINT_SUPPORT || move.initial().support().isPresent()) {
             throw new IllegalArgumentException("Sampled Volume requires a support-free trace");

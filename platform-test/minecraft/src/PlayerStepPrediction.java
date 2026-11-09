@@ -5,14 +5,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import rgn.geometry.Bounds;
-import rgn.movement.State;
 import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest.SampledStep;
 import rgn.minecraft.transport.PlayerWire;
+import rgn.movement.SampledMovementStep;
+import rgn.movement.State;
 
 /** Forecasts one forward input and its neutral tail on a uniform host surface. */
 final class PlayerStepPrediction {
-    record Trace(State initial, List<SampledStep> steps) {}
+    record Trace(State initial, List<SampledMovementStep> steps) {}
 
     private PlayerStepPrediction() {}
 
@@ -32,7 +32,7 @@ final class PlayerStepPrediction {
         }
         var initial = new State(start, Fixture.ZERO, OptionalLong.of(departure), 0);
         var support = OptionalLong.of(reception);
-        var steps = new ArrayList<SampledStep>(ticks);
+        var steps = new ArrayList<SampledMovementStep>(ticks);
         var previous = start;
         double speed = acceleration;
         // O(N) time and retained samples, O(1) propagation state for N
@@ -42,7 +42,7 @@ final class PlayerStepPrediction {
             var end = new Vec3(previous.x() + speed, supportHeight, start.z());
             double residual = speed * retention;
             var terminal = new State(end, new Vec3(residual, 0, 0), support, 0);
-            steps.add(new SampledStep(terminal, new Bounds(previous, end)));
+            steps.add(new SampledMovementStep(terminal, new Bounds(previous, end)));
             previous = end;
             speed = residual < deadZone ? 0 : residual;
         }

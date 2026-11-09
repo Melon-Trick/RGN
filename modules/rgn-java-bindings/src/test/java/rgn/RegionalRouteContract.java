@@ -6,10 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
 import rgn.RegionalRoute.Anchor;
@@ -25,6 +22,9 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
@@ -102,8 +102,8 @@ public final class RegionalRouteContract {
             if (missingPort) {
                 return new PortLookup(Status.MISSING_DATA, Optional.empty(), 1);
             }
-            var movement = new Move(new Revision(action, 1), 2, 4, 4, 2, 0, 2, 0, 0, 0,
-                Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
+            var movement = new CubicMovement(new Revision(action, 1), 2, 4, 4, 2, 0, 2, 0, 0, 0,
+                MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
             return new PortLookup(Status.READY, Optional.of(new Port(1, arrival, movement)), 1);
         }
     }
@@ -165,8 +165,8 @@ public final class RegionalRouteContract {
     private static RegionalRefinement.Load region(Revision revision) {
         double x = revision.identity();
         var bounds = new Bounds(new Vec3(x - .5, -1, -1), new Vec3(x + .5, 1, 1));
-        var move = new Move(revision, 2, 4, 4, 2, 0, 2, 0, 0, 0,
-            Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
+        var move = new CubicMovement(revision, 2, 4, 4, 2, 0, 2, 0, 0, 0,
+            MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
         var nodes = List.of(new RegionalRefinement.Node(stateAt(x), 0, 1),
             new RegionalRefinement.Node(stateAt(x + .25), 1, 1));
         var edges = List.of(new RegionalRefinement.Edge(1, move), new RegionalRefinement.Edge(0, move));
@@ -200,8 +200,8 @@ public final class RegionalRouteContract {
     static RegionalGeometry.Load nativeRegion(Revision revision, DetailKind kind) {
         double x = 2 * (revision.identity() - 100);
         boolean ground = kind == DetailKind.GROUND;
-        var move = new Move(new Revision(ground ? 80 : 81, 1), 2, 4, 4, 2, 2, 2, 1, 0, 0,
-            Metric.SPATIAL, ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
+        var move = new CubicMovement(new Revision(ground ? 80 : 81, 1), 2, 4, 4, 2, 2, 2, 1, 0, 0,
+            MovementMetric.SPATIAL, ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
             ground ? EndpointSupport.REQUIRED : EndpointSupport.ANY);
         var entry = tileState(.5, kind);
         var exit = tileState(1.5, kind);

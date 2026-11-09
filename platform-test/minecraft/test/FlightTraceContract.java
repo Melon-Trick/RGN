@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import org.bukkit.Material;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -14,6 +13,7 @@ import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.SampledMovement;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
@@ -63,7 +63,7 @@ final class FlightTraceContract {
             require(expected.getMessage().contains("before rest"), "explicit trace exhaustion");
         }
 
-        var move = new SampledMove(new Revision(3, 1), trace.initial(), trace.steps(),
+        var move = new SampledMovement(new Revision(3, 1), trace.initial(), trace.steps(),
             Contact.ENDPOINT_SUPPORT, 0, 0, TRACE_BYTES);
         var free = capture(13, -1);
         var blocked = capture(13, 88);
@@ -104,7 +104,7 @@ final class FlightTraceContract {
             ZERO, SHAPE, BODY, Fixture.POSITION_ERROR);
     }
 
-    private static void prepare(GroundPlanner planner, VolumeTerrain terrain, SampledMove move, Status expected) {
+    private static void prepare(GroundPlanner planner, VolumeTerrain terrain, SampledMovement move, Status expected) {
         var terminal = move.steps().getLast().terminal();
         // The input grant includes wire samples, decoded samples and the model grant.
         var request = new GroundSequenceRequest(SOURCE, new Revision(2, 1), BODY, ZERO, move.initial(), terminal,

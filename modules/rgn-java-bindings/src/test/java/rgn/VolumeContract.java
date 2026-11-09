@@ -9,8 +9,6 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
 import rgn.GroundSession.Change;
 import rgn.NavigationProfile.GroundSource;
 import rgn.NavigationProfile.NamedMove;
@@ -28,6 +26,9 @@ import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
@@ -85,8 +86,8 @@ public final class VolumeContract {
     }
 
     static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
-        var motion = new GroundRequest.Move(MODEL, 100, 100, 100, 10, 100, 2, 1, 0, 0,
-            Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
+        var motion = new CubicMovement(MODEL, 100, 100, 100, 10, 100, 2, 1, 0, 0,
+            MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
         var settings = new VolumeRequest.Settings(A_STAR,
             new GroundSequenceRequest.Settings(1e-6, 1e-6, 1e-6, .125));
         var preparation = new GroundSequenceRequest.Limits(4_000_000, inputBytes, 1, 64,
@@ -210,7 +211,7 @@ public final class VolumeContract {
         var motion = request.moves().getFirst();
         var floor = GroundContract.request(12, 1024, 4_000_000);
         var ground = floor.moves().getFirst();
-        var floorMotion = new GroundRequest.Move(new Revision(4, 1), ground.speed(), ground.acceleration(),
+        var floorMotion = new CubicMovement(new Revision(4, 1), ground.speed(), ground.acceleration(),
             ground.range(), ground.maximumDuration(), ground.generationDistance(), ground.duration(),
             ground.costPerSecond(), ground.fixedCost(), ground.priority(), ground.metric(), ground.contact(),
             ground.endpoints());

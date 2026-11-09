@@ -8,7 +8,6 @@ import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Player;
-import rgn.GroundSequenceRequest.SampledMove;
 import rgn.SampledSearchRequest.Edge;
 import rgn.SampledSearchRequest.Node;
 import rgn.geometry.Bounds;
@@ -18,6 +17,7 @@ import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.minecraft.probe.PlayerFlightPrediction.Trace;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.movement.Contact;
+import rgn.movement.SampledMovement;
 import rgn.movement.State;
 import rgn.support.Revision;
 
@@ -25,7 +25,7 @@ import static rgn.minecraft.probe.Fixture.ZERO;
 
 /** Bounded host choices and geometry for the pinned Creative flight fixture. */
 record PlayerFlightProgram(List<Leg> legs, List<Node> nodes) {
-    record Leg(SampledMove move, Vec3 direction) {
+    record Leg(SampledMovement move, Vec3 direction) {
         State terminal() { return move.steps().getLast().terminal(); }
         int ticks() { return move.steps().size(); }
 
@@ -127,7 +127,7 @@ record PlayerFlightProgram(List<Leg> legs, List<Node> nodes) {
     }
 
     private static Leg leg(long id, Trace trace, boolean forward, int vertical, double cost, long bytes) {
-        return new Leg(new SampledMove(new Revision(id, 1), trace.initial(), trace.steps(), Contact.ENDPOINT_SUPPORT,
+        return new Leg(new SampledMovement(new Revision(id, 1), trace.initial(), trace.steps(), Contact.ENDPOINT_SUPPORT,
             cost, 0, bytes), new Vec3(forward ? 1 : 0, vertical, 0));
     }
 

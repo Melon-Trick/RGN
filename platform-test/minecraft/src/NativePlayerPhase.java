@@ -9,9 +9,6 @@ import java.util.OptionalLong;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import rgn.GroundPlanner;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundSequenceRequest;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
@@ -21,6 +18,9 @@ import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Order;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -107,8 +107,8 @@ final class NativePlayerPhase {
         var initial = state(position, REST);
         var firstEnd = predicted(initial, acceleration, retention);
         var secondEnd = predicted(firstEnd, acceleration, retention);
-        var model = new Move(new Revision(1, 1), motion.maximumStep(), accelerationLimit,
-            motion.maximumStep(), STEP, 0, 0, 1, 0, 0, Metric.SPATIAL,
+        var model = new CubicMovement(new Revision(1, 1), motion.maximumStep(), accelerationLimit,
+            motion.maximumStep(), STEP, 0, 0, 1, 0, 0, MovementMetric.SPATIAL,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         var phases = List.of(new GroundSequenceRequest.Phase(0, firstEnd, STEP),
             new GroundSequenceRequest.Phase(0, secondEnd, STEP));

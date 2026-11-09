@@ -6,9 +6,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
-import rgn.GroundRequest.EndpointSupport;
-import rgn.GroundRequest.Metric;
-import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest;
 import rgn.VolumePlanner;
@@ -19,6 +16,9 @@ import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.TickJourney.Body;
 import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -189,8 +189,8 @@ final class PaperVolumeJourney implements AutoCloseable {
     }
 
     private VolumeRequest request(Observation observation) {
-        var move = new Move(new Revision(3, 1), .60, .05, 32, PHASE_TICKS, 32, PHASE_TICKS, 1, 0, 0,
-            Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
+        var move = new CubicMovement(new Revision(3, 1), .60, .05, 32, PHASE_TICKS, 32, PHASE_TICKS, 1, 0, 0,
+            MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
         var settings = new VolumeRequest.Settings(Strategy.A_STAR,
             new GroundSequenceRequest.Settings(POSITION_ERROR, VELOCITY_ERROR, 0, 1));
         var preparation = new GroundSequenceRequest.Limits(8_000_000, 1 << 18, 1, 64,

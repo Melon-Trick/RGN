@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest.Move;
 import rgn.MovementRequest.Generation;
 import rgn.MovementRequest.Issue;
 import rgn.MovementRequest.Objective;
@@ -19,6 +18,7 @@ import rgn.MovementRequest.Patch;
 import rgn.MovementRequest.Policy;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
@@ -62,7 +62,7 @@ public final class MovementRequestContract {
     }
     private static NavigationProfile.Builder builder(List<String> selected) {
         var first = FIXTURE.moves().getFirst();
-        var other = new Move(new Revision(4, 1), first.speed(), first.acceleration(), first.range(),
+        var other = new CubicMovement(new Revision(4, 1), first.speed(), first.acceleration(), first.range(),
                              first.maximumDuration(), first.generationDistance(), first.duration(),
                              3, first.fixedCost(), first.priority(), first.metric(),
                              first.contact(), first.endpoints());
