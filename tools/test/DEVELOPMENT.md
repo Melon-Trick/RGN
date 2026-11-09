@@ -3547,3 +3547,14 @@ trois records, corps des planners/profil/codecs conservés sous pin et extractio
 restauration et profil fermé/plan vivant qualifiés. API sans FFM, anciens types/
 classes imbriquées absents des deux JAR. Douze fichiers substantiels formatés,
 tokens/idempotence vérifiés. C++/ABI 4 inchangés ; pas de campagne Studio/Paper.
+
+T172 P29 régions/champ : six tâches ciblées/OS, BindingRuntimeJava/Package,
+DestinationFieldJava/Package, RegionalRouteJava/Package (nouveau terminal
+package du même contrat, incluant restart/repair). Cinq catégories :
+valeurs/API avant load, thread/partage/fermeture/réentrance, quotas/fautes,
+révisions/couverture/frames et réalisation physique/continuité/réparation.
+Vérifier refus d'un RegionalWorld étranger sans callback, corps/factories/
+cleanup/codecs et records conservés, ancienne racine/classes imbriquées
+absentes des deux JAR, contrats sans FFM. Aucun consommateur platform-test
+modifié, pas de campagne Minecraft/Paper/Studio ou rebuild C++ ; réutiliser
+les arbres/probes/paquets existants.

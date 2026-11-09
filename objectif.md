@@ -176,6 +176,53 @@ Avant code :
    revérifiées. Les choix restent délégués ; demander uniquement l'intention
    produit absente ou un changement réel de périmètre.
 
+Décision P29 retenue avant code (9 novembre 2026) :
+
+- navigation/regional possède RegionalGeometry et RegionalRefinement (données,
+  contrats Provider et résultat fermant son plan), ainsi que les interfaces
+  RegionalRoute et RegionalWorld. navigation/field possède DestinationField
+  et ses huit records publics. Les factories existantes sélectionnent le
+  même objet natif concret, sans second owner ou wrapper par appel.
+- Les trois owners actuels deviennent NativeRegionalRoute/NativeRegionalWorld
+  sous internal/runtime/regional et NativeDestinationField sous
+  internal/runtime/field. Les trois codecs vont dans internal/transport/regional.
+  Seuls leurs points d'entrée nécessaires deviennent publics dans internal.
+  Arènes, callbacks, partage/références, copies, grants, statuts et cleanup
+  restent ceux des owners actuels ; aucun changement C++/ABI.
+- Un monde fourni au backend natif doit être un NativeRegionalWorld :
+  conversion interne typée, null refusé comme avant, implémentation étrangère
+  refusée avant pointeur/callback. Les interfaces restent substituables pour
+  les consommateurs Java, sans promettre une interopérabilité de handles.
+  Pas de map, emprunt alloué ou protocole de durée de vie supplémentaire.
+- Audit de réentrance : le champ possède déjà une garde partagée par ses
+  aliases. La route protège ses opérations et les collections régionales
+  sont lues dans les upcalls protégés par C. L'ouverture du monde ne lit pas
+  de collection hôte. Ne pas ajouter un pin sans défaut démontré. Garder les
+  refus de fermeture du monde retenu par un plan et l'unique autorité.
+- Tous les consommateurs Java réels sont des tests de binding ; aucun
+  adaptateur Minecraft/Studio ne consomme ces huit types aujourd'hui.
+  Migrer imports et contrôles API/JAR ensemble ; supprimer les anciennes
+  classes sans alias. Recompilation des utilisateurs requise.
+
+Alternatives : garder des façades concrètes à la racine, ajouter un owner
+par façade, copier les données Ground/Volume dans une API régionale parallèle,
+exposer des segments ou supprimer les services encore utilisés. Les contrats
+et mêmes objets internes évitent ces doublons. internal reste une convention
+classpath, pas une isolation JPMS. Le rangement ne qualifie ni une navigation
+illimitée ni le DSL global ; aucun gain CPU/mémoire annoncé.
+
+Sources primaires indépendantes revérifiées :
+[JLS 25, interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html)
+(contrat sans état d'instance),
+[Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(propriétaire explicite et interface typée),
+[SWIG, Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(références natives et durée de vie des objets liés, sans adopter JNI/finalizer).
+[Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+complète l'analyse des scopes/threads ; même organisme que la JLS, pas une
+quatrième source indépendante. Ces références motivent la séparation,
+pas les noms des dossiers ou une nouvelle garantie physique.
+
 Invariants : mêmes calculs natifs, budgets/copies/mémoire bornés, pas de retry
 ou grant implicite, authority/reçus et durées de vie conservés. Retirer les
 anciens chemins/registrations avec tous leurs consommateurs ; les inputs
