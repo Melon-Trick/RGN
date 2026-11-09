@@ -89,8 +89,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   U25 ajoute le DSL robotique fluide C++ et sa façade Java. Les
   profils, demandes et sessions partagent le même contrat natif.
   La [capture partagée des snapshots C++](docs/build.md#shared-navigation-configuration)
-  est qualifiée avec ses consommateurs ; les sous-chaînes non résolues et leur
-  mémoire/travail agrégés restent ouverts. Suivre
+  est qualifiée avec ses consommateurs ; la [capture des entrées non résolues](docs/build.md#captured-navigation-input)
+  est maintenant native et bornée sur ses nouveaux blocs. Le vocabulaire fluent,
+  sa parité Java et les limites de mémoire/travail de publication restent ouverts. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics
   et opérations d'exécution, y compris via les entrées Java directes.
   L'[audit T168](docs/build.md#binding-contract-coverage) distingue les chemins
