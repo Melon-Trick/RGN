@@ -3360,3 +3360,25 @@ Trois shapes de records, validation du plafond de trace, trois codecs,
 cinq associations d'enums et 43 corps de consommateurs comparés à la base.
 Minecraft client/Paper hors serveur et compilation des adaptateurs passent
 sur les deux OS. Neuf fichiers Java formatés/vérifiés ; C++/ABI 4 inchangés.
+
+
+T172 P20 phase physique/following orienté : seize tâches Java ciblées/OS.
+BindingRuntimeJava/Package, SteeringRecipePhaseJava/Package,
+SteeringModesJava/Package, FollowingOwnersJava/Package, ProfileSteeringJava/Package,
+GroundParityJava, VolumeParityJava, MixedParityJava, GroundSessionJava,
+MovementRequestJava et SectionRequestJava. Cinq catégories : valeurs/API,
+effets/refus physiques, ressources, ownership/thread/callbacks, continuation/
+profils/session. Vérifier les anciens noms absents des JAR, contrat Trajectory
+sans FFM, mêmes corps de conversion/protocoles. Tous les consommateurs compilent.
+Inspection des usages : aucun source platform-test ne consomme les trois types
+déplacés ; adaptateurs inchangés, campagne Minecraft exclue pour ce lot.
+Pas de campagne C++/Studio/rebuild natif.
+
+
+P20 qualifié : seize tâches Java ciblées distinctes passent Windows/Linux.
+Contrats publics sans FFM, trajectory sample/bounds refusés sur thread tiers
+puis utilisables sur le thread callback, deux requêtes expirées refusées.
+Owner complet et codecs préservés par audit normalisé, 26 corps consommateurs
+conservés. Trois anciennes familles et leurs classes imbriquées absentes des
+deux JAR ; huit fichiers Java substantiels formatés. Sources platform-test
+inchangées, sans campagne C++/Studio/Minecraft ou reconstruction native.

@@ -24,6 +24,7 @@ import rgn.NavigationSections.Sequence;
 import rgn.NavigationSections.SteeringSettings;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.steering.Steering;

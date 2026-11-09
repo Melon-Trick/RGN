@@ -9,10 +9,10 @@ import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundProfileHandle;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Settings;
-import rgn.NavigationOptions;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.CubicMovement;
+import rgn.navigation.NavigationOptions;
 import rgn.support.Revision;
 
 /** Reusable Ground profile input. RGN resolves it when opening a native plan. */

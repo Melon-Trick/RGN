@@ -15,7 +15,11 @@ import rgn.internal.ffm.RgnGroundHost;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.navigation.NavigationOptionsWire;
+import rgn.motion.following.OrientedFollowing;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
@@ -95,17 +99,17 @@ public final class GroundSession extends NavigationSession {
                         return RgnNative.rgnGroundSessionWithAvoidingFollowing(SessionWire.input(call, input, strategy),
                             geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
                             geometry.moveCount(), snapshotHost, liveHost,
-                            OrientedFollowing.write(call, lifetime, callbacks, oriented), handle, report);
+                            OrientedFollowingWire.write(call, lifetime, callbacks, oriented), handle, report);
                     }
                     return RgnNative.rgnGroundSessionWithOrientedFollowing(SessionWire.input(call, input, strategy),
                         geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
                         geometry.moveCount(), snapshotHost, liveHost,
-                        OrientedFollowing.write(call, lifetime, callbacks, oriented), handle, report);
+                        OrientedFollowingWire.write(call, lifetime, callbacks, oriented), handle, report);
                 }
                 if (options != null) {
                     return RgnNative.rgnGroundSessionWithOptions(SessionWire.input(call, input, strategy),
                         geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
-                        geometry.moveCount(), snapshotHost, liveHost, NavigationOptions.write(call, options), handle, report);
+                        geometry.moveCount(), snapshotHost, liveHost, NavigationOptionsWire.write(call, options), handle, report);
                 }
                 return RgnNative.rgnGroundSession(SessionWire.input(call, input, strategy),
                     geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
@@ -131,7 +135,7 @@ public final class GroundSession extends NavigationSession {
                     GroundProfileWire.request(call, attempt, limits), routing,
                     NavigationProfileWire.session(call, revisions), geometry.triangles(call), geometry.triangleCount(),
                     snapshotHost(call, snapshot, callbacks, initial), callbacks.groundHost(call, live, lifetime),
-                    OrientedFollowing.writeSessionBinding(call, lifetime, snapshot, callbacks, following),
+                    OrientedFollowingWire.writeSessionBinding(call, lifetime, snapshot, callbacks, following),
                     handle, report);
             });
     }

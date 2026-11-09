@@ -3,13 +3,13 @@ package rgn.motion.steering;
 
 import java.util.Objects;
 import java.util.Optional;
-import rgn.SteeringPhase;
 import rgn.internal.transport.steering.NativeSteeringRecipe;
 import rgn.motion.steering.Steering.ExtendedComposition;
 import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
 import rgn.motion.steering.Steering.Issue;
 import rgn.motion.steering.Steering.SpringSettings;
+import rgn.motion.steering.SteeringPhase;
 import rgn.support.Status;
 
 /**

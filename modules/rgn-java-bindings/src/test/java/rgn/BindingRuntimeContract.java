@@ -25,11 +25,13 @@ import rgn.internal.transport.NativeStatus;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.controls.PlanarControls;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringTargets;
 import rgn.movement.Contact;
@@ -41,6 +43,7 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
@@ -110,7 +113,8 @@ public final class BindingRuntimeContract {
                  SteeringTargets.class, NavigationPlan.class, MovementExecution.class,
                  PathFollowing.class, PhaseCoordination.class, CubicMovement.class,
                  MovementMetric.class, EndpointSupport.class, SampledMovement.class,
-                 SampledMovementStep.class})
+                 SampledMovementStep.class, SteeringPhase.class, SteeringPhase.Trajectory.class,
+                 OrientedFollowing.class, NavigationOptions.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
@@ -124,9 +128,16 @@ public final class BindingRuntimeContract {
                  "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
                  "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
                  "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
-                 "GroundSequenceRequest$SampledStep"})
+                 "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
+                 "NavigationOptions"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
+
+        require(SteeringPhase.class.isInterface() && SteeringPhase.Trajectory.class.isInterface(),
+            "physical phase and borrowed trajectory expose contracts");
+        for (var type :
+            new Class<?>[] {SteeringPhase.class, OrientedFollowing.class, NavigationOptions.class})
+            noNativeApi(type);
 
         for (var contact : Contact.values()) {
             require(MovementWire.contact(MovementWire.contact(contact)) == contact,
@@ -174,6 +185,17 @@ public final class BindingRuntimeContract {
             }
         }
     }
+    private static void noNativeApi(Class<?> type) {
+        for (var method : type.getDeclaredMethods()) {
+            require(!method.getReturnType().getPackageName().equals("java.lang.foreign"),
+                "physical public contract has no raw native return: " + method);
+            for (var parameter : method.getParameterTypes())
+                require(!parameter.getPackageName().equals("java.lang.foreign"),
+                    "physical public contract has no raw native parameter: " + method);
+        }
+        for (var nested : type.getDeclaredClasses()) noNativeApi(nested);
+    }
+
     private static void lifetime() throws InterruptedException {
         MemorySegment expired;
         try (var arena = Arena.ofConfined()) {

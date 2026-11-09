@@ -18,8 +18,12 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.navigation.NavigationOptionsWire;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -62,16 +66,16 @@ public final class VolumePlanner {
                 if (oriented.avoidance() != null) {
                     return RgnNative.rgnVolumePlanWithAvoidingFollowing(VolumeWire.input(call, request), data.variants(call),
                         data.variantCount(), data.moves(call), data.moveCount(), hostData,
-                        OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+                        OrientedFollowingWire.write(call, lifetime, callback, oriented), handle, report);
                 }
                 return RgnNative.rgnVolumePlanWithOrientedFollowing(VolumeWire.input(call, request), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), hostData,
-                    OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+                    OrientedFollowingWire.write(call, lifetime, callback, oriented), handle, report);
             }
             if (options != null) {
                 return RgnNative.rgnVolumePlanWithOptions(VolumeWire.input(call, request), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), hostData,
-                    NavigationOptions.write(call, options), handle, report);
+                    NavigationOptionsWire.write(call, options), handle, report);
             }
             return RgnNative.rgnVolumePlan(VolumeWire.input(call, request), data.variants(call),
                 data.variantCount(), data.moves(call), data.moveCount(), hostData, handle, report);
@@ -126,16 +130,16 @@ public final class VolumePlanner {
                     if (oriented.avoidance() != null) {
                         return RgnNative.rgnVolumeSessionWithAvoidingFollowing(SessionWire.input(call, input, strategy),
                             data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
-                            MemorySegment.NULL, OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+                            MemorySegment.NULL, OrientedFollowingWire.write(call, lifetime, callback, oriented), handle, report);
                     }
                     return RgnNative.rgnVolumeSessionWithOrientedFollowing(SessionWire.input(call, input, strategy),
                         data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
-                        MemorySegment.NULL, OrientedFollowing.write(call, lifetime, callback, oriented), handle, report);
+                        MemorySegment.NULL, OrientedFollowingWire.write(call, lifetime, callback, oriented), handle, report);
                 }
                 if (options != null) {
                     return RgnNative.rgnVolumeSessionWithOptions(SessionWire.input(call, input, strategy),
                         data.variants(call), data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
-                        MemorySegment.NULL, NavigationOptions.write(call, options), handle, report);
+                        MemorySegment.NULL, NavigationOptionsWire.write(call, options), handle, report);
                 }
                 return RgnNative.rgnVolumeSession(SessionWire.input(call, input, strategy), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
@@ -158,7 +162,7 @@ public final class VolumePlanner {
                 RgnNative.rgnNavigationProfileOpenVolumeSessionWithOrientation(profile, NavigationProfileWire.volume(call, attempt),
                     NavigationProfileWire.session(call, revisions), data.variants(call), data.variantCount(),
                     volumeHost(call, snapshot, callback, initial), callback.validator(live, lifetime),
-                    MemorySegment.NULL, OrientedFollowing.writeSessionBinding(call, lifetime, snapshot, callback,
+                    MemorySegment.NULL, OrientedFollowingWire.writeSessionBinding(call, lifetime, snapshot, callback,
                         following), handle, report));
     }
 

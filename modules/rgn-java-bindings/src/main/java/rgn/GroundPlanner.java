@@ -23,8 +23,12 @@ import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.following.OrientedFollowingWire;
+import rgn.internal.transport.navigation.NavigationOptionsWire;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.SampledMovement;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
@@ -104,16 +108,16 @@ public final class GroundPlanner {
                 if (oriented.avoidance() != null) {
                     return RgnNative.rgnGroundPlanWithAvoidingFollowing(input, triangles, geometry.triangleCount(), moves,
                         geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                        OrientedFollowing.write(call, lifetime, callback, oriented), result, report);
+                        OrientedFollowingWire.write(call, lifetime, callback, oriented), result, report);
                 }
                 return RgnNative.rgnGroundPlanWithOrientedFollowing(input, triangles, geometry.triangleCount(), moves,
                     geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                    OrientedFollowing.write(call, lifetime, callback, oriented), result, report);
+                    OrientedFollowingWire.write(call, lifetime, callback, oriented), result, report);
             }
             if (options != null) {
                 return RgnNative.rgnGroundPlanWithOptions(input, triangles, geometry.triangleCount(), moves,
                     geometry.moveCount(), callbacks, anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                    NavigationOptions.write(call, options), result, report);
+                    NavigationOptionsWire.write(call, options), result, report);
             }
             if (anchors != null) {
                 return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(), moves,

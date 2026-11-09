@@ -6829,3 +6829,63 @@ Les noms binaires Java changent et imposent recompilation. Ce lot ne termine
 pas le rangement : 42 fichiers restent dans rgn, dont les façades physiques,
 les providers/profils et la coordination. T172, ses chaînes/profils durables
 et les cinq obligations globales restent ouverts ; remaining reste à 17/22.
+
+
+<a id="java-physical-motion-contracts"></a>
+
+## Contrats Java de phase physique et following — T172 P20
+
+SteeringPhase expose les valeurs/callbacks et opérations sous motion/steering ;
+NativeSteeringPhase déplace l'objet propriétaire existant sous internal/transport.
+L'ouverture typée délègue, le raccord raw de profil reste interne. Le même
+plan/exécution possède la phase et ses grants : aucun wrapper/owner ou budget
+supplémentaire. Trajectory expose uniquement sample/bounds ; NativeTrajectory
+conserve token, thread, buffers et expiration dans finally.
+
+OrientedFollowing range ses valeurs/callbacks sous motion/following ;
+OrientedFollowingWire réutilise le validator physique commun. NavigationOptions
+est une valeur sous navigation et son codec reste interne. Conversions de
+géométrie/mouvements communes, sans dépendance GroundWire dans la phase.
+
+Audit de source : état et opérations complets de l'owner conservés, y compris
+préparation/profils, erreur, grants restants, continuation, publication et
+fermeture. Les deux requêtes de trajectoire, buffers, thread/token/expiration,
+records et règles de validation sont inchangés. Les conversions/adapters
+oriented/common options et les corps de 26 consommateurs sont conservés sous
+les déplacements de types et dispatch. Les anciens délégués GroundWire
+appelaient déjà GeometryWire/MovementWire ; aucun nouveau calcul.
+
+Seize tâches Java ciblées distinctes passent Windows et Linux x64 :
+BindingRuntime, SteeringRecipePhase, SteeringModes, FollowingOwners et
+ProfileSteering en direct/paquet, trois parités C/Java Ground/Volume/Mixed,
+GroundSession, MovementRequest et SectionRequest. Tous les contrats Java
+compilent. Cinq catégories : valeurs/API, effets/refus physiques, ressources,
+ownership/thread/callbacks, continuation/profils/session.
+
+Les assertions renforcées vérifient les contrats phase/trajectoire sous forme
+d'interfaces et l'absence de retour/paramètre FFM dans leurs valeurs/callbacks
+imbriqués et les options/following. Le callback valide sur son thread après le
+refus de sample ET bounds sur un autre thread ; les deux requêtes sont refusées
+après expiration. Les fixtures existantes continuent à vérifier les jonctions,
+collision/couverture, quotas exacts, reçus, révocation et arrêt observé.
+Les snapshots/live de following conservent leurs durées de vie distinctes.
+
+Les parités conservent les sorties des probes C ; l'ouverture physique de recette
+reste à 74 crédits. Modes et flock conservent leurs mesures : formation 4
+crédits/wire=432, flock A=128/G=16 work=1164/wire=1432, queue wire=400.
+Ces unités logiques ne mesurent pas le coût CPU/JVM de la réorganisation.
+
+Inspection des deux JAR : aucune des trois anciennes classes racine ou classes
+imbriquées correspondantes ; nouveaux contrats présents en direct/paquet.
+Huit fichiers Java substantiels formatés/vérifiés avec 22.1.8, tokens préservés.
+Arbres, probes et paquets existants réutilisés ; C++ et ABI 4 inchangés.
+Aucun adaptateur platform-test ne consomme les trois types déplacés : sources
+inchangées, pas de campagne Minecraft/C++/Studio pour ce lot. Document utilisateur
+steering conservé et exclu du commit.
+
+[Décisions, trois sources indépendantes, alternatives et limites](architecture.md#java-family-packages).
+Les noms binaires changent et exigent recompilation ; internal reste conventionnel
+en classpath. 39 fichiers restent directement sous rgn : providers/profils,
+demandes, régions, coordination et codecs historiques attendent leur migration.
+T172 reste ouverte : recettes durables possédées par profil et chaînage général
+ne sont pas terminés par ce rangement. Backlog global 17/22 inchangé.

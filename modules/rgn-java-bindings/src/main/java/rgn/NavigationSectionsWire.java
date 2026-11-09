@@ -8,7 +8,6 @@ import rgn.NavigationSections.Following;
 import rgn.NavigationSections.Limits;
 import rgn.NavigationSections.Policy;
 import rgn.NavigationSections.SteeringSettings;
-import rgn.OrientedFollowing.FacingTarget;
 import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationAvoidance;
@@ -25,6 +24,7 @@ import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.following.OrientedFollowing.FacingTarget;
 import rgn.motion.steering.Steering.Issue;
 import rgn.support.Status;
 

@@ -21,6 +21,7 @@ import rgn.motion.following.PathFollowing.VelocityLimits;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Phase;

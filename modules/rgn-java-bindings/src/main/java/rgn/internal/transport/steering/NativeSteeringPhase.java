@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.steering;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.function.LongFunction;
-import rgn.OrientedFollowing.PoseSampler;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnAvoidanceAttempt;
@@ -46,13 +45,15 @@ import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.execution.ExecutionWire;
+import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.steering.NativeSteeringRecipe;
 import rgn.internal.transport.steering.SteeringWire;
-import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.steering.Steering.Epoch;
 import rgn.motion.steering.Steering.ExtendedComposition;
 import rgn.motion.steering.Steering.ExtendedReport;
@@ -60,19 +61,14 @@ import rgn.motion.steering.Steering.FacingObservation;
 import rgn.motion.steering.Steering.Input;
 import rgn.motion.steering.Steering.Limits;
 import rgn.motion.steering.Steering.Selection;
-import rgn.motion.steering.Steering.Settings;
-import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
-import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
-import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
-import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
-import rgn.navigation.execution.MovementExecution.AvoidancePlane;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Proposal;
@@ -83,198 +79,8 @@ import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
-/** Local steering execution, with optional continuation at certified boundaries. */
-public final class SteeringPhase implements AutoCloseable {
-    public record World(Revision source, Revision frame, Vec3 gravity) {}
-
-    public record PhysicalLimits(double positionError, double velocityError, double timeError,
-        double maximumStep, long checkBytes, long samplingBytes, long maximumModelBytes) {
-        public PhysicalLimits {
-            if (checkBytes < 0 || samplingBytes < 0 || maximumModelBytes < 0) {
-                throw new IllegalArgumentException("MovementPhase byte limits must be nonnegative");
-            }
-        }
-    }
-
-    public sealed interface Model permits CubicModel, SampledModel {}
-
-    /** The cubic model keeps one host state. Use sampled states when the state identity changes. */
-    public record CubicModel(CubicMovement move, OptionalDouble maximumControlAcceleration)
-        implements Model {}
-
-    public record SampledModel(SampledMovement move) implements Model {}
-
-    public record Request(World world, long body, Revision execution, Revision configuration,
-        Observation observed, double duration, Settings steering, Limits limits,
-        PhysicalLimits physical, Model model, ExtendedComposition composition, Selection selection,
-        SteeringGuard.Selection guards, SpringSettings spring) {
-        public Request {
-            requireIntent(composition, selection, guards);
-        }
-
-        public Request(World world, long body, Revision execution, Revision configuration,
-            Observation observed, double duration, Settings steering, Limits limits,
-            PhysicalLimits physical, Model model, ExtendedComposition composition,
-            Selection selection, SteeringGuard.Selection guards) {
-            this(world, body, execution, configuration, observed, duration, steering, limits,
-                physical, model, composition, selection, guards, null);
-        }
-
-        public Request(World world, long body, Revision execution, Revision configuration,
-            Observation observed, double duration, Settings steering, Limits limits,
-            PhysicalLimits physical, Model model, ExtendedComposition composition,
-            Selection selection) {
-            this(world, body, execution, configuration, observed, duration, steering, limits,
-                physical, model, composition, selection, null);
-        }
-
-        public Request(World world, long body, Revision execution, Revision configuration,
-            Observation observed, double duration, Settings steering, Limits limits,
-            PhysicalLimits physical, Model model, ExtendedComposition composition) {
-            this(world, body, execution, configuration, observed, duration, steering, limits,
-                physical, model, composition, null);
-        }
-
-        public Request withSelection(Selection value) {
-            return new Request(world, body, execution, configuration, observed, duration, steering,
-                limits, physical, model, null, Objects.requireNonNull(value), null, spring);
-        }
-
-        public Request withGuards(SteeringGuard.Selection value) {
-            return new Request(world, body, execution, configuration, observed, duration, steering,
-                limits, physical, model, null, null, Objects.requireNonNull(value), spring);
-        }
-
-        /** The opening settings apply to every choice and remain fixed during continuation. */
-        public Request withSpring(SpringSettings value) {
-            return new Request(world, body, execution, configuration, observed, duration, steering,
-                limits, physical, model, composition, selection, guards,
-                Objects.requireNonNull(value));
-        }
-    }
-
-    /** Transport limits only. Behavioral and physical limits come from the resolved profile. */
-    public record ProfileLimits(long maximumWireBytes, long maximumKeyBytes,
-        long maximumMovementKeyBytes, long maximumConversionBytes, long work) {
-        public ProfileLimits {
-            if (maximumWireBytes < 0 || maximumKeyBytes < 0 || maximumMovementKeyBytes < 0
-                || maximumConversionBytes < 0 || work < 0)
-                throw new IllegalArgumentException("Profile phase limits must be nonnegative");
-        }
-    }
-
-    /** Borrowed for this attempt only; independent neighbors require no reciprocal peer permit. */
-    public record LocalAvoidance(AvoidanceSnapshot snapshot, long selfIndex,
-        boolean selfHullCoversPhase, AvoidancePlane velocityPlane) {
-        public LocalAvoidance {
-            Objects.requireNonNull(snapshot);
-            if (selfIndex < 0)
-                throw new IllegalArgumentException("Negative self index");
-        }
-    }
-
-    /** Exactly one intent; no movement definition or profile settings can be replaced here. */
-    public record ProfileRequest(World world, Revision execution, Observation observed,
-        String movement, double duration, ProfileLimits limits, ExtendedComposition composition,
-        Selection selection, SteeringGuard.Selection guards, PoseSampler pose,
-        LocalAvoidance avoidance) {
-        public ProfileRequest {
-            requireIntent(composition, selection, guards);
-            Objects.requireNonNull(world);
-            Objects.requireNonNull(execution);
-            Objects.requireNonNull(observed);
-            Objects.requireNonNull(movement);
-            Objects.requireNonNull(limits);
-        }
-    }
-
-    /** The retained profile and opening transport limits apply to this continuation. */
-    public record
-        ProfileNextPhase(String movement, double duration, ExtendedComposition composition,
-            Selection selection, SteeringGuard.Selection guards, LocalAvoidance avoidance) {
-        public ProfileNextPhase {
-            Objects.requireNonNull(movement);
-            requireIntent(composition, selection, guards);
-        }
-    }
-
-    public record Locomotion(Observation observed, Revision frame,
-        Optional<FacingObservation> facing, Optional<Vec3> velocity, Optional<Vec3> angularVelocity,
-        OptionalDouble terminalSpeedLimit, double duration, double maximumSpeed,
-        double maximumAcceleration, double maximumAngularSpeed, double maximumAngularAcceleration) {
-    }
-
-    /** A ready endpoint must belong to the same body and the observed world. */
-    public record Endpoint(Status status, State state, long work) {}
-
-    public enum Coverage { ENDPOINTS, WHOLE_MOVEMENT }
-
-    public record Proof(Status status, Revision source, Coverage coverage, long work) {}
-
-    /** Synchronous queries. The host checks the complete oriented body and contacts during the phase. */
-    public interface Host {
-        Endpoint resolve(Locomotion input, long availableWork);
-        Proof validate(
-            Locomotion input, MovementPhase phase, Trajectory trajectory, long availableWork);
-    }
-
-    public record BoundaryProof(Status status, long work) {}
-
-    @FunctionalInterface
-    public interface BoundaryValidator {
-        /** Certify the candidate and a bounded physical fallback from its endpoint. */
-        BoundaryProof validate(Revision permit, Locomotion input, MovementPhase phase,
-            Trajectory trajectory, long availableWork);
-    }
-
-    public record Boundary(Revision permit, BoundaryValidator validator) {
-        public Boundary {
-            Objects.requireNonNull(permit);
-            Objects.requireNonNull(validator);
-        }
-    }
-
-    public record Diagnostics(Status status, Optional<ExtendedReport> preference, long work,
-        long preparationWork, long preparationPeakBytes, OptionalLong branch) {
-        public Diagnostics(Status status, Optional<ExtendedReport> preference, long work,
-            long preparationWork, long preparationPeakBytes) {
-            this(status, preference, work, preparationWork, preparationPeakBytes,
-                OptionalLong.empty());
-        }
-    }
-
-    public record Preparation(Diagnostics diagnostics, Optional<SteeringPhase> phase) {}
-
-    public record Query<T>(Status status, Optional<T> value) {}
-
-    public record Frontier(Observation observation, Revision frame, long remainingWork) {}
-
-    public record NextPhase(double duration, Model model, ExtendedComposition composition,
-        Selection selection, SteeringGuard.Selection guards) {
-        public NextPhase {
-            Objects.requireNonNull(model);
-            requireIntent(composition, selection, guards);
-        }
-
-        public NextPhase(
-            double duration, Model model, ExtendedComposition composition, Selection selection) {
-            this(duration, model, composition, selection, null);
-        }
-
-        public NextPhase(double duration, Model model, ExtendedComposition composition) {
-            this(duration, model, composition, null);
-        }
-
-        public NextPhase(double duration, Model model, Selection selection) {
-            this(duration, model, null, selection);
-        }
-
-        public static NextPhase guarded(
-            double duration, Model model, SteeringGuard.Selection selection) {
-            return new NextPhase(duration, model, null, null, Objects.requireNonNull(selection));
-        }
-    }
-
+/** Sole native-backed physical phase; public contracts expose no handles or arenas. */
+public final class NativeSteeringPhase implements SteeringPhase {
     private static void requireRecipeComposition(SteeringRecipe recipe,
         ExtendedComposition composition, Selection selection, SteeringGuard.Selection guards) {
         if (recipe == null)
@@ -282,15 +88,6 @@ public final class SteeringPhase implements AutoCloseable {
         NativeSteeringRecipe.handle(recipe);
         if (composition == null || selection != null || guards != null)
             throw new IllegalArgumentException("A recipe requires direct composition observations");
-    }
-
-    private static void requireIntent(
-        ExtendedComposition composition, Selection selection, SteeringGuard.Selection guards) {
-        int provided =
-            (composition == null ? 0 : 1) + (selection == null ? 0 : 1) + (guards == null ? 0 : 1);
-        if (provided != 1) {
-            throw new IllegalArgumentException("Provide exactly one steering intent");
-        }
     }
 
     private static MemorySegment writeIntent(SteeringWire wire, ExtendedComposition composition,
@@ -302,21 +99,18 @@ public final class SteeringPhase implements AutoCloseable {
                                  : wire.selection(selection);
     }
 
-    public record Continuation(Diagnostics diagnostics, Proposal proposal) {}
-
-    /** Read-only borrow valid on the callback thread for the duration of validation. */
-    public static final class Trajectory {
+    private static final class NativeTrajectory implements Trajectory {
         private final long token;
         private final Thread owner = Thread.currentThread();
         private final MemorySegment reference;
         private final MemorySegment bounds;
         private boolean active = true;
 
-        private Trajectory(long token, SteeringWire wire) {
+        private NativeTrajectory(long token, SteeringWire wire) {
             this(token, RgnReferenceSample.allocate(wire), RgnBounds.allocate(wire));
         }
 
-        private Trajectory(long token, MemorySegment reference, MemorySegment bounds) {
+        private NativeTrajectory(long token, MemorySegment reference, MemorySegment bounds) {
             this.token = token;
             this.reference = reference;
             this.bounds = bounds;
@@ -337,8 +131,8 @@ public final class SteeringPhase implements AutoCloseable {
                 RgnNative.rgnSteeringTrajectoryBounds(token, begin, end, bounds));
             return new Query<>(status,
                 status == Status.READY
-                    ? Optional.of(new Bounds(GroundWire.point(RgnBounds.minimum(bounds)),
-                          GroundWire.point(RgnBounds.maximum(bounds))))
+                    ? Optional.of(new Bounds(GeometryWire.point(RgnBounds.minimum(bounds)),
+                          GeometryWire.point(RgnBounds.maximum(bounds))))
                     : Optional.empty());
         }
 
@@ -355,14 +149,15 @@ public final class SteeringPhase implements AutoCloseable {
     private final Limits limits;
     private final ProfileLimits profileLimits;
 
-    private SteeringPhase(NavigationPlan plan, MovementExecution execution, Limits limits) {
+    private NativeSteeringPhase(NavigationPlan plan, MovementExecution execution, Limits limits) {
         this.plan = plan;
         this.execution = execution;
         this.limits = limits;
         this.profileLimits = null;
     }
 
-    private SteeringPhase(NavigationPlan plan, MovementExecution execution, ProfileLimits limits) {
+    private NativeSteeringPhase(
+        NavigationPlan plan, MovementExecution execution, ProfileLimits limits) {
         this.plan = plan;
         this.execution = execution;
         this.limits = null;
@@ -467,8 +262,8 @@ public final class SteeringPhase implements AutoCloseable {
                 MemorySegment input;
                 if (profile != null) {
                     input = RgnProfileSteeringNextPhase.allocate(wire);
-                    GroundWire.write(RgnProfileSteeringNextPhase.frame(input), frontier.frame());
-                    GroundWire.write(RgnProfileSteeringNextPhase.execution(input),
+                    GeometryWire.write(RgnProfileSteeringNextPhase.frame(input), frontier.frame());
+                    GeometryWire.write(RgnProfileSteeringNextPhase.execution(input),
                         frontier.observation().owner().orElseThrow());
                     RgnProfileSteeringNextPhase.observationVersion(
                         input, frontier.observation().version());
@@ -477,8 +272,8 @@ public final class SteeringPhase implements AutoCloseable {
                         true, profileLimits.maximumMovementKeyBytes());
                 } else {
                     input = RgnSteeringNextPhase.allocate(wire);
-                    GroundWire.write(RgnSteeringNextPhase.frame(input), frontier.frame());
-                    GroundWire.write(RgnSteeringNextPhase.execution(input),
+                    GeometryWire.write(RgnSteeringNextPhase.frame(input), frontier.frame());
+                    GeometryWire.write(RgnSteeringNextPhase.execution(input),
                         frontier.observation().owner().orElseThrow());
                     RgnSteeringNextPhase.observationVersion(
                         input, frontier.observation().version());
@@ -579,8 +374,8 @@ public final class SteeringPhase implements AutoCloseable {
             try (var call = Arena.ofConfined()) {
                 var source = RgnRevision.allocate(call);
                 var reference = RgnRevision.allocate(call);
-                GroundWire.write(source, world);
-                GroundWire.write(reference, frame);
+                GeometryWire.write(source, world);
+                GeometryWire.write(reference, frame);
                 return NativeStatus.decode(
                     RgnNative.rgnSteeringPublishWorld(access.handle(), source, reference));
             }
@@ -693,21 +488,21 @@ public final class SteeringPhase implements AutoCloseable {
             var result = PlanAccess.adoptExecution(plan, RgnSteeringPhaseReport.execution(output));
             return new Preparation(readDiagnostics(Status.READY, output, selected, wire.used()),
                 Optional.of(profileLimits == null
-                        ? new SteeringPhase(plan, result, legacyLimits)
-                        : new SteeringPhase(plan, result, profileLimits)));
+                        ? new NativeSteeringPhase(plan, result, legacyLimits)
+                        : new NativeSteeringPhase(plan, result, profileLimits)));
         } catch (RuntimeException | Error failure) {
             plan.close();
             throw failure;
         }
     }
 
-    static Preparation prepareProfile(
+    public static Preparation prepareProfile(
         MemorySegment profile, ProfileRequest request, Host host, Boundary boundary) {
         return prepareProfile(profile, request, host, boundary, null);
     }
 
-    static Preparation prepareProfile(MemorySegment profile, ProfileRequest request, Host host,
-        Boundary boundary, SteeringRecipe recipe) {
+    public static Preparation prepareProfile(MemorySegment profile, ProfileRequest request,
+        Host host, Boundary boundary, SteeringRecipe recipe) {
         Objects.requireNonNull(request);
         requireRecipeComposition(
             recipe, request.composition(), request.selection(), request.guards());
@@ -718,13 +513,13 @@ public final class SteeringPhase implements AutoCloseable {
                 arena, limits.maximumWireBytes(), limits.maximumKeyBytes(), recipe != null);
             try {
                 var input = RgnProfileSteeringPhaseInput.allocate(wire);
-                GroundWire.write(
+                GeometryWire.write(
                     RgnProfileSteeringPhaseInput.world(input), request.world().source());
-                GroundWire.write(
+                GeometryWire.write(
                     RgnProfileSteeringPhaseInput.frame(input), request.world().frame());
-                GroundWire.write(
+                GeometryWire.write(
                     RgnProfileSteeringPhaseInput.execution(input), request.execution());
-                GroundWire.write(
+                GeometryWire.write(
                     RgnProfileSteeringPhaseInput.gravity(input), request.world().gravity());
                 ExecutionWire.write(
                     RgnProfileSteeringPhaseInput.observed(input), request.observed());
@@ -750,7 +545,7 @@ public final class SteeringPhase implements AutoCloseable {
                 return openPrepared(wire, callbacks, RgnSteeringSelectedPhaseReport.phase(selected),
                     selected, null, limits, (call, lifetime, ignored, handle, report) -> {
                         if (request.pose() != null)
-                            OrientedFollowing.writeSnapshotPose(
+                            OrientedFollowingWire.writeSnapshotPose(
                                 pose, lifetime, callbacks, request.pose());
                         if (recipe != null)
                             return RgnNative.rgnNavigationProfilePrepareSteeringRecipePhase(
@@ -779,7 +574,7 @@ public final class SteeringPhase implements AutoCloseable {
         if (input.velocityPlane() != null) {
             var plane = RgnAvoidanceVelocityPlane.allocate(wire);
             var value = input.velocityPlane();
-            GroundWire.write(RgnAvoidanceVelocityPlane.normal(plane), value.normal());
+            GeometryWire.write(RgnAvoidanceVelocityPlane.normal(plane), value.normal());
             RgnAvoidanceVelocityPlane.offset(plane, value.offset());
             RgnAvoidanceVelocityPlane.maximumResidual(plane, value.maximumResidual());
             RgnAvoidanceAttempt.velocityPlane(output, plane);
@@ -795,13 +590,13 @@ public final class SteeringPhase implements AutoCloseable {
             new Input(observed.state(), request.configuration(),
                 new Epoch(world.frame(), observed.time()), request.duration(), request.steering(),
                 request.limits()));
-        GroundWire.write(RgnSteeringPhaseInput.world(output), world.source());
-        GroundWire.write(RgnSteeringPhaseInput.frame(output), world.frame());
-        GroundWire.write(RgnSteeringPhaseInput.execution(output), request.execution());
-        GroundWire.write(RgnSteeringPhaseInput.observedSource(output), observed.source());
+        GeometryWire.write(RgnSteeringPhaseInput.world(output), world.source());
+        GeometryWire.write(RgnSteeringPhaseInput.frame(output), world.frame());
+        GeometryWire.write(RgnSteeringPhaseInput.execution(output), request.execution());
+        GeometryWire.write(RgnSteeringPhaseInput.observedSource(output), observed.source());
         observed.owner().ifPresent(
-            owner -> GroundWire.write(RgnSteeringPhaseInput.observedOwner(output), owner));
-        GroundWire.write(RgnSteeringPhaseInput.gravity(output), world.gravity());
+            owner -> GeometryWire.write(RgnSteeringPhaseInput.observedOwner(output), owner));
+        GeometryWire.write(RgnSteeringPhaseInput.gravity(output), world.gravity());
         RgnSteeringPhaseInput.body(output, request.body());
         RgnSteeringPhaseInput.observedBody(output, observed.body());
         RgnSteeringPhaseInput.observationVersion(output, observed.version());
@@ -832,7 +627,7 @@ public final class SteeringPhase implements AutoCloseable {
         return switch (input) {
             case CubicModel model -> {
                 var movement = RgnMove.allocate(wire);
-                GroundWire.write(movement, model.move());
+                MovementWire.write(movement, model.move());
                 yield new ModelWire(movement,
                     wire.optionalScalar(model.maximumControlAcceleration()), MemorySegment.NULL, 0);
             }
@@ -842,7 +637,8 @@ public final class SteeringPhase implements AutoCloseable {
 
     // N caller-owned ticks are copied in O(N) time and bounded arena bytes.
     // Native conversion and retained trace storage have a separate byte limit.
-    private static ModelWire writeSampledModel(SteeringWire wire, SampledMovement model, long work) {
+    private static ModelWire writeSampledModel(
+        SteeringWire wire, SampledMovement model, long work) {
         int count = model.steps().size();
         if (count == 0) {
             throw new SteeringWire.Failure(Status.INVALID, Steering.Issue.INVALID_INPUT);
@@ -851,14 +647,14 @@ public final class SteeringPhase implements AutoCloseable {
             throw new SteeringWire.Failure(Status.WORK_LIMIT, Steering.Issue.NONE);
         }
         var movement = RgnSampledMove.allocate(wire);
-        GroundWire.write(movement, model, 0, count);
+        MovementWire.write(movement, model, 0, count);
         var steps = RgnSampledStep.allocateArray(count, wire);
         int index = 0;
         for (var step : model.steps()) {
             if (index >= count) {
                 throw new SteeringWire.Failure(Status.INVALID, Steering.Issue.INVALID_INPUT);
             }
-            GroundWire.write(RgnSampledStep.asSlice(steps, index++), step);
+            MovementWire.write(RgnSampledStep.asSlice(steps, index++), step);
         }
         if (index != count) {
             throw new SteeringWire.Failure(Status.INVALID, Steering.Issue.INVALID_INPUT);
@@ -874,7 +670,7 @@ public final class SteeringPhase implements AutoCloseable {
                 try {
                     var result = host.resolve(readLocomotion(input), available);
                     if (result.status() == Status.READY) {
-                        GroundWire.write(endpoint.reinterpret(RgnState.sizeof()), result.state());
+                        GeometryWire.write(endpoint.reinterpret(RgnState.sizeof()), result.state());
                     }
                     return CallbackStatus.outcome(result.status(), result.work(), available, work);
                 } catch (Throwable failure) {
@@ -882,25 +678,26 @@ public final class SteeringPhase implements AutoCloseable {
                 }
             }, arena));
         RgnSteeringPhaseHost.validate(output,
-            validator(arena, callbacks, host::validate, token -> new Trajectory(token, wire)));
+            validator(
+                arena, callbacks, host::validate, token -> new NativeTrajectory(token, wire)));
         return output;
     }
 
     private static MemorySegment boundary(
         Arena arena, SteeringWire wire, Boundary boundary, HostCallbacks callbacks) {
         var output = RgnSteeringBoundary.allocate(wire);
-        GroundWire.write(RgnSteeringBoundary.permit(output), boundary.permit());
+        GeometryWire.write(RgnSteeringBoundary.permit(output), boundary.permit());
         RgnSteeringBoundary.validate(output,
             RgnValidateSteeringBoundary
                 .allocate((user, input, phase, token, permit, available, work) -> {
                     try {
-                        var trajectory = new Trajectory(token, wire);
+                        var trajectory = new NativeTrajectory(token, wire);
                         try {
                             var proof = boundary.validator().validate(
-                                GroundWire.revision(permit.reinterpret(RgnRevision.sizeof())),
+                                GeometryWire.revision(permit.reinterpret(RgnRevision.sizeof())),
                                 readLocomotion(input),
-                                GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())), trajectory,
-                                available);
+                                MovementWire.phase(phase.reinterpret(RgnPhase.sizeof())),
+                                trajectory, available);
                             return CallbackStatus.outcome(
                                 proof.status(), proof.work(), available, work);
                         } finally {
@@ -913,35 +710,36 @@ public final class SteeringPhase implements AutoCloseable {
         return output;
     }
 
-    static MemorySegment retainedValidator(
+    public static MemorySegment retainedValidator(
         Arena arena, SegmentAllocator scratch, HostCallbacks callbacks, Validator validate) {
         // Synchronous validation reuses two fixed buffers in O(1) retained
         // space. Each callback gets a fresh borrow that expires on return.
         var reference = RgnReferenceSample.allocate(scratch);
         var bounds = RgnBounds.allocate(scratch);
         return validator(
-            arena, callbacks, validate, token -> new Trajectory(token, reference, bounds));
+            arena, callbacks, validate, token -> new NativeTrajectory(token, reference, bounds));
     }
 
     @FunctionalInterface
-    interface Validator {
+    public interface Validator {
         Proof validate(
             Locomotion input, MovementPhase phase, Trajectory trajectory, long available);
     }
 
-    private static MemorySegment validator(
-        Arena arena, HostCallbacks callbacks, Validator validate, LongFunction<Trajectory> borrow) {
+    private static MemorySegment validator(Arena arena, HostCallbacks callbacks, Validator validate,
+        LongFunction<NativeTrajectory> borrow) {
         return RgnValidateSteeringPhase
             .allocate((user, input, phase, token, proof, available, work) -> {
                 try {
                     var trajectory = borrow.apply(token);
                     try {
                         var result = validate.validate(readLocomotion(input),
-                            GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())), trajectory,
+                            MovementWire.phase(phase.reinterpret(RgnPhase.sizeof())), trajectory,
                             available);
                         if (result.status() == Status.READY) {
                             var record = proof.reinterpret(RgnSteeringPhaseProof.sizeof());
-                            GroundWire.write(RgnSteeringPhaseProof.source(record), result.source());
+                            GeometryWire.write(
+                                RgnSteeringPhaseProof.source(record), result.source());
                             RgnSteeringPhaseProof.coverage(record, switch (result.coverage()) {
                                 case ENDPOINTS -> RgnNative.rgnSteeringEndpointsOnly();
                                 case WHOLE_MOVEMENT -> RgnNative.rgnSteeringWholeMovement();
@@ -960,12 +758,12 @@ public final class SteeringPhase implements AutoCloseable {
             }, arena);
     }
 
-    static Locomotion readLocomotion(MemorySegment input) {
+    public static Locomotion readLocomotion(MemorySegment input) {
         var value = input.reinterpret(RgnSteeringLocomotion.sizeof());
         var facing = RgnSteeringLocomotion.facing(value);
         var cap = RgnSteeringLocomotion.terminalSpeedLimit(value);
         return new Locomotion(ExecutionWire.observation(RgnSteeringLocomotion.observed(value)),
-            GroundWire.revision(RgnSteeringLocomotion.frame(value)),
+            GeometryWire.revision(RgnSteeringLocomotion.frame(value)),
             facing.equals(MemorySegment.NULL) ? Optional.empty() : Optional.of(readFacing(facing)),
             vector(RgnSteeringLocomotion.velocity(value)),
             vector(RgnSteeringLocomotion.angularVelocity(value)),
@@ -980,8 +778,9 @@ public final class SteeringPhase implements AutoCloseable {
 
     private static FacingObservation readFacing(MemorySegment value) {
         var facing = value.reinterpret(RgnSteeringFacingObservation.sizeof());
-        return new FacingObservation(GroundWire.point(RgnSteeringFacingObservation.forward(facing)),
-            GroundWire.point(RgnSteeringFacingObservation.angularVelocity(facing)),
+        return new FacingObservation(
+            GeometryWire.point(RgnSteeringFacingObservation.forward(facing)),
+            GeometryWire.point(RgnSteeringFacingObservation.angularVelocity(facing)),
             SteeringWire.readEpoch(RgnSteeringFacingObservation.epoch(facing)),
             vector(RgnSteeringFacingObservation.upHint(facing)).orElse(null));
     }
@@ -989,7 +788,7 @@ public final class SteeringPhase implements AutoCloseable {
     private static Optional<Vec3> vector(MemorySegment value) {
         return value.equals(MemorySegment.NULL)
             ? Optional.empty()
-            : Optional.of(GroundWire.point(value.reinterpret(RgnVec3.sizeof())));
+            : Optional.of(GeometryWire.point(value.reinterpret(RgnVec3.sizeof())));
     }
 
     private static Diagnostics readDiagnostics(

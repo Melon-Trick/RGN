@@ -11,8 +11,6 @@ import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
 import rgn.NavigationProfile.SessionRevisions;
-import rgn.OrientedFollowing.Binding;
-import rgn.OrientedFollowing.SessionBinding;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedProfilePort;
@@ -23,7 +21,10 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.following.OrientedFollowing.Binding;
+import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
@@ -44,7 +45,7 @@ final class MixedProfileWire {
                     writeRequest(call, attempt, inputs.keyBytes()), MixedPlanner.writeFrame(call, frame),
                     geometry.triangles(call), geometry.triangleCount(), air.variants(call), air.variantCount(),
                     MixedPlanner.mixedHost(call, lifetime, callbacks, host, classifier),
-                    OrientedFollowing.writeBinding(call, lifetime, callbacks, following), result, report);
+                    OrientedFollowingWire.writeBinding(call, lifetime, callbacks, following), result, report);
             });
         } catch (SteeringWire.Failure error) {
             throw new PlanningException(new Report(error.status, 0, 0, 0, 0), null);
@@ -71,7 +72,7 @@ final class MixedProfileWire {
                         geometry.triangles(call), geometry.triangleCount(), air.variants(call), air.variantCount(),
                         MixedPlanner.mixedHost(call, snapshot, callbacks, initial, classifier),
                         callbacks.validator(live, lifetime), MemorySegment.NULL,
-                        OrientedFollowing.writeSessionBinding(call, lifetime, snapshot, callbacks, following),
+                        OrientedFollowingWire.writeSessionBinding(call, lifetime, snapshot, callbacks, following),
                         handle, report, ports));
         } catch (SteeringWire.Failure error) {
             throw new PlanningException(new Report(error.status, 0, 0, 0, 0), null);

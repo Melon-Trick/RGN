@@ -27,11 +27,17 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.following.OrientedFollowingWire;
+import rgn.internal.transport.navigation.NavigationOptionsWire;
+import rgn.internal.transport.steering.NativeSteeringPhase;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.CubicMovement;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
@@ -267,13 +273,13 @@ public final class NavigationProfile implements AutoCloseable {
             var repair = builder.repair;
             var options = RgnNavigationProfileOptions.allocate(call);
             if (oriented) {
-                var policy = OrientedFollowing.writeProfile(call, builder.orientation, builder.smoothing);
+                var policy = OrientedFollowingWire.writeProfile(call, builder.orientation, builder.smoothing);
                 RgnNavigationProfileOptions.navigation(options, policy.common());
                 RgnNavigationProfileOptions.orientation(options, policy.orientation());
             } else {
                 RgnNavigationProfileOptions.navigation(
                     options,
-                    NavigationOptions.write(
+                    NavigationOptionsWire.write(
                         call, new NavigationOptions(builder.smoothing, builder.following)));
             }
             if (repair != null) {
@@ -525,7 +531,7 @@ public final class NavigationProfile implements AutoCloseable {
             return following == null
                 ? RgnNative.rgnNavigationProfileOpenVolume(handle, input, variants, data.variantCount(), volume, result, report)
                 : RgnNative.rgnNavigationProfileOpenVolumeWithOrientation(handle, input, variants, data.variantCount(),
-                    volume, OrientedFollowing.writeBinding(call, lifetime, callbacks, following), result, report);
+                    volume, OrientedFollowingWire.writeBinding(call, lifetime, callbacks, following), result, report);
         });
     }
 
@@ -560,7 +566,7 @@ public final class NavigationProfile implements AutoCloseable {
                     ground, anchor, result, report)
                 : RgnNative.rgnNavigationProfileOpenGroundWithOrientation(handle, routing, input, surfaces,
                     geometry.triangleCount(), ground, anchor,
-                    OrientedFollowing.writeBinding(call, lifetime, callbacks, following), result, report);
+                    OrientedFollowingWire.writeBinding(call, lifetime, callbacks, following), result, report);
         });
     }
 
@@ -608,7 +614,7 @@ public final class NavigationProfile implements AutoCloseable {
                                                           SteeringPhase.Host host,
                                                           SteeringPhase.Boundary boundary) {
         requireOpen();
-        return SteeringPhase.prepareProfile(handle, request, host, boundary);
+        return NativeSteeringPhase.prepareProfile(handle, request, host, boundary);
     }
 
     /** Recipe choices, fresh observations and this profile's selected movement/settings. */
@@ -623,7 +629,7 @@ public final class NavigationProfile implements AutoCloseable {
                                                           SteeringPhase.Host host,
                                                           SteeringPhase.Boundary boundary) {
         requireOpen();
-        return SteeringPhase.prepareProfile(handle, request, host, boundary, Objects.requireNonNull(recipe));
+        return NativeSteeringPhase.prepareProfile(handle, request, host, boundary, Objects.requireNonNull(recipe));
     }
 
     @Override

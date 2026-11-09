@@ -16,9 +16,11 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
@@ -103,7 +105,7 @@ public final class GroundProfileHandle implements AutoCloseable {
             var result = call.allocate(ADDRESS);
             var work = call.allocate(JAVA_LONG);
             var status = NativeStatus.decode(RgnNative.rgnGroundProfileCreate(input, entries, entryCount, keys,
-                selectedCount, NavigationOptions.write(call, options), result, work));
+                selectedCount, NavigationOptionsWire.write(call, options), result, work));
             if (status != Status.READY) {
                 throw failure(status, work.get(JAVA_LONG, 0));
             }

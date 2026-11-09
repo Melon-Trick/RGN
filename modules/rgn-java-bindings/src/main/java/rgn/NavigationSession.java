@@ -12,7 +12,6 @@ import rgn.GroundSession.Change;
 import rgn.GroundSession.Disposition;
 import rgn.GroundSession.Repair;
 import rgn.GroundSession.Report;
-import rgn.OrientedFollowing.PoseSampler;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRepairReport;
 import rgn.internal.ffm.RgnRevision;
@@ -28,7 +27,9 @@ import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
+import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
@@ -268,7 +269,7 @@ public class NavigationSession implements AutoCloseable {
                 var poseHost = MemorySegment.NULL;
                 if (pose != null) {
                     poseHost = RgnSnapshotPoseHost.allocate(call);
-                    OrientedFollowing.writeSnapshotPose(poseHost, staged, access.callbacks(), pose);
+                    OrientedFollowingWire.writeSnapshotPose(poseHost, staged, access.callbacks(), pose);
                 }
                 int code = RgnNative.rgnSessionRepairWithPose(access.handle(), input, departure,
                     changed, ids.length, validate, MemorySegment.NULL, poseHost, output);
