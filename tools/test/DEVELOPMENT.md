@@ -3764,3 +3764,12 @@ profile-steering, movement-request, contrats/parités Ground/Volume/mixte.
 Rebuild des cibles affectées dans les deux arbres bindings existants, générer
 FFM sur les deux OS et comparer les nouveaux layouts C/Java. Pas de nouvelle
 qualification de la façade fluide Java, pas de campagne Studio/Paper ou SDK neuf.
+
+P33 transport qualifié : 23/23 contrôles C par OS, cinq catégories section-request
+enrichies, profil à recette et parcours Volume raccordés au nouveau constructeur.
+Quinze tâches JVM distinctes de compatibilité par OS ; les quatre tâches de
+sections/profil-steering directes et paquet ont été repassées après finalisation
+des diagnostics/révisions et génération FFM. Les sept layouts nouveaux et le
+downcall de refus généré ont été comparés au C en direct et paquet Windows/Linux.
+Preuves, commandes, compteurs, hypothèses et exclusions :
+docs/build.md#native-profile-composition-transport. Aucun DSL Java général qualifié.

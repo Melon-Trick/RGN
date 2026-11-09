@@ -93,8 +93,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   est maintenant native et bornée sur ses nouveaux blocs. Le vocabulaire fluent,
   sa parité Java et les limites de mémoire/travail de publication restent ouverts.
   [Routing/smoothing natifs](docs/build.md#native-profile-subchains) disposent
-  maintenant de sous-chaînes bornées sur le profil ; le raccord C/Java de ce
-  vocabulaire reste à réaliser. La [complétion des sections capturées](docs/build.md#captured-profile-completion)
+  maintenant de sous-chaînes bornées sur le profil ; leur [transport C/FFM](docs/build.md#native-profile-composition-transport)
+  est disponible, la façade Java reste à réaliser. La [complétion des sections capturées](docs/build.md#captured-profile-completion)
   conserve leurs douze blocs et origines dans le même propriétaire natif. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics
   et opérations d'exécution, y compris via les entrées Java directes.

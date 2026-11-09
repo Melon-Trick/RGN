@@ -27,6 +27,7 @@ RgnStatus readNavigationSections(const RgnNavigationSections&,
                                  rgn::NavigationOverrides&,
                                  rgn::WorkBudget&);
 RgnStatus catalogueStatus(rgn::MovementCatalogueStatus) noexcept;
+uint32_t movementIssue(rgn::MovementCatalogueStatus) noexcept;
 RgnStatus profileKey(RgnSteeringKey, uint64_t limit, std::string_view&) noexcept;
 RgnStatus access(const RgnNavigationProfile*) noexcept;
 RgnStatus refuseProfileOpen(RgnStatus, RgnPlan**, RgnPlanReport*) noexcept;

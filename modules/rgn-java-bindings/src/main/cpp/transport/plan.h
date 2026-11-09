@@ -172,6 +172,9 @@ configureSmoothing(rgn::NavigationSettings&, const RgnSmoothingSettings&, rgn::W
 RgnStatus configureSmoothing(std::optional<rgn::SmoothingSettings>&,
                              const RgnSmoothingSettings&,
                              rgn::WorkBudget&);
+// Fixed parameters only; selection and semantic validation belong to the caller.
+RgnStatus configureSmoothingParameters(std::optional<rgn::SmoothingSettings>&,
+                                       const RgnSmoothingSettings&);
 
 struct SessionInput {
     RgnRevision source, graph, request, world;

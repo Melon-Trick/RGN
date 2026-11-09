@@ -18,7 +18,8 @@ A*/Dijkstra, providers Ground/Volume, mouvements déclaratifs, préparation mult
 autorité observée et [builder commun/configuration résolue](docs/kernel.md#navigation-composition).
 La [première composition fluide native de profils](docs/kernel.md#native-profile-subchains)
 relie routing/réparation et passes de smoothing sous quotas explicites.
-Le grand chaînage et la façade Java de ce contrat restent en cours.
+Son [transport C borné](docs/build.md#native-profile-composition-transport) est disponible ;
+le grand chaînage et sa façade Java restent en cours.
 
 
 [Studio](docs/studio.md#volume-studio) utilise ces services pour des parcours

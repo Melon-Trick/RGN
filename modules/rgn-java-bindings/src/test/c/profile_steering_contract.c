@@ -301,8 +301,20 @@ static RgnNavigationProfile* makeConfiguredProfile(void) {
                 == rgnMemoryLimit
             && !profile);
     caps.maximumKeyBytes = 128;
-    REQUIRE(profileRootConfigured(
-                rgnProfileRequestSteeringRecipe, 0, NULL, 0, NULL, NULL, &caps, &profile)
+    const RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                         .effective = {200, 2},
+                                                         .capture = {8192, 16, 32, 32, 64, 65536},
+                                                         .setup = {4096, 8, 65536},
+                                                         .maximumStrategyKeyBytes = 128};
+    RgnNavigationCompositionReport compositionReport;
+    REQUIRE(profileRootComposed(rgnProfileRequestSteeringRecipe,
+                                0,
+                                &caps,
+                                &composition,
+                                &profile,
+                                &compositionReport,
+                                100000,
+                                262144)
                 == rgnReady
             && profile);
     REQUIRE(rgnSteeringRecipeDestroy(recipe) == rgnReady);

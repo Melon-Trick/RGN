@@ -5405,6 +5405,11 @@ Les façades résident dans `src/main/java/rgn` du même module. Une chaîne
 absente peut utiliser une entrée Java directe ; une capacité native absente
 du transport reste un écart U25.
 
+Le [transport de composition natif T172](#native-profile-composition-transport)
+ajoute maintenant la capture/setup bornée, les clés routing/smoothing et leurs
+diagnostics en C/FFM. Il conserve les trois révisions et les sections de profil ;
+la façade fluide Java et les écarts de registries/owners avancés restent ouverts.
+
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
 | SteeringRecipeBuilder / SteeringRecipe.bind | Recette C opaque ; SteeringRecipe.Builder/AutoCloseable, préparation/continuation standalone et profil | [Recette possédée](#owned-steering-recipe-binding) et [réalisation observée](#steering-recipe-execution-binding), cinq catégories direct/paquet Windows/Linux | Choix fourni à chaque appel ; pas encore possédé par le profil, ni sélection durable de recettes/gardes ; registre builtin du binding uniquement |
@@ -8122,3 +8127,129 @@ non parsé ; 407 autres chemins restent hors de cet audit ciblé. Pas de nouveau
 layout public ou ABI C, pas de régénération FFM requise pour ce complément.
 Arbres réutilisés, aucun rapport/copie SDK/cache ajouté. Sources, licences,
 FlameGraph, intégrations et édition steering utilisateur préservés.
+
+
+
+<a id="native-profile-composition-transport"></a>
+
+## Transport C/FFM du chaînage natif — T172 P33
+
+rgnNavigationProfileCompose appelle le constructeur composé et le terminal C++
+existants ; le transport conserve les options/sections déjà disponibles et les
+propriétaires publiés. [Décision, alternatives et quatre sources indépendantes](architecture.md#native-profile-composition-transport),
+[contrat source](kernel.md#native-profile-subchains). Cette unité expose les
+sous-chaînes natives ; la façade fluide Java reste à réaliser dans T172.
+
+Le descriptor possède des plafonds explicites de capture, setup et longueur
+de clé de résolution. input.work couvre toute la création ; input.inputBytes
+borne le PMR temporaire agrégé, y compris capture/setup et leurs contrôles
+imbriqués. Les allocations durables du profil utilisent l'upstream existant,
+distinct du scratch local. Les capacités standard, VM et allocateur ne sont
+pas une promesse de RSS total. Les rapports exposent tous les compteurs natifs
+de capture/composition, les quatre compteurs de tables et l'issue mouvement.
+Les résidences de capture/setup décrivent leur phase, dont les owners temporaires
+sont ensuite détruits. Exiger ready avant d'interpréter les tables comme publiées.
+
+common, input.profile et effective restent distincts. La provenance common peut
+être nulle comme en C++ ; effective/profile/réparation sont des versions publiées
+valides. Aucun fallback de révision ou validateur C concurrent. La demande ne
+peut pas reprendre la version effective du profil. La réparation interne ne
+donne pas les permissions de demandes externes.
+
+Les sélections utilisent des clés extensibles : recherche + limites, réparation
++ ressources/révision et passes de smoothing ordonnées. Le record de paramètres
+du smoothing exige strategies/strategyCount nuls dans ce chemin ; les clés
+viennent du tableau de sélection. maximumConfigurationBytes borne ses descriptors
+wire et leurs caractères ; les quotas PMR restent séparés. Les collisions avec
+les sections du profil sont refusées par le propriétaire natif, même à valeurs
+égales. Absence hérite, zéro garde sa sémantique.
+
+Windows MinGW et Linux GCC : **23/23 contrôles C ciblés par OS**, après rebuild
+des consommateurs concernés. Cinq catégories section-request enrichies :
+
+- Valeurs/ordre/couches : routing Dijkstra, réparation D* Lite, greedy puis
+  spline naturelle ; réglages typés, origines, révisions et compteurs préservés.
+- Propriété : les clés locales écrasées et paramètres modifiés après création
+  ne changent pas le profil ; demandes et profils ferment indépendamment.
+  Le fixture profile-steering construit aussi sa recette par ce nouveau chemin,
+  ferme la recette puis prépare/continue et conserve l'autorité existante.
+- Permissions/versions : aucune permission externe ajoutée par la réparation,
+  collisions et doubles réparations refusées, version effective réutilisée ou
+  nulle refusée ; provenance commune nulle conservée conformément au C++.
+- Ressources : crédit et pic agrégé exacts, puis un crédit/byte de moins ;
+  huit plafonds de capture/setup/résolution réduits et payload wire exact/réduit.
+  Aucun profil partiel, retry ou élargissement implicite.
+- Réalisation : Ground préparé, deux passes réelles puis commandes/reçus jusqu'à
+  arrivée après fermeture du profil ; quota de recherche nul conservé et clé
+  inconnue refusée à son usage. Volume A* direct/détour préparés et validés après
+  fermeture du profil. Les autres contrôles sont les régressions directes des
+  profils/demandes/mouvements et des contrats Ground/Volume/mixte.
+
+Commande CTest, dans chacun des deux arbres bindings existants :
+
+~~~text
+ctest --test-dir <arbre-bindings> -R "^rgn[.]java-((profile-steering|profile-request|section-request|movement-request)-[^ ]+|(ground|volume|mixed)-contract)$" --output-on-failure --parallel 2
+~~~
+
+Compteurs identiques du fixture composé : 329 crédits, pic PMR temporaire
+agrégé 6070 bytes, capture 4872 bytes, setup 574 bytes. Ce sont des seuils
+d'injection propres au fixture, pas des budgets recommandés ou gains CPU/RSS.
+
+Génération jextract 25 et compileJava passent sur les deux OS. Le témoin C
+profile_layout et une sonde JVM temporaire comparent tailles/alignements/offsets
+aux classes générées, en direct et depuis chaque paquet final. Les quinze
+valeurs des layouts historiques restent identiques, ABI 5 conservée. Nouveaux
+layouts x64 observés, identiques C/JVM et Windows/Linux :
+
+| Record | Taille | Alignement | Champ vérifié : offset |
+| --- | ---: | ---: | --- |
+| RgnNavigationCaptureLimits | 48 | 8 | maximumBytes : 40 |
+| RgnNavigationCompositionLimits | 24 | 8 | maximumBytes : 16 |
+| RgnNavigationSearchSelection | 40 | 8 | maximumBytes : 32 |
+| RgnNavigationRepairSelection | 48 | 8 | maximumChangedStates : 40 |
+| RgnNavigationSmoothingSelection | 24 | 8 | passCount : 16 |
+| RgnNavigationProfileComposition | 136 | 8 | search : 112 |
+| RgnNavigationCompositionReport | 176 | 8 | status : 168 |
+
+La sonde charge chaque bibliothèque et exerce le nouveau downcall généré avec
+une entrée invalide : statut/issue, compteurs et handle de sortie sont nettoyés.
+Elle ne prouve pas une façade fluide Java fonctionnelle. Les sources/classes
+temporaires de sonde sont supprimées dans le dossier de validation vérifié,
+sans nouveau SDK, rapport ou runtime writer.
+
+Quinze tâches JVM distinctes de compatibilité par OS : section/profile/movement
+requests, profile-owner, steering-recipe-phase, profile-steering (direct/paquet)
+et parités Ground/Volume/mixte. Après le rapport complet et les révisions finales,
+les quatre tâches section-request/profile-steering directes et paquet sont
+repassées avec génération et paquets rafraîchis. Les tests négatifs de package
+Linux chargent intentionnellement un JAR comme bibliothèque ; l'avertissement
+VM de stack guard dans ce seul refus est attendu et ne qualifie pas un défaut ELF.
+
+Deux défauts de diagnostic trouvés et corrigés par ces tests : l'épuisement du
+quota temporaire enveloppant est maintenant memoryLimit même si un quota imbriqué
+avait vu allocationFailure ; une recherche inconnue remonte unsupported plutôt
+qu'une erreur native générique. Les créations de recherche préservent aussi les
+causes allocation/callback. Le décodeur fixe du smoothing et le mapping des issues
+mouvement sont partagés, sans passe fictive ni calcul de navigation supplémentaire.
+Une assertion supposait common nul invalide : elle a été corrigée au contrat C++,
+sans relâcher le kernel ou ses protections de publication.
+
+Format clang-format 22.1.8 write/check : 463 fichiers, zéro écart final.
+Nommage clang-tidy 22 : huit unités, douze chemins changés parsés, zéro diagnostic
+et aucun changé non parsé ; 412 autres chemins hors de cet audit. Le filtre des
+headers utilise maintenant le nom réel rgn-java-bindings. Le kernel n'a pas changé
+dans cette unité ; ses 29 contrôles source précédents ne sont pas rejoués.
+
+API additive : pas de modification des anciens layouts/signatures ABI 5 ; une ancienne
+bibliothèque ABI 5 ne promet pas ce nouveau symbole, aucun fallback silencieux.
+Les entrées historiques ont encore des consommateurs et restent utilisées.
+Cette entrée conserve le périmètre des profils C déclaratifs et des registres
+actuels du binding : partage public d'un input capturé, injection de factories
+natives et contrôle avancé exhaustif restent des écarts U25. Les statuts C gardent
+leur regroupement historique des limites de configuration ; toute la granularité
+de ConfigurationStatus n'est pas encore exposée. La façade Java, ses
+captures durables et le grand chaînage demeurent ouverts ; backlog 17/22.
+
+Arbres/caches/paquets réutilisés, intégrations/licences/steering utilisateur et
+FlameGraph conservés. Pas de nouvelle campagne Studio/Paper, sanitizer ou mesure
+de performance : les algorithmes de recherche/smoothing n'ont pas changé.

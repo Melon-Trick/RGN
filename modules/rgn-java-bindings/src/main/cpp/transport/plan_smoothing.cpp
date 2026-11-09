@@ -37,6 +37,31 @@ RgnStatus sessionSmoothingAccess(const RgnPlan* plan) noexcept {
 }
 } // namespace
 
+RgnStatus rgn_java::configureSmoothingParameters(std::optional<SmoothingSettings>& settings,
+                                                 const RgnSmoothingSettings& input) {
+    if (input.reserved || input.naturalReserved || input.hasGradient > 1 || input.hasNatural > 1)
+        return rgnInvalid;
+    SmoothingSettings values{{},
+                             input.maximumAttempts,
+                             input.maximumSpan,
+                             input.maximumModels,
+                             input.maximumFixedJunctions,
+                             input.maximumScratchBytes,
+                             input.maximumOutputBytes};
+    values.maximumPasses = input.maximumPasses;
+    if (input.hasGradient)
+        values.gradient = SmoothingGradientSettings{input.gradientFidelity,
+                                                    input.gradientStep,
+                                                    input.maximumDisplacement,
+                                                    input.convergenceDistance,
+                                                    input.maximumGradientIterations};
+    if (input.hasNatural)
+        values.natural = SmoothingNaturalSettings{input.naturalMaximumDisplacement,
+                                                  input.maximumAccelerationError};
+    settings = std::move(values);
+    return rgnReady;
+}
+
 RgnStatus rgn_java::configureSmoothing(std::optional<SmoothingSettings>& settings,
                                        const RgnSmoothingSettings& input,
                                        WorkBudget& work) {
@@ -52,29 +77,16 @@ RgnStatus rgn_java::configureSmoothing(std::optional<SmoothingSettings>& setting
         return rgnMemoryLimit;
     if (!work.consume(input.strategyCount))
         return rgnWorkLimit;
-    SmoothingSettings values{{},
-                             input.maximumAttempts,
-                             input.maximumSpan,
-                             input.maximumModels,
-                             input.maximumFixedJunctions,
-                             input.maximumScratchBytes,
-                             input.maximumOutputBytes};
-    values.maximumPasses = input.maximumPasses;
+    std::optional<SmoothingSettings> decoded;
+    if (const auto status = configureSmoothingParameters(decoded, input); status != rgnReady)
+        return status;
+    auto& values = *decoded;
     values.chain.reserve(input.strategyCount);
     for (const auto id : std::span(input.strategies, input.strategyCount)) {
         if (id >= smoothingKeys.size())
             return rgnUnsupported;
         values.chain.emplace_back(smoothingKeys[id]);
     }
-    if (input.hasGradient)
-        values.gradient = SmoothingGradientSettings{input.gradientFidelity,
-                                                    input.gradientStep,
-                                                    input.maximumDisplacement,
-                                                    input.convergenceDistance,
-                                                    input.maximumGradientIterations};
-    if (input.hasNatural)
-        values.natural = SmoothingNaturalSettings{input.naturalMaximumDisplacement,
-                                                  input.maximumAccelerationError};
     if (!validSmoothingSettings(values))
         return rgnInvalid;
     settings = std::move(values);

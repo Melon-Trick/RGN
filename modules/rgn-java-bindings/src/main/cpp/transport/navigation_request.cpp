@@ -5,11 +5,7 @@
 using namespace rgn;
 using namespace rgn_java;
 
-namespace {
-RgnRevision wireRevision(SourceRevision value) noexcept {
-    return {value.identity, value.revision};
-}
-uint32_t movementIssue(MovementCatalogueStatus issue) noexcept {
+uint32_t rgn_java::movementIssue(MovementCatalogueStatus issue) noexcept {
     switch (issue) {
         case MovementCatalogueStatus::ready:
             return rgnMovementIssueNone;
@@ -39,6 +35,10 @@ uint32_t movementIssue(MovementCatalogueStatus issue) noexcept {
             return rgnMovementIssueAllocationFailure;
     }
     return rgnMovementIssueInvalid;
+}
+namespace {
+RgnRevision wireRevision(SourceRevision value) noexcept {
+    return {value.identity, value.revision};
 }
 RgnMovementConfigurationReport movementInfo(const NavigationConfiguration& config) noexcept {
     const auto& provenance = config.movementProvenance();

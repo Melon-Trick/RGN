@@ -177,6 +177,18 @@ RgnStatus wire(const NavigationProblem& problem) noexcept {
         case unsupported:
             return rgnUnsupported;
         case strategy:
+            switch (problem.strategy) {
+                case SearchCreationStatus::unknownStrategy:
+                    return rgnUnsupported;
+                case SearchCreationStatus::allocationFailure:
+                    return rgnAllocationFailure;
+                case SearchCreationStatus::callbackFailure:
+                    return rgnCallbackFailure;
+                case SearchCreationStatus::ready:
+                case SearchCreationStatus::invalidFactory:
+                    return rgnNativeFailure;
+            }
+            return rgnNativeFailure;
         case search:
         case path:
             return rgnNativeFailure;

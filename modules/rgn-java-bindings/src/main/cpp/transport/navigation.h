@@ -2051,6 +2051,53 @@ typedef struct RgnNavigationProfileOptions {
     uint32_t allowedRequestSections, reserved;
     const struct RgnNavigationProfileSections* configuration;
 } RgnNavigationProfileOptions;
+
+/* Native profile subchains. All pointers are borrowed only during Compose.
+   Keys are extensible byte strings, not the closed legacy strategy IDs. */
+typedef struct RgnNavigationCaptureLimits {
+    uint64_t maximumKeyBytes, maximumPasses, maximumWeights, maximumMovementItems;
+    uint64_t maximumDurations, maximumBytes;
+} RgnNavigationCaptureLimits;
+typedef struct RgnNavigationCompositionLimits {
+    uint64_t maximumKeyBytes, maximumPasses, maximumBytes;
+} RgnNavigationCompositionLimits;
+typedef struct RgnNavigationSearchSelection {
+    RgnSteeringKey strategy;
+    uint64_t maximumStates, maximumQueueEntries, maximumBytes;
+} RgnNavigationSearchSelection;
+typedef struct RgnNavigationRepairSelection {
+    RgnSteeringKey strategy;
+    RgnRevision revision;
+    uint64_t maximumScratchBytes, maximumChangedStates;
+} RgnNavigationRepairSelection;
+typedef struct RgnNavigationSmoothingSelection {
+    /* No strategies/strategyCount here. maximumConfigurationBytes bounds
+       the pass key descriptors and characters, independently from setup PMR. */
+    const RgnSmoothingSettings* parameters;
+    const RgnSteeringKey* passes;
+    uint64_t passCount;
+} RgnNavigationSmoothingSelection;
+typedef struct RgnNavigationProfileComposition {
+    /* No fallback to input.profile. Common provenance may be zero, as in C++;
+       effective is a valid publication revision. */
+    RgnRevision common, effective;
+    RgnNavigationCaptureLimits capture;
+    RgnNavigationCompositionLimits setup;
+    uint64_t maximumStrategyKeyBytes;
+    const RgnNavigationSearchSelection* search;
+    const RgnNavigationRepairSelection* repair;
+    const RgnNavigationSmoothingSelection* smoothing;
+} RgnNavigationProfileComposition;
+typedef struct RgnNavigationCompositionReport {
+    uint64_t work, conversionPeakBytes;
+    uint64_t captureWork, captureKeyBytes, capturePasses, captureWeights, captureMovementItems;
+    uint64_t captureDurations, captureResidentBytes, capturePeakBytes, captureQuotaControlBytes;
+    uint64_t compositionWork, keyBytes, passes, compositionResidentBytes, compositionPeakBytes;
+    uint64_t compositionQuotaControlBytes;
+    uint64_t movementResidentBytes, movementPeakBytes, followingResidentBytes, followingPeakBytes;
+    RgnStatus status;
+    uint32_t movementIssue; /* rgnMovementIssue*, no implicit conversion to status. */
+} RgnNavigationCompositionReport;
 typedef struct RgnNavigationRequest {
     RgnRevision revision, repairRevision;
     uint32_t sections, reserved;
@@ -2183,6 +2230,23 @@ rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfileInput* in
                                              const RgnMovementRequestPolicy* policy,
                                              RgnNavigationProfile** profile,
                                              uint64_t* workUsed);
+/* Same native builder as C++. The explicit input work grant covers conversion,
+   capture, composition and resolution; inputBytes caps aggregate temporary PMR.
+   Captured profile sections and selected subchains must be disjoint. options'
+   repair is exclusive with composition.repair. No live world/authority retained.
+   Published profiles own durable data independently from all input pointers.
+   Additive ABI 5 entry: older ABI 5 libraries need not provide this symbol. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
+                            const RgnNamedProfileMove* catalogue,
+                            uint64_t catalogueCount,
+                            const RgnSteeringKey* selection,
+                            uint64_t selectionCount,
+                            const RgnNavigationProfileOptions* options,
+                            const RgnMovementRequestPolicy* policy,
+                            const RgnNavigationProfileComposition* composition,
+                            RgnNavigationProfile** profile,
+                            RgnNavigationCompositionReport* report);
 /* One work budget covers conversion and both snapshots. movementBytes bounds
    the combined NEW movement-table payload peak (including native scratch).
    Controls, navigation values/keys, inherited payloads, allocators and host

@@ -152,124 +152,48 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P33 : transport du chaînage C++ et façade Java
+### Action courante — P33 : façade Java des sous-chaînes natives
 
-Contexte : le [builder natif routing/smoothing](docs/kernel.md#native-profile-subchains)
-accepte maintenant les [sections de profil capturées](docs/architecture.md#captured-profile-completion)
-de même révision, complétées par blocs disjoints. La [qualification native](docs/build.md#captured-profile-completion)
-couvre les douze sections, cinq catégories et leurs consommateurs Ground/Volume.
-Le transport actuel résout encore common/profile puis utilise configuration/repair
-du builder historique ; le nouveau vocabulaire n'est pas exposé en C/Java.
+Contexte : le [transport de composition C](docs/architecture.md#native-profile-composition-transport)
+expose maintenant le constructeur C++ et ses sélections routing/réparation/smoothing,
+avec capture/setup bornés, leurs compteurs et les issues mouvement. Ses [preuves ciblées](docs/build.md#native-profile-composition-transport)
+couvrent C/FFM et la compatibilité des consommateurs Java existants. Une génération
+FFM et un downcall ne constituent PAS la façade fluide Java complète demandée.
 
-U25 exige que le C++ reste la source du DSL. Poursuivre T172 entier, sans limiter
-le but aux deux familles déjà composées. Les chaînes monde/but, corps/mouvements,
-steering/gardes/évitement/reprise restent dans le périmètre global.
+Le périmètre de T172 reste corps/mouvements/domaines, routing/réparation, smoothing,
+steering/gardes, évitement/reprise, quotas et agent/monde/but ; le C++ demeure la
+source de chaque contrat. Les limites des registries/contrôles avancés du binding
+restent à suivre, sans les remplacer par une implémentation Java des calculs.
 
 Prochaine réalisation :
-1. Lire les entrées C, layouts/exports, génération FFM, fixtures ABI et owners Java
-   avant de choisir le contrat de transport. Réutiliser le décodage de sections
-   et le constructeur natif ; aucun merge ni validation de navigation en Java.
-2. Exposer des quotas setup/capture/composition explicites, en plus des plafonds
-   de tables et du grant public. Distinguer capture, staging, publication standard
-   et wire ; pas de limite comportementale cachée ou quota seulement déclaratif.
-   Documenter le contrat et au moins trois sources pertinentes avant code.
-3. Capturer sous les bons propriétaires. PMR temporaire détruit après ses derniers
-   owners ; profils publiés indépendants des arènes, proxies et grants de setup.
-   Préserver pins, thread, réentrance, permissions, origines, révisions et toutes
-   les sections. Une collision de blocs dans le même profil est un refus explicite.
-4. Raccorder les façades par famille aux vrais services natifs, laisser le contrôle
-   avancé accessible en direct. Auditer et retirer les chemins effectivement
-   remplacés avec builds/CI/tests ; aucun appel obsolète laissé dans un launcher.
-5. Déclarer les tests ciblés avant implémentation : valeurs/ordre/couches,
-   propriété/fermetures, permissions/versions, ressources/refus atomiques,
-   réalisation Ground/Volume en direct et paquet. Rebuild/génération des seuls
-   consommateurs concernés par le contrat/layout modifié, pas de campagne globale.
+1. Lire NavigationProfile.Builder, NativeNavigationProfile, les codecs des familles
+   et les propriétaires de recettes. Définir les sous-chaînes Java par famille à
+   partir de Routing/Smoothing natifs et de rgnNavigationProfileCompose.
+   Garder commun/profil/requête, les trois révisions et absence/zéro explicites ; pas de commun inventé
+   depuis un choix de profil pour satisfaire les champs obligatoires.
+2. Instruire ownership et acquisition : données Java immuables, clés/passes copiées
+   sous limites explicites, fermeture des recettes/arènes, snapshots partagés et
+   thread/réentrance. Les setters actuels demandent une recette ouverte jusqu'au
+   terminal ; ne pas prétendre une capture durable équivalente au C++ sans la
+   réaliser. Comparer partage natif/DTO possédé/pin borné avant de choisir.
+3. Exposer tous les quotas/diagnostics du nouveau transport par des types publics.
+   Garder wire/VM, capture/setup PMR, tables et publication standard distincts.
+   Réutiliser les codecs/owners ; aucune configuration ou validation de navigation
+   parallèle. Les algorithmes restent dans leurs familles natives.
+4. Auditer les appels existants, DSL de domaines, bancs et paquets avant migration
+   et retrait des chemins remplacés. Les anciennes entrées encore utilisées ne
+   sont pas du dead code ; ne pas supprimer une possibilité sans ses consommateurs.
+5. Documenter avant code la décision, ses alternatives/limites et trois sources
+   primaires indépendantes pertinentes. Puis déclarer trois à cinq catégories de
+   tests ciblés, natif et Java direct/paquet : valeurs/ordre/couches, propriété,
+   permissions/versions, ressources/refus atomiques et effets Ground/Volume.
 
-Les trois sources de cadrage, alternatives et limites du complément précédent
-sont archivées dans docs/architecture.md#captured-profile-completion. Elles ne
-remplacent pas l'étude du prochain contrat C/Java. La façade complète reste
-non qualifiée. Proxies natifs empruntés au parent nommé ; setup et build ne sont
-pas des autorisations physiques. Publication standard et blocs hérités restent
-hors des compteurs PMR spécialisés.
-
-Première action : cartographier les layouts/entrées C et les arènes/pins Java,
-puis définir l'exposition explicite des limites et sous-chaînes du builder natif.
-Préserver les documents utilisateur, réutiliser arbres/caches, documenter les
-résultats dans les propriétaires et commit/push par unités cohérentes. Objectif
-global actif et backlog 17/22 tant que les obligations ouvertes ne sont pas prouvées.
-
-### P33 — décision du transport avant implémentation
-
-Premier raccord : ajouter rgnNavigationProfileCompose, appel C synchrone vers le
-constructeur composé existant. Il réutilise les entrées catalogue/options/sections
-et la publication de profils ; pas d'owner C mutable supplémentaire. Les fonctions
-existantes restent utilisées par leurs consommateurs et ne sont pas du code mort.
-Le nouveau descriptor distingue recherche (clé + limites), réparation (clé,
-ressources, révision) et smoothing (paramètres fixes + clés ordonnées). Absence
-hérite ; une sélection vide ou une collision dans la couche profil est refusée.
-Les clés extensibles restent des bytes explicites, jamais un enum de stratégies.
-Les déclarations communes et les sections capturées ne sont pas fusionnées dans C.
-
-Publier séparément les plafonds NavigationCaptureLimits et
-NavigationCompositionLimits, plus la longueur maximale de clé de résolution.
-input.work couvre conversion/capture/setup/résolution ; input.inputBytes borne
-le stockage temporaire C, capture et composition ensemble via son QuotaResource.
-Les quotas internes de capture/setup partagent cet upstream local ; tous leurs
-owners sont détruits avant son retour. Les snapshots/tables utilisent l'upstream
-durable existant et ne retiennent ni scratch, pointeur C, grant ou builder. Les
-recettes empruntées restent protégées par leurs owners existants pendant l'appel.
-Les statistiques distinguent conversion agrégée, capture, composition et tables ;
-les capacités standard de publication et métadonnées durables ne deviennent pas
-une promesse RSS. Aucun plafond implicite dérivé de la taille d'une fixture.
-
-Le smoothing réutilise son record de paramètres. Dans cette entrée, strategies
-et strategyCount doivent être nuls ; les clés viennent de la sélection ordonnée.
-maximumConfigurationBytes borne les records de clés wire et leurs bytes avant
-parcours ; les paramètres gradient/natural gardent le même décodage partagé.
-Pas de fausse passe pour contourner la validation existante. options.repair et
-la réparation de composition sont exclusifs ; une réparation commune est traduite
-par la même sous-chaîne native. La permission interne de dérivation ne donne pas
-de permission externe de requête.
-
-API additive : conserver les layouts/entrées ABI 5 existants ; nouveaux records
-et nouvelle fonction, sans les insérer dans un struct existant. Une ancienne
-bibliothèque ABI 5 ne promet pas ce nouveau symbole ; pas de fallback silencieux.
-Ajouter l'entrée au filtre jextract et vérifier sa génération et ses layouts.
-La façade Java restera à raccorder après cette unité C ; ne pas la déclarer
-qualifiée par une génération FFM seule.
-
-Alternatives : un handle de builder C ajouterait destruction, état partiel et
-pins persistants sans besoin pour ce setup data-only ; fusionner les sections
-dans Java/C créerait une deuxième sémantique ; modifier les layouts existants
-forcerait une rupture de tous leurs consommateurs ; limiter les clés aux enums
-existants perdrait le contrat extensible natif. L'appel synchrone reste O(C+S+K+P)
-de conversion pour C mouvements, S sélections, K caractères et P passes, auxquels
-s'ajoutent les coûts déjà chargés par les builders ; pas d'optimisation CPU annoncée.
-
-Sources primaires indépendantes revérifiées :
-
-- [C++ Core Guidelines I.26 et I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i26-if-you-want-a-cross-compiler-abi-use-a-c-style-subset) :
-  frontière C explicite, sans conteneur STL ni exception exportée. Ne prescrit
-  pas notre version ABI ou nos unités de quota.
-- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-  et [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
-  layouts natifs, portées, confinement et responsabilité des pointeurs étrangers.
-  Motive l'appel borné à l'arène et les layouts générés ; deux pages d'un même
-  travail, pas deux sources indépendantes.
-- [David Abrahams, Exception-Safety in Generic Components](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  invariants et publication tout-ou-rien en cas de faute. Le grant consommé n'est
-  pas remboursé ; aucune dépendance Boost ajoutée.
-- [WG21 memory_resource](https://eel.is/c++draft/mem.res) :
-  contrat de ressource et durée de vie de l'allocateur utilisé par les conteneurs.
-  Le quota et la distinction scratch/durable restent notre responsabilité.
-
-Qualification déclarée : étendre les cinq catégories C section-request existantes
-avec composition/ordre, collisions/permissions, ressources, fermeture/threads,
-réalisation physique. Régressions profils/sections/mouvements et parités directes
-Ground/Volume/mixte concernées. Garder les 29 contrôles natifs comme preuve du
-contrat source, sans les relancer si le kernel ne change pas. Rebuild C et
-génération FFM Windows/Linux, vérification des nouveaux layouts ; aucune campagne
-Studio/Paper, aucune qualification de la future façade Java par ce seul lot.
+Première action : cartographier le vocabulaire fluent Java et la détention réelle
+des recettes/entrées vers les contrats C++ et le nouveau descriptor C. Continuer
+sans revue d'architecture répétée dans le produit autorisé. Préserver les documents
+utilisateur et intégrations, réutiliser arbres/caches, documenter dans les owners,
+commit/push segmentés. L'objectif global reste actif et remaining reste 17/22
+tant que ses obligations ouvertes ne sont pas prouvées.
 
 ### Critères de fin et suite de T172
 

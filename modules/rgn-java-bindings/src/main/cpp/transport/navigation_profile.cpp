@@ -81,6 +81,127 @@ const RgnNamedNavigationMove& namedMove(const RgnNamedProfileMove& entry) noexce
     return entry.entry;
 }
 
+RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
+                         const RgnNavigationProfileComposition& input,
+                         const RgnNavigationRepairSettings* repair,
+                         SourceRevision revision,
+                         NavigationResolutionLimits resolution,
+                         std::optional<NavigationProfile>& result,
+                         WorkBudget& work,
+                         QuotaResource& scratch,
+                         std::pmr::memory_resource& durable,
+                         RgnNavigationCompositionReport& report) {
+    const auto& capture = input.capture;
+    auto captured = source.capture({capture.maximumKeyBytes,
+                                    capture.maximumPasses,
+                                    capture.maximumWeights,
+                                    capture.maximumMovementItems,
+                                    capture.maximumDurations,
+                                    capture.maximumBytes},
+                                   work,
+                                   scratch);
+    report.captureWork = captured.statistics.work;
+    report.captureKeyBytes = captured.statistics.keyBytes;
+    report.capturePasses = captured.statistics.passes;
+    report.captureWeights = captured.statistics.weights;
+    report.captureMovementItems = captured.statistics.movementItems;
+    report.captureDurations = captured.statistics.durations;
+    report.captureResidentBytes = captured.statistics.residentBytes;
+    report.capturePeakBytes = captured.statistics.peakBytes;
+    report.captureQuotaControlBytes = captured.statistics.quotaControlBytes;
+    if (!captured.input)
+        return configurationStatus(captured.status);
+    NavigationProfileBuilder builder(
+        std::move(*captured.input),
+        revision,
+        rgn_java::revision(input.effective),
+        {input.setup.maximumKeyBytes, input.setup.maximumPasses, input.setup.maximumBytes},
+        work,
+        scratch);
+    const auto statistics = [&] {
+        const auto used = builder.compositionStatistics();
+        report.compositionWork = used.work;
+        report.keyBytes = used.keyBytes;
+        report.passes = used.passes;
+        report.compositionResidentBytes = used.residentBytes;
+        report.compositionPeakBytes = used.peakBytes;
+        report.compositionQuotaControlBytes = used.quotaControlBytes;
+    };
+    const auto failed = [&](RgnStatus status) {
+        statistics();
+        return status;
+    };
+    if (input.search) {
+        const auto& selected = *input.search;
+        std::string_view key;
+        if (const auto status = profileKey(selected.strategy, input.setup.maximumKeyBytes, key);
+            status != rgnReady)
+            return failed(status);
+        builder.routing().search(
+            key, {selected.maximumStates, selected.maximumQueueEntries, selected.maximumBytes});
+    }
+    if (input.repair) {
+        const auto& selected = *input.repair;
+        std::string_view key;
+        if (const auto status = profileKey(selected.strategy, input.setup.maximumKeyBytes, key);
+            status != rgnReady)
+            return failed(status);
+        builder.routing().repair(key,
+                                 {selected.maximumScratchBytes, selected.maximumChangedStates},
+                                 rgn_java::revision(selected.revision));
+    } else if (repair) {
+        builder.routing().repair(incrementalStrategyKey(repair->strategy),
+                                 {repair->searchScratchBytes, repair->changedStates},
+                                 rgn_java::revision(repair->revision));
+    }
+    if (input.smoothing) {
+        const auto& selected = *input.smoothing;
+        if (!selected.parameters || !selected.passes || !selected.passCount
+            || selected.parameters->strategies || selected.parameters->strategyCount)
+            return failed(rgnInvalid);
+        const auto& parameters = *selected.parameters;
+        if (selected.passCount > PTRDIFF_MAX / sizeof(RgnSteeringKey)
+            || selected.passCount > parameters.maximumPasses
+            || selected.passCount > parameters.maximumConfigurationBytes / sizeof(RgnSteeringKey))
+            return failed(rgnMemoryLimit);
+        if (!work.consume(selected.passCount))
+            return failed(rgnWorkLimit);
+        std::optional<SmoothingSettings> values;
+        if (const auto status = configureSmoothingParameters(values, parameters);
+            status != rgnReady)
+            return failed(status);
+        auto chain = builder.smoothing(*values);
+        auto remaining =
+            parameters.maximumConfigurationBytes - selected.passCount * sizeof(RgnSteeringKey);
+        // P descriptors, K characters: O(P+K) conversion/setup, no intermediate
+        // standard key list. Wire bytes are checked before traversal; the native
+        // chain charges/copies each key under its own grant and aggregate PMR.
+        // Capture/resolution, callbacks and durable standard publication excluded.
+        for (const auto pass : std::span(selected.passes, selected.passCount)) {
+            std::string_view key;
+            if (const auto status = profileKey(pass, input.setup.maximumKeyBytes, key);
+                status != rgnReady)
+                return failed(status);
+            if (key.size() > remaining)
+                return failed(rgnMemoryLimit);
+            remaining -= key.size();
+            chain.then(key);
+        }
+    }
+    auto built = builder.build(resolution, work, durable);
+    report.movementIssue = movementIssue(built.movementIssue);
+    statistics();
+    if (!built.profile)
+        return built.status == ConfigurationStatus::movement ? catalogueStatus(built.movementIssue)
+                                                             : configurationStatus(built.status);
+    report.movementResidentBytes = built.memory.movementResidentBytes;
+    report.movementPeakBytes = built.memory.movementPeakBytes;
+    report.followingResidentBytes = built.memory.followingResidentBytes;
+    report.followingPeakBytes = built.memory.followingPeakBytes;
+    result = std::move(built.profile);
+    return rgnReady;
+}
+
 template <class Entry>
 RgnStatus resolve(const RgnNavigationProfileInput& input,
                   std::span<const Entry> catalogue,
@@ -93,7 +214,9 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   QuotaResource& scratch,
                   uint32_t allowedRequestSections,
                   MovementRequestPolicy movementPolicy,
-                  const RgnNavigationProfileSections* configuration) {
+                  const RgnNavigationProfileSections* configuration,
+                  const RgnNavigationProfileComposition* composition,
+                  RgnNavigationCompositionReport* compositionReport) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
@@ -139,8 +262,11 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         input.movementEntries, input.movementKeyBytes, input.movementEntries, input.catalogueBytes};
     auto available = MovementCatalogueBuilder().entries(entries).build(
         revision(input.catalogue), limits, work, memory);
-    if (!available.catalogue)
+    if (!available.catalogue) {
+        if (compositionReport)
+            compositionReport->movementIssue = movementIssue(available.status);
         return catalogueStatus(available.status);
+    }
 
     NavigationSettings values{
         std::string(strategy),
@@ -189,6 +315,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
             return status;
         maximumKeyBytes = configuration->maximumKeyBytes;
     }
+    if (composition)
+        maximumKeyBytes = composition->maximumStrategyKeyBytes;
     limits.maximumBytes = input.selectionBytes;
     const auto profileRevision = revision(input.profile);
     const NavigationResolutionLimits resolution{
@@ -200,16 +328,16 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                       : (following ? following->maximumConfigurationBytes : 0)};
     auto builder =
         NavigationConfigurationBuilder()
-            .common(values, profileRevision)
+            .common(values, composition ? revision(composition->common) : profileRevision)
             .requestPolicy(
-                {.strategy =
-                     repair != nullptr || (allowedRequestSections & rgnProfileRequestStrategy),
+                {.strategy = repair != nullptr || (composition && composition->repair)
+                             || (allowedRequestSections & rgnProfileRequestStrategy),
                  .search = (allowedRequestSections & rgnProfileRequestSearch) != 0,
                  .checks = (allowedRequestSections & rgnProfileRequestChecks) != 0,
                  .sequence = (allowedRequestSections & rgnProfileRequestSequence) != 0,
                  .execution = (allowedRequestSections & rgnProfileRequestExecution) != 0,
                  .path = (allowedRequestSections & rgnProfileRequestPath) != 0,
-                 .incremental = repair != nullptr,
+                 .incremental = repair != nullptr || (composition && composition->repair),
                  .steering = (allowedRequestSections & rgnProfileRequestSteering) != 0,
                  .smoothing = (allowedRequestSections & rgnProfileRequestSmoothing) != 0,
                  .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
@@ -220,6 +348,17 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
             .movementRequestPolicy(movementPolicy);
     if (configuration)
         builder.profile(profileValues, profileRevision);
+    if (composition)
+        return composeProfile(builder,
+                              *composition,
+                              repair,
+                              profileRevision,
+                              resolution,
+                              result,
+                              work,
+                              scratch,
+                              memory,
+                              *compositionReport);
     auto resolved = builder.resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
@@ -252,7 +391,9 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         const RgnProfileOrientation* orientation = nullptr,
                         uint32_t allowedRequestSections = 0,
                         MovementRequestPolicy movementPolicy = {},
-                        const RgnNavigationProfileSections* profileSections = nullptr) {
+                        const RgnNavigationProfileSections* profileSections = nullptr,
+                        const RgnNavigationProfileComposition* composition = nullptr,
+                        RgnNavigationCompositionReport* compositionReport = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -285,7 +426,9 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          scratch,
                          allowedRequestSections,
                          movementPolicy,
-                         profileSections);
+                         profileSections,
+                         composition,
+                         compositionReport);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
@@ -294,7 +437,21 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
         status = rgnNativeFailure;
     }
     *workUsed = work.used();
+    // Nested capture/setup quotas see upstream exhaustion as allocation failure.
+    // The enclosing conversion quota owns that limit and classifies it here.
+    if (status != rgnReady && scratch.exhausted())
+        status = rgnMemoryLimit;
+    if (compositionReport)
+        compositionReport->conversionPeakBytes = scratch.peak();
     return status;
+}
+bool validProfileOptions(const RgnNavigationProfileOptions* options,
+                         const RgnMovementRequestPolicy* policy) noexcept {
+    return options && !options->reserved
+           && (!policy
+               || (!policy->reserved && policy->selection <= 1 && policy->objective <= 1
+                   && policy->generation <= 1))
+           && !(options->allowedRequestSections & ~rgnProfileRequestAll);
 }
 } // namespace
 
@@ -475,11 +632,7 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
                                                        const RgnMovementRequestPolicy* policy,
                                                        RgnNavigationProfile** profile,
                                                        uint64_t* workUsed) {
-    const bool valid = options && !options->reserved
-                       && (!policy
-                           || (!policy->reserved && policy->selection <= 1 && policy->objective <= 1
-                               && policy->generation <= 1))
-                       && !(options->allowedRequestSections & ~rgnProfileRequestAll);
+    const bool valid = validProfileOptions(options, policy);
     return createProfile(
         valid ? input : nullptr,
         catalogue,
@@ -504,4 +657,56 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
                                        policy->generation != 0}
                : MovementRequestPolicy{},
         valid ? options->configuration : nullptr);
+}
+
+RgnStatus rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
+                                      const RgnNamedProfileMove* catalogue,
+                                      uint64_t catalogueCount,
+                                      const RgnSteeringKey* selection,
+                                      uint64_t selectionCount,
+                                      const RgnNavigationProfileOptions* options,
+                                      const RgnMovementRequestPolicy* policy,
+                                      const RgnNavigationProfileComposition* composition,
+                                      RgnNavigationProfile** profile,
+                                      RgnNavigationCompositionReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!report) {
+        if (profile)
+            *profile = nullptr;
+        return rgnInvalid;
+    }
+    *report = {};
+    uint64_t work{};
+    const bool valid = validProfileOptions(options, policy) && composition
+                       && !(options->repair && composition->repair);
+    const auto status = createProfile(
+        valid ? input : nullptr,
+        catalogue,
+        catalogueCount,
+        selection,
+        selectionCount,
+        valid ? options->navigation : nullptr,
+        profile,
+        &work,
+        [options](NavigationProfile value) {
+            return new RgnNavigationProfile{
+                .value = std::move(value),
+                .orientationFrame =
+                    options->orientation ? revision(options->orientation->frame) : SourceRevision{},
+                .allowedRequestSections = options->allowedRequestSections};
+        },
+        valid ? options->repair : nullptr,
+        valid ? options->orientation : nullptr,
+        valid ? options->allowedRequestSections : 0,
+        valid && policy ? MovementRequestPolicy{policy->selection != 0,
+                                                policy->objective != 0,
+                                                policy->generation != 0}
+                        : MovementRequestPolicy{},
+        valid ? options->configuration : nullptr,
+        valid ? composition : nullptr,
+        report);
+    report->work = work;
+    report->status = status;
+    return status;
 }

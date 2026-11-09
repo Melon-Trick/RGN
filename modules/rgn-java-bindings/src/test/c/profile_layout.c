@@ -20,5 +20,15 @@ int main(void) {
            sizeof(RgnNavigationSectionInfo),
            _Alignof(RgnNavigationSectionInfo),
            offsetof(RgnNavigationSectionInfo, steeringRecipe));
+#define COMPOSITION_LAYOUT(type, field)                                                            \
+    printf("%s %zu %zu %zu\n", #type, sizeof(type), _Alignof(type), offsetof(type, field))
+    COMPOSITION_LAYOUT(RgnNavigationCaptureLimits, maximumBytes);
+    COMPOSITION_LAYOUT(RgnNavigationCompositionLimits, maximumBytes);
+    COMPOSITION_LAYOUT(RgnNavigationSearchSelection, maximumBytes);
+    COMPOSITION_LAYOUT(RgnNavigationRepairSelection, maximumChangedStates);
+    COMPOSITION_LAYOUT(RgnNavigationSmoothingSelection, passCount);
+    COMPOSITION_LAYOUT(RgnNavigationProfileComposition, search);
+    COMPOSITION_LAYOUT(RgnNavigationCompositionReport, status);
+#undef COMPOSITION_LAYOUT
     return 0;
 }

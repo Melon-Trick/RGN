@@ -1932,3 +1932,91 @@ Réalisation : resolveProfile reçoit la couche composée par valeur puis la tra
 au même résolveur privé. completeProfile déplace les seules sections absentes
 dans un brouillon local ; la publication canonique garde toutes ses validations.
 [Qualification et limites](build.md#captured-profile-completion).
+
+
+<a id="native-profile-composition-transport"></a>
+
+## Transport des sous-chaînes natives de profil — T172 P33
+
+Le descriptor distingue common et effective de input.profile : le C++ possède
+ces trois révisions et le transport ne doit pas les confondre. Aucun fallback à
+la révision profil. Comme dans le propriétaire C++, common est une provenance
+opaque qui peut être nulle ; profile/effective et la réparation sont des versions
+publiées valides. Les demandes conservent la provenance et refusent de réutiliser
+la révision effective déjà publiée. Ne pas ajouter un validateur divergent dans C.
+
+Premier raccord : ajouter rgnNavigationProfileCompose, appel C synchrone vers le
+constructeur composé existant. Il réutilise les entrées catalogue/options/sections
+et la publication de profils ; pas d'owner C mutable supplémentaire. Les fonctions
+existantes restent utilisées par leurs consommateurs et ne sont pas du code mort.
+Le nouveau descriptor distingue recherche (clé + limites), réparation (clé,
+ressources, révision) et smoothing (paramètres fixes + clés ordonnées). Absence
+hérite ; une sélection vide ou une collision dans la couche profil est refusée.
+Les clés extensibles restent des bytes explicites, jamais un enum de stratégies.
+Les déclarations communes et les sections capturées ne sont pas fusionnées dans C.
+
+Publier séparément les plafonds NavigationCaptureLimits et
+NavigationCompositionLimits, plus la longueur maximale de clé de résolution.
+input.work couvre conversion/capture/setup/résolution ; input.inputBytes borne
+le stockage temporaire C, capture et composition ensemble via son QuotaResource.
+Les quotas internes de capture/setup partagent cet upstream local ; tous leurs
+owners sont détruits avant son retour. Les snapshots/tables utilisent l'upstream
+durable existant et ne retiennent ni scratch, pointeur C, grant ou builder. Les
+recettes empruntées restent protégées par leurs owners existants pendant l'appel.
+Les statistiques distinguent conversion agrégée, capture, composition et tables ;
+exposer tous les compteurs natifs de capture/composition (y compris collections
+et contrôles de quota), les quatre compteurs de tables et l'issue mouvement,
+en réutilisant le mapping existant plutôt qu'en perdant le diagnostic détaillé.
+les capacités standard de publication et métadonnées durables ne deviennent pas
+une promesse RSS. Aucun plafond implicite dérivé de la taille d'une fixture.
+
+Le smoothing réutilise son record de paramètres. Dans cette entrée, strategies
+et strategyCount doivent être nuls ; les clés viennent de la sélection ordonnée.
+maximumConfigurationBytes borne les records de clés wire et leurs bytes avant
+parcours ; les paramètres gradient/natural gardent le même décodage partagé.
+Pas de fausse passe pour contourner la validation existante. options.repair et
+la réparation de composition sont exclusifs ; une réparation commune est traduite
+par la même sous-chaîne native. La permission interne de dérivation ne donne pas
+de permission externe de requête.
+
+API additive : conserver les layouts/entrées ABI 5 existants ; nouveaux records
+et nouvelle fonction, sans les insérer dans un struct existant. Une ancienne
+bibliothèque ABI 5 ne promet pas ce nouveau symbole ; pas de fallback silencieux.
+Ajouter l'entrée au filtre jextract et vérifier sa génération et ses layouts.
+La façade Java restera à raccorder après cette unité C ; ne pas la déclarer
+qualifiée par une génération FFM seule.
+
+Alternatives : un handle de builder C ajouterait destruction, état partiel et
+pins persistants sans besoin pour ce setup data-only ; fusionner les sections
+dans Java/C créerait une deuxième sémantique ; modifier les layouts existants
+forcerait une rupture de tous leurs consommateurs ; limiter les clés aux enums
+existants perdrait le contrat extensible natif. L'appel synchrone reste O(C+S+K+P)
+de conversion pour C mouvements, S sélections, K caractères et P passes, auxquels
+s'ajoutent les coûts déjà chargés par les builders ; pas d'optimisation CPU annoncée.
+
+Sources primaires indépendantes revérifiées :
+
+- [C++ Core Guidelines I.26 et I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i26-if-you-want-a-cross-compiler-abi-use-a-c-style-subset) :
+  frontière C explicite, sans conteneur STL ni exception exportée. Ne prescrit
+  pas notre version ABI ou nos unités de quota.
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+  et [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  layouts natifs, portées, confinement et responsabilité des pointeurs étrangers.
+  Motive l'appel borné à l'arène et les layouts générés ; deux pages d'un même
+  travail, pas deux sources indépendantes.
+- [David Abrahams, Exception-Safety in Generic Components](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants et publication tout-ou-rien en cas de faute. Le grant consommé n'est
+  pas remboursé ; aucune dépendance Boost ajoutée.
+- [WG21 memory_resource](https://eel.is/c++draft/mem.res) :
+  contrat de ressource et durée de vie de l'allocateur utilisé par les conteneurs.
+  Le quota et la distinction scratch/durable restent notre responsabilité.
+
+Le décodeur fixe du smoothing est partagé avec les entrées historiques ;
+aucune passe fictive ni calcul Java ajouté. Le mapping détaillé movementIssue
+est partagé avec les requêtes existantes. L’enveloppe du quota temporaire
+classe son propre dépassement en memoryLimit, même si une ressource imbriquée
+avait signalé allocationFailure. Les erreurs de création de recherche gardent
+unknownStrategy/allocateur/callback distincts au transport. Le filtre clang-tidy
+vise maintenant le nom actuel rgn-java-bindings pour ses headers.
+
+[Preuves ciblées, layouts et limites de façade](build.md#native-profile-composition-transport).

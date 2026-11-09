@@ -227,10 +227,33 @@ static void sharedProfile(void) {
         {"volume", 6}, move.movement, move.maximumControlAcceleration, 1, 0};
     RgnNavigationProfile* profile = NULL;
     uint64_t setupWork = 0;
-    require(rgnNavigationProfileCreate(&input, &model, 1, &model.key, 1, NULL, &profile, &setupWork)
+    RgnNavigationProfileInput composedInput = input;
+    composedInput.work = 100000;
+    composedInput.inputBytes = 65536;
+    const RgnNamedProfileMove entry = {.entry = model};
+    const RgnNavigationSearchSelection search = {
+        {"rgn.astar", 9}, input.searchStates, input.queueEntries, input.searchBytes};
+    const RgnNavigationProfileComposition composition = {.common = {10, 1},
+                                                         .effective = {12, 2},
+                                                         .capture = {8192, 16, 32, 32, 64, 32768},
+                                                         .setup = {4096, 8, 8192},
+                                                         .maximumStrategyKeyBytes = 128,
+                                                         .search = &search};
+    const RgnNavigationProfileOptions options = {0};
+    RgnNavigationCompositionReport composed;
+    require(rgnNavigationProfileCompose(&composedInput,
+                                        &entry,
+                                        1,
+                                        &model.key,
+                                        1,
+                                        &options,
+                                        NULL,
+                                        &composition,
+                                        &profile,
+                                        &composed)
                     == rgnReady
-                && profile && setupWork > 0 && setupWork <= input.work,
-            "resolve Volume profile once");
+                && profile && composed.work > 0 && composed.work <= composedInput.work,
+            "compose native Volume routing once with explicit capture/setup limits");
     RgnVolumeProfileRequest request = {.world = fixture.world,
                                        .request = fixture.request,
                                        .origin = fixture.origin,

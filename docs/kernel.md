@@ -12662,5 +12662,10 @@ mélange pas avec la nouvelle composition.
 
 [Décisions, alternatives et quatre sources indépendantes](architecture.md#native-profile-subchains).
 [Preuves et limites](build.md#native-profile-subchains).
+
+Le [transport C de ces sous-chaînes](build.md#native-profile-composition-transport)
+invoque le même constructeur et le même terminal : capture commune/profil,
+sélections par clés, quotas et diagnostics explicites. La façade fluide Java
+reste à raccorder ; générer ses layouts FFM ne la réalise pas.
 Ce vocabulaire ne couvre pas encore le profil complet, ses conditions, le corps/
 monde/but ou leur façade Java. Les services correspondants restent ceux du kernel.

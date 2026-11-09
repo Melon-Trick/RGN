@@ -475,8 +475,274 @@ static void integration(void) {
     REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
 }
+
+static void composed(int category) {
+    char searchKey[] = "rgn.dijkstra";
+    char repairKey[] = "rgn.dstarlite";
+    char first[] = "rgn.greedy-shortcut", second[] = "rgn.natural-cubic";
+    RgnSteeringKey selectedPasses[] = {{first, sizeof(first) - 1}, {second, sizeof(second) - 1}};
+    RgnNavigationSearchSelection search = {{searchKey, sizeof(searchKey) - 1}, 1024, 2048, 1 << 22};
+    RgnNavigationRepairSelection repair = {
+        {repairKey, sizeof(repairKey) - 1}, {202, 1}, 1 << 22, 1024};
+    RgnSmoothingSettings parameters = smoothing;
+    parameters.strategies = NULL;
+    parameters.strategyCount = 0;
+    parameters.hasNatural = 1;
+    parameters.naturalMaximumDisplacement = 1;
+    parameters.maximumAccelerationError = .00001;
+    RgnNavigationSmoothingSelection chain = {&parameters, selectedPasses, 2};
+    RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                   .effective = {200, 2},
+                                                   .capture = {8192, 16, 32, 32, 64, 65536},
+                                                   .setup = {4096, 8, 65536},
+                                                   .maximumStrategyKeyBytes = 128,
+                                                   .search = &search,
+                                                   .repair = &repair,
+                                                   .smoothing = &chain};
+    RgnNavigationSections sectionsValue = sections();
+    sectionsValue.strategy = NULL;
+    sectionsValue.smoothing = NULL;
+    RgnNavigationProfileSections configuration = {&sectionsValue, 128, 32, 65536};
+    RgnNavigationProfile* root = NULL;
+    RgnNavigationCompositionReport report;
+    REQUIRE(profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnReady
+            && root && report.status == rgnReady);
+    REQUIRE(report.work && report.captureWork && report.compositionWork && report.passes == 2
+            && report.captureWeights == 3 && report.captureMovementItems == 1
+            && !report.captureDurations && !report.capturePasses && report.captureKeyBytes
+            && report.captureQuotaControlBytes && report.compositionQuotaControlBytes
+            && report.movementIssue == rgnMovementIssueNone
+            && report.keyBytes
+                   == sizeof(searchKey) + sizeof(repairKey) + sizeof(first) + sizeof(second) - 4
+            && report.captureResidentBytes && report.compositionResidentBytes
+            && report.movementResidentBytes && report.followingResidentBytes);
+    if (category == 0 || category == 3) {
+        memset(searchKey, 'x', sizeof(searchKey) - 1);
+        memset(repairKey, 'x', sizeof(repairKey) - 1);
+        memset(first, 'x', sizeof(first) - 1);
+        memset(second, 'x', sizeof(second) - 1);
+        parameters.maximumSpan = 999;
+        RgnNavigationSectionInfo info;
+        REQUIRE(rgnNavigationProfileInspectSections(root, 0, &info) == rgnReady
+                && equalKey(info.strategy, "rgn.dijkstra") && info.checks.positionError == .001
+                && info.execution.maximumStep == .0625 && info.following.weights[1] == .5
+                && info.smoothing.maximumSpan == 8 && info.smoothing.hasNatural
+                && info.smoothing.maximumAccelerationError == .00001
+                && info.steeringAvoidance.frame.identity == 191
+                && (info.origins.profile & rgnProfileRequestChecks)
+                && (info.origins.profile & rgnProfileRequestStrategy)
+                && (info.origins.profile & rgnProfileRequestSmoothing)
+                && !(info.origins.request & rgnProfileRequestChecks));
+        REQUIRE(rgnNavigationProfileInspectSections(root, 1, &info) == rgnReady
+                && equalKey(info.strategy, "rgn.dstarlite"));
+        RgnSteeringKey pass;
+        REQUIRE(rgnNavigationProfileSmoothingKey(root, 0, 0, &pass) == rgnReady
+                && equalKey(pass, "rgn.greedy-shortcut"));
+        REQUIRE(rgnNavigationProfileSmoothingKey(root, 0, 1, &pass) == rgnReady
+                && equalKey(pass, "rgn.natural-cubic"));
+        if (category == 3) {
+            RgnNavigationRequest request = {.revision = {204, 1}, .repairRevision = {205, 1}};
+            RgnNavigationResolutionLimits resources = {10000, 128, 2, 64, 2, 32};
+            RgnNavigationRequestReport requestReport;
+            RgnNavigationProfile* child = NULL;
+            REQUIRE(rgnNavigationProfileResolveRequest(
+                        root, &request, &resources, &child, &requestReport)
+                        == rgnReady
+                    && child);
+            REQUIRE(requestReport.configuration.common.identity == 190
+                    && requestReport.configuration.profile.identity == 200
+                    && requestReport.configuration.profile.revision == 1
+                    && requestReport.configuration.effective.identity == 204);
+            REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+            root = child;
+            REQUIRE(rgnNavigationProfileSmoothingKey(root, 1, 1, &pass) == rgnReady
+                    && equalKey(pass, "rgn.natural-cubic"));
+        }
+    } else if (category == 1) {
+        RgnNavigationRequest request = {
+            .revision = {204, 1}, .repairRevision = {205, 1}, .sections = rgnProfileRequestSearch};
+        RgnNavigationResolutionLimits resources = {10000, 128, 2, 64, 2, 32};
+        RgnNavigationRequestReport requestReport;
+        RgnNavigationProfile* child = NULL;
+        REQUIRE(
+            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
+                == rgnRefused
+            && !child);
+        request.sections = 0;
+        request.revision = composition.effective;
+        REQUIRE(
+            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
+                == rgnInvalid
+            && !child);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        sectionsValue.strategy = &staticStrategy;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnInvalid
+            && !root);
+        sectionsValue.strategy = NULL;
+        sectionsValue.smoothing = &smoothing;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnInvalid
+            && !root);
+        sectionsValue.smoothing = NULL;
+        REQUIRE(
+            profileRootComposed(0, 1, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnInvalid
+            && !root);
+        parameters.strategies = passes;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnInvalid
+            && !root);
+        parameters.strategies = NULL;
+        chain.passCount = 0;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnInvalid
+            && !root);
+        chain.passCount = 2;
+        repair.revision = composition.effective;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnInvalid
+            && !root);
+        repair.revision = (RgnRevision){202, 1};
+        RgnNavigationProfileComposition invalid = composition;
+        invalid.effective = (RgnRevision){0};
+        REQUIRE(profileRootComposed(0, 0, &configuration, &invalid, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
+        invalid = composition;
+        invalid.common = (RgnRevision){0};
+        REQUIRE(profileRootComposed(0, 0, &configuration, &invalid, &root, &report, 100000, 262144)
+                    == rgnReady
+                && root);
+        request.revision = (RgnRevision){204, 1};
+        REQUIRE(
+            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
+                == rgnReady
+            && child);
+        REQUIRE(!requestReport.configuration.common.identity
+                && !requestReport.configuration.common.revision);
+        REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        return;
+    } else if (category == 2) {
+        const uint64_t work = report.work, bytes = report.conversionPeakBytes;
+        printf("composed work=%llu inputPeak=%llu capturePeak=%llu setupPeak=%llu\n",
+               (unsigned long long)work,
+               (unsigned long long)bytes,
+               (unsigned long long)report.capturePeakBytes,
+               (unsigned long long)report.compositionPeakBytes);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        REQUIRE(profileRootComposed(0, 0, &configuration, &composition, &root, &report, work, bytes)
+                    == rgnReady
+                && root);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, work - 1, bytes)
+                == rgnWorkLimit
+            && !root);
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, work, bytes - 1)
+                == rgnMemoryLimit
+            && !root);
+        for (int bound = 0; bound < 8; ++bound) {
+            RgnNavigationProfileComposition limited = composition;
+            if (bound == 0)
+                limited.capture.maximumBytes = 0;
+            if (bound == 1)
+                limited.capture.maximumMovementItems = 0;
+            if (bound == 2)
+                limited.capture.maximumWeights = 0;
+            if (bound == 3)
+                limited.setup.maximumBytes = 0;
+            if (bound == 4)
+                limited.setup.maximumKeyBytes = 0;
+            if (bound == 5)
+                limited.setup.maximumPasses = 1;
+            if (bound == 6)
+                limited.capture.maximumKeyBytes = 0;
+            if (bound == 7)
+                limited.maximumStrategyKeyBytes = 0;
+            REQUIRE(
+                profileRootComposed(0, 0, &configuration, &limited, &root, &report, 100000, 262144)
+                    == rgnMemoryLimit
+                && !root);
+        }
+        parameters.maximumConfigurationBytes =
+            sizeof(selectedPasses) + sizeof(first) + sizeof(second) - 2;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnReady
+            && root);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        --parameters.maximumConfigurationBytes;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnMemoryLimit
+            && !root);
+        return;
+    } else if (category == 4) {
+        RgnPlanReport planReport;
+        RgnPlan* plan = open(root, &planReport);
+        REQUIRE(planReport.status == rgnReady && planReport.phases && plan);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        RgnRevision current;
+        REQUIRE(rgnPlanSmoothingRevision(plan, &current) == rgnReady);
+        const uint64_t model = 0;
+        const RgnSmoothingInput input = {.sequence = current,
+                                         .permissions = {210, 1},
+                                         .output = {current.identity, current.revision + 1},
+                                         .modelPhases = &model,
+                                         .modelCount = 1,
+                                         .maximumInputBytes = 8192,
+                                         .work = 100000,
+                                         .allowReshape = 1};
+        RgnSmoothingReport smoothed;
+        REQUIRE(rgnPlanSmooth(plan, &input, &smoothed) == rgnReady && smoothed.committed
+                && smoothed.completedPasses == 2);
+        drive(plan);
+        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+        search.maximumStates = 0;
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnReady
+            && root);
+        plan = open(root, &planReport);
+        REQUIRE(planReport.status == rgnMemoryLimit);
+        if (plan)
+            REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        search.maximumStates = 1024;
+        search.strategy = (RgnSteeringKey){"host.search", 11};
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnReady
+            && root);
+        plan = open(root, &planReport);
+        REQUIRE(planReport.status == rgnUnsupported);
+        if (plan)
+            REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+    }
+    REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    const char* categories[] = {
+        "resolution", "permissions", "resources", "lifetime", "integration"};
+    for (int category = 0; category < 5; ++category)
+        if (!strcmp(argv[1], categories[category]))
+            composed(category);
     if (!strcmp(argv[1], "resolution"))
         resolution();
     else if (!strcmp(argv[1], "permissions"))
