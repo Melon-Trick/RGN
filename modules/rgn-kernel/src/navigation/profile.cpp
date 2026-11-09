@@ -136,6 +136,10 @@ NavigationProfileBuilder::configuration(NavigationConfiguration value) noexcept 
         fault_ = true;
         return *this;
     }
+    if (input_) {
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+        return *this;
+    }
     busy_ = true;
     Leave leave{busy_};
     configuration_ = std::move(value);
@@ -146,6 +150,10 @@ NavigationProfileBuilder::repair(NavigationRepairSettings value) noexcept {
     static_assert(std::is_nothrow_move_assignable_v<decltype(repair_)>);
     if (busy_) {
         fault_ = true;
+        return *this;
+    }
+    if (input_) {
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
         return *this;
     }
     repair_ = std::move(value);
@@ -162,46 +170,105 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
     busy_ = true;
     Leave leave{busy_};
     fault_ = false;
-    if (!configuration_ || !valid(configuration_->provenance().effective)
-        || configuration_->provenance().request
-        || (configuration_->movementProvenance() && configuration_->movementProvenance()->request)
-        || (repair_
-            && (!valid(repair_->revision)
-                || repair_->revision == configuration_->provenance().effective)))
+    const auto* configuration = configuration_ ? &*configuration_ : nullptr;
+    const auto* repair = repair_ ? &*repair_ : nullptr;
+    std::optional<CompositionPreparation> preparation;
+    if (input_) {
+        if (compositionSealed_)
+            return {ConfigurationStatus::invalidSettings, {}};
+        compositionSealed_ = true;
+    }
+    if (compositionStatus_ != ConfigurationStatus::ready)
+        return {compositionStatus_, {}};
+    if (input_) {
+        if (configuration_ || repair_)
+            return {ConfigurationStatus::invalidSettings, {}};
+        if (!compositionWork_ || compositionWork_->exhausted())
+            return {ConfigurationStatus::workLimit, {}};
+        preparation = prepareComposition(limits, work, memory);
+        if (fault_)
+            return {ConfigurationStatus::invalidSettings, {}};
+        if (!preparation->resolved.configuration)
+            return {preparation->resolved.status, {}, preparation->resolved.movementIssue};
+        configuration = &*preparation->resolved.configuration;
+        repair = preparation->repair ? &*preparation->repair : nullptr;
+    }
+    if (!configuration || !valid(configuration->provenance().effective)
+        || configuration->provenance().request
+        || (configuration->movementProvenance() && configuration->movementProvenance()->request)
+        || (repair
+            && (!valid(repair->revision)
+                || repair->revision == configuration->provenance().effective)))
         return {ConfigurationStatus::invalidSettings, {}};
     if (!work.consume(1))
         return {ConfigurationStatus::workLimit, {}};
     try {
-        // For M inherited movements, F following key/weight units and S standard
-        // navigation key bytes/entries: O(M + F + S) time for repair, O(S) new
-        // standard value storage and O(1) shared table handles. Static-only
-        // assembly acquires O(1) snapshot handles without copying settings.
-        // Existing resolver checks,
-        // model revision callbacks and allocator/control overhead are separate;
-        // no table payload is cloned. Standard copies are not PMR byte counters.
+        // M inherited movements, F following units, S standard settings:
+        // O(M+F+S) repair and O(S) new standard values, O(1) shared handles.
+        // A composed root first resolves its input (costs documented there).
+        // Its new table residency reduces the second allowance, with the SAME
+        // combine calculation as requests. Legacy roots are already retained
+        // inputs, excluded from new bytes. Metadata/callback costs are separate.
+        NavigationProfileMemory totals{};
+        if (preparation) {
+            const auto movement = configuration->movementStatistics();
+            const auto following = configuration->followingStatistics();
+            totals = {movement.residentBytes,
+                      movement.peakBytes,
+                      following.residentBytes,
+                      following.peakBytes};
+        }
         std::optional<NavigationConfiguration> incremental;
-        if (repair_) {
+        if (repair) {
+            auto remaining = limits;
+            if (totals.movementResidentBytes > limits.movements.maximumBytes)
+                return {ConfigurationStatus::movement, {}, MovementCatalogueStatus::memoryLimit};
+            if (totals.followingResidentBytes > limits.maximumFollowingBytes)
+                return {ConfigurationStatus::memoryLimit, {}};
+            remaining.movements.maximumBytes -= totals.movementResidentBytes;
+            remaining.maximumFollowingBytes -= totals.followingResidentBytes;
             NavigationOverrides changes;
-            changes.strategy = repair_->strategy;
-            changes.incremental = repair_->resources;
+            changes.strategy = repair->strategy;
+            changes.incremental = repair->resources;
             auto resolved = NavigationConfigurationBuilder()
-                                .base(*configuration_)
-                                .request(changes, repair_->revision)
-                                .resolve(repair_->revision, limits, work, memory);
+                                .base(*configuration)
+                                .request(changes, repair->revision)
+                                .resolve(repair->revision, remaining, work, memory);
             if (fault_)
                 return {ConfigurationStatus::invalidSettings, {}};
             if (!resolved.configuration)
                 return {resolved.status, {}, resolved.movementIssue};
+            const auto movement = resolved.configuration->movementStatistics();
+            const auto following = resolved.configuration->followingStatistics();
+            if (!combine(totals.movementResidentBytes,
+                         totals.movementPeakBytes,
+                         movement.residentBytes,
+                         movement.peakBytes,
+                         limits.movements.maximumBytes,
+                         totals.movementResidentBytes,
+                         totals.movementPeakBytes))
+                return {ConfigurationStatus::movement, {}, MovementCatalogueStatus::memoryLimit};
+            if (!combine(totals.followingResidentBytes,
+                         totals.followingPeakBytes,
+                         following.residentBytes,
+                         following.peakBytes,
+                         limits.maximumFollowingBytes,
+                         totals.followingResidentBytes,
+                         totals.followingPeakBytes))
+                return {ConfigurationStatus::memoryLimit, {}};
             incremental = std::move(resolved.configuration);
         }
         if (fault_)
             return {ConfigurationStatus::invalidSettings, {}};
         return {ConfigurationStatus::ready,
-                NavigationProfile{*configuration_, std::move(incremental)}};
+                NavigationProfile{*configuration, std::move(incremental)},
+                MovementCatalogueStatus::ready,
+                totals};
     } catch (const std::bad_alloc&) {
         return {ConfigurationStatus::allocationFailure, {}};
     } catch (...) {
         return {ConfigurationStatus::callbackFailure, {}};
     }
 }
+
 } // namespace rgn

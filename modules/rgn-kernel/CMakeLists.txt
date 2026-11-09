@@ -30,7 +30,7 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
     src/movement/algorithms/anchor_boundary.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
-list(APPEND kernelSources src/navigation/execution.cpp src/navigation/profile.cpp src/navigation/configuration.cpp src/navigation/configuration_capture.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
+list(APPEND kernelSources src/navigation/execution.cpp src/navigation/profile.cpp src/navigation/profile_composition.cpp src/navigation/configuration.cpp src/navigation/configuration_capture.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
 list(APPEND kernelSources src/navigation/algorithms/waypoint_cursor.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp
     src/navigation/detail/phase_avoidance.cpp)
@@ -475,9 +475,10 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.configuration-capture-${category}" COMMAND rgn.configuration-capture-contracts "${category}")
         set_tests_properties("rgn.configuration-capture-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
-    add_executable(rgn.navigation-profile-contracts tests/navigation_profile_tests.cpp)
+    add_executable(rgn.navigation-profile-contracts tests/navigation_profile_tests.cpp tests/profile_composition_tests.cpp)
+    target_include_directories(rgn.navigation-profile-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     target_link_libraries(rgn.navigation-profile-contracts PRIVATE RGN::Kernel)
-    foreach(category composition ownership permissions resources request-resolution request-permissions request-lifetime request-resources storage-sharing storage-builder storage-projection storage-resources)
+    foreach(category fluent-composition fluent-lifetime fluent-permissions fluent-resources fluent-consumers composition ownership permissions resources request-resolution request-permissions request-lifetime request-resources storage-sharing storage-builder storage-projection storage-resources)
         add_test(NAME "rgn.navigation-profile-${category}"
             COMMAND rgn.navigation-profile-contracts "${category}")
         set_tests_properties("rgn.navigation-profile-${category}" PROPERTIES TIMEOUT 30)
@@ -640,6 +641,7 @@ if(BUILD_TESTING)
         target_link_libraries(rgn.${suite}-contracts PRIVATE rgn.test-studio-force)
     endforeach()
     target_link_libraries(rgn.configuration-capture-contracts PRIVATE rgn.test-studio-force)
+    target_link_libraries(rgn.navigation-profile-contracts PRIVATE rgn.test-studio-force)
 
     # Explicit developer validation target, excluded from product/default builds.
     # Same source list, no copied SDK/tree; no CTest registration for an unbuilt target.

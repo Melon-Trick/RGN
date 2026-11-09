@@ -2,6 +2,7 @@
 #include <rgn/navigation/configuration.h>
 #include <rgn/support/quota_resource.h>
 #include "../support/shared_resource_allocator.h"
+#include "../motion/smoothing/detail/settings.h"
 #include <array>
 #include <limits>
 
@@ -41,19 +42,6 @@ struct CaptureWork {
 };
 // Scalar shells never copy an input standard string/vector before admission.
 // Variable data is captured with PMR, then adapted to the existing resolver.
-SmoothingSettings shell(const SmoothingSettings& value) {
-    return {"",
-            value.maximumAttempts,
-            value.maximumSpan,
-            value.maximumModels,
-            value.maximumFixedJunctions,
-            value.maximumScratchBytes,
-            value.maximumOutputBytes,
-            {},
-            value.maximumPasses,
-            value.gradient,
-            value.natural};
-}
 NavigationFollowingSettings shell(const NavigationFollowingSettings& value) {
     const auto& s = value.selection;
     return {{"",
@@ -85,7 +73,7 @@ NavigationSettings shell(const NavigationSettings& value) {
                               value.steeringAvoidance,
                               value.steeringRecipe};
     if (value.smoothing)
-        result.smoothing = shell(*value.smoothing);
+        result.smoothing = smoothing_detail::copySmoothingParameters(*value.smoothing);
     if (value.following)
         result.following = shell(*value.following);
     return result;
@@ -102,7 +90,7 @@ NavigationOverrides shell(const NavigationOverrides& value) {
     result.incremental = value.incremental;
     result.steering = value.steering;
     if (value.smoothing)
-        result.smoothing = shell(*value.smoothing);
+        result.smoothing = smoothing_detail::copySmoothingParameters(*value.smoothing);
     if (value.following)
         result.following = shell(*value.following);
     result.steeringAvoidance = value.steeringAvoidance;
@@ -340,7 +328,31 @@ NavigationConfigurationInput::resolve(SourceRevision revision,
                                       NavigationResolutionLimits limits,
                                       WorkBudget& work,
                                       std::pmr::memory_resource& memory) const noexcept {
+    return resolveLayers(nullptr, {}, revision, limits, work, memory);
+}
+NavigationConfigurationResult
+NavigationConfigurationInput::resolveProfile(const NavigationOverrides& profile,
+                                             SourceRevision profileRevision,
+                                             SourceRevision effective,
+                                             NavigationResolutionLimits limits,
+                                             WorkBudget& work,
+                                             std::pmr::memory_resource& memory) const noexcept {
+    return resolveLayers(&profile, profileRevision, effective, limits, work, memory);
+}
+NavigationConfigurationResult
+NavigationConfigurationInput::resolveLayers(const NavigationOverrides* composition,
+                                            SourceRevision profileRevision,
+                                            SourceRevision revision,
+                                            NavigationResolutionLimits limits,
+                                            WorkBudget& work,
+                                            std::pmr::memory_resource& memory) const noexcept {
     if (!data_)
+        return {ConfigurationStatus::invalidSettings, {}};
+    if (composition
+        && (data_->prototype.base_ || std::holds_alternative<std::monostate>(data_->common.values)
+            || !std::holds_alternative<std::monostate>(data_->profile.values)
+            || !std::holds_alternative<std::monostate>(data_->request.values)
+            || data_->hasMovementRequest))
         return {ConfigurationStatus::invalidSettings, {}};
     try {
         // Adapt only captured strings/passes to the existing public records:
@@ -358,6 +370,8 @@ NavigationConfigurationInput::resolve(SourceRevision revision,
             profile = data_->profile.materialize<NavigationOverrides>(work);
             builder.profile(*profile, *builder.profileRevision_);
         }
+        if (composition)
+            builder.profile(*composition, profileRevision);
         if (!std::holds_alternative<std::monostate>(data_->request.values)) {
             request = data_->request.materialize<NavigationOverrides>(work);
             builder.request(*request, *builder.requestRevision_);

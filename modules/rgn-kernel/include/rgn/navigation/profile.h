@@ -3,6 +3,7 @@
 #include <rgn/navigation/configuration.h>
 
 namespace rgn {
+class QuotaResource;
 struct NavigationRepairSettings {
     std::string strategy;
     NavigationIncrementalResources resources;
@@ -57,28 +58,103 @@ struct NavigationProfileBuild {
     MovementCatalogueStatus movementIssue{MovementCatalogueStatus::ready};
     NavigationProfileMemory memory{};
 };
+struct NavigationCompositionLimits {
+    std::size_t maximumKeyBytes, maximumPasses, maximumBytes;
+};
+struct NavigationCompositionStatistics {
+    std::uint64_t work{};
+    std::size_t keyBytes{}, passes{}, residentBytes{}, peakBytes{}, quotaControlBytes{};
+};
+namespace navigation_detail {
+struct ProfileComposition;
+}
 // Owned assembly over the existing resolver, not a second resolution engine.
-// Setters capture resolved values, including temporaries; no input spans remain
-// without their configuration/table owner. Standard value/string copies are
-// outside the existing movement/following PMR counters. This does not yet capture
-// unresolved common/profile/request inputs under an aggregate byte quota.
+// Legacy setters capture resolved snapshots. Composition accepts a captured
+// common input and owns new routing/smoothing keys under explicit setup quotas.
+// Standard adaptation/publication and inherited blocks remain outside setup
+// PMR counters; no aggregate whole-profile memory bound is implied.
 // Serialized setup, non-reentrant. Each build uses the caller's explicit grant;
 // no registry lookup, world access, authority, IO, retry or automatic renewal.
 class NavigationProfileBuilder {
 public:
+    // Borrowed proxies: their parent builder outlives every use. Keys are copied
+    // at each setter, not retained in these proxies. end returns the same owner.
+    class Routing {
+    public:
+        Routing search(std::string_view, SearchLimits) noexcept;
+        Routing repair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
+        NavigationProfileBuilder& end() const noexcept;
+
+    private:
+        friend class NavigationProfileBuilder;
+        explicit Routing(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
+        NavigationProfileBuilder& owner_;
+    };
+    class Smoothing {
+    public:
+        Smoothing then(std::string_view) noexcept;
+        NavigationProfileBuilder& end() const noexcept;
+
+    private:
+        friend class NavigationProfileBuilder;
+        explicit Smoothing(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
+        NavigationProfileBuilder& owner_;
+    };
     NavigationProfileBuilder() = default;
+    // Input is common configuration only (catalogue/selection allowed), without
+    // a base/profile/request role already bound. Setup work/upstream outlive the
+    // first build; only upstream outlives retained setup bytes. This mode seals
+    // on its first build attempt. No published profile retains the setup grant.
+    NavigationProfileBuilder(NavigationConfigurationInput,
+                             SourceRevision profile,
+                             SourceRevision effective,
+                             NavigationCompositionLimits,
+                             WorkBudget&,
+                             std::pmr::memory_resource&) noexcept;
     NavigationProfileBuilder(const NavigationProfileBuilder&) = delete;
     NavigationProfileBuilder& operator=(const NavigationProfileBuilder&) = delete;
     NavigationProfileBuilder& configuration(NavigationConfiguration) noexcept;
     NavigationProfileBuilder& repair(NavigationRepairSettings) noexcept;
-    // Limits apply to repair derivation; the captured static snapshot retains
-    // its original resolution contract. No grant/limit is retained after build.
+    Routing routing() & noexcept;
+    Routing routing() && = delete;
+    // Parameters have no strategy/chain; then owns the ordered selection.
+    Smoothing smoothing(const SmoothingSettings&) & noexcept;
+    Smoothing smoothing(const SmoothingSettings&) && = delete;
+    NavigationCompositionStatistics compositionStatistics() const noexcept;
+    // Legacy snapshots keep their original resolution contract. Composition
+    // resolves input and repair under the same work/table limits. A published
+    // profile retains neither work grant.
     [[nodiscard]] NavigationProfileBuild
     build(NavigationResolutionLimits, WorkBudget&, std::pmr::memory_resource&) const noexcept;
 
 private:
+    struct CompositionScope;
+    struct CompositionPreparation {
+        NavigationConfigurationResult resolved;
+        std::optional<NavigationRepairSettings> repair;
+    };
+    bool enterComposition() noexcept;
+    void leaveComposition() noexcept;
+    bool chargeComposition(std::size_t = 1) noexcept;
+    void compositionAllocationFailure() noexcept;
+    bool routeKey(bool incremental, std::string_view) noexcept;
+    void selectSearch(std::string_view, SearchLimits) noexcept;
+    void selectRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
+    void appendSmoothing(std::string_view) noexcept;
+    CompositionPreparation prepareComposition(NavigationResolutionLimits,
+                                              WorkBudget&,
+                                              std::pmr::memory_resource&) const noexcept;
     std::optional<NavigationConfiguration> configuration_;
     std::optional<NavigationRepairSettings> repair_;
+    std::optional<NavigationConfigurationInput> input_;
+    SourceRevision profileRevision_{}, effectiveRevision_{};
+    NavigationCompositionLimits compositionLimits_{};
+    WorkBudget* compositionWork_{};
+    std::shared_ptr<QuotaResource> compositionMemory_;
+    std::shared_ptr<navigation_detail::ProfileComposition> composition_;
+    std::uint64_t compositionWorkUsed_{};
+    ConfigurationStatus compositionStatus_{ConfigurationStatus::ready};
+    mutable bool compositionSealed_{};
     mutable bool busy_{}, fault_{};
 };
 } // namespace rgn

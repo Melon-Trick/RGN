@@ -7990,3 +7990,81 @@ aucune copie SDK, rapport/cache/runtime implicite ou modification des licences.
 
 Le vocabulaire fluent de routing/smoothing et du profil complet, les conditions,
 agent/monde/but et leur parité Java restent dans T172. Compteur global 17/22.
+
+
+<a id="native-profile-subchains"></a>
+## Sous-chaînes du profil C++ — T172 P32
+
+Les appels routing/search/repair et smoothing/then sont définis dans le kernel.
+Un seul builder possède leurs données PMR, puis délègue au résolveur et à
+l'assemblage de profil existants. Les algorithmes restent dans leurs registres/
+fichiers de famille. [API et exemple](kernel.md#native-profile-subchains) ;
+[décision avant code, alternatives et sources](architecture.md#native-profile-subchains).
+
+**29 contrôles natifs distincts validés par OS** Windows/Linux x64 :
+cinq navigation-profile-fluent, douze navigation-profile existants,
+cinq configuration-capture, six navigation-smoothing et le consommateur
+navigation-smoothing-native-integration. Après diagnostic, seuls les nouveaux
+cas touchés ont été rejoués ; ce total ne signifie pas une campagne globale.
+
+- composition : A*/Dijkstra croisés avec LPA*/D* Lite/D*, origines/révisions,
+  ordre des passes, héritage sans sous-chaîne, zéro explicite et seal du terminal.
+- lifetime : clés longues et SSO temporaires, remplacements et doublons,
+  proxies copiés et résultat vivant après fermeture de l'input/builder/proxies.
+  Contrôles de compilation : appel direct sur parent temporaire refusé,
+  enchaînement de proxy retourné par valeur, sans référence à un proxy temporaire.
+- permissions : absence d'escalade stratégie/incrémental, choix de profil distinct
+  du droit des futures requêtes, section vide/dupliquée et mélange des deux modes
+  refusés, source déjà profilée refusée sans masquer son rôle.
+- resources : bornes setup/octets/clés/passes, budgets exacts puis un crédit en
+  moins, chaque allocation setup ET résultat fautive, résidence/pic des nouvelles
+  tables comptés une fois puis partagés par réparation, refus atomique et
+  réentrance d'allocateur, épuisement setup non masqué par un nouveau grant terminal.
+  Le PMR global refuse pendant le setup pour vérifier les conteneurs imbriqués.
+- consumers : A*/Dijkstra réellement utilisés sur les fixtures Ground et Volume
+  sous gravité ; quatre passes natives shortcut/Catmull–Rom/gradient/naturelle
+  exécutées, publication du guide physiquement validé après fermeture des owners de setup.
+  Sans permission reshape, refus explicite et guide original conservé ; avec
+  permission hôte explicite, les quatre passes complètent. Deux extensions hôtes
+  enregistrées passent dans l'ordre déclaré ; une recherche absente est refusée
+  par son vrai registre. Pas de qualification d'une nouvelle actuation/GUI/Paper.
+
+Le premier fixture avait omis l'autorisation de déformation requise par les passes
+de courbe. Le test vérifie maintenant son refus, puis donne cette permission
+hôte explicitement ; aucun contrôle de production n'est supprimé. Une assertion
+de type utilisait aussi SearchLimits{} alors que ses trois limites sont
+obligatoires : declval teste maintenant le retour sans constructeur fictif.
+
+Le fixture setup à deux passes donne les mêmes compteurs sur les deux OS :
+63 crédits, 56 caractères de clés, deux passes, 516 octets PMR résidents et
+556 au pic, cinq allocations upstream setup ; cinq allocations résultat et
+111 crédits de résolution. Ces mesures sont des compteurs d'un fixture, pas
+des limites recommandées, une économie RSS ou une mesure de vitesse de navigation.
+Le contrôle de quota, l'input partagé et les copies standard restent distincts.
+
+Le layout C++ du builder change : le transport a été reconstruit avant ses témoins.
+**23 contrôles C et 13 tâches JVM par OS** passent, direct et package existant :
+profile-steering, section/profile/movement-request et contrats Ground/Volume/mixte ;
+SectionRequest, ProfileRequest, MovementRequest, ProfileOwner, SteeringRecipePhase
+en Java/Package, puis les trois parités. Révisions, permis, ressources, fermetures,
+thread/réentrance, effets et réparations existantes gardent leurs critères.
+ABI C 5 inchangée ; pas de génération FFM ou nouvelle copie SDK.
+
+Ces contrôles prouvent la compatibilité des consommateurs existants du builder,
+PAS l'exposition du nouveau vocabulaire dans Java. Le transport utilise encore
+configuration résolue/repair ; les sous-chaînes et la capture d'input sont natives.
+La prochaine tranche doit raccorder ce contrat à C/Java sans perdre les sections
+typées déjà disponibles ni créer une composition Java parallèle.
+
+clang-format 22.1.8 write/check : 463 fichiers détenus, zéro écart final.
+clang-tidy 22 : cinq unités, huit chemins changés avec trois headers, zéro
+diagnostic et aucun changé non parsé ; 405 autres chemins restent hors cet audit.
+Les chemins remplacés d'adaptation fixe du smoothing sont factorisés dans le
+detail de leur famille, utilisé par capture et composition. Licences, upstreams,
+intégrations et édition steering utilisateur préservés.
+
+Arbres/caches/paquets réutilisés. Aucune écriture runtime implicite ou nouvelle
+campagne graphique/Minecraft, aucun gain CPU/RSS revendiqué. Les hot paths de
+recherche/smoothing ne changent pas ; leurs FlameGraphs conservés restent des
+preuves de leurs périmètres antérieurs. Le DSL complet et ses bindings restent
+dans T172 ; backlog global 17/22 inchangé.

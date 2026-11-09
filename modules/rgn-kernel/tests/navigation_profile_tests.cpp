@@ -11,6 +11,10 @@
 #include <stdexcept>
 #include <type_traits>
 
+namespace rgn_tests {
+void profileFluent(std::string_view);
+}
+
 namespace {
 using namespace rgn;
 constexpr NavigationResolutionLimits limits{256, {8, 1024, 16, 65536}, 8, 65536};
@@ -775,7 +779,9 @@ int main(int argc, char** argv) {
         }
         require(argc == 2, "one native profile category");
         const std::string_view category(argv[1]);
-        if (category == "composition")
+        if (category.starts_with("fluent-"))
+            rgn_tests::profileFluent(category.substr(7));
+        else if (category == "composition")
             composition();
         else if (category == "ownership")
             ownership();

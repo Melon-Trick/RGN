@@ -16,6 +16,10 @@ gouvernent leur composition et les démonstrations.
 et les [services natifs](docs/kernel.md) sont disponibles : géométrie partagée,
 A*/Dijkstra, providers Ground/Volume, mouvements déclaratifs, préparation multi-phase,
 autorité observée et [builder commun/configuration résolue](docs/kernel.md#navigation-composition).
+La [première composition fluide native de profils](docs/kernel.md#native-profile-subchains)
+relie routing/réparation et passes de smoothing sous quotas explicites.
+Le grand chaînage et la façade Java de ce contrat restent en cours.
+
 
 [Studio](docs/studio.md#volume-studio) utilise ces services pour des parcours
 éditables au sol et en espace libre. La [scène mixte](docs/studio.md#studio-mixed-journey)

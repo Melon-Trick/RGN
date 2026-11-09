@@ -12583,3 +12583,76 @@ pas un upstream ou un modèle hôte automatiquement utilisable en concurrence.
 [Qualifications ciblées](build.md#captured-navigation-input).
 Les sous-chaînes de famille lisibles, conditions durables, agent/monde/but et
 leur exposition Java restent dans le grand DSL T172.
+
+
+<a id="native-profile-subchains"></a>
+## Routing et smoothing fluents en C++ — T172 P32
+
+Le constructeur de composition de NavigationProfileBuilder accepte un
+NavigationConfigurationInput commun capturé, ses révisions profil/effective,
+NavigationCompositionLimits, le grant setup et son upstream. Ce mode ajoute
+une couche de profil au résolveur existant, puis utilise l'assemblage canonique
+de réparation. Il n'accepte pas un input déjà attaché à un profil/requête/base.
+
+~~~cpp
+rgn::NavigationProfileBuilder explorer{
+    capturedCommon, profileRevision, configurationRevision,
+    compositionLimits, setupWork, durableMemory};
+
+auto built = explorer
+    .routing()
+        .search(rgn::searchAlgorithms::aStar, searchLimits)
+        .repair(rgn::searchAlgorithms::dStarLite, repairLimits, repairRevision)
+        .end()
+    .smoothing(smoothingParameters)
+        .then(rgn::smoothingAlgorithms::greedyShortcut)
+        .then(rgn::smoothingAlgorithms::catmullRom)
+        .end()
+    .build(resolutionLimits, resolutionWork, resultMemory);
+~~~
+
+Chaque argument de limites/réglages est fourni par l'hôte. capturedCommon vient
+de NavigationConfigurationBuilder::capture ; catalogue et sélection peuvent y
+figurer. La politique commune doit autoriser les champs stratégie/incrémental
+nécessaires à la dérivation de réparation. Le choix initial de recherche dans
+la couche de profil ne donne pas un droit aux futures requêtes.
+
+Les sous-chaînes Routing et Smoothing sont des proxies empruntés au propriétaire
+nommé explorer ; les getters refusent un parent rvalue direct. search/repair/then
+retournent un petit proxy par valeur, end retrouve le parent. Les clés, même
+temporaires, sont copiées lors de leur ajout. Un proxy ne prolonge pas le parent.
+Les copies du résultat publié conservent leurs données après destruction du
+builder, de l'input et des proxies.
+
+routing absent hérite de la recherche commune ; repair absent n'en ajoute pas.
+search remplace clé ET limites statiques, repair remplace sa paire clé/ressources
+et sa révision. Les clés sont extensibles : aucun solveur n'est créé au setup,
+une clé absente est refusée au moment réel d'utiliser le registre.
+
+smoothingParameters contient les paramètres fixes, un maximumPasses explicite
+et aucune sélection préexistante. Une seconde déclaration smoothing est refusée.
+then ajoute exactement une passe dans l'ordre fourni ; les doublons sont
+conservés. Une section sélectionnée sans passe est invalide. Gradient et spline
+naturelle utilisent leurs réglages typés existants. L'absence de smoothing hérite
+du commun ; aucune autorisation de déformer les mouvements n'est ajoutée.
+
+NavigationCompositionLimits borne maximumKeyBytes (somme recherche/réparation/
+passes), maximumPasses et maximumBytes demandés vivants/pic du nouveau stockage.
+Les déplacements de conteneur lors d'une croissance sont chargés avant celle-ci ;
+la mémoire temporaire de croissance partage le quota. compositionStatistics expose
+travail setup, caractères, passes, résidence/pic et contrôle de quota séparé.
+Ces coûts n'incluent pas l'input partagé, les capacités/métadonnées standard de
+matérialisation/publication ou l'allocateur hôte.
+
+Le grant setup survit au premier build, puis n'est plus consulté par ce mode
+scellé ; chaque résolution utilise le grant explicite de build. Le premier
+résultat réduit les plafonds de tables disponibles pour la réparation ; totaux
+et pic combinés sont calculés par le propriétaire natif existant. Aucun résultat
+partiel, élargissement de permission, retry ou budget renouvelé implicitement.
+Le mode historique configuration(snapshot)/repair conserve ses usages et ne se
+mélange pas avec la nouvelle composition.
+
+[Décisions, alternatives et quatre sources indépendantes](architecture.md#native-profile-subchains).
+[Preuves et limites](build.md#native-profile-subchains).
+Ce vocabulaire ne couvre pas encore le profil complet, ses conditions, le corps/
+monde/but ou leur façade Java. Les services correspondants restent ceux du kernel.

@@ -3732,3 +3732,11 @@ mode est testé sur recherche et smoothing réels ; source/proxies/versions,
 permissions, ressources cumulées, seal/réentrance et publication atomique.
 Rebuild du transport utilisant NavigationProfileBuilder, mêmes 23 C et 13 JVM/OS
 que P31b/P31c1, direct/paquet. ABI C inchangée ; pas de campagne Studio/Paper.
+
+
+P32 qualifié : 29 contrôles natifs distincts, 23 C et 13 tâches JVM/OS, avec
+rebuild du transport concerné par le layout C++. Les cinq catégories fluent
+qualifient le setup natif et les vrais registres/parcours Ground/Volume ; les
+contrôles C/JVM couvrent la compatibilité existante, pas la façade de ce nouvel
+API. Compteurs, défauts de fixtures, commandes/outils et limites dans
+docs/build.md#native-profile-subchains. Aucun Studio/Paper ou gain CPU/RSS.

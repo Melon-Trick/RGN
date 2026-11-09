@@ -353,6 +353,19 @@ public:
 
 private:
     friend class NavigationConfigurationBuilder;
+    friend class NavigationProfileBuilder;
+    NavigationConfigurationResult resolveProfile(const NavigationOverrides&,
+                                                 SourceRevision profile,
+                                                 SourceRevision effective,
+                                                 NavigationResolutionLimits,
+                                                 WorkBudget&,
+                                                 std::pmr::memory_resource&) const noexcept;
+    NavigationConfigurationResult resolveLayers(const NavigationOverrides*,
+                                                SourceRevision profile,
+                                                SourceRevision effective,
+                                                NavigationResolutionLimits,
+                                                WorkBudget&,
+                                                std::pmr::memory_resource&) const noexcept;
     explicit NavigationConfigurationInput(
         std::shared_ptr<const navigation_detail::ConfigurationInput> data) noexcept
         : data_(std::move(data)) {}
