@@ -3069,3 +3069,17 @@ dans les arbres Windows/Linux, puis `^rgn[.]profile-` dans le noyau.
 Cinq nouvelles catégories, cinq régressions T168, trois domaines et cinq
 contrats natifs : 18 CTests par OS. Cette portée C ne valide pas encore la
 façade Java/DSL ni le paquet installé de T169.
+
+
+Pour terminer T169 côté Java, cibler `:rgn-java-bindings:testMovementRequestJava`
+et `:rgn-java-bindings:testMovementRequestPackage` sur Windows/Linux x64,
+FFM régénéré. Cinq catégories : sélection, objectifs/physique, génération,
+ressources/propriété, compositions. Le paquet ne lance que ce lot après son
+précontrôle. Les helpers des corpus Volume/mixte/orienté sont réutilisés ;
+les vues planning/live et leur publication restent distinctes dans les trois
+réparations. Régressions directes du profil/erreur communs :
+`testProfileRequestJava`, `testGroundJava`, `testVolumeJava`, `testMixedJava`,
+`testGroundSessionJava`, `testSteeringJava`. Le générateur se qualifie avec
+`-Prgn.jextractArgumentBytes=1` (refus attendu), puis sans cette limite réduite
+avec le même SDK local ; conserver toute la sélection FFM. Aucun téléchargement
+n'est effectué par le task et aucun autre produit n'est inclus dans cette portée.

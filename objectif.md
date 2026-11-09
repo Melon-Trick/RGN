@@ -84,6 +84,48 @@ requêtes T168/T169 est regroupé dans navigation_request.cpp, sans nouvel owner
 et sans fichier par mode. Les conversions de statuts/clés sont partagées par
 leur en-tête privé, jamais copiées en Java.
 
+### Génération FFM : commande Windows trop longue
+
+Avec la sélection T169, la commande mesurée atteint 33 101 unités UTF-16,
+au-delà de la limite CreateProcessW (32 767, zéro terminal compris). Le lancement
+jextract échoue avant la génération. Utiliser le mécanisme standard @argfile
+du lanceur Java sur les deux OS, avec échappement des arguments, plutôt que
+réduire la couverture ou déplacer le SDK à chaque tentative. Un fichier par
+plateforme, réécrit sous le temporaire existant du produit, UTF-8 et limité par
+la propriété publique rgn.jextractArgumentBytes (défaut 64 Kio). Vérifier les
+chemins possédés, refuser les redirections et laisser remonter les échecs IO.
+Aucun mécanisme de production ni nouveau téléchargement de build n'en découle.
+
+Sources indépendantes revérifiées :
+[Java 25, fichiers d'arguments](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#java-command-line-argument-files),
+[Microsoft, CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw),
+[Gradle Exec](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.Exec.html).
+Apports : grammaire/échappement du lanceur, limite système et lancement explicite
+dans le task existant. La page Gradle courante concerne 9.9 ; vérifier le script
+avec le wrapper épinglé 9.7.1, pas déduire la compatibilité de cette page.
+Valider le refus sous plafond réduit, la vraie génération >32 K et les clients
+FFM sur Windows/Linux. Les sélections ne sont pas amputées.
+
+### Raccord Java et résultat de qualification
+
+MovementRequest possède des listes immuables et conserve la distinction entre
+sélection absente et explicitement vide. Le builder commun expose trois
+permissions refusées par défaut ; forRequest délègue aux DTO FFM et au même
+résolveur C++. Les rapports natifs sont indépendants du handle. Le
+PlanningException existant porte un rapport de mouvements optionnel ; refus
+wire Java et réentrance ne fabriquent pas de rapport natif. Les deux surcharges
+de requête partagent publication et nettoyage du handle. Quotas Java wire,
+conversion native et nouvelles tables restent séparés des contrôles fixes,
+des tables héritées et du RSS total.
+
+Les cinq catégories Java, le paquet installé et les six régressions directes
+passent sur Windows/Linux x64 ; les trois solveurs incrémentaux conservent le
+nouveau modèle et le coût après fermeture des profils, sur blocage/réouverture.
+Le planning et la publication du monde courant sont explicitement distincts.
+Le [résultat complet](docs/build.md#java-movement-request) archive contexte,
+sources, limites et qualification. Les autres blocs natifs, les extensions
+des registres et le DSL général restent ouverts.
+
 ### Sources et qualification
 
 Revérifier les sources primaires, avec au moins trois travaux indépendants
@@ -104,16 +146,7 @@ archiver le résultat dans docs/ puis commit/push des unités cohérentes.
 
 ### Prochaine action
 
-Le [transport C](docs/build.md#native-movement-request) est qualifié sur les deux
-OS avec ses régressions directes. Raccorder Java et FFM : records MovementRequest
-(sélection optionnelle, patches objectifs/génération), permission sur le builder
-commun et surcharge forRequest(NavigationRequest, MovementRequest, Limits)
-retournant le même NavigationProfile. Garder les rapports natifs de mouvements
-et de navigation sur le snapshot. Ajouter les détails d'échec au PlanningException
-existant via un rapport optionnel, sans inventer de données natives lorsqu'une
-conversion Java échoue avant l'appel.
-
-Tester les effets sur les plans (coûts/révisions/génération et refus physique),
-la sélection vide, les durées de vie, les snapshots incrémentaux et orientés.
-Régénérer FFM sur les deux OS et qualifier le paquet installé, sans campagne
-générale. T169 n'est pas terminée au seul transport C.
+Vérifier les documents et le diff, puis commit/push du raccord Java qualifié.
+Le résultat est archivé dans docs/build.md ; remplacer ensuite tout ce bloc
+par la tâche des sections typées encore absentes de NavigationRequest.
+Le backlog global et l'objectif restent ouverts.

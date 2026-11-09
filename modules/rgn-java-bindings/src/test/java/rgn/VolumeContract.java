@@ -98,10 +98,18 @@ public final class VolumeContract {
     }
 
     static void requestProfile() {
+        requestProfile(false);
+    }
+    static void movementRequestProfile() {
+        requestProfile(true);
+    }
+    private static void requestProfile(boolean movementOverrides) {
         var request = fixture(1024, 1 << 20, GOAL);
         var caps = request.limits();
         var execution = caps.preparation();
         var move = request.moves().getFirst();
+        var updatedModel = new Revision(move.movement().model().identity(),
+                                        move.movement().model().revision() + 1);
         var builder =
             NavigationProfile.profile()
                 .routing(request.settings().strategy())
@@ -115,14 +123,21 @@ public final class VolumeContract {
                     List.of(new NamedMove("volume", move.movement(),
                                           OptionalDouble.of(move.maximumControlAcceleration()))),
                     List.of("volume"));
+        if (movementOverrides)
+            builder.movementRequestPolicy(new MovementRequest.Policy(false, true, false));
         try (var parent = builder.resolve(new Revision(200, 1), new Revision(201, 1),
                                           new SetupLimits(8192, 4096, 4, 64, 8192, 8192));
-             var child =
-                 parent.forRequest(new NavigationRequest(new Revision(203, 1), Optional.empty(),
+             var child = movementOverrides
+                             ? parent.forRequest(
+                                   MovementRequestContract.navigation(false),
+                                   MovementRequestContract.costOverride("volume", updatedModel),
+                                   MovementRequestContract.LIMITS)
+                             : parent.forRequest(
+                                   new NavigationRequest(new Revision(203, 1), Optional.empty(),
                                                          Optional.empty(), OptionalLong.empty()),
                                    new NavigationRequest.Limits(8192, 128, 4, 64, 4, 0))) {
             parent.close();
-            var host = new Host();
+            var host = movementOverrides ? new Host(updatedModel) : new Host();
             try (var plan = new VolumeNavigation()
                                 .agent(request.body())
                                 .usingProfile(child)
@@ -143,6 +158,10 @@ public final class VolumeContract {
                     report = plan.advance(64);
                 require(report.status() == Status.READY && report.phases() > 0,
                         "Volume chain uses shared request snapshot after parent closure");
+                if (movementOverrides)
+                    require(report.cost() == 0 &&
+                                plan.phase(0).orElseThrow().model().equals(updatedModel),
+                            "Volume applies native objective after profile closure");
             }
         }
     }
@@ -1015,6 +1034,14 @@ public final class VolumeContract {
     }
 
     static final class Host implements VolumeHost {
+        private final Revision model;
+        Host() {
+            this(MODEL);
+        }
+        Host(Revision model) {
+            this.model = model;
+        }
+
         boolean solid;
         private boolean unknown;
         private boolean overspend;
@@ -1063,7 +1090,8 @@ public final class VolumeContract {
         @Override
         public Validation validate(long body, Phase phase, Bounds bounds, long availableWork) {
             validations++;
-            require(body == 42 && phase.model().equals(MODEL), "validator gets actual body and model");
+            require(body == 42 && phase.model().equals(model),
+                    "validator gets actual body and model");
             require(phase.initial().support().isEmpty() && phase.terminal().support().isEmpty()
                 && phase.initial().position().x() >= 0 && phase.terminal().position().x() <= 16,
                 "validator sees free-space local states");

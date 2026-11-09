@@ -117,10 +117,21 @@ public final class GroundPlanner {
 
     public static final class PlanningException extends IllegalStateException {
         private final Report report;
+        private final Optional<MovementRequest.Report> movementRequestReport;
 
         PlanningException(Report report, Throwable cause) {
+            this(report, cause, null);
+        }
+
+        PlanningException(Report report, Throwable cause,
+                          MovementRequest.Report movementRequestReport) {
             super("RGN planning: " + report.status(), cause);
+            this.movementRequestReport = Optional.ofNullable(movementRequestReport);
             this.report = report;
+        }
+
+        public Optional<MovementRequest.Report> movementRequestReport() {
+            return movementRequestReport;
         }
 
         public Report report() {

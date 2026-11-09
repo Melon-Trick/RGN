@@ -1,0 +1,422 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.GroundHost.Sample;
+import rgn.GroundHost.Validation;
+import rgn.GroundPlanner.Phase;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Status;
+import rgn.GroundProfileHandle.AttemptLimits;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Move;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Vec3;
+import rgn.MovementRequest.Generation;
+import rgn.MovementRequest.Issue;
+import rgn.MovementRequest.Objective;
+import rgn.MovementRequest.Patch;
+import rgn.MovementRequest.Policy;
+
+public final class MovementRequestContract {
+    static final MovementRequest.Limits LIMITS =
+        new MovementRequest.Limits(ProfileRequestContract.RESOLUTION, 4096, 4096, 32768);
+    private static final GroundRequest FIXTURE = ProfileRequestContract.FIXTURE;
+    private static final Policy ALL = new Policy(true, true, true);
+    private static final MovementRequest INHERIT = new MovementRequest(Optional.empty(), List.of());
+    private MovementRequestContract() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (args.length == 2)
+            BindingPackageContract.verifyPackage(args);
+        var planner = GroundPlanner.load(Path.of(args[0]));
+        selection(planner);
+        objective(planner);
+        generation(planner);
+        resourcesAndOwnership(planner);
+        compositions(planner);
+        System.out.println(
+            "PASS Java movement requests: selection, objective/physics, generation, resources/ownership, compositions");
+    }
+
+    static NavigationRequest navigation(boolean repair) {
+        return new NavigationRequest(new Revision(203, 1),
+                                     repair ? Optional.of(new Revision(204, 1)) : Optional.empty(),
+                                     Optional.empty(), OptionalLong.empty());
+    }
+    static MovementRequest costOverride(String key, Revision model) {
+        return new MovementRequest(
+            Optional.empty(),
+            List.of(new Patch(key, Optional.of(new Objective(model, 0, 0, -7)), Optional.empty())));
+    }
+    private static NavigationProfile.Builder builder() {
+        return builder(List.of("floor", "other"));
+    }
+    private static NavigationProfile.Builder builder(List<String> selected) {
+        var first = FIXTURE.moves().getFirst();
+        var other = new Move(new Revision(4, 1), first.speed(), first.acceleration(), first.range(),
+                             first.maximumDuration(), first.generationDistance(), first.duration(),
+                             3, first.fixedCost(), first.priority(), first.metric(),
+                             first.contact(), first.endpoints());
+        return ProfileRequestContract.builder().movements(
+            List.of(new NavigationProfile.NamedMove("floor", first, OptionalDouble.empty()),
+                    new NavigationProfile.NamedMove("other", other, OptionalDouble.empty())),
+            selected);
+    }
+    private static final class Host implements GroundHost {
+        final GroundContract.Host floor;
+        final GroundContract.Host other;
+        Runnable hook = () -> {};
+        boolean blocked;
+        Host(double height) {
+            floor = new GroundContract.Host(height);
+            other = new GroundContract.Host(height, FIXTURE.body(), 4);
+        }
+        @Override
+        public Sample sample(int polygon, Vec3 point, long work) {
+            return floor.sample(polygon, point, work);
+        }
+        @Override
+        public Validation validate(long body, Phase phase, Bounds bounds, long work) {
+            hook.run();
+            var result =
+                (phase.model().identity() == 3 ? floor : other).validate(body, phase, bounds, work);
+            return blocked && result.status() == Status.READY
+                ? new Validation(Status.COLLISION, result.work())
+                : result;
+        }
+    }
+    private static Plan open(GroundPlanner planner, NavigationProfile profile, Host host) {
+        return ProfileRequestContract.chain(planner, profile)
+            .open(FIXTURE.request(), host, AttemptLimits.from(FIXTURE.limits()));
+    }
+    private static GroundPlanner.Report finish(Plan plan, Status expected) {
+        var report = plan.report();
+        for (int i = 0; i < 128 && report.status() == Status.PLANNING; ++i)
+            report = plan.advance(64);
+        require(report.status() == expected, "expected " + expected + " got " + report);
+        return report;
+    }
+    private static void selection(GroundPlanner planner) {
+        try (var parent = ProfileRequestContract.root(
+                 builder().movementRequestPolicy(new Policy(true, false, false)))) {
+            try (var inherited = parent.forRequest(navigation(false), INHERIT, LIMITS)) {
+                var info =
+                    inherited.movementRequestReport().orElseThrow().configuration().orElseThrow();
+                require(info.selected() == 2 && info.sharedTable() && info.sharedEntries() == 2,
+                        "inherited table");
+            }
+            var keys = new ArrayList<>(List.of("other"));
+            var selected = new MovementRequest(Optional.of(keys), List.of());
+            keys.set(0, "floor");
+            try (var child = parent.forRequest(navigation(false), selected, LIMITS);
+                 var plan = open(planner, child, new Host(.5))) {
+                require(child.movementRequestReport()
+                                .orElseThrow()
+                                .configuration()
+                                .orElseThrow()
+                                .selected() == 1,
+                        "explicit immutable subset");
+                finish(plan, Status.READY);
+                require(plan.phase(0).orElseThrow().model().equals(new Revision(4, 1)),
+                        "only selected model executes");
+            }
+            try (var child = parent.forRequest(
+                     navigation(false), new MovementRequest(Optional.of(List.of()), List.of()),
+                     LIMITS)) {
+                require(child.movementRequestReport()
+                                .orElseThrow()
+                                .configuration()
+                                .orElseThrow()
+                                .selected() == 0,
+                        "explicit empty differs from inherit");
+                try (var plan = open(planner, child, new Host(.5))) {
+                    finish(plan, Status.NO_PATH);
+                }
+            }
+            failed(()
+                       -> parent.forRequest(
+                           navigation(false),
+                           new MovementRequest(Optional.of(List.of("floor", "floor")), List.of()),
+                           LIMITS),
+                   Status.INVALID, Issue.DUPLICATE_KEY);
+            failed(()
+                       -> parent.forRequest(
+                           navigation(false),
+                           new MovementRequest(Optional.of(List.of("unknown")), List.of()), LIMITS),
+                   Status.REFUSED, Issue.UNKNOWN_KEY);
+        }
+        try (var restricted = ProfileRequestContract.root(
+                 builder(List.of("floor")).movementRequestPolicy(ALL))) {
+            failed(()
+                       -> restricted.forRequest(
+                           navigation(false),
+                           new MovementRequest(Optional.of(List.of("other")), List.of()), LIMITS),
+                   Status.REFUSED, Issue.UNKNOWN_KEY);
+        }
+    }
+    private static void objective(GroundPlanner planner) {
+        var changed = costOverride("other", new Revision(4, 2));
+        var parent = ProfileRequestContract.root(builder().movementRequestPolicy(ALL));
+        try (parent; var child = parent.forRequest(navigation(false), changed, LIMITS)) {
+            var info = child.movementRequestReport().orElseThrow().configuration().orElseThrow();
+            require(info.changedEntries() == 1 && info.sharedEntries() == 1,
+                    "copy only changed entry");
+            try (var baseline = open(planner, parent, new Host(.5))) {
+                require(finish(baseline, Status.READY).cost() == 2, "root objective is unchanged");
+            }
+            parent.close();
+            try (var low = open(planner, child, new Host(.5));
+                 var tall = open(planner, child, new Host(1))) {
+                child.close();
+                require(finish(low, Status.READY).cost() == 0 &&
+                            low.phase(0).orElseThrow().model().equals(new Revision(4, 2)),
+                        "native objective and model revision");
+                finish(tall, Status.NO_PATH);
+            }
+        }
+        try (var denied = ProfileRequestContract.root(builder())) {
+            failed(()
+                       -> denied.forRequest(navigation(false), changed, LIMITS),
+                   Status.REFUSED, Issue.INVALID);
+            failed(()
+                       -> denied.forRequest(
+                           navigation(false),
+                           new MovementRequest(Optional.of(List.of("floor", "other")), List.of()),
+                           LIMITS),
+                   Status.REFUSED, Issue.INVALID);
+            failed(()
+                       -> denied.forRequest(
+                           navigation(false),
+                           new MovementRequest(Optional.empty(),
+                                               generation(4, List.of(2.)).overrides()),
+                           LIMITS),
+                   Status.REFUSED, Issue.INVALID);
+        }
+        try (var allowed = ProfileRequestContract.root(builder().movementRequestPolicy(ALL))) {
+            failed(()
+                       -> allowed.forRequest(navigation(false),
+                                             costOverride("other", new Revision(4, 1)), LIMITS),
+                   Status.INVALID, Issue.REVISION_CONFLICT);
+            failed(
+                ()
+                    -> allowed.forRequest(
+                        navigation(false),
+                        new MovementRequest(Optional.of(List.of("other")),
+                                            costOverride("other", new Revision(3, 1)).overrides()),
+                        LIMITS),
+                Status.INVALID, Issue.REVISION_CONFLICT);
+        }
+    }
+    private static MovementRequest generation(double distance, List<Double> durations) {
+        return new MovementRequest(
+            Optional.of(List.of("floor")),
+            List.of(new Patch("floor", Optional.empty(),
+                              Optional.of(new Generation(distance, durations)))));
+    }
+    private static void generation(GroundPlanner planner) {
+        try (var owner = ProfileRequestContract.root(
+                 builder().movementRequestPolicy(new Policy(false, false, true)));
+             var child = owner.forRequest(
+                 navigation(false),
+                 new MovementRequest(Optional.empty(), generation(4, List.of(2.)).overrides()),
+                 LIMITS)) {
+            require(child.movementRequestReport()
+                            .orElseThrow()
+                            .configuration()
+                            .orElseThrow()
+                            .changedEntries() == 1,
+                    "generation permission is independent from selection and objective");
+        }
+        try (var parent = ProfileRequestContract.root(builder().movementRequestPolicy(ALL))) {
+            try (var limited =
+                     parent.forRequest(navigation(false), generation(4, List.of(2.)), LIMITS);
+                 var plan = open(planner, limited, new Host(.5))) {
+                var report = finish(plan, Status.READY);
+                require(report.phases() > 1, "distance restriction changes actual route");
+                for (long i = 0; i < report.phases(); ++i) {
+                    var phase = plan.phase(i).orElseThrow();
+                    var a = phase.initial().position();
+                    var b = phase.terminal().position();
+                    double distance =
+                        Math.hypot(Math.hypot(a.x() - b.x(), a.y() - b.y()), a.z() - b.z());
+                    require(distance <= 4 + FIXTURE.settings().positionError(),
+                            "phase honors generation distance");
+                }
+            }
+            try (var disabled =
+                     parent.forRequest(navigation(false), generation(0, List.of(2.)), LIMITS);
+                 var plan = open(planner, disabled, new Host(.5))) {
+                finish(plan, Status.NO_PATH);
+            }
+            for (var forbidden : List.of(generation(9, List.of(2.)), generation(4, List.of(1.)),
+                                         generation(4, List.of(2., 2.)))) {
+                failed(()
+                           -> parent.forRequest(navigation(false), forbidden, LIMITS),
+                       Status.REFUSED, Issue.INVALID);
+            }
+        }
+    }
+    private static void resourcesAndOwnership(GroundPlanner planner) throws InterruptedException {
+        var changed = costOverride("other", new Revision(4, 2));
+        try (var parent = ProfileRequestContract.root(builder().movementRequestPolicy(ALL))) {
+            long peak, work;
+            try (var child = parent.forRequest(navigation(false), changed, LIMITS)) {
+                var report = child.movementRequestReport().orElseThrow();
+                peak = report.tablesPeakBytes();
+                work = report.work();
+                failed(()
+                           -> child.forRequest(
+                               new NavigationRequest(new Revision(205, 1), Optional.empty(),
+                                                     Optional.empty(), OptionalLong.empty()),
+                               INHERIT, LIMITS),
+                       Status.INVALID, Issue.NONE);
+            }
+            failed(()
+                       -> parent.forRequest(
+                           navigation(false), changed,
+                           new MovementRequest.Limits(LIMITS.navigation(), 4096, 4096, peak - 1)),
+                   Status.MEMORY_LIMIT, Issue.MEMORY_LIMIT);
+            failed(()
+                       -> parent.forRequest(
+                           navigation(false), changed,
+                           new MovementRequest.Limits(
+                               new NavigationRequest.Limits(work - 1, 128, 4, 64, 4, 128), 4096,
+                               4096, 32768)),
+                   Status.WORK_LIMIT, Issue.WORK_LIMIT);
+            failed(()
+                       -> parent.forRequest(
+                           navigation(false), changed,
+                           new MovementRequest.Limits(LIMITS.navigation(), 4096, 0, 32768)),
+                   Status.MEMORY_LIMIT, Issue.NONE);
+            try {
+                parent.forRequest(navigation(false), changed,
+                                  new MovementRequest.Limits(LIMITS.navigation(), 0, 4096, 32768));
+                throw new AssertionError("wire quota bypassed");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.MEMORY_LIMIT &&
+                            error.movementRequestReport().isEmpty(),
+                        "no fabricated native report before call");
+            }
+            var failure = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    parent.forRequest(navigation(false), INHERIT, LIMITS);
+                } catch (Throwable error) {
+                    failure.set(error);
+                }
+            });
+            thread.start();
+            thread.join();
+            require(failure.get() instanceof PlanningException &&
+                        ((PlanningException)failure.get()).report().status() == Status.WRONG_THREAD,
+                    "thread ownership");
+            var host = new Host(.5);
+            host.hook = () -> {
+                try {
+                    parent.forRequest(navigation(false), INHERIT, LIMITS);
+                    throw new AssertionError("reentry accepted");
+                } catch (PlanningException error) {
+                    require(error.report().status() == Status.REENTRANT &&
+                                error.movementRequestReport().isEmpty(),
+                            "untouched reentrant outputs are not parsed");
+                }
+            };
+            try (var plan = open(planner, parent, host)) {
+                finish(plan, Status.READY);
+            }
+        }
+    }
+    private static GroundSession.Report finish(GroundSession session, Status expected) {
+        var report = session.report();
+        for (int i = 0; i < 128 && report.plan().status() == Status.PLANNING; ++i)
+            report = session.advance(64);
+        require(report.plan().status() == expected,
+                "session expected " + expected + " got " + report);
+        return report;
+    }
+    private static void compositions(GroundPlanner planner) {
+        for (var strategy : NavigationSession.Strategy.values()) {
+            var b =
+                builder().movementRequestPolicy(ALL).repair(new NavigationProfile.RepairSettings(
+                    new Revision(202, 1), strategy, 1 << 22, 1024));
+            try (var parent = ProfileRequestContract.root(b);
+                 var child = parent.forRequest(navigation(true),
+                                               costOverride("other", new Revision(4, 2)), LIMITS)) {
+                var first = new Host(.5);
+                var live = new Host(.5);
+                try (var session = ProfileRequestContract.chain(planner, child)
+                                       .openSession(FIXTURE.request(),
+                                                    new NavigationProfile.SessionRevisions(
+                                                        new Revision(30, 1), new Revision(31, 1)),
+                                                    first, live::validate,
+                                                    AttemptLimits.from(FIXTURE.limits()))) {
+                    parent.close();
+                    child.close();
+                    require(finish(session, Status.READY).plan().cost() == 0 &&
+                                session.phase(0).orElseThrow().model().equals(new Revision(4, 2)),
+                            "incremental request " + strategy);
+                    var range = session.canonicalRange().orElseThrow();
+                    require(range.source().equals(new Revision(30, 1)),
+                            "source-qualified stable IDs");
+                    var ids = new long[Math.toIntExact(range.states())];
+                    for (int i = 0; i < ids.length; ++i)
+                        ids[i] = i;
+                    var blocked = new Host(.5);
+                    blocked.blocked = true;
+                    var closed = session.repair(
+                        new GroundSession.Change(new Revision(30, 1), new Revision(31, 1),
+                                                 new Revision(31, 2), new Revision(2, 2),
+                                                 new Revision(1, 2), 4_000_000, 4096),
+                        ids, blocked::validate);
+                    require(closed.committed() &&
+                                session.report().liveWorld().equals(new Revision(1, 1)),
+                            "repair adopts the planning view only");
+                    live.blocked = true;
+                    require(session.publishWorld(new Revision(1, 2)) == Status.READY,
+                            "explicit blocked live view");
+                    finish(session, Status.NO_PATH);
+                    live.blocked = false;
+                    require(session.publishWorld(new Revision(1, 3)) == Status.READY,
+                            "explicit reopened live view");
+                    var reopened = session.repair(
+                        new GroundSession.Change(new Revision(30, 1), new Revision(31, 2),
+                                                 new Revision(31, 3), new Revision(2, 3),
+                                                 new Revision(1, 3), 4_000_000, 4096),
+                        ids, first::validate);
+                    require(reopened.committed() &&
+                                finish(session, Status.READY).plan().cost() == 0 &&
+                                session.phase(0).orElseThrow().model().equals(new Revision(4, 2)),
+                            "cost and model survive actual repair " + strategy);
+                }
+            }
+        }
+        VolumeContract.movementRequestProfile();
+        MixedContract.movementRequestProfile();
+        OrientedFollowingContract.movementRequestProfile(planner);
+    }
+    private static void failed(Runnable operation, Status expected, Issue issue) {
+        try {
+            operation.run();
+            throw new AssertionError("expected " + expected);
+        } catch (PlanningException error) {
+            require(error.report().status() == expected, "status " + error.report());
+            var report = error.movementRequestReport().orElseThrow();
+            require(report.issue() == issue && report.configuration().isEmpty() &&
+                        report.repair().isEmpty() && report.navigation().isEmpty(),
+                    "native issue without partial publication: " + report);
+        }
+    }
+    private static void require(boolean value, String why) {
+        if (!value)
+            throw new AssertionError(why);
+    }
+}

@@ -368,6 +368,12 @@ public final class MixedContract {
 
     private static NavigationProfile resolve(MixedRequest request, boolean smoothing, Policy orientation,
                                              RepairSettings repair) {
+        return resolve(request, smoothing, orientation, repair, null);
+    }
+
+    private static NavigationProfile resolve(MixedRequest request, boolean smoothing,
+                                             Policy orientation, RepairSettings repair,
+                                             MovementRequest.Policy movementPolicy) {
         var ground = request.ground();
         var caps = ground.limits();
         var settings = ground.settings();
@@ -394,6 +400,8 @@ public final class MixedContract {
         if (repair != null) {
             builder.repair(repair);
         }
+        if (movementPolicy != null)
+            builder.movementRequestPolicy(movementPolicy);
         return builder.resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(2048, 4096, 5, 64, 8192, 8192));
     }
 
@@ -506,12 +514,27 @@ public final class MixedContract {
     }
 
     static void requestProfile() {
+        requestProfile(false);
+    }
+    static void movementRequestProfile() {
+        requestProfile(true);
+    }
+    private static void requestProfile(boolean movementOverrides) {
         var request = fixture(4096, 4_000_000, 4);
+        var move = request.volume().moves().getFirst().movement().model();
+        var updatedModel = new Revision(move.identity(), move.revision() + 1);
         var world = new Host();
         world.localBounds = request.volume().domain().localBounds();
-        try (var parent = resolve(request);
-             var child =
-                 parent.forRequest(new NavigationRequest(new Revision(203, 1), Optional.empty(),
+        try (var parent = movementOverrides ? resolve(request, false, null, null,
+                                                      new MovementRequest.Policy(true, true, true))
+                                            : resolve(request);
+             var child = movementOverrides
+                             ? parent.forRequest(
+                                   MovementRequestContract.navigation(false),
+                                   MovementRequestContract.costOverride("volume", updatedModel),
+                                   MovementRequestContract.LIMITS)
+                             : parent.forRequest(
+                                   new NavigationRequest(new Revision(203, 1), Optional.empty(),
                                                          Optional.empty(), OptionalLong.empty()),
                                    new NavigationRequest.Limits(8192, 128, 4, 64, 4, 0))) {
             parent.close();
@@ -524,6 +547,18 @@ public final class MixedContract {
                     report = plan.advance(64);
                 require(report.status() == Status.READY && report.phases() == MODELS.size(),
                         "mixed chain uses shared request snapshot after parent closure");
+                if (movementOverrides) {
+                    boolean found = false;
+                    for (long i = 0; i < report.phases(); ++i) {
+                        var phase = plan.phase(i).orElseThrow();
+                        if (phase.model().identity() == move.identity()) {
+                            found = true;
+                            require(phase.model().equals(updatedModel) && phase.cost() == 0,
+                                    "mixed Volume phase applies the resolved objective");
+                        }
+                    }
+                    require(found, "mixed path retains its Volume segment");
+                }
             }
         }
     }

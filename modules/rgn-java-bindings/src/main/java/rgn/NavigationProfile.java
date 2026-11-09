@@ -27,6 +27,7 @@ import rgn.internal.ffm.RgnNamedProfileMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationRequestReport;
+import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnSteeringKey;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -100,6 +101,7 @@ public final class NavigationProfile implements AutoCloseable {
     private final long changedStates;
     private MemorySegment handle;
     private final Optional<NavigationRequest.Report> requestReport;
+    private final Optional<MovementRequest.Report> movementRequestReport;
 
     private NavigationProfile(MemorySegment handle, long setupWork, long changedStates) {
         this(handle, setupWork, changedStates, Optional.empty());
@@ -107,6 +109,13 @@ public final class NavigationProfile implements AutoCloseable {
 
     private NavigationProfile(MemorySegment handle, long setupWork, long changedStates,
                               Optional<NavigationRequest.Report> requestReport) {
+        this(handle, setupWork, changedStates, requestReport, Optional.empty());
+    }
+
+    private NavigationProfile(MemorySegment handle, long setupWork, long changedStates,
+                              Optional<NavigationRequest.Report> requestReport,
+                              Optional<MovementRequest.Report> movementRequestReport) {
+        this.movementRequestReport = movementRequestReport;
         this.requestReport = requestReport;
         this.handle = handle;
         this.setupWork = setupWork;
@@ -127,6 +136,7 @@ public final class NavigationProfile implements AutoCloseable {
         private PathFollowing.Settings following;
         private OrientedFollowing.Policy orientation;
         private RepairSettings repair;
+        private MovementRequest.Policy movementRequestPolicy;
         private NavigationRequest.Policy requestPolicy = new NavigationRequest.Policy(false, false);
 
         private Builder() {}
@@ -178,6 +188,11 @@ public final class NavigationProfile implements AutoCloseable {
 
         public Builder requestPolicy(NavigationRequest.Policy value) {
             requestPolicy = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public Builder movementRequestPolicy(MovementRequest.Policy value) {
+            movementRequestPolicy = Objects.requireNonNull(value);
             return this;
         }
 
@@ -244,8 +259,14 @@ public final class NavigationProfile implements AutoCloseable {
                 (builder.requestPolicy.search() ? RgnNative.rgnProfileRequestSearch() : 0) |
                 (builder.requestPolicy.path() ? RgnNative.rgnProfileRequestPath() : 0);
             RgnNavigationProfileOptions.allowedRequestSections(options, allowed);
-            int code = RgnNative.rgnNavigationProfileCreateConfigured(
-                input, entries, entryCount, keys, selectedCount, options, result, work);
+            int code =
+                builder.movementRequestPolicy == null
+                    ? RgnNative.rgnNavigationProfileCreateConfigured(
+                          input, entries, entryCount, keys, selectedCount, options, result, work)
+                    : RgnNative.rgnNavigationProfileCreateWithMovementPolicy(
+                          input, entries, entryCount, keys, selectedCount, options,
+                          MovementRequestWire.policy(call, builder.movementRequestPolicy), result,
+                          work);
             var status = Status.fromWire(code);
             if (status != Status.READY) {
                 throw failure(status, work.get(JAVA_LONG, 0));
@@ -275,25 +296,69 @@ public final class NavigationProfile implements AutoCloseable {
         try (var call = Arena.ofConfined()) {
             var output = call.allocate(ADDRESS);
             var report = RgnNavigationRequestReport.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnNavigationProfileResolveRequest(
+            int code = RgnNative.rgnNavigationProfileResolveRequest(
                 handle, NavigationRequestWire.request(call, request),
-                NavigationRequestWire.limits(call, limits), output, report));
-            if (status != Status.READY) {
-                throw failure(status, RgnNavigationRequestReport.work(report));
-            }
-            var child = output.get(ADDRESS, 0);
-            if (child.equals(MemorySegment.NULL)) {
-                throw new LinkageError("RGN returned no request configuration handle");
-            }
-            try {
-                var resolved = NavigationRequestWire.report(report);
-                return new NavigationProfile(child, resolved.work(), changedStates,
-                                             Optional.of(resolved));
-            } catch (Throwable error) {
-                RgnNative.rgnNavigationProfileDestroy(child);
-                throw error;
-            }
+                NavigationRequestWire.limits(call, limits), output, report);
+            return resolvedRequest(code, output, report, MemorySegment.NULL);
         }
+    }
+
+    /** Resolve data-only movement overrides under the root's explicit policy. */
+    public NavigationProfile forRequest(NavigationRequest request, MovementRequest movements,
+                                        MovementRequest.Limits limits) {
+        requireOpen();
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(movements);
+        Objects.requireNonNull(limits);
+        try (var call = Arena.ofConfined()) {
+            var wire = new SteeringWire(call, limits.wireBytes(), Long.MAX_VALUE);
+            var input = MovementRequestWire.request(wire, movements, limits);
+            var output = call.allocate(ADDRESS);
+            var report = RgnMovementRequestReport.allocate(call);
+            int code = RgnNative.rgnNavigationProfileResolveMovementRequest(
+                handle, NavigationRequestWire.request(call, request), input,
+                MovementRequestWire.limits(call, limits), output, report);
+            return resolvedRequest(code, output, RgnMovementRequestReport.navigation(report),
+                                   report);
+        } catch (SteeringWire.Failure error) {
+            throw failure(error.status, 0);
+        }
+    }
+
+    private NavigationProfile resolvedRequest(int code, MemorySegment output, MemorySegment report,
+                                              MemorySegment movements) {
+        var status = Status.fromWire(code);
+        if (status != Status.READY) {
+            // Reentrant calls leave outputs untouched. A Java conversion failure
+            // never reaches this method, so neither path fabricates native details.
+            var details = movements.equals(MemorySegment.NULL) || status == Status.REENTRANT
+                              ? null
+                              : MovementRequestWire.report(movements);
+            throw new PlanningException(
+                new Report(status, RgnNavigationRequestReport.work(report), 0, 0, 0), null,
+                details);
+        }
+        var child = output.get(ADDRESS, 0);
+        if (child.equals(MemorySegment.NULL)) {
+            throw new LinkageError("RGN returned no request configuration handle");
+        }
+        try {
+            var nativeReport = movements.equals(MemorySegment.NULL)
+                                   ? Optional.<MovementRequest.Report>empty()
+                                   : Optional.of(MovementRequestWire.report(movements));
+            var navigation = nativeReport.isPresent()
+                                 ? nativeReport.orElseThrow().navigation().orElseThrow()
+                                 : NavigationRequestWire.report(report);
+            return new NavigationProfile(child, navigation.work(), changedStates,
+                                         Optional.of(navigation), nativeReport);
+        } catch (Throwable error) {
+            RgnNative.rgnNavigationProfileDestroy(child);
+            throw error;
+        }
+    }
+
+    public Optional<MovementRequest.Report> movementRequestReport() {
+        return movementRequestReport;
     }
 
     public Optional<NavigationRequest.Report> requestReport() { return requestReport; }

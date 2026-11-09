@@ -114,6 +114,12 @@ final class OrientedFollowingContract {
     }
 
     private static NavigationProfile groundProfile(GroundRequest request, Options options, RepairSettings repair) {
+        return groundProfile(request, options, repair, null);
+    }
+
+    private static NavigationProfile groundProfile(GroundRequest request, Options options,
+                                                   RepairSettings repair,
+                                                   MovementRequest.Policy movementPolicy) {
         var caps = request.limits();
         var settings = request.settings();
         var builder = profile(options, settings.strategy(),
@@ -125,6 +131,8 @@ final class OrientedFollowingContract {
         if (repair != null) {
             builder.repair(repair);
         }
+        if (movementPolicy != null)
+            builder.movementRequestPolicy(movementPolicy);
         return builder.resolve(new Revision(199, 1), new Revision(200, 1),
             new NavigationProfile.SetupLimits(4096, 4096, 1, 32, 8192, 8192));
     }
@@ -141,11 +149,27 @@ final class OrientedFollowingContract {
     }
 
     static void requestProfile(GroundPlanner planner) {
+        requestProfile(planner, false);
+    }
+    static void movementRequestProfile(GroundPlanner planner) {
+        requestProfile(planner, true);
+    }
+    private static void requestProfile(GroundPlanner planner, boolean movementOverrides) {
         var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
         var host = new Host(false, false, false);
-        try (var parent = groundProfile(request, options(host, 4096));
-             var child =
-                 parent.forRequest(new NavigationRequest(new Revision(203, 1), Optional.empty(),
+        var move = request.moves().getFirst().model();
+        var updatedModel = new Revision(move.identity(), move.revision() + 1);
+        try (var parent = movementOverrides
+                              ? groundProfile(request, options(host, 4096), null,
+                                              new MovementRequest.Policy(false, true, false))
+                              : groundProfile(request, options(host, 4096));
+             var child = movementOverrides
+                             ? parent.forRequest(MovementRequestContract.navigation(false),
+                                                 MovementRequestContract.costOverride("host-motion",
+                                                                                      updatedModel),
+                                                 MovementRequestContract.LIMITS)
+                             : parent.forRequest(
+                                   new NavigationRequest(new Revision(203, 1), Optional.empty(),
                                                          Optional.empty(), OptionalLong.empty()),
                                    new NavigationRequest.Limits(8192, 128, 4, 64, 4, 128))) {
             require(child.requestReport().orElseThrow().configuration().sharedFollowingTable(),
@@ -156,8 +180,10 @@ final class OrientedFollowingContract {
                                               AttemptLimits.from(request.limits()),
                                               new Binding(FRAME, host, host::sample, 4096))) {
                 child.close();
-                drive(prepare(plan, new Revision(203, 1)), host, request.body(), request.world(),
-                      request.start(), request.goal());
+                var admitted =
+                    prepare(plan, new Revision(203, 1), movementOverrides ? updatedModel : null);
+                drive(admitted, host, request.body(), request.world(), request.start(),
+                      request.goal());
             }
         }
     }
@@ -307,11 +333,19 @@ final class OrientedFollowingContract {
     private static Admission prepare(Plan plan) { return prepare(plan, new Revision(199, 1)); }
 
     private static Admission prepare(Plan plan, Revision configuration) {
+        return prepare(plan, configuration, null);
+    }
+
+    private static Admission prepare(Plan plan, Revision configuration, Revision expectedModel) {
         var report = plan.report();
         for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
             report = plan.advance(8);
         }
         require(report.status() == Status.READY && report.phases() >= 2, "profile-oriented guide " + report);
+        if (expectedModel != null)
+            require(plan.phase(0).orElseThrow().model().equals(expectedModel) &&
+                        plan.phase(0).orElseThrow().cost() == 0,
+                    "oriented request preserves the changed model");
         var admitted = plan.follow(admission(plan.followingGuide().orElseThrow()));
         require(admitted.policy().orElseThrow().configuration().equals(configuration),
                 "admission retains the resolved profile revision");

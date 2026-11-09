@@ -18,9 +18,9 @@ import rgn.NavigationRequest.Search;
 import rgn.dsl.GroundNavigation;
 
 public final class ProfileRequestContract {
-    private static final NavigationRequest.Limits RESOLUTION =
+    static final NavigationRequest.Limits RESOLUTION =
         new NavigationRequest.Limits(8192, 128, 4, 64, 4, 128);
-    private static final GroundRequest FIXTURE = GroundContract.request(12, 1024, 4_000_000);
+    static final GroundRequest FIXTURE = GroundContract.request(12, 1024, 4_000_000);
     private ProfileRequestContract() {}
 
     public static void main(String[] args) throws Exception {
@@ -38,7 +38,7 @@ public final class ProfileRequestContract {
             "PASS request profiles: permissions, lifetime/physics, resources, repair, orientation");
     }
 
-    private static NavigationProfile.Builder builder() {
+    static NavigationProfile.Builder builder() {
         var values = FIXTURE.settings();
         var caps = FIXTURE.limits();
         return NavigationProfile.profile()
@@ -55,7 +55,7 @@ public final class ProfileRequestContract {
                        List.of("surface"));
     }
 
-    private static NavigationProfile root(NavigationProfile.Builder builder) {
+    static NavigationProfile root(NavigationProfile.Builder builder) {
         return builder.resolve(new Revision(200, 1), new Revision(201, 1),
                                new NavigationProfile.SetupLimits(8192, 4096, 4, 64, 8192, 8192));
     }
@@ -114,8 +114,7 @@ public final class ProfileRequestContract {
         }
     }
 
-    private static GroundNavigation.Request chain(GroundPlanner planner,
-                                                  NavigationProfile profile) {
+    static GroundNavigation.Request chain(GroundPlanner planner, NavigationProfile profile) {
         var values = FIXTURE.settings();
         var caps = FIXTURE.limits();
         return new GroundNavigation(planner)

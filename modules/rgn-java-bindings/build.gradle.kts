@@ -285,7 +285,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContrac
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
     "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
-    "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java", "rgn/BindingPackageContract.java")
+    "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java", "rgn/MovementRequestContract.java", "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -411,6 +411,8 @@ val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract"
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
 val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRouteContract")
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
+val testMovementRequestJava = bindingTest("testMovementRequestJava", "rgn.MovementRequestContract")
+bindingTest("testMovementRequestPackage", "rgn.MovementRequestContract", packaged = true)
 val testProfileRequestJava = bindingTest("testProfileRequestJava", "rgn.ProfileRequestContract")
 bindingTest("testProfileRequestPackage", "rgn.ProfileRequestContract", packaged = true)
 val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.DestinationFieldContract")
@@ -418,5 +420,5 @@ bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packa
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testDimensionJava,
-        testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava, testProfileRequestJava)
+        testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava, testProfileRequestJava, testMovementRequestJava)
 }

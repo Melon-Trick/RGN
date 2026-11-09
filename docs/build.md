@@ -5395,9 +5395,10 @@ T167 est terminée dans ce périmètre ; la qualification globale reste ouverte.
 
 ## Couverture des contrats C++ / C / Java / chaînes — T168
 
-Audit statique du 9 novembre 2026, sur les déclarations et consommateurs du
-commit `2fd4951fa`. Les preuves citées sont celles des lots concernés : cet
-inventaire ne les rejoue pas et ne qualifie pas une parité exhaustive. Le C
+Audit initial du 9 novembre 2026, sur les déclarations et consommateurs du
+commit `2fd4951fa`, actualisé après les raccords T168/T169 ci-dessous. Les preuves
+citées sont celles des lots concernés : cet inventaire ne les rejoue pas et
+ne qualifie pas une parité exhaustive. Le C
 ci-dessous est le transport `src/main/cpp/transport/navigation.h` du module
 `rgn-java-bindings` ; son `build.gradle.kts` sélectionne les déclarations FFM.
 Les façades résident dans `src/main/java/rgn` du même module. Une chaîne
@@ -5409,7 +5410,7 @@ du transport reste un écart U25.
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `RgnGroundInput`, `RgnVolumeInput`, repères mixtes ; `GroundRequest`, `VolumeRequest`, `MixedRequest`, `RegionalGeometry` | Mondes des trois chaînes ; [dimensions](#dimensional-qualification), [profil commun](#shared-native-navigation-profile) | Les demandes ordinaires reconstruisent leur vue ; pas de handle Java générique pour chaque ressource géométrique |
 | Déclarations, samples, séquences, catalogue `movement/` | `RgnMove`, sampled search, séquences, `RgnNamedProfileMove` ; requests et `NavigationProfile` | Catalogue + sélection explicite ; [profil](#shared-native-navigation-profile), [pose hôte](#resolved-oriented-following) | Pas toute extension opaque `MovementModel` C++, ni catalogue autonome partageable Java |
-| `navigation/configuration.h` | Création de profils et variantes orientées/incrémentales ; `NavigationProfile` | `.usingProfile(...)` des trois domaines ; [T140–T143](#incremental-navigation-profile) | **Écart initial : overrides de requête, permissions et provenance natives non exposés.** Le C autorise seulement sa dérivation incrémentale interne |
+| `navigation/configuration.h` | Profils statiques/orientés/incrémentaux et surcharges de requêtes ; `NavigationProfile`, `NavigationRequest`, `MovementRequest` | `.usingProfile(...)` des trois domaines ; [ressources T168](#java-request-configuration), [mouvements T169](#java-movement-request) | Recherche/chemin et sélection/objectifs/génération exposés sous permissions avec provenance ; les autres blocs de `NavigationOverrides` restent absents du transport |
 | Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `GroundRequest.Strategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² absente du noyau actuel |
@@ -5425,11 +5426,11 @@ U25. Les services Java directs du tableau constituent le chemin explicite actuel
 pour les capacités avancées. Extensions des registres, résolution typée complète
 et chaînage général restent des écarts du point bindings de `remaining.md`.
 
-Priorité : raccorder les surcharges de ressources d'une requête au résolveur
-commun, utile aux trois domaines, sans nouveau solveur/mouvement. Commencer par
-recherche et chemin ; les autres blocs physiques, la sélection et les objectifs
-de mouvements restent des écarts explicites jusqu'à leur qualification. L'audit
-seul ne ferme aucune case.
+T168/T169 raccordent maintenant recherche/chemin et sélection/objectifs/génération
+au résolveur commun des trois domaines. Prochaine priorité : les autres sections
+typées de `NavigationOverrides`, sans duplication de résolution ni nouveau solveur.
+Le catalogue autonome, les extensions de registres et le chaînage général restent
+ouverts. L'audit seul ne ferme aucune case.
 
 Sources revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
 [ABI/durées de vie FFM, Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
@@ -5682,3 +5683,99 @@ T168/T169 et leurs paquets passent. Chaque séquence réutilise une seule
 distribution jextract 25 temporaire vérifiée, supprimée après les essais.
 Ce résultat valide le lancement et la couverture sélectionnée, pas toutes les
 extensions du binding ni tous les caractères possibles des chemins hôtes.
+
+
+<a id="java-movement-request"></a>
+
+### Surcharges de mouvements en Java — fin de T169
+
+U03/U04/U07/U25 prolongent le [transport C](#native-movement-request) sans copier
+sa résolution. `MovementRequest` décrit sélection optionnelle, patches de
+coût/priorité avec révision de modèle, génération restrictive et limites.
+Les listes sont possédées et immuables ; absence de sélection et liste vide
+restent distinctes. `NavigationProfile.Builder.movementRequestPolicy(...)`
+autorise séparément sélection, objectifs et génération, refusés par défaut.
+La surcharge `forRequest(NavigationRequest, MovementRequest, MovementRequest.Limits)`
+retourne le même type de profil, utilisable dans les trois chaînes existantes.
+
+Le C++ décide des permissions, révisions, possibilités physiques et quotas.
+Java encode les données et conserve ses rapports : provenance, entrées
+partagées/modifiées, travail et mémoire nouveaux. `movementRequestReport()`
+reste inspectable après fermeture du profil. `PlanningException` conserve son
+rapport existant et ajoute un rapport de mouvements optionnel. Un refus Java
+avant appel ne fabrique pas de rapport natif. Une entrée réentrante C laisse
+les outputs intacts : son code de retour est traité avant tout décodage.
+Les deux surcharges de requête partagent la publication du handle ; après son
+acquisition, échec de décodage ou de construction Java détruit le fils natif.
+Aucun parent Java n'est retenu pour prolonger artificiellement sa durée de vie.
+
+Les limites distinguent les octets des entrées de mouvements encodées par Java,
+le scratch de conversion C et le pic commun des nouvelles tables. Les contrôles
+fixes de navigation/FFM, VM/allocateur, données appelantes et tables héritées
+restent séparés. Le rapport mémoire natif ne mesure pas le scratch Java ni le
+RSS total. Pour R patches, K unités UTF-16 de clés et D durées, la conversion
+Java est O(R+K+D), avec stockage wire borné ; création des records et travail
+natif suivent leurs propres coûts. Aucun gain CPU/RSS n'est revendiqué.
+
+Exemple avec révisions, mouvements et ressources choisis par l'hôte :
+
+```java
+var root = builder.movementRequestPolicy(new MovementRequest.Policy(true, true, true))
+    .resolve(profileRevision, catalogueRevision, setupLimits);
+try (root; var snapshot = root.forRequest(requestVersions, movementOverrides, requestLimits)) {
+    var request = navigation.agent(body).usingProfile(snapshot, groundSource)
+        .in(world).from(start).goal(goal);
+}
+```
+
+Les alternatives auraient dupliqué les décisions natives ou le protocole
+par domaine. Une nouvelle hiérarchie d'erreurs aurait changé les captures
+existantes ; le rapport optionnel préserve leur comportement. Sources
+indépendantes revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Java 25 Linker, ABI et durée de vie](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Google AIP-180, compatibilité](https://google.aip.dev/180). Leurs apports
+motivent interfaces/propriété, transport exact et compatibilité ; AIP-180
+concerne protobuf/JSON, pas une extension de disposition C. Les tests ci-dessous
+qualifient le raccord et non la parité exhaustive du produit.
+
+**Cinq catégories Java passent sur Windows/Linux x64, dans le build et dans
+le paquet installé** :
+
+- Sélection héritée, sous-liste immuable, liste vide donnant NO_PATH, doublons
+  et refus d'un mouvement présent au catalogue mais exclu par le profil.
+- Coût du vrai plan ramené à zéro, nouvelle révision du modèle, parent inchangé,
+  deux gabarits dont le grand reste bloqué, et permissions séparées. Les
+  collisions couvrent aussi un modèle hérité exclu de la sélection de requête.
+- Distance de génération réduite produisant plusieurs phases bornées ; distance
+  nulle sans chemin ; distance, nouvelle durée ou multiplicité ajoutée refusées.
+- Quotas de table/travail inférieurs d'un octet/crédit au besoin, conversion
+  native et wire Java sans mémoire ; erreurs typées sans résultat partiel ;
+  fermeture, mauvais thread, réentrance et interdiction d'ancêtres requêtes.
+- Consommation Ground/Volume/mixte après fermeture des profils ; LPA*, D* Lite
+  et D* conservent coût et modèle sur READY → NO_PATH → READY ; le suivi orienté
+  partage sa table, admet la nouvelle configuration et atteint l'arrivée.
+
+Le scénario incrémental garde des vues planning/live distinctes et publie
+explicitement le monde réellement observé par la vue courante. Réparer le
+planning n'effectue pas cette publication. L'inspection du modèle orienté
+précède son transfert à l'autorité de suivi ; aucune phase absente après
+admission n'est interprétée comme une preuve de calcul ou d'arrivée.
+
+Les régressions Java directes `testProfileRequestJava`, `testGroundJava`,
+`testVolumeJava`, `testMixedJava`, `testGroundSessionJava`, `testSteeringJava`
+passent sur les deux OS. Les **18 CTests par OS** du lot C restent les preuves
+du protocole natif inchangé. FFM est régénéré du même en-tête sur chaque OS,
+avec jextract 25 vérifié puis retiré du temporaire ; paquets/builds réutilisés.
+Le paquet Windows s'exécute avec PATH limité à System32, Linux sans
+LD_LIBRARY_PATH/LD_PRELOAD. Le précontrôle négatif du JAR explique l'avertissement
+VM Linux avant le chargement correct du natif.
+Formateur Java 22.1.8 sur dix fichiers : plages modifiées dans les fichiers
+existants, caractères non blancs et idempotence vérifiés. Le code C++ du lot
+Java n'a pas changé ; le nommage/format natifs sont qualifiés dans l'unité C.
+Pas de campagne Studio/Paper ni de nouvelle mesure d'optimisation du noyau.
+
+T169 est terminée dans ce périmètre. Les priorités sont transmises au contrat
+natif ; ce lot ne qualifie pas une politique humaine de départage générale.
+La lecture détaillée des entrées, les définitions opaques, les registres
+utilisateurs, les autres blocs d'overrides et le DSL général restent des écarts
+explicites de l'audit. La case globale bindings reste ouverte.

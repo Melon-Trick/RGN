@@ -74,7 +74,7 @@ final class NavigationRequestWire {
             RgnNavigationConfigurationInfo.sharedMovementTable(value) != 0,
             RgnNavigationConfigurationInfo.sharedFollowingTable(value) != 0);
     }
-    private static Origin origin(int wire) {
+    static Origin origin(int wire) {
         if (wire == RgnNative.rgnOriginCommon())
             return Origin.COMMON;
         if (wire == RgnNative.rgnOriginProfile())
