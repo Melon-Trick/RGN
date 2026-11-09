@@ -567,6 +567,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Catmull–Rom. [Sélection Studio T26d](docs/studio.md#studio-smoothing-selection)
   qualifiée pour la clé unique, la chaîne, l'édition et les permissions,
   avec arrivée observée en Volume. Les autres passes de U24 restent ouvertes.
+  La spline cubique naturelle est absente ; [T171](objectif.md) instruit son
+  raccord mathématique/physique et sa sélection dans le registre commun,
+  sans confondre les tangentes Catmull–Rom et les conditions naturelles.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.
