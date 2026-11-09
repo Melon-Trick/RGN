@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.motion.steering.modes;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -7,14 +7,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundExecution.Observation;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnFlockInfluence;
 import rgn.internal.ffm.RgnFlockInput;
 import rgn.internal.ffm.RgnFlockReport;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -25,18 +29,19 @@ public final class Flock {
     public record Influence(double radius, double weight) {}
 
     public record Settings(Influence separation, Influence cohesion, Influence alignment,
-                           double separationSpeed, double cohesionSpeed) {}
+        double separationSpeed, double cohesionSpeed) {}
 
     /** Group IDs are unsigned 64-bit patterns in snapshot actor order. Zero means unassigned. */
     public record Membership(Revision population, long[] groups) {}
 
     public record Request(int actorIndex, Observation observed, Revision frame,
-                          Membership membership, Settings settings) {}
+        Membership membership, Settings settings) {}
 
-    public record ActorRequest(int actorIndex, Observation observed, Revision frame, Settings settings) {}
+    public record
+        ActorRequest(int actorIndex, Observation observed, Revision frame, Settings settings) {}
 
     public record Limits(long work, long maximumGroupBytes, long maximumScratchBytes,
-                         long maximumCandidates, long maximumWireBytes) {
+        long maximumCandidates, long maximumWireBytes) {
         public Limits {
             if (work < 0 || maximumGroupBytes < 0 || maximumScratchBytes < 0
                 || maximumCandidates < 0 || maximumWireBytes < 0) {
@@ -46,10 +51,10 @@ public final class Flock {
     }
 
     public record Preferences(Optional<Vec3> separation, Optional<Vec3> cohesion,
-                              Optional<Vec3> alignment, Optional<Vec3> velocity) {}
+        Optional<Vec3> alignment, Optional<Vec3> velocity) {}
 
-    public record Outcome(Status status, Optional<Preferences> preferences,
-                          long candidates, long work, long wireBytes, long scratchPeakBytes) {}
+    public record Outcome(Status status, Optional<Preferences> preferences, long candidates,
+        long work, long wireBytes, long scratchPeakBytes) {}
 
     public record BatchLimits(Limits shared, int maximumRequests) {
         public BatchLimits {
@@ -60,18 +65,18 @@ public final class Flock {
     }
 
     /** One attempted request. Work excludes the encoding shared by the batch. */
-    public record Evaluation(Status status, Optional<Preferences> preferences,
-                             long candidates, long work, long scratchPeakBytes) {}
+    public record Evaluation(Status status, Optional<Preferences> preferences, long candidates,
+        long work, long scratchPeakBytes) {}
 
     /** READY means all requests were attempted. Each evaluation carries its own status. */
     public record BatchOutcome(Status status, List<Evaluation> evaluations, int unprocessed,
-                               long work, long wireBytes, long scratchPeakBytes) {}
+        long work, long wireBytes, long scratchPeakBytes) {}
 
     private Flock() {}
 
     /** Borrow a snapshot on its owner thread and an unchanged group table for this invocation. */
     public static Outcome evaluate(AvoidanceSnapshot snapshot, Request request, Limits limits) {
-        var handle = snapshot.handle();
+        var handle = NativeAvoidanceSnapshot.handle(snapshot);
         var membership = request.membership();
         int count = membership.groups().length;
         if (!validIndex(request.actorIndex(), count)) {
@@ -84,10 +89,12 @@ public final class Flock {
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, limits.maximumWireBytes(), 0);
             try {
-                var actor = new ActorRequest(request.actorIndex(), request.observed(), request.frame(), request.settings());
-                var result = encode(handle, wire, membership, limits).evaluate(actor, limits.work() - count);
-                return new Outcome(result.status(), result.preferences(), result.candidates(), count + result.work(),
-                    wire.used(), result.scratchPeakBytes());
+                var actor = new ActorRequest(
+                    request.actorIndex(), request.observed(), request.frame(), request.settings());
+                var result =
+                    encode(handle, wire, membership, limits).evaluate(actor, limits.work() - count);
+                return new Outcome(result.status(), result.preferences(), result.candidates(),
+                    count + result.work(), wire.used(), result.scratchPeakBytes());
             } catch (SteeringWire.Failure failure) {
                 return refused(failure.status, wire.used());
             }
@@ -99,8 +106,8 @@ public final class Flock {
      * Stops after the first work-limit refusal. The remaining suffix is reported as unprocessed.
      */
     public static BatchOutcome evaluateBatch(AvoidanceSnapshot snapshot, Membership membership,
-                                             List<ActorRequest> requests, BatchLimits limits) {
-        var handle = snapshot.handle();
+        List<ActorRequest> requests, BatchLimits limits) {
+        var handle = NativeAvoidanceSnapshot.handle(snapshot);
         int requestCount = requests.size();
         if (requestCount > limits.maximumRequests()) {
             return refusedBatch(Status.MEMORY_LIMIT, requestCount, 0);
@@ -125,8 +132,8 @@ public final class Flock {
         }
     }
 
-    private static BatchOutcome evaluateBatch(Call call, List<ActorRequest> requests, int count,
-                                             long work, long wireBytes) {
+    private static BatchOutcome evaluateBatch(
+        Call call, List<ActorRequest> requests, int count, long work, long wireBytes) {
         var entries = new ArrayList<Evaluation>();
         long remaining = work - call.count();
         long peakScratch = 0;
@@ -152,8 +159,8 @@ public final class Flock {
         if (status == Status.READY && (entries.size() != count || iterator.hasNext())) {
             status = Status.INVALID;
         }
-        return new BatchOutcome(status, Collections.unmodifiableList(entries), count - entries.size(),
-            work - remaining, wireBytes, peakScratch);
+        return new BatchOutcome(status, Collections.unmodifiableList(entries),
+            count - entries.size(), work - remaining, wireBytes, peakScratch);
     }
 
     private static BatchOutcome refusedBatch(Status status, int unprocessed, long wireBytes) {
@@ -175,13 +182,15 @@ public final class Flock {
         return new Outcome(status, Optional.empty(), 0, 0, wireBytes, 0);
     }
 
-    private static Call encode(MemorySegment snapshot, SteeringWire wire, Membership membership, Limits limits) {
+    private static Call encode(
+        MemorySegment snapshot, SteeringWire wire, Membership membership, Limits limits) {
         var input = RgnFlockInput.allocate(wire);
         var report = RgnFlockReport.allocate(wire);
         var groups = membership.groups();
-        var encoded = wire.allocate((long) groups.length * JAVA_LONG.byteSize(), JAVA_LONG.byteAlignment());
+        var encoded =
+            wire.allocate((long) groups.length * JAVA_LONG.byteSize(), JAVA_LONG.byteAlignment());
         MemorySegment.copy(groups, 0, encoded, JAVA_LONG, 0, groups.length);
-        GroundWire.write(RgnFlockInput.population(input), membership.population());
+        GeometryWire.write(RgnFlockInput.population(input), membership.population());
         RgnFlockInput.maximumGroupBytes(input, limits.maximumGroupBytes());
         RgnFlockInput.maximumScratchBytes(input, limits.maximumScratchBytes());
         RgnFlockInput.maximumCandidates(input, limits.maximumCandidates());
@@ -189,15 +198,15 @@ public final class Flock {
     }
 
     private record Call(MemorySegment snapshot, MemorySegment input, MemorySegment report,
-                        MemorySegment groups, int count) {
+        MemorySegment groups, int count) {
         Evaluation evaluate(ActorRequest request, long nativeWork) {
             if (!validIndex(request.actorIndex(), count)) {
                 return new Evaluation(Status.INVALID, Optional.empty(), 0, 0, 0);
             }
             var settings = request.settings();
             // The observation writer sets the presence flags on every call.
-            ExecutionWire.write(RgnFlockInput.observed(input), request.observed());
-            GroundWire.write(RgnFlockInput.frame(input), request.frame());
+            MovementWire.write(RgnFlockInput.observed(input), request.observed());
+            GeometryWire.write(RgnFlockInput.frame(input), request.frame());
             writeInfluence(RgnFlockInput.separation(input), settings.separation());
             writeInfluence(RgnFlockInput.cohesion(input), settings.cohesion());
             writeInfluence(RgnFlockInput.alignment(input), settings.alignment());
@@ -205,9 +214,12 @@ public final class Flock {
             RgnFlockInput.cohesionSpeed(input, settings.cohesionSpeed());
             RgnFlockInput.actorIndex(input, request.actorIndex());
             RgnFlockInput.work(input, nativeWork);
-            var status = NativeStatus.decode(RgnNative.rgnSteeringEvaluateFlock(snapshot, input, groups, count, report));
-            return new Evaluation(status, status == Status.READY ? Optional.of(preferences(report)) : Optional.empty(),
-                RgnFlockReport.candidates(report), RgnFlockReport.work(report), RgnFlockReport.scratchPeakBytes(report));
+            var status = NativeStatus.decode(
+                RgnNative.rgnSteeringEvaluateFlock(snapshot, input, groups, count, report));
+            return new Evaluation(status,
+                status == Status.READY ? Optional.of(preferences(report)) : Optional.empty(),
+                RgnFlockReport.candidates(report), RgnFlockReport.work(report),
+                RgnFlockReport.scratchPeakBytes(report));
         }
     }
 
@@ -225,6 +237,6 @@ public final class Flock {
     }
 
     private static Optional<Vec3> vector(MemorySegment value, int present) {
-        return present == 0 ? Optional.empty() : Optional.of(GroundWire.point(value));
+        return present == 0 ? Optional.empty() : Optional.of(GeometryWire.point(value));
     }
 }

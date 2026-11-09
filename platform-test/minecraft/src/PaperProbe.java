@@ -1,12 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
+import com.destroystokyo.paper.event.server.ServerTickEndEvent;
+import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.logging.Level;
-import com.destroystokyo.paper.event.server.ServerTickEndEvent;
-import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -17,25 +17,25 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import rgn.GroundExecution;
 import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
-import rgn.GroundPlanner;
+import rgn.GroundExecution;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
-import rgn.GroundSession;
+import rgn.GroundPlanner;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Input;
+import rgn.GroundSession;
 import rgn.NavigationSession.Departure;
 import rgn.NavigationSession.PathStep;
 import rgn.NavigationSession.StoppedDeparture;
 import rgn.NavigationSession.Strategy;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Reading;
+import rgn.movement.Observation;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.minecraft.probe.Fixture.DURATION;
 import static rgn.minecraft.probe.Fixture.GOAL;

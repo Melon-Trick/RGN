@@ -1,29 +1,29 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
+import com.destroystokyo.paper.event.server.ServerTickEndEvent;
+import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.logging.Level;
-import com.destroystokyo.paper.event.server.ServerTickEndEvent;
-import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.MixedPlanner;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.PaperMixedPlan.Scenario;
 import rgn.minecraft.probe.TickJourney.Reading;
+import rgn.movement.Observation;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.minecraft.probe.Fixture.REGION;
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;

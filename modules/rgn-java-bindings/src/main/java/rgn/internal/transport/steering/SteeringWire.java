@@ -29,6 +29,7 @@ import rgn.internal.ffm.RgnSteeringExtendedReport;
 import rgn.internal.ffm.RgnSteeringFacing;
 import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
+import rgn.internal.ffm.RgnSteeringFieldObservation;
 import rgn.internal.ffm.RgnSteeringFrame;
 import rgn.internal.ffm.RgnSteeringGuardNode;
 import rgn.internal.ffm.RgnSteeringGuardSelection;
@@ -51,6 +52,7 @@ import rgn.internal.ffm.RgnSteeringTerm;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.motion.steering.Steering.Acceleration;
 import rgn.motion.steering.Steering.AngularVelocityTarget;
@@ -83,6 +85,7 @@ import rgn.motion.steering.Steering.TargetMotion;
 import rgn.motion.steering.Steering.Term;
 import rgn.motion.steering.Steering.Velocity;
 import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.support.Status;
 
 public final class SteeringWire implements SegmentAllocator {
@@ -756,5 +759,11 @@ public final class SteeringWire implements SegmentAllocator {
     public static Report refusal(Status status, Issue issue, long wireBytes) {
         return new Report(status, issue, Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty(), 0, wireBytes, 0, 0);
+    }
+    public static void writeFieldObservation(MemorySegment output, Observed input) {
+        MovementWire.write(RgnSteeringFieldObservation.body(output), input.body());
+        SteeringWire.writeEpoch(
+            RgnSteeringFieldObservation.epoch(output), input.epoch().steering());
+        GeometryWire.write(RgnSteeringFieldObservation.field(output), input.epoch().guide());
     }
 }

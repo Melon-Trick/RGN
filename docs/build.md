@@ -6615,3 +6615,81 @@ en classpath, sans promesse JPMS. Cinquante-sept fichiers restent à la racine ;
 cibles/modes, évitement, navigation et coordination restent ouverts. Les recettes
 possédées par profil et la composition conditionnelle durable restent dans T172
 après cette priorité d'organisation. Backlog global toujours 17/22.
+
+
+<a id="java-steering-modes"></a>
+
+## Cibles/modes Java, observation et snapshot — T172 P17
+
+Le service SteeringTargets rejoint motion/steering ; FieldSteering,
+QueueSteering, SectionSteering, SideSteering, TrafficSteering, YieldSteering
+et Flock sont sous motion/steering/modes. Leurs calculs restent ceux du kernel
+C++. TargetWire détient les lectures/rapports/arènes bornées partagés, sans
+ouvrir un helper FFM sur la façade de cibles. Le champ observé commun à
+FieldSteering/DestinationField est encodé une fois dans SteeringWire.
+
+Observation est désormais movement.Observation, avec les composantes exactes
+body/source/version/time/state/owner. MovementWire reprend les deux conversions
+et ExecutionWire délègue. Une donnée physique déclarée ne donne aucune authority.
+Le flag owner absent reste distinct d'un owner dont la révision vaut zéro ;
+la relecture d'un même buffer est qualifiée dans BindingRuntime.
+
+AvoidanceSnapshot et AvoidanceTrace sont sous motion/avoidance. Le snapshot
+est une interface, implémentée par l'unique NativeAvoidanceSnapshot interne :
+aucun wrapper ou état de durée de vie supplémentaire par consommateur. Les
+contrôles thread/close et le build, quotas, copie native et cleanup sont conservés.
+Le raccord vérifie le type propriétaire, refuse un objet Java externe avant la
+preuve native et ne transforme pas l'identité d'un objet en pointeur.
+GroupWire est sous internal/transport/coordination, avec préflights, acteurs,
+epochs, rapports et callback de bornes ; il ne possède aucun planHandle.
+
+Comparaisons à 8e3a62cb7 après normalisation des imports/espaces et seules
+délégations de frontière : les sept corps de modes et les opérations publiques
+de cibles sont conservés ; idem codec de groupe, trace, build/cleanup/thread/
+close de snapshot, conversions d'observation et encodage de champ. Le record
+Observation conserve noms/ordre/types des champs. Les protocoles physiques
+GroundExecution, GroupStart, GroupStop et SteeringPhase sont inchangés.
+Aucun source C++, DTO/ABI C 4, calcul natif ou grant modifié.
+
+Dix tâches ciblées distinctes passent par OS Windows/Linux x64 :
+- SteeringModes direct/paquet : cinq catégories valeurs, physique Ground/Volume,
+  validité, ownership et ressources. Le runner réutilise SteeringPhaseContract
+  et FlockBatchContract sans Following/OrientedFollowing/Studio.
+- SteeringComposition direct/paquet : axes, validité, ressources, gardes,
+  extensions, plus prédictions/cibles/collections/exploration directement touchées.
+- GroupJava : starts/stops, trace externe, corps indépendants, arrivées, freinage,
+  maintien, reçus exacts, révisions et quotas ; Ground Plan et Volume Session.
+  Un snapshot Java étranger est refusé avant entrée native ; les refus de
+  thread/fermeture existants et la comparaison raw/shared sont conservés.
+- RecipePhase direct/paquet : effets physiques, validité, ownership, ressources,
+  continuation sous le grant restant. Les sources peuvent fermer après admission.
+- BindingRuntime direct/paquet : chargement/ABI, statuts, valeurs, lifetimes,
+  contrôles. Les anciens noms racine et GroundExecution$Observation sont absents
+  des JAR, et les nouveaux contrats présents.
+- DestinationFieldJava : cinq catégories couvrant recherche Ground/Volume,
+  ownership/callback/thread, révisions/erreurs/quotas, admission physique et
+  préférences ; le corps d'encodage partagé est conservé.
+
+Mesures comparables Windows/Linux : formation, tailles 1/3/16/128, work=4,
+wire=432 et conversion=32 octets ; queue, tailles 2/16/128, work=2 et wire=400.
+Flock batch A=128/G=16 : work=1164 contre 3084 en appels séparés, wire=1432
+contre 22912 octets, scratchPeak=64 ; ces résultats du banc existant n'établissent
+pas un nouveau gain CPU de ce rangement. Preuve start partagée, quatre tentatives :
+rawWork=8668/sharedWork=2533, buildWork=2045 ; stop 8380/2284, buildWork=2032.
+L'ouverture physique de recette Ground reste 74 crédits. Ne pas interpréter ces
+unités logiques comme des microsecondes ou une nouvelle limite temps réel.
+
+Tous les consommateurs main/contrats sont compilés. Les adaptateurs Minecraft
+touchés par le déplacement Observation sont recompilés sur les deux OS ; leurs
+contrats client et Paper géométrie/états/protocole passent hors serveur.
+Aucune nouvelle session serveur, dépendance distante ou copie d'arbre SDK.
+Arbres, JAR de bench et paquets existants réutilisés ; dix-neuf fichiers Java
+du lot formatés/vérifiés avec clang-format 22.1.8, tokens préservés.
+Le document utilisateur steering est préservé et exclu du commit.
+
+[Architecture, alternatives, trois sources indépendantes et limites](architecture.md#java-family-packages).
+Les noms binaires Java changent et nécessitent recompilation ; internal reste
+conventionnel en classpath. GroupStart/GroupStop et leur metadata historique,
+le raccord physique, following, navigation et déclarations restent à organiser.
+Le nombre de fichiers racine passe de 57 à 46 ; aucun point global large n'est
+clos par ce seul rangement. T172 et le backlog global 17/22 restent ouverts.

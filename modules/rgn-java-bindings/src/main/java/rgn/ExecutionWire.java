@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import rgn.GroundExecution.Authority;
@@ -9,7 +8,6 @@ import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Event;
 import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.Reference;
@@ -17,16 +15,17 @@ import rgn.GroundExecution.References;
 import rgn.GroundExecution.Report;
 import rgn.GroundExecution.SampleResult;
 import rgn.GroundExecution.WireValue;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnExecutionReport;
 import rgn.internal.ffm.RgnExecutionSamples;
-import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnReferenceSample;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.movement.Observation;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 final class ExecutionWire {
     private static final Authority[] AUTHORITIES = Authority.values();
@@ -38,15 +37,7 @@ final class ExecutionWire {
     private ExecutionWire() {}
 
     static void write(MemorySegment output, Observation value) {
-        GroundWire.write(RgnObservation.source(output), value.source());
-        GroundWire.write(RgnObservation.state(output), value.state());
-        RgnObservation.body(output, value.body());
-        RgnObservation.version(output, value.version());
-        RgnObservation.time(output, value.time());
-        RgnObservation.hasOwner(output, value.owner().isPresent() ? 1 : 0);
-        if (value.owner().isPresent()) {
-            GroundWire.write(RgnObservation.owner(output), value.owner().get());
-        }
+        MovementWire.write(output, value);
     }
 
     static void write(MemorySegment output, Receipt value) {
@@ -73,11 +64,7 @@ final class ExecutionWire {
     }
 
     static Observation observation(MemorySegment value) {
-        var owner = RgnObservation.hasOwner(value) == 0 ? Optional.<Revision>empty()
-            : Optional.of(GroundWire.revision(RgnObservation.owner(value)));
-        return new Observation(RgnObservation.body(value),
-            GroundWire.revision(RgnObservation.source(value)), RgnObservation.version(value),
-            RgnObservation.time(value), GroundWire.state(RgnObservation.state(value)), owner);
+        return MovementWire.observation(value);
     }
 
     static Command command(MemorySegment value, Optional<Revision> coordination) {

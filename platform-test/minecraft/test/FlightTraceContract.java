@@ -8,7 +8,6 @@ import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
@@ -21,6 +20,7 @@ import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 

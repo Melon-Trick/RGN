@@ -1,24 +1,28 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.motion.steering.modes;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
-import rgn.GroundExecution.Observation;
-import rgn.SideSteering.Guide;
-import rgn.SideSteering.GuideEpoch;
-import rgn.SideSteering.Side;
-import rgn.SteeringTargets.FixedLimits;
 import rgn.internal.ffm.RgnMergeInput;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnOvertakeInput;
 import rgn.internal.ffm.RgnTrafficInput;
 import rgn.internal.ffm.RgnTrafficReport;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.steering.Steering.Drive;
 import rgn.motion.steering.Steering.Issue;
 import rgn.motion.steering.Steering.PlaneCorrection;
+import rgn.motion.steering.SteeringTargets.FixedLimits;
+import rgn.motion.steering.modes.SideSteering.Guide;
+import rgn.motion.steering.modes.SideSteering.GuideEpoch;
+import rgn.motion.steering.modes.SideSteering.Side;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -47,22 +51,25 @@ public final class TrafficSteering {
         }
     }
 
-    public record Request(Observation observed, int selfIndex, Guide guide, GuideEpoch expected, Revision population) {}
+    public record Request(Observation observed, int selfIndex, Guide guide, GuideEpoch expected,
+        Revision population) {}
 
     public record Overtake(int slower, Side side, double cruiseSpeed, double minimumSpeedAdvantage,
-                           double returnGap, double minimumOffset, double clearance) {}
+        double returnGap, double minimumOffset, double clearance) {}
 
     /** Both opening ends are snapshot indices. The next physical phase must fit inside horizon. */
-    public record Merge(int front, int rear, double minimumGap, double maximumSpeed, double speedTolerance,
-                        double horizon) {}
+    public record Merge(int front, int rear, double minimumGap, double maximumSpeed,
+        double speedTolerance, double horizon) {}
 
     public record Preference(Stage stage, Drive drive, Optional<PlaneCorrection> normal) {}
 
-    public record Outcome(Status status, Issue issue, Optional<Preference> preference, long work, long wireBytes) {}
+    public record Outcome(
+        Status status, Issue issue, Optional<Preference> preference, long work, long wireBytes) {}
 
     private TrafficSteering() {}
 
-    public static Outcome overtake(AvoidanceSnapshot snapshot, Request request, Overtake maneuver, FixedLimits limits) {
+    public static Outcome overtake(
+        AvoidanceSnapshot snapshot, Request request, Overtake maneuver, FixedLimits limits) {
         return evaluate(snapshot, request, limits, (wire, handle, input, output) -> {
             var settings = RgnOvertakeInput.allocate(wire);
             RgnOvertakeInput.slower(settings, maneuver.slower());
@@ -76,7 +83,8 @@ public final class TrafficSteering {
         });
     }
 
-    public static Outcome merge(AvoidanceSnapshot snapshot, Request request, Merge maneuver, FixedLimits limits) {
+    public static Outcome merge(
+        AvoidanceSnapshot snapshot, Request request, Merge maneuver, FixedLimits limits) {
         return evaluate(snapshot, request, limits, (wire, handle, input, output) -> {
             var settings = RgnMergeInput.allocate(wire);
             RgnMergeInput.front(settings, maneuver.front());
@@ -91,11 +99,13 @@ public final class TrafficSteering {
 
     @FunctionalInterface
     private interface Evaluate {
-        int invoke(SteeringWire wire, MemorySegment handle, MemorySegment input, MemorySegment output);
+        int invoke(
+            SteeringWire wire, MemorySegment handle, MemorySegment input, MemorySegment output);
     }
 
-    private static Outcome evaluate(AvoidanceSnapshot snapshot, Request request, FixedLimits limits, Evaluate operation) {
-        var handle = snapshot.handle();
+    private static Outcome evaluate(
+        AvoidanceSnapshot snapshot, Request request, FixedLimits limits, Evaluate operation) {
+        var handle = NativeAvoidanceSnapshot.handle(snapshot);
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, limits.maximumWireBytes(), 0);
             try {
@@ -103,19 +113,22 @@ public final class TrafficSteering {
                 var input = RgnTrafficInput.allocate(wire);
                 var output = RgnTrafficReport.allocate(wire);
                 SteeringWire.writeFrame(RgnTrafficInput.frame(input), request.guide().frame());
-                ExecutionWire.write(RgnTrafficInput.observed(input), request.observed());
-                SteeringWire.writeEpoch(RgnTrafficInput.expected(input), request.expected().steering());
-                GroundWire.write(RgnTrafficInput.expectedGuide(input), request.expected().guide());
-                GroundWire.write(RgnTrafficInput.population(input), request.population());
+                MovementWire.write(RgnTrafficInput.observed(input), request.observed());
+                SteeringWire.writeEpoch(
+                    RgnTrafficInput.expected(input), request.expected().steering());
+                GeometryWire.write(
+                    RgnTrafficInput.expectedGuide(input), request.expected().guide());
+                GeometryWire.write(RgnTrafficInput.population(input), request.population());
                 RgnTrafficInput.minimumOffset(input, request.guide().minimumOffset());
                 RgnTrafficInput.maximumOffset(input, request.guide().maximumOffset());
                 RgnTrafficInput.selfIndex(input, request.selfIndex());
                 RgnTrafficInput.work(input, limits.work());
                 var status = NativeStatus.decode(operation.invoke(wire, handle, input, output));
-                var preference = RgnTrafficReport.hasPreference(output) == 0 ? Optional.<Preference>empty()
+                var preference = RgnTrafficReport.hasPreference(output) == 0
+                    ? Optional.<Preference>empty()
                     : Optional.of(readPreference(output));
-                return new Outcome(status, SteeringWire.issue(RgnTrafficReport.issue(output)), preference,
-                    RgnTrafficReport.work(output), wire.used());
+                return new Outcome(status, SteeringWire.issue(RgnTrafficReport.issue(output)),
+                    preference, RgnTrafficReport.work(output), wire.used());
             } catch (SteeringWire.Failure failure) {
                 return new Outcome(failure.status, failure.issue, Optional.empty(), 0, wire.used());
             }
@@ -124,7 +137,8 @@ public final class TrafficSteering {
 
     private static Preference readPreference(MemorySegment output) {
         var decoded = SteeringWire.readVelocityDrive(RgnTrafficReport.drive(output));
-        var normal = RgnTrafficReport.hasNormal(output) == 0 ? Optional.<PlaneCorrection>empty()
+        var normal = RgnTrafficReport.hasNormal(output) == 0
+            ? Optional.<PlaneCorrection>empty()
             : Optional.of(SteeringWire.readPlaneCorrection(RgnTrafficReport.normal(output)));
         return new Preference(Stage.fromWire(RgnTrafficReport.stage(output)), decoded, normal);
     }

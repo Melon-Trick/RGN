@@ -21,8 +21,10 @@ import rgn.internal.ffm.RgnRegionalExecutionFrontier;
 import rgn.internal.ffm.RgnRegionalStopped;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.movement.MovementPhase;
-import rgn.movement.State;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -156,8 +158,6 @@ public final class GroundExecution {
         int wire();
     }
 
-    public record Observation(long body, Revision source, long version, double time,
-                              State state, Optional<Revision> owner) {}
     public record Command(Revision execution, long sequence, CommandKind kind,
                           Observation before, MovementPhase phase, double begin, double end,
                           boolean phaseFinal, boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
@@ -317,7 +317,7 @@ public final class GroundExecution {
     /** Restrict the proposed terminal velocity to an optional host capability plane. */
     public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
                                     long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane) {
-        return propose(current, step, snapshot.handle(), selfIndex, selfHullCoversPhase, plane, MemorySegment.NULL);
+        return propose(current, step, NativeAvoidanceSnapshot.handle(snapshot), selfIndex, selfHullCoversPhase, plane, MemorySegment.NULL);
     }
 
     /** Prepare one phase using applied peer programs. The host protects the permit before applying an effect. */
@@ -325,7 +325,7 @@ public final class GroundExecution {
                                                    long selfIndex, boolean selfHullCoversPhase,
                                                    AvoidancePlane plane, Permit permit) {
         plan.requireOpen();
-        var population = snapshot.handle();
+        var population = NativeAvoidanceSnapshot.handle(snapshot);
         try (var call = Arena.ofConfined()) {
             var input = PhaseCoordination.write(call, permit);
             var proposal = propose(current, step, population, selfIndex, selfHullCoversPhase, plane, input);

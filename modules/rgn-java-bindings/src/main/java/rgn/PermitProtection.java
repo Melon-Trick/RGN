@@ -1,16 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalDouble;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.ExecutionException;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.PhaseCoordination.Permit;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnNative;
@@ -20,6 +16,9 @@ import rgn.internal.ffm.RgnPermitProtectionReport;
 import rgn.internal.ffm.RgnPhasePermitInput;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.transport.NativeStatus;
+import rgn.movement.Observation;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 

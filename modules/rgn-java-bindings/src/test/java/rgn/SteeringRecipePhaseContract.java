@@ -12,7 +12,6 @@ import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.ExecutionException;
 import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.SteeringPhase.Boundary;
@@ -38,6 +37,7 @@ import rgn.motion.steering.Steering.Velocity;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 

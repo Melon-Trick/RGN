@@ -6,7 +6,6 @@ import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Proposal;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.SampleResult;
@@ -34,6 +33,7 @@ import rgn.internal.transport.NativeStatus;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 

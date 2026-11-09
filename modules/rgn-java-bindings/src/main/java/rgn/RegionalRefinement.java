@@ -3,15 +3,15 @@ package rgn;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner.Plan;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
+import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.movement.Observation;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Explicit physical grant for one step of a regional guide. */
 public record RegionalRefinement(Revision world, Revision window, Vec3 gravity, Settings settings, Limits limits) {

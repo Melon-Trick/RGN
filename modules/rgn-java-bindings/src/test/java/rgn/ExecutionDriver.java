@@ -7,16 +7,16 @@ import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.References;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
 import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.movement.State;
 import rgn.geometry.Vec3;
+import rgn.movement.Observation;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Deterministic test host. The planner's positions and velocities never become receipts directly. */
 final class ExecutionDriver {

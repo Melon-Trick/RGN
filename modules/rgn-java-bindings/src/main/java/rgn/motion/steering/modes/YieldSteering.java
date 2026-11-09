@@ -1,20 +1,24 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.motion.steering.modes;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import rgn.GroundExecution.Observation;
-import rgn.SteeringTargets.FixedLimits;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnYieldInput;
 import rgn.internal.ffm.RgnYieldReport;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.SteeringTargets.FixedLimits;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -55,41 +59,48 @@ public final class YieldSteering {
     }
 
     /** Approach and give-way require a waiting point. Until-clear requires an empty one. */
-    public record Directive(Revision interaction, Revision population, long yielding, long priority, Bounds conflict,
-                            Mode mode, boolean released, Optional<Vec3> waitingPoint) {}
+    public record Directive(Revision interaction, Revision population, long yielding, long priority,
+        Bounds conflict, Mode mode, boolean released, Optional<Vec3> waitingPoint) {}
 
     /** Hold radius at least the configured arrival radius. Clearance horizon covers the intended next phase. */
     public record Settings(double holdRadius, double clearanceHorizon) {}
 
-    public record Request(Observation observed, int selfIndex, Revision expectedInteraction, Epoch epoch,
-                          Settings settings) {}
+    public record Request(Observation observed, int selfIndex, Revision expectedInteraction,
+        Epoch epoch, Settings settings) {}
 
     /** Apply the chosen linear strategy with its target or terminal speed limit. */
-    public record Guidance(String linearAlgorithm, Optional<Vec3> target, OptionalDouble terminalSpeedLimit) {}
+    public record
+        Guidance(String linearAlgorithm, Optional<Vec3> target, OptionalDouble terminalSpeedLimit) {
+    }
 
     /** Resume leaves guidance empty and still requires the owner's physical admission. */
-    public record Preference(Action action, Optional<Guidance> guidance, long possibleBlockers, Epoch epoch) {}
+    public record
+        Preference(Action action, Optional<Guidance> guidance, long possibleBlockers, Epoch epoch) {
+    }
 
-    public record Outcome(Status status, Optional<Preference> preference, long work, long wireBytes) {}
+    public record
+        Outcome(Status status, Optional<Preference> preference, long work, long wireBytes) {}
 
     private YieldSteering() {}
 
-    public static Outcome evaluate(AvoidanceSnapshot snapshot, Directive directive, Request request, FixedLimits limits) {
-        var handle = snapshot.handle();
+    public static Outcome evaluate(
+        AvoidanceSnapshot snapshot, Directive directive, Request request, FixedLimits limits) {
+        var handle = NativeAvoidanceSnapshot.handle(snapshot);
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, limits.maximumWireBytes(), 0);
             try {
                 // O(1) encoding work and wire space. The native snapshot owns the population and its spatial index.
                 var input = RgnYieldInput.allocate(wire);
                 var output = RgnYieldReport.allocate(wire);
-                ExecutionWire.write(RgnYieldInput.observed(input), request.observed());
+                MovementWire.write(RgnYieldInput.observed(input), request.observed());
                 SteeringWire.writeEpoch(RgnYieldInput.epoch(input), request.epoch());
-                GroundWire.write(RgnYieldInput.interaction(input), directive.interaction());
-                GroundWire.write(RgnYieldInput.expectedInteraction(input), request.expectedInteraction());
-                GroundWire.write(RgnYieldInput.population(input), directive.population());
-                GroundWire.write(RgnYieldInput.conflict(input), directive.conflict());
+                GeometryWire.write(RgnYieldInput.interaction(input), directive.interaction());
+                GeometryWire.write(
+                    RgnYieldInput.expectedInteraction(input), request.expectedInteraction());
+                GeometryWire.write(RgnYieldInput.population(input), directive.population());
+                GeometryWire.write(RgnYieldInput.conflict(input), directive.conflict());
                 directive.waitingPoint().ifPresent(point -> {
-                    GroundWire.write(RgnYieldInput.waitingPoint(input), point);
+                    GeometryWire.write(RgnYieldInput.waitingPoint(input), point);
                     RgnYieldInput.hasWaitingPoint(input, 1);
                 });
                 RgnYieldInput.mode(input, directive.mode().wire);
@@ -100,10 +111,12 @@ public final class YieldSteering {
                 RgnYieldInput.holdRadius(input, request.settings().holdRadius());
                 RgnYieldInput.clearanceHorizon(input, request.settings().clearanceHorizon());
                 RgnYieldInput.work(input, limits.work());
-                var status = NativeStatus.decode(RgnNative.rgnSteeringEvaluateYield(handle, input, output));
-                var preference = status == Status.READY ? Optional.of(new Preference(
-                    Action.fromWire(RgnYieldReport.action(output)), readGuidance(output),
-                    RgnYieldReport.possibleBlockers(output), SteeringWire.readEpoch(RgnYieldReport.epoch(output))))
+                var status =
+                    NativeStatus.decode(RgnNative.rgnSteeringEvaluateYield(handle, input, output));
+                var preference = status == Status.READY
+                    ? Optional.of(new Preference(Action.fromWire(RgnYieldReport.action(output)),
+                          readGuidance(output), RgnYieldReport.possibleBlockers(output),
+                          SteeringWire.readEpoch(RgnYieldReport.epoch(output))))
                     : Optional.<Preference>empty();
                 return new Outcome(status, preference, RgnYieldReport.work(output), wire.used());
             } catch (SteeringWire.Failure failure) {
@@ -118,7 +131,8 @@ public final class YieldSteering {
             return Optional.empty();
         }
         if (kind == RgnNative.rgnYieldGuidanceArrive()) {
-            return Optional.of(new Guidance("rgn.arrive", Optional.of(GroundWire.point(RgnYieldReport.target(output))),
+            return Optional.of(new Guidance("rgn.arrive",
+                Optional.of(GeometryWire.point(RgnYieldReport.target(output))),
                 OptionalDouble.empty()));
         }
         if (kind == RgnNative.rgnYieldGuidanceStop()) {

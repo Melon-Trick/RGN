@@ -153,10 +153,17 @@ Neuf tâches ciblées distinctes par OS et consommateurs hors serveur passent.
 Les cibles, modes et phase physique conservent encore leurs propriétaires
 historiques : 57 fichiers restent directement dans rgn.
 
-Prochaine action : organiser les cibles/modes de steering et le snapshot
-d'évitement qui les alimente, puis le raccord physique avec les propriétaires
-de navigation. Auditer les accès package-private (observation/encodage,
-factories physiques, protocoles des plans/callbacks) avant déplacement :
+Les [cibles/modes et le snapshot P17](docs/build.md#java-steering-modes)
+sont rangés : modes dans motion/steering/modes, cibles et codec partagés,
+évitement/trace et owner interne séparés, observation physique dans movement.
+Dix tâches ciblées distinctes par OS et les consommateurs Minecraft hors serveur
+passent ; les corps de calcul/transport et protocoles physiques sont conservés.
+46 fichiers restent directement dans rgn.
+
+Prochaine action : organiser le raccord physique avec les propriétaires de
+navigation et following. Auditer ensemble Plan, exécution et callbacks pour
+identifier le mécanisme de borrow commun avant de déplacer SteeringPhase :
+
 extraire les mécanismes réellement communs, préserver l'unique owner et refuser
 d'élargir en bloc la visibilité pour faire compiler. Les autres déclarations
 de mouvement imbriquées doivent rejoindre movement avec leur codage interne,
@@ -568,3 +575,80 @@ ressources et composition/effets. Contrôler absence des anciens noms, fermeture
 source après préparation, fermeture refusée en callback, grant restant et
 refus de recette étrangère. Minecraft hors serveur si ses imports changent.
 Aucun nouveau build natif/campagne Studio ou assertion de gain CPU.
+
+
+### P17 — Cibles/modes, observation commune et population d'évitement
+
+Contexte : les huit façades SteeringTargets/Field/Queue/Section/Side/Traffic/
+Yield/Flock partagent les valeurs physiques et les snapshots, pas le protocole
+du plan. Leur appartenance à rgn est artificielle. Les déplacer sans exposer
+planHandle ou multiplier les wrappers prépare la suite de la composition native.
+
+Organisation : SteeringTargets rejoint motion/steering ; les sept façades de
+modes (dont Flock) rejoignent motion/steering/modes. Ce sont des adaptateurs
+publics des calculs natifs, pas des réimplémentations Java des algorithmes.
+Les lectures/rapports et l'arène bornée de cibles partagés vont dans
+internal/transport/steering/TargetWire ; aucun helper FFM rendu public dans
+SteeringTargets pour permettre l'accès depuis le sous-package modes.
+Les conversions géométriques réutilisent GeometryWire, sans déléguer à Ground.
+
+Observation rejoint movement avec body/source/version/time/state/owner inchangés.
+C'est l'état physique daté utilisé par steering, population et exécution, pas
+une autorité du planner Ground. MovementWire reçoit les deux conversions
+existantes ; ExecutionWire leur délègue. L'absence du propriétaire est codée
+par son flag, distincte d'une révision de valeur zéro. Aucun défaut, clamp ou
+validation de données introduit. L'identité/propriété du plan n'est pas déduite
+de cette valeur déclarée par l'hôte.
+
+AvoidanceSnapshot devient un contrat sous motion/avoidance ; son unique objet
+propriétaire est NativeAvoidanceSnapshot dans l'adaptation interne de famille.
+Build consomme toujours les mêmes valeurs et quotas, copie dans le propriétaire
+natif, puis libère l'arène temporaire. Le raccord interne fait un cast vérifié
+et contrôle thread/close, sans transformer un objet Java externe en handle.
+Les adaptations Root et modes utilisent ce même raccord. Close reste explicite,
+idempotent après succès, sur le thread propriétaire et refusé pendant l'usage
+natif lorsque son CallGuard l'interdit. Ne pas créer un wrapper par utilisateur
+du snapshot ou conserver ses entrées Java. AvoidanceTrace rejoint aussi avoidance.
+
+GroupWire rejoint internal/transport/coordination : préflights, acteurs, rapports
+et callback de bornes, sans accès aux propriétaires d'exécution. Ses conversions
+d'observation/géométrie sont partagées. GroupStart/GroupStop restent à organiser
+avec les propriétaires dont ils empruntent les handles ; leurs métadonnées
+publiques existantes restent consommées, sans classe de compatibilité copiée.
+Aucune méthode du plan ou de GroundExecution n'est ouverte pour ce rangement.
+
+Alternatives : Observation dupliquée par domaine (divergence), helper par champ
+(fragmentation), map objet->handle (rétention), snapshot wrapper supplémentaire
+(coût et double durée de vie), exposition raw dans la façade publique, ou fusion
+du steering, ORCA et admission en un service (responsabilités mélangées).
+Choix : réutiliser MovementWire et un owner de snapshot, distinguer cibles/modes/
+composition et garder un codec de cibles partagé. Les packages internes restent
+conventionnels en classpath ; pas de promesse JPMS. Les noms binaires Java
+changent et exigent recompilation, sans changement de DTO/ABI C 4.
+
+Sources indépendantes revérifiées :
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : steering local,
+  locomotion et choix de haut niveau distincts ; justifie le rangement des
+  préférences de flock/queue avec les modes, pas une garantie de collision.
+- [Oracle Arena Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  mémoire confinée, fermeture et accès sur son thread. L'owner natif survivant
+  au transfert n'est pas l'arène de sérialisation Java ; nos quotas sont distincts.
+- [SWIG Java memory management](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  distinguer objet possédé, proxy et emprunt ; comparaison sans adopter SWIG/JNI.
+  Aucune de ces sources n'impose nos noms de dossiers ou nos budgets.
+
+Validation ciblée : compiler tous les consommateurs ; runner modes réutilisant
+SteeringPhaseContract et FlockBatchContract sans Following/OrientedFollowing,
+direct/paquet. Composition/cibles direct/paquet, GroupJava (codec/preuves/trace/
+snapshot), RecipePhase direct/paquet, Runtime direct/paquet. Cinq catégories :
+valeurs et préférences ; effets Ground/Volume ; validité/fraîcheur/callbacks ;
+ownership/thread/close/recette et snapshot étrangers ; ressources/batches/preuves.
+Contrôler absence des anciens noms, conservation des corps de conversion/
+création/close, observation owner absent/zéro et relecture de buffer. Minecraft
+hors serveur si ses imports changent, sans campagne Studio ou nouveau build natif.
+
+
+Constat de compilation P17 : DestinationField partage aussi l'encodage de
+FieldSteering.Observed. Le corps existant rejoint SteeringWire.writeFieldObservation,
+consommé par les deux façades ; aucune méthode FFM rendue publique sur le mode.
+Régression directe ajoutée : testDestinationFieldJava, sans campagne régionale.

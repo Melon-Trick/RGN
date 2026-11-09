@@ -10,7 +10,6 @@ import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.ExecutionException;
 import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.PlanningException;
@@ -23,6 +22,7 @@ import rgn.RegionalRoute.Input;
 import rgn.RegionalRouteContract.DetailKind;
 import rgn.RegionalRouteContract.Host;
 import rgn.movement.Contact;
+import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
 

@@ -7,9 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import rgn.FieldSteering.Observed;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.SteeringTargets.Outcome;
 import rgn.internal.ffm.RgnDestinationFieldReport;
 import rgn.internal.ffm.RgnDestinationLookupReport;
 import rgn.internal.ffm.RgnDestinationStateReport;
@@ -26,6 +24,8 @@ import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.steering.Steering.Drive;
+import rgn.motion.steering.SteeringTargets.Outcome;
+import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -311,8 +311,8 @@ public final class DestinationField implements AutoCloseable {
                 var sampled = RgnSteeringFieldObservation.allocate(wire);
                 var observed = RgnSteeringFieldObservation.allocate(wire);
                 var output = RgnSteeringSampleReport.allocate(wire);
-                FieldSteering.writeObserved(sampled, location);
-                FieldSteering.writeObserved(observed, current);
+                SteeringWire.writeFieldObservation(sampled, location);
+                SteeringWire.writeFieldObservation(observed, current);
                 var status = NativeStatus.decode(RgnNative.rgnDestinationFieldFollow(
                     handle, state, sampled, observed, speed, limits.work(), limits.scratchBytes(),
                     output));

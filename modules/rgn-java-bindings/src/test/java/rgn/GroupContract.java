@@ -14,10 +14,8 @@ import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
@@ -31,8 +29,11 @@ import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -46,8 +47,8 @@ public final class GroupContract {
     private static final double STEP = .125;
     private static final double ERROR = 1e-6;
     private static final double BRAKE = .25, STOP_DURATION = .5;
-    private static final Snapshot SNAPSHOT = new Snapshot(WORLD, new Revision(2, 1), new Revision(3, 1),
-        new Bounds(new Vec3(-32, -32, -32), new Vec3(32, 32, 32)), 0, 0);
+    private static final Snapshot SNAPSHOT = new Snapshot(WORLD, new Revision(2, 1),
+        new Revision(3, 1), new Bounds(new Vec3(-32, -32, -32), new Vec3(32, 32, 32)), 0, 0);
     private static final Separation SEPARATION = new Separation(2, 4, 1, .125);
     private static final Limits LIMITS = limits(65536, 1 << 18);
     private static final Limits COMPARISON_LIMITS = new Limits(65536, 1 << 18, 66, 2, 2, 3, 12);
@@ -61,7 +62,9 @@ public final class GroupContract {
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
-        for (var scenario : List.of(Scenario.ARRIVAL, Scenario.CROSSING, Scenario.BRAKING, Scenario.HOLDING)) {
+        foreignSnapshot();
+        for (var scenario :
+            List.of(Scenario.ARRIVAL, Scenario.CROSSING, Scenario.BRAKING, Scenario.HOLDING)) {
             journey(planner, null, scenario);
         }
         var volume = VolumePlanner.load(Path.of(args[0]));
@@ -69,17 +72,32 @@ public final class GroupContract {
             journey(planner, volume, scenario);
         }
         externalTrace();
-        System.out.println("group Java: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");
-        System.out.println("group Java: mixed Ground Plan and Volume Session, live world and exact receipts");
+        System.out.println(
+            "group Java: continuous proof, independent actors, arrivals, braking, holds, receipts and quotas");
+        System.out.println(
+            "group Java: mixed Ground Plan and Volume Session, live world and exact receipts");
     }
 
-    private static GroundSequenceRequest request(long body, double start, double goal, double lane) {
+    private static void foreignSnapshot() {
+        AvoidanceSnapshot foreign = () -> {};
+        try {
+            GroupStart.verify(foreign, epoch(SNAPSHOT), List.of(), PROOF_LIMITS);
+            throw new AssertionError("foreign snapshot accepted");
+        } catch (IllegalArgumentException expected) {
+            require(expected.getMessage().contains("RGN-built avoidance snapshot"),
+                "foreign snapshot refused before native proof");
+        }
+    }
+
+    private static GroundSequenceRequest request(
+        long body, double start, double goal, double lane) {
         var initial = supported(start, lane);
         var terminal = supported(goal, lane);
-        var move = new Move(new Revision(5, 1), 10, 20, 10, 2, 0, 2, 1, 0, 0,
-            Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
+        var move = new Move(new Revision(5, 1), 10, 20, 10, 2, 0, 2, 1, 0, 0, Metric.SPATIAL,
+            Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         return new GroundSequenceRequest(WORLD, new Revision(4, body), body, new Vec3(0, -10, 0),
-            initial, terminal, List.of(move), List.of(new GroundSequenceRequest.Phase(0, terminal, 2)),
+            initial, terminal, List.of(move),
+            List.of(new GroundSequenceRequest.Phase(0, terminal, 2)),
             new GroundSequenceRequest.Settings(ERROR, ERROR, ERROR, STEP),
             new GroundSequenceRequest.Limits(65536, 4096, 1, 1, 4096, 4096, 4096, 4096));
     }
@@ -95,18 +113,22 @@ public final class GroupContract {
     private static Actor actor(Observation observed, boolean velocity) {
         var p = observed.state().position();
         var half = .125;
-        return new Actor(observed, new Bounds(new Vec3(p.x() - half, p.y() - half, p.z() - half),
-            new Vec3(p.x() + half, p.y() + half, p.z() + half)), velocity);
+        return new Actor(observed,
+            new Bounds(new Vec3(p.x() - half, p.y() - half, p.z() - half),
+                new Vec3(p.x() + half, p.y() + half, p.z() + half)),
+            velocity);
     }
 
     private static Limits limits(long work, long bytes) {
         return new Limits(work, bytes, 3, 2, 2, 3, 12);
     }
 
-    private static void verify(List<Actor> actors, List<Member> members, Limits limits, Status expected) {
+    private static void verify(
+        List<Actor> actors, List<Member> members, Limits limits, Status expected) {
         var result = GroupStart.verify(SNAPSHOT, actors, members, SEPARATION, limits);
         require(result.status() == expected && result.work() <= limits.work()
-            && result.peakBytes() <= limits.maximumBytes(), "expected group proof " + expected + " got " + result);
+                && result.peakBytes() <= limits.maximumBytes(),
+            "expected group proof " + expected + " got " + result);
     }
 
     private static ProofEpoch epoch(Snapshot snapshot) {
@@ -117,9 +139,11 @@ public final class GroupContract {
         return buildShared(snapshot, actors, SEPARATION);
     }
 
-    private static AvoidanceSnapshot.Build buildShared(Snapshot snapshot, List<Actor> actors, Separation separation) {
-        var limits = new AvoidanceSnapshot.Limits(COMPARISON_LIMITS.work(), COMPARISON_LIMITS.maximumBytes(),
-            COMPARISON_LIMITS.maximumActors(), COMPARISON_LIMITS.maximumLeafActors(), COMPARISON_LIMITS.maximumBytes());
+    private static AvoidanceSnapshot.Build buildShared(
+        Snapshot snapshot, List<Actor> actors, Separation separation) {
+        var limits = new AvoidanceSnapshot.Limits(COMPARISON_LIMITS.work(),
+            COMPARISON_LIMITS.maximumBytes(), COMPARISON_LIMITS.maximumActors(),
+            COMPARISON_LIMITS.maximumLeafActors(), COMPARISON_LIMITS.maximumBytes());
         var build = AvoidanceSnapshot.build(snapshot, actors, separation, PROJECTION, limits);
         require(build.status() == Status.READY && build.residentBytes() <= build.peakBytes(),
             "bounded native snapshot " + build.status());
@@ -130,22 +154,26 @@ public final class GroupContract {
         var actors = new ArrayList<>(members);
         for (int z = 0; z < 8; ++z) {
             for (int x = 0; x < 8; ++x) {
-                var state = new State(new Vec3(x * 4 - 14, 24, z * 4 - 14), ZERO, OptionalLong.empty(), 0);
-                actors.add(actor(new Observation(actors.size() + 1, WORLD, 1, time, state, Optional.empty()), false));
+                var state =
+                    new State(new Vec3(x * 4 - 14, 24, z * 4 - 14), ZERO, OptionalLong.empty(), 0);
+                actors.add(actor(
+                    new Observation(actors.size() + 1, WORLD, 1, time, state, Optional.empty()),
+                    false));
             }
         }
         return actors;
     }
 
     private static void compareProofs(String label, AvoidanceSnapshot.Build build,
-                                      Supplier<Report> rebuild, Function<AvoidanceSnapshot, Report> borrow) {
+        Supplier<Report> rebuild, Function<AvoidanceSnapshot, Report> borrow) {
         final int attempts = 4;
         long rawWork = 0, sharedWork = build.work(), rawPeak = 0, scratchPeak = 0;
         try (var snapshot = build.snapshot().orElseThrow()) {
             for (int i = 0; i < attempts; ++i) {
                 var raw = rebuild.get();
                 var shared = borrow.apply(snapshot);
-                require(raw.status() == Status.READY && shared.status() == raw.status(), "proof parity " + label);
+                require(raw.status() == Status.READY && shared.status() == raw.status(),
+                    "proof parity " + label);
                 rawWork += raw.work();
                 sharedWork += shared.work();
                 rawPeak = Math.max(rawPeak, raw.peakBytes());
@@ -153,11 +181,12 @@ public final class GroupContract {
             }
         }
         long sharedPeak = Math.max(build.peakBytes(), build.residentBytes() + scratchPeak);
-        require(sharedWork < rawWork && scratchPeak < rawPeak, "reuse avoids repeat index work and scratch");
+        require(sharedWork < rawWork && scratchPeak < rawPeak,
+            "reuse avoids repeat index work and scratch");
         System.out.printf("group %s attempts=%d rawWork=%d sharedWork=%d buildWork=%d rawPeak=%d "
                 + "sharedPeak=%d buildPeak=%d resident=%d scratchPeak=%d%n",
-            label, attempts, rawWork, sharedWork, build.work(), rawPeak, sharedPeak, build.peakBytes(),
-            build.residentBytes(), scratchPeak);
+            label, attempts, rawWork, sharedWork, build.work(), rawPeak, sharedPeak,
+            build.peakBytes(), build.residentBytes(), scratchPeak);
     }
 
     private static void expectSnapshotAccessRefusal(Runnable proof) {
@@ -165,7 +194,8 @@ public final class GroupContract {
             proof.run();
             throw new AssertionError("Expected snapshot access refusal");
         } catch (IllegalStateException expected) {
-            require(expected.getMessage().contains("avoidance snapshot"), "snapshot enforces its lifetime");
+            require(expected.getMessage().contains("avoidance snapshot"),
+                "snapshot enforces its lifetime");
         }
     }
 
@@ -173,18 +203,25 @@ public final class GroupContract {
         var populated = withDistantActors(actors, SNAPSHOT.sampledAt());
         var expected = epoch(SNAPSHOT);
         compareProofs("start", buildShared(SNAPSHOT, populated),
-            () -> GroupStart.verify(SNAPSHOT, populated, members, SEPARATION, COMPARISON_LIMITS),
+            ()
+                -> GroupStart.verify(SNAPSHOT, populated, members, SEPARATION, COMPARISON_LIMITS),
             snapshot -> GroupStart.verify(snapshot, expected, members, PROOF_LIMITS));
         var handle = buildShared(SNAPSHOT, actors).snapshot().orElseThrow();
         try (handle) {
-            CompletableFuture.runAsync(() -> expectSnapshotAccessRefusal(
-                () -> GroupStart.verify(handle, expected, members, PROOF_LIMITS))).join();
-            var different = new Revision(expected.population().identity(), expected.population().revision() + 1);
+            CompletableFuture
+                .runAsync(()
+                              -> expectSnapshotAccessRefusal(
+                                  () -> GroupStart.verify(handle, expected, members, PROOF_LIMITS)))
+                .join();
+            var different = new Revision(
+                expected.population().identity(), expected.population().revision() + 1);
             var stale = new ProofEpoch(expected.world(), different, expected.frame());
-            require(GroupStart.verify(handle, stale, members, PROOF_LIMITS).status() == Status.STALE,
+            require(
+                GroupStart.verify(handle, stale, members, PROOF_LIMITS).status() == Status.STALE,
                 "the same handle cannot certify a different population revision");
         }
-        expectSnapshotAccessRefusal(() -> GroupStart.verify(handle, expected, members, PROOF_LIMITS));
+        expectSnapshotAccessRefusal(
+            () -> GroupStart.verify(handle, expected, members, PROOF_LIMITS));
     }
 
     private record TraceMotion(double accelerationX, double accelerationZ) {
@@ -195,16 +232,19 @@ public final class GroupContract {
 
         AvoidanceTrace.Trace trace(Observation self, Revision frame, double duration) {
             var terminal = new State(point(duration),
-                new Vec3(2 + accelerationX * duration, 0, accelerationZ * duration), OptionalLong.empty(), 0);
+                new Vec3(2 + accelerationX * duration, 0, accelerationZ * duration),
+                OptionalLong.empty(), 0);
             // All fixture trajectories are monotone over their complete interval.
             return new AvoidanceTrace.Trace(self, frame, terminal, 0, duration, ERROR,
-                (begin, end, available) -> new GroupStop.BoundsResult(Status.READY,
-                    new Bounds(point(begin), point(end)), 1));
+                (begin, end, available)
+                    -> new GroupStop.BoundsResult(
+                        Status.READY, new Bounds(point(begin), point(end)), 1));
         }
     }
 
     private static void externalTrace() {
-        var self = observe(1, new State(new Vec3(0, 2, 0), new Vec3(2, 0, 0), OptionalLong.empty(), 0));
+        var self =
+            observe(1, new State(new Vec3(0, 2, 0), new Vec3(2, 0, 0), OptionalLong.empty(), 0));
         var peer = observe(2, new State(new Vec3(2.2, 2, 0), ZERO, OptionalLong.empty(), 0));
         var actors = List.of(actor(self, true), actor(peer, false));
         var separation = new Separation(2, .25, .25, .04);
@@ -213,54 +253,68 @@ public final class GroupContract {
         }
     }
 
-    private static void externalTrace(List<Actor> actors, AvoidanceSnapshot handle, Observation self,
-                                      Separation separation) {
+    private static void externalTrace(
+        List<Actor> actors, AvoidanceSnapshot handle, Observation self, Separation separation) {
         var frame = SNAPSHOT.frame();
         var brake = new TraceMotion(-2, 0);
         var stop = brake.trace(self, frame, 1);
-        verifyExternal(SNAPSHOT, actors, handle, separation, new TraceMotion(0, 0).trace(self, frame, 2), LIMITS, Status.UNSUPPORTED);
-        verifyExternal(SNAPSHOT, actors, handle, separation, new TraceMotion(0, 4).trace(self, frame, 2), LIMITS, Status.READY);
+        verifyExternal(SNAPSHOT, actors, handle, separation,
+            new TraceMotion(0, 0).trace(self, frame, 2), LIMITS, Status.UNSUPPORTED);
+        verifyExternal(SNAPSHOT, actors, handle, separation,
+            new TraceMotion(0, 4).trace(self, frame, 2), LIMITS, Status.READY);
         verifyExternal(SNAPSHOT, actors, handle, separation, stop, LIMITS, Status.READY);
 
         var changed = new Observation(self.body(), self.source(), self.version() + 1, self.time(),
             self.state(), self.owner());
-        verifyExternal(SNAPSHOT, actors, handle, separation, brake.trace(changed, frame, 1), LIMITS, Status.STALE);
-        verifyExternal(SNAPSHOT, actors, handle, separation, brake.trace(self, new Revision(3, 2), 1), LIMITS, Status.INVALID);
+        verifyExternal(SNAPSHOT, actors, handle, separation, brake.trace(changed, frame, 1), LIMITS,
+            Status.STALE);
+        verifyExternal(SNAPSHOT, actors, handle, separation,
+            brake.trace(self, new Revision(3, 2), 1), LIMITS, Status.INVALID);
         var narrow = new Snapshot(WORLD, SNAPSHOT.population(), frame,
             new Bounds(new Vec3(-1, 1, -1), new Vec3(3, 3, 1)), 0, 0);
         try (var narrowHandle = buildShared(narrow, actors, separation).snapshot().orElseThrow()) {
-            verifyExternal(narrow, actors, narrowHandle, separation, stop, LIMITS, Status.UNSUPPORTED);
+            verifyExternal(
+                narrow, actors, narrowHandle, separation, stop, LIMITS, Status.UNSUPPORTED);
         }
         var missing = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
             (begin, end, available) -> new GroupStop.BoundsResult(Status.MISSING_DATA, null, 1));
         verifyExternal(SNAPSHOT, actors, handle, separation, missing, LIMITS, Status.MISSING_DATA);
         var malformed = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
-            (begin, end, available) -> new GroupStop.BoundsResult(Status.READY,
-                new Bounds(new Vec3(0, 2, 0), new Vec3(0, 2, 0)), 1));
-        verifyExternal(SNAPSHOT, actors, handle, separation, malformed, LIMITS, Status.CALLBACK_FAILURE);
-        verifyExternal(SNAPSHOT, actors, handle, separation, stop, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
-        verifyExternal(SNAPSHOT, actors, handle, separation, stop, limits(LIMITS.work(), 1), Status.MEMORY_LIMIT);
+            (begin, end, available)
+                -> new GroupStop.BoundsResult(
+                    Status.READY, new Bounds(new Vec3(0, 2, 0), new Vec3(0, 2, 0)), 1));
+        verifyExternal(
+            SNAPSHOT, actors, handle, separation, malformed, LIMITS, Status.CALLBACK_FAILURE);
+        verifyExternal(SNAPSHOT, actors, handle, separation, stop, limits(1, LIMITS.maximumBytes()),
+            Status.WORK_LIMIT);
+        verifyExternal(SNAPSHOT, actors, handle, separation, stop, limits(LIMITS.work(), 1),
+            Status.MEMORY_LIMIT);
     }
 
-    private static void verifyExternal(Snapshot snapshot, List<Actor> actors, AvoidanceSnapshot handle,
-                                       Separation separation, AvoidanceTrace.Trace trace, Limits limits, Status expected) {
+    private static void verifyExternal(Snapshot snapshot, List<Actor> actors,
+        AvoidanceSnapshot handle, Separation separation, AvoidanceTrace.Trace trace, Limits limits,
+        Status expected) {
         var result = AvoidanceTrace.verify(snapshot, actors, trace, separation, limits);
-        var grant = new ProofLimits(limits.work(), limits.maximumBytes(), 1, limits.maximumNeighbors(),
-            limits.maximumSubdivision());
+        var grant = new ProofLimits(limits.work(), limits.maximumBytes(), 1,
+            limits.maximumNeighbors(), limits.maximumSubdivision());
         var borrowed = AvoidanceTrace.verify(handle, epoch(snapshot), trace, grant);
         require(borrowed.status() == expected && borrowed.work() <= grant.work()
-            && borrowed.peakBytes() <= grant.maximumBytes(), "expected borrowed independent actor proof " + expected);
+                && borrowed.peakBytes() <= grant.maximumBytes(),
+            "expected borrowed independent actor proof " + expected);
         require(result.status() == expected && result.work() <= limits.work()
-            && result.peakBytes() <= limits.maximumBytes(), "expected independent actor proof " + expected + " got " + result);
+                && result.peakBytes() <= limits.maximumBytes(),
+            "expected independent actor proof " + expected + " got " + result);
     }
 
     private static VolumeRequest flyingRequest() {
         var initial = new State(new Vec3(6, 4, 4), ZERO, OptionalLong.empty(), 0);
         var goal = new State(new Vec3(2, 4, 4), ZERO, OptionalLong.empty(), 0);
         var fixture = VolumeContract.fixture(1024, 32, goal);
-        var domain = new VolumeRequest.Domain(ZERO, fixture.domain().localBounds(), fixture.domain().maximumDepth());
-        return new VolumeRequest(WORLD, new Revision(4, 2), 2, domain, fixture.gravity(), initial, goal,
-            List.of(new VolumeRequest.Variant(ZERO, 0)), fixture.moves(), fixture.settings(), fixture.limits());
+        var domain = new VolumeRequest.Domain(
+            ZERO, fixture.domain().localBounds(), fixture.domain().maximumDepth());
+        return new VolumeRequest(WORLD, new Revision(4, 2), 2, domain, fixture.gravity(), initial,
+            goal, List.of(new VolumeRequest.Variant(ZERO, 0)), fixture.moves(), fixture.settings(),
+            fixture.limits());
     }
 
     private static final VolumeHost VOLUME_WORLD = new VolumeHost() {
@@ -270,9 +324,12 @@ public final class GroupContract {
         }
 
         @Override
-        public GroundHost.Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
-            require(body == 2 && phase.initial().support().isEmpty() && phase.terminal().support().isEmpty()
-                && insideVolume(bounds.minimum()) && insideVolume(bounds.maximum()), "native Volume phase stays in free space");
+        public GroundHost.Validation validate(
+            long body, MovementPhase phase, Bounds bounds, long available) {
+            require(body == 2 && phase.initial().support().isEmpty()
+                    && phase.terminal().support().isEmpty() && insideVolume(bounds.minimum())
+                    && insideVolume(bounds.maximum()),
+                "native Volume phase stays in free space");
             return new GroundHost.Validation(Status.READY, 1);
         }
     };
@@ -283,7 +340,8 @@ public final class GroupContract {
     }
 
     private static NavigationSession openFlying(VolumePlanner planner, VolumeRequest request) {
-        var input = new VolumePlanner.SessionInput(request, new Revision(7, 1), new Revision(8, 1), 1 << 20, 8);
+        var input = new VolumePlanner.SessionInput(
+            request, new Revision(7, 1), new Revision(8, 1), 1 << 20, 8);
         return planner.openSession(input, VOLUME_WORLD, VOLUME_WORLD::validate);
     }
 
@@ -292,9 +350,11 @@ public final class GroupContract {
         for (int slice = 0; slice < 64 && report.status() == Status.PLANNING; ++slice) {
             report = session.advance(8).plan();
         }
-        require(report.status() == Status.READY && report.phases() == 1, "one-phase Volume Session");
+        require(
+            report.status() == Status.READY && report.phases() == 1, "one-phase Volume Session");
         var admitted = session.admit(new Revision(6, 2), 4096);
-        require(admitted.status() == Status.READY && admitted.committed(), "install the Volume Session authority");
+        require(admitted.status() == Status.READY && admitted.committed(),
+            "install the Volume Session authority");
         return session.execution();
     }
 
@@ -312,19 +372,22 @@ public final class GroupContract {
             }
 
             @Override
-            public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
+            public Validation validate(
+                long body, MovementPhase phase, Bounds bounds, long available) {
                 require((body == 1 || body == 2) && phase.initial().support().isPresent()
-                    && phase.terminal().support().isPresent() && bounds.minimum().y() == 0 && bounds.maximum().y() == 0,
+                        && phase.terminal().support().isPresent() && bounds.minimum().y() == 0
+                        && bounds.maximum().y() == 0,
                     "native phase remains supported");
                 return new Validation(Status.READY, 1);
             }
         };
         try (var left = planner.prepare(first, validator);
-             var right = mixed ? null : planner.prepare(second, validator);
-             var session = mixed ? openFlying(volume, flying) : null) {
+            var right = mixed ? null : planner.prepare(second, validator);
+            var session = mixed ? openFlying(volume, flying) : null) {
             var owners = List.of(left.admit(new Revision(6, 1)),
                 mixed ? admitFlying(session) : right.admit(new Revision(6, 2)));
-            var current = List.of(observe(1, first.start()), observe(2, mixed ? flying.start() : second.start()));
+            var current = List.of(
+                observe(1, first.start()), observe(2, mixed ? flying.start() : second.start()));
             var actors = List.of(actor(current.get(0), true), actor(current.get(1), true));
             var commands = new ArrayList<Command>(owners.size());
             var members = new ArrayList<Member>(owners.size());
@@ -333,7 +396,8 @@ public final class GroupContract {
                 require(command.kind() == CommandKind.BEGIN && current.get(i).owner().isEmpty(),
                     "proposal precedes publication");
                 commands.add(command);
-                members.add(new Member(owners.get(i), command.execution(), command.sequence(), i, ERROR));
+                members.add(
+                    new Member(owners.get(i), command.execution(), command.sequence(), i, ERROR));
             }
             verify(actors, members, LIMITS, crossing ? Status.UNSUPPORTED : Status.READY);
             if (mixed && scenario == Scenario.BRAKING) {
@@ -345,7 +409,8 @@ public final class GroupContract {
             }
             if (crossing) {
                 for (int i = 0; i < owners.size(); ++i) {
-                    var declined = receipt(commands.get(i), Disposition.DECLINED, Optional.of(current.get(i)));
+                    var declined =
+                        receipt(commands.get(i), Disposition.DECLINED, Optional.of(current.get(i)));
                     require(owners.get(i).acknowledge(declined).authority() == Authority.FREE,
                         "refused lot has no host effects");
                 }
@@ -356,15 +421,17 @@ public final class GroupContract {
                 member.actorIndex(), member.trackingError());
             verify(actors, List.of(members.getFirst(), wrongKey), LIMITS, Status.STALE);
             var obsolete = current.get(1);
-            var revised = new Observation(obsolete.body(), obsolete.source(), obsolete.version() + 1,
-                obsolete.time(), obsolete.state(), obsolete.owner());
+            var revised = new Observation(obsolete.body(), obsolete.source(),
+                obsolete.version() + 1, obsolete.time(), obsolete.state(), obsolete.owner());
             verify(List.of(actors.get(0), actor(revised, true)), members, LIMITS, Status.STALE);
             verify(actors, members, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
             verify(actors, members, limits(LIMITS.work(), 1), Status.MEMORY_LIMIT);
             var outside = observe(3, new State(new Vec3(0, 0, -2), ZERO, OptionalLong.empty(), 0));
-            verify(List.of(actors.get(0), actors.get(1), actor(outside, false)), members, LIMITS, Status.UNSUPPORTED);
+            verify(List.of(actors.get(0), actors.get(1), actor(outside, false)), members, LIMITS,
+                Status.UNSUPPORTED);
 
-            current = List.of(begin(current.get(0), commands.get(0)), begin(current.get(1), commands.get(1)));
+            current = List.of(
+                begin(current.get(0), commands.get(0)), begin(current.get(1), commands.get(1)));
             int uncertain = mixed ? 1 : 0;
             Runnable closeOwner = mixed ? session::close : left::close;
             var unknown = receipt(commands.get(uncertain), Disposition.UNKNOWN, Optional.empty());
@@ -385,32 +452,38 @@ public final class GroupContract {
                 var report = owners.get(i).report();
                 var end = report.arrival().orElseThrow();
                 require(report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
-                    && end.equals(current.get(i)) && end.time() == 2 && end.owner().isEmpty()
-                    && Math.abs(end.state().position().x() - (i == 0 || mixed ? 2 : -2)) < ERROR,
+                        && end.equals(current.get(i)) && end.time() == 2 && end.owner().isEmpty()
+                        && Math.abs(end.state().position().x() - (i == 0 || mixed ? 2 : -2))
+                            < ERROR,
                     "receipt-backed arrival for both bodies");
             }
         }
     }
 
     private static void refuseChangedWorld(NavigationSession session, List<GroundExecution> owners,
-                                           List<Command> commands, List<Observation> before,
-                                           List<Actor> actors, List<Member> members) {
+        List<Command> commands, List<Observation> before, List<Actor> actors,
+        List<Member> members) {
         var live = new Revision(WORLD.identity(), WORLD.revision() + 1);
-        require(session.publishWorld(live) == Status.READY && session.report().snapshotWorld().equals(WORLD),
+        require(session.publishWorld(live) == Status.READY
+                && session.report().snapshotWorld().equals(WORLD),
             "only the Session's live world changes");
         verify(actors, members, LIMITS, Status.STALE);
         try (var handle = buildShared(SNAPSHOT, actors).snapshot().orElseThrow()) {
-            require(GroupStart.verify(handle, epoch(SNAPSHOT), members, PROOF_LIMITS).status() == Status.STALE,
+            require(GroupStart.verify(handle, epoch(SNAPSHOT), members, PROOF_LIMITS).status()
+                    == Status.STALE,
                 "snapshot epoch also requires the Session's current physical world");
         }
         var pending = owners.get(1).propose(before.get(1), STEP);
-        require(pending.command().isEmpty() && pending.report().pendingSequence() == commands.get(1).sequence(),
+        require(pending.command().isEmpty()
+                && pending.report().pendingSequence() == commands.get(1).sequence(),
             "failed proof leaves the same pending effect");
         var old = before.get(1);
-        var updated = new Observation(old.body(), live, old.version() + 1, old.time(), old.state(), old.owner());
+        var updated = new Observation(
+            old.body(), live, old.version() + 1, old.time(), old.state(), old.owner());
         var observed = List.of(before.getFirst(), updated);
         for (int i = 0; i < owners.size(); ++i) {
-            var declined = receipt(commands.get(i), Disposition.DECLINED, Optional.of(observed.get(i)));
+            var declined =
+                receipt(commands.get(i), Disposition.DECLINED, Optional.of(observed.get(i)));
             var report = owners.get(i).acknowledge(declined);
             require(report.authority() == Authority.FREE && report.pendingSequence() == 0,
                 "decline the exact unpublished effect under its existing authority");
@@ -418,7 +491,7 @@ public final class GroupContract {
     }
 
     private static List<Observation> drive(List<GroundExecution> owners, List<Command> commands,
-                                           List<Observation> current, int ticks) {
+        List<Observation> current, int ticks) {
         for (int tick = 0; tick < ticks; ++tick) {
             commands.clear();
             var staged = new ArrayList<Observation>(owners.size());
@@ -439,7 +512,8 @@ public final class GroupContract {
     private static Vec3 brakePosition(State state, double time) {
         var p = state.position();
         double moving = Math.min(time, BRAKE);
-        return new Vec3(p.x() + state.velocity().x() * moving * (1 - moving / (2 * BRAKE)), p.y(), p.z());
+        return new Vec3(
+            p.x() + state.velocity().x() * moving * (1 - moving / (2 * BRAKE)), p.y(), p.z());
     }
 
     private static State applyBraking(State initial) {
@@ -455,64 +529,81 @@ public final class GroupContract {
             initial.support(), initial.hostState());
     }
 
-    private static GroupStop.Member brakeMember(GroundExecution owner, Command applied,
-                                                Observation observation, int index) {
+    private static GroupStop.Member brakeMember(
+        GroundExecution owner, Command applied, Observation observation, int index) {
         var initial = observation.state();
-        var terminal = new State(brakePosition(initial, STOP_DURATION), ZERO, initial.support(), initial.hostState());
-        return new GroupStop.Member(owner, applied.execution(), applied.sequence(), index, ERROR, terminal,
-            (begin, end, work) -> {
-                require(begin >= 0 && begin <= end && end <= STOP_DURATION, "closed trace interval");
+        var terminal = new State(
+            brakePosition(initial, STOP_DURATION), ZERO, initial.support(), initial.hostState());
+        return new GroupStop.Member(owner, applied.execution(), applied.sequence(), index, ERROR,
+            terminal, (begin, end, work) -> {
+                require(
+                    begin >= 0 && begin <= end && end <= STOP_DURATION, "closed trace interval");
                 var a = brakePosition(initial, begin);
                 var b = brakePosition(initial, end);
-                return new GroupStop.BoundsResult(Status.READY, a.x() <= b.x() ? new Bounds(a, b) : new Bounds(b, a), 1);
+                return new GroupStop.BoundsResult(
+                    Status.READY, a.x() <= b.x() ? new Bounds(a, b) : new Bounds(b, a), 1);
             });
     }
 
-    private static void verifyStop(Snapshot snapshot, List<Actor> actors, List<GroupStop.Member> members,
-                                   Limits limits, Status expected) {
+    private static void verifyStop(Snapshot snapshot, List<Actor> actors,
+        List<GroupStop.Member> members, Limits limits, Status expected) {
         var proof = GroupStop.verify(snapshot, actors, members, STOP_DURATION, SEPARATION, limits);
-        require(proof.status() == expected && proof.work() <= limits.work() && proof.peakBytes() <= limits.maximumBytes(),
+        require(proof.status() == expected && proof.work() <= limits.work()
+                && proof.peakBytes() <= limits.maximumBytes(),
             "expected bounded stop proof " + expected + " got " + proof);
     }
 
-    private static void stop(List<GroundExecution> owners, List<Command> commands, List<Observation> current,
-                             int uncertain, Runnable closeOwner, boolean held, List<GroundHost.Validator> physics) {
+    private static void stop(List<GroundExecution> owners, List<Command> commands,
+        List<Observation> current, int uncertain, Runnable closeOwner, boolean held,
+        List<GroundHost.Validator> physics) {
         var time = current.getFirst().time();
-        var snapshot = new Snapshot(WORLD, new Revision(2, 2), SNAPSHOT.frame(), SNAPSHOT.coverage(), time, time);
+        var snapshot = new Snapshot(
+            WORLD, new Revision(2, 2), SNAPSHOT.frame(), SNAPSHOT.coverage(), time, time);
         var actors = List.of(actor(current.get(0), true), actor(current.get(1), true));
         var first = brakeMember(owners.get(0), commands.get(0), current.get(0), 0);
         var second = brakeMember(owners.get(1), commands.get(1), current.get(1), 1);
         var members = List.of(first, second);
         require(current.getFirst().state().velocity().x() > 0
-            && (held ? current.get(1).state().velocity().equals(ZERO) : current.get(1).state().velocity().x() < 0),
+                && (held ? current.get(1).state().velocity().equals(ZERO)
+                         : current.get(1).state().velocity().x() < 0),
             "physical boundary includes a moving or held second actor");
         if (!held) {
             var old = current.getFirst();
-            var revised = new Observation(old.body(), old.source(), old.version() + 1, time, old.state(), old.owner());
-            verifyStop(snapshot, List.of(actor(revised, true), actors.get(1)), members, LIMITS, Status.STALE);
-            verifyStop(snapshot, actors, members, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
+            var revised = new Observation(
+                old.body(), old.source(), old.version() + 1, time, old.state(), old.owner());
+            verifyStop(snapshot, List.of(actor(revised, true), actors.get(1)), members, LIMITS,
+                Status.STALE);
+            verifyStop(
+                snapshot, actors, members, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
             boolean mixed = !physics.isEmpty();
             var narrow = new Snapshot(WORLD, snapshot.population(), snapshot.frame(),
-                new Bounds(new Vec3(-2, -1, -3), mixed ? new Vec3(8, 5, 5) : new Vec3(2, 1, 3)), time, time);
+                new Bounds(new Vec3(-2, -1, -3), mixed ? new Vec3(8, 5, 5) : new Vec3(2, 1, 3)),
+                time, time);
             verifyStop(narrow, actors, members, LIMITS, Status.UNSUPPORTED);
             var outsider = new Observation(3, WORLD, 1, time, first.terminal(), Optional.empty());
-            verifyStop(snapshot, List.of(actors.get(0), actors.get(1), actor(outsider, false)), members,
-                LIMITS, Status.UNSUPPORTED);
-            var stale = new GroupStop.Member(second.owner(), second.execution(), second.receiptSequence() + 1,
-                second.actorIndex(), second.trackingError(), second.terminal(), second.trace());
+            verifyStop(snapshot, List.of(actors.get(0), actors.get(1), actor(outsider, false)),
+                members, LIMITS, Status.UNSUPPORTED);
+            var stale = new GroupStop.Member(second.owner(), second.execution(),
+                second.receiptSequence() + 1, second.actorIndex(), second.trackingError(),
+                second.terminal(), second.trace());
             verifyStop(snapshot, actors, List.of(first, stale), LIMITS, Status.STALE);
-            var invalid = new State(first.terminal().position(), new Vec3(1, 0, 0), first.terminal().support(), 0);
-            var movingTerminal = new GroupStop.Member(first.owner(), first.execution(), first.receiptSequence(),
-                first.actorIndex(), first.trackingError(), invalid, first.trace());
+            var invalid = new State(
+                first.terminal().position(), new Vec3(1, 0, 0), first.terminal().support(), 0);
+            var movingTerminal =
+                new GroupStop.Member(first.owner(), first.execution(), first.receiptSequence(),
+                    first.actorIndex(), first.trackingError(), invalid, first.trace());
             verifyStop(snapshot, actors, List.of(movingTerminal, second), LIMITS, Status.INVALID);
             var marker = new IllegalStateException("missing trace interval");
-            var failing = new GroupStop.Member(first.owner(), first.execution(), first.receiptSequence(),
-                first.actorIndex(), first.trackingError(), first.terminal(), (begin, end, work) -> { throw marker; });
+            var failing = new GroupStop.Member(first.owner(), first.execution(),
+                first.receiptSequence(), first.actorIndex(), first.trackingError(),
+                first.terminal(), (begin, end, work) -> { throw marker; });
             try {
-                GroupStop.verify(snapshot, actors, List.of(failing, second), STOP_DURATION, SEPARATION, LIMITS);
+                GroupStop.verify(
+                    snapshot, actors, List.of(failing, second), STOP_DURATION, SEPARATION, LIMITS);
                 throw new AssertionError("Expected callback failure");
             } catch (IllegalStateException failure) {
-                require(failure.getCause() == marker, "native callback failure preserves its cause");
+                require(
+                    failure.getCause() == marker, "native callback failure preserves its cause");
             }
         }
         verifyStop(snapshot, actors, members, LIMITS, Status.READY);
@@ -520,14 +611,19 @@ public final class GroupContract {
             var populated = withDistantActors(actors, time);
             var expected = epoch(snapshot);
             compareProofs("stop", buildShared(snapshot, populated),
-                () -> GroupStop.verify(snapshot, populated, members, STOP_DURATION, SEPARATION, COMPARISON_LIMITS),
+                ()
+                    -> GroupStop.verify(
+                        snapshot, populated, members, STOP_DURATION, SEPARATION, COMPARISON_LIMITS),
                 handle -> GroupStop.verify(handle, expected, members, STOP_DURATION, PROOF_LIMITS));
             var oldActor = actors.getFirst().observation();
             var stale = new Observation(oldActor.body(), oldActor.source(), oldActor.version() + 1,
                 time, oldActor.state(), oldActor.owner());
             try (var handle = buildShared(snapshot, List.of(actor(stale, true), actors.get(1)))
-                     .snapshot().orElseThrow()) {
-                require(GroupStop.verify(handle, expected, members, STOP_DURATION, PROOF_LIMITS).status() == Status.STALE,
+                     .snapshot()
+                     .orElseThrow()) {
+                require(GroupStop.verify(handle, expected, members, STOP_DURATION, PROOF_LIMITS)
+                            .status()
+                        == Status.STALE,
                     "the shared proof compares exact observed receipts");
             }
         }
@@ -535,10 +631,11 @@ public final class GroupContract {
             var before = current.get(i);
             var trace = members.get(i);
             var applied = commands.get(i).phase();
-            var brake = new MovementPhase(before.state(), trace.terminal(), applied.model(), STOP_DURATION,
-                0, applied.contact());
+            var brake = new MovementPhase(before.state(), trace.terminal(), applied.model(),
+                STOP_DURATION, 0, applied.contact());
             var bounds = trace.trace().bounds(0, STOP_DURATION, 8).bounds();
-            require(physics.get(i).validate(before.body(), brake, bounds, 8).status() == Status.READY,
+            require(
+                physics.get(i).validate(before.body(), brake, bounds, 8).status() == Status.READY,
                 "host certifies the physical brakes in both domains");
         }
         commands.clear();
@@ -549,33 +646,43 @@ public final class GroupContract {
             var member = members.get(i);
             require(owner.requestInterruption().interruptionRequested(), "explicit stop request");
             var command = owner.propose(before, STEP).command().orElseThrow();
-            require(command.kind() == CommandKind.INTERRUPT && command.sequence() == member.receiptSequence() + 1
-                && command.before().equals(before) && command.execution().equals(member.execution()),
+            require(command.kind() == CommandKind.INTERRUPT
+                    && command.sequence() == member.receiptSequence() + 1
+                    && command.before().equals(before)
+                    && command.execution().equals(member.execution()),
                 "publish only the stop belonging to the proved boundary");
             commands.add(command);
             var stopped = applyBraking(before.state());
-            require(stopped.equals(member.terminal()), "host integrates the proved braking and hold");
-            staged.add(new Observation(before.body(), before.source(), before.version() + 1, time + STOP_DURATION,
-                stopped, Optional.empty()));
+            require(
+                stopped.equals(member.terminal()), "host integrates the proved braking and hold");
+            staged.add(new Observation(before.body(), before.source(), before.version() + 1,
+                time + STOP_DURATION, stopped, Optional.empty()));
         }
         var observed = List.copyOf(staged);
         var unknown = receipt(commands.get(uncertain), Disposition.UNKNOWN, Optional.empty());
         var unresolvedOwner = owners.get(uncertain);
-        require(unresolvedOwner.acknowledge(unknown).authority() == Authority.UNKNOWN, "unknown stop pins owner");
+        require(unresolvedOwner.acknowledge(unknown).authority() == Authority.UNKNOWN,
+            "unknown stop pins owner");
         expectRetained(closeOwner);
-        require(unresolvedOwner.propose(observed.get(uncertain), STEP).command().isEmpty(), "no duplicate stop effect");
+        require(unresolvedOwner.propose(observed.get(uncertain), STEP).command().isEmpty(),
+            "no duplicate stop effect");
         settle(owners, commands, observed);
         for (var owner : owners) {
-            require(owner.report().phase() == Phase.INTERRUPTED && owner.report().authority() == Authority.FREE
-                && owner.report().arrival().isEmpty(), "observed stop releases the individual authority");
+            require(owner.report().phase() == Phase.INTERRUPTED
+                    && owner.report().authority() == Authority.FREE
+                    && owner.report().arrival().isEmpty(),
+                "observed stop releases the individual authority");
         }
         require(observed.getFirst().time() == 1 && observed.get(1).time() == 1
-            && (!held || observed.get(1).state().equals(current.get(1).state())), "common rest deadline and held body");
+                && (!held || observed.get(1).state().equals(current.get(1).state())),
+            "common rest deadline and held body");
     }
 
-    private static void settle(List<GroundExecution> owners, List<Command> commands, List<Observation> current) {
+    private static void settle(
+        List<GroundExecution> owners, List<Command> commands, List<Observation> current) {
         for (int i = 0; i < owners.size(); ++i) {
-            owners.get(i).acknowledge(receipt(commands.get(i), Disposition.APPLIED, Optional.of(current.get(i))));
+            owners.get(i).acknowledge(
+                receipt(commands.get(i), Disposition.APPLIED, Optional.of(current.get(i))));
         }
     }
 
@@ -593,13 +700,16 @@ public final class GroupContract {
         var v = before.state().velocity();
         var position = new Vec3(p.x() + v.x() * dt + (2 * a + b) * dt * dt / 6, p.y(), p.z());
         var velocity = new Vec3(v.x() + (a + b) * dt / 2, v.y(), v.z());
-        var state = new State(position, velocity, before.state().support(), before.state().hostState());
-        return new Observation(before.body(), before.source(), before.version() + 1, before.time() + dt, state,
-            command.finalAdvance() ? Optional.empty() : before.owner());
+        var state =
+            new State(position, velocity, before.state().support(), before.state().hostState());
+        return new Observation(before.body(), before.source(), before.version() + 1,
+            before.time() + dt, state, command.finalAdvance() ? Optional.empty() : before.owner());
     }
 
-    private static Receipt receipt(Command command, Disposition disposition, Optional<Observation> observed) {
-        return new Receipt(command.execution(), command.sequence(), disposition, Issue.NONE, Status.READY, observed);
+    private static Receipt receipt(
+        Command command, Disposition disposition, Optional<Observation> observed) {
+        return new Receipt(command.execution(), command.sequence(), disposition, Issue.NONE,
+            Status.READY, observed);
     }
 
     private static void require(boolean condition, String message) {

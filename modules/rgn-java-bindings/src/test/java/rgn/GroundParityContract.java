@@ -17,7 +17,6 @@ import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.NavigationProfile;
 import rgn.NavigationSession.Strategy;
 import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.PoseRequest;
@@ -33,6 +32,7 @@ import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -191,7 +191,7 @@ public final class GroundParityContract {
         }
 
         @Override
-        public OrientedFollowing.Observed observe(GroundExecution.Observation body, long available) {
+        public OrientedFollowing.Observed observe(Observation body, long available) {
             var p = body.state().position();
             var target = new Steering.Target(new Vec3(p.x() + 3, p.y(), p.z()), null);
             double yaw = body.state().hostState() / 1_000_000.0;

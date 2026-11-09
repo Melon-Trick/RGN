@@ -4,6 +4,8 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
@@ -11,6 +13,7 @@ import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVec3;
@@ -18,14 +21,18 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.controls.PlanarControls;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.motion.steering.SteeringTargets;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -89,14 +96,18 @@ public final class BindingRuntimeContract {
     private static void values() {
         for (var type : new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class,
                  State.class, Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
-                 SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class})
+                 SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class,
+                 Observation.class, AvoidanceSnapshot.class, AvoidanceTrace.class,
+                 SteeringTargets.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
-        for (var name :
-            new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds", "GroundRequest$Triangle",
-                "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status",
-                "GroundRequest$Contact", "GroundPlanner$Phase", "PlanSmoothing", "SmoothingPass",
-                "Steering", "SteeringGuard", "SteeringRecipe", "SteeringWire"})
+        for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
+                 "GroundRequest$Triangle", "GroundRequest$Revision", "GroundRequest$State",
+                 "GroundPlanner$Status", "GroundRequest$Contact", "GroundPlanner$Phase",
+                 "PlanSmoothing", "SmoothingPass", "Steering", "SteeringGuard", "SteeringRecipe",
+                 "SteeringWire", "GroundExecution$Observation", "SteeringTargets", "FieldSteering",
+                 "QueueSteering", "SectionSteering", "SideSteering", "TrafficSteering",
+                 "YieldSteering", "Flock", "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
@@ -134,6 +145,15 @@ public final class BindingRuntimeContract {
                 GeometryWire.write(state, new State(vector, vector, OptionalLong.empty(), 0));
                 require(
                     GeometryWire.state(state).support().isEmpty(), "no stale support bit on reuse");
+            }
+            var observation = RgnObservation.allocate(arena);
+            var physical = new State(vector, vector, OptionalLong.of(0), Long.MAX_VALUE);
+            for (var owner : List.of(Optional.of(source), Optional.of(new Revision(0, 0)),
+                     Optional.<Revision>empty())) {
+                var observed = new Observation(17, source, Long.MAX_VALUE, 2.5, physical, owner);
+                MovementWire.write(observation, observed);
+                require(MovementWire.observation(observation).equals(observed),
+                    "physical observation preserves clock/body/version and owner absent or zero");
             }
         }
     }

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.coordination;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -19,29 +19,34 @@ import rgn.internal.ffm.RgnGroupStartActor;
 import rgn.internal.ffm.RgnGroupStartInput;
 import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.support.Status;
 
-final class GroupWire {
+public final class GroupWire {
     private GroupWire() {}
 
     @FunctionalInterface
-    interface ProofCall {
+    public interface ProofCall {
         int verify(Arena call, MemorySegment members, MemorySegment report);
     }
 
-    static Status preflightProof(int memberCount, int minimumMembers, long memberBytes, ProofLimits limits) {
+    public static Status preflightProof(
+        int memberCount, int minimumMembers, long memberBytes, ProofLimits limits) {
         if (memberCount < minimumMembers) {
             return Status.INVALID;
         }
         long fixed = RgnGroupProofInput.sizeof() + RgnGroupStartReport.sizeof();
-        if (memberCount > limits.maximumMembers() || fixed + memberBytes * memberCount > limits.maximumBytes()) {
+        if (memberCount > limits.maximumMembers()
+            || fixed + memberBytes * memberCount > limits.maximumBytes()) {
             return Status.MEMORY_LIMIT;
         }
         return Status.READY;
     }
 
-    static Status preflight(int actorCount, int memberCount, int minimumMembers, long memberBytes, Limits limits) {
+    public static Status preflight(
+        int actorCount, int memberCount, int minimumMembers, long memberBytes, Limits limits) {
         if (memberCount < minimumMembers || actorCount < memberCount) {
             return Status.INVALID;
         }
@@ -55,37 +60,38 @@ final class GroupWire {
 
     // O(A) time and wire bytes for A snapshot actors. Native index storage
     // is accounted separately by the bounded native proof.
-    static MemorySegment actors(Arena call, List<Actor> actors, int actorCount) {
+    public static MemorySegment actors(Arena call, List<Actor> actors, int actorCount) {
         var nativeActors = RgnGroupStartActor.allocateArray(actorCount, call);
         int index = 0;
         for (var actor : actors) {
             var output = RgnGroupStartActor.asSlice(nativeActors, index++);
-            ExecutionWire.write(RgnGroupStartActor.observation(output), actor.observation());
-            GroundWire.write(RgnGroupStartActor.envelope(output), actor.envelope());
+            MovementWire.write(RgnGroupStartActor.observation(output), actor.observation());
+            GeometryWire.write(RgnGroupStartActor.envelope(output), actor.envelope());
             RgnGroupStartActor.hasVelocity(output, actor.hasVelocity() ? 1 : 0);
         }
         requireSize(index, actorCount);
         return nativeActors;
     }
 
-    static Report report(Status status, MemorySegment result) {
-        return new Report(status, RgnGroupStartReport.work(result), RgnGroupStartReport.peakBytes(result));
+    public static Report report(Status status, MemorySegment result) {
+        return new Report(
+            status, RgnGroupStartReport.work(result), RgnGroupStartReport.peakBytes(result));
     }
 
-    static final class BoundsCallback {
+    public static final class BoundsCallback {
         private final Function<MemorySegment, BoundsQuery> query;
         private Throwable failure;
 
-        BoundsCallback(Function<MemorySegment, BoundsQuery> query) {
+        public BoundsCallback(Function<MemorySegment, BoundsQuery> query) {
             this.query = query;
         }
 
-        int bounds(MemorySegment user, double begin, double end, MemorySegment bounds,
-                   long available, MemorySegment work) {
+        public int bounds(MemorySegment user, double begin, double end, MemorySegment bounds,
+            long available, MemorySegment work) {
             try {
                 var result = query.apply(user).bounds(begin, end, available);
                 if (result.status() == Status.READY) {
-                    GroundWire.write(bounds.reinterpret(RgnBounds.sizeof()), result.bounds());
+                    GeometryWire.write(bounds.reinterpret(RgnBounds.sizeof()), result.bounds());
                 }
                 return CallbackStatus.outcome(result.status(), result.work(), available, work);
             } catch (Throwable error) {
@@ -94,25 +100,26 @@ final class GroupWire {
             }
         }
 
-        void rethrow(String message) {
+        public void rethrow(String message) {
             if (failure != null) {
                 throw new IllegalStateException(message, failure);
             }
         }
     }
 
-    static void requireSize(int actual, int expected) {
+    public static void requireSize(int actual, int expected) {
         if (actual != expected) {
             throw new IllegalArgumentException("Group input lists changed during verification");
         }
     }
 
-    static MemorySegment input(Arena call, Snapshot snapshot, Separation separation, Limits limits) {
+    public static MemorySegment input(
+        Arena call, Snapshot snapshot, Separation separation, Limits limits) {
         var output = RgnGroupStartInput.allocate(call);
-        GroundWire.write(RgnGroupStartInput.world(output), snapshot.world());
-        GroundWire.write(RgnGroupStartInput.population(output), snapshot.population());
-        GroundWire.write(RgnGroupStartInput.frame(output), snapshot.frame());
-        GroundWire.write(RgnGroupStartInput.coverage(output), snapshot.coverage());
+        GeometryWire.write(RgnGroupStartInput.world(output), snapshot.world());
+        GeometryWire.write(RgnGroupStartInput.population(output), snapshot.population());
+        GeometryWire.write(RgnGroupStartInput.frame(output), snapshot.frame());
+        GeometryWire.write(RgnGroupStartInput.coverage(output), snapshot.coverage());
         RgnGroupStartInput.sampledAt(output, snapshot.sampledAt());
         RgnGroupStartInput.validUntil(output, snapshot.validUntil());
         RgnGroupStartInput.horizon(output, separation.horizon());
@@ -129,11 +136,11 @@ final class GroupWire {
         return output;
     }
 
-    static MemorySegment proofInput(Arena call, ProofEpoch epoch, ProofLimits limits) {
+    public static MemorySegment proofInput(Arena call, ProofEpoch epoch, ProofLimits limits) {
         var output = RgnGroupProofInput.allocate(call);
-        GroundWire.write(RgnGroupProofInput.world(output), epoch.world());
-        GroundWire.write(RgnGroupProofInput.population(output), epoch.population());
-        GroundWire.write(RgnGroupProofInput.frame(output), epoch.frame());
+        GeometryWire.write(RgnGroupProofInput.world(output), epoch.world());
+        GeometryWire.write(RgnGroupProofInput.population(output), epoch.population());
+        GeometryWire.write(RgnGroupProofInput.frame(output), epoch.frame());
         RgnGroupProofInput.work(output, limits.work());
         RgnGroupProofInput.maximumBytes(output, limits.maximumBytes());
         RgnGroupProofInput.maximumMembers(output, limits.maximumMembers());

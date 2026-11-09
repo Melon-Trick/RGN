@@ -1,14 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.util.ArrayList;
 import java.util.List;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.movement.State;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.ProofEpoch;
@@ -16,11 +11,18 @@ import rgn.GroupStart.ProofLimits;
 import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
+import rgn.geometry.Bounds;
 import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnGroupStopBounds;
 import rgn.internal.ffm.RgnGroupStopMember;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
+import rgn.internal.transport.coordination.GroupWire;
+import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
@@ -57,7 +59,7 @@ public final class GroupStop {
     /** Borrows the snapshot on its owner thread. The host still validates and publishes the traces. */
     public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,
                                 double duration, ProofLimits limits) {
-        var handle = snapshot.handle();
+        var handle = NativeAvoidanceSnapshot.handle(snapshot);
         int memberCount = members.size();
         long bytesPerMember = RgnGroupStopMember.sizeof() + JAVA_INT.byteSize();
         var preflight = GroupWire.preflightProof(memberCount, 2, bytesPerMember, limits);

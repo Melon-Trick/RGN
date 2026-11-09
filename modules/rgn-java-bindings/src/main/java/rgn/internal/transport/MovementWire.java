@@ -2,10 +2,14 @@
 package rgn.internal.transport;
 
 import java.lang.foreign.MemorySegment;
+import java.util.Optional;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnPhase;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
+import rgn.support.Revision;
 
 /** Internal conversion of common physical metadata; retains no input memory. */
 public final class MovementWire {
@@ -36,5 +40,25 @@ public final class MovementWire {
             GeometryWire.state(RgnPhase.terminal(value)),
             GeometryWire.revision(RgnPhase.model(value)), RgnPhase.duration(value),
             RgnPhase.cost(value), contact(RgnPhase.contact(value)));
+    }
+    public static void write(MemorySegment output, Observation value) {
+        GeometryWire.write(RgnObservation.source(output), value.source());
+        GeometryWire.write(RgnObservation.state(output), value.state());
+        RgnObservation.body(output, value.body());
+        RgnObservation.version(output, value.version());
+        RgnObservation.time(output, value.time());
+        RgnObservation.hasOwner(output, value.owner().isPresent() ? 1 : 0);
+        if (value.owner().isPresent()) {
+            GeometryWire.write(RgnObservation.owner(output), value.owner().get());
+        }
+    }
+
+    public static Observation observation(MemorySegment value) {
+        var owner = RgnObservation.hasOwner(value) == 0
+            ? Optional.<Revision>empty()
+            : Optional.of(GeometryWire.revision(RgnObservation.owner(value)));
+        return new Observation(RgnObservation.body(value),
+            GeometryWire.revision(RgnObservation.source(value)), RgnObservation.version(value),
+            RgnObservation.time(value), GeometryWire.state(RgnObservation.state(value)), owner);
     }
 }

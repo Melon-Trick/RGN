@@ -107,9 +107,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sépare aussi contrat, borrow et codec ; phases/contacts sont communs aux
   domaines, avec régressions ciblées sur les deux OS. La [composition steering
   P16](docs/build.md#java-steering-family) sépare contrat/owner de recette,
-  gardes et codec ; neuf tâches ciblées passent par OS. La migration des cibles/
-  modes, du raccord physique, des autres familles et du chaînage reste ouverte ;
-  aucun point global n'est fermé par ces lots.
+  gardes et codec ; neuf tâches ciblées passent par OS. Les [cibles/modes et
+  snapshots P17](docs/build.md#java-steering-modes) sont aussi rangés, avec
+  observation physique commune, dix tâches ciblées par OS et consommateurs
+  hors serveur qualifiés. Le raccord physique, les propriétaires de navigation/
+  following, déclarations, coordination et chaînage restent ouverts ; aucun point
+  global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

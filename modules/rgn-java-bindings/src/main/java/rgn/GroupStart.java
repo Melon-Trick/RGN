@@ -1,17 +1,19 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.util.List;
-import rgn.GroundExecution.Observation;
-import rgn.support.Status;
 import rgn.geometry.Bounds;
-import rgn.support.Revision;
 import rgn.internal.ffm.RgnGroupStartMember;
 import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
+import rgn.internal.transport.coordination.GroupWire;
+import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.movement.Observation;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Verifies a synchronous start against the native reference paths and a complete snapshot. */
 public final class GroupStart {
@@ -80,7 +82,7 @@ public final class GroupStart {
     /** Borrows the snapshot on its owner thread. Publication and receipts follow the same rules. */
     public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,
                                 ProofLimits limits) {
-        var handle = snapshot.handle();
+        var handle = NativeAvoidanceSnapshot.handle(snapshot);
         int memberCount = members.size();
         var preflight = GroupWire.preflightProof(memberCount, 2, RgnGroupStartMember.sizeof(), limits);
         if (preflight != Status.READY) {

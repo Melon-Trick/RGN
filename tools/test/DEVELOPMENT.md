@@ -3296,3 +3296,26 @@ callbacks, branches de garde immuables, anciens noms absents des JAR.
 Corps de conversions et de création/inspection/cleanup conservés par comparaison
 normalisée ; 24 codes d'issues identiques. Contrats Minecraft hors serveur et
 compilation Paper/Fabric passent sur les deux OS. Aucun source natif/ABI changé.
+
+
+T172 P17 cibles/modes/observation/snapshot : testSteeringModesJava/Package
+(réutilise SteeringPhaseContract et FlockBatchContract), puis
+testSteeringCompositionJava/Package, testGroupJava,
+testSteeringRecipePhaseJava/Package et testBindingRuntimeJava/Package.
+Compiler main/bindingContract et consommateurs Minecraft modifiés, hors serveur.
+Cinq catégories : valeurs/préférences, effets Ground/Volume, validité/fraîcheur/
+callbacks, ownership/thread/close/objets étrangers, ressources/batches/preuves.
+Pas de campagne Following/OrientedFollowing/Studio ni de reconstruction native.
+
+
+P17 ajoute testDestinationFieldJava : le champ de destination consomme le même
+encodage Observed que FieldSteering, déplacé dans le codec commun SteeringWire.
+
+
+P17 qualifié : dix tâches ciblées distinctes passent Windows/Linux, avec modes/
+composition/recettes/runtime aussi en paquets isolés. Métadonnées owner absent/
+zéro, snapshot étranger refusé et anciens noms absents des JAR sont vérifiés.
+Corps des modes, cibles, snapshot, codecs et protocoles physiques conservés
+par comparaison normalisée. Minecraft client/Paper hors serveur et compilation
+Paper/Fabric passent sur les deux OS ; 19 fichiers Java formatés. Aucun nouveau
+build natif ou campagne Studio/Following/OrientedFollowing.

@@ -12,7 +12,6 @@ import java.util.function.LongFunction;
 import rgn.GroundExecution.AvoidancePlane;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.ExecutionException;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Proposal;
 import rgn.GroundExecution.Reference;
 import rgn.GroundPlanner.HostCallbacks;
@@ -55,8 +54,10 @@ import rgn.internal.ffm.RgnValidateSteeringPhase;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.steering.NativeSteeringRecipe;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.steering.Steering.Epoch;
 import rgn.motion.steering.Steering.ExtendedComposition;
 import rgn.motion.steering.Steering.ExtendedReport;
@@ -70,6 +71,7 @@ import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.MovementPhase;
+import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -727,7 +729,7 @@ public final class SteeringPhase implements AutoCloseable {
         if (input == null)
             return MemorySegment.NULL;
         var output = RgnAvoidanceAttempt.allocate(wire);
-        RgnAvoidanceAttempt.snapshot(output, input.snapshot().handle());
+        RgnAvoidanceAttempt.snapshot(output, NativeAvoidanceSnapshot.handle(input.snapshot()));
         RgnAvoidanceAttempt.selfIndex(output, input.selfIndex());
         RgnAvoidanceAttempt.selfHullCoversPhase(output, input.selfHullCoversPhase() ? 1 : 0);
         if (input.velocityPlane() != null) {
