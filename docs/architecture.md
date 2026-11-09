@@ -579,3 +579,47 @@ Spring Modulith (frontières fonctionnelles, lien ci-dessus),
 [SWIG Java memory management](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
 (distinction proxy/ownership natif). Elles motivent la séparation et les borrows,
 sans prescrire ces packages ni les quotas RGN. Aucune dépendance ajoutée.
+
+
+P16 sépare la composition steering : Steering, SteeringGuard et le contrat
+SteeringRecipe sont sous motion/steering. SteeringWire et NativeSteeringRecipe
+sont sous internal/transport/steering. L'implémentation native est l'unique objet
+propriétaire derrière l'interface de recette, sans wrapper ou map globale.
+Elle conserve création/inspection/cleanup, thread et close explicite ; un
+contrat Java implémenté ailleurs ne crée pas de capability native. Le raccord
+interne refuse cette substitution avant callbacks/publication.
+
+L'inspection des gardes porte sur des valeurs immuables, avec tailles cached et
+branches non modifiables ; aucun View alloué par noeud, pointeur, setter ou
+interpréteur Java. Les constantes des vingt-quatre issues et leur fallback OTHER
+appartiennent au codec unique. Le transport et ses méthodes techniques sont
+accessibles aux adaptateurs via le package interne conventionnel ; les signatures
+du contrat public de recette ne contiennent ni MemorySegment ni token.
+
+SteeringPhase conserve encore l'owner physique historique et ses consommateurs.
+Ses terminaux de préparation deviennent publics avec des données Request/Host/
+Boundary/recette ; ils réutilisent les mêmes validations et protocole. Les
+méthodes handle/enterNative/adoptExecution du plan restent fermées.
+SteeringTargets, service sans état, a un constructeur public ; cibles, modes et
+snapshot d'évitement attendent leur lot cohérent. Le constructeur public de
+diagnostic ExecutionException ne donne aucune autorité. Ces ouvertures portent
+sur des opérations métier/diagnostics ; elles ne remplacent pas l'encapsulation
+des handles. Le rangement de la famille physique entière reste ouvert.
+
+Alternatives : exposer les champs raw (rejet), map objet->handle (rétention),
+réflexion friend (framework custom), wrapper supplémentaire, ou deuxième
+préparation (duplication). Le cast interne contrôlé d'une interface vers son
+owner ne change pas les grants. Sous classpath, internal n'est pas une frontière
+JVM ; ce lot n'ajoute pas JPMS ou de dépendance. Changement de noms binaires Java,
+ABI C 4 conservée. Cinquante-sept fichiers sont encore directement dans rgn.
+
+Sources indépendantes revérifiées :
+[JLS 25 packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+(visibilité/imports),
+[SWIG Java memory management](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(proxy/ownership explicite),
+[Core Guidelines I.11/R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i11-never-transfer-ownership-by-a-raw-pointer-t-or-reference-t)
+(ne pas déduire un transfert de propriété d'un pointeur nu).
+Ces sources motivent les frontières, pas les noms de packages ou les quotas RGN.
+Le runner ciblé SteeringComposition réutilise les assertions existantes sans
+lancer les campagnes Following/OrientedFollowing/formation de SteeringJava.
