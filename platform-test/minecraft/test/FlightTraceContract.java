@@ -4,7 +4,6 @@ package rgn.minecraft.probe;
 import java.util.List;
 import java.util.Optional;
 import org.bukkit.Material;
-import rgn.GroundPlanner;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
@@ -13,11 +12,12 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -25,7 +25,6 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.minecraft.probe.Fixture.ZERO;
 import static rgn.minecraft.probe.TerrainContract.BODY;
 import static rgn.minecraft.probe.TerrainContract.SHAPE;
@@ -41,7 +40,7 @@ final class FlightTraceContract {
 
     private FlightTraceContract() {}
 
-    static void run(GroundPlanner planner) {
+    static void run(MovementPreparation planner) {
         var model = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
         exerciseProgram(model);
         var trace = model.trace(START, true, 1, DRIVE_TICKS, TOTAL_TICKS);
@@ -106,7 +105,7 @@ final class FlightTraceContract {
             ZERO, SHAPE, BODY, Fixture.POSITION_ERROR);
     }
 
-    private static void prepare(GroundPlanner planner, VolumeTerrain terrain, SampledMovement move, Status expected) {
+    private static void prepare(MovementPreparation planner, VolumeTerrain terrain, SampledMovement move, Status expected) {
         var terminal = move.steps().getLast().terminal();
         // The input grant includes wire samples, decoded samples and the model grant.
         var request = new MovementSequenceRequest(SOURCE, new Revision(2, 1), BODY, ZERO, move.initial(), terminal,

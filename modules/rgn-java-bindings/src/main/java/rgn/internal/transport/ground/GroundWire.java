@@ -1,30 +1,25 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.ground;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
-import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMove;
+import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
-import rgn.internal.transport.navigation.PlanWire;
 import rgn.internal.transport.search.SearchWire;
 import rgn.movement.CubicMovement;
-import rgn.movement.MovementPhase;
-import rgn.movement.State;
-import rgn.navigation.NavigationPlan.Report;
-import rgn.support.Revision;
+import rgn.navigation.ground.GroundRequest;
 
-final class GroundWire {
+public final class GroundWire {
     private GroundWire() {}
 
-    static Geometry geometry(GroundRequest request) {
+    public static Geometry geometry(GroundRequest request) {
         var triangles = request.mesh().triangles();
         var moves = request.moves();
         var geometry = new Geometry(triangles, moves, triangles.size(), moves.size());
@@ -35,71 +30,43 @@ final class GroundWire {
         return geometry;
     }
 
-    record Geometry(
+    public record Geometry(
         List<Triangle> triangles, List<CubicMovement> moves, int triangleCount, int moveCount) {
-        long wireBytes() {
+        public long wireBytes() {
             return RgnTriangle.sizeof() * triangleCount + RgnMove.sizeof() * moveCount;
         }
 
-        MemorySegment triangles(Arena call) {
+        public MemorySegment triangles(Arena call) {
             var output = RgnTriangle.allocateArray(triangleCount, call);
             int index = 0;
             for (var triangle : triangles) {
-                write(RgnTriangle.asSlice(output, index++), triangle);
+                GeometryWire.write(RgnTriangle.asSlice(output, index++), triangle);
             }
             MovementWire.requireSize(index, triangleCount);
             return output;
         }
 
-        MemorySegment moves(Arena call) {
+        public MemorySegment moves(Arena call) {
             return MovementWire.moves(call, moves, moveCount);
         }
     }
 
-    static void write(MemorySegment output, Vec3 value) {
-        GeometryWire.write(output, value);
-    }
-
-    static void write(MemorySegment output, Revision value) {
-        GeometryWire.write(output, value);
-    }
-
-    static Revision revision(MemorySegment value) {
-        return GeometryWire.revision(value);
-    }
-
-    static void write(MemorySegment output, State value) {
-        GeometryWire.write(output, value);
-    }
-
-    static void write(MemorySegment output, Triangle value) {
-        GeometryWire.write(output, value);
-    }
-
-    static void write(MemorySegment output, CubicMovement value) {
-        MovementWire.write(output, value);
-    }
-
-    static void write(MemorySegment output, Bounds value) {
-        GeometryWire.write(output, value);
-    }
-
-    static MemorySegment input(Arena arena, GroundRequest request) {
+    public static MemorySegment input(Arena arena, GroundRequest request) {
         var output = RgnGroundInput.allocate(arena);
         writeInput(output, request);
         return output;
     }
 
-    static void writeInput(MemorySegment output, GroundRequest request) {
+    public static void writeInput(MemorySegment output, GroundRequest request) {
         var mesh = request.mesh();
         var settings = request.settings();
         var limits = request.limits();
-        write(RgnGroundInput.world(output), request.world());
-        write(RgnGroundInput.request(output), request.request());
+        GeometryWire.write(RgnGroundInput.world(output), request.world());
+        GeometryWire.write(RgnGroundInput.request(output), request.request());
         writeMesh(output, mesh);
-        write(RgnGroundInput.gravity(output), request.gravity());
-        write(RgnGroundInput.initial(output), request.start());
-        write(RgnGroundInput.terminal(output), request.goal());
+        GeometryWire.write(RgnGroundInput.gravity(output), request.gravity());
+        GeometryWire.write(RgnGroundInput.initial(output), request.start());
+        GeometryWire.write(RgnGroundInput.terminal(output), request.goal());
         RgnGroundInput.body(output, request.body());
         RgnGroundInput.strategy(output, SearchWire.strategy(settings.strategy()));
         RgnGroundInput.edgeSpacing(output, settings.edgeSpacing());
@@ -127,10 +94,10 @@ final class GroundWire {
         RgnGroundInput.movementChoices(output, limits.movementChoices());
     }
 
-    static void writeMesh(MemorySegment output, GroundRequest.Mesh mesh) {
-        write(RgnGroundInput.origin(output), mesh.origin());
-        write(RgnGroundInput.localBounds(output), mesh.localBounds());
-        RgnGroundInput.up(output, mesh.up().wire);
+    public static void writeMesh(MemorySegment output, GroundRequest.Mesh mesh) {
+        GeometryWire.write(RgnGroundInput.origin(output), mesh.origin());
+        GeometryWire.write(RgnGroundInput.localBounds(output), mesh.localBounds());
+        RgnGroundInput.up(output, up(mesh.up()));
         RgnGroundInput.cellSize(output, mesh.cellSize());
         RgnGroundInput.cellHeight(output, mesh.cellHeight());
         RgnGroundInput.bodyHeight(output, mesh.bodyHeight());
@@ -145,23 +112,15 @@ final class GroundWire {
         RgnGroundInput.verticesPerPolygon(output, mesh.verticesPerPolygon());
     }
 
-    static Vec3 point(MemorySegment value) {
-        return GeometryWire.point(value);
-    }
-
-    static Bounds bounds(MemorySegment value) {
-        return GeometryWire.bounds(value);
-    }
-
-    static State state(MemorySegment value) {
-        return GeometryWire.state(value);
-    }
-
-    static MovementPhase phase(MemorySegment value) {
-        return MovementWire.phase(value);
-    }
-
-    static Report report(MemorySegment value) {
-        return PlanWire.report(value);
+    // Six closed axis codes: O(1), no allocation. Java enum order is not an ABI.
+    public static int up(GroundRequest.Up value) {
+        return switch (value) {
+            case POSITIVE_X -> RgnNative.rgnPositiveX();
+            case POSITIVE_Y -> RgnNative.rgnPositiveY();
+            case POSITIVE_Z -> RgnNative.rgnPositiveZ();
+            case NEGATIVE_X -> RgnNative.rgnNegativeX();
+            case NEGATIVE_Y -> RgnNative.rgnNegativeY();
+            case NEGATIVE_Z -> RgnNative.rgnNegativeZ();
+        };
     }
 }

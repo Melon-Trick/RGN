@@ -27,6 +27,7 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
@@ -51,19 +52,20 @@ final class TerrainContract {
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
+        var preparation = MovementPreparation.load(Path.of(args[0]));
         exercise(planner, slab(), Status.READY);
         exercise(planner, slab(Barrier.WALL, SHAPE), Status.NO_PATH);
         exerciseOverhang(planner);
-        exerciseSampledJump(planner);
-        exerciseGap(planner);
-        exerciseHeight(planner);
+        exerciseSampledJump(preparation);
+        exerciseGap(preparation);
+        exerciseHeight(preparation);
         exerciseCapture();
         exerciseVolumeCapture();
         exercisePartialCapture();
-        exercisePartialStep(planner);
-        exerciseStepProfiles(planner);
-        exercisePlayerModes(planner);
-        FlightTraceContract.run(planner);
+        exercisePartialStep(preparation);
+        exerciseStepProfiles(preparation);
+        exercisePlayerModes(preparation);
+        FlightTraceContract.run(preparation);
         var terrain = slab();
         var region = Fixture.REGION;
         var outside = Terrain.between(Fixture.START,
@@ -79,7 +81,7 @@ final class TerrainContract {
         TickContract.run(planner);
     }
 
-    private static void exercisePlayerModes(GroundPlanner planner) {
+    private static void exercisePlayerModes(MovementPreparation planner) {
         var terrain = slab();
         var start = new Vec3(6.5, 80, 8.5);
         var air = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
@@ -194,7 +196,7 @@ final class TerrainContract {
         }
     }
 
-    private static void exercisePartialStep(GroundPlanner planner) {
+    private static void exercisePartialStep(MovementPreparation planner) {
         var region = new Region(20, 24, 79, 84, -3, 0);
         var hitbox = new Bounds(new Vec3(-.125, 0, -.125), new Vec3(.125, 1, .125));
         var start = new Vec3(20.75, 80, -1.25);
@@ -253,7 +255,7 @@ final class TerrainContract {
         return stepWorld(ceiling ? 81 : -1, separateSlabs);
     }
 
-    private static void exerciseStepProfiles(GroundPlanner planner) {
+    private static void exerciseStepProfiles(MovementPreparation planner) {
         var region = new Region(20, 24, 79, 84, -3, 0);
         var snapshot = BlockSnapshot.captureVolume(stepWorld(82, false), region, Material.STONE, 64, 4);
         var small = new Terrain(snapshot,
@@ -325,7 +327,7 @@ final class TerrainContract {
         });
     }
 
-    private static void preparePartialStep(GroundPlanner planner, Terrain terrain, SampledMovement move, double rise,
+    private static void preparePartialStep(MovementPreparation planner, Terrain terrain, SampledMovement move, double rise,
                                            Status expected) {
         var end = move.steps().getLast().terminal();
         int duration = move.steps().size();
@@ -372,7 +374,7 @@ final class TerrainContract {
         return terrain.swept(Terrain.between(start, goal, terrain.shape()), terrain.cellCount()).status();
     }
 
-    private static void exerciseSampledJump(GroundPlanner planner) {
+    private static void exerciseSampledJump(MovementPreparation planner) {
         var support = OptionalLong.of(Terrain.SUPPORT);
         var initial = new State(Fixture.START, Fixture.ZERO, support, 0);
         var landing = new State(Fixture.GOAL, Fixture.ZERO, support, 0);
@@ -388,7 +390,7 @@ final class TerrainContract {
         System.out.println("PASS native sampled body sweep reaches support and refuses an overhead obstruction");
     }
 
-    private static void exerciseGap(GroundPlanner planner) {
+    private static void exerciseGap(MovementPreparation planner) {
         var model = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
         var terrain = gap(7, false);
         var trace = model.trace(Fixture.START, 7, 24, 48, terrain::supportAt);
@@ -433,7 +435,7 @@ final class TerrainContract {
         System.out.println("PASS distinct supports, airborne gap, wrong contact, obstruction, coverage and work");
     }
 
-    private static void exerciseHeight(GroundPlanner planner) {
+    private static void exerciseHeight(MovementPreparation planner) {
         var model = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
         var upper = height(1, false, 7);
         var beforeEdge = new Vec3(6.4, 80, 8.5);
@@ -496,7 +498,7 @@ final class TerrainContract {
         Arrays.fill(cells, layer + (start - region.minX()) * depth, layer + (end - region.minX()) * depth, true);
     }
 
-    private static void exerciseSampled(GroundPlanner planner, Terrain terrain, SampledMovement move, Status expected) {
+    private static void exerciseSampled(MovementPreparation planner, Terrain terrain, SampledMovement move, Status expected) {
         var landing = move.steps().getLast().terminal();
         int duration = move.steps().size();
         var request = new MovementSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, new Vec3(0, -.08, 0),

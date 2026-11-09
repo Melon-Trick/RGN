@@ -20,18 +20,23 @@ import rgn.internal.ffm.RgnSteeringSampleReport;
 import rgn.internal.ffm.RgnSteeringSampleValue;
 import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.ffm.RgnVolumeInput;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.ground.GroundHostWire;
+import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.internal.transport.volume.VolumeHostWire;
+import rgn.internal.transport.volume.VolumeWire;
 import rgn.motion.steering.Steering.Drive;
 import rgn.motion.steering.SteeringTargets.Outcome;
 import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -212,16 +217,16 @@ public final class DestinationField implements AutoCloseable {
 
     private static MemorySegment writeRevisions(Arena call, Revisions revisions) {
         var output = RgnSessionRevisions.allocate(call);
-        GroundWire.write(RgnSessionRevisions.source(output), revisions.source());
-        GroundWire.write(RgnSessionRevisions.graph(output), revisions.graph());
+        GeometryWire.write(RgnSessionRevisions.source(output), revisions.source());
+        GeometryWire.write(RgnSessionRevisions.graph(output), revisions.graph());
         return output;
     }
 
     private static Report readReport(MemorySegment input) {
         return new Report(
-            new Revisions(GroundWire.revision(RgnDestinationFieldReport.source(input)),
-                          GroundWire.revision(RgnDestinationFieldReport.graph(input))),
-            GroundWire.revision(RgnDestinationFieldReport.world(input)),
+            new Revisions(GeometryWire.revision(RgnDestinationFieldReport.source(input)),
+                          GeometryWire.revision(RgnDestinationFieldReport.graph(input))),
+            GeometryWire.revision(RgnDestinationFieldReport.world(input)),
             RgnDestinationFieldReport.initial(input), RgnDestinationFieldReport.destination(input),
             RgnDestinationFieldReport.work(input), RgnDestinationFieldReport.states(input),
             new Memory(RgnDestinationFieldReport.tableBytes(input),
@@ -274,7 +279,7 @@ public final class DestinationField implements AutoCloseable {
     public Lookup lookup(long state, Revision expectedGraph, ReadLimits limits) {
         return read(limits, wire -> {
             var expected = RgnRevision.allocate(wire);
-            GroundWire.write(expected, expectedGraph);
+            GeometryWire.write(expected, expectedGraph);
             var output = RgnDestinationLookupReport.allocate(wire);
             var status = NativeStatus.decode(RgnNative.rgnDestinationFieldLookup(
                 handle, state, expected, limits.work(), output));
@@ -295,7 +300,7 @@ public final class DestinationField implements AutoCloseable {
             var value =
                 RgnDestinationStateReport.hasState(output) == 0
                     ? Optional.<State>empty()
-                    : Optional.of(GroundWire.state(RgnDestinationStateReport.state(output)));
+                    : Optional.of(GeometryWire.state(RgnDestinationStateReport.state(output)));
             return new StateResult(status, value, RgnDestinationStateReport.work(output),
                                    RgnDestinationStateReport.scratchPeakBytes(output), wire.used());
         }, (failure, bytes) -> new StateResult(failure.status, Optional.empty(), 0, 0, bytes));

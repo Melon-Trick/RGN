@@ -24,6 +24,7 @@ import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
@@ -158,7 +159,7 @@ public class NavigationSession implements AutoCloseable {
                         new NavigationPlan.Report(status, 0, 0, 0, 0), null);
                 }
                 return Optional.of(
-                    new CanonicalRange(GroundWire.revision(RgnSessionCanonicalRange.source(output)),
+                    new CanonicalRange(GeometryWire.revision(RgnSessionCanonicalRange.source(output)),
                         RgnSessionCanonicalRange.states(output)));
             }
         }
@@ -176,7 +177,7 @@ public class NavigationSession implements AutoCloseable {
             return switch (status) {
                 case READY ->
                     Optional.of(new SmoothingRevision(
-                        GroundWire.revision(RgnSessionSmoothingRevision.sequence(output)),
+                        GeometryWire.revision(RgnSessionSmoothingRevision.sequence(output)),
                         RgnSessionSmoothingRevision.episode(output)));
                 case ABSENT, UNSUPPORTED -> Optional.empty();
                 default ->
@@ -203,7 +204,7 @@ public class NavigationSession implements AutoCloseable {
         try (var access = PlanAccess.borrow(plan)) {
             try (var call = Arena.ofConfined()) {
                 var revision = RgnRevision.allocate(call);
-                GroundWire.write(revision, world);
+                GeometryWire.write(revision, world);
                 return NativeStatus.decode(
                     RgnNative.rgnSessionPublishWorld(access.handle(), revision));
             }
@@ -334,9 +335,9 @@ public class NavigationSession implements AutoCloseable {
                         }
                     }
                 }
-                return new PathCopy(status, GroundWire.revision(RgnSessionPath.source(output)),
-                    GroundWire.revision(RgnSessionPath.graph(output)),
-                    GroundWire.revision(RgnSessionPath.request(output)), count);
+                return new PathCopy(status, GeometryWire.revision(RgnSessionPath.source(output)),
+                    GeometryWire.revision(RgnSessionPath.graph(output)),
+                    GeometryWire.revision(RgnSessionPath.request(output)), count);
             }
         }
     }
@@ -385,7 +386,7 @@ public class NavigationSession implements AutoCloseable {
         try (var access = PlanAccess.borrow(plan)) {
             try (var call = Arena.ofConfined()) {
                 var revision = RgnRevision.allocate(call);
-                GroundWire.write(revision, identity);
+                GeometryWire.write(revision, identity);
                 var output = RgnSessionAdmissionReport.allocate(call);
                 var status = NativeStatus.decode(
                     RgnNative.rgnSessionAdmit(access.handle(), revision, maximumWork, output));

@@ -11,6 +11,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.movement.MovementValidator;
@@ -49,8 +50,8 @@ public final class RegionalWorld implements AutoCloseable {
         try (var call = Arena.ofConfined()) {
             var source = RgnRevision.allocate(call);
             var acceleration = RgnVec3.allocate(call);
-            GroundWire.write(source, revision);
-            GroundWire.write(acceleration, gravity);
+            GeometryWire.write(source, revision);
+            GeometryWire.write(acceleration, gravity);
             var output = call.allocate(ADDRESS);
             var status = NativeStatus.decode(RgnNative.rgnRegionalWorldCreate(source, acceleration,
                 callbacks.preparationHost(call, validator, lifetime), output));

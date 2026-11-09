@@ -16,11 +16,14 @@ import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.ground.GroundHostWire;
+import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.volume.VolumeHostWire;
+import rgn.internal.transport.volume.VolumeWire;
 import rgn.support.Status;
 
 final class RegionalGeometryWire implements AutoCloseable {
@@ -41,7 +44,7 @@ final class RegionalGeometryWire implements AutoCloseable {
                      long bytes, long available, MemorySegment work) {
         try {
             close();
-            var requested = GroundWire.revision(region.reinterpret(RgnRevision.sizeof()));
+            var requested = GeometryWire.revision(region.reinterpret(RgnRevision.sizeof()));
             var result = provider.load(requested, bytes, available);
             int status = CallbackStatus.outcome(result.status(), result.work(), available, work);
             if (status != NativeStatus.encode(Status.READY)) {
@@ -62,13 +65,13 @@ final class RegionalGeometryWire implements AutoCloseable {
             if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
-            GroundWire.write(RgnRegionalNativeView.region(wire), value.revision());
-            GroundWire.write(RgnRegionalNativeView.bounds(wire), value.bounds());
-            GroundWire.write(RgnRegionalNativeView.translation(wire), value.translation());
+            GeometryWire.write(RgnRegionalNativeView.region(wire), value.revision());
+            GeometryWire.write(RgnRegionalNativeView.bounds(wire), value.bounds());
+            GeometryWire.write(RgnRegionalNativeView.translation(wire), value.translation());
             value.rotation().ifPresent(rotation -> {
                 var frame = RgnMixedFrame.allocate(transfer);
                 RgnMixedFrame.scalar(frame, rotation.scalar());
-                GroundWire.write(RgnMixedFrame.vector(frame), rotation.vector());
+                GeometryWire.write(RgnMixedFrame.vector(frame), rotation.vector());
                 RgnMixedFrame.maximumPositionError(frame, rotation.maximumPositionError());
                 RgnMixedFrame.maximumVelocityError(frame, rotation.maximumVelocityError());
                 RgnRegionalNativeView.frame(wire, frame);
@@ -107,7 +110,7 @@ final class RegionalGeometryWire implements AutoCloseable {
         var anchors = anchorCount == 0 ? MemorySegment.NULL : RgnState.allocateArray(anchorCount, transfer);
         int index = 0;
         for (var anchor : value.anchors()) {
-            GroundWire.write(RgnState.asSlice(anchors, index++), anchor);
+            GeometryWire.write(RgnState.asSlice(anchors, index++), anchor);
         }
         MovementWire.requireSize(index, anchorCount);
         var detail = RgnRegionalGroundView.allocate(transfer);
@@ -133,8 +136,8 @@ final class RegionalGeometryWire implements AutoCloseable {
         var detail = RgnRegionalVolumeView.allocate(transfer);
         var config = RgnRegionalVolumeView.geometry(detail);
         var domain = value.domain();
-        GroundWire.write(RgnVolumeRegionInput.origin(config), domain.origin());
-        GroundWire.write(RgnVolumeRegionInput.localBounds(config), domain.localBounds());
+        GeometryWire.write(RgnVolumeRegionInput.origin(config), domain.origin());
+        GeometryWire.write(RgnVolumeRegionInput.localBounds(config), domain.localBounds());
         RgnVolumeRegionInput.maximumDepth(config, domain.maximumDepth());
         var limits = value.limits();
         RgnVolumeRegionInput.temporaryBytes(config, limits.temporaryBytes());
@@ -143,8 +146,8 @@ final class RegionalGeometryWire implements AutoCloseable {
         RgnVolumeRegionInput.sourceBytes(config, limits.sourceBytes());
         RgnVolumeRegionInput.sourceScratchBytes(config, limits.sourceScratchBytes());
         RgnVolumeRegionInput.proposalsPerState(config, limits.proposalsPerState());
-        GroundWire.write(RgnRegionalVolumeView.entry(detail), value.entry());
-        GroundWire.write(RgnRegionalVolumeView.exit(detail), value.exit());
+        GeometryWire.write(RgnRegionalVolumeView.entry(detail), value.entry());
+        GeometryWire.write(RgnRegionalVolumeView.exit(detail), value.exit());
         RgnRegionalVolumeView.variants(detail, inputs.variants(transfer));
         RgnRegionalVolumeView.variantCount(detail, inputs.variantCount());
         RgnRegionalVolumeView.moves(detail, inputs.moves(transfer));

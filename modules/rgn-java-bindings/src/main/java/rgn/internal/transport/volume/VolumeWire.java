@@ -1,24 +1,26 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.volume;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import rgn.VolumeRequest.Attempt;
-import rgn.VolumeRequest.Move;
-import rgn.VolumeRequest.Variant;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.ffm.RgnVolumeMove;
 import rgn.internal.ffm.RgnVolumeProfileRequest;
 import rgn.internal.ffm.RgnVolumeVariant;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.volume.VolumeRequest.Attempt;
+import rgn.navigation.volume.VolumeRequest.Move;
+import rgn.navigation.volume.VolumeRequest.Variant;
+import rgn.navigation.volume.VolumeRequest;
 
-final class VolumeWire {
+public final class VolumeWire {
     private VolumeWire() {}
 
-    static Inputs inputs(VolumeRequest request) {
+    public static Inputs inputs(VolumeRequest request) {
         var inputs = inputs(request.variants(), request.moves());
         var limits = request.limits().preparation();
         if (inputs.wireBytes() > limits.inputBytes()
@@ -28,18 +30,19 @@ final class VolumeWire {
         return inputs;
     }
 
-    static Inputs inputs(List<Variant> variants, List<Move> moves) {
+    public static Inputs inputs(List<Variant> variants, List<Move> moves) {
         return new Inputs(variants, moves, variants.size(), moves.size());
     }
 
     // Copy V variants and M choices in O(V + M) time and temporary arena bytes.
     // Native conversion and retained source data have separate accounting.
-    record Inputs(List<Variant> variants, List<Move> moves, int variantCount, int moveCount) {
-        long wireBytes() {
+    public record
+        Inputs(List<Variant> variants, List<Move> moves, int variantCount, int moveCount) {
+        public long wireBytes() {
             return RgnVolumeVariant.sizeof() * variantCount + RgnVolumeMove.sizeof() * moveCount;
         }
 
-        MemorySegment variants(Arena call) {
+        public MemorySegment variants(Arena call) {
             var output = RgnVolumeVariant.allocateArray(variantCount, call);
             int index = 0;
             for (var variant : variants) {
@@ -49,7 +52,7 @@ final class VolumeWire {
             return output;
         }
 
-        MemorySegment moves(Arena call) {
+        public MemorySegment moves(Arena call) {
             var output = RgnVolumeMove.allocateArray(moveCount, call);
             int index = 0;
             for (var move : moves) {
@@ -66,25 +69,25 @@ final class VolumeWire {
         }
     }
 
-    static MemorySegment input(Arena arena, VolumeRequest request) {
+    public static MemorySegment input(Arena arena, VolumeRequest request) {
         var output = RgnVolumeInput.allocate(arena);
         writeInput(output, request);
         return output;
     }
 
-    static void writeInput(MemorySegment output, VolumeRequest request) {
+    public static void writeInput(MemorySegment output, VolumeRequest request) {
         var domain = request.domain();
         var settings = request.settings();
         var execution = settings.execution();
         var limits = request.limits();
         var preparation = limits.preparation();
-        GroundWire.write(RgnVolumeInput.world(output), request.world());
-        GroundWire.write(RgnVolumeInput.request(output), request.request());
-        GroundWire.write(RgnVolumeInput.origin(output), domain.origin());
-        GroundWire.write(RgnVolumeInput.gravity(output), request.gravity());
-        GroundWire.write(RgnVolumeInput.localBounds(output), domain.localBounds());
-        GroundWire.write(RgnVolumeInput.initial(output), request.start());
-        GroundWire.write(RgnVolumeInput.terminal(output), request.goal());
+        GeometryWire.write(RgnVolumeInput.world(output), request.world());
+        GeometryWire.write(RgnVolumeInput.request(output), request.request());
+        GeometryWire.write(RgnVolumeInput.origin(output), domain.origin());
+        GeometryWire.write(RgnVolumeInput.gravity(output), request.gravity());
+        GeometryWire.write(RgnVolumeInput.localBounds(output), domain.localBounds());
+        GeometryWire.write(RgnVolumeInput.initial(output), request.start());
+        GeometryWire.write(RgnVolumeInput.terminal(output), request.goal());
         RgnVolumeInput.body(output, request.body());
         RgnVolumeInput.maximumDepth(output, domain.maximumDepth());
         RgnVolumeInput.strategy(output, SearchWire.strategy(settings.strategy()));
@@ -112,16 +115,16 @@ final class VolumeWire {
         RgnVolumeInput.movementChoices(output, preparation.movementChoices());
     }
 
-    static void write(MemorySegment output, Variant value) {
-        GroundWire.write(RgnVolumeVariant.velocity(output), value.velocity());
+    public static void write(MemorySegment output, Variant value) {
+        GeometryWire.write(RgnVolumeVariant.velocity(output), value.velocity());
         RgnVolumeVariant.hostState(output, value.hostState());
     }
 
-    static void write(MemorySegment output, Move value) {
-        GroundWire.write(RgnVolumeMove.movement(output), value.movement());
+    public static void write(MemorySegment output, Move value) {
+        MovementWire.write(RgnVolumeMove.movement(output), value.movement());
         RgnVolumeMove.maximumControlAcceleration(output, value.maximumControlAcceleration());
     }
-    static MemorySegment profileRequest(Arena call, Attempt attempt) {
+    public static MemorySegment profileRequest(Arena call, Attempt attempt) {
         var output = RgnVolumeProfileRequest.allocate(call);
         var domain = attempt.domain();
         var limits = attempt.limits();

@@ -13,6 +13,7 @@ import rgn.geometry.Triangle;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -153,13 +154,13 @@ public final class ProfileOwnerContract {
                 mesh.bodyRadius(), mesh.climb(), mesh.inputError(), mesh.slopeDegrees(),
                 mesh.contourErrorCells(), mesh.edgeLengthCells(), mesh.minimumRegionCells(),
                 mesh.mergeRegionCells(), mesh.verticesPerPolygon());
-            var attempt = new GroundProfileHandle.Attempt(input.world(), input.request(),
+            var attempt = new GroundRequest.Attempt(input.world(), input.request(),
                 input.body(), borrowed, input.gravity(), input.start(), input.goal());
             var settings = input.settings();
             var source = new NavigationProfile.GroundSource(settings.edgeSpacing(),
                 settings.projectionDistance(), input.limits().sourceStates(),
                 input.limits().sourceBytes());
-            var limits = GroundProfileHandle.AttemptLimits.from(input.limits());
+            var limits = GroundRequest.AttemptLimits.from(input.limits());
             try (var plan = profile.openGround(
                      attempt, source, limits, new GroundContract.Host(.5), null)) {
                 if (fail)

@@ -5,10 +5,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundPlanner;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -53,15 +53,15 @@ final class NativeGroundBatch {
         this(load(), owner, request, host);
     }
 
-    private static GroundPlanner load() {
+    private static MovementPreparation load() {
         try {
-            return GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
+            return MovementPreparation.load(Path.of(System.getProperty("rgn.minecraft.native")));
         } catch (IOException error) {
             throw new IllegalStateException("Cannot load native Ground planning", error);
         }
     }
 
-    NativeGroundBatch(GroundPlanner planner, Revision owner, MovementSequenceRequest request, GroundHost host) {
+    NativeGroundBatch(MovementPreparation planner, Revision owner, MovementSequenceRequest request, GroundHost host) {
         this.owner = owner;
         phases = List.copyOf(request.phases());
         plan = planner.prepare(request, host);

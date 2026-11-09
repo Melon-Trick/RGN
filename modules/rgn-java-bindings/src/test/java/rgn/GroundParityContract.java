@@ -7,19 +7,19 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundNavigation.World;
+import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
 import rgn.geometry.Vec3;
-import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.PoseRequest;
 import rgn.motion.following.OrientedFollowing.PoseSample;
-import rgn.motion.following.PathFollowing;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing.Admission;
 import rgn.motion.following.PathFollowing.Guide;
 import rgn.motion.following.PathFollowing.Permissions;
 import rgn.motion.following.PathFollowing.Request;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringPhase;
@@ -27,9 +27,8 @@ import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.preparation.PreparationSettings;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
-import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -38,11 +37,12 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.ParityTrace.check;
 import static rgn.ParityTrace.units;
 
@@ -160,7 +160,7 @@ public final class GroundParityContract {
                     new NavigationProfile.GroundSource(settings.edgeSpacing(), settings.projectionDistance(),
                         caps.sourceStates(), caps.sourceBytes()))
                 .in(new World(request.world(), request.mesh(), request.gravity())).from(request.start()).goal(terminal)
-                .openOriented(request.request(), physical, GroundProfileHandle.AttemptLimits.from(caps),
+                .openOriented(request.request(), physical, GroundRequest.AttemptLimits.from(caps),
                     new Binding(FACING_FRAME, pose, pose::sample, 4096))) {
             profile.close();
             var report = plan.report();
@@ -253,7 +253,7 @@ public final class GroundParityContract {
              var session = new GroundNavigation(planner).agent(request.body()).usingProfile(profile, source)
                  .in(new World(request.world(), request.mesh(), request.gravity()))
                  .from(request.start()).goal(terminal).openSession(request.request(), SessionParity.REVISIONS,
-                     initial, live::validate, GroundProfileHandle.AttemptLimits.from(caps))) {
+                     initial, live::validate, GroundRequest.AttemptLimits.from(caps))) {
             profile.close();
             var range = session.canonicalRange().orElseThrow();
             check(range.source().equals(SessionParity.REVISIONS.source()) && range.states() <= 128, "Ground change range");

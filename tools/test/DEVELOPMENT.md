@@ -3494,3 +3494,12 @@ réparation/régions. Audit des corps/ordres/quotas, six codes Up et anciennes
 familles/terminaux absents ; contrats publics sans FFM. Minecraft modifié
 hors serveur avec client/contract/adapters sur les deux OS. Réutiliser
 arbres/probes/paquets ; aucun rebuild natif ou campagne Studio.
+
+P26 qualifié : dix-sept tâches ciblées distinctes passent Windows/Linux,
+plus Minecraft hors serveur et compilation adaptateurs sur les deux OS.
+Trois requêtes/records/factory, trois codecs, quatre corps transférés et six
+codes Up conservés ; 46 autres corps consommateurs gardent leurs calculs.
+Anciennes familles/classes imbriquées et terminaux retirés, contrat sans FFM,
+valeurs avant load. Seize fichiers substantiels du module formatés, tokens/
+idempotence vérifiés ; intégrations non formatées. C++/ABI 4 inchangés ;
+pas de campagne Studio/Paper ou rebuild natif.

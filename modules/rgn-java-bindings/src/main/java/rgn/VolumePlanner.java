@@ -15,6 +15,7 @@ import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.volume.VolumeHostWire;
+import rgn.internal.transport.volume.VolumeWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.MovementValidator;
@@ -24,6 +25,7 @@ import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 
 /** Host-owned Volume planning using the shared plan handle and owner thread. */

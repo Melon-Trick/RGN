@@ -5,10 +5,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
-import rgn.MixedRequest.Attempt;
-import rgn.MixedRequest.Frame;
-import rgn.MixedRequest.ProfilePort;
-import rgn.MixedRequest.VolumeGeometry;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedProfilePort;
 import rgn.internal.ffm.RgnMixedProfileRequest;
@@ -18,9 +14,13 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
+import rgn.internal.transport.ground.GroundProfileWire;
+import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.internal.transport.volume.VolumeWire;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.movement.MovementValidator;
@@ -28,6 +28,10 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.mixed.MixedRequest.Attempt;
+import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.navigation.mixed.MixedRequest.ProfilePort;
+import rgn.navigation.mixed.MixedRequest.VolumeGeometry;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.volume.VolumeHost.Classifier;
 
@@ -111,7 +115,7 @@ final class MixedProfileWire {
     }
 
     private static MixedSession.Ports readPorts(MemorySegment input) {
-        return new MixedSession.Ports(GroundWire.revision(RgnMixedSessionPorts.source(input)),
+        return new MixedSession.Ports(GeometryWire.revision(RgnMixedSessionPorts.source(input)),
             new MixedSession.Crossing(RgnMixedSessionPorts.departureFrom(input), RgnMixedSessionPorts.departureTarget(input)),
             new MixedSession.Crossing(RgnMixedSessionPorts.arrivalFrom(input), RgnMixedSessionPorts.arrivalTarget(input)));
     }
@@ -128,15 +132,15 @@ final class MixedProfileWire {
     }
 
     private static void writePort(SteeringWire wire, MemorySegment output, ProfilePort port) {
-        GroundWire.write(RgnMixedProfilePort.ground(output), port.ground());
-        GroundWire.write(RgnMixedProfilePort.volume(output), port.volume());
+        GeometryWire.write(RgnMixedProfilePort.ground(output), port.ground());
+        GeometryWire.write(RgnMixedProfilePort.volume(output), port.volume());
         wire.writeProfileKey(RgnMixedProfilePort.movement(output), port.movement());
         RgnMixedProfilePort.duration(output, port.duration());
     }
 
     private static void writeVolume(MemorySegment output, VolumeGeometry volume) {
-        GroundWire.write(RgnVolumeRegionInput.origin(output), volume.domain().origin());
-        GroundWire.write(RgnVolumeRegionInput.localBounds(output), volume.domain().localBounds());
+        GeometryWire.write(RgnVolumeRegionInput.origin(output), volume.domain().origin());
+        GeometryWire.write(RgnVolumeRegionInput.localBounds(output), volume.domain().localBounds());
         RgnVolumeRegionInput.maximumDepth(output, volume.domain().maximumDepth());
         RgnVolumeRegionInput.temporaryBytes(output, volume.temporaryBytes());
         RgnVolumeRegionInput.retainedBytes(output, volume.retainedBytes());

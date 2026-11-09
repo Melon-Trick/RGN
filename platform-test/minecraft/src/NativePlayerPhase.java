@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
-import rgn.GroundPlanner;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.PlayerWindow.Reading;
@@ -22,12 +21,12 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
-import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -36,6 +35,7 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -120,7 +120,7 @@ final class NativePlayerPhase {
             new PreparationSettings(motion.positionUncertainty(), motion.positionUncertainty(), 0, STEP),
             limits);
         try {
-            var planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
+            var planner = MovementPreparation.load(Path.of(System.getProperty("rgn.minecraft.native")));
             plan = planner.prepare(request, terrain);
         } catch (IOException error) {
             throw new IllegalStateException("Cannot load the native player probe", error);

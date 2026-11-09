@@ -21,6 +21,7 @@ import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.movement.CubicMovement;
@@ -159,8 +160,8 @@ public final class RegionalRoute implements AutoCloseable {
 
     private static MemorySegment repairInput(Arena call, RepairSettings settings) {
         var wire = RgnRegionalRepairInput.allocate(call);
-        GroundWire.write(RgnRegionalRepairInput.query(wire), settings.query());
-        GroundWire.write(RgnRegionalRepairInput.configuration(wire), settings.configuration());
+        GeometryWire.write(RgnRegionalRepairInput.query(wire), settings.query());
+        GeometryWire.write(RgnRegionalRepairInput.configuration(wire), settings.configuration());
         RgnRegionalRepairInput.physical(wire).copyFrom(
             RegionalRefinementWire.input(call, settings.physical()));
         RgnRegionalRepairInput.maximumExclusions(wire, settings.maximumExclusions());
@@ -258,7 +259,7 @@ public final class RegionalRoute implements AutoCloseable {
         enter();
         try (var call = Arena.ofConfined()) {
             var revision = RgnRevision.allocate(call);
-            GroundWire.write(revision, window);
+            GeometryWire.write(revision, window);
             var output = RgnRegionalRouteStep.allocate(call);
             var status = NativeStatus.decode(RgnNative.rgnRegionalRouteResolve(
                 handle, index, revision, maximumLookupBytes, output, reportBuffer));
@@ -380,7 +381,7 @@ public final class RegionalRoute implements AutoCloseable {
 
     private static MemorySegment wireRevision(Arena call, Revision revision) {
         var value = RgnRevision.allocate(call);
-        GroundWire.write(value, revision);
+        GeometryWire.write(value, revision);
         return value;
     }
 
@@ -428,7 +429,7 @@ public final class RegionalRoute implements AutoCloseable {
         requireOpen();
         try (var call = Arena.ofConfined()) {
             var value = RgnRevision.allocate(call);
-            GroundWire.write(value, topology);
+            GeometryWire.write(value, topology);
             var status =
                 NativeStatus.decode(RgnNative.rgnRegionalRoutePublishRevision(handle, value));
             if (status == Status.READY) {

@@ -22,11 +22,12 @@ import rgn.internal.ffm.RgnRegionalRouteInput;
 import rgn.internal.ffm.RgnRegionalRouteReport;
 import rgn.internal.ffm.RgnRegionalRouteStep;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.search.SearchWire;
 import rgn.support.Status;
-
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -123,7 +124,7 @@ final class RegionalRouteWire {
             int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
             if (status == NativeStatus.encode(Status.READY)) {
                 var wire = output.reinterpret(RgnRegionalAnchor.sizeof());
-                GroundWire.write(RgnRegionalAnchor.region(wire), value.anchor().region());
+                GeometryWire.write(RgnRegionalAnchor.region(wire), value.anchor().region());
                 RgnRegionalAnchor.local(wire, value.anchor().local());
             }
             return status;
@@ -143,7 +144,7 @@ final class RegionalRouteWire {
                 value.port().ifPresent(port -> {
                     RgnRegionalPort.departure(wire, port.departure());
                     RgnRegionalPort.arrival(wire, port.arrival());
-                    GroundWire.write(RgnRegionalPort.move(wire), port.movement());
+                    MovementWire.write(RgnRegionalPort.move(wire), port.movement());
                 });
             }
             return status;
@@ -154,7 +155,7 @@ final class RegionalRouteWire {
 
     static MemorySegment input(Arena call, Input input) {
         var wire = RgnRegionalRouteInput.allocate(call);
-        GroundWire.write(RgnRegionalRouteInput.topology(wire), input.topology());
+        GeometryWire.write(RgnRegionalRouteInput.topology(wire), input.topology());
         RgnRegionalRouteInput.start(wire, input.start());
         RgnRegionalRouteInput.goal(wire, input.goal());
         RgnRegionalRouteInput.body(wire, input.body());
@@ -173,7 +174,7 @@ final class RegionalRouteWire {
 
     static Report report(MemorySegment value) {
         return new Report(NativeStatus.decode(RgnRegionalRouteReport.status(value)),
-            GroundWire.revision(RgnRegionalRouteReport.topology(value)),
+            GeometryWire.revision(RgnRegionalRouteReport.topology(value)),
             RgnRegionalRouteReport.pathSteps(value), RgnRegionalRouteReport.work(value),
             RgnRegionalRouteReport.sourceCalls(value), RgnRegionalRouteReport.expansions(value),
             RgnRegionalRouteReport.peakSearchBytes(value), RgnRegionalRouteReport.cost(value));
@@ -184,15 +185,15 @@ final class RegionalRouteWire {
             ? Optional.<PortInfo>empty()
             : Optional.of(new PortInfo(RgnRegionalRouteStep.departure(value),
                   RgnRegionalRouteStep.arrival(value),
-                  GroundWire.revision(RgnRegionalRouteStep.model(value)),
+                  GeometryWire.revision(RgnRegionalRouteStep.model(value)),
                   RgnRegionalRouteStep.duration(value)));
         return new Step(anchor(RgnRegionalRouteStep.initial(value)),
             anchor(RgnRegionalRouteStep.terminal(value)),
-            GroundWire.revision(RgnRegionalRouteStep.window(value)), port);
+            GeometryWire.revision(RgnRegionalRouteStep.window(value)), port);
     }
 
     private static Anchor anchor(MemorySegment value) {
         return new Anchor(
-            GroundWire.revision(RgnRegionalAnchor.region(value)), RgnRegionalAnchor.local(value));
+            GeometryWire.revision(RgnRegionalAnchor.region(value)), RgnRegionalAnchor.local(value));
     }
 }

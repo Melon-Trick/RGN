@@ -32,6 +32,7 @@ import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
@@ -45,6 +46,7 @@ import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static rgn.ExecutionDriver.expectRetained;
@@ -72,7 +74,7 @@ public final class GroupContract {
     public static void main(String[] args) throws Exception {
         if (args.length == 2)
             BindingPackageContract.verifyPackage(args);
-        var planner = GroundPlanner.load(Path.of(args[0]));
+        var planner = MovementPreparation.load(Path.of(args[0]));
         foreignSnapshot();
         for (var scenario :
             List.of(Scenario.ARRIVAL, Scenario.CROSSING, Scenario.BRAKING, Scenario.HOLDING)) {
@@ -104,8 +106,8 @@ public final class GroupContract {
         long body, double start, double goal, double lane) {
         var initial = supported(start, lane);
         var terminal = supported(goal, lane);
-        var move = new CubicMovement(new Revision(5, 1), 10, 20, 10, 2, 0, 2, 1, 0, 0, MovementMetric.SPATIAL,
-            Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
+        var move = new CubicMovement(new Revision(5, 1), 10, 20, 10, 2, 0, 2, 1, 0, 0,
+            MovementMetric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         return new MovementSequenceRequest(WORLD, new Revision(4, body), body, new Vec3(0, -10, 0),
             initial, terminal, List.of(move),
             List.of(new MovementSequenceRequest.Phase(0, terminal, 2)),
@@ -288,7 +290,8 @@ public final class GroupContract {
                 narrow, actors, narrowHandle, separation, stop, LIMITS, Status.UNSUPPORTED);
         }
         var missing = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
-            (begin, end, available) -> new SeparationProof.BoundsResult(Status.MISSING_DATA, null, 1));
+            (begin, end,
+                available) -> new SeparationProof.BoundsResult(Status.MISSING_DATA, null, 1));
         verifyExternal(SNAPSHOT, actors, handle, separation, missing, LIMITS, Status.MISSING_DATA);
         var malformed = new AvoidanceTrace.Trace(self, frame, stop.terminal(), 0, 1, ERROR,
             (begin, end, available)
@@ -369,7 +372,8 @@ public final class GroupContract {
         return session.execution();
     }
 
-    private static void journey(GroundPlanner planner, VolumePlanner volume, Scenario scenario) {
+    private static void journey(
+        MovementPreparation planner, VolumePlanner volume, Scenario scenario) {
         boolean crossing = scenario == Scenario.CROSSING;
         boolean held = scenario == Scenario.HOLDING;
         boolean mixed = volume != null;
@@ -471,9 +475,9 @@ public final class GroupContract {
         }
     }
 
-    private static void refuseChangedWorld(NavigationSession session, List<MovementExecution> owners,
-        List<Command> commands, List<Observation> before, List<Actor> actors,
-        List<Member> members) {
+    private static void refuseChangedWorld(NavigationSession session,
+        List<MovementExecution> owners, List<Command> commands, List<Observation> before,
+        List<Actor> actors, List<Member> members) {
         var live = new Revision(WORLD.identity(), WORLD.revision() + 1);
         require(session.publishWorld(live) == Status.READY
                 && session.report().snapshotWorld().equals(WORLD),
@@ -702,7 +706,8 @@ public final class GroupContract {
             before.state(), Optional.of(command.execution()));
     }
 
-    private static Observation advance(MovementExecution owner, Command command, Observation before) {
+    private static Observation advance(
+        MovementExecution owner, Command command, Observation before) {
         var samples = references(owner, command);
         double dt = command.end() - command.begin();
         double a = samples.begin().acceleration().x();

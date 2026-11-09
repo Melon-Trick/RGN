@@ -6,8 +6,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
-import rgn.MixedRequest.Frame;
-import rgn.MixedRequest.Port;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedHost;
 import rgn.internal.ffm.RgnMixedInput;
@@ -18,15 +16,22 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.ground.GroundHostWire;
+import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.volume.VolumeHostWire;
+import rgn.internal.transport.volume.VolumeWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.navigation.mixed.MixedRequest.Port;
+import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.volume.VolumeHost.Classifier;
@@ -84,8 +89,8 @@ public final class MixedPlanner {
             var input = RgnMixedInput.allocate(call);
             GroundWire.writeInput(RgnMixedInput.ground(input), request.ground());
             var region = RgnMixedInput.volume(input);
-            GroundWire.write(RgnVolumeRegionInput.origin(region), volume.domain().origin());
-            GroundWire.write(
+            GeometryWire.write(RgnVolumeRegionInput.origin(region), volume.domain().origin());
+            GeometryWire.write(
                 RgnVolumeRegionInput.localBounds(region), volume.domain().localBounds());
             RgnVolumeRegionInput.maximumDepth(region, volume.domain().maximumDepth());
             RgnVolumeRegionInput.temporaryBytes(region, volume.temporaryBytes());
@@ -135,16 +140,16 @@ public final class MixedPlanner {
         }
         var output = RgnMixedFrame.allocate(call);
         RgnMixedFrame.scalar(output, frame.scalar());
-        GroundWire.write(RgnMixedFrame.vector(output), frame.vector());
+        GeometryWire.write(RgnMixedFrame.vector(output), frame.vector());
         RgnMixedFrame.maximumPositionError(output, frame.maximumPositionError());
         RgnMixedFrame.maximumVelocityError(output, frame.maximumVelocityError());
         return output;
     }
 
     private static void writePort(MemorySegment output, Port port) {
-        GroundWire.write(RgnMixedPort.ground(output), port.ground());
-        GroundWire.write(RgnMixedPort.volume(output), port.volume());
-        GroundWire.write(RgnMixedPort.transfer(output), port.transfer());
+        GeometryWire.write(RgnMixedPort.ground(output), port.ground());
+        GeometryWire.write(RgnMixedPort.volume(output), port.volume());
+        MovementWire.write(RgnMixedPort.transfer(output), port.transfer());
     }
     /** Open against one borrowed resolved profile and its exact configuration. */
     public static NavigationPlan openResolvedProfile(NavigationProfile profile,

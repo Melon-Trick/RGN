@@ -205,15 +205,20 @@ familles. Les adaptateurs de domaine réutilisent l'unique collecteur de faute
 et les mêmes arènes ; les valeurs Region sont pures. 23 fichiers restent
 directement sous rgn.
 
-Prochaine action : ranger les providers et requêtes Ground/Volume/Mixed avec
-leurs codecs historiques, en séparant aussi les terminaux de préparation et
-recherche hôte communs encore dans GroundPlanner. Cartographier les méthodes
-package-private et les consommateurs de codecs partagés avant déplacement ;
-utiliser les contrats physiques P25, les données P24 et terminaux typés P23.
-Puis séparer contrats/owners de sessions avec l'unique autorité observée.
-Pas de nouvelle façade par overload ou API FFM publique pour compiler.
-Qualifier seulement les composants déplacés et leurs régressions directes,
-dans les arbres/paquets existants.
+Les [entrées P26](docs/build.md#java-provider-inputs) rangent les trois
+requêtes et les codecs de domaine. MovementPreparation possède les deux
+terminaux communs via son unique implémentation interne ; leurs anciens
+chemins et les douze forwards sont retirés. 17 fichiers restent sous rgn.
+
+Prochaine action : séparer contrats publics et owners internes des sessions,
+y compris résultats communs encore imbriqués dans GroundSession. Leurs
+constructeurs/factories package-private empêchent aujourd'hui de déplacer
+les providers sans exposer raw Arena/MemorySegment. Conserver l'unique owner,
+les arènes snapshot/live, les grants, reçus et l'autorité observée ; utiliser
+les données P24/P26, requêtes P25 et terminaux typés P23. Ranger ensuite les
+providers avec leurs flux actuels ; sortir les ouvertures de MixedProfileWire
+du codec, sans wrapper/owner/protocole concurrent par overload. Qualifier les
+composants modifiés et régressions directes dans les arbres/paquets existants.
 La possession durable des recettes par profil et les autres sous-chaînes
 restent dans T172, après cette priorité de rangement.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
@@ -1162,15 +1167,16 @@ U19/U25 et le rangement prioritaire imposent des responsabilités de famille,
 sans exposer des pointeurs pour déplacer un fichier. Inventaire : les providers
 partagent des constructeurs/factories package-private avec les sessions ; les
 rendre publics exposerait des Arena/MemorySegment. GroundWire garde encore
-treize forwards de valeurs communes employés hors Ground. GroundRequest.Up
+douze forwards de valeurs communes employés hors Ground. GroundRequest.Up
 contient six codes natifs et les données Attempt/AttemptLimits utilisées par
 le profil commun appartiennent encore au propriétaire GroundProfileHandle.
 
 Décision : GroundRequest, VolumeRequest et MixedRequest rejoignent
 navigation/ground, volume et mixed. Attempt/AttemptLimits deviennent membres
-de GroundRequest ; leur conversion from, privée au package et utilisée une
-seule fois, est intégrée au même appel dans GroundProfileHandle (même ordre
-de champs, aucune validation nouvelle). NamedMove/SetupLimits restent au
+de GroundRequest. L'audit des fixtures complète celui de production :
+from est aussi consommé par de nombreux tests de profils/sessions ; conserver
+cette factory typée, publique dans le nouveau record (même corps/ordre de
+champs), plutôt que recopier sa conversion. NamedMove/SetupLimits restent au
 profil Ground spécialisé ; ce lot ne supprime pas un service utilisé.
 
 GroundWire/GroundProfileWire rejoignent internal/transport/ground, VolumeWire
@@ -1181,10 +1187,12 @@ consommateurs aux codecs communs. Le mesh garde ses conversions propres.
 Up est pur ; les six associations C explicites sont dans GroundWire, sans
 ordinal ni chargement natif nécessaire pour les données publiques.
 
-MovementPreparation sous movement/preparation reçoit les deux terminaux
+Le contrat MovementPreparation sous movement/preparation reçoit les deux terminaux
 existants prepare(sequence, MovementValidator) et open(sampledGraph,
-MovementValidator). load(Path) réutilise NativeLibrary comme les façades
-existantes. Aucun propriétaire de ressource supplémentaire : l'ouverture
+MovementValidator). load(Path) réutilise NativeLibrary et sélectionne l'unique implémentation
+stateless NativeMovementPreparation sous internal/runtime/preparation ;
+aucun wrapper/DTO par appel et contrat sans FFM, même dans ses types imbriqués.
+Aucun propriétaire de ressource supplémentaire : l'ouverture
 garde l'unique NativePlan, ses callbacks/cleanup/quota. Retirer les deux
 anciens terminaux et leur helper de GroundPlanner, sans alias, réencoder
 les consommateurs réels et conserver les appels C historiques inchangés.

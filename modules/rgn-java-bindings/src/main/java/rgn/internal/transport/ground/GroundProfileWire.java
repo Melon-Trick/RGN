@@ -1,28 +1,29 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.ground;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundProfileHandle.Attempt;
-import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.GroundRequest.Limits;
-import rgn.GroundRequest.Settings;
 import rgn.internal.ffm.RgnGroundProfileInput;
 import rgn.internal.ffm.RgnGroundProfileRequest;
 import rgn.internal.ffm.RgnGroundProfileSource;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.ground.GroundRequest.Attempt;
+import rgn.navigation.ground.GroundRequest.AttemptLimits;
+import rgn.navigation.ground.GroundRequest.Limits;
+import rgn.navigation.ground.GroundRequest.Settings;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
 
-final class GroundProfileWire {
+public final class GroundProfileWire {
     private GroundProfileWire() {}
 
-    static MemorySegment settings(Arena call, Revision profile, Revision catalogue,
+    public static MemorySegment settings(Arena call, Revision profile, Revision catalogue,
         Settings settings, Limits limits, SetupLimits setup) {
         var output = RgnGroundProfileInput.allocate(call);
-        GroundWire.write(RgnGroundProfileInput.profile(output), profile);
-        GroundWire.write(RgnGroundProfileInput.catalogue(output), catalogue);
+        GeometryWire.write(RgnGroundProfileInput.profile(output), profile);
+        GeometryWire.write(RgnGroundProfileInput.catalogue(output), catalogue);
         RgnGroundProfileInput.strategy(output, SearchWire.strategy(settings.strategy()));
         RgnGroundProfileInput.edgeSpacing(output, settings.edgeSpacing());
         RgnGroundProfileInput.projectionDistance(output, settings.projectionDistance());
@@ -50,30 +51,30 @@ final class GroundProfileWire {
         return output;
     }
 
-    static MemorySegment request(Arena call, Attempt attempt, AttemptLimits limits) {
+    public static MemorySegment request(Arena call, Attempt attempt, AttemptLimits limits) {
         var output = RgnGroundProfileRequest.allocate(call);
         writeRequest(output, attempt, limits);
         return output;
     }
 
-    static void writeSource(MemorySegment output, NavigationProfile.GroundSource source) {
+    public static void writeSource(MemorySegment output, NavigationProfile.GroundSource source) {
         RgnGroundProfileSource.edgeSpacing(output, source.edgeSpacing());
         RgnGroundProfileSource.projectionDistance(output, source.projectionDistance());
         RgnGroundProfileSource.sourceStates(output, source.states());
         RgnGroundProfileSource.sourceBytes(output, source.bytes());
     }
 
-    static void writeRequest(MemorySegment output, Attempt attempt, AttemptLimits limits) {
+    public static void writeRequest(MemorySegment output, Attempt attempt, AttemptLimits limits) {
         var mesh = attempt.mesh();
-        GroundWire.write(RgnGroundProfileRequest.world(output), attempt.world());
-        GroundWire.write(RgnGroundProfileRequest.request(output), attempt.request());
-        GroundWire.write(RgnGroundProfileRequest.origin(output), mesh.origin());
-        GroundWire.write(RgnGroundProfileRequest.gravity(output), attempt.gravity());
-        GroundWire.write(RgnGroundProfileRequest.localBounds(output), mesh.localBounds());
-        GroundWire.write(RgnGroundProfileRequest.initial(output), attempt.initial());
-        GroundWire.write(RgnGroundProfileRequest.terminal(output), attempt.terminal());
+        GeometryWire.write(RgnGroundProfileRequest.world(output), attempt.world());
+        GeometryWire.write(RgnGroundProfileRequest.request(output), attempt.request());
+        GeometryWire.write(RgnGroundProfileRequest.origin(output), mesh.origin());
+        GeometryWire.write(RgnGroundProfileRequest.gravity(output), attempt.gravity());
+        GeometryWire.write(RgnGroundProfileRequest.localBounds(output), mesh.localBounds());
+        GeometryWire.write(RgnGroundProfileRequest.initial(output), attempt.initial());
+        GeometryWire.write(RgnGroundProfileRequest.terminal(output), attempt.terminal());
         RgnGroundProfileRequest.body(output, attempt.body());
-        RgnGroundProfileRequest.up(output, mesh.up().wire);
+        RgnGroundProfileRequest.up(output, GroundWire.up(mesh.up()));
         RgnGroundProfileRequest.cellSize(output, mesh.cellSize());
         RgnGroundProfileRequest.cellHeight(output, mesh.cellHeight());
         RgnGroundProfileRequest.bodyHeight(output, mesh.bodyHeight());

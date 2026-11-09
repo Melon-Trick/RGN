@@ -49,6 +49,7 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
@@ -59,11 +60,14 @@ import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -83,6 +87,15 @@ public final class BindingRuntimeContract {
             "PASS binding runtime: loading/ABI, statuses, values, lifetime, controls");
     }
     private static void hostValuesBeforeLoading() {
+        require(GroundRequest.Up.values().length == 6
+                && GroundRequest.Up.valueOf("NEGATIVE_Z") == GroundRequest.Up.NEGATIVE_Z,
+            "mesh axes are pure public values before loading native code");
+        for (var method : GroundPlanner.class.getDeclaredMethods()) {
+            for (var parameter : method.getParameterTypes())
+                require(parameter != MovementSequenceRequest.class
+                        && parameter != SampledSearchRequest.class,
+                    "generic preparation has one family owner: " + method);
+        }
         require(MovementValidator.class.isAssignableFrom(GroundHost.class)
                 && MovementValidator.class.isAssignableFrom(VolumeHost.class),
             "domain hosts implement the same physical validation role");
@@ -154,33 +167,36 @@ public final class BindingRuntimeContract {
                 IncrementalStrategy.class, NavigationProfile.class, NavigationProfile.Builder.class,
                 MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
                 SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
-                GroundHost.class, VolumeHost.class})
+                GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
+                MixedRequest.class, MovementPreparation.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
-        for (var name :
-            new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds", "GroundRequest$Triangle",
-                "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status",
-                "GroundRequest$Contact", "GroundPlanner$Phase", "PlanSmoothing", "SmoothingPass",
-                "Steering", "SteeringGuard", "SteeringRecipe", "SteeringWire",
-                "GroundExecution$Observation", "SteeringTargets", "FieldSteering", "QueueSteering",
-                "SectionSteering", "SideSteering", "TrafficSteering", "YieldSteering", "Flock",
-                "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire", "GroundPlanner$Plan",
-                "GroundPlanner$Report", "GroundPlanner$PlanningException",
-                "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
-                "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
-                "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
-                "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
-                "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection",
-                "NavigationRequest", "NavigationSections", "MovementRequest",
-                "NavigationRequestWire", "NavigationSectionsWire", "NavigationSectionReportWire",
-                "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy",
-                "NavigationProfile", "NavigationProfileWire", "GroundSequenceRequest",
-                "GroundSequenceRequest$Phase", "GroundSequenceRequest$Settings",
-                "GroundSequenceRequest$Limits", "SampledSearchRequest", "SampledSearchRequest$Node",
-                "SampledSearchRequest$Edge", "SampledSearchRequest$Limits", "GroundHost",
-                "GroundHost$Sample", "GroundHost$Sampler", "GroundHost$Validator",
-                "GroundHost$AnchorValidator", "GroundHost$Validation", "VolumeHost",
-                "VolumeHost$Classifier", "VolumeHost$Region", "VolumeHost$Classification"})
+        for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
+                 "GroundRequest$Triangle", "GroundRequest$Revision", "GroundRequest$State",
+                 "GroundPlanner$Status", "GroundRequest$Contact", "GroundPlanner$Phase",
+                 "PlanSmoothing", "SmoothingPass", "Steering", "SteeringGuard", "SteeringRecipe",
+                 "SteeringWire", "GroundExecution$Observation", "SteeringTargets", "FieldSteering",
+                 "QueueSteering", "SectionSteering", "SideSteering", "TrafficSteering",
+                 "YieldSteering", "Flock", "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire",
+                 "GroundPlanner$Plan", "GroundPlanner$Report", "GroundPlanner$PlanningException",
+                 "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
+                 "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
+                 "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
+                 "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
+                 "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection",
+                 "NavigationRequest", "NavigationSections", "MovementRequest",
+                 "NavigationRequestWire", "NavigationSectionsWire", "NavigationSectionReportWire",
+                 "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy",
+                 "NavigationProfile", "NavigationProfileWire", "GroundSequenceRequest",
+                 "GroundSequenceRequest$Phase", "GroundSequenceRequest$Settings",
+                 "GroundSequenceRequest$Limits", "SampledSearchRequest",
+                 "SampledSearchRequest$Node", "SampledSearchRequest$Edge",
+                 "SampledSearchRequest$Limits", "GroundHost", "GroundHost$Sample",
+                 "GroundHost$Sampler", "GroundHost$Validator", "GroundHost$AnchorValidator",
+                 "GroundHost$Validation", "VolumeHost", "VolumeHost$Classifier",
+                 "VolumeHost$Region", "VolumeHost$Classification", "GroundRequest", "VolumeRequest",
+                 "MixedRequest", "GroundWire", "VolumeWire", "GroundProfileWire",
+                 "GroundProfileHandle$Attempt", "GroundProfileHandle$AttemptLimits"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
@@ -199,7 +215,8 @@ public final class BindingRuntimeContract {
                 IncrementalStrategy.class, NavigationProfile.class, NavigationProfile.Builder.class,
                 MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
                 SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
-                GroundHost.class, VolumeHost.class})
+                GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
+                MixedRequest.class, MovementPreparation.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {

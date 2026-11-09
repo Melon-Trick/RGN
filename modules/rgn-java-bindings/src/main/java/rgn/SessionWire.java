@@ -20,8 +20,12 @@ import rgn.internal.ffm.RgnSessionReport;
 import rgn.internal.ffm.RgnSessionStoppedDeparture;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.ffm.RgnVolumeSessionInput;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.execution.ExecutionWire;
+import rgn.internal.transport.ground.GroundWire;
+import rgn.internal.transport.navigation.PlanWire;
 import rgn.internal.transport.search.SearchWire;
+import rgn.internal.transport.volume.VolumeWire;
 import rgn.navigation.search.IncrementalStrategy;
 
 final class SessionWire {
@@ -32,8 +36,8 @@ final class SessionWire {
         var ground = RgnGroundSessionInput.ground(output);
         GroundWire.writeInput(ground, input.ground());
         RgnGroundInput.strategy(ground, SearchWire.strategy(strategy));
-        GroundWire.write(RgnGroundSessionInput.source(output), input.source());
-        GroundWire.write(RgnGroundSessionInput.graph(output), input.graph());
+        GeometryWire.write(RgnGroundSessionInput.source(output), input.source());
+        GeometryWire.write(RgnGroundSessionInput.graph(output), input.graph());
         RgnGroundSessionInput.searchScratchBytes(output, input.searchScratchBytes());
         RgnGroundSessionInput.changedStates(output, input.changedStates());
         return output;
@@ -44,8 +48,8 @@ final class SessionWire {
         var volume = RgnVolumeSessionInput.volume(output);
         VolumeWire.writeInput(volume, input.volume());
         RgnVolumeInput.strategy(volume, SearchWire.strategy(strategy));
-        GroundWire.write(RgnVolumeSessionInput.source(output), input.source());
-        GroundWire.write(RgnVolumeSessionInput.graph(output), input.graph());
+        GeometryWire.write(RgnVolumeSessionInput.source(output), input.source());
+        GeometryWire.write(RgnVolumeSessionInput.graph(output), input.graph());
         RgnVolumeSessionInput.searchScratchBytes(output, input.searchScratchBytes());
         RgnVolumeSessionInput.changedStates(output, input.changedStates());
         return output;
@@ -53,11 +57,11 @@ final class SessionWire {
 
     static MemorySegment change(Arena arena, Change change) {
         var output = RgnGroundChange.allocate(arena);
-        GroundWire.write(RgnGroundChange.source(output), change.source());
-        GroundWire.write(RgnGroundChange.fromGraph(output), change.fromGraph());
-        GroundWire.write(RgnGroundChange.toGraph(output), change.toGraph());
-        GroundWire.write(RgnGroundChange.request(output), change.request());
-        GroundWire.write(RgnGroundChange.world(output), change.world());
+        GeometryWire.write(RgnGroundChange.source(output), change.source());
+        GeometryWire.write(RgnGroundChange.fromGraph(output), change.fromGraph());
+        GeometryWire.write(RgnGroundChange.toGraph(output), change.toGraph());
+        GeometryWire.write(RgnGroundChange.request(output), change.request());
+        GeometryWire.write(RgnGroundChange.world(output), change.world());
         RgnGroundChange.work(output, change.work());
         RgnGroundChange.inputBytes(output, change.inputBytes());
         return output;
@@ -70,10 +74,10 @@ final class SessionWire {
     }
 
     private static void writeDeparture(MemorySegment output, Departure departure) {
-        GroundWire.write(RgnSessionDeparture.source(output), departure.source());
-        GroundWire.write(RgnSessionDeparture.graph(output), departure.graph());
-        GroundWire.write(RgnSessionDeparture.fromRequest(output), departure.fromRequest());
-        GroundWire.write(RgnSessionDeparture.request(output), departure.request());
+        GeometryWire.write(RgnSessionDeparture.source(output), departure.source());
+        GeometryWire.write(RgnSessionDeparture.graph(output), departure.graph());
+        GeometryWire.write(RgnSessionDeparture.fromRequest(output), departure.fromRequest());
+        GeometryWire.write(RgnSessionDeparture.request(output), departure.request());
         RgnSessionDeparture.initial(output, departure.initial());
         RgnSessionDeparture.work(output, departure.work());
     }
@@ -97,12 +101,12 @@ final class SessionWire {
 
     static Report report(MemorySegment output) {
         var plan = RgnSessionReport.plan(output);
-        return new Report(GroundWire.report(plan),
-            GroundWire.revision(RgnSessionReport.source(output)),
-            GroundWire.revision(RgnSessionReport.graph(output)),
-            GroundWire.revision(RgnSessionReport.request(output)),
-            GroundWire.revision(RgnSessionReport.snapshotWorld(output)),
-            GroundWire.revision(RgnSessionReport.liveWorld(output)),
+        return new Report(PlanWire.report(plan),
+            GeometryWire.revision(RgnSessionReport.source(output)),
+            GeometryWire.revision(RgnSessionReport.graph(output)),
+            GeometryWire.revision(RgnSessionReport.request(output)),
+            GeometryWire.revision(RgnSessionReport.snapshotWorld(output)),
+            GeometryWire.revision(RgnSessionReport.liveWorld(output)),
             RgnSessionReport.episode(output), RgnSessionReport.totalSearchWork(output));
     }
 }

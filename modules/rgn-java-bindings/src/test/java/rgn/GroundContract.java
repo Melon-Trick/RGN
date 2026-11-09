@@ -6,13 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.GroundRequest.Limits;
-import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.Up;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
@@ -26,10 +21,17 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundRequest.AttemptLimits;
+import rgn.navigation.ground.GroundRequest.Limits;
+import rgn.navigation.ground.GroundRequest.Mesh;
+import rgn.navigation.ground.GroundRequest.Settings;
+import rgn.navigation.ground.GroundRequest.Up;
+import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -41,11 +43,13 @@ public final class GroundContract {
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
+        var preparation = MovementPreparation.load(Path.of(args[0]));
         try (var plan = planner.open(request(12, 1024, 4_000_000), new Host(.5))) {
             var report = finish(plan, Status.READY);
             var phase = plan.phase(0).orElseThrow();
             require(report.phases() == 1 && report.cost() == 2 && report.duration() == 2
-                && phase.terminal().position().x() == 7 && plan.phase(1).isEmpty(), "C path parity");
+                    && phase.terminal().position().x() == 7 && plan.phase(1).isEmpty(),
+                "C path parity");
             var wrongThread = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
@@ -101,14 +105,16 @@ public final class GroundContract {
                 finish(plan, Status.CALLBACK_FAILURE);
                 throw new AssertionError("Callback failure was lost");
             } catch (PlanningException error) {
-                require(error.getCause() == marker && error.report().status() == Status.CALLBACK_FAILURE
-                    && plan.phase(0).isEmpty(), "callback exception and reentry");
+                require(error.getCause() == marker
+                        && error.report().status() == Status.CALLBACK_FAILURE
+                        && plan.phase(0).isEmpty(),
+                    "callback exception and reentry");
             }
         }
         System.out.println("PASS Java Ground parity, physics, quotas, callbacks, ownership");
         singleSmoothing(planner);
-        GroundExecutionContract.run(planner);
-        SampledSearchContract.run(planner);
+        GroundExecutionContract.run(planner, preparation);
+        SampledSearchContract.run(preparation);
         if (args.length == 2 && args[1].equals("measure")) {
             GroundExecutionContract.measure(planner);
         }
@@ -117,11 +123,15 @@ public final class GroundContract {
     private static void fluentProfile(GroundPlanner planner) {
         var request = request(12, 1024, 4_000_000);
         var navigation = new GroundNavigation(planner);
-        var profile = GroundProfile.profile().movements(request.moves()).routing(request.settings())
-            .limits(request.limits()).build();
-        var chain = navigation.agent(request.body()).usingProfile(profile)
-            .in(new World(request.world(), request.mesh(), request.gravity()))
-            .from(request.start());
+        var profile = GroundProfile.profile()
+                          .movements(request.moves())
+                          .routing(request.settings())
+                          .limits(request.limits())
+                          .build();
+        var chain = navigation.agent(request.body())
+                        .usingProfile(profile)
+                        .in(new World(request.world(), request.mesh(), request.gravity()))
+                        .from(request.start());
         var host = new Host(.5);
         try {
             chain.open(request.request(), host);
@@ -131,13 +141,15 @@ public final class GroundContract {
         }
         chain.goal(request.goal());
         for (int attempt = 0; attempt < 2; ++attempt) {
-            var revisions = new Revision(request.request().identity(), request.request().revision() + attempt);
+            var revisions =
+                new Revision(request.request().identity(), request.request().revision() + attempt);
             var prior = host.validations;
             try (var plan = chain.open(revisions, host)) {
                 var report = finish(plan, Status.READY);
                 require(report.phases() == 1 && report.cost() == 2 && report.duration() == 2
-                    && plan.phase(0).orElseThrow().terminal().equals(request.goal())
-                    && host.validations > prior, "fluent request reaches native plan and host");
+                        && plan.phase(0).orElseThrow().terminal().equals(request.goal())
+                        && host.validations > prior,
+                    "fluent request reaches native plan and host");
             }
         }
         for (boolean prepare : new boolean[] {false, true}) {
@@ -147,9 +159,9 @@ public final class GroundContract {
                 var validations = host.validations;
                 var cancelled = plan.cancel();
                 require(cancelled.status() == Status.CANCELLED && cancelled.work() == before.work()
-                    && cancelled.phases() == 0 && cancelled.duration() == 0
-                    && plan.cancel().equals(cancelled) && plan.report().equals(cancelled)
-                    && plan.advance(8).equals(cancelled) && plan.phase(0).isEmpty(),
+                        && cancelled.phases() == 0 && cancelled.duration() == 0
+                        && plan.cancel().equals(cancelled) && plan.report().equals(cancelled)
+                        && plan.advance(8).equals(cancelled) && plan.phase(0).isEmpty(),
                     "cancelled plan stays inspectable and releases its prepared sequence");
                 try {
                     plan.admit(new Revision(5, 1));
@@ -168,7 +180,8 @@ public final class GroundContract {
                 plan.cancel();
                 throw new AssertionError("Cancelled after transferring execution");
             } catch (IllegalStateException expected) {
-                require(execution.report().equals(before), "plan cancellation cannot interrupt execution");
+                require(execution.report().equals(before),
+                    "plan cancellation cannot interrupt execution");
             }
         }
     }
@@ -181,15 +194,16 @@ public final class GroundContract {
         var setup = new SetupLimits(1024, 1024, 32, 4096, 4096);
         var builder = GroundProfile.profile().routing(request.settings()).limits(request.limits());
         try (var ignored = builder.movements(catalogue, List.of("unknown"))
-            .resolve(planner, profileRevision, catalogueRevision, setup)) {
+                 .resolve(planner, profileRevision, catalogueRevision, setup)) {
             throw new AssertionError("Resolved an unknown movement key");
         } catch (PlanningException error) {
             require(error.report().status() == Status.INVALID && error.report().work() > 0,
                 "selection validated by native resolver");
         }
-        var exhausted = new SetupLimits(setup.work(), setup.inputBytes(), setup.keyBytes(), setup.catalogueBytes(), 0);
+        var exhausted = new SetupLimits(
+            setup.work(), setup.inputBytes(), setup.keyBytes(), setup.catalogueBytes(), 0);
         try (var ignored = builder.movements(catalogue, List.of("floor"))
-            .resolve(planner, profileRevision, catalogueRevision, exhausted)) {
+                 .resolve(planner, profileRevision, catalogueRevision, exhausted)) {
             throw new AssertionError("Resolved profile with no selection bytes");
         } catch (PlanningException error) {
             require(error.report().status() == Status.MEMORY_LIMIT && error.report().work() > 0,
@@ -200,10 +214,13 @@ public final class GroundContract {
         var low = new Host(.5);
         var tall = new Host(1);
         try (var profile = builder.resolve(planner, profileRevision, catalogueRevision, setup)) {
-            require(profile.setupWork() > 0 && profile.setupWork() <= setup.work(), "separate setup counter");
-            var chain = navigation.agent(request.body()).usingProfile(profile)
-                .in(new World(request.world(), request.mesh(), request.gravity()))
-                .from(request.start()).goal(request.goal());
+            require(profile.setupWork() > 0 && profile.setupWork() <= setup.work(),
+                "separate setup counter");
+            var chain = navigation.agent(request.body())
+                            .usingProfile(profile)
+                            .in(new World(request.world(), request.mesh(), request.gravity()))
+                            .from(request.start())
+                            .goal(request.goal());
             var wrongThread = new AtomicReference<Status>();
             var thread = new Thread(() -> {
                 try {
@@ -221,22 +238,27 @@ public final class GroundContract {
             try (var ignored = chain.open(request.request(), low, noWork)) {
                 throw new AssertionError("Opened without attempt work");
             } catch (PlanningException error) {
-                require(error.report().status() == Status.WORK_LIMIT && low.samples == 0, "attempt work is independent");
+                require(error.report().status() == Status.WORK_LIMIT && low.samples == 0,
+                    "attempt work is independent");
             }
             var next = new Revision(request.request().identity(), request.request().revision() + 1);
-            try (var pass = chain.open(request.request(), low); var blocked = chain.open(next, tall)) {
+            try (var pass = chain.open(request.request(), low);
+                var blocked = chain.open(next, tall)) {
                 profile.close();
                 var report = finish(pass, Status.READY);
                 require(report.phases() == 1 && report.cost() == 2
-                    && pass.phase(0).orElseThrow().model().equals(request.moves().getFirst().model()),
+                        && pass.phase(0).orElseThrow().model().equals(
+                            request.moves().getFirst().model()),
                     "open plan owns native profile data after the handle closes");
                 finish(blocked, Status.NO_PATH);
-                require(low.validations > 0 && tall.validations > 0, "each attempt uses its own host");
+                require(
+                    low.validations > 0 && tall.validations > 0, "each attempt uses its own host");
             }
             try (var ignored = chain.open(request.request(), low)) {
                 throw new AssertionError("Opened from a closed profile");
             } catch (IllegalStateException error) {
-                require(!(error instanceof PlanningException), "closed profile refuses before native call");
+                require(!(error instanceof PlanningException),
+                    "closed profile refuses before native call");
             }
         }
     }
@@ -247,9 +269,11 @@ public final class GroundContract {
         var strategies = List.of(PlanSmoothing.Strategy.GRADIENT_DESCENT);
         var missingGradient = new PlanSmoothing.Settings(strategies, limits, Optional.empty());
         try (var unexpected = planner.openWithSmoothing(request, new Host(.5), missingGradient)) {
-            throw new AssertionError("Accepted incomplete gradient settings " + unexpected.report());
+            throw new AssertionError(
+                "Accepted incomplete gradient settings " + unexpected.report());
         } catch (PlanningException error) {
-            require(error.report().status() == Status.INVALID, "incomplete gradient settings are invalid");
+            require(error.report().status() == Status.INVALID,
+                "incomplete gradient settings are invalid");
         }
         var gradient = new PlanSmoothing.Gradient(1, .125, .25, 1e-6, 8);
         var settings = new PlanSmoothing.Settings(strategies, limits, Optional.of(gradient));
@@ -257,12 +281,13 @@ public final class GroundContract {
             finish(plan, Status.READY);
             var sequence = plan.smoothingRevision().orElseThrow();
             var output = new Revision(sequence.identity(), sequence.revision() + 1);
-            var input = new PlanSmoothing.Input(sequence, new Revision(9, 1), output, List.of(0L),
-                List.of(), true, 1 << 18, 1024);
+            var input = new PlanSmoothing.Input(
+                sequence, new Revision(9, 1), output, List.of(0L), List.of(), true, 1 << 18, 1024);
             var original = plan.phase(0).orElseThrow();
             var result = plan.smooth(input);
             require(result.status() == Status.READY && result.committed() && !result.changed()
-                && result.completedPasses() == 1 && plan.phase(0).orElseThrow().equals(original),
+                    && result.completedPasses() == 1
+                    && plan.phase(0).orElseThrow().equals(original),
                 "a single gradient pass preserves a phase with no internal junction");
         }
     }
@@ -277,8 +302,8 @@ public final class GroundContract {
         return report;
     }
 
-    private static void expectFailure(GroundPlanner planner, GroundRequest request, Host host,
-                                      Status expected) {
+    private static void expectFailure(
+        GroundPlanner planner, GroundRequest request, Host host, Status expected) {
         try (var unexpected = planner.open(request, host)) {
             throw new AssertionError("Accepted " + unexpected.report());
         } catch (PlanningException error) {
@@ -290,24 +315,26 @@ public final class GroundContract {
         return request(speed, inputBytes, work, 8);
     }
 
-    static GroundRequest request(double speed, long inputBytes, long work, double generationDistance) {
+    static GroundRequest request(
+        double speed, long inputBytes, long work, double generationDistance) {
         return request(speed, inputBytes, work, generationDistance, 2);
     }
 
-    static GroundRequest request(double speed, long inputBytes, long work, double generationDistance,
-                                 double maximumDuration) {
+    static GroundRequest request(double speed, long inputBytes, long work,
+        double generationDistance, double maximumDuration) {
         var a = new Vec3(0, 0, -3);
         var b = new Vec3(0, 0, 3);
         var c = new Vec3(8, 0, 3);
         var d = new Vec3(8, 0, -3);
         var mesh = new Mesh(List.of(new Triangle(a, b, c), new Triangle(a, c, d)), ZERO,
-            Up.POSITIVE_Y, new Bounds(new Vec3(-1, -1, -4), new Vec3(9, 4, 4)),
-            .25, .125, 1, .125, .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
-        var move = new CubicMovement(new Revision(3, 1), speed, 32, 8, maximumDuration, generationDistance, 2, 1, 0, 0,
-            MovementMetric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
+            Up.POSITIVE_Y, new Bounds(new Vec3(-1, -1, -4), new Vec3(9, 4, 4)), .25, .125, 1, .125,
+            .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
+        var move = new CubicMovement(new Revision(3, 1), speed, 32, 8, maximumDuration,
+            generationDistance, 2, 1, 0, 0, MovementMetric.SPATIAL, Contact.CONTINUOUS_SUPPORT,
+            EndpointSupport.REQUIRED);
         var settings = new Settings(SearchStrategy.A_STAR, 1, 1, 1e-6, 1e-6, 1e-6, .125);
-        var limits = new Limits(work, inputBytes, 1 << 24, 1 << 22, 1 << 20, 1024, 1 << 22,
-            1024, 2048, 1 << 22, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
+        var limits = new Limits(work, inputBytes, 1 << 24, 1 << 22, 1 << 20, 1024, 1 << 22, 1024,
+            2048, 1 << 22, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
         return new GroundRequest(new Revision(1, 1), new Revision(2, 1), 42, mesh,
             new Vec3(0, -10, 0), state(1, 0), state(7, 0), List.of(move), settings, limits);
     }
@@ -356,15 +383,18 @@ public final class GroundContract {
         @Override
         public Sample sample(int polygon, Vec3 worldPoint, long availableWork) {
             ++samples;
-            return availableWork == 0 ? new Sample(Status.WORK_LIMIT, null, 0)
+            return availableWork == 0
+                ? new Sample(Status.WORK_LIMIT, null, 0)
                 : new Sample(sampleStatus, state(worldPoint.x(), worldPoint.z()), 1);
         }
 
         @Override
-        public Validation validate(long body, MovementPhase phase, Bounds bounds, long availableWork) {
+        public Validation validate(
+            long body, MovementPhase phase, Bounds bounds, long availableWork) {
             ++validations;
             require(body == bodyId && phase.model().identity() == modelId
-                && phase.contact() == Contact.CONTINUOUS_SUPPORT, "body/model round trip");
+                    && phase.contact() == Contact.CONTINUOUS_SUPPORT,
+                "body/model round trip");
             require(bounds.minimum().y() >= .49 && bounds.maximum().y() <= .51, "support coverage");
             onValidate.run();
             if (availableWork == 0) {

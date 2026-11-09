@@ -11,7 +11,6 @@ import rgn.GroundSession.Change;
 import rgn.NavigationSession.Departure;
 import rgn.NavigationSession.PathStep;
 import rgn.NavigationSession.StoppedDeparture;
-import rgn.VolumeRequest.AttemptLimits;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -41,6 +40,7 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
@@ -49,6 +49,8 @@ import rgn.navigation.profile.NavigationProfile.SetupLimits;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest.AttemptLimits;
+import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static rgn.ExecutionDriver.SAMPLE_WORK;
@@ -244,7 +246,7 @@ public final class VolumeContract {
                     "zero attempt work refuses before classification");
             }
             var floorLimits = floor.limits();
-            var floorAttempt = new GroundProfileHandle.Attempt(floor.world(), floor.request(), floor.body(),
+            var floorAttempt = new GroundRequest.Attempt(floor.world(), floor.request(), floor.body(),
                 floor.mesh(), floor.gravity(), floor.start(), floor.goal());
             var floorSource = new GroundSource(floor.settings().edgeSpacing(), floor.settings().projectionDistance(),
                 floorLimits.sourceStates(), floorLimits.sourceBytes());
@@ -252,7 +254,7 @@ public final class VolumeContract {
             try (var first = chain.open(request.request(), direct, attempt);
                  var second = chain.in(next).open(new Revision(request.request().identity(), 2), detour, attempt);
                  var onGround = profile.openGround(floorAttempt, floorSource,
-                     GroundProfileHandle.AttemptLimits.from(floorLimits), floorHost, null)) {
+                     GroundRequest.AttemptLimits.from(floorLimits), floorHost, null)) {
                 profile.close();
                 var firstReport = finish(first);
                 var secondReport = finish(second);

@@ -1,11 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.navigation.ground;
 
 import java.util.List;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnNative;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
 import rgn.navigation.search.SearchStrategy;
@@ -14,20 +13,7 @@ import rgn.support.Revision;
 /** World-space triangles and states are consumed synchronously when opening a plan. */
 public record GroundRequest(Revision world, Revision request, long body, Mesh mesh, Vec3 gravity,
     State start, State goal, List<CubicMovement> moves, Settings settings, Limits limits) {
-    public enum Up {
-        POSITIVE_X(RgnNative.rgnPositiveX()),
-        POSITIVE_Y(RgnNative.rgnPositiveY()),
-        POSITIVE_Z(RgnNative.rgnPositiveZ()),
-        NEGATIVE_X(RgnNative.rgnNegativeX()),
-        NEGATIVE_Y(RgnNative.rgnNegativeY()),
-        NEGATIVE_Z(RgnNative.rgnNegativeZ());
-
-        final int wire;
-
-        Up(int wire) {
-            this.wire = wire;
-        }
-    }
+    public enum Up { POSITIVE_X, POSITIVE_Y, POSITIVE_Z, NEGATIVE_X, NEGATIVE_Y, NEGATIVE_Z }
 
     /** The mesh frame converts world-space triangles into its declared local bounds. */
     public record Mesh(List<Triangle> triangles, Vec3 origin, Up up, Bounds localBounds,
@@ -51,6 +37,24 @@ public record GroundRequest(Revision world, Revision request, long body, Mesh me
                 || samplingBytes < 0 || movementChoices < 0) {
                 throw new IllegalArgumentException("Limits must be nonnegative");
             }
+        }
+    }
+
+    public record Attempt(Revision world, Revision request, long body, Mesh mesh, Vec3 gravity,
+        State initial, State terminal) {}
+
+    public record AttemptLimits(long work, long inputBytes, long meshTemporaryBytes,
+        long meshRetainedBytes, long meshCells) {
+        public AttemptLimits {
+            if (work < 0 || inputBytes < 0 || meshTemporaryBytes < 0 || meshRetainedBytes < 0
+                || meshCells < 0) {
+                throw new IllegalArgumentException("Ground attempt limits must be nonnegative");
+            }
+        }
+
+        public static AttemptLimits from(Limits limits) {
+            return new AttemptLimits(limits.work(), limits.inputBytes(),
+                limits.meshTemporaryBytes(), limits.meshRetainedBytes(), limits.meshCells());
         }
     }
 }

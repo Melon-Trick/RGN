@@ -3,11 +3,6 @@ package rgn.minecraft.probe;
 
 import java.util.List;
 import java.util.OptionalLong;
-import rgn.GroundRequest.Limits;
-import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.Up;
-import rgn.GroundRequest;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
@@ -17,6 +12,11 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.ground.GroundRequest.Limits;
+import rgn.navigation.ground.GroundRequest.Mesh;
+import rgn.navigation.ground.GroundRequest.Settings;
+import rgn.navigation.ground.GroundRequest.Up;
+import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 

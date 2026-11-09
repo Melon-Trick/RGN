@@ -1063,3 +1063,58 @@ précise upcalls/arènes/exception à la frontière ; même organisme que la JLS
 non compté comme source indépendante. Ces textes motivent les frontières,
 pas nos noms, quotas ou une garantie physique nouvelle.
 [Contrôles ciblés et limites](build.md#java-host-validation-contracts).
+
+### Entrées des providers et préparation commune — T172 P26
+
+GroundRequest, VolumeRequest et MixedRequest sont dans navigation/ground,
+volume et mixed. Attempt/AttemptLimits appartiennent à GroundRequest :
+la configuration d'une tentative ne dépend plus du propriétaire de profil
+GroundProfileHandle. NamedMove/SetupLimits restent à ce profil spécialisé,
+encore consommé. L'audit de production trouve un appel de from et les
+fixtures en utilisent aussi ; la même factory de conversion est conservée,
+publique dans le record déplacé, sans recopier sa logique. Champs, ordre,
+validations, listes empruntées/copiées et valeurs sont conservés.
+
+GroundWire/GroundProfileWire appartiennent à internal/transport/ground,
+VolumeWire à internal/transport/volume. Les douze forwards de valeurs communes
+sont retirés ; leurs consommateurs emploient GeometryWire/MovementWire/PlanWire.
+Le mesh et son encodage restent à Ground ; les six codes d'axe sont explicites
+dans son codec. Up est une valeur publique pure, utilisable avant load.
+Les seules visibilités techniques élargies concernent internal ; aucun
+constructeur de session/pointeur/FFM n'est ajouté aux contrats publics.
+
+MovementPreparation sous movement/preparation est le contrat de préparation
+de séquence et recherche de graphe fini hôte. Sa factory load(Path) sélectionne
+NativeMovementPreparation, stateless sous internal/runtime/preparation,
+après le chargeur commun. Les corps réels des deux terminaux, de leur helper,
+des callbacks, quotas et appels C viennent de GroundPlanner, sans délégation
+à une copie obsolète. Le même NativePlan possède les résultats/ressources ;
+ni wrapper par appel, DTO intermédiaire, map ou nouvel owner natif.
+Le contrat et ses types imbriqués restent sans FFM. Les anciens terminaux
+sont supprimés et leurs consommateurs exécutent les mêmes scénarios.
+
+Les constructeurs/factories des sessions partagent encore le package des
+providers. Les déplacer en rendant ces signatures raw publiques est rejeté.
+La prochaine étape sépare les contrats/owners des sessions et leurs résultats
+communs encore sous GroundSession, puis permet de ranger les providers.
+MixedProfileWire reste aussi ouvert : il contient encore ouverture et codec.
+Ces accès existants ne deviennent pas une architecture cible approuvée.
+
+Alternatives : étendre l'API raw des sessions, forwards de valeurs par domaine,
+requêtes dépendant d'un owner, codecs en API publique supportée, wrappers des
+anciens terminaux ou second moteur. Données, contrats et opérations internes
+réutilisent le noyau unifié. Une implémentation Java O(1) par load sans budget
+propre ; parcours/copies O(V+E), O(M+S), O(1) état local hors buffers et copies
+natives bornés identiques. Aucun gain CPU/RSS annoncé. Recompilation Java
+requise, ABI 4/C++ inchangés, internal classpath conventionnel sans JPMS.
+17 fichiers restent directement sous rgn.
+
+Trois références primaires indépendantes revérifiées :
+[JLS 25 packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+(imports/visibilité/cohésion, sans module Gradle par package),
+[Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+(contrats typés et responsabilités, confrontés au noyau),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(données d'entrée, propriétaire/emprunts sans adopter JNI/finalizers).
+Ces textes éclairent les frontières, pas nos noms, quotas ou une garantie
+physique nouvelle. [Qualification ciblée](build.md#java-provider-inputs).

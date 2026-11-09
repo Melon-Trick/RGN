@@ -14,6 +14,7 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
@@ -28,6 +29,7 @@ import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static rgn.ExecutionDriver.SAMPLE_WORK;
@@ -42,9 +44,9 @@ final class GroundExecutionContract {
 
     private GroundExecutionContract() {}
 
-    static void run(GroundPlanner planner) {
-        declaredSequence(planner);
-        sampledSequence(planner);
+    static void run(GroundPlanner planner, MovementPreparation preparation) {
+        declaredSequence(preparation);
+        sampledSequence(preparation);
         arrival(planner, 8, null);
         arrival(planner, 3, null);
         alreadyThere(planner);
@@ -55,7 +57,7 @@ final class GroundExecutionContract {
             "PASS Java Ground arrival, transition, braking, pending receipt, stale world");
     }
 
-    private static void declaredSequence(GroundPlanner planner) {
+    private static void declaredSequence(MovementPreparation planner) {
         var request = GroundContract.request(12, 1024, PLAN_WORK);
         var junction =
             new State(new Vec3(4, .5, 0), new Vec3(1, 0, 0), request.start().support(), 0);
@@ -101,7 +103,7 @@ final class GroundExecutionContract {
             "PASS Java declared sequence, observed junction, and whole-body refusal");
     }
 
-    private static void sampledSequence(GroundPlanner planner) {
+    private static void sampledSequence(MovementPreparation planner) {
         var base = GroundContract.request(12, 1024, PLAN_WORK);
         var junction = new State(new Vec3(3, .5, 0), REST, base.start().support(), 0);
         var apex = new State(new Vec3(5, 1.5, 0), new Vec3(2, 1, 0), OptionalLong.empty(), 9);
@@ -169,8 +171,8 @@ final class GroundExecutionContract {
             new PreparationLimits(PLAN_WORK, bytes, 2, 2, 1 << 18, 1 << 20, 1 << 20, 1 << 18));
     }
 
-    private static void expectSampledFailure(
-        GroundPlanner planner, MovementSequenceRequest request, GroundHost host, Status expected) {
+    private static void expectSampledFailure(MovementPreparation planner,
+        MovementSequenceRequest request, GroundHost host, Status expected) {
         try (var plan = planner.prepare(request, host)) {
             throw new AssertionError("Expected sampled refusal, got " + plan.report());
         } catch (PlanningException error) {

@@ -842,7 +842,7 @@ et aux reçus d'une phase native.
 
 ### Préparation d'une séquence déclarée depuis C ou Java
 
-`rgnPrepareGroundSequence` et `GroundPlanner.prepare` prennent
+`rgnPrepareGroundSequence` et `MovementPreparation.prepare` prennent
 les états initial et terminal, les modèles déjà disponibles dans
 le transport et la liste d'endpoints de phases. Chaque phase
 indique sa durée dans l'horloge de l'hôte. Le transport partage
@@ -980,9 +980,9 @@ ciblés du client et de Paper passent sur Windows et Linux x64.
 
 <a id="ground-sampled-sequence"></a>
 
-### Traces hôtes dans le binding de séquence Ground
+### Traces hôtes dans le binding de préparation
 
-`GroundPlanner.prepare` accepte des `SampledMove` en plus des
+`MovementPreparation.prepare` accepte des `SampledMovement` en plus des
 mouvements cubiques. La phase désigne un index dans les choix cubiques
 suivis des choix échantillonnés. Une trace fournit son état initial,
 ses états de fin de tick, les enveloppes balayées et son quota.
@@ -1364,7 +1364,7 @@ joueur et les transitions entre vol et sol restent à raccorder.
 
 `rgnOpenSampledSearch` accepte les états canoniques, les plages
 d'arêtes sortantes et les traces du format échantillonné existant.
-Java expose le même contrat par `GroundPlanner.open` et
+Java expose le même contrat par `MovementPreparation.open` et
 `SampledSearchRequest`. Les indices identifient les états et les
 arêtes sous la révision de la requête. Les phases préparées
 exposent les révisions des modèles retenus avant le transfert
@@ -7223,3 +7223,78 @@ CPU/RSS annoncé. Recompilation Java requise ; internal conventionnel en
 classpath sans JPMS. 23 fichiers restent directement sous rgn : providers,
 sessions, données de domaine, régions et chaînage durable restent ouverts.
 T172 reste ouverte ; aucun point global supplémentaire clos (17/22).
+
+<a id="java-provider-inputs"></a>
+
+## Entrées des providers et préparation commune — T172 P26
+
+Les trois requêtes sont sous navigation/ground, volume et mixed.
+GroundRequest possède aussi Attempt/AttemptLimits, valeurs de tentative
+auparavant sous GroundProfileHandle ; leur factory from reste la même
+conversion, publique dans le nouveau record, utilisée par l'owner et les
+fixtures. NamedMove/SetupLimits restent au profil Ground spécialisé encore
+consommé. Les copies/emprunts/validations des records ne changent pas.
+
+GroundWire/GroundProfileWire sont internes à transport/ground, VolumeWire à
+transport/volume. Douze forwards de valeurs sont retirés ; les consommateurs
+emploient directement GeometryWire/MovementWire/PlanWire. Up est pur et ses
+six associations C explicites appartiennent au codec Ground.
+MovementPreparation est un contrat sans FFM ; load(Path) utilise le chargeur
+commun et son unique implémentation stateless NativeMovementPreparation.
+Les deux terminaux et leur helper sont réellement transférés depuis
+GroundPlanner et supprimés de celui-ci, sans wrapper/ancien chemin conservé.
+Les plans et callbacks gardent leur propriétaire natif et leurs ressources.
+
+**Dix-sept tâches distinctes par OS passent Windows/Linux x64** :
+
+- BindingRuntimeJava/Package ;
+- GroundJava, VolumeJava, MixedJava, DimensionJava, GroundSessionJava ;
+- RegionalRouteJava, DestinationFieldJava, GroupJava ;
+- ProfileRequestJava/Package, ProfileOwnerJava/Package ;
+- GroundParityJava, VolumeParityJava, MixedParityJava.
+
+Chaque nom porte le préfixe :rgn-java-bindings:test. Mode offline/no-daemon,
+exclusions des deux buildNative et generateFfm, cache Linux existant
+build/gradle/root/cache. Arbres, probes, JAR et paquets existants réutilisés.
+
+Cinq catégories : valeurs/API avant load, physique/graphe/frames, propriété/
+copies/thread, quotas/erreurs et composition/réparation/régions. Runtime
+vérifie les axes avant load, les contrats publics sans FFM et l'absence des
+terminaux communs dans GroundPlanner. Les fixtures de séquence, graphe fini
+et groupes passent par MovementPreparation. La recherche mesh reste au
+planner Ground ; plafonds/frames, contacts, trajectoires discrètes/cubiques,
+refus, reçus/jonctions/arrêts, parent/enfant, profil pin, régions/champs et
+réparations des trois stratégies gardent leurs critères. Parités C/Java
+Ground/Volume/Mixed conservées.
+
+Audit normalisé : trois requêtes complètes, records Attempt/AttemptLimits et
+factory, quatre corps transférés (deux terminaux, helper et contrat privé),
+trois codecs et six codes Up conservés. GroundPlanner et GroundProfileHandle
+restants gardent leurs opérations après retrait des éléments transférés ;
+46 autres corps consommateurs changent seulement d'imports/types/raccords/
+chargement de service. Aucun calcul physique ni quota modifié.
+
+Les deux JAR contiennent les nouvelles familles et l'implémentation :
+anciens GroundRequest/VolumeRequest/MixedRequest, codecs racine, leurs classes
+imbriquées et deux anciens records de GroundProfileHandle sont absents.
+Seize fichiers substantiels du module formatés avec clang-format 22.1.8,
+tokens conservés/idempotence vérifiée ; intégrations non formatées.
+Tous les consommateurs Java compilent. Guides des séquences déclarées et
+échantillonnées et du graphe fini mis à jour vers le terminal actuel.
+
+Minecraft hors serveur et compilation des adaptateurs passent sur les deux OS :
+
+    python -B platform-test/minecraft/run.py --jdk <jdk-25> --check-client-input --check-contract --build-player-adapters
+
+Bancs existants avec capture, plafond/hitbox, balayages, contacts/supports,
+phases hôtes, vol Creative échantillonné, collision/couverture/quota et
+observation/commandes/arrêt. Aucun lancement Paper, campagne Studio ou rebuild
+natif ; C++/ABI 4 inchangés. Document steering utilisateur préservé et exclu
+du commit.
+
+[Architecture, alternatives, trois sources indépendantes et limites](architecture.md#java-family-packages).
+Une implémentation stateless par load et mêmes parcours/copies bornés ;
+aucun gain CPU/RSS annoncé. Recompilation Java requise, internal conventionnel
+en classpath sans JPMS. 17 fichiers restent sous rgn : contrats/owners de
+sessions, providers, MixedProfileWire, régions/champ et composition durable
+restent ouverts. T172 continue ; aucun point global supplémentaire clos (17/22).

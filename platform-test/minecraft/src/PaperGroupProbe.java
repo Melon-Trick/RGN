@@ -17,25 +17,25 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.util.BoundingBox;
-import rgn.GroundPlanner;
-import rgn.coordination.GroupStart;
 import rgn.coordination.GroupStart.Member;
+import rgn.coordination.GroupStart;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Prepared;
 import rgn.minecraft.probe.TickJourney.Reading;
-import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
-import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace.Trace;
+import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.avoidance.SeparationProof.BoundsResult;
 import rgn.motion.avoidance.SeparationProof.Limits;
 import rgn.motion.avoidance.SeparationProof.ProofEpoch;
 import rgn.motion.avoidance.SeparationProof.ProofLimits;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
@@ -45,7 +45,6 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.REGION;
 import static rgn.minecraft.probe.Fixture.STOP_ERROR;
@@ -102,7 +101,7 @@ final class PaperGroupProbe implements Listener {
     private static final int REFUSAL_AT = 160, OBSTRUCTED_BRAKE_TICKS = 160;
 
     private final PaperProbe plugin;
-    private final GroundPlanner planner;
+    private final MovementPreparation planner;
     private final World world;
     private final List<Chunk> forced = new ArrayList<>();
     private List<PaperBody> bodies;
@@ -133,7 +132,7 @@ final class PaperGroupProbe implements Listener {
 
     PaperGroupProbe(PaperProbe plugin) throws IOException {
         this.plugin = plugin;
-        this.planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
+        this.planner = MovementPreparation.load(Path.of(System.getProperty("rgn.minecraft.native")));
         this.world = Bukkit.getWorlds().getFirst();
         PaperProbe.requireMiscActivation(world);
         require(world.getPlayers().isEmpty(), "group arena requires an empty server");

@@ -5,10 +5,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
-import rgn.GroundRequest.Limits;
-import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.Up;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
@@ -20,6 +16,7 @@ import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
@@ -29,6 +26,11 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundRequest.Limits;
+import rgn.navigation.ground.GroundRequest.Mesh;
+import rgn.navigation.ground.GroundRequest.Settings;
+import rgn.navigation.ground.GroundRequest.Up;
+import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -56,16 +58,19 @@ public final class DimensionContract {
         var wide = new Host(Scene.PLANE, ZERO, false, 1.625);
         double lower = journey(planner, slim, fixture(slim, START, GOAL, 512), 1);
         double upper = journey(planner, wide, fixture(wide, START, GOAL, 512), 2);
-        require(upper > lower && slim.collisions > 0 && wide.collisions > 0, "different footprint detours");
+        require(upper > lower && slim.collisions > 0 && wide.collisions > 0,
+            "different footprint detours");
         var rotated = new Host(Scene.PLANE, new Vec3(128, -32, 64), true, .375);
         journey(planner, rotated, fixture(rotated, START, GOAL, 512), 1);
         anchorCases(planner);
-        excursion(planner);
+        excursion(MovementPreparation.load(Path.of(args[0])));
         var levels = new Host(Scene.STACKED, ZERO, false, .375);
         reject(planner, levels, fixture(levels, START, new Vec3(2, 3, 4), 512), Status.NO_PATH);
-        require(levels.seenSupports == 6, "two coincident projections preserve their support identities");
+        require(levels.seenSupports == 6,
+            "two coincident projections preserve their support identities");
         reliefFrames(planner);
-        System.out.printf("dimension Java: lower=%.0f upper=%.0f, anchors, swept refusal, frames, stacked levels and ramp%n",
+        System.out.printf(
+            "dimension Java: lower=%.0f upper=%.0f, anchors, swept refusal, frames, stacked levels and ramp%n",
             lower, upper);
     }
 
@@ -83,17 +88,19 @@ public final class DimensionContract {
             }
         }
         var mesh = new Mesh(triangles, host.origin, host.rotated ? Up.NEGATIVE_Z : Up.POSITIVE_Y,
-            new Bounds(new Vec3(-1, -1, -1), new Vec3(19, 7, 15)), .25, .25, 1, .25, .5,
-            .0001, 45, 1.3F, 12, 0, 0, 6);
+            new Bounds(new Vec3(-1, -1, -1), new Vec3(19, 7, 15)), .25, .25, 1, .25, .5, .0001, 45,
+            1.3F, 12, 0, 0, 6);
         var motion = new CubicMovement(new Revision(3, 1), 32, 64, 16, 2, 5, 1, 1, 0, 0,
             host.scene == Scene.RAMP ? MovementMetric.SPATIAL : MovementMetric.GRAVITY_PLANE,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
-        var strategy = host.rotated && host.scene == Scene.PLANE ? SearchStrategy.DIJKSTRA : SearchStrategy.A_STAR;
+        var strategy = host.rotated && host.scene == Scene.PLANE ? SearchStrategy.DIJKSTRA
+                                                                 : SearchStrategy.A_STAR;
         var settings = new Settings(strategy, 2, .5, ERROR, ERROR, ERROR, STEP);
-        var limits = new Limits(WORK, 4096, 1 << 20, 1 << 20, 16384, sourceStates, 1 << 20,
-            512, 4096, 1 << 20, 1 << 16, 4096, 32, 1 << 18, 1 << 18, 4096, 1);
-        return new GroundRequest(WORLD, REQUEST, BODY, mesh, host.rotated ? new Vec3(0, 0, 8) : new Vec3(0, -8, 0),
-            host.at(start), host.at(goal), List.of(motion), settings, limits);
+        var limits = new Limits(WORK, 4096, 1 << 20, 1 << 20, 16384, sourceStates, 1 << 20, 512,
+            4096, 1 << 20, 1 << 16, 4096, 32, 1 << 18, 1 << 18, 4096, 1);
+        return new GroundRequest(WORLD, REQUEST, BODY, mesh,
+            host.rotated ? new Vec3(0, 0, 8) : new Vec3(0, -8, 0), host.at(start), host.at(goal),
+            List.of(motion), settings, limits);
     }
 
     private static void rectangle(Host host, Rectangle rect, double y, List<Triangle> triangles) {
@@ -116,7 +123,8 @@ public final class DimensionContract {
         return report;
     }
 
-    private static double journey(GroundPlanner planner, Host host, GroundRequest input, int expectedPassage) {
+    private static double journey(
+        GroundPlanner planner, Host host, GroundRequest input, int expectedPassage) {
         try (var plan = planner.open(input, host, host::anchor)) {
             var planned = finish(plan);
             require(planned.status() == Status.READY && planned.phases() > 0 && host.anchors == 2,
@@ -126,18 +134,21 @@ public final class DimensionContract {
             int passage = 0;
             for (int i = 0; i < 256 && execution.report().phase() != Phase.COMPLETED; ++i) {
                 var command = execution.propose(driver.current, STEP).command().orElseThrow();
-                require(command.execution().equals(EXECUTION), "single owner for every dimensional phase");
+                require(command.execution().equals(EXECUTION),
+                    "single owner for every dimensional phase");
                 var receipt = driver.apply(command, references(execution, command));
                 var p = host.local(driver.current.state().position());
                 require(host.support(p) == driver.current.state().support().orElse(0)
-                    && driver.current.state().support().isPresent(), "observed body stays on its physical surface");
+                        && driver.current.state().support().isPresent(),
+                    "observed body stays on its physical surface");
                 if (host.scene == Scene.RAMP) {
                     var velocity = driver.current.state().velocity();
                     double vertical = host.rotated ? -velocity.z() : velocity.y();
                     require(Math.abs(vertical - velocity.x() * RAMP_GRADE) <= ERROR,
                         "observed velocity stays tangent to the ramp");
                 }
-                if (host.scene == Scene.PLANE && p.x() >= OBSTACLE.left() && p.x() <= OBSTACLE.right()) {
+                if (host.scene == Scene.PLANE && p.x() >= OBSTACLE.left()
+                    && p.x() <= OBSTACLE.right()) {
                     int side = p.z() < OBSTACLE.bottom() ? 1 : 2;
                     require(passage == 0 || passage == side, "one obstacle passage");
                     passage = side;
@@ -149,26 +160,30 @@ public final class DimensionContract {
             var a = arrival.state().position();
             var b = input.goal().position();
             require(result.phase() == Phase.COMPLETED && result.authority() == Authority.FREE
-                && arrival.equals(driver.current) && arrival.owner().isEmpty()
-                && Math.abs(a.x() - b.x()) < ERROR && Math.abs(a.y() - b.y()) < ERROR
-                && Math.abs(a.z() - b.z()) < ERROR && arrival.state().support().equals(input.goal().support())
-                && passage == expectedPassage, "exact observed surface arrival");
+                    && arrival.equals(driver.current) && arrival.owner().isEmpty()
+                    && Math.abs(a.x() - b.x()) < ERROR && Math.abs(a.y() - b.y()) < ERROR
+                    && Math.abs(a.z() - b.z()) < ERROR
+                    && arrival.state().support().equals(input.goal().support())
+                    && passage == expectedPassage,
+                "exact observed surface arrival");
             return arrival.time();
         }
     }
 
-    private static void reject(GroundPlanner planner, Host host, GroundRequest input, Status expected) {
+    private static void reject(
+        GroundPlanner planner, Host host, GroundRequest input, Status expected) {
         try (var plan = planner.open(input, host, host::anchor)) {
             var result = finish(plan);
             require(result.status() == expected, "expected " + expected + " got " + result);
         } catch (PlanningException refusal) {
-            require(refusal.report().status() == expected, "expected " + expected + " got " + refusal.report());
+            require(refusal.report().status() == expected,
+                "expected " + expected + " got " + refusal.report());
         }
     }
 
     private static GroundRequest anchors(GroundRequest input, State start, State goal) {
-        return new GroundRequest(input.world(), input.request(), input.body(), input.mesh(), input.gravity(),
-            start, goal, input.moves(), input.settings(), input.limits());
+        return new GroundRequest(input.world(), input.request(), input.body(), input.mesh(),
+            input.gravity(), start, goal, input.moves(), input.settings(), input.limits());
     }
 
     private static void anchorCases(GroundPlanner planner) {
@@ -184,12 +199,15 @@ public final class DimensionContract {
         var identical = anchors(input, input.start(), input.start());
         try (var plan = planner.open(identical, host, host::anchor)) {
             var result = finish(plan);
-            require(result.status() == Status.READY && result.phases() == 0 && host.anchors == 1, "valid empty sequence");
+            require(result.status() == Status.READY && result.phases() == 0 && host.anchors == 1,
+                "valid empty sequence");
             var execution = plan.admit(EXECUTION);
             var observed = new ExecutionDriver(BODY, WORLD, identical.start()).current;
             var arrival = execution.propose(observed, STEP);
-            require(arrival.command().isEmpty() && arrival.report().arrival().orElseThrow().equals(observed)
-                && arrival.report().phase() == Phase.COMPLETED && arrival.report().authority() == Authority.FREE,
+            require(arrival.command().isEmpty()
+                    && arrival.report().arrival().orElseThrow().equals(observed)
+                    && arrival.report().phase() == Phase.COMPLETED
+                    && arrival.report().authority() == Authority.FREE,
                 "zero-phase arrival observes the body without taking ownership");
         }
         host.overspend = true;
@@ -199,15 +217,17 @@ public final class DimensionContract {
         host.unsupported = true;
         reject(planner, host, input, Status.UNSUPPORTED);
         var marker = new IllegalStateException("anchor unavailable");
-        try (var unexpected = planner.open(input, host, (body, state, available) -> { throw marker; })) {
+        try (var unexpected =
+                 planner.open(input, host, (body, state, available) -> { throw marker; })) {
             throw new AssertionError(unexpected.report());
         } catch (PlanningException refusal) {
-            require(refusal.report().status() == Status.CALLBACK_FAILURE && refusal.getCause() == marker,
+            require(refusal.report().status() == Status.CALLBACK_FAILURE
+                    && refusal.getCause() == marker,
                 "anchor upcall preserves exception cause");
         }
     }
 
-    private static void excursion(GroundPlanner planner) {
+    private static void excursion(MovementPreparation planner) {
         var host = new Host(Scene.PLANE, ZERO, false, .375);
         var terminal = new Vec3(4, 0, 4);
         var start = host.at(START);
@@ -215,8 +235,8 @@ public final class DimensionContract {
         var sampled = new SampledMovement(new Revision(5, 1), start,
             List.of(new SampledMovementStep(end, new Bounds(START, new Vec3(4, .5, 4)))),
             Contact.CONTINUOUS_SUPPORT, 1, 0, 4096);
-        var request = new MovementSequenceRequest(WORLD, REQUEST, BODY, new Vec3(0, -8, 0), start, end, List.of(),
-            List.of(sampled), List.of(new MovementSequenceRequest.Phase(0, end, 1)),
+        var request = new MovementSequenceRequest(WORLD, REQUEST, BODY, new Vec3(0, -8, 0), start,
+            end, List.of(), List.of(sampled), List.of(new MovementSequenceRequest.Phase(0, end, 1)),
             new PreparationSettings(ERROR, ERROR, ERROR, STEP),
             new PreparationLimits(WORK, 8192, 1, 32, 4096, 1 << 18, 1 << 18, 4096));
         try (var unexpected = planner.prepare(request, host)) {
@@ -226,8 +246,9 @@ public final class DimensionContract {
                 "off-plane excursion refused with valid endpoints");
         }
         var planar = fixture(host, START, GOAL, 512);
-        var shortcut = new MovementSequenceRequest(WORLD, REQUEST, BODY, planar.gravity(), planar.start(), planar.goal(),
-            planar.moves(), List.of(new MovementSequenceRequest.Phase(0, planar.goal(), 2)), request.settings(),
+        var shortcut = new MovementSequenceRequest(WORLD, REQUEST, BODY, planar.gravity(),
+            planar.start(), planar.goal(), planar.moves(),
+            List.of(new MovementSequenceRequest.Phase(0, planar.goal(), 2)), request.settings(),
             request.limits());
         try (var unexpected = planner.prepare(shortcut, host)) {
             throw new AssertionError(unexpected.report());
@@ -251,7 +272,8 @@ public final class DimensionContract {
         transformed.rampClosed = true;
         reject(planner, reference, first, Status.NO_PATH);
         reject(planner, transformed, second, Status.NO_PATH);
-        require(reference.collisions > 0 && transformed.collisions > 0, "full-width shutter blocks both ramps");
+        require(reference.collisions > 0 && transformed.collisions > 0,
+            "full-width shutter blocks both ramps");
     }
 
     private static final class Host implements GroundHost {
@@ -271,12 +293,12 @@ public final class DimensionContract {
 
         Vec3 world(Vec3 p) {
             return rotated ? new Vec3(origin.x() + p.x(), origin.y() + p.z(), origin.z() - p.y())
-                : new Vec3(origin.x() + p.x(), origin.y() + p.y(), origin.z() + p.z());
+                           : new Vec3(origin.x() + p.x(), origin.y() + p.y(), origin.z() + p.z());
         }
 
         Vec3 local(Vec3 p) {
             return rotated ? new Vec3(p.x() - origin.x(), origin.z() - p.z(), p.y() - origin.y())
-                : new Vec3(p.x() - origin.x(), p.y() - origin.y(), p.z() - origin.z());
+                           : new Vec3(p.x() - origin.x(), p.y() - origin.y(), p.z() - origin.z());
         }
 
         long support(Vec3 p) {
@@ -292,14 +314,16 @@ public final class DimensionContract {
 
         State at(Vec3 p) {
             long id = support(p);
-            return new State(world(p), ZERO, id == 0 ? OptionalLong.empty() : OptionalLong.of(id), 0);
+            return new State(
+                world(p), ZERO, id == 0 ? OptionalLong.empty() : OptionalLong.of(id), 0);
         }
 
         boolean hitsObstacle(Vec3 a, Vec3 b) {
             // Clip the rest-to-rest chord against one expanded rectangle.
             // O(1) time and scratch for this fixed fixture.
             var t = new double[] {0, 1};
-            return clip(a.x(), b.x() - a.x(), OBSTACLE.left() - HALF_X, OBSTACLE.right() + HALF_X, t)
+            return clip(
+                       a.x(), b.x() - a.x(), OBSTACLE.left() - HALF_X, OBSTACLE.right() + HALF_X, t)
                 && clip(a.z(), b.z() - a.z(), OBSTACLE.bottom() - halfZ, OBSTACLE.top() + halfZ, t);
         }
 
@@ -307,15 +331,19 @@ public final class DimensionContract {
             ++anchors;
             require(body == BODY, "anchor body");
             long id = support(local(anchor.position()));
-            var valid = id != 0 && anchor.support().orElse(0) == id && anchor.velocity().equals(ZERO);
-            return new Validation(valid ? Status.READY : Status.INVALID, overspend ? available + 1 : 1);
+            var valid =
+                id != 0 && anchor.support().orElse(0) == id && anchor.velocity().equals(ZERO);
+            return new Validation(
+                valid ? Status.READY : Status.INVALID, overspend ? available + 1 : 1);
         }
 
         @Override
         public Sample sample(int polygon, Vec3 point, long available) {
             ++samples;
             var p = local(point);
-            double height = scene == Scene.RAMP ? p.x() * RAMP_GRADE : scene == Scene.STACKED && p.y() > 1.5 ? 3 : 0;
+            double height = scene == Scene.RAMP         ? p.x() * RAMP_GRADE
+                : scene == Scene.STACKED && p.y() > 1.5 ? 3
+                                                        : 0;
             var state = at(new Vec3(p.x(), height, p.z()));
             if (state.support().isEmpty()) {
                 return new Sample(Status.ABSENT, null, 1);
@@ -338,7 +366,8 @@ public final class DimensionContract {
                 return new Validation(Status.REFUSED, 1);
             }
             if (scene == Scene.PLANE) {
-                if (Math.abs(local(bounds.minimum()).y()) > ERROR || Math.abs(local(bounds.maximum()).y()) > ERROR) {
+                if (Math.abs(local(bounds.minimum()).y()) > ERROR
+                    || Math.abs(local(bounds.maximum()).y()) > ERROR) {
                     ++normalRefusals;
                     return new Validation(Status.REFUSED, 1);
                 }
@@ -348,7 +377,8 @@ public final class DimensionContract {
                 }
             }
             // The rest-to-rest chord sweeps this interval across the full-width shutter.
-            if (scene == Scene.RAMP && rampClosed && Math.min(a.x(), b.x()) - HALF_X <= RAMP_SHUTTER_X
+            if (scene == Scene.RAMP && rampClosed
+                && Math.min(a.x(), b.x()) - HALF_X <= RAMP_SHUTTER_X
                 && Math.max(a.x(), b.x()) + HALF_X >= RAMP_SHUTTER_X) {
                 ++collisions;
                 return new Validation(Status.COLLISION, 1);

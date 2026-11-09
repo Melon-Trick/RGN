@@ -130,7 +130,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   profils/Volume ne dépendent plus de la requête de séquence Ground.
   La [validation physique P25](docs/build.md#java-host-validation-contracts)
   est un contrat commun ; hosts et adaptateurs Ground/Volume ont leur famille.
-  Providers/sessions, données de domaine, régions et chaînage restent ouverts ; aucun point
+  Les [entrées P26](docs/build.md#java-provider-inputs) rangent requêtes/codecs
+  des trois domaines et préparation/recherche hôte commune ; forwards retirés.
+  Providers/sessions, régions et chaînage restent ouverts ; aucun point
   global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec

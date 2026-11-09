@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import org.bukkit.entity.Player;
-import rgn.GroundPlanner;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.CaptureFailure;
@@ -20,6 +19,7 @@ import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.MovementValidator.Validation;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
@@ -140,7 +140,7 @@ final class NativePlayerFlight {
         var bounds = new PreparationLimits(limits.work, limits.input, program.legs().size(),
             program.legs().size(), limits.phase, limits.phase, limits.phase, limits.phase);
         try {
-            var planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
+            var planner = MovementPreparation.load(Path.of(System.getProperty("rgn.minecraft.native")));
             plan = prepare(planner, program, source, scenario, settings, bounds, limits);
         } catch (IOException error) {
             throw new IllegalStateException("Cannot load native flight planning", error);
@@ -173,7 +173,7 @@ final class NativePlayerFlight {
         observed = new Observation(player.getEntityId(), source, 1, 0, initial, Optional.empty());
     }
 
-    private NavigationPlan prepare(GroundPlanner planner, PlayerFlightProgram program, Revision source, Scenario scenario,
+    private NavigationPlan prepare(MovementPreparation planner, PlayerFlightProgram program, Revision source, Scenario scenario,
                          PreparationSettings settings, PreparationLimits bounds, Limits limits) {
         var request = new Revision(2, owner.revision());
         var direct = program.legs().getFirst();
