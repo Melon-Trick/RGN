@@ -7450,3 +7450,58 @@ existants ; aucun gain CPU/RSS annoncé. Huit fichiers restent à la racine :
 familles régionales/champ, puis composition durable. Le profil spécialisé
 n'est pas retiré sans preuve de remplacement complet. T172 et l'objectif
 global restent ouverts ; aucun point global supplémentaire clos (17/22).
+
+<a id="java-regional-field-ownership"></a>
+## Régions et champ : contrats et propriétaires Java — T172 P29
+
+Contexte : les huit derniers fichiers Java à la racine mélangeaient les
+contrats régionaux/champ avec les arènes et codecs FFM. Ils rejoignent
+navigation/regional, navigation/field et les familles internes correspondantes.
+Trois interfaces sélectionnent les mêmes objets natifs concrets, sans façade
+ou owner supplémentaire ; les données et contrats Provider restent communs.
+
+Six tâches distinctes qualifiées sur Windows x64 et Linux x64, chacune avec
+le préfixe :rgn-java-bindings:test :
+
+    BindingRuntimeJava/Package
+    DestinationFieldJava/Package
+    RegionalRouteJava/Package
+
+Le terminal RegionalRoutePackage est ajouté au même contrat existant ; il
+exécute aussi les scénarios restart/repair. Cinq catégories : valeurs et API
+avant load ; partage/thread/fermetures/réentrance ; quotas et fautes hôtes ;
+révisions/couverture/frames ; réalisation physique/continuité/réparation.
+Le champ Ground conserve 39 états et 1000 octets de table, Volume 6 et 208
+dans ces fixtures. Aliases, dernier close, préférences soumises à l'admission
+du corps courant, bornes wire/work et échecs des callbacks restent vérifiés.
+Les guides et fenêtres déclarées/Ground/Volume continuent sous la même
+autorité, avec arrêt observé, renouvellement, départ et exclusion/réparation.
+
+Nouvelle régression : un RegionalWorld Java étranger est refusé par les
+ouvertures/refinements natifs avant tout appel à son monde ou aux providers ;
+le guide et son grant restent identiques. Les fermetures natives croisées
+existantes, notamment monde retenu par un plan, restent qualifiées.
+Ce refus exprime une capacité de backend, pas une interopérabilité opaque.
+
+Audit normalisé : mêmes corps complets des trois owners, factories et cleanup ;
+deux holders purs et trois codecs conservés sous changement de package/
+visibilité interne ; 29 signatures publiques et 25 records route/champ.
+Trois autres corps consommateurs ne changent que d'imports. Contrats publics
+sans FFM, huit anciennes familles/classes imbriquées absentes des deux JAR,
+onze nouveaux contrats/owners/codecs présents et aucune classe directement
+sous rgn. Seize fichiers Java formatés avec clang-format 22.1.8, tokens
+conservés et idempotence vérifiée ; commentaire public de capacité revérifié.
+
+Arbres/probes/paquets réutilisés, exclusions des deux buildNative et generateFfm,
+mode offline/no-daemon ; cache Linux existant build/gradle/root/cache.
+Aucun changement C++/ABI 4, reconstruction native, adaptateur platform-test,
+campagne Minecraft/Paper/Studio ou profilage nouveau. Le warning Linux du
+test négatif chargeant le JAR comme bibliothèque est attendu ; ce test refuse
+l'entrée et ne concerne pas le lien de la bibliothèque native.
+
+[Décisions, alternatives et trois sources indépendantes](architecture.md#java-family-packages).
+Le rangement des familles Java est terminé pour ce périmètre. Internal reste
+conventionnel en classpath, sans isolation JPMS ; recompilation requise.
+Les références/guards/quotas existants sont conservés, aucun gain CPU/RSS
+annoncé. Steering utilisateur préservé et exclu du commit. T172 reste ouverte
+pour la composition durable et le DSL ; compteur global inchangé (17/22).

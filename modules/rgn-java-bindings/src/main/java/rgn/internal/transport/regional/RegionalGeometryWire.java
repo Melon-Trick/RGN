@@ -1,11 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.regional;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.RegionalGeometry.Ground;
-import rgn.RegionalGeometry.Provider;
-import rgn.RegionalGeometry.Volume;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnRegionalGroundView;
@@ -24,24 +21,27 @@ import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.internal.transport.volume.VolumeWire;
+import rgn.navigation.regional.RegionalGeometry.Ground;
+import rgn.navigation.regional.RegionalGeometry.Provider;
+import rgn.navigation.regional.RegionalGeometry.Volume;
 import rgn.support.Status;
 
-final class RegionalGeometryWire implements AutoCloseable {
+public final class RegionalGeometryWire implements AutoCloseable {
     private final Provider provider;
     private final HostCallbacks callbacks;
     private Arena transfer;
 
-    RegionalGeometryWire(Provider provider, HostCallbacks callbacks) {
+    public RegionalGeometryWire(Provider provider, HostCallbacks callbacks) {
         this.provider = provider;
         this.callbacks = callbacks;
     }
 
-    MemorySegment stub(Arena call) {
+    public MemorySegment stub(Arena call) {
         return RgnRegionalNativeLoad.allocate(this::load, call);
     }
 
-    private int load(MemorySegment user, MemorySegment region, MemorySegment output,
-                     long bytes, long available, MemorySegment work) {
+    private int load(MemorySegment user, MemorySegment region, MemorySegment output, long bytes,
+        long available, MemorySegment work) {
         try {
             close();
             var requested = GeometryWire.revision(region.reinterpret(RgnRevision.sizeof()));
@@ -82,7 +82,8 @@ final class RegionalGeometryWire implements AutoCloseable {
         }
     }
 
-    private int ground(MemorySegment wire, Ground value, long bytes, long available, long used, MemorySegment work) {
+    private int ground(MemorySegment wire, Ground value, long bytes, long available, long used,
+        MemorySegment work) {
         var triangles = value.mesh().triangles();
         var moves = value.moves();
         var geometry = new GroundWire.Geometry(triangles, moves, triangles.size(), moves.size());
@@ -107,7 +108,8 @@ final class RegionalGeometryWire implements AutoCloseable {
         RgnGroundInput.sourceStates(config, limits.sourceStates());
         RgnGroundInput.sourceBytes(config, limits.sourceBytes());
         RgnGroundInput.movementChoices(config, limits.movementChoices());
-        var anchors = anchorCount == 0 ? MemorySegment.NULL : RgnState.allocateArray(anchorCount, transfer);
+        var anchors =
+            anchorCount == 0 ? MemorySegment.NULL : RgnState.allocateArray(anchorCount, transfer);
         int index = 0;
         for (var anchor : value.anchors()) {
             GeometryWire.write(RgnState.asSlice(anchors, index++), anchor);
@@ -121,15 +123,17 @@ final class RegionalGeometryWire implements AutoCloseable {
         RgnRegionalGroundView.moveCount(detail, geometry.moveCount());
         RgnRegionalGroundView.anchors(detail, anchors);
         RgnRegionalGroundView.anchorCount(detail, anchorCount);
-        RgnRegionalGroundView.sample(detail, GroundHostWire.sampler(value.sampler(), transfer, callbacks));
+        RgnRegionalGroundView.sample(
+            detail, GroundHostWire.sampler(value.sampler(), transfer, callbacks));
         RgnRegionalNativeView.ground(wire, detail);
         return status;
     }
 
-    private int volume(MemorySegment wire, Volume value, long bytes, long available, long used, MemorySegment work) {
+    private int volume(MemorySegment wire, Volume value, long bytes, long available, long used,
+        MemorySegment work) {
         var inputs = VolumeWire.inputs(value.variants(), value.moves());
-        int status = charge(inputs.wireBytes(), (long) inputs.variantCount() + inputs.moveCount(), bytes,
-            available, used, work);
+        int status = charge(inputs.wireBytes(), (long) inputs.variantCount() + inputs.moveCount(),
+            bytes, available, used, work);
         if (status != NativeStatus.encode(Status.READY)) {
             return status;
         }
@@ -152,12 +156,14 @@ final class RegionalGeometryWire implements AutoCloseable {
         RgnRegionalVolumeView.variantCount(detail, inputs.variantCount());
         RgnRegionalVolumeView.moves(detail, inputs.moves(transfer));
         RgnRegionalVolumeView.moveCount(detail, inputs.moveCount());
-        RgnRegionalVolumeView.classify(detail, VolumeHostWire.classifier(transfer, callbacks, value.classifier()));
+        RgnRegionalVolumeView.classify(
+            detail, VolumeHostWire.classifier(transfer, callbacks, value.classifier()));
         RgnRegionalNativeView.volume(wire, detail);
         return status;
     }
 
-    private static int charge(long bytes, long encodeWork, long limit, long available, long used, MemorySegment work) {
+    private static int charge(
+        long bytes, long encodeWork, long limit, long available, long used, MemorySegment work) {
         if (bytes > limit) {
             return NativeStatus.encode(Status.MEMORY_LIMIT);
         }

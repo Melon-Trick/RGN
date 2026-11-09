@@ -1,10 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.regional;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.RegionalRefinement.Departure;
-import rgn.RegionalRefinement.Provider;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnRegionalLoad;
 import rgn.internal.ffm.RgnRegionalLocalEdge;
@@ -21,19 +19,22 @@ import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.execution.ExecutionWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.navigation.regional.RegionalRefinement.Provider;
+import rgn.navigation.regional.RegionalRefinement;
 import rgn.support.Status;
 
-final class RegionalRefinementWire implements AutoCloseable {
+public final class RegionalRefinementWire implements AutoCloseable {
     private final Provider provider;
     private final HostCallbacks callbacks;
     private Arena transfer;
 
-    RegionalRefinementWire(Provider provider, HostCallbacks callbacks) {
+    public RegionalRefinementWire(Provider provider, HostCallbacks callbacks) {
         this.provider = provider;
         this.callbacks = callbacks;
     }
 
-    MemorySegment stub(Arena call) {
+    public MemorySegment stub(Arena call) {
         return RgnRegionalLoad.allocate(this::load, call);
     }
 
@@ -99,7 +100,7 @@ final class RegionalRefinementWire implements AutoCloseable {
         }
     }
 
-    static MemorySegment input(Arena call, RegionalRefinement input) {
+    public static MemorySegment input(Arena call, RegionalRefinement input) {
         var wire = RgnRegionalPlanInput.allocate(call);
         GeometryWire.write(RgnRegionalPlanInput.world(wire), input.world());
         GeometryWire.write(RgnRegionalPlanInput.window(wire), input.window());
@@ -127,7 +128,7 @@ final class RegionalRefinementWire implements AutoCloseable {
         return wire;
     }
 
-    static MemorySegment departure(Arena call, Departure input) {
+    public static MemorySegment departure(Arena call, Departure input) {
         var wire = RgnRegionalStoppedInput.allocate(call);
         RgnRegionalStoppedInput.previous(wire, NativeExecution.planHandle(input.previous()));
         ExecutionWire.write(RgnRegionalStoppedInput.observation(wire), input.observation());

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.regional;
 
 import java.io.IOException;
 import java.lang.foreign.Arena;
@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.RegionalRefinement.Departure;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRegionalPlanReport;
 import rgn.internal.ffm.RgnRegionalRepairInput;
@@ -24,62 +23,22 @@ import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
-import rgn.movement.CubicMovement;
+import rgn.internal.transport.regional.RegionalGeometryWire;
+import rgn.internal.transport.regional.RegionalRefinementWire;
+import rgn.internal.transport.regional.RegionalRouteWire;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
-import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.regional.RegionalGeometry;
+import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.navigation.regional.RegionalRefinement;
+import rgn.navigation.regional.RegionalRoute;
+import rgn.navigation.regional.RegionalWorld;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
 /** Owner-thread search and lookup of an abstract, revisable regional itinerary. */
-public final class RegionalRoute implements AutoCloseable {
-    public record
-        Limits(long work, long maximumStates, long maximumQueuedEntries, long maximumSearchBytes,
-            long maximumEdgesPerExpansion, long maximumEdgeBytes, long maximumPathBytes) {
-        public Limits {
-            if (work < 0 || maximumStates < 0 || maximumQueuedEntries < 0 || maximumSearchBytes < 0
-                || maximumEdgesPerExpansion < 0 || maximumEdgeBytes < 0 || maximumPathBytes < 0) {
-                throw new IllegalArgumentException("Regional route limits must be nonnegative");
-            }
-        }
-    }
-
-    public record Input(Revision topology, long start, long goal, long body, SearchStrategy strategy,
-        boolean complete, Limits limits) {}
-    public record Edge(long target, long action, double cost, int priority) {}
-    public record Anchor(Revision region, long local) {}
-    public record Port(long departure, long arrival, CubicMovement movement) {}
-    public record PortInfo(long departure, long arrival, Revision model, double duration) {}
-    public record Evaluation(Status status, double heuristic, long work) {}
-    public record Expansion(Status status, List<Edge> edges, long work) {}
-    public record AnchorLookup(Status status, Anchor anchor, long work) {}
-    public record PortLookup(Status status, Optional<Port> port, long work) {}
-    public record Report(Status status, Revision topology, long pathSteps, long work,
-        long sourceCalls, long expansions, long peakSearchBytes, double cost) {}
-    public record PathStep(long state, OptionalLong action) {}
-    public record PathCopy(Status status, Report route, List<PathStep> path) {}
-    public record Step(Anchor initial, Anchor terminal, Revision window, Optional<PortInfo> port) {}
-    public record Resolution(Status status, Report route, Optional<Step> step) {}
-    public record RepairSettings(Revision query, Revision configuration,
-        RegionalRefinement physical, long maximumExclusions, long maximumExclusionBytes) {
-        public RepairSettings {
-            if (maximumExclusions < 0 || maximumExclusionBytes < 0) {
-                throw new IllegalArgumentException("Regional exclusion limits must be nonnegative");
-            }
-        }
-    }
-    public record RepairUpdate(Status status, Report guide) {}
-
-    public interface Host {
-        Evaluation evaluate(long state, long availableWork);
-        /** READY promises every outgoing edge fits and is present. */
-        Expansion expand(long state, long capacity, long availableWork);
-        AnchorLookup anchor(long state, long availableWork);
-        /** READY with an empty port denotes a valid step within one region. */
-        PortLookup port(long from, long target, long action, long availableWork);
-    }
-
+public final class NativeRegionalRoute implements RegionalRoute {
     private final Thread owner = Thread.currentThread();
     private final Arena lifetime;
     private final MemorySegment handle;
@@ -90,7 +49,7 @@ public final class RegionalRoute implements AutoCloseable {
     private boolean busy;
     private Report report;
 
-    private RegionalRoute(Arena lifetime, MemorySegment handle, RegionalRouteWire callbacks,
+    private NativeRegionalRoute(Arena lifetime, MemorySegment handle, RegionalRouteWire callbacks,
         MemorySegment reportBuffer, long maximumPathBytes, Report report,
         RegionalWorld repairWorld) {
         this.lifetime = lifetime;
@@ -133,7 +92,8 @@ public final class RegionalRoute implements AutoCloseable {
             var status = NativeStatus.decode(repair == null
                     ? RgnNative.rgnRegionalRouteOpen(nativeInput, hostWire, output, reportBuffer)
                     : RgnNative.rgnRegionalRepairOpen(nativeInput, hostWire,
-                          repairInput(call, repair), world.handle(), output, reportBuffer));
+                          repairInput(call, repair), NativeRegionalWorld.require(world).handle(),
+                          output, reportBuffer));
             handle = output.get(ADDRESS, 0);
             callbacks.checkFailure();
             if (status != Status.READY && status != Status.PLANNING
@@ -144,7 +104,7 @@ public final class RegionalRoute implements AutoCloseable {
                         status, RgnRegionalRouteReport.work(reportBuffer), 0, 0, 0),
                     null);
             }
-            var route = new RegionalRoute(lifetime, handle, callbacks, reportBuffer,
+            var route = new NativeRegionalRoute(lifetime, handle, callbacks, reportBuffer,
                 input.limits().maximumPathBytes(), RegionalRouteWire.report(reportBuffer), world);
             transferred = true;
             return route;
@@ -295,8 +255,10 @@ public final class RegionalRoute implements AutoCloseable {
         RegionalRefinement.Provider provider, MovementValidator validator, RegionalWorld world,
         Departure departure) {
         Objects.requireNonNull(provider);
-        var worldHandle = world == null ? MemorySegment.NULL : world.handle();
-        var validationCallbacks = world == null ? new HostCallbacks() : world.callbacks();
+        var worldHandle =
+            world == null ? MemorySegment.NULL : NativeRegionalWorld.require(world).handle();
+        var validationCallbacks =
+            world == null ? new HostCallbacks() : NativeRegionalWorld.require(world).callbacks();
         return refinePlan(
             index, validationCallbacks, false, (call, lifetime, validation, plan, result) -> {
                 try (var transfer = new RegionalRefinementWire(provider, validation)) {
@@ -309,8 +271,8 @@ public final class RegionalRoute implements AutoCloseable {
                     }
                     return world == null
                         ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load,
-                              MemorySegment.NULL, validation.preparationHost(call, validator, lifetime),
-                              plan, result)
+                              MemorySegment.NULL,
+                              validation.preparationHost(call, validator, lifetime), plan, result)
                         : RgnNative.rgnRegionalRouteRefineInWorld(handle, index, nativeInput, load,
                               MemorySegment.NULL, worldHandle, plan, result);
                 }
@@ -332,9 +294,9 @@ public final class RegionalRoute implements AutoCloseable {
     private RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
         RegionalGeometry.Provider provider, RegionalWorld world, Departure departure) {
         Objects.requireNonNull(provider);
-        var worldHandle = world.handle();
-        return refinePlan(
-            index, world.callbacks(), false, (call, lifetime, validation, plan, result) -> {
+        var worldHandle = NativeRegionalWorld.require(world).handle();
+        return refinePlan(index, NativeRegionalWorld.require(world).callbacks(), false,
+            (call, lifetime, validation, plan, result) -> {
                 try (var transfer = new RegionalGeometryWire(provider, validation)) {
                     var nativeInput = RegionalRefinementWire.input(call, input);
                     var load = transfer.stub(call);
@@ -354,8 +316,8 @@ public final class RegionalRoute implements AutoCloseable {
         long index, Revision window, RegionalRefinement.Provider provider) {
         Objects.requireNonNull(provider);
         requireRepair();
-        return refinePlan(
-            index, repairWorld.callbacks(), true, (call, lifetime, validation, plan, result) -> {
+        return refinePlan(index, NativeRegionalWorld.require(repairWorld).callbacks(), true,
+            (call, lifetime, validation, plan, result) -> {
                 try (var transfer = new RegionalRefinementWire(provider, validation)) {
                     return RgnNative.rgnRegionalRepairRefine(handle, index,
                         wireRevision(call, window), transfer.stub(call), MemorySegment.NULL,
@@ -369,8 +331,8 @@ public final class RegionalRoute implements AutoCloseable {
         long index, Revision window, RegionalGeometry.Provider provider) {
         Objects.requireNonNull(provider);
         requireRepair();
-        return refinePlan(
-            index, repairWorld.callbacks(), true, (call, lifetime, validation, plan, result) -> {
+        return refinePlan(index, NativeRegionalWorld.require(repairWorld).callbacks(), true,
+            (call, lifetime, validation, plan, result) -> {
                 try (var transfer = new RegionalGeometryWire(provider, validation)) {
                     return RgnNative.rgnRegionalRepairRefine(handle, index,
                         wireRevision(call, window), MemorySegment.NULL, transfer.stub(call),

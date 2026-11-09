@@ -1,15 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.regional;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
-import rgn.RegionalRoute.Anchor;
-import rgn.RegionalRoute.Host;
-import rgn.RegionalRoute.Input;
-import rgn.RegionalRoute.PortInfo;
-import rgn.RegionalRoute.Report;
-import rgn.RegionalRoute.Step;
 import rgn.internal.ffm.RgnRegionalAnchor;
 import rgn.internal.ffm.RgnRegionalEvaluate;
 import rgn.internal.ffm.RgnRegionalExpand;
@@ -27,29 +21,35 @@ import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.regional.RegionalRoute.Anchor;
+import rgn.navigation.regional.RegionalRoute.Host;
+import rgn.navigation.regional.RegionalRoute.Input;
+import rgn.navigation.regional.RegionalRoute.PortInfo;
+import rgn.navigation.regional.RegionalRoute.Report;
+import rgn.navigation.regional.RegionalRoute.Step;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-final class RegionalRouteWire {
+public final class RegionalRouteWire {
     private final Host host;
     private Throwable failure;
 
-    RegionalRouteWire(Host host) {
+    public RegionalRouteWire(Host host) {
         this.host = host;
     }
 
-    void reset() {
+    public void reset() {
         failure = null;
     }
 
-    void checkFailure() {
+    public void checkFailure() {
         if (failure != null) {
             throw new IllegalStateException("RGN regional topology callback failed", failure);
         }
     }
 
-    void forwardFailure(HostCallbacks callbacks) {
+    public void forwardFailure(HostCallbacks callbacks) {
         if (failure != null) {
             callbacks.failed(failure);
         }
@@ -60,7 +60,7 @@ final class RegionalRouteWire {
         return NativeStatus.encode(Status.CALLBACK_FAILURE);
     }
 
-    MemorySegment host(Arena call, Arena lifetime) {
+    public MemorySegment host(Arena call, Arena lifetime) {
         var wire = RgnRegionalRouteHost.allocate(call);
         RgnRegionalRouteHost.evaluate(wire, RgnRegionalEvaluate.allocate(this::evaluate, lifetime));
         RgnRegionalRouteHost.expand(wire, RgnRegionalExpand.allocate(this::expand, lifetime));
@@ -153,7 +153,7 @@ final class RegionalRouteWire {
         }
     }
 
-    static MemorySegment input(Arena call, Input input) {
+    public static MemorySegment input(Arena call, Input input) {
         var wire = RgnRegionalRouteInput.allocate(call);
         GeometryWire.write(RgnRegionalRouteInput.topology(wire), input.topology());
         RgnRegionalRouteInput.start(wire, input.start());
@@ -172,7 +172,7 @@ final class RegionalRouteWire {
         return wire;
     }
 
-    static Report report(MemorySegment value) {
+    public static Report report(MemorySegment value) {
         return new Report(NativeStatus.decode(RgnRegionalRouteReport.status(value)),
             GeometryWire.revision(RgnRegionalRouteReport.topology(value)),
             RgnRegionalRouteReport.pathSteps(value), RgnRegionalRouteReport.work(value),
@@ -180,7 +180,7 @@ final class RegionalRouteWire {
             RgnRegionalRouteReport.peakSearchBytes(value), RgnRegionalRouteReport.cost(value));
     }
 
-    static Step step(MemorySegment value) {
+    public static Step step(MemorySegment value) {
         var port = RgnRegionalRouteStep.hasPort(value) == 0
             ? Optional.<PortInfo>empty()
             : Optional.of(new PortInfo(RgnRegionalRouteStep.departure(value),

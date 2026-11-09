@@ -1,0 +1,126 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.navigation.regional;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import rgn.internal.runtime.regional.NativeRegionalRoute;
+import rgn.movement.CubicMovement;
+import rgn.movement.MovementValidator;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.navigation.search.SearchStrategy;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Owner-thread search and lookup of an abstract, revisable regional itinerary. */
+public interface RegionalRoute extends AutoCloseable {
+    public record
+        Limits(long work, long maximumStates, long maximumQueuedEntries, long maximumSearchBytes,
+            long maximumEdgesPerExpansion, long maximumEdgeBytes, long maximumPathBytes) {
+        public Limits {
+            if (work < 0 || maximumStates < 0 || maximumQueuedEntries < 0 || maximumSearchBytes < 0
+                || maximumEdgesPerExpansion < 0 || maximumEdgeBytes < 0 || maximumPathBytes < 0) {
+                throw new IllegalArgumentException("Regional route limits must be nonnegative");
+            }
+        }
+    }
+
+    public record Input(Revision topology, long start, long goal, long body,
+        SearchStrategy strategy, boolean complete, Limits limits) {}
+    public record Edge(long target, long action, double cost, int priority) {}
+    public record Anchor(Revision region, long local) {}
+    public record Port(long departure, long arrival, CubicMovement movement) {}
+    public record PortInfo(long departure, long arrival, Revision model, double duration) {}
+    public record Evaluation(Status status, double heuristic, long work) {}
+    public record Expansion(Status status, List<Edge> edges, long work) {}
+    public record AnchorLookup(Status status, Anchor anchor, long work) {}
+    public record PortLookup(Status status, Optional<Port> port, long work) {}
+    public record Report(Status status, Revision topology, long pathSteps, long work,
+        long sourceCalls, long expansions, long peakSearchBytes, double cost) {}
+    public record PathStep(long state, OptionalLong action) {}
+    public record PathCopy(Status status, Report route, List<PathStep> path) {}
+    public record Step(Anchor initial, Anchor terminal, Revision window, Optional<PortInfo> port) {}
+    public record Resolution(Status status, Report route, Optional<Step> step) {}
+    public record RepairSettings(Revision query, Revision configuration,
+        RegionalRefinement physical, long maximumExclusions, long maximumExclusionBytes) {
+        public RepairSettings {
+            if (maximumExclusions < 0 || maximumExclusionBytes < 0) {
+                throw new IllegalArgumentException("Regional exclusion limits must be nonnegative");
+            }
+        }
+    }
+    public record RepairUpdate(Status status, Report guide) {}
+
+    public interface Host {
+        Evaluation evaluate(long state, long availableWork);
+        /** READY promises every outgoing edge fits and is present. */
+        Expansion expand(long state, long capacity, long availableWork);
+        AnchorLookup anchor(long state, long availableWork);
+        /** READY with an empty port denotes a valid step within one region. */
+        PortLookup port(long from, long target, long action, long availableWork);
+    }
+
+    public static RegionalRoute open(Path library, Input input, Host host) throws IOException {
+        return NativeRegionalRoute.open(library, input, host);
+    }
+
+    /** Open using the RGN library already loaded by a planner. */
+    public static RegionalRoute open(Input input, Host host) {
+        return NativeRegionalRoute.open(input, host);
+    }
+
+    /** Physical attempts and search use the same cumulative grant from input. */
+    public static RegionalRoute openRepair(
+        Input input, Host host, RepairSettings settings, RegionalWorld world) {
+        return NativeRegionalRoute.openRepair(input, host, settings, world);
+    }
+
+    /** Restart explicitly under the current view, adopting any published topology revision. */
+    public RepairUpdate restartRepair(long start);
+
+    /** Submit a failed plan as evidence. Only complete native search exhaustion can exclude an arc. */
+    public RepairUpdate exclude(NavigationPlan failed);
+
+    public Report report();
+
+    public Report advance(long expansions);
+
+    public PathCopy copyPath();
+
+    public Resolution resolve(long index, Revision window, long maximumLookupBytes);
+
+    /** Prepare a physical plan for one guide step, with a separately granted work budget. */
+    public RegionalRefinement.Result refine(long index, RegionalRefinement input,
+        RegionalRefinement.Provider provider, MovementValidator world);
+
+    /** Windows prepared in the same world may transfer under a single execution authority. */
+    public RegionalRefinement.Result refineInWorld(long index, RegionalRefinement input,
+        RegionalRefinement.Provider provider, RegionalWorld world);
+
+    /** Refine the first step of a new guide from the previous confirmed stop. */
+    public RegionalRefinement.Result refineFromStop(RegionalRefinement input,
+        RegionalRefinement.Provider provider, RegionalWorld world, Departure departure);
+
+    /** Build local Ground and Volume sources directly from the provider's geometry. */
+    public RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
+        RegionalGeometry.Provider provider, RegionalWorld world);
+
+    /** Refine the first native Ground or Volume step from the previous confirmed stop. */
+    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinement input,
+        RegionalGeometry.Provider provider, RegionalWorld world, Departure departure);
+
+    /** Prepare a declared step and retain native failure evidence in its plan handle. */
+    public RegionalRefinement.Result refineRepair(
+        long index, Revision window, RegionalRefinement.Provider provider);
+
+    /** Prepare a native Ground or Volume step under the repair view's fixed settings. */
+    public RegionalRefinement.Result refineRepairGeometry(
+        long index, Revision window, RegionalGeometry.Provider provider);
+
+    public Status publishRevision(Revision topology);
+
+    public void close();
+}

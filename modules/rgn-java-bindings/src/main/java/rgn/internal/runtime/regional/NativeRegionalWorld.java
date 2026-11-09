@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.regional;
 
 import java.io.IOException;
 import java.lang.foreign.Arena;
@@ -17,25 +17,26 @@ import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.regional.RegionalWorld;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
 /** Owner-thread validator shared by windows that can transfer to one authority. */
-public final class RegionalWorld implements AutoCloseable {
+public final class NativeRegionalWorld implements RegionalWorld {
     private final Thread owner = Thread.currentThread();
     private final Arena lifetime;
     private final MemorySegment handle;
     private final HostCallbacks callbacks;
 
-    private RegionalWorld(Arena lifetime, MemorySegment handle, HostCallbacks callbacks) {
+    private NativeRegionalWorld(Arena lifetime, MemorySegment handle, HostCallbacks callbacks) {
         this.lifetime = lifetime;
         this.handle = handle;
         this.callbacks = callbacks;
     }
 
-    public static RegionalWorld open(Path library, Revision revision, Vec3 gravity, MovementValidator validator)
-        throws IOException {
+    public static RegionalWorld open(Path library, Revision revision, Vec3 gravity,
+        MovementValidator validator) throws IOException {
         NativeLibrary.load(library);
         return open(revision, gravity, validator);
     }
@@ -59,7 +60,7 @@ public final class RegionalWorld implements AutoCloseable {
             if (status != Status.READY) {
                 throw failure(status);
             }
-            var world = new RegionalWorld(lifetime, handle, callbacks);
+            var world = new NativeRegionalWorld(lifetime, handle, callbacks);
             transferred = true;
             return world;
         } finally {
@@ -70,6 +71,15 @@ public final class RegionalWorld implements AutoCloseable {
                 lifetime.close();
             }
         }
+    }
+
+    /** Accept only a world whose handle and callbacks this native backend owns. */
+    static NativeRegionalWorld require(RegionalWorld world) {
+        Objects.requireNonNull(world);
+        if (world instanceof NativeRegionalWorld nativeWorld) {
+            return nativeWorld;
+        }
+        throw new IllegalArgumentException("Regional world is not owned by the RGN native backend");
     }
 
     MemorySegment handle() {

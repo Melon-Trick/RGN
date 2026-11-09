@@ -136,8 +136,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   résultats communs et propriétaires natifs, sans façade/autorité supplémentaire.
   Les [providers P28](docs/build.md#java-provider-ownership) sont des contrats
   de famille ; ouvertures Mixed séparées du transport et pin du profil Ground
-  spécialisé corrigé avant C. Régions/champ et chaînage restent ouverts ; aucun point
-  global n'est fermé par ces lots.
+  spécialisé corrigé avant C. Les [régions/champ P29](docs/build.md#java-regional-field-ownership)
+  terminent le rangement des dernières familles racine : six tâches ciblées
+  par OS, directes/paquet, avec propriété et réparation conservées. La
+  composition durable et le chaînage restent ouverts ; aucun point global
+  n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

@@ -6,15 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.RegionalRoute.Anchor;
-import rgn.RegionalRoute.AnchorLookup;
-import rgn.RegionalRoute.Edge;
-import rgn.RegionalRoute.Evaluation;
-import rgn.RegionalRoute.Expansion;
-import rgn.RegionalRoute.Input;
-import rgn.RegionalRoute.Limits;
-import rgn.RegionalRoute.Port;
-import rgn.RegionalRoute.PortLookup;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
@@ -36,6 +27,19 @@ import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.ground.GroundRequest.Up;
+import rgn.navigation.regional.RegionalGeometry;
+import rgn.navigation.regional.RegionalRefinement;
+import rgn.navigation.regional.RegionalRoute.Anchor;
+import rgn.navigation.regional.RegionalRoute.AnchorLookup;
+import rgn.navigation.regional.RegionalRoute.Edge;
+import rgn.navigation.regional.RegionalRoute.Evaluation;
+import rgn.navigation.regional.RegionalRoute.Expansion;
+import rgn.navigation.regional.RegionalRoute.Input;
+import rgn.navigation.regional.RegionalRoute.Limits;
+import rgn.navigation.regional.RegionalRoute.Port;
+import rgn.navigation.regional.RegionalRoute.PortLookup;
+import rgn.navigation.regional.RegionalRoute;
+import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
@@ -88,8 +92,9 @@ public final class RegionalRouteContract {
         @Override
         public Expansion expand(long state, long capacity, long availableWork) {
             long action = FIRST_ACTION + 2 * state;
-            var edges = blocked ? List.<Edge>of() : List.of(new Edge(state + 1, action, 3, 1),
-                new Edge(state + 1, action + 1, 1, 0));
+            var edges = blocked
+                ? List.<Edge>of()
+                : List.of(new Edge(state + 1, action, 3, 1), new Edge(state + 1, action + 1, 1, 0));
             return new Expansion(Status.READY, edges, 1);
         }
 
@@ -135,25 +140,32 @@ public final class RegionalRouteContract {
         try (var route = RegionalRoute.open(library, input(strategy, true, 2), host)) {
             var report = finish(route);
             require(report.status() == Status.READY && report.cost() == REGIONS - 1
-                && report.pathSteps() == REGIONS, "search the regional guide");
+                    && report.pathSteps() == REGIONS,
+                "search the regional guide");
             var copy = route.copyPath();
             require(copy.status() == Status.READY && copy.path().size() == REGIONS
-                && copy.path().getFirst().action().isEmpty()
-                && copy.path().get(1).action().orElseThrow() == FIRST_ACTION + 1, "preserve parallel action IDs");
+                    && copy.path().getFirst().action().isEmpty()
+                    && copy.path().get(1).action().orElseThrow() == FIRST_ACTION + 1,
+                "preserve parallel action IDs");
             require(host.anchorCalls == 0 && host.portCalls == 0, "no detail queries in search");
             var result = route.resolve(4, WINDOW, 0);
             var step = result.step().orElseThrow();
-            require(result.status() == Status.READY && step.initial().region().equals(new Revision(104, 1))
-                && step.terminal().region().equals(new Revision(105, 1)) && step.window().equals(WINDOW)
-                && step.port().orElseThrow().model().equals(new Revision(FIRST_ACTION + 9, 1))
-                && host.anchorCalls == 2 && host.portCalls == 1, "lookup only the chosen step");
+            require(result.status() == Status.READY
+                    && step.initial().region().equals(new Revision(104, 1))
+                    && step.terminal().region().equals(new Revision(105, 1))
+                    && step.window().equals(WINDOW)
+                    && step.port().orElseThrow().model().equals(new Revision(FIRST_ACTION + 9, 1))
+                    && host.anchorCalls == 2 && host.portCalls == 1,
+                "lookup only the chosen step");
             require(route.publishRevision(new Revision(3, 2)) == Status.READY
-                && route.resolve(4, WINDOW, 0).status() == Status.STALE && host.anchorCalls == 2,
+                    && route.resolve(4, WINDOW, 0).status() == Status.STALE
+                    && host.anchorCalls == 2,
                 "stale before consulting old anchors");
         }
     }
 
-    private static void refusal(Path library, Input input, Host host, Status expected) throws Exception {
+    private static void refusal(Path library, Input input, Host host, Status expected)
+        throws Exception {
         try (var route = RegionalRoute.open(library, input, host)) {
             require(finish(route).status() == expected, "explicit topology refusal " + expected);
         } catch (NavigationPlan.PlanningException failure) {
@@ -169,31 +181,33 @@ public final class RegionalRouteContract {
     private static RegionalRefinement.Load region(Revision revision) {
         double x = revision.identity();
         var bounds = new Bounds(new Vec3(x - .5, -1, -1), new Vec3(x + .5, 1, 1));
-        var move = new CubicMovement(revision, 2, 4, 4, 2, 0, 2, 0, 0, 0,
-            MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
+        var move = new CubicMovement(revision, 2, 4, 4, 2, 0, 2, 0, 0, 0, MovementMetric.SPATIAL,
+            Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
         var nodes = List.of(new RegionalRefinement.Node(stateAt(x), 0, 1),
             new RegionalRefinement.Node(stateAt(x + .25), 1, 1));
-        var edges = List.of(new RegionalRefinement.Edge(1, move), new RegionalRefinement.Edge(0, move));
-        return new RegionalRefinement.Load(Status.READY,
-            new RegionalRefinement.Region(revision, bounds, nodes, edges, true), 1);
+        var edges =
+            List.of(new RegionalRefinement.Edge(1, move), new RegionalRefinement.Edge(0, move));
+        return new RegionalRefinement.Load(
+            Status.READY, new RegionalRefinement.Region(revision, bounds, nodes, edges, true), 1);
     }
 
     private static RegionalRefinement physicalInput(long transferBytes) {
         return physicalInput(WINDOW, transferBytes, 4096);
     }
 
-    private static RegionalRefinement physicalInput(Revision window, long transferBytes, long loadBytes) {
+    private static RegionalRefinement physicalInput(
+        Revision window, long transferBytes, long loadBytes) {
         return new RegionalRefinement(WORLD, window, REST,
             new RegionalRefinement.Settings(SearchStrategy.A_STAR, .001, .001, .001, .25),
-            new RegionalRefinement.Limits(100000, 0, transferBytes, loadBytes, 32, 32, 65536,
-                4096, 4096, 8, 65536, 65536, 4096));
+            new RegionalRefinement.Limits(100000, 0, transferBytes, loadBytes, 32, 32, 65536, 4096,
+                4096, 8, 65536, 65536, 4096));
     }
 
     static RegionalRefinement geometryInput(Revision window, long loadBytes) {
         return new RegionalRefinement(WORLD, window, REST,
             new RegionalRefinement.Settings(SearchStrategy.A_STAR, .001, .001, .001, .25),
-            new RegionalRefinement.Limits(1000000, 0, 4096, loadBytes, 2048, 2048, 1 << 21,
-                4096, 4096, 8, 65536, 65536, 4096));
+            new RegionalRefinement.Limits(1000000, 0, 4096, loadBytes, 2048, 2048, 1 << 21, 4096,
+                4096, 8, 65536, 65536, 4096));
     }
 
     static State tileState(double x, DetailKind kind) {
@@ -215,22 +229,27 @@ public final class RegionalRouteContract {
             var b = new Vec3(0, 0, 2);
             var c = new Vec3(2, 0, 0);
             var d = new Vec3(2, 0, 2);
-            var mesh = new Mesh(List.of(new Triangle(a, b, c), new Triangle(c, b, d)), REST, Up.POSITIVE_Y,
-                new Bounds(new Vec3(-.5, -1, -.5), new Vec3(2.5, 2, 2.5)), .25, .125, 1, .125,
-                .25, .00001, 45, 1.3f, 12, 0, 0, 6);
+            var mesh = new Mesh(List.of(new Triangle(a, b, c), new Triangle(c, b, d)), REST,
+                Up.POSITIVE_Y, new Bounds(new Vec3(-.5, -1, -.5), new Vec3(2.5, 2, 2.5)), .25, .125,
+                1, .125, .25, .00001, 45, 1.3f, 12, 0, 0, 6);
             source = new RegionalGeometry.Ground(mesh, List.of(entry, exit), List.of(move), 1, 1,
                 new RegionalGeometry.GroundLimits(1 << 20, 1 << 20, 4096, 1024, 1 << 20, 1),
-                (polygon, point, available) -> new GroundHost.Sample(Status.READY,
-                    new State(new Vec3(point.x(), .5, point.z()), REST, OptionalLong.of(7), 0), 1));
+                (polygon, point, available)
+                    -> new GroundHost.Sample(Status.READY,
+                        new State(new Vec3(point.x(), .5, point.z()), REST, OptionalLong.of(7), 0),
+                        1));
         } else {
             var domain = new VolumeRequest.Domain(REST, new Bounds(REST, new Vec3(2, 2, 2)), 2);
-            source = new RegionalGeometry.Volume(domain, entry, exit, List.of(new VolumeRequest.Variant(REST, 0)),
-                List.of(new VolumeRequest.Move(move, 8)), new RegionalGeometry.VolumeLimits(1 << 20, 1 << 20,
-                    4096, 1 << 20, 1 << 16, 128), (bounds, available) ->
-                        new VolumeHost.Classification(Status.READY, VolumeHost.Region.FREE, 1));
+            source = new RegionalGeometry.Volume(domain, entry, exit,
+                List.of(new VolumeRequest.Variant(REST, 0)),
+                List.of(new VolumeRequest.Move(move, 8)),
+                new RegionalGeometry.VolumeLimits(1 << 20, 1 << 20, 4096, 1 << 20, 1 << 16, 128),
+                (bounds, available)
+                    -> new VolumeHost.Classification(Status.READY, VolumeHost.Region.FREE, 1));
         }
-        var region = new RegionalGeometry.Region(revision, new Bounds(new Vec3(x, 0, 0), new Vec3(x + 2, 2, 2)),
-            new Vec3(x, 0, 0), Optional.empty(), source);
+        var region = new RegionalGeometry.Region(revision,
+            new Bounds(new Vec3(x, 0, 0), new Vec3(x + 2, 2, 2)), new Vec3(x, 0, 0),
+            Optional.empty(), source);
         return new RegionalGeometry.Load(Status.READY, region, 1);
     }
 
@@ -251,13 +270,15 @@ public final class RegionalRouteContract {
             require(body == 4, "the plan validates the same body as the guide");
             return new MovementValidator.Validation(Status.READY, 1);
         };
-        try (var route = RegionalRoute.open(library, input(SearchStrategy.DIJKSTRA, true, 2),
-            new Host(false, false, true))) {
-            require(finish(route).status() == Status.READY && loaded.isEmpty(), "no physical loads during search");
+        try (var route = RegionalRoute.open(
+                 library, input(SearchStrategy.DIJKSTRA, true, 2), new Host(false, false, true))) {
+            require(finish(route).status() == Status.READY && loaded.isEmpty(),
+                "no physical loads during search");
             try (var ignored = route.refine(4, physicalInput(0), provider, world)) {
                 throw new AssertionError("accepted an empty transfer grant");
             } catch (NavigationPlan.PlanningException failure) {
-                require(failure.report().status() == Status.MEMORY_LIMIT && loaded.equals(List.of(104L)),
+                require(failure.report().status() == Status.MEMORY_LIMIT
+                        && loaded.equals(List.of(104L)),
                     "transfer quota stops before loading a second region");
             }
             loaded.clear();
@@ -269,9 +290,10 @@ public final class RegionalRouteContract {
             loaded.clear();
             var result = route.refine(4, physical, provider, world);
             require(!result.finalStep() && result.detailResidentBytes() > 0
-                && result.detailResidentBytes() <= result.detailPeakBytes()
-                && result.detailPeakBytes() <= physical.limits().maximumLoadBytes()
-                && loaded.equals(List.of(104L, 105L)), "bounded detail for only the selected step");
+                    && result.detailResidentBytes() <= result.detailPeakBytes()
+                    && result.detailPeakBytes() <= physical.limits().maximumLoadBytes()
+                    && loaded.equals(List.of(104L, 105L)),
+                "bounded detail for only the selected step");
             return result;
         }
     }
@@ -286,29 +308,39 @@ public final class RegionalRouteContract {
             var execution = plan.admit(new Revision(52, 1));
             double step = .25;
             long maximumTicks = (long) (prepared.duration() / step) + prepared.phases() + 1;
-            for (long tick = 0; tick < maximumTicks && execution.report().phase() != Phase.COMPLETED; ++tick) {
+            for (long tick = 0;
+                tick < maximumTicks && execution.report().phase() != Phase.COMPLETED; ++tick) {
                 var proposal = execution.propose(driver.current, step);
-                require(proposal.report().arrival().isEmpty(), "publication alone confirms no arrival");
-                require(proposal.command().isPresent(), "regional command at tick " + tick + " " + proposal.report());
+                require(
+                    proposal.report().arrival().isEmpty(), "publication alone confirms no arrival");
+                require(proposal.command().isPresent(),
+                    "regional command at tick " + tick + " " + proposal.report());
                 var command = proposal.command().orElseThrow();
-                require(command.regionalRevision().orElseThrow().equals(WINDOW), "command carries the checked window");
+                require(command.regionalRevision().orElseThrow().equals(WINDOW),
+                    "command carries the checked window");
                 var receipt = driver.apply(command, ExecutionDriver.references(execution, command));
                 if (tick == 0) {
-                    var unqualified = new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(),
-                        receipt.issue(), receipt.movement(), receipt.observation(), Optional.of(new Revision(50, 2)));
+                    var unqualified = new Receipt(receipt.execution(), receipt.sequence(),
+                        receipt.disposition(), receipt.issue(), receipt.movement(),
+                        receipt.observation(), Optional.of(new Revision(50, 2)));
                     var rejected = execution.acknowledge(unqualified);
-                    require(rejected.phase() == Phase.AWAITING_RECEIPT && rejected.issue() == Issue.INVALID_RECEIPT
-                        && rejected.pendingSequence() == command.sequence(), "wrong window cannot settle the effect");
+                    require(rejected.phase() == Phase.AWAITING_RECEIPT
+                            && rejected.issue() == Issue.INVALID_RECEIPT
+                            && rejected.pendingSequence() == command.sequence(),
+                        "wrong window cannot settle the effect");
                 }
                 var acknowledged = execution.acknowledge(receipt);
-                require(acknowledged.phase() == Phase.ACTIVE || acknowledged.phase() == Phase.COMPLETED,
+                require(
+                    acknowledged.phase() == Phase.ACTIVE || acknowledged.phase() == Phase.COMPLETED,
                     "qualified host observation settles the effect");
             }
             var report = execution.report();
             var arrival = report.arrival().orElseThrow();
             require(report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
-                && arrival.equals(driver.current) && Math.abs(arrival.state().position().x() - 105) < .001
-                && !refined.finalStep(), "observed arrival at this step, with more guide steps ahead");
+                    && arrival.equals(driver.current)
+                    && Math.abs(arrival.state().position().x() - 105) < .001
+                    && !refined.finalStep(),
+                "observed arrival at this step, with more guide steps ahead");
         }
     }
 
@@ -320,14 +352,14 @@ public final class RegionalRouteContract {
         return new Revision(60, index + 1);
     }
 
-    private static RegionalRefinement.Result loadStep(RegionalRoute route, RegionalWorld world, int index,
-                                                       long loadBytes, DetailKind kind) {
+    private static RegionalRefinement.Result loadStep(
+        RegionalRoute route, RegionalWorld world, int index, long loadBytes, DetailKind kind) {
         var window = windowFor(index);
         var result = kind == DetailKind.DECLARED
             ? route.refineInWorld(index, physicalInput(window, 4096, loadBytes),
-                (revision, bytes, work) -> region(revision), world)
+                  (revision, bytes, work) -> region(revision), world)
             : route.refineGeometry(index, geometryInput(window, loadBytes),
-                (revision, bytes, work) -> nativeRegion(revision, kind), world);
+                  (revision, bytes, work) -> nativeRegion(revision, kind), world);
         if (prepare(result.plan()).status() != Status.READY) {
             result.close();
             throw new AssertionError("regional continuation plan failed to prepare");
@@ -335,45 +367,55 @@ public final class RegionalRouteContract {
         return result;
     }
 
-    private static long stage(RegionalRoute route, RegionalWorld world, MovementExecution execution, int index,
-                              long sharedLimit, boolean verifyQuota, DetailKind kind) {
+    private static long stage(RegionalRoute route, RegionalWorld world, MovementExecution execution,
+        int index, long sharedLimit, boolean verifyQuota, DetailKind kind) {
         long current = execution.regionalResidentBytes();
         try (var next = loadStep(route, world, index, sharedLimit - current, kind)) {
             long combined = current + next.detailResidentBytes();
-            require(next.detailResidentBytes() == current && current + next.detailPeakBytes() <= sharedLimit
-                && next.finalStep() == (index == REGIONS - 2),
+            require(next.detailResidentBytes() == current
+                    && current + next.detailPeakBytes() <= sharedLimit
+                    && next.finalStep() == (index == REGIONS - 2),
                 "prepare only the next window under remaining allowance");
             if (verifyQuota) {
-                require(execution.stageRegional(next.plan(), permitFor(index), combined - 1) == Status.MEMORY_LIMIT
-                    && next.plan().report().status() == Status.READY && execution.regionalResidentBytes() == current,
+                require(execution.stageRegional(next.plan(), permitFor(index), combined - 1)
+                            == Status.MEMORY_LIMIT
+                        && next.plan().report().status() == Status.READY
+                        && execution.regionalResidentBytes() == current,
                     "one byte short preserves both plans and the current window");
             }
-            require(execution.stageRegional(next.plan(), permitFor(index), sharedLimit) == Status.READY
-                && execution.regionalResidentBytes() == combined, "adopt one successor under the shared quota");
+            require(
+                execution.stageRegional(next.plan(), permitFor(index), sharedLimit) == Status.READY
+                    && execution.regionalResidentBytes() == combined,
+                "adopt one successor under the shared quota");
             try {
                 next.plan().report();
                 throw new AssertionError("staged successor still usable as an independent plan");
             } catch (IllegalStateException expected) {
-                require(execution.regionalResidentBytes() == combined, "consumed handle closes without losing its window");
+                require(execution.regionalResidentBytes() == combined,
+                    "consumed handle closes without losing its window");
             }
             return next.detailResidentBytes();
         }
     }
 
-    private static void observedContinuation(Path library, DetailKind kind, int first) throws Exception {
+    private static void observedContinuation(Path library, DetailKind kind, int first)
+        throws Exception {
         int last = REGIONS - 2;
         boolean declared = kind == DetailKind.DECLARED;
         long sharedLimit = declared ? 8192 : 1 << 21;
-        MovementValidator validator = (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
+        MovementValidator validator =
+            (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(library, WORLD, REST, validator);
-             var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, false, declared ? 1L : 0L))) {
+            var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
+                new Host(false, false, declared ? 1L : 0L))) {
             require(finish(route).status() == Status.READY, "guide for rolling execution");
             try (var initial = loadStep(route, world, first, sharedLimit, kind)) {
                 try {
                     world.close();
                     throw new AssertionError("closed world with a live plan");
                 } catch (NavigationPlan.PlanningException failure) {
-                    require(failure.report().status() == Status.AUTHORITY_UNRESOLVED, "plan retains the shared validator");
+                    require(failure.report().status() == Status.AUTHORITY_UNRESOLVED,
+                        "plan retains the shared validator");
                 }
                 var identity = new Revision(53, 1);
                 var execution = initial.plan().admit(identity);
@@ -382,46 +424,61 @@ public final class RegionalRouteContract {
                 int current = first;
                 long nextBytes = 0;
                 int transfers = 0;
-                for (int tick = 0; tick < 32 * (last - first + 1) && execution.report().phase() != Phase.COMPLETED; ++tick) {
+                for (int tick = 0;
+                    tick < 32 * (last - first + 1) && execution.report().phase() != Phase.COMPLETED;
+                    ++tick) {
                     var proposal = execution.propose(driver.current, .25);
                     require(proposal.report().arrival().isEmpty(), "no intermediate arrival");
                     var command = proposal.command().orElseThrow();
-                    boolean transfer = command.kind() == CommandKind.TRANSITION && command.regionalContinuation().isPresent();
+                    boolean transfer = command.kind() == CommandKind.TRANSITION
+                        && command.regionalContinuation().isPresent();
                     require(command.execution().equals(identity)
-                        && command.regionalRevision().orElseThrow().equals(windowFor(transfer ? current + 1 : current)),
+                            && command.regionalRevision().orElseThrow().equals(
+                                windowFor(transfer ? current + 1 : current)),
                         "all windows use the original authority and exact revisions");
                     if (command.regionalContinuation().isPresent()) {
-                        require(command.regionalContinuation().orElseThrow().equals(permitFor(current + 1)),
+                        require(command.regionalContinuation().orElseThrow().equals(
+                                    permitFor(current + 1)),
                             "both frontier and transfer carry the successor permit");
                     }
-                    var receipt = driver.apply(command, ExecutionDriver.references(execution, command));
+                    var receipt =
+                        driver.apply(command, ExecutionDriver.references(execution, command));
                     if (transfer && transfers == 0) {
                         long occupied = execution.regionalResidentBytes();
-                        var wrong = new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(),
-                            receipt.issue(), receipt.movement(), receipt.observation(), receipt.regionalRevision(),
+                        var wrong = new Receipt(receipt.execution(), receipt.sequence(),
+                            receipt.disposition(), receipt.issue(), receipt.movement(),
+                            receipt.observation(), receipt.regionalRevision(),
                             Optional.of(permitFor(current + 2)));
                         var rejected = execution.acknowledge(wrong);
-                        require(rejected.phase() == Phase.AWAITING_RECEIPT && rejected.issue() == Issue.INVALID_RECEIPT
-                            && execution.regionalResidentBytes() == occupied, "wrong permit leaves both windows in place");
+                        require(rejected.phase() == Phase.AWAITING_RECEIPT
+                                && rejected.issue() == Issue.INVALID_RECEIPT
+                                && execution.regionalResidentBytes() == occupied,
+                            "wrong permit leaves both windows in place");
                     }
                     var accepted = execution.acknowledge(receipt);
                     require(accepted.phase() == Phase.ACTIVE || accepted.phase() == Phase.COMPLETED,
                         "each effect is settled once by the original authority");
                     if (tick == 0) {
-                        try (var disconnected = loadStep(route, world, last, sharedLimit - initial.detailResidentBytes(), kind)) {
-                            require(execution.stageRegional(disconnected.plan(), permitFor(last), sharedLimit) == Status.INVALID
-                                && disconnected.plan().report().status() == Status.READY,
+                        try (var disconnected = loadStep(route, world, last,
+                                 sharedLimit - initial.detailResidentBytes(), kind)) {
+                            require(execution.stageRegional(
+                                        disconnected.plan(), permitFor(last), sharedLimit)
+                                        == Status.INVALID
+                                    && disconnected.plan().report().status() == Status.READY,
                                 "an incompatible anchor leaves its successor unconsumed");
                         }
-                        nextBytes = stage(route, world, execution, current + 1, sharedLimit, true, kind);
+                        nextBytes =
+                            stage(route, world, execution, current + 1, sharedLimit, true, kind);
                     }
                     if (transfer) {
                         current++;
                         transfers++;
                         require(execution.regionalResidentBytes() == nextBytes
-                            && driver.current.owner().orElseThrow().equals(identity), "receipt retires the old window without releasing authority");
+                                && driver.current.owner().orElseThrow().equals(identity),
+                            "receipt retires the old window without releasing authority");
                         if (current < last) {
-                            nextBytes = stage(route, world, execution, current + 1, sharedLimit, false, kind);
+                            nextBytes = stage(
+                                route, world, execution, current + 1, sharedLimit, false, kind);
                             if (current + 1 == last) {
                                 route.close();
                             }
@@ -430,9 +487,10 @@ public final class RegionalRouteContract {
                 }
                 var report = execution.report();
                 double goal = declared ? 100 + last + 1 : 2 * (last + 1) + .5;
-                require(transfers == last - first && report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
-                    && report.arrival().orElseThrow().equals(driver.current)
-                    && Math.abs(driver.current.state().position().x() - goal) < .001,
+                require(transfers == last - first && report.phase() == Phase.COMPLETED
+                        && report.authority() == Authority.FREE
+                        && report.arrival().orElseThrow().equals(driver.current)
+                        && Math.abs(driver.current.state().position().x() - goal) < .001,
                     "all transfers and one final arrival observed after closing the guide");
             }
         }
@@ -444,115 +502,141 @@ public final class RegionalRouteContract {
             state.support(), state.hostState());
     }
 
-    private static void reachFrontier(MovementExecution execution, ExecutionDriver host, double offset) {
+    private static void reachFrontier(
+        MovementExecution execution, ExecutionDriver host, double offset) {
         require(execution.regionalFrontier().isEmpty(), "a staged window alone gives no frontier");
         for (int tick = 0; tick < 32; tick++) {
             var command = execution.propose(host.current, .25).command().orElseThrow();
-            boolean frontier = command.kind() == CommandKind.ADVANCE && command.regionalContinuation().isPresent();
+            boolean frontier =
+                command.kind() == CommandKind.ADVANCE && command.regionalContinuation().isPresent();
             var receipt = host.apply(command, ExecutionDriver.references(execution, command),
                 state -> frontier && offset != 0 ? withLateralOffset(state, offset) : state);
             var report = execution.acknowledge(receipt);
-            require(report.phase() == Phase.ACTIVE && report.arrival().isEmpty(), "settled effect before transfer");
+            require(report.phase() == Phase.ACTIVE && report.arrival().isEmpty(),
+                "settled effect before transfer");
             if (frontier) {
-                require(execution.regionalFrontier().orElseThrow().recoveryNeeded() == (offset != 0),
+                require(
+                    execution.regionalFrontier().orElseThrow().recoveryNeeded() == (offset != 0),
                     "the binding describes the last settled observation");
                 return;
             }
-            require(execution.regionalFrontier().isEmpty(), "only the settled last phase exposes the frontier");
+            require(execution.regionalFrontier().isEmpty(),
+                "only the settled last phase exposes the frontier");
         }
         throw new AssertionError("no regional frontier");
     }
 
-    private static void acceptRenewal(MovementExecution execution, ExecutionDriver host, Revision renewed,
-                                      Revision old, long resident, double goal) {
+    private static void acceptRenewal(MovementExecution execution, ExecutionDriver host,
+        Revision renewed, Revision old, long resident, double goal) {
         var original = host.current;
         var before = execution.report();
         var proposal = execution.proposeRegionalContinuation(original, renewed);
         var command = proposal.command().orElseThrow();
         require(command.kind() == CommandKind.TRANSITION && command.before().equals(original)
-            && command.phase().initial().equals(original.state()) && command.regionalContinuation().orElseThrow().equals(renewed)
-            && command.execution().equals(original.owner().orElseThrow()) && proposal.report().work() > before.work()
-            && execution.regionalFrontier().isEmpty(), "same authority prepares the real pose under its existing grant");
+                && command.phase().initial().equals(original.state())
+                && command.regionalContinuation().orElseThrow().equals(renewed)
+                && command.execution().equals(original.owner().orElseThrow())
+                && proposal.report().work() > before.work()
+                && execution.regionalFrontier().isEmpty(),
+            "same authority prepares the real pose under its existing grant");
         var duplicate = execution.proposeRegionalContinuation(original, renewed);
-        require(duplicate.command().isEmpty() && duplicate.report().pendingSequence() == command.sequence(),
+        require(duplicate.command().isEmpty()
+                && duplicate.report().pendingSequence() == command.sequence(),
             "renewal while awaiting a receipt does not republish");
         var receipt = host.apply(command, null);
-        var obsolete = new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(), receipt.issue(),
-            receipt.movement(), receipt.observation(), receipt.regionalRevision(), Optional.of(old));
+        var obsolete = new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(),
+            receipt.issue(), receipt.movement(), receipt.observation(), receipt.regionalRevision(),
+            Optional.of(old));
         var rejected = execution.acknowledge(obsolete);
-        require(rejected.phase() == Phase.AWAITING_RECEIPT && rejected.issue() == Issue.INVALID_RECEIPT
-            && execution.regionalResidentBytes() == resident, "old permit cannot settle the renewed effect");
+        require(rejected.phase() == Phase.AWAITING_RECEIPT
+                && rejected.issue() == Issue.INVALID_RECEIPT
+                && execution.regionalResidentBytes() == resident,
+            "old permit cannot settle the renewed effect");
         var settled = execution.acknowledge(receipt);
         require(settled.phase() == Phase.ACTIVE && settled.elapsed() == before.elapsed()
-            && execution.regionalResidentBytes() < resident && host.current.owner().equals(original.owner()),
+                && execution.regionalResidentBytes() < resident
+                && host.current.owner().equals(original.owner()),
             "renewed receipt retires the old window and preserves authority and clock");
         for (int tick = 0; tick < 32 && execution.report().phase() != Phase.COMPLETED; tick++) {
             var next = execution.propose(host.current, .25).command().orElseThrow();
-            require(next.execution().equals(command.execution()), "suffix stays under the original execution");
+            require(next.execution().equals(command.execution()),
+                "suffix stays under the original execution");
             execution.acknowledge(host.apply(next, ExecutionDriver.references(execution, next)));
         }
         var arrival = execution.report().arrival().orElseThrow();
         require(arrival.equals(host.current) && arrival.owner().isEmpty()
-            && Math.abs(arrival.state().position().x() - goal) < .001
-            && Math.abs(arrival.state().position().z() - .5) < .001,
+                && Math.abs(arrival.state().position().x() - goal) < .001
+                && Math.abs(arrival.state().position().z() - .5) < .001,
             "observed renewal reconnects the suffix and original destination");
     }
 
-    private static void rejectRenewal(MovementExecution execution, ExecutionDriver host, RenewalCase scenario,
-                                      Revision renewed, long resident) {
+    private static void rejectRenewal(MovementExecution execution, ExecutionDriver host,
+        RenewalCase scenario, Revision renewed, long resident) {
         var actual = host.current;
         var observed = scenario == RenewalCase.STALE
-            ? new Observation(actual.body(), actual.source(), actual.version() - 1, actual.time(), actual.state(), actual.owner())
+            ? new Observation(actual.body(), actual.source(), actual.version() - 1, actual.time(),
+                  actual.state(), actual.owner())
             : actual;
         var proposal = execution.proposeRegionalContinuation(observed, renewed);
         var report = proposal.report();
         if (scenario == RenewalCase.REVOKED) {
             var command = proposal.command().orElseThrow();
-            require(command.regionalContinuation().orElseThrow().equals(renewed), "host receives the offered permit");
-            report = execution.acknowledge(new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
-                Issue.NONE, Status.READY, Optional.of(actual)));
-            require(report.issue() == Issue.DECLINED, "revocation declines the effect before applying it");
+            require(command.regionalContinuation().orElseThrow().equals(renewed),
+                "host receives the offered permit");
+            report = execution.acknowledge(new Receipt(command.execution(), command.sequence(),
+                Disposition.DECLINED, Issue.NONE, Status.READY, Optional.of(actual)));
+            require(report.issue() == Issue.DECLINED,
+                "revocation declines the effect before applying it");
         } else {
-            require(proposal.command().isEmpty() && (scenario == RenewalCase.STALE
-                ? report.issue() == Issue.STALE_OBSERVATION
-                : report.issue() == Issue.MOVEMENT_FAILURE && report.movement() == Status.REFUSED),
+            require(proposal.command().isEmpty()
+                    && (scenario == RenewalCase.STALE ? report.issue() == Issue.STALE_OBSERVATION
+                                                      : report.issue() == Issue.MOVEMENT_FAILURE
+                                && report.movement() == Status.REFUSED),
                 "stale observations and unreachable geometry have distinct refusals");
         }
         require(report.phase() == Phase.NEEDS_INTERRUPTION && report.authority() == Authority.OWNED
-            && execution.regionalResidentBytes() == resident && execution.regionalFrontier().isEmpty(),
+                && execution.regionalResidentBytes() == resident
+                && execution.regionalFrontier().isEmpty(),
             "refusal keeps the owner and both windows until a stop is observed");
         var stop = execution.propose(host.current, .25).command().orElseThrow();
         require(stop.kind() == CommandKind.INTERRUPT && stop.regionalContinuation().isEmpty(),
             "stop request uses the existing authority without the refused permit");
         var stopped = execution.acknowledge(host.apply(stop, null));
         require(stopped.phase() == Phase.INTERRUPTED && stopped.authority() == Authority.FREE
-            && stopped.arrival().isEmpty() && host.current.owner().isEmpty()
-            && host.current.state().velocity().equals(REST) && execution.regionalResidentBytes() == 0,
+                && stopped.arrival().isEmpty() && host.current.owner().isEmpty()
+                && host.current.state().velocity().equals(REST)
+                && execution.regionalResidentBytes() == 0,
             "actual stop receipt releases the owner and detail without claiming arrival");
     }
 
-    private static void regionalRenewal(Path library, DetailKind kind, RenewalCase scenario) throws Exception {
+    private static void regionalRenewal(Path library, DetailKind kind, RenewalCase scenario)
+        throws Exception {
         int first = REGIONS - 3;
         long sharedLimit = 1 << 21;
-        MovementValidator validator = (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
+        MovementValidator validator =
+            (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(library, WORLD, REST, validator);
-             var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, false, 0L))) {
+            var route = RegionalRoute.open(
+                library, input(SearchStrategy.A_STAR, true, 2), new Host(false, false, 0L))) {
             require(finish(route).status() == Status.READY, "guide for regional renewal");
             try (var initial = loadStep(route, world, first, sharedLimit, kind)) {
                 var execution = initial.plan().admit(new Revision(54, 1));
                 var host = new ExecutionDriver(4, WORLD, tileState(2 * first + .5, kind));
                 stage(route, world, execution, first + 1, sharedLimit, false, kind);
                 route.close();
-                boolean observeAfterReceipt = kind == DetailKind.VOLUME && scenario == RenewalCase.SMALL;
+                boolean observeAfterReceipt =
+                    kind == DetailKind.VOLUME && scenario == RenewalCase.SMALL;
                 double offset = scenario == RenewalCase.LARGE ? 5 : .02;
                 reachFrontier(execution, host, observeAfterReceipt ? 0 : offset);
                 if (observeAfterReceipt) {
                     var settled = host.current;
-                    host.current = new Observation(settled.body(), settled.source(), settled.version() + 1,
-                        settled.time(), withLateralOffset(settled.state(), offset), settled.owner());
+                    host.current = new Observation(settled.body(), settled.source(),
+                        settled.version() + 1, settled.time(),
+                        withLateralOffset(settled.state(), offset), settled.owner());
                 }
                 var old = execution.regionalFrontier().orElseThrow().permit();
-                require(old.equals(permitFor(first + 1)), "settled frontier exposes the staged permit");
+                require(
+                    old.equals(permitFor(first + 1)), "settled frontier exposes the staged permit");
                 var renewed = new Revision(old.identity(), old.revision() + 1);
                 long resident = execution.regionalResidentBytes();
                 if (scenario == RenewalCase.SMALL) {
@@ -564,15 +648,58 @@ public final class RegionalRouteContract {
         }
     }
 
+    private static void foreignWorld(Path library) throws Exception {
+        RegionalWorld foreign = () -> {
+            throw new AssertionError("native backend must not operate an unrelated world");
+        };
+        RegionalRefinement.Provider declared = (revision, transfer, work) -> {
+            throw new AssertionError("foreign world refused before declared provider");
+        };
+        RegionalGeometry.Provider geometry = (revision, transfer, work) -> {
+            throw new AssertionError("foreign world refused before geometry provider");
+        };
+        var input = input(SearchStrategy.A_STAR, true, 2);
+        var physical = physicalInput(4096);
+        try (var route = RegionalRoute.open(library, input, new Host(false, false))) {
+            var before = route.report();
+            var repair = new RegionalRoute.RepairSettings(
+                new Revision(51, 1), new Revision(52, 1), physical, 4, 4096);
+            for (Runnable attempt :
+                new Runnable[] {()
+                                    -> route.refineInWorld(0, physical, declared, foreign),
+                    ()
+                        -> route.refineGeometry(0, physical, geometry, foreign),
+                    ()
+                        -> RegionalRoute.openRepair(
+                            input, new Host(false, false), repair, foreign)}) {
+                try {
+                    attempt.run();
+                    throw new AssertionError("foreign world accepted by native backend");
+                } catch (IllegalArgumentException expected) {
+                    require(expected.getMessage().contains("native backend"),
+                        "foreign world has an explicit capability diagnostic");
+                }
+            }
+            require(route.report().equals(before),
+                "foreign world refusals preserve guide, grant and owner");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var library = Path.of(args[0]);
+        foreignWorld(library);
         journey(library, SearchStrategy.A_STAR);
         journey(library, SearchStrategy.DIJKSTRA);
-        refusal(library, input(SearchStrategy.A_STAR, true, 0), new Host(true, false), Status.NO_PATH);
-        refusal(library, input(SearchStrategy.A_STAR, false, 0), new Host(true, false), Status.MISSING_DATA);
-        refusal(library, input(SearchStrategy.A_STAR, true, 1), new Host(false, false), Status.MEMORY_LIMIT);
-        try (var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, true))) {
-            require(finish(route).status() == Status.READY && route.resolve(0, WINDOW, 0).status() == Status.MISSING_DATA,
+        refusal(
+            library, input(SearchStrategy.A_STAR, true, 0), new Host(true, false), Status.NO_PATH);
+        refusal(library, input(SearchStrategy.A_STAR, false, 0), new Host(true, false),
+            Status.MISSING_DATA);
+        refusal(library, input(SearchStrategy.A_STAR, true, 1), new Host(false, false),
+            Status.MEMORY_LIMIT);
+        try (var route = RegionalRoute.open(
+                 library, input(SearchStrategy.A_STAR, true, 2), new Host(false, true))) {
+            require(finish(route).status() == Status.READY
+                    && route.resolve(0, WINDOW, 0).status() == Status.MISSING_DATA,
                 "a missing port is an explicit detail refusal");
         }
         observedStep(library);
@@ -586,6 +713,7 @@ public final class RegionalRouteContract {
         regionalRenewal(library, DetailKind.VOLUME, RenewalCase.REVOKED);
         RegionalRestartContract.run(library);
         RegionalRepairContract.run();
-        System.out.println("Regional Java: rolling transfers, renewal, observed stops and departures toward the original goal");
+        System.out.println(
+            "Regional Java: rolling transfers, renewal, observed stops and departures toward the original goal");
     }
 }

@@ -3558,3 +3558,13 @@ cleanup/codecs et records conservés, ancienne racine/classes imbriquées
 absentes des deux JAR, contrats sans FFM. Aucun consommateur platform-test
 modifié, pas de campagne Minecraft/Paper/Studio ou rebuild C++ ; réutiliser
 les arbres/probes/paquets existants.
+
+P29 qualifié : les six tâches ciblées passent sur Windows/Linux, directes et
+paquet. Trois owners/factories/cleanup, deux holders, trois codecs et trois
+autres corps consommateurs conservés ; 29 signatures et 25 records route/champ
+audités. Mondes étrangers refusés avant provider/callback sans changer le grant,
+API avant load/sans FFM, huit anciennes familles/classes imbriquées absentes,
+aucune classe de production directement sous rgn. Seize fichiers Java formatés,
+tokens/idempotence vérifiés ; commentaire public de capacité revérifié.
+Arbres/paquets réutilisés, C++/ABI 4 inchangés ; aucun adaptateur platform-test,
+rebuild natif ou campagne Minecraft/Paper/Studio.

@@ -124,11 +124,12 @@ Les décisions et qualifications terminées sont dans leurs documents propriéta
 - [Organisation Java, décisions/alternatives/sources](docs/architecture.md#java-family-packages) :
   contrats par famille, données communes, codecs internes et mêmes owners.
 - [Sessions et propriétaires](docs/build.md#java-session-ownership), puis
-  [providers et profil Ground](docs/build.md#java-provider-ownership) :
-  contrats sans FFM, mêmes owners, arènes/grants/reçus/autorité conservés.
-  Le pin du profil spécialisé couvre aussi l'encodage Java ; vingt tâches
-  distinctes/OS et adaptateurs Minecraft hors serveur qualifiés sur le dernier
-  lot. Aucune qualification Studio/Paper nouvelle.
+  [providers et profil Ground](docs/build.md#java-provider-ownership) : contrats
+  sans FFM, mêmes owners, arènes/grants/reçus/autorité conservés.
+- [Régions et champ de destination](docs/build.md#java-regional-field-ownership) :
+  dernières familles racine rangées ; six tâches ciblées/OS, directes/paquet,
+  calculs et durées de vie conservés, refus des mondes étrangers explicite.
+  Aucun C++/ABI modifié, aucune nouvelle qualification Studio/Paper.
 - [Audit de couverture](docs/build.md#binding-contract-coverage) et backlog
   global : les services accessibles en direct ne prouvent pas le DSL entier.
 
@@ -149,93 +150,49 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P29 : familles régionales et champ de destination
+### Action courante — P30 : composition durable du steering par profil
 
-Contexte : les huit derniers fichiers Java directement sous rgn concernent
-DestinationField et les familles RegionalGeometry/Refinement/Route/World,
-avec trois codecs. Providers, profils, plans/exécution et sessions ont leurs
-contrats/factories internes : réutiliser ces propriétaires et éviter une
-nouvelle façade/autorité par raccord. Le profil Ground spécialisé est encore
-utilisé ; sa suppression exige une preuve de remplacement, pas ce rangement.
+Contexte : le rangement des familles Java est qualifié jusqu'aux régions et
+au champ ; il n'y a plus de source de production directement sous rgn.
+Les contrats publics, owners et codecs sont séparés sans changer les calculs
+natifs. Revenir maintenant à U19/U25 : la recette native/Java existe et sa
+réalisation physique est qualifiée, mais les ouvertures de phase reçoivent
+encore le choix à chaque appel. Le profil ne possède pas encore ce choix
+durable et le DSL n'assemble pas encore toutes les sous-chaînes demandées.
 
-Avant code :
+Première unité à instruire, puis implémenter sans nouvelle validation :
 
-1. Cartographier données, propriétaires, emprunts/fermetures, queries hôtes,
-   volumes/meshes/frames et codecs, ainsi que leurs usages dans builders,
-   régions, réparation et exécution. Identifier les références partagées
-   nécessaires à la très longue navigation et les données purement inspectées.
-2. Définir contrats publics de famille, owners et conversions internes sans
-   exposer Arena/MemorySegment, dupliquer les données par domaine, wrapper
-   par méthode ou ajouter map/protocole d'ownership. Vérifier thread, unités,
-   statuts, couverture, IDs/révisions, capacités et zéro versus absence.
-3. Examiner les réentrances pendant encodage Java, callbacks et fermetures
-   croisées : la garde native ne couvre pas la lecture des collections avant C.
-   Ne pas généraliser un pin/allocation sans besoin ; garder un seul owner.
-4. Consigner chaque décision retenue avant implémentation avec contexte,
-   rationale, alternatives/limites et trois sources indépendantes pertinentes
-   revérifiées. Les choix restent délégués ; demander uniquement l'intention
-   produit absente ou un changement réel de périmètre.
+1. Cartographier SteeringRecipe/BoundSteeringComposition,
+   NavigationConfigurationBuilder, la résolution des profils et les terminaux
+   de préparation/continuation. Décrire ce qui est possédé, copié ou emprunté,
+   les ressources PMR, versions et grants ; ne pas déduire la possession d'une
+   signature fluide. Réutiliser les propriétaires natifs avant l'API Java.
+2. Définir la sélection durable commune/profil/requête et son exposition fluide :
+   absence versus choix vide, provenance, permissions, overrides, quotas de
+   résolution et bornes de partage. L'observation et le corps restent des
+   entrées courantes ; une recette choisie ne vaut pas preuve physique.
+3. Comparer rétention immuable dans la configuration existante, références
+   temporaires et propriétaire de recettes parallèle. Consigner avant code
+   chaque décision avec rationale, alternatives, limites et trois sources
+   primaires indépendantes pertinentes revérifiées. Aucun second registry,
+   owner de mouvement ou calcul Java ; demander seulement une intention
+   produit manquante ou un changement réel de périmètre.
+4. Réaliser une tranche C++ puis C/Java avec les mêmes sélecteurs et erreurs,
+   fermeture des temporaires/profils avant effet, conditions/gardes disponibles
+   et budgets conservés. Ne pas ajouter une syntaxe sans service réalisé.
+   Les chaînes et modes restent dans leurs familles, implémentations séparées.
+5. Déclarer dans tools/test/DEVELOPMENT.md trois à cinq catégories ciblées :
+   propriété/durée de vie, résolution/permissions/provenance, quotas/refus,
+   substitutions et effets physiques Ground/Volume/continuation effectivement
+   modifiés. Qualifier les unités concernées, pas toute la campagne.
 
-Décision P29 retenue avant code (9 novembre 2026) :
-
-- navigation/regional possède RegionalGeometry et RegionalRefinement (données,
-  contrats Provider et résultat fermant son plan), ainsi que les interfaces
-  RegionalRoute et RegionalWorld. navigation/field possède DestinationField
-  et ses huit records publics. Les factories existantes sélectionnent le
-  même objet natif concret, sans second owner ou wrapper par appel.
-- Les trois owners actuels deviennent NativeRegionalRoute/NativeRegionalWorld
-  sous internal/runtime/regional et NativeDestinationField sous
-  internal/runtime/field. Les trois codecs vont dans internal/transport/regional.
-  Seuls leurs points d'entrée nécessaires deviennent publics dans internal.
-  Arènes, callbacks, partage/références, copies, grants, statuts et cleanup
-  restent ceux des owners actuels ; aucun changement C++/ABI.
-- Un monde fourni au backend natif doit être un NativeRegionalWorld :
-  conversion interne typée, null refusé comme avant, implémentation étrangère
-  refusée avant pointeur/callback. Les interfaces restent substituables pour
-  les consommateurs Java, sans promettre une interopérabilité de handles.
-  Pas de map, emprunt alloué ou protocole de durée de vie supplémentaire.
-- Audit de réentrance : le champ possède déjà une garde partagée par ses
-  aliases. La route protège ses opérations et les collections régionales
-  sont lues dans les upcalls protégés par C. L'ouverture du monde ne lit pas
-  de collection hôte. Ne pas ajouter un pin sans défaut démontré. Garder les
-  refus de fermeture du monde retenu par un plan et l'unique autorité.
-- Tous les consommateurs Java réels sont des tests de binding ; aucun
-  adaptateur Minecraft/Studio ne consomme ces huit types aujourd'hui.
-  Migrer imports et contrôles API/JAR ensemble ; supprimer les anciennes
-  classes sans alias. Recompilation des utilisateurs requise.
-
-Alternatives : garder des façades concrètes à la racine, ajouter un owner
-par façade, copier les données Ground/Volume dans une API régionale parallèle,
-exposer des segments ou supprimer les services encore utilisés. Les contrats
-et mêmes objets internes évitent ces doublons. internal reste une convention
-classpath, pas une isolation JPMS. Le rangement ne qualifie ni une navigation
-illimitée ni le DSL global ; aucun gain CPU/mémoire annoncé.
-
-Sources primaires indépendantes revérifiées :
-[JLS 25, interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html)
-(contrat sans état d'instance),
-[Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
-(propriétaire explicite et interface typée),
-[SWIG, Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
-(références natives et durée de vie des objets liés, sans adopter JNI/finalizer).
-[Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-complète l'analyse des scopes/threads ; même organisme que la JLS, pas une
-quatrième source indépendante. Ces références motivent la séparation,
-pas les noms des dossiers ou une nouvelle garantie physique.
-
-Invariants : mêmes calculs natifs, budgets/copies/mémoire bornés, pas de retry
-ou grant implicite, authority/reçus et durées de vie conservés. Retirer les
-anciens chemins/registrations avec tous leurs consommateurs ; les inputs
-Studio/profilage et le steering utilisateur restent préservés. Aucune promesse
-de gain CPU/RSS sans mesure comparable ; commenter les optimisations au site.
-
-Qualification à déclarer dans tools/test/DEVELOPMENT.md avant tests : trois
-à cinq catégories significatives, contrats/API, quotas/refus/erreurs,
-ownership/thread/callbacks, composition/réparation et réalisations physiques
-des consommateurs réellement modifiés. Comparer corps/factories/cleanup/
-codes déplacés ; anciens JAR absents, API sans FFM, pas de hooks de test en
-production. Réutiliser arbres/probes/paquets ; aucun rebuild/campagne globale
-par défaut, Minecraft hors serveur seulement si consommateur modifié.
+Première action : examiner le mapping et les durées de vie ci-dessus, écrire
+la décision sourcée et un périmètre de réalisation limité avant toute extension.
+Conserver l'unique autorité et les grants ; ni renouvellement implicite,
+paramètre comportemental caché, wrapper par preset ou compatibilité factice.
+Réutiliser arbres/paquets/probes ; aucun profil/report/copie SDK automatique.
+Ne supprimer le profil Ground spécialisé qu'après preuve de remplacement.
+Les autres sous-chaînes T172 restent dans les critères ci-dessous.
 
 ### Critères de fin et suite de T172
 

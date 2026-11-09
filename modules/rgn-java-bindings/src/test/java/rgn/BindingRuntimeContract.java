@@ -60,6 +60,7 @@ import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.field.DestinationField;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundProfileHandle;
@@ -69,6 +70,10 @@ import rgn.navigation.mixed.MixedPlanner;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.regional.RegionalGeometry;
+import rgn.navigation.regional.RegionalRefinement;
+import rgn.navigation.regional.RegionalRoute;
+import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
@@ -96,6 +101,16 @@ public final class BindingRuntimeContract {
             "PASS binding runtime: loading/ABI, statuses, values, lifetime, controls");
     }
     private static void hostValuesBeforeLoading() {
+        require(DestinationField.class.isInterface() && RegionalRoute.class.isInterface()
+                && RegionalWorld.class.isInterface(),
+            "regional and destination resources expose owner contracts");
+        var fieldRevision = new DestinationField.Revisions(new Revision(1, 0), new Revision(2, 0));
+        var noStep = new DestinationField.Lookup(Status.READY, Optional.empty(), 0, 0);
+        var region = new RegionalRoute.Anchor(new Revision(3, 0), 0);
+        require(fieldRevision.graph().equals(new Revision(2, 0)) && noStep.step().isEmpty()
+                && region.local() == 0,
+            "regional IDs and field absence remain pure values before loading native code");
+
         require(GroundPlanner.class.isInterface() && VolumePlanner.class.isInterface()
                 && MixedPlanner.class.isInterface() && GroundProfileHandle.class.isInterface(),
             "providers and specialized profile expose contracts without resource constructors");
@@ -193,25 +208,26 @@ public final class BindingRuntimeContract {
         }
     }
     private static void values() {
-        for (var type :
-            new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class, State.class,
-                Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
-                SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class,
-                Observation.class, AvoidanceSnapshot.class, AvoidanceTrace.class,
-                SteeringTargets.class, NavigationPlan.class, MovementExecution.class,
-                PathFollowing.class, PhaseCoordination.class, CubicMovement.class,
-                MovementMetric.class, EndpointSupport.class, SampledMovement.class,
-                SampledMovementStep.class, SteeringPhase.class, SteeringPhase.Trajectory.class,
-                OrientedFollowing.class, NavigationOptions.class, GroupStart.class, GroupStop.class,
-                PermitProtection.class, SeparationProof.class, NavigationRequest.class,
-                NavigationSections.class, MovementRequest.class, SearchStrategy.class,
-                IncrementalStrategy.class, NavigationProfile.class, NavigationProfile.Builder.class,
-                MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
-                SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
-                GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
-                MixedRequest.class, MovementPreparation.class, NavigationSession.class,
-                GroundSession.class, MixedSession.class, GroundPlanner.class, VolumePlanner.class,
-                MixedPlanner.class, GroundProfileHandle.class})
+        for (var type : new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class,
+                 State.class, Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
+                 SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class,
+                 Observation.class, AvoidanceSnapshot.class, AvoidanceTrace.class,
+                 SteeringTargets.class, NavigationPlan.class, MovementExecution.class,
+                 PathFollowing.class, PhaseCoordination.class, CubicMovement.class,
+                 MovementMetric.class, EndpointSupport.class, SampledMovement.class,
+                 SampledMovementStep.class, SteeringPhase.class, SteeringPhase.Trajectory.class,
+                 OrientedFollowing.class, NavigationOptions.class, GroupStart.class,
+                 GroupStop.class, PermitProtection.class, SeparationProof.class,
+                 NavigationRequest.class, NavigationSections.class, MovementRequest.class,
+                 SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
+                 NavigationProfile.Builder.class, MovementSequenceRequest.class,
+                 PreparationSettings.class, PreparationLimits.class, SampledSearchRequest.class,
+                 MovementValidator.class, AnchorValidator.class, GroundHost.class, VolumeHost.class,
+                 GroundRequest.class, VolumeRequest.class, MixedRequest.class,
+                 MovementPreparation.class, NavigationSession.class, GroundSession.class,
+                 MixedSession.class, GroundPlanner.class, VolumePlanner.class, MixedPlanner.class,
+                 GroundProfileHandle.class, DestinationField.class, RegionalGeometry.class,
+                 RegionalRefinement.class, RegionalRoute.class, RegionalWorld.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name :
@@ -242,7 +258,9 @@ public final class BindingRuntimeContract {
                 "GroundProfileWire", "GroundProfileHandle$Attempt",
                 "GroundProfileHandle$AttemptLimits", "NavigationSession", "GroundSession",
                 "MixedSession", "SessionWire", "GroundPlanner", "VolumePlanner", "MixedPlanner",
-                "GroundProfileHandle", "MixedProfileWire"})
+                "GroundProfileHandle", "MixedProfileWire", "DestinationField", "RegionalGeometry",
+                "RegionalRefinement", "RegionalRoute", "RegionalWorld", "RegionalGeometryWire",
+                "RegionalRefinementWire", "RegionalRouteWire"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
@@ -253,18 +271,19 @@ public final class BindingRuntimeContract {
             PermitProtection.class.isInterface(), "permit protection exposes an owner contract");
         require(SteeringPhase.class.isInterface() && SteeringPhase.Trajectory.class.isInterface(),
             "physical phase and borrowed trajectory expose contracts");
-        for (var type :
-            new Class<?>[] {SteeringPhase.class, OrientedFollowing.class, NavigationOptions.class,
-                GroupStart.class, GroupStop.class, PermitProtection.class, AvoidanceSnapshot.class,
-                AvoidanceTrace.class, SeparationProof.class, NavigationRequest.class,
-                NavigationSections.class, MovementRequest.class, SearchStrategy.class,
-                IncrementalStrategy.class, NavigationProfile.class, NavigationProfile.Builder.class,
-                MovementSequenceRequest.class, PreparationSettings.class, PreparationLimits.class,
-                SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
-                GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
-                MixedRequest.class, MovementPreparation.class, NavigationSession.class,
-                GroundSession.class, MixedSession.class, GroundPlanner.class, VolumePlanner.class,
-                MixedPlanner.class, GroundProfileHandle.class})
+        for (var type : new Class<?>[] {SteeringPhase.class, OrientedFollowing.class,
+                 NavigationOptions.class, GroupStart.class, GroupStop.class, PermitProtection.class,
+                 AvoidanceSnapshot.class, AvoidanceTrace.class, SeparationProof.class,
+                 NavigationRequest.class, NavigationSections.class, MovementRequest.class,
+                 SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
+                 NavigationProfile.Builder.class, MovementSequenceRequest.class,
+                 PreparationSettings.class, PreparationLimits.class, SampledSearchRequest.class,
+                 MovementValidator.class, AnchorValidator.class, GroundHost.class, VolumeHost.class,
+                 GroundRequest.class, VolumeRequest.class, MixedRequest.class,
+                 MovementPreparation.class, NavigationSession.class, GroundSession.class,
+                 MixedSession.class, GroundPlanner.class, VolumePlanner.class, MixedPlanner.class,
+                 GroundProfileHandle.class, DestinationField.class, RegionalGeometry.class,
+                 RegionalRefinement.class, RegionalRoute.class, RegionalWorld.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {

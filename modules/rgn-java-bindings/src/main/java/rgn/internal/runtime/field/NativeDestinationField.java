@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.field;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -33,6 +33,7 @@ import rgn.motion.steering.SteeringTargets.Outcome;
 import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.field.DestinationField;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.volume.VolumeHost;
@@ -45,38 +46,8 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
  * Load the native library with GroundPlanner or VolumePlanner before building a field.
  * Host snapshot data and sampling/profile semantics remain immutable through the last close.
  */
-public final class DestinationField implements AutoCloseable {
-    public record Revisions(Revision source, Revision graph) {}
-
-    /** Native requested payloads and control sizes; allocator overhead is separate. */
-    public record Memory(long residentBytes, long peakBytes, long controlBytes) {}
-
-    /** States counts entries reaching the root, rather than the entire canonical domain. */
-    public record
-        Report(Revisions revisions, Revision world, long initial, long destination, long work,
-               long states, Memory table, Memory source, Memory geometry, long ownerBytes) {}
-
-    /** An absent report means Java refused before entering the native builder. */
-    public record Build(Status status, Optional<DestinationField> field, Optional<Report> report,
-                        long wireBytes, Optional<Throwable> callbackFailure) {}
-
-    public record ReadLimits(long maximumWireBytes, long scratchBytes, long work) {
-        public ReadLimits {
-            if (maximumWireBytes < 0 || scratchBytes < 0 || work < 0) {
-                throw new IllegalArgumentException("Field read limits must be nonnegative");
-            }
-        }
-    }
-
-    public record Step(long target, long action) {}
-
-    /** READY with no step identifies the destination; NO_PATH identifies missing coverage. */
-    public record Lookup(Status status, Optional<Step> step, long work, long wireBytes) {}
-
-    public record StateResult(Status status, Optional<State> state, long work,
-                              long scratchPeakBytes, long wireBytes) {}
-
-    // One arena for all aliases, closed after the last native handle. Upcall
+public final class NativeDestinationField
+    implements DestinationField { // One arena for all aliases, closed after the last native handle. Upcall
     // stubs and their Java targets remain alive together. O(1) bookkeeping per
     // handle; the shared native geometry/source/table and VM stub costs are
     // separate. Native ownership and Java callback lifetime have the same end.
@@ -92,7 +63,7 @@ public final class DestinationField implements AutoCloseable {
     private final Report report;
     private MemorySegment handle;
 
-    private DestinationField(MemorySegment handle, Lifetime lifetime, Report report) {
+    private NativeDestinationField(MemorySegment handle, Lifetime lifetime, Report report) {
         this.handle = handle;
         this.lifetime = lifetime;
         this.report = report;
@@ -101,8 +72,8 @@ public final class DestinationField implements AutoCloseable {
     /** Existing Ground geometry/movement/check/search quotas apply; execution settings are unused.
      * maximumWireBytes bounds flat input records and arrays, excluding the fixed VM upcall stubs.
      */
-    public static Build ground(GroundRequest request, Revisions revisions, GroundHost host,
-                               long maximumWireBytes) {
+    public static Build ground(
+        GroundRequest request, Revisions revisions, GroundHost host, long maximumWireBytes) {
         Objects.requireNonNull(host);
         requireWireLimit(maximumWireBytes);
         final GroundWire.Geometry data;
@@ -111,27 +82,26 @@ public final class DestinationField implements AutoCloseable {
         } catch (NavigationPlan.PlanningException failure) {
             return rejected(failure.report().status());
         }
-        long fixed = RgnGroundInput.sizeof() + RgnGroundHost.sizeof() +
-                     RgnSessionRevisions.sizeof() + RgnDestinationFieldReport.sizeof() +
-                     ADDRESS.byteSize();
+        long fixed = RgnGroundInput.sizeof() + RgnGroundHost.sizeof() + RgnSessionRevisions.sizeof()
+            + RgnDestinationFieldReport.sizeof() + ADDRESS.byteSize();
         if (!fits(fixed, data.wireBytes(), maximumWireBytes)) {
             return rejected(Status.MEMORY_LIMIT);
         }
-        if ((long)data.triangleCount() + data.moveCount() > request.limits().work()) {
+        if ((long) data.triangleCount() + data.moveCount() > request.limits().work()) {
             return rejected(Status.WORK_LIMIT);
         }
         return open(fixed + data.wireBytes(),
-                    (call, owner, output, result)
-                        -> RgnNative.rgnDestinationFieldGround(
-                            GroundWire.input(call, request), writeRevisions(call, revisions),
-                            data.triangles(call), data.triangleCount(), data.moves(call),
-                            data.moveCount(), GroundHostWire.write(call, host, owner.arena, owner.callbacks),
-                            output, result));
+            (call, owner, output, result)
+                -> RgnNative.rgnDestinationFieldGround(GroundWire.input(call, request),
+                    writeRevisions(call, revisions), data.triangles(call), data.triangleCount(),
+                    data.moves(call), data.moveCount(),
+                    GroundHostWire.write(call, host, owner.arena, owner.callbacks), output,
+                    result));
     }
 
     /** The Volume classifier is borrowed during construction; its validator remains owned. */
-    public static Build volume(VolumeRequest request, Revisions revisions, VolumeHost host,
-                               long maximumWireBytes) {
+    public static Build volume(
+        VolumeRequest request, Revisions revisions, VolumeHost host, long maximumWireBytes) {
         Objects.requireNonNull(host);
         requireWireLimit(maximumWireBytes);
         final VolumeWire.Inputs data;
@@ -140,23 +110,21 @@ public final class DestinationField implements AutoCloseable {
         } catch (NavigationPlan.PlanningException failure) {
             return rejected(failure.report().status());
         }
-        long fixed = RgnVolumeInput.sizeof() + RgnVolumeHost.sizeof() +
-                     RgnSessionRevisions.sizeof() + RgnDestinationFieldReport.sizeof() +
-                     ADDRESS.byteSize();
+        long fixed = RgnVolumeInput.sizeof() + RgnVolumeHost.sizeof() + RgnSessionRevisions.sizeof()
+            + RgnDestinationFieldReport.sizeof() + ADDRESS.byteSize();
         if (!fits(fixed, data.wireBytes(), maximumWireBytes)) {
             return rejected(Status.MEMORY_LIMIT);
         }
-        if ((long)data.variantCount() + data.moveCount() > request.limits().preparation().work()) {
+        if ((long) data.variantCount() + data.moveCount() > request.limits().preparation().work()) {
             return rejected(Status.WORK_LIMIT);
         }
         return open(fixed + data.wireBytes(),
-                    (call, owner, output, result)
-                        -> RgnNative.rgnDestinationFieldVolume(
-                            VolumeWire.input(call, request), writeRevisions(call, revisions),
-                            data.variants(call), data.variantCount(), data.moves(call),
-                            data.moveCount(),
-                            VolumeHostWire.volumeHost(call, owner.arena, owner.callbacks, host),
-                            output, result));
+            (call, owner, output, result)
+                -> RgnNative.rgnDestinationFieldVolume(VolumeWire.input(call, request),
+                    writeRevisions(call, revisions), data.variants(call), data.variantCount(),
+                    data.moves(call), data.moveCount(),
+                    VolumeHostWire.volumeHost(call, owner.arena, owner.callbacks, host), output,
+                    result));
     }
 
     private static void requireWireLimit(long bytes) {
@@ -198,11 +166,11 @@ public final class DestinationField implements AutoCloseable {
                 throw new LinkageError("Inconsistent native field handle and status " + status);
             }
             var report = readReport(result);
-            var field = status == Status.READY
-                            ? Optional.of(new DestinationField(handle, lifetime, report))
-                            : Optional.<DestinationField>empty();
+            Optional<DestinationField> field = status == Status.READY
+                ? Optional.of(new NativeDestinationField(handle, lifetime, report))
+                : Optional.<DestinationField>empty();
             var build = new Build(status, field, Optional.of(report), wireBytes,
-                                  Optional.ofNullable(lifetime.callbacks.takeFailure()));
+                Optional.ofNullable(lifetime.callbacks.takeFailure()));
             transferred = field.isPresent();
             return build;
         } finally {
@@ -225,19 +193,19 @@ public final class DestinationField implements AutoCloseable {
     private static Report readReport(MemorySegment input) {
         return new Report(
             new Revisions(GeometryWire.revision(RgnDestinationFieldReport.source(input)),
-                          GeometryWire.revision(RgnDestinationFieldReport.graph(input))),
+                GeometryWire.revision(RgnDestinationFieldReport.graph(input))),
             GeometryWire.revision(RgnDestinationFieldReport.world(input)),
             RgnDestinationFieldReport.initial(input), RgnDestinationFieldReport.destination(input),
             RgnDestinationFieldReport.work(input), RgnDestinationFieldReport.states(input),
             new Memory(RgnDestinationFieldReport.tableBytes(input),
-                       RgnDestinationFieldReport.tablePeakBytes(input),
-                       RgnDestinationFieldReport.tableControlBytes(input)),
+                RgnDestinationFieldReport.tablePeakBytes(input),
+                RgnDestinationFieldReport.tableControlBytes(input)),
             new Memory(RgnDestinationFieldReport.sourceBytes(input),
-                       RgnDestinationFieldReport.sourcePeakBytes(input),
-                       RgnDestinationFieldReport.sourceControlBytes(input)),
+                RgnDestinationFieldReport.sourcePeakBytes(input),
+                RgnDestinationFieldReport.sourceControlBytes(input)),
             new Memory(RgnDestinationFieldReport.geometryBytes(input),
-                       RgnDestinationFieldReport.geometryPeakBytes(input),
-                       RgnDestinationFieldReport.geometryControlBytes(input)),
+                RgnDestinationFieldReport.geometryPeakBytes(input),
+                RgnDestinationFieldReport.geometryControlBytes(input)),
             RgnDestinationFieldReport.ownerBytes(input));
     }
 
@@ -264,7 +232,7 @@ public final class DestinationField implements AutoCloseable {
             if (shared.equals(MemorySegment.NULL)) {
                 throw new LinkageError("RGN returned no shared field handle");
             }
-            var result = new DestinationField(shared, lifetime, report);
+            var result = new NativeDestinationField(shared, lifetime, report);
             ++lifetime.references;
             transferred = true;
             return result;
@@ -284,9 +252,9 @@ public final class DestinationField implements AutoCloseable {
             var status = NativeStatus.decode(RgnNative.rgnDestinationFieldLookup(
                 handle, state, expected, limits.work(), output));
             var step = RgnDestinationLookupReport.hasStep(output) == 0
-                           ? Optional.<Step>empty()
-                           : Optional.of(new Step(RgnDestinationLookupReport.target(output),
-                                                  RgnDestinationLookupReport.action(output)));
+                ? Optional.<Step>empty()
+                : Optional.of(new Step(RgnDestinationLookupReport.target(output),
+                      RgnDestinationLookupReport.action(output)));
             return new Lookup(status, step, RgnDestinationLookupReport.work(output), wire.used());
         }, (failure, bytes) -> new Lookup(failure.status, Optional.empty(), 0, bytes));
     }
@@ -297,12 +265,11 @@ public final class DestinationField implements AutoCloseable {
             var output = RgnDestinationStateReport.allocate(wire);
             var status = NativeStatus.decode(RgnNative.rgnDestinationFieldState(
                 handle, state, limits.work(), limits.scratchBytes(), output));
-            var value =
-                RgnDestinationStateReport.hasState(output) == 0
-                    ? Optional.<State>empty()
-                    : Optional.of(GeometryWire.state(RgnDestinationStateReport.state(output)));
+            var value = RgnDestinationStateReport.hasState(output) == 0
+                ? Optional.<State>empty()
+                : Optional.of(GeometryWire.state(RgnDestinationStateReport.state(output)));
             return new StateResult(status, value, RgnDestinationStateReport.work(output),
-                                   RgnDestinationStateReport.scratchPeakBytes(output), wire.used());
+                RgnDestinationStateReport.scratchPeakBytes(output), wire.used());
         }, (failure, bytes) -> new StateResult(failure.status, Optional.empty(), 0, 0, bytes));
     }
 
@@ -311,10 +278,9 @@ public final class DestinationField implements AutoCloseable {
      * The root's zero velocity leaves arrival detection to the execution authority.
      * A stationary non-root action is refused because it has no translation direction.
      */
-    public Outcome<Drive> follow(long state, Observed location, Observed current, double speed,
-                                 ReadLimits limits) {
-        return read(
-            limits,
+    public Outcome<Drive> follow(
+        long state, Observed location, Observed current, double speed, ReadLimits limits) {
+        return read(limits,
             wire
             -> {
                 var sampled = RgnSteeringFieldObservation.allocate(wire);
@@ -322,24 +288,22 @@ public final class DestinationField implements AutoCloseable {
                 var output = RgnSteeringSampleReport.allocate(wire);
                 SteeringWire.writeFieldObservation(sampled, location);
                 SteeringWire.writeFieldObservation(observed, current);
-                var status = NativeStatus.decode(RgnNative.rgnDestinationFieldFollow(
-                    handle, state, sampled, observed, speed, limits.work(), limits.scratchBytes(),
-                    output));
-                var preference =
-                    RgnSteeringSampleReport.hasPreference(output) == 0
-                        ? Optional.<Drive>empty()
-                        : Optional.of(SteeringWire.readVelocityDrive(
-                              RgnSteeringSampleValue.drive(RgnSteeringSampleReport.value(output))));
-                return new Outcome<>(status, SteeringWire.issue(RgnSteeringSampleReport.issue(output)),
-                                     preference, RgnSteeringSampleReport.work(output), wire.used(),
-                                     0);
+                var status = NativeStatus.decode(RgnNative.rgnDestinationFieldFollow(handle, state,
+                    sampled, observed, speed, limits.work(), limits.scratchBytes(), output));
+                var preference = RgnSteeringSampleReport.hasPreference(output) == 0
+                    ? Optional.<Drive>empty()
+                    : Optional.of(SteeringWire.readVelocityDrive(
+                          RgnSteeringSampleValue.drive(RgnSteeringSampleReport.value(output))));
+                return new Outcome<>(status,
+                    SteeringWire.issue(RgnSteeringSampleReport.issue(output)), preference,
+                    RgnSteeringSampleReport.work(output), wire.used(), 0);
             },
-            (failure,
-             bytes) -> new Outcome<>(failure.status, failure.issue, Optional.empty(), 0, bytes, 0));
+            (failure, bytes)
+                -> new Outcome<>(failure.status, failure.issue, Optional.empty(), 0, bytes, 0));
     }
 
     private <T> T read(ReadLimits limits, Function<SteeringWire, T> operation,
-                       BiFunction<SteeringWire.Failure, Long, T> refused) {
+        BiFunction<SteeringWire.Failure, Long, T> refused) {
         enter();
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, limits.maximumWireBytes(), 0);
