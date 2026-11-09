@@ -8,14 +8,14 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.util.BoundingBox;
 import rgn.GroundHost;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
 import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.movement.State;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Status;
 
 /** One bounded, loaded slab of the fixture's supported block materials. */
 final class Terrain implements GroundHost {
@@ -237,7 +237,7 @@ final class Terrain implements GroundHost {
     }
 
     @Override
-    public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
+    public Validation validate(long body, MovementPhase phase, Bounds reference, long availableWork) {
         if (phase.initial().support().orElse(0) != SUPPORT) {
             ++validationCalls;
             return new Validation(Status.REFUSED, 0);
@@ -245,11 +245,11 @@ final class Terrain implements GroundHost {
         return validateSurface(body, phase, reference, availableWork, false);
     }
 
-    Validation validateConnectedSupport(long body, Phase phase, Bounds reference, long availableWork) {
+    Validation validateConnectedSupport(long body, MovementPhase phase, Bounds reference, long availableWork) {
         return validateSurface(body, phase, reference, availableWork, true);
     }
 
-    private Validation validateSurface(long body, Phase phase, Bounds reference, long availableWork,
+    private Validation validateSurface(long body, MovementPhase phase, Bounds reference, long availableWork,
                                        boolean checkLabels) {
         ++validationCalls;
         if (snapshot.hasPartial()) {

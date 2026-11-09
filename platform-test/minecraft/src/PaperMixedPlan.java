@@ -7,24 +7,24 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import rgn.GroundExecution.Command;
 import rgn.GroundHost;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
-import rgn.support.Status;
-import rgn.GroundRequest;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
+import rgn.GroundRequest;
 import rgn.MixedPlanner;
-import rgn.MixedRequest;
 import rgn.MixedRequest.Port;
+import rgn.MixedRequest;
 import rgn.VolumeRequest;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.TickJourney.Reading;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.STOP_ERROR;
@@ -165,7 +165,7 @@ final class PaperMixedPlan implements GroundHost, TickJourney.Collision {
     }
 
     @Override
-    public Validation validate(long identity, Phase phase, Bounds world, long work) {
+    public Validation validate(long identity, MovementPhase phase, Bounds world, long work) {
         if (identity != body) {
             return new Validation(Status.REFUSED, 0);
         }

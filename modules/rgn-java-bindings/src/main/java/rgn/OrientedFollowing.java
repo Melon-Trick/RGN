@@ -7,13 +7,8 @@ import java.util.Objects;
 import java.util.OptionalDouble;
 import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.Steering.Displacement;
 import rgn.Steering.FacingObservation;
 import rgn.Steering.FacingSettings;
@@ -24,10 +19,11 @@ import rgn.SteeringPhase.Endpoint;
 import rgn.SteeringPhase.Locomotion;
 import rgn.SteeringPhase.Proof;
 import rgn.SteeringPhase.Trajectory;
-import rgn.internal.ffm.RgnFollowingObservation;
-import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
-import rgn.internal.ffm.RgnFollowingPoseRequest;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnAvoidingFollowingOptions;
+import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
+import rgn.internal.ffm.RgnFollowingObservation;
+import rgn.internal.ffm.RgnFollowingPoseRequest;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationOptions;
 import rgn.internal.ffm.RgnObservation;
@@ -37,13 +33,19 @@ import rgn.internal.ffm.RgnOrientedFollowingHost;
 import rgn.internal.ffm.RgnOrientedFollowingOptions;
 import rgn.internal.ffm.RgnProfileOrientation;
 import rgn.internal.ffm.RgnProfileSessionOrientation;
-import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.ffm.RgnResolveFollowingPhase;
 import rgn.internal.ffm.RgnSampleFollowingPose;
+import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnSteeringDisplacement;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
+import rgn.internal.transport.CallbackStatus;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -111,7 +113,7 @@ public final class OrientedFollowing {
     public interface Host {
         Observed observe(Observation body, long availableWork);
         Endpoint resolve(Locomotion input, State guideEndpoint, long availableWork);
-        Proof validate(Locomotion input, Phase phase, Trajectory trajectory, long availableWork);
+        Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory, long availableWork);
     }
 
     public record PoseRequest(Revision model, State initial, State terminal, long body, double duration) {}
@@ -272,7 +274,7 @@ public final class OrientedFollowing {
                 if (result.status() == Status.READY) {
                     writeSnapshot(target.reinterpret(RgnFollowingObservation.sizeof()), result.snapshot());
                 }
-                return HostCallbacks.outcome(result.status(), result.work(), available, work);
+                return CallbackStatus.outcome(result.status(), result.work(), available, work);
             } catch (Throwable failure) {
                 return callbacks.failed(failure);
             }
@@ -285,7 +287,7 @@ public final class OrientedFollowing {
                     if (result.status() == Status.READY) {
                         GroundWire.write(endpoint.reinterpret(RgnState.sizeof()), result.state());
                     }
-                    return HostCallbacks.outcome(result.status(), result.work(), available, work);
+                    return CallbackStatus.outcome(result.status(), result.work(), available, work);
                 } catch (Throwable failure) {
                     return callbacks.failed(failure);
                 }
@@ -303,7 +305,7 @@ public final class OrientedFollowing {
                     if (result.status() == Status.READY) {
                         pose.reinterpret(JAVA_LONG.byteSize()).set(JAVA_LONG, 0, result.hostState());
                     }
-                    return HostCallbacks.outcome(result.status(), result.work(), available, work);
+                    return CallbackStatus.outcome(result.status(), result.work(), available, work);
                 } catch (Throwable failure) {
                     return callbacks.failed(failure);
                 }

@@ -15,17 +15,17 @@ import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
 import rgn.SampledSearchRequest.Edge;
 import rgn.SampledSearchRequest.Node;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 final class SampledSearchContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);

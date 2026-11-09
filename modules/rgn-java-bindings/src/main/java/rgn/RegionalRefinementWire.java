@@ -1,22 +1,22 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.support.Status;
-import rgn.RegionalRefinement.Provider;
 import rgn.RegionalRefinement.Departure;
+import rgn.RegionalRefinement.Provider;
 import rgn.internal.ffm.RgnMove;
+import rgn.internal.ffm.RgnRegionalLoad;
 import rgn.internal.ffm.RgnRegionalLocalEdge;
 import rgn.internal.ffm.RgnRegionalLocalNode;
 import rgn.internal.ffm.RgnRegionalLocalView;
-import rgn.internal.ffm.RgnRegionalLoad;
 import rgn.internal.ffm.RgnRegionalPlanInput;
 import rgn.internal.ffm.RgnRegionalStoppedInput;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.support.Status;
 
 final class RegionalRefinementWire implements AutoCloseable {
     private final Provider provider;
@@ -38,7 +38,7 @@ final class RegionalRefinementWire implements AutoCloseable {
             close();
             var requested = GroundWire.revision(region.reinterpret(RgnRevision.sizeof()));
             var result = provider.load(requested, bytes, available);
-            int status = HostCallbacks.outcome(result.status(), result.work(), available, work);
+            int status = CallbackStatus.outcome(result.status(), result.work(), available, work);
             if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
@@ -56,7 +56,7 @@ final class RegionalRefinementWire implements AutoCloseable {
             if (encodeWork > available - result.work()) {
                 return NativeStatus.encode(Status.WORK_LIMIT);
             }
-            HostCallbacks.outcome(Status.READY, result.work() + encodeWork, available, work);
+            CallbackStatus.outcome(Status.READY, result.work() + encodeWork, available, work);
             // O(N+E) wire payload for one region. Its arena is released before
             // the next host call, after native conversion into the window.
             transfer = Arena.ofConfined();

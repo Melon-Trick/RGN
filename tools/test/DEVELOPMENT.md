@@ -3253,3 +3253,21 @@ les paquets. --check-client-input --check-contract --build-player-adapters
 valide les consommateurs Minecraft modifiés, hors serveur. Huit fichiers
 formatés en mode Java ; cinq composantes de records et vingt noms/ordre
 de statuts préservés, codec triangle inchangé. Pas de nouvelle campagne native.
+
+
+T172 P15 : organisation smoothing, Contact/MovementPhase et adaptations internes.
+Cibler testNaturalCubicJava/Package, testSectionRequestJava/Package,
+testBindingRuntimeJava/Package, testGroundParityJava, testVolumeParityJava,
+testMixedParityJava et testSteeringRecipePhaseJava/Package, Windows/Linux.
+La compilation des source sets actifs détecte les frontières de package.
+Conserver les essais existants de pass emprunté, erreur callback, reentrance et
+quotas ; vérifier les anciennes classes absentes du JAR. Minecraft hors serveur
+si ses types de phase/contact changent. ABI C inchangée, pas de build natif global.
+
+
+P15 qualifié : ces onze tâches passent sur les deux OS. NaturalCubic vérifie
+aussi le borrow depuis un autre thread ; BindingRuntime constate les anciens
+noms absents et le refus de contact inconnu. Les contrats Minecraft hors serveur
+et compilation Paper/Fabric passent aussi. Constructeur/opérations du pass
+emprunté conservés par comparaison normalisée ; onze fichiers Java formatés.
+Aucun calcul ou ABI C modifié, donc pas de nouvelle campagne native.

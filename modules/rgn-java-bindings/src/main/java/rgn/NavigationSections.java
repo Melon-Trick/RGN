@@ -5,14 +5,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import rgn.support.Revision;
 import rgn.GroundRequest.Strategy;
-import rgn.geometry.Vec3;
 import rgn.OrientedFollowing.FacingTarget;
 import rgn.Steering.CompositionSettings;
 import rgn.Steering.Settings;
 import rgn.Steering.SpringSettings;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.support.Revision;
 
 /** Whole native request sections. Absence inherits; zero remains explicit. */
 public record NavigationSections(Optional<Strategy> strategy, Optional<Checks> checks,

@@ -16,14 +16,15 @@ import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ExecutionDriver.SAMPLE_WORK;
 import static rgn.ExecutionDriver.expectRetained;
@@ -164,7 +165,7 @@ final class GroundExecutionContract {
         }
 
         @Override
-        public Validation validate(long body, GroundPlanner.Phase phase, Bounds bounds, long availableWork) {
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long availableWork) {
             check(body == 42 && availableWork > 0, "bounded physical validation");
             if (phase.model().identity() == 7) {
                 ++sampledChecks;

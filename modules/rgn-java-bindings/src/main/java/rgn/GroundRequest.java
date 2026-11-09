@@ -6,6 +6,7 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
+import rgn.movement.Contact;
 import rgn.movement.State;
 import rgn.support.Revision;
 
@@ -46,18 +47,6 @@ public record GroundRequest(Revision world, Revision request, long body, Mesh me
         final int wire;
 
         Metric(int wire) {
-            this.wire = wire;
-        }
-    }
-
-    public enum Contact {
-        CONTINUOUS_SUPPORT(RgnNative.rgnContinuousSupport()),
-        ENDPOINT_SUPPORT(RgnNative.rgnEndpointSupport()),
-        TAKEOFF_AND_LANDING(RgnNative.rgnTakeoffAndLanding());
-
-        final int wire;
-
-        Contact(int wire) {
             this.wire = wire;
         }
     }

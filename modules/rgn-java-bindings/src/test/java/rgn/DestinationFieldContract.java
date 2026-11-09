@@ -14,13 +14,7 @@ import rgn.FieldSteering.Observed;
 import rgn.GroundExecution.Observation;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.SideSteering.GuideEpoch;
 import rgn.Steering.Composition;
 import rgn.Steering.CompositionSettings;
@@ -40,6 +34,12 @@ import rgn.SteeringPhase.Trajectory;
 import rgn.SteeringPhase.World;
 import rgn.VolumeHost.Classification;
 import rgn.VolumeHost.Region;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Public Java consumer of the same zero-cost physical cases as the C contract. */
 public final class DestinationFieldContract {
@@ -86,7 +86,7 @@ public final class DestinationFieldContract {
         }
 
         @Override
-        public Validation validate(long body, Phase phase, Bounds bounds, long available) {
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
             ++validations;
             hook.run();
             require(body == 42, "field construction uses the reference body");
@@ -402,7 +402,7 @@ public final class DestinationFieldContract {
         }
 
         @Override
-        public Proof validate(Locomotion input, Phase phase, Trajectory trajectory,
+        public Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory,
                               long available) {
             ++checks;
             if (available == 0)

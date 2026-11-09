@@ -2,10 +2,10 @@
 package rgn;
 
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
 import rgn.geometry.Bounds;
 import rgn.internal.ffm.RgnNative;
+import rgn.movement.MovementPhase;
+import rgn.support.Status;
 
 /** Owner-thread queries in the domain's local frame. */
 public interface VolumeHost {
@@ -13,7 +13,7 @@ public interface VolumeHost {
     Classification classify(Bounds bounds, long availableWork);
 
     /** READY certifies the whole body/contact trajectory. Bounds enclose its reference point. */
-    Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
+    Validation validate(long body, MovementPhase phase, Bounds referenceBounds, long availableWork);
 
     @FunctionalInterface
     interface Classifier {

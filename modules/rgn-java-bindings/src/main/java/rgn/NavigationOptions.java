@@ -6,6 +6,8 @@ import java.lang.foreign.MemorySegment;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
 import rgn.internal.ffm.RgnNavigationOptions;
+import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.motion.smoothing.PlanSmoothing;
 
 /** Input sections borrowed during opening and resolved by the Ground or Volume owner. */
 public record NavigationOptions(PlanSmoothing.Settings smoothing, PathFollowing.Settings following) {
@@ -27,7 +29,7 @@ public record NavigationOptions(PlanSmoothing.Settings smoothing, PathFollowing.
 
     static void writeSmoothing(MemorySegment output, Arena call, NavigationOptions options) {
         if (options.smoothing() != null) {
-            RgnNavigationOptions.smoothing(output, PlanSmoothing.write(call, options.smoothing()));
+            RgnNavigationOptions.smoothing(output, SmoothingWire.write(call, options.smoothing()));
         }
     }
 }

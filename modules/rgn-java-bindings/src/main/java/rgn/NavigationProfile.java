@@ -1,37 +1,38 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
-import java.util.OptionalDouble;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.MixedRequest.Frame;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnGroundProfileSource;
+import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNamedProfileMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationRequestReport;
-import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -230,7 +231,7 @@ public final class NavigationProfile implements AutoCloseable {
         int entryCount = builder.catalogue.size();
         int selectedCount = builder.selection.size();
         if (entryCount > setup.entries() || selectedCount > setup.entries()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         try (var call = Arena.ofConfined()) {
             var wire = new SteeringWire(call, setup.inputBytes(), Long.MAX_VALUE);
@@ -511,7 +512,7 @@ public final class NavigationProfile implements AutoCloseable {
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(attempt.variants(), List.of());
         if (data.wireBytes() > attempt.limits().inputBytes()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
             var input = NavigationProfileWire.volume(call, attempt);
@@ -541,7 +542,7 @@ public final class NavigationProfile implements AutoCloseable {
         var triangles = attempt.mesh().triangles();
         var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
         if (geometry.wireBytes() > limits.inputBytes()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
             var routing = RgnGroundProfileSource.allocate(call);

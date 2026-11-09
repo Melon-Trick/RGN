@@ -15,12 +15,6 @@ import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
 import rgn.Steering.Composition;
@@ -59,6 +53,13 @@ import rgn.SteeringTargets.FormationFrame;
 import rgn.SteeringTargets.FormationMemberAssignment;
 import rgn.SteeringTargets.FormationRoster;
 import rgn.SteeringTargets.FormationSlot;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 final class SteeringPhaseContract {
     private static final Revision WORLD = new Revision(21, 1);
@@ -127,7 +128,7 @@ final class SteeringPhaseContract {
         }
 
         @Override
-        public Proof validate(Locomotion input, GroundPlanner.Phase phase, Trajectory trajectory, long available) {
+        public Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory, long available) {
             borrow = trajectory;
             ++validations;
             var sample = trajectory.sample(1);
@@ -380,7 +381,7 @@ final class SteeringPhaseContract {
             }
 
             @Override
-            public Proof validate(Locomotion input, GroundPlanner.Phase phase, Trajectory trajectory, long work) {
+            public Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory, long work) {
                 return fixture.validate(input, phase, trajectory, work);
             }
         };
@@ -1316,7 +1317,7 @@ final class SteeringPhaseContract {
                 }
 
                 @Override
-                public Proof validate(Locomotion input, GroundPlanner.Phase candidate, Trajectory path, long available) {
+                public Proof validate(Locomotion input, MovementPhase candidate, Trajectory path, long available) {
                     ++callbacks[0];
                     require(path.sample(candidate.duration()).value().orElseThrow().hostState() == end.hostState(),
                         "continuation validates the exact next phase");

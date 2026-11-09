@@ -15,15 +15,9 @@ import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Member;
 import rgn.GroupStart.ProofEpoch;
@@ -36,9 +30,9 @@ import rgn.Steering.Frame;
 import rgn.Steering.Limits;
 import rgn.Steering.Settings;
 import rgn.Steering.Target;
-import rgn.SteeringPhase.Coverage;
 import rgn.SteeringPhase.Boundary;
 import rgn.SteeringPhase.BoundaryProof;
+import rgn.SteeringPhase.Coverage;
 import rgn.SteeringPhase.CubicModel;
 import rgn.SteeringPhase.Endpoint;
 import rgn.SteeringPhase.Host;
@@ -51,6 +45,13 @@ import rgn.SteeringTargets.CollectionLimits;
 import rgn.SteeringTargets.FormationAssignments;
 import rgn.SteeringTargets.FormationFrame;
 import rgn.SteeringTargets.FormationSlot;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Three host bodies share a sampled ring and the native continuous admission proof. */
 final class FormationGroupContract {
@@ -274,7 +275,7 @@ final class FormationGroupContract {
             }
 
             @Override
-            public Proof validate(Locomotion input, GroundPlanner.Phase candidate, Trajectory trajectory, long work) {
+            public Proof validate(Locomotion input, MovementPhase candidate, Trajectory trajectory, long work) {
                 var bounds = trajectory.bounds(0, candidate.duration()).value().orElseThrow();
                 boolean covered = withinRoom(bounds.minimum()) && withinRoom(bounds.maximum())
                     && (!ground || Math.abs(bounds.minimum().y()) < ERROR && Math.abs(bounds.maximum().y()) < ERROR);

@@ -14,15 +14,9 @@ import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
@@ -43,6 +37,13 @@ import rgn.SteeringPhase.ProfileLimits;
 import rgn.SteeringPhase.ProfileNextPhase;
 import rgn.SteeringPhase.ProfileRequest;
 import rgn.SteeringPhase.World;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class ProfileSteeringContract {
     private static final Revision WORLD = new Revision(190, 1), FRAME = new Revision(191, 1),
@@ -146,7 +147,7 @@ public final class ProfileSteeringContract {
         }
         @Override
         public SteeringPhase.Proof validate(SteeringPhase.Locomotion input,
-                                            GroundPlanner.Phase phase,
+                                            MovementPhase phase,
                                             SteeringPhase.Trajectory trajectory,
                                             long availableWork) {
             ++validations;

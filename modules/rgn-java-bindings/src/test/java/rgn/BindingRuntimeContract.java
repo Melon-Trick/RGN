@@ -6,12 +6,9 @@ import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.support.Status;
 import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRevision;
@@ -19,8 +16,16 @@ import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.motion.controls.PlanarControls;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class BindingRuntimeContract {
     private BindingRuntimeContract() {}
@@ -80,14 +85,26 @@ public final class BindingRuntimeContract {
     }
     private static void values() {
         for (var type : new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class,
-                 State.class, Status.class})
+                 State.class, Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
+                 SmoothingPass.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name :
             new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds", "GroundRequest$Triangle",
-                "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status"})
+                "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status",
+                "GroundRequest$Contact", "GroundPlanner$Phase", "PlanSmoothing", "SmoothingPass"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
+
+        for (var contact : Contact.values()) {
+            require(MovementWire.contact(MovementWire.contact(contact)) == contact,
+                "contact metadata round trip");
+        }
+        try {
+            MovementWire.contact(Integer.MAX_VALUE);
+            throw new AssertionError("unknown physical contact accepted");
+        } catch (LinkageError expected) {
+        }
 
         try (var arena = Arena.ofConfined()) {
             var point = RgnVec3.allocate(arena);

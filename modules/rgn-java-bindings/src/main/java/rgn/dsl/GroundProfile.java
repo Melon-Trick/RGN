@@ -4,16 +4,16 @@ package rgn.dsl;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundPlanner;
-import rgn.GroundProfileHandle;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
+import rgn.GroundProfileHandle;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
 import rgn.NavigationOptions;
 import rgn.PathFollowing;
-import rgn.PlanSmoothing;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.support.Revision;
 
 /** Reusable Ground profile input. RGN resolves it when opening a native plan. */
 public record GroundProfile(List<Move> movements, Settings routing, Limits limits, NavigationOptions options) {

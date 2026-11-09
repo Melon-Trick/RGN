@@ -140,8 +140,13 @@ sont extraites dans geometry/support/movement, avec imports des consommateurs
 migrés, anciens types imbriqués retirés et parité/direct/paquet Windows/Linux
 qualifiés. Les modèles et codecs partagés n'importent plus ces types de Ground.
 
-Prochaine action : migrer les familles steering/smoothing et leurs convertisseurs
-sur cette base commune. Auditer les accès package-private (issues/encodage,
+Le [smoothing P15](docs/build.md#java-smoothing-family) est maintenant séparé :
+contrats publics sous motion/smoothing, borrow et conversions dans l'adaptation
+interne, Contact/MovementPhase communs. Les noms périmés sont supprimés sans
+alias ; cinq catégories et les régressions ciblées passent Windows/Linux.
+61 fichiers restent directement dans rgn.
+
+Prochaine action : migrer steering et ses convertisseurs sur cette base commune. Auditer les accès package-private (issues/encodage,
 factories physiques, protocoles des plans/callbacks) avant déplacement :
 extraire les mécanismes réellement communs, préserver l'unique owner et refuser
 d'élargir en bloc la visibilité pour faire compiler. Les autres déclarations
@@ -437,3 +442,51 @@ Sources indépendantes revérifiées : JLS 25 chapitre 7 (imports/visibilité),
 Spring Modulith fundamentals (frontières fonctionnelles) et Gradle Java Library
 (un seul produit, dépendances API/implémentation). Liens et limites dans
 docs/architecture.md#java-family-packages ; aucune dépendance nouvelle.
+
+
+### P15 — Famille smoothing et frontière de borrow
+
+Priorité utilisateur : ranger Java avant de nouvelles fonctionnalités de profil.
+PlanSmoothing et le contrat SmoothingPass vont sous motion/smoothing ; leur
+sérialisation et le handle FFM emprunté vont sous internal/transport/smoothing.
+SmoothingPass devient une interface de capacités, avec les mêmes opérations et
+records ; seule l'implémentation interne détient le token et l'arène confinée.
+Aucun token constructeur public, seconde autorité, copie du solveur ou allocation
+de wrapper supplémentaire. Le passage emprunté reste invalide hors callback et
+sur un autre thread. Les cinq stratégies restent des valeurs pures ; leur
+association aux constantes C appartient au convertisseur interne.
+
+Prérequis communs : extraire Contact et MovementPhase sous movement (ancien
+GroundPlanner.Phase), avec leurs composantes inchangées. MovementWire possède
+l'unique association des contacts et le décodage de phase, délégué par GroundWire.
+Un rôle technique CallbackStatus partage uniquement le signalement de l'échec
+et l'écriture bornée du travail ; HostCallbacks garde ses adaptations Ground et
+son état de faute unique. Aucune méthode du propriétaire Plan n'est ouverte.
+BindingFailures reçoit la fabrication de l'erreur de quota avant appel ; le
+constructeur public de diagnostic PlanningException(Report, Throwable) ne donne
+aucun accès à un handle/grant. Les autres constructeurs restent internes.
+
+Alternatives : déplacer les classes sans séparer FFM/contrat (couplage conservé),
+rendre tout public (protocoles exposés), injecter des lambdas de décodage partout
+(dépendances masquées et allocations), dupliquer les contacts/callbacks (divergence),
+extraire le propriétaire de plan entier avant le smoothing (lot démesuré).
+Le nom interne n'est toujours pas une protection JVM en classpath. Ces nouveaux
+noms binaires exigent recompilation des consommateurs ; aucune ABI C ne change.
+
+Sources indépendantes revérifiées :
+- [JLS 25, packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+  et [Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  visibilité entre packages et durée de vie/thread du borrow. Même éditeur,
+  une seule source indépendante dans ce décompte.
+- [Spring Modulith fundamentals](https://docs.spring.io/spring-modulith/reference/fundamentals.html) :
+  séparer contrat fonctionnel et implémentation ; comparaison sans dépendance Spring.
+- [SWIG 4.3, Java memory management](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  distinguer proxy et propriété native, et éviter la destruction d'une référence
+  empruntée. Comparaison de bindings, sans adopter SWIG/JNI ou sa politique GC.
+
+Validation ciblée : compiler tous les consommateurs ; smoothing natif via
+NaturalCubic/SectionRequest direct et paquet, borrows du callback et quotas,
+parité Ground/Volume/Mixed pour les phases/contacts partagés, runtime et
+SteeringRecipePhase en régression directe, Windows/Linux. Minecraft hors serveur
+seulement si ses imports changent. Pas de nouveau benchmark, campagne Studio,
+reconstruction native ou qualification de toute la navigation déduite.

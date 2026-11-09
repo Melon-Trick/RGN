@@ -12,19 +12,19 @@ import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
-import rgn.support.Status;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest;
 import rgn.GroundSequenceRequest.SampledMove;
+import rgn.GroundSequenceRequest;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Order;
 import rgn.minecraft.transport.PlayerWire.Revoke;
+import rgn.movement.Contact;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Qualifies a rising input and neutral tail against the pinned connected player. */
 final class NativePlayerStep {

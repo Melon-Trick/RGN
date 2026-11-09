@@ -1,11 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
 import rgn.geometry.Bounds;
-import rgn.movement.State;
 import rgn.geometry.Vec3;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Status;
 
 /** Owner-thread queries. Implementations keep body shapes and physics under the request's revision. */
 public interface GroundHost {
@@ -13,7 +13,7 @@ public interface GroundHost {
     Sample sample(int polygon, Vec3 worldPoint, long availableWork);
 
     /** READY certifies the whole body/contact trajectory. Bounds enclose its reference point. */
-    Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
+    Validation validate(long body, MovementPhase phase, Bounds referenceBounds, long availableWork);
 
     @FunctionalInterface
     interface Sampler {
@@ -22,7 +22,7 @@ public interface GroundHost {
 
     @FunctionalInterface
     interface Validator {
-        Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
+        Validation validate(long body, MovementPhase phase, Bounds referenceBounds, long availableWork);
     }
 
     @FunctionalInterface

@@ -1,17 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.GroundPlanner.Plan;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.PhaseCoordination.Permit;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnAvoidanceAttempt;
 import rgn.internal.ffm.RgnAvoidanceVelocityPlane;
 import rgn.internal.ffm.RgnExecutionCommand;
@@ -25,6 +21,10 @@ import rgn.internal.ffm.RgnRegionalExecutionFrontier;
 import rgn.internal.ffm.RgnRegionalStopped;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.transport.NativeStatus;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -159,12 +159,12 @@ public final class GroundExecution {
     public record Observation(long body, Revision source, long version, double time,
                               State state, Optional<Revision> owner) {}
     public record Command(Revision execution, long sequence, CommandKind kind,
-                          Observation before, GroundPlanner.Phase phase, double begin, double end,
+                          Observation before, MovementPhase phase, double begin, double end,
                           boolean phaseFinal, boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
                           Optional<Revision> regionalContinuation, Optional<Revision> coordination,
                           Optional<Revision> steeringBoundary) {
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
                        boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
                        Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd,
@@ -172,7 +172,7 @@ public final class GroundExecution {
         }
 
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
                        boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
                        Optional<Revision> regionalContinuation) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd,
@@ -180,14 +180,14 @@ public final class GroundExecution {
         }
 
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
                        boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd,
                 regionalRevision, Optional.empty());
         }
 
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-                       GroundPlanner.Phase phase, double begin, double end, boolean phaseFinal,
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
                        boolean releasesAtPhaseEnd) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal, releasesAtPhaseEnd, Optional.empty());
         }

@@ -10,23 +10,24 @@ import rgn.GroundExecution.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
-import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
-import rgn.geometry.Triangle;
 import rgn.GroundRequest.Up;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.geometry.Bounds;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ExecutionDriver.references;
 
@@ -321,7 +322,7 @@ public final class DimensionContract {
         }
 
         @Override
-        public Validation validate(long body, GroundPlanner.Phase phase, Bounds bounds, long available) {
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
             require(body == BODY, "phase body");
             if (unsupported) {
                 return new Validation(Status.UNSUPPORTED, 1);

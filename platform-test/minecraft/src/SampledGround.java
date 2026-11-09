@@ -3,14 +3,14 @@ package rgn.minecraft.probe;
 
 import java.util.List;
 import rgn.GroundHost;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.support.Status;
 
 /** Gives a declared sampled phase a contact and clearance proof over one terrain view. */
 final class SampledGround implements GroundHost {
@@ -33,7 +33,7 @@ final class SampledGround implements GroundHost {
     }
 
     @Override
-    public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
+    public Validation validate(long body, MovementPhase phase, Bounds reference, long availableWork) {
         if (!terrain.owns(body) || !phase.model().equals(movement.model()) || !phase.initial().equals(movement.initial())
             || !phase.terminal().equals(steps.getLast().terminal()) || phase.duration() != steps.size()
             || phase.contact() != movement.contact()

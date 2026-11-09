@@ -15,12 +15,8 @@ import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.NavigationProfile;
 import rgn.NavigationSession.Strategy;
 import rgn.OrientedFollowing.Binding;
@@ -30,9 +26,15 @@ import rgn.PathFollowing.Admission;
 import rgn.PathFollowing.Guide;
 import rgn.PathFollowing.Permissions;
 import rgn.PathFollowing.Request;
-import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundNavigation.World;
+import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
+import rgn.geometry.Vec3;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ParityTrace.check;
 import static rgn.ParityTrace.units;
@@ -207,7 +209,7 @@ public final class GroundParityContract {
         }
 
         @Override
-        public SteeringPhase.Proof validate(SteeringPhase.Locomotion input, GroundPlanner.Phase phase,
+        public SteeringPhase.Proof validate(SteeringPhase.Locomotion input, MovementPhase phase,
                                             SteeringPhase.Trajectory trajectory, long available) {
             var bounds = trajectory.bounds(0, phase.duration()).value().orElseThrow();
             var proof = physical.validate(input.observed().body(), phase, bounds, available);

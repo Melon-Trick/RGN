@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -13,11 +12,8 @@ import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.SampleResult;
 import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.GroundSession.Admission;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Disposition;
@@ -35,6 +31,11 @@ import rgn.internal.ffm.RgnSessionReport;
 import rgn.internal.ffm.RgnSessionSmoothingRevision;
 import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.transport.NativeStatus;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.MovementPhase;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -159,7 +160,7 @@ public class NavigationSession implements AutoCloseable {
         }
     }
 
-    public Optional<Phase> phase(long index) {
+    public Optional<MovementPhase> phase(long index) {
         return plan.phase(index);
     }
 

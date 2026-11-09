@@ -3,13 +3,13 @@ package rgn.minecraft.probe;
 
 import java.util.List;
 import rgn.GroundHost;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.support.Status;
 
 /** Certifies one declared, support-free phase against the captured Volume world. */
 final class SampledVolume implements GroundHost {
@@ -32,7 +32,7 @@ final class SampledVolume implements GroundHost {
     }
 
     @Override
-    public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
+    public Validation validate(long body, MovementPhase phase, Bounds reference, long availableWork) {
         if (!terrain.owns(body) || !phase.model().equals(move.model()) || !phase.initial().equals(move.initial())
             || !phase.terminal().equals(steps.getLast().terminal()) || phase.duration() != steps.size()
             || phase.contact() != move.contact()) {

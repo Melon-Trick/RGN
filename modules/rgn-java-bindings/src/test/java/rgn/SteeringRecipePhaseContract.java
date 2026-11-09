@@ -12,30 +12,31 @@ import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.ExecutionException;
 import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.Phase;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
+import rgn.GroundExecution.Receipt;
 import rgn.Steering.Composition;
 import rgn.Steering.Drive;
 import rgn.Steering.Epoch;
 import rgn.Steering.ExtendedComposition;
+import rgn.Steering.SpringSettings;
 import rgn.Steering.Target;
 import rgn.Steering.TargetMotion;
 import rgn.Steering.TimeModel;
-import rgn.Steering.SpringSettings;
 import rgn.Steering.Velocity;
 import rgn.SteeringPhase.Boundary;
-import rgn.SteeringPhase.CubicModel;
-import rgn.SteeringPhase.ProfileLimits;
-import rgn.SteeringPhase.NextPhase;
-import rgn.SteeringPhase.Frontier;
 import rgn.SteeringPhase.Continuation;
+import rgn.SteeringPhase.CubicModel;
+import rgn.SteeringPhase.Frontier;
+import rgn.SteeringPhase.NextPhase;
+import rgn.SteeringPhase.ProfileLimits;
 import rgn.SteeringPhase.ProfileNextPhase;
 import rgn.SteeringPhase.ProfileRequest;
 import rgn.SteeringPhase.Request;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.MovementPhase;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class SteeringRecipePhaseContract {
     private static final SteeringRecipe.Limits SETUP =
@@ -91,7 +92,7 @@ public final class SteeringRecipePhaseContract {
         boolean endpointsFree;
         @Override
         public SteeringPhase.Proof validate(SteeringPhase.Locomotion input,
-            GroundPlanner.Phase phase, SteeringPhase.Trajectory path, long work) {
+            MovementPhase phase, SteeringPhase.Trajectory path, long work) {
             var proof = super.validate(input, phase, path, work);
             if (proof.status() != Status.READY || obstacle == null)
                 return proof;

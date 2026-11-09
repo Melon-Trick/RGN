@@ -4,21 +4,21 @@ package rgn.minecraft.probe;
 import java.util.List;
 import java.util.OptionalLong;
 import rgn.GroundExecution.Observation;
-import rgn.GroundRequest;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
-import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
+import rgn.GroundRequest;
+import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
+import rgn.movement.Contact;
+import rgn.movement.State;
+import rgn.support.Revision;
 
 final class Fixture {
     static final Region REGION = new Region(2, 14, 79, 84, 3, 13);

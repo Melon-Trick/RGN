@@ -13,28 +13,20 @@ import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
-import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
-import rgn.geometry.Triangle;
 import rgn.GroundRequest.Up;
-import rgn.geometry.Vec3;
 import rgn.GroundSession.Change;
-import rgn.MixedRequest.Port;
 import rgn.MixedRequest.Frame;
+import rgn.MixedRequest.Port;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.Volume;
 import rgn.MixedRequest.VolumeGeometry;
@@ -51,6 +43,15 @@ import rgn.VolumeHost.Region;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
 import rgn.dsl.MixedNavigation;
+import rgn.geometry.Bounds;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ExecutionDriver.expectRetained;
 import static rgn.ExecutionDriver.references;
@@ -906,7 +907,7 @@ public final class MixedContract {
         }
 
         @Override
-        public Validation validate(long body, Phase phase, Bounds bounds, long availableWork) {
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long availableWork) {
             ++validations;
             require(body == 42, "shared body");
             boolean transfer = phase.initial().support().isPresent() != phase.terminal().support().isPresent();

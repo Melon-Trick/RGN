@@ -9,6 +9,7 @@ import rgn.VolumeRequest.Variant;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.ffm.RgnVolumeMove;
 import rgn.internal.ffm.RgnVolumeVariant;
+import rgn.internal.transport.BindingFailures;
 
 final class VolumeWire {
     private VolumeWire() {}
@@ -17,7 +18,7 @@ final class VolumeWire {
         var inputs = inputs(request.variants(), request.moves());
         var limits = request.limits().preparation();
         if (inputs.wireBytes() > limits.inputBytes() || inputs.moveCount() > limits.movementChoices()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return inputs;
     }

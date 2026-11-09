@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -10,18 +9,19 @@ import rgn.GroundHost.AnchorValidator;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
-import rgn.movement.State;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNamedGroundMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -76,7 +76,7 @@ public final class GroundProfileHandle implements AutoCloseable {
                                        List<String> selection, Settings settings, Limits limits,
                                        SetupLimits setup, NavigationOptions options) {
         if (catalogue.size() > limits.movementChoices() || selection.size() > limits.movementChoices()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         var defaults = AttemptLimits.from(limits);
         try (var call = Arena.ofConfined()) {
@@ -138,7 +138,7 @@ public final class GroundProfileHandle implements AutoCloseable {
         var triangles = attempt.mesh().triangles();
         var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
         if (geometry.wireBytes() > limits.inputBytes()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) ->
             RgnNative.rgnGroundProfileOpen(handle, GroundProfileWire.request(call, attempt, limits),

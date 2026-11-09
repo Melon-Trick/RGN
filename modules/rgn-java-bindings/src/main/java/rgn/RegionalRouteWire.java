@@ -1,12 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.support.Status;
 import rgn.RegionalRoute.Anchor;
 import rgn.RegionalRoute.Host;
 import rgn.RegionalRoute.Input;
@@ -24,7 +22,9 @@ import rgn.internal.ffm.RgnRegionalRouteHost;
 import rgn.internal.ffm.RgnRegionalRouteInput;
 import rgn.internal.ffm.RgnRegionalRouteReport;
 import rgn.internal.ffm.RgnRegionalRouteStep;
+import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -68,7 +68,7 @@ final class RegionalRouteWire {
     private int evaluate(MemorySegment user, long state, MemorySegment output, long available, MemorySegment work) {
         try {
             var value = host.evaluate(state, available);
-            int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
+            int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
             if (status == NativeStatus.encode(Status.READY)) {
                 output.reinterpret(JAVA_DOUBLE.byteSize()).set(JAVA_DOUBLE, 0, value.heuristic());
             }
@@ -82,7 +82,7 @@ final class RegionalRouteWire {
                        long available, MemorySegment work) {
         try {
             var value = host.expand(state, capacity, available);
-            int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
+            int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
             if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
@@ -114,7 +114,7 @@ final class RegionalRouteWire {
     private int anchor(MemorySegment user, long state, MemorySegment output, long available, MemorySegment work) {
         try {
             var value = host.anchor(state, available);
-            int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
+            int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
             if (status == NativeStatus.encode(Status.READY)) {
                 var wire = output.reinterpret(RgnRegionalAnchor.sizeof());
                 GroundWire.write(RgnRegionalAnchor.region(wire), value.anchor().region());
@@ -130,7 +130,7 @@ final class RegionalRouteWire {
                      long available, MemorySegment work) {
         try {
             var value = host.port(from, target, action, available);
-            int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
+            int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
             if (status == NativeStatus.encode(Status.READY)) {
                 var wire = output.reinterpret(RgnRegionalPort.sizeof());
                 RgnRegionalPort.present(wire, value.port().isPresent() ? 1 : 0);

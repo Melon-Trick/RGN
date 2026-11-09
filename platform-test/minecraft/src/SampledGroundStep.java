@@ -2,11 +2,11 @@
 package rgn.minecraft.probe;
 
 import rgn.GroundHost;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
+import rgn.GroundSequenceRequest.SampledMove;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest.SampledMove;
+import rgn.movement.MovementPhase;
+import rgn.support.Status;
 
 /** Restricts the shared sampled proof to one rise followed by supported braking. */
 final class SampledGroundStep implements GroundHost {
@@ -52,7 +52,7 @@ final class SampledGroundStep implements GroundHost {
     }
 
     @Override
-    public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
+    public Validation validate(long body, MovementPhase phase, Bounds reference, long availableWork) {
         return withinCapability ? sampled.validate(body, phase, reference, availableWork)
             : new Validation(Status.REFUSED, 0);
     }

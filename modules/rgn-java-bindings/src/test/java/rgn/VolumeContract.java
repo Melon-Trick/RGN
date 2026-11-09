@@ -16,30 +16,32 @@ import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroundSession.Change;
-import rgn.NavigationSession.Departure;
-import rgn.NavigationSession.PathStep;
-import rgn.NavigationSession.StoppedDeparture;
-import rgn.NavigationSession.Strategy;
+import rgn.NavigationProfile.GroundSource;
 import rgn.NavigationProfile.NamedMove;
 import rgn.NavigationProfile.RepairSettings;
 import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationProfile.SetupLimits;
-import rgn.NavigationProfile.GroundSource;
+import rgn.NavigationSession.Departure;
+import rgn.NavigationSession.PathStep;
+import rgn.NavigationSession.StoppedDeparture;
+import rgn.NavigationSession.Strategy;
 import rgn.VolumeRequest.AttemptLimits;
 import rgn.dsl.VolumeNavigation;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ExecutionDriver.SAMPLE_WORK;
 import static rgn.ExecutionDriver.expectRetained;
@@ -1112,7 +1114,7 @@ public final class VolumeContract {
         }
 
         @Override
-        public Validation validate(long body, Phase phase, Bounds bounds, long availableWork) {
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long availableWork) {
             validations++;
             require(body == 42 && phase.model().equals(model),
                     "validator gets actual body and model");

@@ -4,20 +4,20 @@ package rgn.minecraft.probe;
 import java.util.List;
 import java.util.OptionalLong;
 import org.bukkit.entity.Player;
-import rgn.support.Status;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.GroundSequenceRequest;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
 import rgn.minecraft.probe.PlayerJump.Settings;
 import rgn.minecraft.probe.PlayerJumpPrediction.Trace;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire.Order;
 import rgn.minecraft.transport.PlayerWire.Revoke;
+import rgn.movement.Contact;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Adapts one prepared tick batch to the existing observed native authority. */
 final class NativePlayerJump {

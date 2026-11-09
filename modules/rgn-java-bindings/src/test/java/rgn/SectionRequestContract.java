@@ -28,6 +28,9 @@ import rgn.NavigationSections.Sequence;
 import rgn.NavigationSections.SteeringSettings;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -346,7 +349,7 @@ public final class SectionRequestContract {
                     return host.sample(polygon, point, work);
                 }
                 @Override
-                public Validation validate(long body, GroundPlanner.Phase phase,
+                public Validation validate(long body, MovementPhase phase,
                                            Bounds bounds, long work) {
                     var error = failed(()
                                            -> parent.forRequest(navigation(false), basic(), LIMITS),
@@ -429,7 +432,7 @@ public final class SectionRequestContract {
             return floor.sample(polygon, point, work);
         }
         @Override
-        public Validation validate(long body, GroundPlanner.Phase phase,
+        public Validation validate(long body, MovementPhase phase,
                                    Bounds bounds, long work) {
             var result = floor.validate(body, phase, bounds, work);
             return blocked && result.status() == Status.READY

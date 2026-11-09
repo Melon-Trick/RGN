@@ -6,18 +6,18 @@ import java.util.List;
 import java.util.OptionalLong;
 import java.util.function.ToLongFunction;
 import rgn.GroundHost;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
-import rgn.minecraft.transport.PlayerWire;
+import rgn.GroundSequenceRequest;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.minecraft.transport.PlayerWire.Mode;
+import rgn.minecraft.transport.PlayerWire;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.minecraft.probe.Fixture.ZERO;
 import static rgn.minecraft.probe.PlayerFlightPrediction.verticalVelocity;
@@ -50,7 +50,7 @@ record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
             }
 
             @Override
-            public Validation validate(long body, Phase phase, Bounds reference, long available) {
+            public Validation validate(long body, MovementPhase phase, Bounds reference, long available) {
                 var sweep = Terrain.between(reference.minimum(), reference.maximum(), terrain.shape());
                 return terrain.owns(body) ? terrain.swept(sweep, available) : new Validation(Status.REFUSED, 0);
             }

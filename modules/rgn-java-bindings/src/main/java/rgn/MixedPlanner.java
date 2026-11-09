@@ -1,24 +1,26 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.HostCallbacks;
+import rgn.GroundPlanner.Plan;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.Port;
 import rgn.VolumeHost.Classifier;
-import rgn.internal.ffm.RgnMixedHost;
 import rgn.internal.ffm.RgnMixedFrame;
+import rgn.internal.ffm.RgnMixedHost;
 import rgn.internal.ffm.RgnMixedInput;
 import rgn.internal.ffm.RgnMixedPort;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.motion.smoothing.PlanSmoothing;
 
 /** Ground and Volume planning with one native plan and one execution owner. */
 public final class MixedPlanner {
@@ -63,7 +65,7 @@ public final class MixedPlanner {
         long frameBytes = frame == null ? 0 : RgnMixedFrame.sizeof();
         if (ground.wireBytes() + air.wireBytes() + PORT_COUNT * RgnMixedPort.sizeof() + frameBytes > limits.inputBytes()
             || (long) ground.moveCount() + air.moveCount() + PORT_COUNT > limits.movementChoices()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
             var input = RgnMixedInput.allocate(call);
@@ -90,7 +92,7 @@ public final class MixedPlanner {
             if (smoothing != null) {
                 return RgnNative.rgnMixedPlanWithSmoothing(input, orientation, triangles, ground.triangleCount(), groundMoves,
                     ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks,
-                    PlanSmoothing.write(call, smoothing), handle, report);
+                    SmoothingWire.write(call, smoothing), handle, report);
             }
             if (frame == null) {
                 return RgnNative.rgnMixedPlan(input, triangles, ground.triangleCount(), groundMoves,

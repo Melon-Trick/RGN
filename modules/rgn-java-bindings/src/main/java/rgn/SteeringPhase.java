@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
@@ -10,22 +9,18 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.function.LongFunction;
-import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.AvoidancePlane;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.ExecutionException;
+import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Proposal;
 import rgn.GroundExecution.Reference;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
+import rgn.OrientedFollowing.PoseSampler;
 import rgn.Steering.Epoch;
 import rgn.Steering.ExtendedComposition;
 import rgn.Steering.ExtendedReport;
@@ -35,28 +30,27 @@ import rgn.Steering.Limits;
 import rgn.Steering.Selection;
 import rgn.Steering.Settings;
 import rgn.Steering.SpringSettings;
-import rgn.OrientedFollowing.PoseSampler;
-import rgn.GroundExecution.AvoidancePlane;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnAvoidanceAttempt;
 import rgn.internal.ffm.RgnAvoidanceVelocityPlane;
-import rgn.internal.ffm.RgnProfileSteeringPhaseInput;
-import rgn.internal.ffm.RgnProfileSteeringNextPhase;
-import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
+import rgn.internal.ffm.RgnProfileSteeringNextPhase;
+import rgn.internal.ffm.RgnProfileSteeringPhaseInput;
 import rgn.internal.ffm.RgnReferenceSample;
 import rgn.internal.ffm.RgnResolveSteeringPhase;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
+import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.ffm.RgnState;
-import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringBoundary;
+import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringFrontier;
 import rgn.internal.ffm.RgnSteeringLocomotion;
 import rgn.internal.ffm.RgnSteeringNextPhase;
@@ -65,10 +59,15 @@ import rgn.internal.ffm.RgnSteeringPhaseInput;
 import rgn.internal.ffm.RgnSteeringPhaseProof;
 import rgn.internal.ffm.RgnSteeringPhaseReport;
 import rgn.internal.ffm.RgnSteeringSelectedPhaseReport;
-import rgn.internal.ffm.RgnValidateSteeringPhase;
 import rgn.internal.ffm.RgnValidateSteeringBoundary;
+import rgn.internal.ffm.RgnValidateSteeringPhase;
 import rgn.internal.ffm.RgnVec3;
+import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
@@ -80,7 +79,7 @@ public final class SteeringPhase implements AutoCloseable {
                                  long checkBytes, long samplingBytes, long maximumModelBytes) {
         public PhysicalLimits {
             if (checkBytes < 0 || samplingBytes < 0 || maximumModelBytes < 0) {
-                throw new IllegalArgumentException("Phase byte limits must be nonnegative");
+                throw new IllegalArgumentException("MovementPhase byte limits must be nonnegative");
             }
         }
     }
@@ -201,7 +200,7 @@ public final class SteeringPhase implements AutoCloseable {
     /** Synchronous queries. The host checks the complete oriented body and contacts during the phase. */
     public interface Host {
         Endpoint resolve(Locomotion input, long availableWork);
-        Proof validate(Locomotion input, Phase phase, Trajectory trajectory, long availableWork);
+        Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory, long availableWork);
     }
 
     public record BoundaryProof(Status status, long work) {}
@@ -209,7 +208,7 @@ public final class SteeringPhase implements AutoCloseable {
     @FunctionalInterface
     public interface BoundaryValidator {
         /** Certify the candidate and a bounded physical fallback from its endpoint. */
-        BoundaryProof validate(Revision permit, Locomotion input, Phase phase, Trajectory trajectory,
+        BoundaryProof validate(Revision permit, Locomotion input, MovementPhase phase, Trajectory trajectory,
                                long availableWork);
     }
 
@@ -820,7 +819,7 @@ public final class SteeringPhase implements AutoCloseable {
                 if (result.status() == Status.READY) {
                     GroundWire.write(endpoint.reinterpret(RgnState.sizeof()), result.state());
                 }
-                return HostCallbacks.outcome(result.status(), result.work(), available, work);
+                return CallbackStatus.outcome(result.status(), result.work(), available, work);
             } catch (Throwable failure) {
                 return callbacks.failed(failure);
             }
@@ -841,7 +840,7 @@ public final class SteeringPhase implements AutoCloseable {
                         var proof = boundary.validator().validate(
                             GroundWire.revision(permit.reinterpret(RgnRevision.sizeof())), readLocomotion(input),
                             GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())), trajectory, available);
-                        return HostCallbacks.outcome(proof.status(), proof.work(), available, work);
+                        return CallbackStatus.outcome(proof.status(), proof.work(), available, work);
                     } finally {
                         trajectory.active = false;
                     }
@@ -863,7 +862,7 @@ public final class SteeringPhase implements AutoCloseable {
 
     @FunctionalInterface
     interface Validator {
-        Proof validate(Locomotion input, Phase phase, Trajectory trajectory, long available);
+        Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory, long available);
     }
 
     private static MemorySegment validator(Arena arena, HostCallbacks callbacks, Validator validate,
@@ -882,7 +881,7 @@ public final class SteeringPhase implements AutoCloseable {
                             case WHOLE_MOVEMENT -> RgnNative.rgnSteeringWholeMovement();
                         });
                     }
-                    return HostCallbacks.outcome(result.status(), result.work(), available, work);
+                    return CallbackStatus.outcome(result.status(), result.work(), available, work);
                 } finally {
                     trajectory.active = false;
                 }

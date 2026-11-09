@@ -13,18 +13,13 @@ import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.ExecutionException;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundExecution.Proposal;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
-import rgn.support.Status;
+import rgn.GroundExecution.Proposal;
+import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroundSession.Change;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Separation;
@@ -36,13 +31,11 @@ import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.FacingTarget;
 import rgn.OrientedFollowing.Observed;
 import rgn.OrientedFollowing.Options;
+import rgn.OrientedFollowing.Policy;
 import rgn.OrientedFollowing.PoseRequest;
 import rgn.OrientedFollowing.PoseSample;
-import rgn.OrientedFollowing.Policy;
 import rgn.OrientedFollowing.SessionBinding;
 import rgn.OrientedFollowing.Snapshot;
-import rgn.PhaseCoordination.Peer;
-import rgn.PhaseCoordination.Permit;
 import rgn.PathFollowing.Admission;
 import rgn.PathFollowing.Guide;
 import rgn.PathFollowing.Limits;
@@ -50,6 +43,8 @@ import rgn.PathFollowing.Permissions;
 import rgn.PathFollowing.Request;
 import rgn.PathFollowing.Settings;
 import rgn.PathFollowing.VelocityLimits;
+import rgn.PhaseCoordination.Peer;
+import rgn.PhaseCoordination.Permit;
 import rgn.Steering.Displacement;
 import rgn.Steering.Epoch;
 import rgn.Steering.FacingObservation;
@@ -63,6 +58,12 @@ import rgn.SteeringPhase.Proof;
 import rgn.SteeringPhase.Trajectory;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.VolumeNavigation;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 final class OrientedFollowingContract {
     private static final Revision FRAME = new Revision(191, 1);
@@ -898,7 +899,7 @@ final class OrientedFollowingContract {
     private static void verifyBrake(GroupStart.Snapshot snapshot, List<Actor> actors, ActorExecution actor,
                                     Command command, ExecutionDriver.Braking brake, double horizon) {
         var before = actor.driver().current;
-        var phase = new GroundPlanner.Phase(before.state(), brake.terminal(), command.phase().model(),
+        var phase = new MovementPhase(before.state(), brake.terminal(), command.phase().model(),
             horizon, 0, command.phase().contact());
         require(actor.physics().validate(before.body(), phase, brake.bounds(0, horizon), 4096).status() == Status.READY,
             "host validates geometry and contacts for the brake");
@@ -1132,7 +1133,7 @@ final class OrientedFollowingContract {
         }
 
         @Override
-        public Proof validate(Locomotion input, GroundPlanner.Phase phase, Trajectory trajectory, long available) {
+        public Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory, long available) {
             sweep = trajectory;
             var sample = trajectory.sample(phase.duration() / 2).value().orElseThrow();
             var bounds = trajectory.bounds(0, phase.duration()).value().orElseThrow();

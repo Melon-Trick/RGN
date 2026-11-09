@@ -10,19 +10,19 @@ import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest;
+import rgn.GroundPlanner;
 import rgn.GroundSequenceRequest.SampledMove;
+import rgn.GroundSequenceRequest;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.NativePlayerFlight.Scenario;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.minecraft.probe.Fixture.ZERO;
 import static rgn.minecraft.probe.TerrainContract.BODY;
@@ -69,7 +69,7 @@ final class FlightTraceContract {
         var blocked = capture(13, 88);
         var offTrajectory = capture(13, 82);
         var reference = new Bounds(START, stopped.position());
-        var phase = new Phase(trace.initial(), stopped, move.model(), TOTAL_TICKS, move.cost(), move.contact());
+        var phase = new MovementPhase(trace.initial(), stopped, move.model(), TOTAL_TICKS, move.cost(), move.contact());
         require(offTrajectory.validate(BODY, phase, reference, WORK).status() == Status.COLLISION,
             "the control obstruction lies inside the overall enclosure");
         var validator = new SampledVolume(free, move);

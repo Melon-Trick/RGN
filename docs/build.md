@@ -6482,3 +6482,63 @@ directement dans rgn ; ce nombre ne mesure pas le découplage des types partagé
 Les déclarations de mouvement encore imbriquées, steering/smoothing, leurs
 convertisseurs et les propriétaires d'exécution restent à organiser avant
 de reprendre la possession des recettes par les profils. Backlog 17/22 inchangé.
+
+
+<a id="java-smoothing-family"></a>
+
+## Famille Java smoothing et métadonnées physiques — T172 P15
+
+Le retour utilisateur sur le package fourre-tout devient un déplacement par
+responsabilités : PlanSmoothing et SmoothingPass résident sous
+rgn.motion.smoothing. Le premier ne contient plus de layouts, codes C ou
+conversions FFM. Le second est un contrat de capacités synchrones ; son
+implémentation package-private et SmoothingWire sont sous
+rgn.internal.transport.smoothing. Aucune méthode du protocole Plan n'est
+rendue publique. Les calculs et la réalisation du smoothing restent C++.
+
+Contact et MovementPhase rejoignent movement, retirant GroundRequest.Contact
+et GroundPlanner.Phase. MovementWire possède le codage fermé des contacts et
+la lecture de phase ; GroundWire délègue. CallbackStatus extrait uniquement
+l'encodage borné du travail et le rôle de réception de faute ; HostCallbacks
+conserve l'unique faute et ses adaptations de domaine. BindingFailures remplace
+la fabrique GroundPlanner.inputLimit ; le constructeur public de diagnostic
+ne donne aucun accès au plan/grant. Le diagnostic reste temporairement sous
+GroundPlanner, à reprendre avec l'organisation navigation.
+
+Le constructeur et les corps des opérations du pass emprunté sont comparés à
+a981c7ead après normalisation des espaces, @Override et délégations de codec :
+ils sont conservés. Aucun token constructeur public, nouveau wrapper par
+opération ou seconde autorité. Les cinq stratégies gardent les mêmes constantes
+C dans l'adaptation interne. Les composantes du nouveau record physique restent
+les mêmes ; pas de tolérance, défaut comportemental ou budget modifié.
+Les noms binaires Java changent et exigent recompilation. ABI C 4, sources
+natives, jextract et graphe Gradle sont inchangés.
+
+Qualification Windows/Linux x64 : onze tâches ciblées par OS, sans campagne
+native ou Studio :
+- NaturalCubic direct/paquet : mathématiques/exécution, refus, profils,
+  ressources, composition/borrow. Ajout du refus depuis un autre thread,
+  avec expiration et contraintes du borrow déjà vérifiées.
+- SectionRequest direct/paquet : permissions, valeurs/ownership, ressources,
+  physique, compositions/réparation ; le pass HOST reste consommé.
+- BindingRuntime direct/paquet : chargement/ABI, codes fermés, valeurs,
+  mémoire/durées de vie, contrôles natifs. Contacts inconnus refusés ;
+  anciennes classes Contact/Phase/PlanSmoothing/SmoothingPass absentes du JAR.
+- Parité Java/C Ground, Volume, Mixed : phases physiques, parcours, arrêts
+  et réparations conservent les sorties des probes natifs existants.
+- SteeringRecipePhase direct/paquet : physique, validité, ownership,
+  ressources, continuation. Le coût d'ouverture Ground reste 74 crédits.
+
+Tous les sources main/contrats sont compilés. Minecraft vérifie ses cinq
+catégories client et ses contrats Paper de géométrie/états/protocole hors
+serveur ; adaptateurs Paper/Fabric recompilés sur les deux OS avec les produits
+courants et dépendances locales vérifiées. Aucun serveur ni téléchargement.
+Arbres, paquets et JAR de bench existants réutilisés ; onze fichiers ciblés
+formatés/vérifiés avec clang-format 22.1.8 en mode Java, tokens préservés.
+Le document utilisateur docs/edgn/steering.txt est préservé et exclu des commits.
+
+[Décision, trois sources indépendantes, alternatives et limites](architecture.md#java-family-packages).
+Le rangement complet reste ouvert : 61 fichiers directement dans rgn ;
+steering, navigation, coordination et autres déclarations attendent leur lot.
+Les recettes possédées par le profil restent après cette priorité d'organisation.
+Aucun point global large fermé : backlog toujours 17/22.

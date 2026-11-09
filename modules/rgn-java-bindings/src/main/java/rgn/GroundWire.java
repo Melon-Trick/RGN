@@ -4,30 +4,29 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Report;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Triangle;
-import rgn.geometry.Vec3;
+import rgn.GroundSequenceRequest.Limits;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
-import rgn.GroundSequenceRequest.Limits;
 import rgn.GroundSequenceRequest.Settings;
+import rgn.geometry.Bounds;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMove;
-import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnTriangle;
+import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
 
 final class GroundWire {
     private GroundWire() {}
@@ -38,7 +37,7 @@ final class GroundWire {
         var geometry = new Geometry(triangles, moves, triangles.size(), moves.size());
         if (geometry.wireBytes() > request.limits().inputBytes()
             || geometry.moveCount() > request.limits().movementChoices()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return geometry;
     }
@@ -111,7 +110,7 @@ final class GroundWire {
         RgnMove.fixedCost(output, value.fixedCost());
         RgnMove.priority(output, value.priority());
         RgnMove.metric(output, value.metric().wire);
-        RgnMove.contact(output, value.contact().wire);
+        RgnMove.contact(output, MovementWire.contact(value.contact()));
         RgnMove.endpoints(output, value.endpoints().wire);
     }
 
@@ -129,7 +128,7 @@ final class GroundWire {
         RgnSampledMove.maximumBytes(output, value.maximumBytes());
         RgnSampledMove.cost(output, value.cost());
         RgnSampledMove.priority(output, value.priority());
-        RgnSampledMove.contact(output, value.contact().wire);
+        RgnSampledMove.contact(output, MovementWire.contact(value.contact()));
     }
 
     static void write(MemorySegment output, SampledStep value) {
@@ -258,21 +257,8 @@ final class GroundWire {
         return GeometryWire.state(value);
     }
 
-    private static final Contact[] CONTACTS = Contact.values();
-
-    private static Contact contact(int code) {
-        for (var contact : CONTACTS) {
-            if (contact.wire == code) {
-                return contact;
-            }
-        }
-        throw new LinkageError("Unknown RGN contact " + code);
-    }
-
-    static Phase phase(MemorySegment value) {
-        return new Phase(state(RgnPhase.initial(value)), state(RgnPhase.terminal(value)),
-            revision(RgnPhase.model(value)),
-            RgnPhase.duration(value), RgnPhase.cost(value), contact(RgnPhase.contact(value)));
+    static MovementPhase phase(MemorySegment value) {
+        return MovementWire.phase(value);
     }
 
     static Report report(MemorySegment value) {

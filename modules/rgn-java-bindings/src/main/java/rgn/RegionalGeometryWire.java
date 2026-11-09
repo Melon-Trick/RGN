@@ -1,11 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.support.Status;
 import rgn.RegionalGeometry.Ground;
 import rgn.RegionalGeometry.Provider;
 import rgn.RegionalGeometry.Volume;
@@ -18,7 +16,9 @@ import rgn.internal.ffm.RgnRegionalVolumeView;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVolumeRegionInput;
+import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.support.Status;
 
 final class RegionalGeometryWire implements AutoCloseable {
     private final Provider provider;
@@ -40,7 +40,7 @@ final class RegionalGeometryWire implements AutoCloseable {
             close();
             var requested = GroundWire.revision(region.reinterpret(RgnRevision.sizeof()));
             var result = provider.load(requested, bytes, available);
-            int status = HostCallbacks.outcome(result.status(), result.work(), available, work);
+            int status = CallbackStatus.outcome(result.status(), result.work(), available, work);
             if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
@@ -158,7 +158,7 @@ final class RegionalGeometryWire implements AutoCloseable {
         if (encodeWork > available - used) {
             return NativeStatus.encode(Status.WORK_LIMIT);
         }
-        return HostCallbacks.outcome(Status.READY, used + encodeWork, available, work);
+        return CallbackStatus.outcome(Status.READY, used + encodeWork, available, work);
     }
 
     @Override

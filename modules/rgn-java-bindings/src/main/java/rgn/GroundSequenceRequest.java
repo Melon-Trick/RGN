@@ -2,12 +2,12 @@
 package rgn;
 
 import java.util.List;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
+import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.State;
+import rgn.support.Revision;
 
 /** An explicit sequence of host-described states, prepared with whole-body validation. */
 public record GroundSequenceRequest(Revision world, Revision request, long body, Vec3 gravity,

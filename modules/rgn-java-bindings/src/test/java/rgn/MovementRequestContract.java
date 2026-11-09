@@ -10,20 +10,20 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.geometry.Bounds;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
 import rgn.MovementRequest.Generation;
 import rgn.MovementRequest.Issue;
 import rgn.MovementRequest.Objective;
 import rgn.MovementRequest.Patch;
 import rgn.MovementRequest.Policy;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.MovementPhase;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class MovementRequestContract {
     static final MovementRequest.Limits LIMITS =
@@ -85,7 +85,7 @@ public final class MovementRequestContract {
             return floor.sample(polygon, point, work);
         }
         @Override
-        public Validation validate(long body, Phase phase, Bounds bounds, long work) {
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long work) {
             hook.run();
             var result =
                 (phase.model().identity() == 3 ? floor : other).validate(body, phase, bounds, work);

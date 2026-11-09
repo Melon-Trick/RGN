@@ -12,32 +12,32 @@ import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.type.Stairs;
 import org.bukkit.block.data.type.Slab;
+import org.bukkit.block.data.type.Stairs;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.VoxelShape;
-import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Event;
 import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
-import rgn.GroundSequenceRequest;
+import rgn.GroundPlanner;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
-import rgn.VolumeHost;
+import rgn.GroundSequenceRequest;
 import rgn.VolumeHost.Classification;
+import rgn.VolumeHost;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
 import rgn.minecraft.probe.BlockSnapshot.Region;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 final class TerrainContract {
     static final Bounds SHAPE = shapeAtStart(1.975);
@@ -415,7 +415,7 @@ final class TerrainContract {
         var falseContact = new SampledMove(move.model(), move.initial(), corrupt, move.contact(), 0, 0, 8192);
         exerciseSampled(planner, terrain, falseContact, Status.REFUSED);
         var last = trace.steps().getLast().terminal();
-        var phase = new Phase(move.initial(), last, move.model(), move.steps().size(), move.cost(), move.contact());
+        var phase = new MovementPhase(move.initial(), last, move.model(), move.steps().size(), move.cost(), move.contact());
         var range = new Bounds(Fixture.START, new Vec3(last.position().x(), Fixture.START.y() + trace.rise(),
             Fixture.START.z()));
         require(new SampledGround(terrain, move).validate(BODY, phase, range, 1).status() == Status.WORK_LIMIT,

@@ -1,13 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.function.Function;
-import rgn.GroundPlanner.HostCallbacks;
-import rgn.support.Status;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.ProofEpoch;
@@ -21,7 +18,9 @@ import rgn.internal.ffm.RgnGroupProofInput;
 import rgn.internal.ffm.RgnGroupStartActor;
 import rgn.internal.ffm.RgnGroupStartInput;
 import rgn.internal.ffm.RgnGroupStartReport;
+import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.support.Status;
 
 final class GroupWire {
     private GroupWire() {}
@@ -88,7 +87,7 @@ final class GroupWire {
                 if (result.status() == Status.READY) {
                     GroundWire.write(bounds.reinterpret(RgnBounds.sizeof()), result.bounds());
                 }
-                return HostCallbacks.outcome(result.status(), result.work(), available, work);
+                return CallbackStatus.outcome(result.status(), result.work(), available, work);
             } catch (Throwable error) {
                 failure = error;
                 return NativeStatus.encode(Status.CALLBACK_FAILURE);

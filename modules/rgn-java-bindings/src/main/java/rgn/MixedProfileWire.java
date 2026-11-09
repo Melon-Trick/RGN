@@ -5,17 +5,17 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
+import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Report;
-import rgn.GroundHost.Validator;
 import rgn.MixedRequest.Attempt;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
+import rgn.NavigationProfile.SessionRevisions;
 import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.SessionBinding;
-import rgn.NavigationProfile.SessionRevisions;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedProfilePort;
@@ -24,6 +24,7 @@ import rgn.internal.ffm.RgnMixedSessionPorts;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVolumeRegionInput;
+import rgn.internal.transport.BindingFailures;
 
 final class MixedProfileWire {
     private MixedProfileWire() {}
@@ -84,7 +85,7 @@ final class MixedProfileWire {
         long bytes = ground.wireBytes() + volume.wireBytes() + 2 * RgnMixedProfilePort.sizeof()
             + (frame == null ? 0 : RgnMixedFrame.sizeof());
         if (bytes > attempt.limits().inputBytes()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return new Inputs(ground, volume, attempt.limits().inputBytes() - bytes);
     }

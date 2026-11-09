@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -11,8 +10,6 @@ import java.util.Objects;
 import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Plan;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.NavigationSession.Strategy;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnBounds;
@@ -20,6 +17,11 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeClassify;
 import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.CallbackStatus;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
@@ -148,7 +150,7 @@ public final class VolumePlanner {
         Objects.requireNonNull(live);
         var data = VolumeWire.inputs(attempt.variants(), List.of());
         if (data.wireBytes() > attempt.limits().inputBytes()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return NavigationSession.open(changedStates, NavigationSession::new,
             (call, lifetime, snapshot, callback, handle, report) ->
@@ -180,7 +182,7 @@ public final class VolumePlanner {
             if (result.status() == Status.READY) {
                 region.reinterpret(JAVA_INT.byteSize()).set(JAVA_INT, 0, result.region().wire);
             }
-            return HostCallbacks.outcome(result.status(), result.work(), available, work);
+            return CallbackStatus.outcome(result.status(), result.work(), available, work);
         } catch (Throwable error) {
             return callback.failed(error);
         }

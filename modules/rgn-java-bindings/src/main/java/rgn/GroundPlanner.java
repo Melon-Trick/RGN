@@ -15,7 +15,6 @@ import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Settings;
 import rgn.GroundSequenceRequest.SampledMove;
@@ -38,8 +37,13 @@ import rgn.internal.ffm.RgnValidateGroundAnchor;
 import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
-import rgn.movement.State;
+import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.MovementPhase;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -58,15 +62,14 @@ public final class GroundPlanner {
     }
 
     public record Report(Status status, long work, long phases, double cost, double duration) {}
-    public record Phase(State initial, State terminal, Revision model, double duration,
-                        double cost, Contact contact) {}
 
     public static final class PlanningException extends IllegalStateException {
         private final Report report;
         private final Optional<MovementRequest.Report> movementRequestReport;
         private final Optional<NavigationSections.Report> sectionRequestReport;
 
-        PlanningException(Report report, Throwable cause) {
+        /** Construct a diagnostic; this exception grants no native capability. */
+        public PlanningException(Report report, Throwable cause) {
             this(report, cause, null);
         }
 
@@ -217,14 +220,14 @@ public final class GroundPlanner {
         long wireBytes = RgnSampledNode.sizeof() * nodeCount + RgnSampledMove.sizeof() * moveCount;
         if (wireBytes > limits.inputBytes() || nodeCount > request.limits().sourceStates()
             || moveCount > limits.movementChoices()) {
-            throw inputLimit();
+            throw BindingFailures.inputLimit();
         }
         long remaining = limits.inputBytes() - wireBytes;
         long edgeCount = 0;
         for (var node : nodes) {
             long count = node.edges().size();
             if (count > remaining / RgnSampledEdge.sizeof()) {
-                throw inputLimit();
+                throw BindingFailures.inputLimit();
             }
             remaining -= count * RgnSampledEdge.sizeof();
             edgeCount += count;
@@ -279,7 +282,7 @@ public final class GroundPlanner {
             + RgnSampledMove.sizeof() * sampledCount;
         if (wireBytes > limits.inputBytes() || (long) moveCount + sampledCount > limits.movementChoices()
             || phaseCount > limits.sequencePhases()) {
-            throw inputLimit();
+            throw BindingFailures.inputLimit();
         }
         long stepCount = sampledStepCount(sampled, limits.inputBytes() - wireBytes);
         return openNative(host, (call, callbacks, result, report) -> {
@@ -303,20 +306,16 @@ public final class GroundPlanner {
         });
     }
 
-    static PlanningException inputLimit() {
-        return new PlanningException(new Report(Status.MEMORY_LIMIT, 0, 0, 0, 0), null);
-    }
-
     private static long sampledStepCount(List<SampledMove> sampled, long availableBytes) {
         long count = 0;
         for (var move : sampled) {
             int steps = move.steps().size();
             if (move.maximumBytes() > availableBytes) {
-                throw inputLimit();
+                throw BindingFailures.inputLimit();
             }
             availableBytes -= move.maximumBytes();
             if (steps > availableBytes / RgnSampledStep.sizeof()) {
-                throw inputLimit();
+                throw BindingFailures.inputLimit();
             }
             availableBytes -= steps * RgnSampledStep.sizeof();
             count += steps;
@@ -497,13 +496,13 @@ public final class GroundPlanner {
             enterNative();
             try (var call = Arena.ofConfined()) {
                 var output = RgnSmoothingReport.allocate(call);
-                var wire = PlanSmoothing.write(call, input);
+                var wire = SmoothingWire.write(call, input);
                 int code;
                 if (strategy == null) {
                     code = episode.isPresent() ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
                         : RgnNative.rgnPlanSmooth(handle, wire, output);
                 } else {
-                    var callback = SmoothingPass.callback(call, callbacks, strategy);
+                    var callback = SmoothingWire.callback(call, callbacks, strategy);
                     code = episode.isPresent()
                         ? RgnNative.rgnSessionSmoothWithHost(handle, episode.getAsLong(), wire, callback, MemorySegment.NULL, output)
                         : RgnNative.rgnPlanSmoothWithHost(handle, wire, callback, MemorySegment.NULL, output);
@@ -516,7 +515,7 @@ public final class GroundPlanner {
                 if (callbacks.failure != null) {
                     throw new IllegalStateException("RGN smoothing callback failed", callbacks.failure);
                 }
-                return PlanSmoothing.read(status, output);
+                return SmoothingWire.read(status, output);
             } finally {
                 leaveNative();
             }
@@ -570,7 +569,7 @@ public final class GroundPlanner {
             }
         }
 
-        public Optional<Phase> phase(long index) {
+        public Optional<MovementPhase> phase(long index) {
             requireOpen();
             if (index < 0) {
                 throw new IndexOutOfBoundsException(index);
@@ -647,7 +646,7 @@ public final class GroundPlanner {
         return GroundWire.report(buffer);
     }
 
-    static final class HostCallbacks {
+    static final class HostCallbacks implements CallbackStatus {
         private Throwable failure;
 
         Throwable takeFailure() {
@@ -673,7 +672,7 @@ public final class GroundPlanner {
                 try {
                     var result = validator.validate(body, GroundWire.state(state.reinterpret(RgnState.sizeof())),
                         available);
-                    return outcome(result.status(), result.work(), available, work);
+                    return CallbackStatus.outcome(result.status(), result.work(), available, work);
                 } catch (Throwable error) {
                     return failed(error);
                 }
@@ -696,7 +695,8 @@ public final class GroundPlanner {
                     validate(validator, body, phase, bounds, available, work), lifetime);
         }
 
-        int failed(Throwable error) {
+        @Override
+        public int failed(Throwable error) {
             failure = error;
             return NativeStatus.encode(Status.CALLBACK_FAILURE);
         }
@@ -709,7 +709,7 @@ public final class GroundPlanner {
                 if (result.status() == Status.READY) {
                     GroundWire.write(output.reinterpret(RgnState.sizeof()), result.state());
                 }
-                return outcome(result.status(), result.work(), available, work);
+                return CallbackStatus.outcome(result.status(), result.work(), available, work);
             } catch (Throwable error) {
                 return failed(error);
             }
@@ -720,18 +720,11 @@ public final class GroundPlanner {
             try {
                 var result = validator.validate(body, GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())),
                     GroundWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);
-                return outcome(result.status(), result.work(), available, work);
+                return CallbackStatus.outcome(result.status(), result.work(), available, work);
             } catch (Throwable error) {
                 return failed(error);
             }
         }
 
-        static int outcome(Status status, long used, long available, MemorySegment work) {
-            if (used < 0 || used > available) {
-                return NativeStatus.encode(Status.WORK_LIMIT);
-            }
-            work.reinterpret(JAVA_LONG.byteSize()).set(JAVA_LONG, 0, used);
-            return NativeStatus.encode(status);
-        }
     }
 }

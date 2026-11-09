@@ -1,29 +1,31 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.support.Status;
-import rgn.OrientedFollowing.FacingTarget;
-import rgn.Steering.Issue;
 import rgn.NavigationSections.Avoidance;
 import rgn.NavigationSections.Following;
 import rgn.NavigationSections.Limits;
 import rgn.NavigationSections.Policy;
 import rgn.NavigationSections.SteeringSettings;
+import rgn.OrientedFollowing.FacingTarget;
+import rgn.Steering.Issue;
+import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnNavigationSections;
-import rgn.internal.ffm.RgnNavigationChecks;
-import rgn.internal.ffm.RgnNavigationSequence;
-import rgn.internal.ffm.RgnNavigationExecution;
-import rgn.internal.ffm.RgnNavigationIncremental;
-import rgn.internal.ffm.RgnNavigationSteering;
 import rgn.internal.ffm.RgnNavigationAvoidance;
+import rgn.internal.ffm.RgnNavigationChecks;
+import rgn.internal.ffm.RgnNavigationExecution;
 import rgn.internal.ffm.RgnNavigationFollowing;
 import rgn.internal.ffm.RgnNavigationFollowingAxes;
+import rgn.internal.ffm.RgnNavigationIncremental;
 import rgn.internal.ffm.RgnNavigationSectionLimits;
-import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
-import rgn.internal.ffm.RgnSteeringRangeSettings;
+import rgn.internal.ffm.RgnNavigationSections;
+import rgn.internal.ffm.RgnNavigationSequence;
+import rgn.internal.ffm.RgnNavigationSteering;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
+import rgn.internal.ffm.RgnSteeringRangeSettings;
+import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
@@ -85,7 +87,7 @@ final class NavigationSectionsWire {
         });
         input.steering().ifPresent(v -> RgnNavigationSections.steering(output, steering(wire, v)));
         input.smoothing().ifPresent(
-            v -> RgnNavigationSections.smoothing(output, PlanSmoothing.write(wire, v)));
+            v -> RgnNavigationSections.smoothing(output, SmoothingWire.write(wire, v)));
         input.following().ifPresent(
             v -> RgnNavigationSections.following(output, following(wire, v, limits)));
         input.steeringAvoidance().ifPresent(

@@ -1,45 +1,25 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
-
+package rgn.internal.transport.smoothing;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
-import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnSmoothingCallback;
 import rgn.internal.ffm.RgnSmoothingCurveConstraints;
 import rgn.internal.ffm.RgnSmoothingKnot;
 import rgn.internal.ffm.RgnSmoothingPassInfo;
 import rgn.internal.ffm.RgnSmoothingPhase;
 import rgn.internal.ffm.RgnSmoothingTrial;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.support.Status;
 
-/** A synchronous borrow of one native pass. Every operation charges the smoothing grant. */
-public final class SmoothingPass {
-    @FunctionalInterface
-    public interface Strategy {
-        /** Return only work performed outside the pass operations. */
-        Result run(SmoothingPass pass, long availableWork);
-    }
-
-    public record Result(Status status, long work) {}
-    public record
-        Info(Status status, long phases, long position, long windowEnd, long attemptsRemaining,
-            long availableWork, long maximumScratchBytes, boolean allowReshape) {}
-    public record TimedPhase(Phase phase, double begin, double end) {}
-    public record PhaseResult(Status status, Optional<TimedPhase> value) {}
-    public record Knot(Vec3 position, Vec3 velocity, double time) {}
-    public record Trial(Status status, boolean accepted) {}
-    /** Realized cubic acceleration allowance in length/time squared. */
-    public record
-        CurveConstraints(double maximumAccelerationError, boolean zeroBoundaryAcceleration) {}
-
+/** Borrow implementation; no public native-token constructor. */
+final class SmoothingPassHandle implements SmoothingPass {
     private final long token;
     private final Thread owner = Thread.currentThread();
     private final Arena arena;
@@ -47,7 +27,7 @@ public final class SmoothingPass {
     private final MemorySegment phase;
     private final MemorySegment trial;
 
-    private SmoothingPass(long token, Arena arena) {
+    SmoothingPassHandle(long token, Arena arena) {
         this.token = token;
         this.arena = arena;
         info = RgnSmoothingPassInfo.allocate(arena);
@@ -59,6 +39,7 @@ public final class SmoothingPass {
         return Thread.currentThread() == owner && arena.scope().isAlive();
     }
 
+    @Override
     public Info inspect() {
         if (!active()) {
             return new Info(Status.STALE, 0, 0, 0, 0, 0, 0, false);
@@ -71,23 +52,26 @@ public final class SmoothingPass {
             RgnSmoothingPassInfo.allowReshape(info) != 0);
     }
 
+    @Override
     public PhaseResult phase(long index) {
         if (!active()) {
             return new PhaseResult(Status.STALE, Optional.empty());
         }
         var status = NativeStatus.decode(RgnNative.rgnSmoothingPassPhase(token, index, phase));
         var value = status == Status.READY
-            ? Optional.of(new TimedPhase(GroundWire.phase(RgnSmoothingPhase.phase(phase)),
+            ? Optional.of(new TimedPhase(MovementWire.phase(RgnSmoothingPhase.phase(phase)),
                   RgnSmoothingPhase.begin(phase), RgnSmoothingPhase.end(phase)))
             : Optional.<TimedPhase>empty();
         return new PhaseResult(status, value);
     }
 
+    @Override
     public Status keep() {
         return active() ? NativeStatus.decode(RgnNative.rgnSmoothingPassKeep(token)) : Status.STALE;
     }
 
     /** Try replacing the run from the cursor to the exclusive end. */
+    @Override
     public Trial shortcut(long end) {
         if (!active()) {
             return new Trial(Status.STALE, false);
@@ -97,10 +81,12 @@ public final class SmoothingPass {
     }
 
     /** The knots replace consecutive internal boundaries beginning after the cursor. */
+    @Override
     public Trial reshape(List<Knot> knots) {
         return reshapeTrial(knots, null);
     }
     /** Same transaction, with checks on the exact realized cubic reference. */
+    @Override
     public Trial reshape(List<Knot> knots, CurveConstraints constraints) {
         return reshapeTrial(knots, Objects.requireNonNull(constraints));
     }
@@ -128,8 +114,8 @@ public final class SmoothingPass {
             int index = 0;
             for (var knot : knots) {
                 var entry = RgnSmoothingKnot.asSlice(wire, index++);
-                GroundWire.write(RgnSmoothingKnot.position(entry), knot.position());
-                GroundWire.write(RgnSmoothingKnot.velocity(entry), knot.velocity());
+                GeometryWire.write(RgnSmoothingKnot.position(entry), knot.position());
+                GeometryWire.write(RgnSmoothingKnot.velocity(entry), knot.velocity());
                 RgnSmoothingKnot.time(entry, knot.time());
             }
             if (index != count) {
@@ -137,8 +123,8 @@ public final class SmoothingPass {
             }
             Status status;
             if (constraints == null) {
-                status =
-                    NativeStatus.decode(RgnNative.rgnSmoothingPassReshape(token, wire, count, trial));
+                status = NativeStatus.decode(
+                    RgnNative.rgnSmoothingPassReshape(token, wire, count, trial));
             } else {
                 var checks = RgnSmoothingCurveConstraints.allocate(transfer);
                 RgnSmoothingCurveConstraints.maximumAccelerationError(
@@ -150,16 +136,5 @@ public final class SmoothingPass {
             }
             return new Trial(status, RgnSmoothingTrial.accepted(trial) != 0);
         }
-    }
-
-    static MemorySegment callback(Arena call, HostCallbacks callbacks, Strategy strategy) {
-        return RgnSmoothingCallback.allocate((user, token, available, work) -> {
-            try (var borrow = Arena.ofConfined()) {
-                var result = strategy.run(new SmoothingPass(token, borrow), available);
-                return HostCallbacks.outcome(result.status(), result.work(), available, work);
-            } catch (Throwable error) {
-                return callbacks.failed(error);
-            }
-        }, call);
     }
 }

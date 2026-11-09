@@ -4,11 +4,11 @@ package rgn.minecraft.probe;
 import java.util.OptionalLong;
 import java.util.function.BooleanSupplier;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Phase;
-import rgn.support.Status;
+import rgn.VolumeHost;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.VolumeHost;
+import rgn.movement.MovementPhase;
+import rgn.support.Status;
 
 /** Conservative local queries over one captured set of collision blocks. */
 final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
@@ -57,7 +57,7 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
     }
 
     @Override
-    public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
+    public Validation validate(long body, MovementPhase phase, Bounds reference, long availableWork) {
         if (!owns(body) || phase.initial().support().isPresent() || phase.terminal().support().isPresent()) {
             return new Validation(Status.REFUSED, 0);
         }

@@ -18,15 +18,9 @@ import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.Member;
@@ -35,6 +29,13 @@ import rgn.GroupStart.ProofLimits;
 import rgn.GroupStart.Report;
 import rgn.GroupStart.Separation;
 import rgn.GroupStart.Snapshot;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.Contact;
+import rgn.movement.MovementPhase;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ExecutionDriver.expectRetained;
 import static rgn.ExecutionDriver.references;
@@ -269,7 +270,7 @@ public final class GroupContract {
         }
 
         @Override
-        public GroundHost.Validation validate(long body, GroundPlanner.Phase phase, Bounds bounds, long available) {
+        public GroundHost.Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
             require(body == 2 && phase.initial().support().isEmpty() && phase.terminal().support().isEmpty()
                 && insideVolume(bounds.minimum()) && insideVolume(bounds.maximum()), "native Volume phase stays in free space");
             return new GroundHost.Validation(Status.READY, 1);
@@ -311,7 +312,7 @@ public final class GroupContract {
             }
 
             @Override
-            public Validation validate(long body, GroundPlanner.Phase phase, Bounds bounds, long available) {
+            public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
                 require((body == 1 || body == 2) && phase.initial().support().isPresent()
                     && phase.terminal().support().isPresent() && bounds.minimum().y() == 0 && bounds.maximum().y() == 0,
                     "native phase remains supported");
@@ -534,7 +535,7 @@ public final class GroupContract {
             var before = current.get(i);
             var trace = members.get(i);
             var applied = commands.get(i).phase();
-            var brake = new GroundPlanner.Phase(before.state(), trace.terminal(), applied.model(), STOP_DURATION,
+            var brake = new MovementPhase(before.state(), trace.terminal(), applied.model(), STOP_DURATION,
                 0, applied.contact());
             var bounds = trace.trace().bounds(0, STOP_DURATION, 8).bounds();
             require(physics.get(i).validate(before.body(), brake, bounds, 8).status() == Status.READY,

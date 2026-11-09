@@ -1,11 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
-import rgn.support.Status;
 import rgn.MovementRequest.Configuration;
 import rgn.MovementRequest.Issue;
 import rgn.MovementRequest.Report;
@@ -19,7 +17,10 @@ import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnMovementResolutionLimits;
 import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.support.Status;
+
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
 final class MovementRequestWire {
@@ -37,7 +38,7 @@ final class MovementRequestWire {
         var nativeLimits = limits.navigation();
         if (input.overrides().size() > nativeLimits.movements() ||
             input.selection().map(value -> value.size() > nativeLimits.movements()).orElse(false))
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         var value = RgnMovementRequest.allocate(wire);
         if (input.selection().isPresent()) {
             var keys = input.selection().orElseThrow();
@@ -68,7 +69,7 @@ final class MovementRequestWire {
             if (patch.generation().isPresent()) {
                 var generation = patch.generation().orElseThrow();
                 if (generation.durations().size() > nativeLimits.durations() - durations)
-                    throw GroundPlanner.inputLimit();
+                    throw BindingFailures.inputLimit();
                 durations += generation.durations().size();
                 var fields = RgnMovementGeneration.allocate(wire);
                 var values = wire.allocate(JAVA_DOUBLE, generation.durations().size());

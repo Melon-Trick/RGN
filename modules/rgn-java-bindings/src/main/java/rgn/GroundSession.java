@@ -7,10 +7,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.support.Status;
-import rgn.support.Revision;
+import rgn.GroundPlanner.Plan;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.NavigationProfile.GroundSource;
@@ -18,6 +16,9 @@ import rgn.NavigationProfile.SessionRevisions;
 import rgn.internal.ffm.RgnGroundHost;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.BindingFailures;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Ground-specific opening for a revisable navigation session. */
 public final class GroundSession extends NavigationSession {
@@ -119,7 +120,7 @@ public final class GroundSession extends NavigationSession {
         var triangles = attempt.mesh().triangles();
         var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
         if (geometry.wireBytes() > limits.inputBytes()) {
-            throw GroundPlanner.inputLimit();
+            throw BindingFailures.inputLimit();
         }
         return open(changedStates, GroundSession::new,
             (call, lifetime, snapshot, callbacks, handle, report) -> {

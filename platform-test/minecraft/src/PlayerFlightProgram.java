@@ -8,18 +8,18 @@ import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Player;
-import rgn.geometry.Bounds;
-import rgn.GroundRequest.Contact;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.SampledSearchRequest.Edge;
 import rgn.SampledSearchRequest.Node;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.minecraft.probe.PlayerFlightPrediction.Trace;
 import rgn.minecraft.transport.PlayerWire;
+import rgn.movement.Contact;
+import rgn.movement.State;
+import rgn.support.Revision;
 
 import static rgn.minecraft.probe.Fixture.ZERO;
 

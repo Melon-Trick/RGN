@@ -6,17 +6,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import rgn.dsl.VolumeNavigation;
+import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundExecution.Authority;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.geometry.Bounds;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
 import rgn.NavigationSections.Section;
+import rgn.dsl.VolumeNavigation;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.MovementPhase;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class NaturalCubicContract {
     private static final double ERROR = 1e-6;
@@ -70,8 +73,8 @@ public final class NaturalCubicContract {
             new Revision(version.identity(), version.revision() + 1), List.of(0L), List.of(), true,
             work, 4096);
     }
-    private static List<Phase> phases(Plan plan) {
-        var result = new ArrayList<Phase>();
+    private static List<MovementPhase> phases(Plan plan) {
+        var result = new ArrayList<MovementPhase>();
         for (long i = 0; i < plan.report().phases(); ++i) result.add(plan.phase(i).orElseThrow());
         return List.copyOf(result);
     }
@@ -85,7 +88,7 @@ public final class NaturalCubicContract {
         return Math.hypot(Math.hypot(a.x(), a.y()), a.z());
     }
     // Independent Hermite endpoint formulas, evaluated from the published phases.
-    private static Vec3 acceleration(Phase p, boolean end) {
+    private static Vec3 acceleration(MovementPhase p, boolean end) {
         var delta = add(p.terminal().position(), scale(p.initial().position(), -1));
         var first = p.initial().velocity();
         var last = p.terminal().velocity();
@@ -93,7 +96,7 @@ public final class NaturalCubicContract {
         return end ? add(scale(delta, -6 / (t * t)), scale(add(first, scale(last, 2)), 2 / t))
                    : add(scale(delta, 6 / (t * t)), scale(add(scale(first, 2), last), -2 / t));
     }
-    private static void checkNatural(List<Phase> curve) {
+    private static void checkNatural(List<MovementPhase> curve) {
         require(
             norm(acceleration(curve.getFirst(), false)) <= ERROR, "natural initial acceleration");
         require(
@@ -331,6 +334,17 @@ public final class NaturalCubicContract {
             var original = phases(plan);
             var result = plan.smooth(input(plan, WORK), (pass, available) -> {
                 expired[0] = pass;
+                var crossThread = new AtomicReference<Status>();
+                var thread = new Thread(() -> crossThread.set(pass.inspect().status()));
+                thread.start();
+                try {
+                    thread.join();
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(error);
+                }
+                require(crossThread.get() == Status.STALE,
+                    "borrow cannot invoke the native pass from another thread");
                 var first = pass.phase(0).value().orElseThrow();
                 var state = first.phase().terminal();
                 var trial = pass.reshape(List.of(new SmoothingPass.Knot(
@@ -394,7 +408,7 @@ public final class NaturalCubicContract {
             return new Classification(Status.READY,
                 bounds.maximum().x() - bounds.minimum().x() > 2 ? Region.MIXED : Region.FREE, 1);
         }
-        public Validation validate(long body, Phase phase, Bounds bounds, long available) {
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
             if (available == 0)
                 return new Validation(Status.WORK_LIMIT, 0);
             require(

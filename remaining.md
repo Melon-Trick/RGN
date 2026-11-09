@@ -103,8 +103,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et contrôles directionnels sont [extraits et qualifiés](docs/build.md#java-binding-runtime-packages).
   Les [valeurs communes P14](docs/build.md#java-shared-value-packages) ne sont
   plus imbriquées dans Ground ; imports, adaptateurs et parité Java/C sont
-  qualifiés Windows/Linux. La migration des autres familles et du chaînage
-  reste ouverte ; aucun point global n'est fermé par ces lots.
+  qualifiés Windows/Linux. Le [smoothing P15](docs/build.md#java-smoothing-family)
+  sépare aussi contrat, borrow et codec ; phases/contacts sont communs aux
+  domaines, avec régressions ciblées sur les deux OS. La migration des autres
+  familles et du chaînage reste ouverte ; aucun point global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources
