@@ -3166,3 +3166,25 @@ Onze CTests par OS, dans les arbres existants. L'argument resources affiche les
 crédits/pics demandés de 5/16/32 nœuds ; pas de profilage runtime ou test Studio.
 Le déplacement de la validation dans detail/ conserve son contenu logique et
 le format filaire ; ne pas déclarer un nouveau contrat Java qualifié par ce lot.
+
+Pour P04–P06 de T172, cibler cinq catégories
+^rgn[.]steering-recipe-(axes|ownership|validity|resources|composition)$
+et les régressions ^rgn[.]steering-guard-builder- et
+^rgn[.]steering-axes-(axes$|composition$|validity$|guard-|conditional-).
+Tester les sept pointeurs possédés, absence d'allocation de liaison, nouvelle
+époque, rejet des clés/axes remplacés, travail/octet exacts, garde puis registre.
+Aucun format ABI n'est modifié par la seule unité native ; les bindings et
+parcours physiques d'ensemble restent à qualifier dans T172.
+
+P04–P06 raccord physique : rgn.steering-execution-guarded-phase utilise les
+gardes possédées et deux recettes/liasons locales jusqu'à la préparation, puis
+détruit ces objets avant les effets observés. Vérifier Ground, Volume et refus
+du balayage intérieur. Rejouer aussi les quatre conditional-* du même binaire.
+
+P04–P06 sont qualifiés avec les cibles rgn.steering-recipe-contracts,
+rgn.steering-guard-builder-contracts, rgn.steering-axes-contracts et
+rgn.steering-execution-contracts dans les arbres existants. Scope final :
+`^rgn[.](steering-recipe-|steering-guard-builder-|steering-axes-(axes$|composition$|validity$|guard-|conditional-)|steering-execution-(guarded-phase$|conditional-))`.
+Vingt-quatre CTests par OS. resources/ownership du binaire recette affichent
+les octets/crédits et la taille inline ; ce n'est pas du temps CPU ou du RSS.
+Pas de qualification Java de recette déduite de cette unité native.

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/motion/steering_guard.h>
+#include <rgn/motion/steering_recipe.h>
 #include <rgn/navigation/coordination_permit.h>
 #include "support/tracking_resource.h"
 #include <algorithm>
@@ -3229,16 +3231,50 @@ conditionalBuild(Fixture& f, bool ground, double duration = .5, bool guarded = f
     SteeringComposition unused{};
     unused.linear = "test.unselected";
     const std::array conditions{SteeringCondition{SteeringSupportCondition::present, 0}};
-    const auto choices =
-        ground ? std::array{f.composition, unused} : std::array{unused, f.composition};
-    const std::array guards{
-        SteeringGuardNode{SteeringGuardKind::all, 0, 3},
-        SteeringGuardNode{SteeringGuardKind::predicate, 0, 2, {SteeringSupportCondition::present}},
-        SteeringGuardNode{SteeringGuardKind::predicate, 0, 3, {SteeringSupportCondition::any, 0}},
-    };
-    const auto selection =
-        guarded ? SteeringSelection{{}, choices, 1, SteeringGuardProgram{guards, guards.size(), 2}}
-                : SteeringSelection{conditions, choices, conditions.size()};
+    auto choices = ground ? std::array{f.composition, unused} : std::array{unused, f.composition};
+    std::optional<SteeringGuards> guards;
+    std::array<std::optional<BoundSteeringComposition>, 2> snapshots;
+    if (guarded) {
+        require(f.registry.add("test.unselected",
+                               [](const SteeringInput&, const SteeringSettings&, WorkContext&) {
+                                   return SteeringVelocity{SteeringStatus::callbackFailure, {}};
+                               }),
+                "registered unused branch must never execute");
+        auto built = SteeringGuardBuilder({1, 3, 2, 4096}, f.work, f.memory)
+                         .all()
+                         .test({SteeringSupportCondition::present})
+                         .test({SteeringSupportCondition::any, 0})
+                         .end()
+                         .build();
+        require(built.guards.has_value(), "physical guard construction");
+        guards = std::move(built.guards);
+        for (std::size_t i = 0; i < choices.size(); ++i) {
+            const auto& input = choices[i];
+            SteeringRecipeBuilder recipe({1024, 4096}, f.work, f.memory);
+            if (input.radial)
+                recipe.radial(*input.radial);
+            if (input.tangential)
+                recipe.tangential(*input.tangential);
+            if (input.linear)
+                recipe.linear(*input.linear);
+            if (input.normal)
+                recipe.normal(input.normal->strategy);
+            if (input.facing)
+                recipe.facing(input.facing->strategy);
+            if (input.drive)
+                recipe.drive(input.drive->strategy);
+            if (input.normalVelocity)
+                recipe.normalVelocity();
+            auto configured = recipe.build(f.registry);
+            require(configured.recipe.has_value(), "physical mode recipe");
+            auto bound = configured.recipe->bind(input, f.work);
+            require(bound.composition.has_value(), "physical observed snapshot");
+            snapshots[i] = std::move(bound.composition);
+            choices[i] = snapshots[i]->view();
+        }
+    }
+    const auto selection = guards ? SteeringSelection{{}, choices, 1, guards->view()}
+                                  : SteeringSelection{conditions, choices, conditions.size()};
     return f.builder.buildSteeringExecution(f.execution,
                                             f.host,
                                             f.model,

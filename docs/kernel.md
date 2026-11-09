@@ -12174,3 +12174,107 @@ inchangés ; aucun test Java supplémentaire n'est annoncé. Java possède déj�
 sa description de garde et une conversion mécanique, pas un évaluateur natif
 recopié. Reste à composer les autres entrées possédées du DSL, leurs observations
 fraîches et les profils, puis qualifier la chaîne physique complète C++/Java.
+
+<a id="owned-steering-recipes"></a>
+
+## Recettes de steering et observations possédées — T172, P04–P06
+
+U19/U25 demandent un DSL natif composable avec parité de binding ; U04/U07
+imposent réglages et ressources explicites. Le contrat SteeringComposition
+existant emprunte six clés et sept observations. Un profil durable ne doit
+pas conserver ces emprunts ni rendre fraîche une ancienne observation.
+
+`SteeringRecipeBuilder` possède immédiatement les clés radial/tangential/
+linear/normal/facing/drive, y compris celles d'une expression temporaire.
+Le composant normalVelocity est une présence typée sans clé. Les limites
+publiques portent sur les caractères sélectionnés et les octets demandés ;
+le même grant de travail couvre la construction. Le terminal `build(registry)`
+vérifie existence et rôle des clés, sans exécuter de callback ni retenir le
+registre. Base linéaire/radiale/drive simultanée et normal + normalVelocity
+restent incompatibles. Une clé inconnue n'est pas une recette disponible.
+
+Exemple, avec limites/grant/ressource fournis par l'application :
+```cpp
+auto recipe = SteeringRecipeBuilder(recipeLimits, setupWork, memory)
+    .radial(steeringAlgorithms::maintainRange)
+    .tangential(steeringAlgorithms::strafe)
+    .facing(steeringAlgorithms::faceTarget)
+    .build(registry);
+auto bound = recipe.recipe->bind(currentInputs, work);
+auto preferred = registry.compose(bound.composition->view(), observed, interval,
+                                  settings, work, memory, epoch);
+```
+
+Les statuts doivent être vérifiés avant d'accéder aux optionals dans ce
+fragment. La recette contient les choix de modes, pas les observations, corps,
+historique ou autorité. Les autres paramètres et observations sont fournis dans
+le contrat canonique SteeringComposition à chaque bind : aucune seconde famille
+de DTO de calcul. Les clés y sont absentes/vides ou identiques à la recette.
+Un appel ne peut ajouter/remplacer un axe silencieusement. Les blocs normal/
+facing/drive et normalVelocity doivent correspondre aux composants sélectionnés.
+
+`BoundSteeringComposition` possède par valeur mouvement de cible, facing
+observé, mouvement de cible facing, prédiction de déplacement, attitude cible,
+vitesse angulaire cible et repère orbital. Les autres paramètres sont copiés
+et les clés partagées avec la recette. Son état interne n'enregistre pas les
+anciens pointeurs : view reconstruit les adresses vers le nouvel objet.
+Copie/déplacement et destruction de la recette/source ne laissent pas de lien
+vers l'ancien objet. La vue emprunte le résultat et doit être recréée après
+un déplacement ; l'appel direct sur temporaire est interdit.
+
+Une liaison réussie atteste cette matérialisation, **pas la faisabilité**.
+Aucune requête monde, extrapolation, horodatage neuf, admission ou autorité
+n'est ajouté. Le registre conserve fraîcheur/repère/capacités, les réglages
+gardent leurs unités et l'exécution conserve ses contrôles physiques. Copier
+une cible périmée ne la réactive pas ; l'hôte doit fournir une nouvelle
+observation et refaire la liaison. Évaluer dans un autre registre impose
+toujours ses propres contrôles d'enregistrement et d'axe.
+
+Construction pour B caractères : O(B) copies/stockage des clés, six rôles
+fixes, plus coûts des lookups standard de registre. Liaison : O(B) si elle
+compare des clés fournies, sinon copie fixe O(1), sans allocation ni état
+caché par agent. Les coûts atomiques de partage et les calculs/validations
+suivants sont séparés. Le snapshot inline mesure **1 464 octets** sur les deux
+plateformes : ce coût est local, réel et non nul. Le conserver dans un tableau
+par agent coûterait autant par élément ; l'API ne le cache pas dans un cache.
+
+Les allocations de recette utilisent QuotaResource/SharedResourceAllocator.
+L'upstream survit aux copies et liaisons ; les contrôles de quota sont conservés
+par le stockage partagé. Le pic inclut les allocations demandées et croissances
+de chaînes ; le contrôleur de quota est rapporté séparément par sa taille
+d'objet, hors métadonnées de l'allocateur. Pas de promesse de RSS ou de gain CPU.
+
+Alternatives écartées : références hôtes durables (dangling/stale), observations
+dans le profil (fraîcheur masquée), allocation de chaque liaison sur le tas
+(churn), et duplication de tous les DTO d'axes. Les records canoniques sont
+réutilisés et les calculs restent dans leurs algorithmes existants.
+[Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) motive la séparation
+choix/steering/locomotion,
+[Core Guidelines R.20/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership)
+l'ownership explicite, et [WG21 span](https://eel.is/c++draft/views.span)
+la distinction entre vue et propriétaire. Les références PMR du
+[lot de gardes](#fluent-steering-guards) restent applicables. Aucun code externe
+ou dépendance nouvelle ; la documentation ROS inaccessible n'est pas une
+source présentée comme vérifiée.
+
+Cinq catégories nouvelles et leurs consommateurs directs passent sous Windows
+et Linux x64 : **24 tests ciblés par OS**. Axes/composition canonique, propriété
+des sept pointeurs après destruction/copie/déplacement, fraîcheur et refus,
+grants/octets exacts puis un de moins, caractères plafonnés et absence
+d'allocation de liaison sont vérifiés. Le parcours guarded-phase utilise
+gardes possédées et recettes/liasons locales : leurs objets sont détruits après
+préparation, avant les effets réellement intégrés Ground/Volume. Le balayage
+d'une rotation qui touche l'obstacle reste refusé, et une branche non choisie
+n'est pas exécutée.
+
+La recette d'une clé de 120 caractères utilise 124 crédits et un pic demandé
+de 441 octets sur les deux OS. Les lookups sont des coûts supplémentaires,
+pas des comparaisons de caractères prétendument gratuites. Clang-format 22.1.8
+est conforme sur 450 fichiers possédés ; nommage sans diagnostic via trois
+unités, 39 fichiers couverts et 411 hors base ciblée. Les arbres existants sont
+réutilisés, aucun rapport ou SDK nouveau n'est conservé. steering.txt est intact.
+
+**T172 reste ouverte** : cette unité C++ ne qualifie pas la façade Java de
+recette, son incorporation aux profils ou le DSL robotique complet. Le format
+C/Java existant est inchangé ; son raccord est la prochaine action avant
+d'ajouter d'autres familles natives au DSL.

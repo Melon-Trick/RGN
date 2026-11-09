@@ -107,15 +107,24 @@ et remaining.md, commit/push par unités cohérentes, puis remplacer cette tâch
 
 ### Prochaine action
 
-P01–P03 sont réalisés dans [la première unité native](docs/kernel.md#fluent-steering-guards)
-et qualifiés par onze tests ciblés par OS. La cartographie ci-dessous montre
-les autres écarts, qui restent à corriger. Auditer maintenant l'ownership des
-clés/axes et observations dans SteeringComposition/Selection, puis définir
-une composition possédée qui sépare recette durable et observations fraîches.
-Réutiliser le sélecteur/registre et le format de garde ; aucune seconde autorité.
-Documenter les décisions sourcées ici, puis raccorder cette composition aux
-profils/bindings et aux parcours physiques, sans nouvelle validation
-d'architecture dans ce périmètre délégué.
+P01–P03 sont réalisés dans [les gardes possédées](docs/kernel.md#fluent-steering-guards).
+P04–P06 sont réalisés dans [les recettes/liasons natives](docs/kernel.md#owned-steering-recipes),
+avec cinq catégories et 24 tests ciblés par OS, dont les parcours physiques
+gardés Ground/Volume et le refus sur obstacle. Les autres écarts de la table
+restent ouverts.
+
+Priorité suivante : raccorder la recette au binding C/Java avant d'ajouter
+d'autres familles natives au DSL. L'audit du transport a identifié
+steering_wire::decodeComposition, CompositionStorage, extendComposition et
+evaluateComposition comme chemin existant ; le réutiliser plutôt que copier le
+calcul ou un propriétaire. Les clés dynamiques normal/drive/facing sont
+actuellement exigées par le decoder : définir explicitement comment la recette
+les fournit quand le payload de liaison les omet, sans masquer une clé ou un
+axe contraire à la recette. Définir handles/quotas/thread/lifetimes, inspection
+et intégration au profil, puis documenter les sources et implémenter des
+ajouts ABI cohérents. Qualifier C/Java direct et paquets sur les deux OS ;
+T172 ne peut être close par le seul résultat natif. Aucune nouvelle validation
+d'architecture demandée dans ce périmètre délégué.
 Le backlog global reste à 17/22 points clos ; ses cinq grandes obligations
 ouvertes ne sont pas clôturées par une famille supplémentaire de smoothing.
 
@@ -167,3 +176,64 @@ Cinq catégories natives : logique, refus, propriété, ressources exactes,
 composition. Rejouer les sélecteurs directs ; le format/emprunt C et Java
 demeurent identiques. Les autres sous-chaînes et la réalisation d'ensemble
 C++/Java restent à traiter dans T172.
+
+### P04–P06 — Recette possédée et liaison des observations
+
+L'audit compte six clés empruntées dans SteeringComposition (radial, tangentiel,
+linéaire, normal, facing, drive), et sept pointeurs d'observation : mouvement
+de cible, facing observé, cible facing mobile, prédiction, attitude cible,
+vitesse angulaire cible et repère orbital. Les autres champs sont des valeurs.
+
+P04 — SteeringRecipeBuilder possède immédiatement les clés fournies, même
+temporaires, sous limites explicites de caractères totaux/octets et grant.
+Il expose les six axes et le composant normalVelocity sans clé. Construction
+scellée/atomique avec le même quota partagé standard que les gardes, sans
+nouveau registre ni paramètre comportemental par défaut. Refuser les bases
+linéaire/radiale/drive incompatibles et normal + normalVelocity.
+
+P05 — La recette durable ne retient aucune observation. bind reçoit le contrat
+SteeringComposition existant comme paramètres/observations empruntés pour cet
+appel seulement : ses clés peuvent être absentes/vides ou identiques à la
+recette, jamais remplacer silencieusement ses axes. Les blocs sélectionnés
+normal/facing/drive et normalVelocity doivent correspondre à la recette.
+Le résultat BoundSteeringComposition possède les sept observations par valeur,
+les autres paramètres copiés et un handle partagé des clés. view reconstruit
+tous les pointeurs vers ce résultat ; copie/déplacement ne conservent aucun
+pointeur vers l'ancien objet. Une vue ne survit pas à son propriétaire/mouvement.
+
+P06 — Aucun re-timestamp, extrapolation, requête monde, changement de corps/
+autorité ou calcul de steering dans bind. Une liaison réussie prouve seulement
+la possession des entrées. Le registre/constructeur physique existants gardent
+fraîcheur, repères, capacités, réglages et admission. Une nouvelle époque exige
+une nouvelle liaison d'observations ; copier une observation périmée ne la
+rafraîchit pas. Travail O(B) pour les caractères de clés fournis à comparer,
+copie de sept records et pile O(1), sans allocation de liaison. La taille
+inline est un coût réel à mesurer, pas une mémoire nulle par assertion.
+
+Alternatives : conserver des références hôtes dans le profil (dangling/stale),
+cloner des observations dans la recette durable (fraîcheur masquée), allouer
+chaque liaison sur le tas (churn), doubler tous les DTO d'axes/observations
+(parallélisme de schémas). Le contrat canonique et une liaison par valeur
+évitent ces coûts ; la recette de ce lot possède les choix d'axes, pas encore
+toute la composition conditionnelle/profil/DSL. T172 demeure ouverte.
+
+Sources indépendantes revérifiées :
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : sépare choix,
+  steering et locomotion ; une préférence n'admet pas un mouvement physique.
+- [Core Guidelines R.20/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership) :
+  ownership/types et durées de vie explicites, sans garantie automatique de quota.
+- [WG21 span](https://eel.is/c++draft/views.span) : une vue n'est pas propriétaire ;
+  le contrat d'une liaison possédée doit donc être distinct de celui de sa vue.
+Les références PMR/composition de P01–P03 restent applicables. La documentation
+ROS consultée était inaccessible et n'est pas présentée comme une source lue.
+
+Qualification native de P04–P06 : cinq catégories axes/liaison, propriété,
+fraîcheur/erreurs, limites exactes et composition avec gardes/services.
+Conserver le format C/Java existant ; le raccord effectif aux profils et au
+binding de recette fera partie de la suite de T172, pas d'une fausse clôture.
+
+Précision de P04 après audit de SteeringRegistry.contains(key, axis) :
+build reçoit le registre et vérifie existence/rôle de chaque clé sans exécuter
+les callbacks. Une recette inconnue ne doit pas sembler disponible. Le registre
+n'est pas retenu : une évaluation dans un autre registre reste contrôlée par
+celui-ci. Les coûts de lookup standard s'ajoutent à la copie des caractères.
