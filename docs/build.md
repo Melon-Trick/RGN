@@ -7368,3 +7368,85 @@ Java requise. Pas de nouveau propriétaire ni coût par opération ajouté, aucu
 gain CPU/RSS annoncé. Treize fichiers restent sous rgn : providers, profil
 Ground spécialisé, MixedProfileWire, régions/champ et chaîne durable restent
 ouverts. T172 continue ; aucun point global supplémentaire clos (17/22).
+
+<a id="java-provider-ownership"></a>
+
+## Contrats des providers et durée d'ouverture du profil Ground — T172 P28
+
+Les trois planners sont des contrats sous navigation/ground, volume et mixed ;
+leurs Native*Planner stateless sont sous internal/runtime/planning. Le profil
+spécialisé GroundProfileHandle, encore utilisé par le DSL et les fixtures,
+est un contrat sous navigation/ground avec un seul NativeGroundProfileHandle.
+31 signatures d'instance sont conservées (14/9/4/4), ainsi que trois records
+NamedMove/SetupLimits/SessionInput. Les six terminaux techniques de profil
+sont internes et appelés par l'owner commun/tests, sans wrappers dans l'API.
+MixedWire possède conversion des inputs/frame/port/host et champs Volume
+partagés ; MixedProfileWire est un codec pur. Ses deux ouvertures réelles
+sont dans les deux terminaux existants de NativeMixedPlanner, sous le même
+ProfileAccess.Borrow et les mêmes factories/erreurs/arènes.
+
+Un défaut réel est corrigé : une collection pouvait fermer le profil avant C,
+pendant l'encodage. Le reproducer interrompt size par sa propre exception
+avant tout appel C et ne réutilise aucun pointeur libéré ; après réglage
+d'options valides du fixture, il échoue sur l'assertion de fermeture refusée
+avec le code antérieur. Le flag opening protège toute l'ouverture. La suite
+du test vérifie réentrance de close/open à travail zéro pendant get, deux
+callbacks d'ancre synchrones et restauration après l'exception. Le profil
+est ensuite fermé et le plan atteint READY : une phase, coût/durée 2/2,
+travail 236355 dans ce fixture avec vérifications d'ancre explicites.
+Les validateurs de trajectoire appelés plus tard appartiennent au plan et
+n'exigent pas que le profil reste ouvert. Aucun grant ni retry implicite.
+
+**Vingt tâches ciblées distinctes passent par OS sur Windows/Linux x64** :
+
+- BindingRuntimeJava/Package ;
+- GroundJava, VolumeJava, MixedJava, GroundSessionJava ;
+- RegionalRouteJava, DestinationFieldJava, GroupJava ;
+- ProfileOwnerJava/Package, ProfileRequestJava/Package, SectionRequestJava/Package ;
+- FollowingOwnersJava/Package ;
+- GroundParityJava, VolumeParityJava, MixedParityJava.
+
+Chaque nom porte le préfixe :rgn-java-bindings:test. Après le diagnostic ciblé,
+GroundJava Windows est validé seul, puis les dix-neuf tâches restantes, sans
+le relancer inutilement ; Linux exécute les vingt tâches. Exclusions des deux
+buildNative et generateFfm, mode offline/no-daemon et cache Linux existant
+build/gradle/root/cache. Arbres/probes/paquets réutilisés.
+
+Cinq catégories : API/valeurs, thread/propriété/réentrance, ressources/erreurs,
+conversions/frames et réalisation/composition/réparation. API sans FFM et
+anciens terminaux techniques absents des contrats ; scopes de profil commun,
+proxies étrangers refusés, physique/quotas/révisions, copies/fermetures,
+snapshots, suivant orienté, régions/champs, groupes et réparations conservent
+leurs critères et parités C/Java. Les compteurs des fixtures non modifiés
+ne changent pas ; le nouveau fixture ajoute ses propres vérifications d'ancre.
+
+Audit normalisé : trois implémentations de planners complètes, owner/résolveur/
+cleanup du profil conservés sous le pin explicite ; trois records, 31
+signatures, conversions Mixed et deux flux transférés conservés. Transport
+Volume direct/profil partagé sans DTO ou tableau supplémentaire.
+33 autres corps consommateurs ne changent que d'imports/types ou sélection
+des mêmes terminaux internes. Aucun calcul natif/C++ ou ABI 4 modifié.
+
+Les deux JAR contiennent les contrats/implémentations/codecs actuels ; anciens
+GroundPlanner/VolumePlanner/MixedPlanner/GroundProfileHandle/MixedProfileWire
+et toutes leurs classes imbriquées à la racine absents. Douze fichiers
+substantiels formatés avec clang-format 22.1.8, tokens conservés/idempotence
+vérifiée. Tous les consommateurs Java compilent.
+
+Minecraft hors serveur et compilation adaptateurs passent sur les deux OS :
+
+    python -B platform-test/minecraft/run.py --jdk <jdk-25> --check-client-input --check-contract --build-player-adapters
+
+Les imports des probes Ground/Volume/Mixed sont adaptés ; critères existants
+de capture, hitbox/balayages, support/contact, séquences/vol hôtes, refus,
+révisions, commandes/observations/arrêts conservés hors serveur. Aucun
+lancement Paper, campagne Studio ou reconstruction native.
+Document steering utilisateur préservé et exclu du commit.
+
+[Architecture, alternatives, trois sources indépendantes et limites](architecture.md#java-family-packages).
+Internal conventionnel en classpath, sans sécurité JPMS ; recompilation
+Java requise. Un flag par profil, gestion O(1) hors travail/buffers hôte/natif
+existants ; aucun gain CPU/RSS annoncé. Huit fichiers restent à la racine :
+familles régionales/champ, puis composition durable. Le profil spécialisé
+n'est pas retiré sans preuve de remplacement complet. T172 et l'objectif
+global restent ouverts ; aucun point global supplémentaire clos (17/22).

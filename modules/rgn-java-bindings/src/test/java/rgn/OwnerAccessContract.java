@@ -10,6 +10,7 @@ import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundPlanner;
 import rgn.support.Revision;
 import rgn.support.Status;
 

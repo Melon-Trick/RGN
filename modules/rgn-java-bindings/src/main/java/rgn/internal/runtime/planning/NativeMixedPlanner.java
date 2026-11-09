@@ -1,36 +1,38 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.planning;
 
-import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.nio.file.Path;
 import java.util.Objects;
 import rgn.internal.ffm.RgnMixedFrame;
-import rgn.internal.ffm.RgnMixedHost;
-import rgn.internal.ffm.RgnMixedInput;
 import rgn.internal.ffm.RgnMixedPort;
+import rgn.internal.ffm.RgnMixedSessionPorts;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnVolumeRegionInput;
-import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
+import rgn.internal.runtime.session.NativeMixedSession;
+import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.internal.transport.BindingFailures;
-import rgn.internal.transport.GeometryWire;
-import rgn.internal.transport.MovementWire;
-import rgn.internal.transport.ground.GroundHostWire;
+import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.ground.GroundWire;
-import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.mixed.MixedProfileWire;
+import rgn.internal.transport.mixed.MixedWire;
+import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
-import rgn.internal.transport.volume.VolumeHostWire;
+import rgn.internal.transport.steering.SteeringWire;
 import rgn.internal.transport.volume.VolumeWire;
+import rgn.motion.following.OrientedFollowing.Binding;
+import rgn.motion.following.OrientedFollowing.SessionBinding;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.MovementValidator;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.mixed.MixedPlanner;
+import rgn.navigation.mixed.MixedRequest.Attempt;
 import rgn.navigation.mixed.MixedRequest.Frame;
-import rgn.navigation.mixed.MixedRequest.Port;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
@@ -38,16 +40,12 @@ import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.volume.VolumeHost.Classifier;
 
 /** Ground and Volume planning with one native plan and one execution owner. */
-public final class MixedPlanner {
+public final class NativeMixedPlanner implements MixedPlanner {
     private static final int PORT_COUNT = 2;
 
-    private MixedPlanner() {}
+    public NativeMixedPlanner() {}
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
-    public static MixedPlanner load(Path path) throws IOException {
-        NativeLibrary.load(path);
-        return new MixedPlanner();
-    }
 
     /** The host validates every phase in world coordinates. Only classification is Volume-local. */
     public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier) {
@@ -87,28 +85,14 @@ public final class MixedPlanner {
             throw BindingFailures.inputLimit();
         }
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
-            var input = RgnMixedInput.allocate(call);
-            GroundWire.writeInput(RgnMixedInput.ground(input), request.ground());
-            var region = RgnMixedInput.volume(input);
-            GeometryWire.write(RgnVolumeRegionInput.origin(region), volume.domain().origin());
-            GeometryWire.write(
-                RgnVolumeRegionInput.localBounds(region), volume.domain().localBounds());
-            RgnVolumeRegionInput.maximumDepth(region, volume.domain().maximumDepth());
-            RgnVolumeRegionInput.temporaryBytes(region, volume.temporaryBytes());
-            RgnVolumeRegionInput.retainedBytes(region, volume.retainedBytes());
-            RgnVolumeRegionInput.cells(region, volume.cells());
-            RgnVolumeRegionInput.sourceBytes(region, volume.sourceBytes());
-            RgnVolumeRegionInput.sourceScratchBytes(region, volume.sourceScratchBytes());
-            RgnVolumeRegionInput.proposalsPerState(region, volume.proposalsPerState());
-            writePort(RgnMixedInput.departure(input), request.departure());
-            writePort(RgnMixedInput.arrival(input), request.arrival());
+            var input = MixedWire.input(call, request);
 
-            var callbacks = mixedHost(call, lifetime, callback, host, classifier);
+            var callbacks = MixedWire.mixedHost(call, lifetime, callback, host, classifier);
             var triangles = ground.triangles(call);
             var groundMoves = ground.moves(call);
             var variants = air.variants(call);
             var volumeMoves = air.moves(call);
-            var orientation = writeFrame(call, frame);
+            var orientation = MixedWire.writeFrame(call, frame);
             if (smoothing != null) {
                 return RgnNative.rgnMixedPlanWithSmoothing(input, orientation, triangles,
                     ground.triangleCount(), groundMoves, ground.moveCount(), variants,
@@ -126,49 +110,64 @@ public final class MixedPlanner {
         });
     }
 
-    static MemorySegment mixedHost(Arena call, Arena lifetime, HostCallbacks callback,
-        GroundHost host, Classifier classifier) {
-        var output = RgnMixedHost.allocate(call);
-        RgnMixedHost.sample(output, GroundHostWire.sampler(host::sample, call, callback));
-        RgnMixedHost.classify(output, VolumeHostWire.classifier(call, callback, classifier));
-        RgnMixedHost.validate(output, callback.validator(host::validate, lifetime));
-        return output;
-    }
-
-    static MemorySegment writeFrame(Arena call, Frame frame) {
-        if (frame == null) {
-            return MemorySegment.NULL;
-        }
-        var output = RgnMixedFrame.allocate(call);
-        RgnMixedFrame.scalar(output, frame.scalar());
-        GeometryWire.write(RgnMixedFrame.vector(output), frame.vector());
-        RgnMixedFrame.maximumPositionError(output, frame.maximumPositionError());
-        RgnMixedFrame.maximumVelocityError(output, frame.maximumVelocityError());
-        return output;
-    }
-
-    private static void writePort(MemorySegment output, Port port) {
-        GeometryWire.write(RgnMixedPort.ground(output), port.ground());
-        GeometryWire.write(RgnMixedPort.volume(output), port.volume());
-        MovementWire.write(RgnMixedPort.transfer(output), port.transfer());
-    }
     /** Open against one borrowed resolved profile and its exact configuration. */
     public static NavigationPlan openResolvedProfile(NavigationProfile profile,
         MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame,
         OrientedFollowing.Binding following) {
         try (var access = ProfileAccess.borrow(profile)) {
-            return MixedProfileWire.open(
-                access.handle(), attempt, host, classifier, frame, following);
+            Objects.requireNonNull(host);
+            Objects.requireNonNull(classifier);
+            var inputs = MixedProfileWire.inputs(attempt, frame);
+            var geometry = inputs.ground();
+            var air = inputs.volume();
+            try {
+                return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
+                    return RgnNative.rgnNavigationProfileOpenMixedWithOrientation(access.handle(),
+                        MixedProfileWire.writeRequest(call, attempt, inputs.keyBytes()),
+                        MixedWire.writeFrame(call, frame), geometry.triangles(call),
+                        geometry.triangleCount(), air.variants(call), air.variantCount(),
+                        MixedWire.mixedHost(call, lifetime, callbacks, host, classifier),
+                        OrientedFollowingWire.writeBinding(call, lifetime, callbacks, following),
+                        result, report);
+                });
+            } catch (SteeringWire.Failure error) {
+                throw new PlanningException(new Report(error.status, 0, 0, 0, 0), null);
+            }
         }
     }
 
     public static MixedSession openResolvedProfileSession(NavigationProfile profile,
-        MixedRequest.Attempt attempt, SessionRevisions revisions, GroundHost snapshot,
+        MixedRequest.Attempt attempt, SessionRevisions revisions, GroundHost initial,
         Classifier classifier, MovementValidator live, Frame frame,
         OrientedFollowing.SessionBinding following) {
         try (var access = ProfileAccess.borrow(profile)) {
-            return MixedProfileWire.openSession(access.handle(), attempt, revisions, snapshot,
-                classifier, live, frame, following, access.changedStates());
+            Objects.requireNonNull(initial);
+            Objects.requireNonNull(classifier);
+            Objects.requireNonNull(live);
+            Objects.requireNonNull(revisions);
+            var inputs = MixedProfileWire.inputs(attempt, frame);
+            var geometry = inputs.ground();
+            var air = inputs.volume();
+            try (var resultArena = Arena.ofConfined()) {
+                var ports = RgnMixedSessionPorts.allocate(resultArena);
+                return NativeNavigationSession.open(access.changedStates(),
+                    (plan, snapshot, limit)
+                        -> new NativeMixedSession(
+                            plan, snapshot, limit, MixedProfileWire.readPorts(ports)),
+                    (call, lifetime, snapshot, callbacks, handle, report)
+                        -> RgnNative.rgnNavigationProfileOpenMixedSession(access.handle(),
+                            MixedProfileWire.writeRequest(call, attempt, inputs.keyBytes()),
+                            NavigationProfileWire.session(call, revisions),
+                            MixedWire.writeFrame(call, frame), geometry.triangles(call),
+                            geometry.triangleCount(), air.variants(call), air.variantCount(),
+                            MixedWire.mixedHost(call, snapshot, callbacks, initial, classifier),
+                            callbacks.validator(live, lifetime), MemorySegment.NULL,
+                            OrientedFollowingWire.writeSessionBinding(
+                                call, lifetime, snapshot, callbacks, following),
+                            handle, report, ports));
+            } catch (SteeringWire.Failure error) {
+                throw new PlanningException(new Report(error.status, 0, 0, 0, 0), null);
+            }
         }
     }
 }

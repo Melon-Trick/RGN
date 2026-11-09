@@ -61,8 +61,11 @@ import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.ground.GroundProfileHandle;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundSession;
+import rgn.navigation.mixed.MixedPlanner;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile;
@@ -71,6 +74,7 @@ import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumePlanner;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -92,6 +96,14 @@ public final class BindingRuntimeContract {
             "PASS binding runtime: loading/ABI, statuses, values, lifetime, controls");
     }
     private static void hostValuesBeforeLoading() {
+        require(GroundPlanner.class.isInterface() && VolumePlanner.class.isInterface()
+                && MixedPlanner.class.isInterface() && GroundProfileHandle.class.isInterface(),
+            "providers and specialized profile expose contracts without resource constructors");
+        for (var type :
+            new Class<?>[] {GroundPlanner.class, VolumePlanner.class, MixedPlanner.class})
+            for (var method : type.getDeclaredMethods())
+                require(!method.getName().startsWith("openResolvedProfile"),
+                    "technical profile terminals belong only to internal implementations");
         require(NavigationSession.class.isInterface() && GroundSession.class.isInterface()
                 && MixedSession.class.isInterface()
                 && NavigationSession.class.isAssignableFrom(GroundSession.class)
@@ -198,36 +210,39 @@ public final class BindingRuntimeContract {
                 SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
                 GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
                 MixedRequest.class, MovementPreparation.class, NavigationSession.class,
-                GroundSession.class, MixedSession.class})
+                GroundSession.class, MixedSession.class, GroundPlanner.class, VolumePlanner.class,
+                MixedPlanner.class, GroundProfileHandle.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
-        for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
-                 "GroundRequest$Triangle", "GroundRequest$Revision", "GroundRequest$State",
-                 "GroundPlanner$Status", "GroundRequest$Contact", "GroundPlanner$Phase",
-                 "PlanSmoothing", "SmoothingPass", "Steering", "SteeringGuard", "SteeringRecipe",
-                 "SteeringWire", "GroundExecution$Observation", "SteeringTargets", "FieldSteering",
-                 "QueueSteering", "SectionSteering", "SideSteering", "TrafficSteering",
-                 "YieldSteering", "Flock", "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire",
-                 "GroundPlanner$Plan", "GroundPlanner$Report", "GroundPlanner$PlanningException",
-                 "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
-                 "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
-                 "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
-                 "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
-                 "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection",
-                 "NavigationRequest", "NavigationSections", "MovementRequest",
-                 "NavigationRequestWire", "NavigationSectionsWire", "NavigationSectionReportWire",
-                 "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy",
-                 "NavigationProfile", "NavigationProfileWire", "GroundSequenceRequest",
-                 "GroundSequenceRequest$Phase", "GroundSequenceRequest$Settings",
-                 "GroundSequenceRequest$Limits", "SampledSearchRequest",
-                 "SampledSearchRequest$Node", "SampledSearchRequest$Edge",
-                 "SampledSearchRequest$Limits", "GroundHost", "GroundHost$Sample",
-                 "GroundHost$Sampler", "GroundHost$Validator", "GroundHost$AnchorValidator",
-                 "GroundHost$Validation", "VolumeHost", "VolumeHost$Classifier",
-                 "VolumeHost$Region", "VolumeHost$Classification", "GroundRequest", "VolumeRequest",
-                 "MixedRequest", "GroundWire", "VolumeWire", "GroundProfileWire",
-                 "GroundProfileHandle$Attempt", "GroundProfileHandle$AttemptLimits",
-                 "NavigationSession", "GroundSession", "MixedSession", "SessionWire"})
+        for (var name :
+            new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds", "GroundRequest$Triangle",
+                "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status",
+                "GroundRequest$Contact", "GroundPlanner$Phase", "PlanSmoothing", "SmoothingPass",
+                "Steering", "SteeringGuard", "SteeringRecipe", "SteeringWire",
+                "GroundExecution$Observation", "SteeringTargets", "FieldSteering", "QueueSteering",
+                "SectionSteering", "SideSteering", "TrafficSteering", "YieldSteering", "Flock",
+                "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire", "GroundPlanner$Plan",
+                "GroundPlanner$Report", "GroundPlanner$PlanningException",
+                "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
+                "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
+                "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
+                "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
+                "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection",
+                "NavigationRequest", "NavigationSections", "MovementRequest",
+                "NavigationRequestWire", "NavigationSectionsWire", "NavigationSectionReportWire",
+                "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy",
+                "NavigationProfile", "NavigationProfileWire", "GroundSequenceRequest",
+                "GroundSequenceRequest$Phase", "GroundSequenceRequest$Settings",
+                "GroundSequenceRequest$Limits", "SampledSearchRequest", "SampledSearchRequest$Node",
+                "SampledSearchRequest$Edge", "SampledSearchRequest$Limits", "GroundHost",
+                "GroundHost$Sample", "GroundHost$Sampler", "GroundHost$Validator",
+                "GroundHost$AnchorValidator", "GroundHost$Validation", "VolumeHost",
+                "VolumeHost$Classifier", "VolumeHost$Region", "VolumeHost$Classification",
+                "GroundRequest", "VolumeRequest", "MixedRequest", "GroundWire", "VolumeWire",
+                "GroundProfileWire", "GroundProfileHandle$Attempt",
+                "GroundProfileHandle$AttemptLimits", "NavigationSession", "GroundSession",
+                "MixedSession", "SessionWire", "GroundPlanner", "VolumePlanner", "MixedPlanner",
+                "GroundProfileHandle", "MixedProfileWire"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
@@ -248,7 +263,8 @@ public final class BindingRuntimeContract {
                 SampledSearchRequest.class, MovementValidator.class, AnchorValidator.class,
                 GroundHost.class, VolumeHost.class, GroundRequest.class, VolumeRequest.class,
                 MixedRequest.class, MovementPreparation.class, NavigationSession.class,
-                GroundSession.class, MixedSession.class})
+                GroundSession.class, MixedSession.class, GroundPlanner.class, VolumePlanner.class,
+                MixedPlanner.class, GroundProfileHandle.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {

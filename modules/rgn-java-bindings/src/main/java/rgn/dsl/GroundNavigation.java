@@ -2,8 +2,6 @@
 package rgn.dsl;
 
 import java.util.Objects;
-import rgn.GroundPlanner;
-import rgn.GroundProfileHandle;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.SessionBinding;
@@ -12,6 +10,8 @@ import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.ground.GroundProfileHandle;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Mesh;

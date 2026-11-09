@@ -2,12 +2,11 @@
 package rgn;
 
 import java.nio.file.Path;
+import java.util.AbstractList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundProfileHandle.NamedMove;
-import rgn.GroundProfileHandle.SetupLimits;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
@@ -15,17 +14,23 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.movement.AnchorValidator;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator.Validation;
 import rgn.movement.State;
 import rgn.movement.preparation.MovementPreparation;
+import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.ground.GroundProfileHandle.NamedMove;
+import rgn.navigation.ground.GroundProfileHandle.SetupLimits;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Limits;
 import rgn.navigation.ground.GroundRequest.Mesh;
@@ -64,6 +69,7 @@ public final class GroundContract {
         }
         fluentProfile(planner);
         resolvedProfile(planner);
+        specializedProfileOpeningScope(planner);
         var tall = new Host(1);
         try (var plan = planner.open(request(12, 1024, 4_000_000), tall)) {
             var failed = finish(plan, Status.NO_PATH);
@@ -183,6 +189,116 @@ public final class GroundContract {
                 require(execution.report().equals(before),
                     "plan cancellation cannot interrupt execution");
             }
+        }
+    }
+
+    private static final class EncodingInterrupted extends RuntimeException {}
+
+    private static void specializedProfileOpeningScope(GroundPlanner planner) {
+        var request = request(12, 1024, 4_000_000);
+        var setup = new SetupLimits(1024, 1024, 32, 4096, 4096);
+        var catalogue = List.of(new NamedMove("floor", request.moves().getFirst()));
+        try (var profile = planner.resolveProfile(new Revision(120, 1), new Revision(121, 1),
+                 catalogue, List.of("floor"), request.settings(), request.limits(), setup,
+                 new NavigationOptions(null, null))) {
+            var rejected = new AtomicReference<Status>();
+            var interrupted = new EncodingInterrupted();
+            var triangles = new AbstractList<Triangle>() {
+                @Override
+                public Triangle get(int index) {
+                    return request.mesh().triangles().get(index);
+                }
+                @Override
+                public int size() {
+                    try {
+                        profile.close();
+                    } catch (PlanningException expected) {
+                        require(expected.report().work() == 0, "close refusal before native work");
+                        rejected.set(expected.report().status());
+                    }
+                    // Always abort before the old implementation could pass a freed pointer to C.
+                    throw interrupted;
+                }
+            };
+            var mesh = request.mesh();
+            var borrowed = new Mesh(triangles, mesh.origin(), mesh.up(), mesh.localBounds(),
+                mesh.cellSize(), mesh.cellHeight(), mesh.bodyHeight(), mesh.bodyRadius(),
+                mesh.climb(), mesh.inputError(), mesh.slopeDegrees(), mesh.contourErrorCells(),
+                mesh.edgeLengthCells(), mesh.minimumRegionCells(), mesh.mergeRegionCells(),
+                mesh.verticesPerPolygon());
+            var attempt = new GroundRequest.Attempt(request.world(), request.request(),
+                request.body(), borrowed, request.gravity(), request.start(), request.goal());
+            try (var unexpected = profile.open(attempt, new Host(.5), null)) {
+                throw new AssertionError("interrupted encoding was accepted");
+            } catch (EncodingInterrupted expected) {
+                require(expected == interrupted, "host encoding failure is preserved");
+            }
+            require(rejected.get() == Status.REENTRANT,
+                "specialized profile stays pinned during Java encoding");
+            var next = new GroundRequest.Attempt(request.world(), request.request(), request.body(),
+                request.mesh(), request.gravity(), request.start(), request.goal());
+            int[] encodes = {0};
+            var guardedTriangles = new AbstractList<Triangle>() {
+                @Override
+                public Triangle get(int index) {
+                    expectProfileReentry(profile::close);
+                    expectProfileReentry(() -> profile.open(next, new Host(.5), null));
+                    ++encodes[0];
+                    return request.mesh().triangles().get(index);
+                }
+                @Override
+                public int size() {
+                    return request.mesh().triangles().size();
+                }
+            };
+            var guardedMesh = new Mesh(guardedTriangles, mesh.origin(), mesh.up(),
+                mesh.localBounds(), mesh.cellSize(), mesh.cellHeight(), mesh.bodyHeight(),
+                mesh.bodyRadius(), mesh.climb(), mesh.inputError(), mesh.slopeDegrees(),
+                mesh.contourErrorCells(), mesh.edgeLengthCells(), mesh.minimumRegionCells(),
+                mesh.mergeRegionCells(), mesh.verticesPerPolygon());
+            var guardedAttempt = new GroundRequest.Attempt(request.world(), request.request(),
+                request.body(), guardedMesh, request.gravity(), request.start(), request.goal());
+            int[] checks = {0};
+            var low = new Host(.5);
+            var host = new GroundHost() {
+                @Override
+                public Sample sample(int polygon, Vec3 point, long availableWork) {
+                    return low.sample(polygon, point, availableWork);
+                }
+                @Override
+                public Validation validate(
+                    long body, MovementPhase phase, Bounds bounds, long availableWork) {
+                    return low.validate(body, phase, bounds, availableWork);
+                }
+            };
+            long setupWork = profile.setupWork();
+            var anchors = (AnchorValidator) (body, state, availableWork) -> {
+                expectProfileReentry(profile::close);
+                expectProfileReentry(() -> profile.open(next, low, null));
+                ++checks[0];
+                return new Validation(Status.READY, 1);
+            };
+            try (var plan = profile.open(guardedAttempt, host, anchors)) {
+                require(checks[0] == 2, "both requested anchors are checked during opening");
+                profile.close();
+                finish(plan, Status.READY);
+                require(encodes[0] == request.mesh().triangles().size() && checks[0] > 0,
+                    "encoding and native callbacks use the same pin");
+                require(profile.setupWork() == setupWork,
+                    "owned setup metadata survives close without renewing work");
+            }
+        }
+        System.out.println(
+            "PASS specialized profile pin: encoding, callbacks, restoration and independent plan");
+    }
+
+    private static void expectProfileReentry(Runnable operation) {
+        try {
+            operation.run();
+            throw new AssertionError("reentrant profile operation accepted");
+        } catch (PlanningException expected) {
+            require(expected.report().status() == Status.REENTRANT && expected.report().work() == 0,
+                "specialized profile reentry refuses before native work");
         }
     }
 

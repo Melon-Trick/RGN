@@ -6,9 +6,6 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.GroundPlanner;
-import rgn.MixedPlanner;
-import rgn.VolumePlanner;
 import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNamedProfileMove;
@@ -17,6 +14,9 @@ import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.runtime.planning.NativeGroundPlanner;
+import rgn.internal.runtime.planning.NativeMixedPlanner;
+import rgn.internal.runtime.planning.NativeVolumePlanner;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
@@ -447,7 +447,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
         AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot, MovementValidator live,
         OrientedFollowing.SessionBinding following) {
         requireOpen();
-        return GroundPlanner.openResolvedProfileSession(
+        return NativeGroundPlanner.openResolvedProfileSession(
             this, attempt, source, limits, revisions, snapshot, live, following);
     }
 
@@ -462,7 +462,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
         SessionRevisions revisions, VolumeHost snapshot, MovementValidator live,
         OrientedFollowing.SessionBinding following) {
         requireOpen();
-        return VolumePlanner.openResolvedProfileSession(
+        return NativeVolumePlanner.openResolvedProfileSession(
             this, attempt, revisions, snapshot, live, following);
     }
 
@@ -482,7 +482,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
     private NavigationPlan openVolume(
         VolumeRequest.Attempt attempt, VolumeHost host, OrientedFollowing.Binding following) {
         requireOpen();
-        return VolumePlanner.openResolvedProfile(this, attempt, host, following);
+        return NativeVolumePlanner.openResolvedProfile(this, attempt, host, following);
     }
 
     public NavigationPlan openGround(Attempt attempt, GroundSource source, AttemptLimits limits,
@@ -500,7 +500,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
     private NavigationPlan openGround(Attempt attempt, GroundSource source, AttemptLimits limits,
         GroundHost host, AnchorValidator anchors, OrientedFollowing.Binding following) {
         requireOpen();
-        return GroundPlanner.openResolvedProfile(
+        return NativeGroundPlanner.openResolvedProfile(
             this, attempt, source, limits, host, anchors, following);
     }
 
@@ -508,14 +508,14 @@ public final class NativeNavigationProfile implements NavigationProfile {
     public NavigationPlan openMixed(
         MixedRequest.Attempt attempt, GroundHost host, Classifier classifier) {
         requireOpen();
-        return MixedPlanner.openResolvedProfile(this, attempt, host, classifier, null, null);
+        return NativeMixedPlanner.openResolvedProfile(this, attempt, host, classifier, null, null);
     }
 
     /** Open a mixed attempt with an explicit Volume-to-world rotation. */
     public NavigationPlan openMixed(
         MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame) {
         requireOpen();
-        return MixedPlanner.openResolvedProfile(
+        return NativeMixedPlanner.openResolvedProfile(
             this, attempt, host, classifier, Objects.requireNonNull(frame), null);
     }
 
@@ -523,7 +523,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
     public NavigationPlan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host,
         Classifier classifier, Frame frame, OrientedFollowing.Binding following) {
         requireOpen();
-        return MixedPlanner.openResolvedProfile(
+        return NativeMixedPlanner.openResolvedProfile(
             this, attempt, host, classifier, frame, Objects.requireNonNull(following));
     }
 
@@ -538,7 +538,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
         GroundHost snapshot, Classifier classifier, MovementValidator live, Frame frame,
         OrientedFollowing.SessionBinding following) {
         requireOpen();
-        return MixedPlanner.openResolvedProfileSession(
+        return NativeMixedPlanner.openResolvedProfileSession(
             this, attempt, revisions, snapshot, classifier, live, frame, following);
     }
 

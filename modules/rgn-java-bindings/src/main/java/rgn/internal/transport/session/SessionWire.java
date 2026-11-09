@@ -4,7 +4,6 @@ package rgn.internal.transport.session;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalLong;
-import rgn.VolumePlanner.SessionInput;
 import rgn.internal.ffm.RgnGroundChange;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnGroundSessionInput;
@@ -29,6 +28,7 @@ import rgn.navigation.session.NavigationSession.Disposition;
 import rgn.navigation.session.NavigationSession.PathStep;
 import rgn.navigation.session.NavigationSession.Report;
 import rgn.navigation.session.NavigationSession.StoppedDeparture;
+import rgn.navigation.volume.VolumePlanner.SessionInput;
 
 public final class SessionWire {
     private SessionWire() {}

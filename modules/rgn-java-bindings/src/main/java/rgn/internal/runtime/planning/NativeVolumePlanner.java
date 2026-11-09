@@ -1,13 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.planning;
 
-import java.io.IOException;
 import java.lang.foreign.MemorySegment;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.runtime.session.NativeNavigationSession;
@@ -28,18 +25,14 @@ import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumePlanner;
 import rgn.navigation.volume.VolumeRequest;
-import rgn.support.Revision;
 
 /** Host-owned Volume planning using the shared plan handle and owner thread. */
-public final class VolumePlanner {
-    private VolumePlanner() {}
+public final class NativeVolumePlanner implements VolumePlanner {
+    public NativeVolumePlanner() {}
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
-    public static VolumePlanner load(Path path) throws IOException {
-        NativeLibrary.load(path);
-        return new VolumePlanner();
-    }
 
     public NavigationPlan open(VolumeRequest request, VolumeHost host) {
         return openVolume(request, host, null, null);
@@ -91,14 +84,6 @@ public final class VolumePlanner {
     }
 
     /** The static Volume search strategy field is superseded by the session strategy. */
-    public record SessionInput(VolumeRequest volume, Revision source, Revision graph,
-        long searchScratchBytes, long changedStates) {
-        public SessionInput {
-            if (searchScratchBytes < 0 || changedStates < 0) {
-                throw new IllegalArgumentException("Session limits must be nonnegative");
-            }
-        }
-    }
 
     public NavigationSession openSession(
         SessionInput input, VolumeHost initial, MovementValidator live) {

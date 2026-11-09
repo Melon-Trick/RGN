@@ -1170,3 +1170,60 @@ Trois sources primaires indépendantes revérifiées :
 précise confinement/fermeture ; même organisme que la JLS, pas une source
 indépendante. Ces textes motivent les frontières, pas nos noms, quotas ou
 une garantie physique nouvelle. [Qualification ciblée](build.md#java-session-ownership).
+
+### Providers et ouverture des profils — T172 P28
+
+GroundPlanner/VolumePlanner/MixedPlanner sont des interfaces sous leur famille
+navigation, avec les signatures d'instance existantes (14/9/4) et SessionInput
+Volume. load(Path) conserve NativeLibrary et sélectionne un Native*Planner
+stateless sous internal/runtime/planning : un objet par load, aucune façade
+par appel. Les six terminaux techniques typed openResolvedProfile/Session
+servent le propriétaire de profil commun/tests ; ils appartiennent aux
+implémentations internes, sans wrappers statiques dans les contrats publics.
+
+GroundProfileHandle est aussi un contrat sous navigation/ground, avec ses
+deux records et quatre méthodes. Le DSL GroundProfile/GroundNavigation et des
+fixtures le consomment encore. Le retirer sans parité de configuration/quotas
+avec le profil commun supprimerait un service utilisé ; il est conservé.
+NativeGroundProfileHandle possède le même handle, état, résolveur, defaults,
+cleanup et setupWork copié lisible après close. Aucun nouvel owner ou map.
+
+Un défaut de durée de vie est corrigé : avant C, une collection hôte pouvait
+fermer le profil pendant l'encodage. Un reproducer sûr interrompt toujours
+size après tentative de close et avant C ; il échouait sur l'ancien code.
+Le nouveau flag opening encadre tout open en try/finally, avant lecture des
+listes et jusqu'au retour natif. Thread vérifié en premier, close/open réentrants
+refusés REENTRANT/work zéro, flag libéré sur succès/refus/exception. Pas de
+GroundProfileAccess, objet par ouverture, reset ou nouveau grant.
+La garde est liée à l'ouverture : les validations du plan après son retour
+ne nécessitent plus le profil. Le test ferme le profil puis termine le plan.
+
+MixedWire dans internal/transport/mixed possède host/frame/port/input. Son
+encodeur de champs Volume est partagé par les requêtes directes et profils,
+sans DTO/interface public. MixedProfileWire est un codec pur dans cette famille :
+les deux ouvertures réelles sont intégrées aux deux terminaux existants de
+NativeMixedPlanner sous le même ProfileAccess.Borrow et les mêmes factories
+NativeSession. Arènes, clés, frames, erreurs, quotas et appels C sont conservés.
+Pas d'ouverture de ressource conservée dans Wire ou de pipeline concurrent.
+
+Alternatives : façades concrètes racine, suppression immédiate du profil,
+wrappers par overload, pointeurs dans les contrats, map/bus/owner pour le pin,
+transport mêlé aux ouvertures. Les contrats et mêmes objets internes séparent
+ces responsabilités. Recompilation requise, anciens types/terminaux supprimés
+sans alias ; internal conventionnel en classpath sans JPMS. ABI 4/C++ inchangés.
+Même travail natif et tableaux bornés ; un booléen retenu par profil spécialisé,
+gestion O(1) hors encodage/calcul hôte/natif, sans allocation par ouverture.
+Aucun gain CPU/RSS annoncé. Huit fichiers restent à la racine : régions/champ.
+
+Trois références primaires indépendantes revérifiées :
+[JLS 25 interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html)
+(contrats de rôle et sélection sans état parallèle),
+[Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(propriétaire/durée de vie et contrats typés),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(emprunt/référence pendante sans reprendre JNI/finalizers).
+[Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+contrôle les segments, pas la destruction d'un objet C opaque ; même organisme
+que la JLS, non compté indépendamment. Ces textes motivent les frontières,
+pas nos noms, quotas ou une nouvelle garantie physique.
+[Preuves ciblées](build.md#java-provider-ownership).

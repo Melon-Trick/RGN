@@ -3,14 +3,14 @@ package rgn.dsl;
 
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundPlanner;
-import rgn.GroundProfileHandle.NamedMove;
-import rgn.GroundProfileHandle.SetupLimits;
-import rgn.GroundProfileHandle;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.CubicMovement;
 import rgn.navigation.NavigationOptions;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.ground.GroundProfileHandle.NamedMove;
+import rgn.navigation.ground.GroundProfileHandle.SetupLimits;
+import rgn.navigation.ground.GroundProfileHandle;
 import rgn.navigation.ground.GroundRequest.Limits;
 import rgn.navigation.ground.GroundRequest.Settings;
 import rgn.support.Revision;

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.profile;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -18,12 +18,12 @@ import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.movement.AnchorValidator;
-import rgn.movement.CubicMovement;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundProfileHandle;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Limits;
@@ -34,37 +34,23 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Immutable resolved native Ground profile. Use and close it on its creating thread. */
-public final class GroundProfileHandle implements AutoCloseable {
-    public record NamedMove(String key, CubicMovement movement) {
-        public NamedMove {
-            Objects.requireNonNull(key);
-            Objects.requireNonNull(movement);
-        }
-    }
-
+public final class NativeGroundProfileHandle implements GroundProfileHandle {
     /** Setup caps for work, wire/conversion bytes, and each native table. */
-    public record SetupLimits(
-        long work, long inputBytes, long keyBytes, long catalogueBytes, long selectionBytes) {
-        public SetupLimits {
-            if (work < 0 || inputBytes < 0 || keyBytes < 0 || catalogueBytes < 0
-                || selectionBytes < 0) {
-                throw new IllegalArgumentException("Profile setup limits must be nonnegative");
-            }
-        }
-    }
 
     private final Thread owner = Thread.currentThread();
     private final long setupWork;
     private final AttemptLimits defaults;
     private MemorySegment handle;
+    private boolean opening;
 
-    private GroundProfileHandle(MemorySegment handle, long setupWork, AttemptLimits defaults) {
+    private NativeGroundProfileHandle(
+        MemorySegment handle, long setupWork, AttemptLimits defaults) {
         this.handle = handle;
         this.setupWork = setupWork;
         this.defaults = defaults;
     }
 
-    static GroundProfileHandle resolve(Revision profile, Revision catalogueRevision,
+    public static GroundProfileHandle resolve(Revision profile, Revision catalogueRevision,
         List<NamedMove> catalogue, List<String> selection, Settings settings, Limits limits,
         SetupLimits setup, NavigationOptions options) {
         if (catalogue.size() > limits.movementChoices()
@@ -105,7 +91,7 @@ public final class GroundProfileHandle implements AutoCloseable {
                 throw new LinkageError("RGN returned no Ground profile handle");
             }
             try {
-                return new GroundProfileHandle(handle, work.get(JAVA_LONG, 0), defaults);
+                return new NativeGroundProfileHandle(handle, work.get(JAVA_LONG, 0), defaults);
             } catch (Throwable error) {
                 RgnNative.rgnGroundProfileDestroy(handle);
                 throw error;
@@ -130,24 +116,39 @@ public final class GroundProfileHandle implements AutoCloseable {
         if (handle.equals(MemorySegment.NULL)) {
             throw new IllegalStateException("RGN Ground profile is closed");
         }
-        Objects.requireNonNull(host);
-        var triangles = attempt.mesh().triangles();
-        var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
-        if (geometry.wireBytes() > limits.inputBytes()) {
-            throw BindingFailures.inputLimit();
+
+        if (opening)
+            throw failure(Status.REENTRANT, 0);
+        // Pin the opaque C resource across host collection encoding and callbacks.
+        // O(1) state/work for this guard, no allocation or buffer; host/native
+        // preparation costs and their bounded arrays remain separately accounted.
+        opening = true;
+        try {
+            Objects.requireNonNull(host);
+            var triangles = attempt.mesh().triangles();
+            var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
+            if (geometry.wireBytes() > limits.inputBytes()) {
+                throw BindingFailures.inputLimit();
+            }
+            return NativePlan.open(false,
+                (call, lifetime, callbacks, result, report)
+                    -> RgnNative.rgnGroundProfileOpen(handle,
+                        GroundProfileWire.request(call, attempt, limits), geometry.triangles(call),
+                        geometry.triangleCount(),
+                        GroundHostWire.write(call, host, lifetime, callbacks),
+                        anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call),
+                        result, report));
+
+        } finally {
+            opening = false;
         }
-        return NativePlan.open(false,
-            (call, lifetime, callbacks, result, report)
-                -> RgnNative.rgnGroundProfileOpen(handle,
-                    GroundProfileWire.request(call, attempt, limits), geometry.triangles(call),
-                    geometry.triangleCount(), GroundHostWire.write(call, host, lifetime, callbacks),
-                    anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call), result,
-                    report));
     }
 
     @Override
     public void close() {
         requireOwner();
+        if (opening)
+            throw failure(Status.REENTRANT, 0);
         if (!handle.equals(MemorySegment.NULL)) {
             var status = NativeStatus.decode(RgnNative.rgnGroundProfileDestroy(handle));
             if (status != Status.READY) {

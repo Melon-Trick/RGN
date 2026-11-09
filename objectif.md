@@ -123,10 +123,12 @@ Les décisions et qualifications terminées sont dans leurs documents propriéta
   standalone/profil, avec effets observés et refus dans les modèles qualifiés.
 - [Organisation Java, décisions/alternatives/sources](docs/architecture.md#java-family-packages) :
   contrats par famille, données communes, codecs internes et mêmes owners.
-- [Dernière unité : sessions](docs/build.md#java-session-ownership) :
-  trois contrats sans FFM, onze valeurs communes, mêmes trois objets internes,
-  arènes/grants/reçus et autorité conservés ; dix-huit tâches ciblées par OS et
-  adaptateurs Minecraft hors serveur. Aucune qualification Studio/Paper nouvelle.
+- [Sessions et propriétaires](docs/build.md#java-session-ownership), puis
+  [providers et profil Ground](docs/build.md#java-provider-ownership) :
+  contrats sans FFM, mêmes owners, arènes/grants/reçus/autorité conservés.
+  Le pin du profil spécialisé couvre aussi l'encodage Java ; vingt tâches
+  distinctes/OS et adaptateurs Minecraft hors serveur qualifiés sur le dernier
+  lot. Aucune qualification Studio/Paper nouvelle.
 - [Audit de couverture](docs/build.md#binding-contract-coverage) et backlog
   global : les services accessibles en direct ne prouvent pas le DSL entier.
 
@@ -147,95 +149,46 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P28 : providers et flux d'ouverture
+### Action courante — P29 : familles régionales et champ de destination
 
-Contexte : treize fichiers Java restent directement sous rgn. GroundPlanner,
-VolumePlanner, MixedPlanner, GroundProfileHandle et MixedProfileWire forment
-le prochain ensemble cohérent ; les régions et DestinationField viennent
-ensuite. Les sessions ont maintenant leurs contrats et factories internes ;
-leurs anciens accès package-private n'imposent plus de contrat public raw.
+Contexte : les huit derniers fichiers Java directement sous rgn concernent
+DestinationField et les familles RegionalGeometry/Refinement/Route/World,
+avec trois codecs. Providers, profils, plans/exécution et sessions ont leurs
+contrats/factories internes : réutiliser ces propriétaires et éviter une
+nouvelle façade/autorité par raccord. Le profil Ground spécialisé est encore
+utilisé ; sa suppression exige une preuve de remplacement, pas ce rangement.
 
-### Décisions P28 retenues avant code
+Avant code :
 
-Le relevé constate que les trois planners sont des façades stateless. Le profil
-Ground spécialisé est encore utilisé par GroundProfile/GroundNavigation et leurs
-fixtures ; le profil commun ne le remplace pas sans différence de configuration/
-quotas. Le conserver pendant ce rangement, sans créer de service fictif ou
-retirer une capacité sur son nom.
+1. Cartographier données, propriétaires, emprunts/fermetures, queries hôtes,
+   volumes/meshes/frames et codecs, ainsi que leurs usages dans builders,
+   régions, réparation et exécution. Identifier les références partagées
+   nécessaires à la très longue navigation et les données purement inspectées.
+2. Définir contrats publics de famille, owners et conversions internes sans
+   exposer Arena/MemorySegment, dupliquer les données par domaine, wrapper
+   par méthode ou ajouter map/protocole d'ownership. Vérifier thread, unités,
+   statuts, couverture, IDs/révisions, capacités et zéro versus absence.
+3. Examiner les réentrances pendant encodage Java, callbacks et fermetures
+   croisées : la garde native ne couvre pas la lecture des collections avant C.
+   Ne pas généraliser un pin/allocation sans besoin ; garder un seul owner.
+4. Consigner chaque décision retenue avant implémentation avec contexte,
+   rationale, alternatives/limites et trois sources indépendantes pertinentes
+   revérifiées. Les choix restent délégués ; demander uniquement l'intention
+   produit absente ou un changement réel de périmètre.
 
-1. GroundPlanner, VolumePlanner et MixedPlanner deviennent des contrats
-   d'ouverture sous navigation/ground, volume et mixed. load(Path) utilise
-   NativeLibrary et une seule implémentation Native*Planner sous
-   internal/runtime/planning, sans objet façade supplémentaire par appel.
-   Les signatures d'instance et SessionInput Volume sont conservées.
-   Les terminaux typed openResolvedProfile/Session P23 ne servent que le
-   propriétaire de profil commun et ses tests : ils restent dans les
-   implémentations internes ; pas de wrapper statique dans les contrats.
-2. GroundProfileHandle devient un contrat avec NamedMove/SetupLimits et ses
-   méthodes existantes sous navigation/ground. NativeGroundProfileHandle sous
-   internal/runtime/profile conserve l'unique handle/état/résolveur, le compteur
-   setup consultable après close et les copies natives du plan. Aucun nouvel
-   owner, accès raw public supporté ou map.
-3. Le profil Ground manque de pin pendant l'encodage Java avant l'appel C.
-   Une liste peut fermer le handle puis interrompre l'encodage ; la garde
-   native ne couvre pas cette portion. Écrire un reproducer sûr qui lève avant
-   tout appel C après tentative de close, sans utiliser un pointeur libéré.
-   Puis protéger tout open, depuis avant la lecture des listes jusqu'au retour
-   natif : flag par owner, close/open réentrants refusés REENTRANT/work zéro,
-   restitution en finally sur résultat/erreur/exception ; thread vérifié d'abord.
-   Aucun reset/grant neuf, pas de GroundProfileAccess ou objet par opération.
-4. MixedWire sous internal/transport/mixed reprend host/frame/port/input du
-   planner ; partager l'encodage Volume commun aux requêtes directes et profils
-   par une routine de champs, sans nouveau DTO/interface public. MixedProfileWire
-   devient un codec pur dans cette même famille. Ses deux ouvertures réelles
-   sont intégrées aux deux terminaux existants de NativeMixedPlanner, sous le
-   même ProfileAccess.Borrow, en réutilisant les factories NativeSession.
-   Ne pas laisser de logique d'ouverture de ressource dans Wire.
+Invariants : mêmes calculs natifs, budgets/copies/mémoire bornés, pas de retry
+ou grant implicite, authority/reçus et durées de vie conservés. Retirer les
+anciens chemins/registrations avec tous leurs consommateurs ; les inputs
+Studio/profilage et le steering utilisateur restent préservés. Aucune promesse
+de gain CPU/RSS sans mesure comparable ; commenter les optimisations au site.
 
-Conserver unités/frames, validations, champs/ordre, absence/zéro, capacités,
-statuts, fautes de callbacks, C/ABI 4, coûts et quotas. Les arènes et l'unique
-autorité observée ne changent pas. Copies natives retenues après fermeture des
-profils. Internal reste conventionnel en classpath, sans JPMS ; recompilation
-requise, anciens types/registrations supprimés sans alias. Pas de gain CPU/RSS
-annoncé : mêmes calculs/parcours/buffers, un booléen retenu par profil spécialisé
-et O(1) gestion de pin hors opérations bornées existantes, sans allocation par
-ouverture. Les algorithmes restent natifs, aucun C++/ABI à modifier.
-
-Alternatives : conserver façades concrètes à la racine, supprimer immédiatement
-le profil spécialisé sans parité, wrappers par overload, exposer ses pointeurs,
-remplacer le pin par une map/bus/owner ou fusionner transport et ouverture.
-Les contrats et mêmes implémentations évitent ces écarts. Revoir la suppression
-du spécialisé seulement après preuve de remplacement complet ; ce lot ne
-prétend pas terminer le chaînage ou unifier tous les profils natifs.
-
-Trois sources primaires indépendantes revérifiées :
-- [JLS 25 interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html) :
-  contrats de rôle, héritage et sélection d'implémentation sans état parallèle.
-  [Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-  contrôle confinement/temps de vie des segments, pas la destruction d'un
-  objet C opaque ; même organisme, non compté indépendamment.
-- [Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
-  contrats typés, propriétaire et libération par portée.
-- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
-  propriété/emprunts et références pendantes ; sans adopter JNI/finalizers.
-Ces références soutiennent les frontières et durées de vie, pas nos noms,
-quotas ou une nouvelle garantie physique.
-
-### Qualification P28
-
-Avant migration : exécuter uniquement GroundJava pour constater le nouveau
-reproducer sûr (aucun appel natif avec un pointeur libéré). Après correction
-et migration : vingt tâches ciblées/OS, BindingRuntimeJava/Package,
-GroundJava, VolumeJava, MixedJava, GroundSessionJava, RegionalRouteJava,
-DestinationFieldJava, GroupJava, ProfileOwnerJava/Package,
-ProfileRequestJava/Package, SectionRequestJava/Package,
-FollowingOwnersJava/Package, GroundParityJava, VolumeParityJava, MixedParityJava.
-Cinq catégories API/valeurs, thread/propriété/réentrance, ressources/erreurs,
-conversions/frames et réalisation/composition/réparation. Vérifier pin pendant
-listes et callbacks, exception qui restaure, parent fermé et plan vivant ;
-comparer corps/codecs, registres/consommateurs, anciens JAR absents et API sans
-FFM. Minecraft touché : client/contract/adapters hors serveur sur les deux OS.
-Réutiliser arbres/probes/paquets ; pas de rebuild natif ou campagne Studio.
+Qualification à déclarer dans tools/test/DEVELOPMENT.md avant tests : trois
+à cinq catégories significatives, contrats/API, quotas/refus/erreurs,
+ownership/thread/callbacks, composition/réparation et réalisations physiques
+des consommateurs réellement modifiés. Comparer corps/factories/cleanup/
+codes déplacés ; anciens JAR absents, API sans FFM, pas de hooks de test en
+production. Réutiliser arbres/probes/paquets ; aucun rebuild/campagne globale
+par défaut, Minecraft hors serveur seulement si consommateur modifié.
 
 ### Critères de fin et suite de T172
 

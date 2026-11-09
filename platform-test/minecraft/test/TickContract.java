@@ -3,7 +3,6 @@ package rgn.minecraft.probe;
 
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundPlanner;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Reading;
@@ -13,9 +12,9 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.ground.GroundPlanner;
 import rgn.support.Revision;
 import rgn.support.Status;
-
 import static rgn.minecraft.probe.Fixture.GOAL;
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.START;

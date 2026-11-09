@@ -3537,3 +3537,13 @@ du pin sur exception, callbacks, parent/plan, corps/codecs conservés, anciens
 types/terminaux JAR retirés et contrats sans FFM. Minecraft modifié hors serveur
 avec client/contract/adapters sur les deux OS ; arbres/probes/paquets existants,
 pas de rebuild C++ ou campagne Studio.
+
+P28 qualifié : reproducer sûr échoue avant correction sur le pin manquant
+(aucun appel avec pointeur libéré), puis GroundJava Windows passe seul et
+les dix-neuf tâches restantes passent ; Linux vingt tâches ciblées passent.
+Minecraft hors serveur et adaptateurs compilent sur les deux OS. 31 signatures,
+trois records, corps des planners/profil/codecs conservés sous pin et extraction ;
+33 autres corps consommateurs préservés. Réentrance encodage/callbacks d'ancre,
+restauration et profil fermé/plan vivant qualifiés. API sans FFM, anciens types/
+classes imbriquées absents des deux JAR. Douze fichiers substantiels formatés,
+tokens/idempotence vérifiés. C++/ABI 4 inchangés ; pas de campagne Studio/Paper.

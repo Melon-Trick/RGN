@@ -1,22 +1,21 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
+import com.destroystokyo.paper.event.server.ServerTickEndEvent;
+import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.logging.Level;
-import com.destroystokyo.paper.event.server.ServerTickEndEvent;
-import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import rgn.geometry.Vec3;
-import rgn.VolumePlanner;
 import rgn.minecraft.probe.PaperVolumeJourney.Scenario;
 import rgn.minecraft.probe.TickJourney.Body;
 import rgn.minecraft.probe.TickJourney.Reading;
-
+import rgn.navigation.volume.VolumePlanner;
 import static rgn.minecraft.probe.Fixture.STOP_ERROR;
 import static rgn.minecraft.probe.Fixture.ZERO;
 import static rgn.minecraft.probe.TickJourney.length;

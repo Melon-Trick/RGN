@@ -1,17 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.runtime.planning;
 
-import java.io.IOException;
 import java.lang.foreign.MemorySegment;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundProfileHandle.NamedMove;
-import rgn.GroundProfileHandle.SetupLimits;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.runtime.profile.NativeGroundProfileHandle;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.runtime.session.NativeGroundSession;
 import rgn.internal.transport.BindingFailures;
@@ -27,6 +23,10 @@ import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.ground.GroundProfileHandle.NamedMove;
+import rgn.navigation.ground.GroundProfileHandle.SetupLimits;
+import rgn.navigation.ground.GroundProfileHandle;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Limits;
@@ -40,14 +40,10 @@ import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 
 /** Host-owned Ground planning. Calls must run on the plan's creating thread. */
-public final class GroundPlanner {
-    private GroundPlanner() {}
+public final class NativeGroundPlanner implements GroundPlanner {
+    public NativeGroundPlanner() {}
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
-    public static GroundPlanner load(Path path) throws IOException {
-        NativeLibrary.load(path);
-        return new GroundPlanner();
-    }
 
     public NavigationPlan open(GroundRequest request, GroundHost host) {
         return openGround(request, host, null, null, null);
@@ -57,7 +53,7 @@ public final class GroundPlanner {
     public GroundProfileHandle resolveProfile(Revision profile, Revision catalogueRevision,
         List<NamedMove> catalogue, List<String> selection, Settings settings, Limits limits,
         SetupLimits setup, NavigationOptions options) {
-        return GroundProfileHandle.resolve(profile, catalogueRevision, List.copyOf(catalogue),
+        return NativeGroundProfileHandle.resolve(profile, catalogueRevision, List.copyOf(catalogue),
             List.copyOf(selection), settings, limits, setup, Objects.requireNonNull(options));
     }
 
@@ -204,8 +200,8 @@ public final class GroundPlanner {
         Attempt attempt, GroundSource source, AttemptLimits limits, SessionRevisions revisions,
         GroundHost snapshot, MovementValidator live, OrientedFollowing.SessionBinding following) {
         try (var access = ProfileAccess.borrow(profile)) {
-            return NativeGroundSession.openResolved(access.handle(), attempt, source, limits, revisions,
-                snapshot, live, access.changedStates(), following);
+            return NativeGroundSession.openResolved(access.handle(), attempt, source, limits,
+                revisions, snapshot, live, access.changedStates(), following);
         }
     }
 }

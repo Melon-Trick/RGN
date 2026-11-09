@@ -1,0 +1,34 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.navigation.mixed;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.runtime.planning.NativeMixedPlanner;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.ground.GroundHost;
+import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.navigation.volume.VolumeHost.Classifier;
+
+/** Typed domain planning and session opening; implementations use the shared native kernel. */
+public interface MixedPlanner {
+    /** Use the canonical shared library and one stateless native implementation. */
+    static MixedPlanner load(Path path) throws IOException {
+        NativeLibrary.load(path);
+        return new NativeMixedPlanner();
+    }
+
+    /** The host validates every phase in world coordinates. Only classification is Volume-local. */
+    public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier);
+
+    /** Rotate Volume-local axes into the world frame while preserving the region's origin. */
+    public NavigationPlan open(
+        MixedRequest request, GroundHost host, Classifier classifier, Frame frame);
+
+    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
+        Classifier classifier, PlanSmoothing.Settings smoothing);
+
+    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
+        Classifier classifier, Frame frame, PlanSmoothing.Settings smoothing);
+}

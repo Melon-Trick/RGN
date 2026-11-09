@@ -39,6 +39,7 @@ import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.ground.GroundPlanner;
 import rgn.support.Revision;
 import rgn.support.Status;
 

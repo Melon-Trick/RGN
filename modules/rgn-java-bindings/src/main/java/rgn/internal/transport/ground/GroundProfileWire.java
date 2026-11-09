@@ -3,12 +3,12 @@ package rgn.internal.transport.ground;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundProfileHandle.SetupLimits;
 import rgn.internal.ffm.RgnGroundProfileInput;
 import rgn.internal.ffm.RgnGroundProfileRequest;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.ground.GroundProfileHandle.SetupLimits;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Limits;

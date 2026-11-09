@@ -4,6 +4,8 @@ package rgn;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.volume.VolumePlanner;
 
 /** Exercise an installed pair before running the normal consumer contracts. */
 public final class BindingPackageContract {

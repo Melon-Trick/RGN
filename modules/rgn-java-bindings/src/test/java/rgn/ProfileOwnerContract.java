@@ -10,9 +10,13 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Triangle;
+import rgn.internal.runtime.planning.NativeGroundPlanner;
+import rgn.internal.runtime.planning.NativeMixedPlanner;
+import rgn.internal.runtime.planning.NativeVolumePlanner;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.support.Revision;
@@ -111,11 +115,11 @@ public final class ProfileOwnerContract {
         for (Runnable operation : new Runnable[] {()
                                                       -> ProfileAccess.borrow(foreign),
                  ()
-                     -> GroundPlanner.openResolvedProfile(
+                     -> NativeGroundPlanner.openResolvedProfile(
                          foreign, null, null, null, null, null, null),
                  ()
-                     -> VolumePlanner.openResolvedProfile(foreign, null, null, null),
-                 () -> MixedPlanner.openResolvedProfile(foreign, null, null, null, null, null)}) {
+                     -> NativeVolumePlanner.openResolvedProfile(foreign, null, null, null),
+                 () -> NativeMixedPlanner.openResolvedProfile(foreign, null, null, null, null, null)}) {
             try {
                 operation.run();
                 throw new AssertionError("foreign profile admitted to native transport");

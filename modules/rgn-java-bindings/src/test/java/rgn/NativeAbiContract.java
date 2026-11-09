@@ -2,6 +2,7 @@
 package rgn;
 
 import java.nio.file.Path;
+import rgn.navigation.ground.GroundPlanner;
 
 /** A separate VM is required: loading an incompatible library never authorizes navigation. */
 public final class NativeAbiContract {

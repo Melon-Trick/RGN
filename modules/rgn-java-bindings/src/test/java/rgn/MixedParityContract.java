@@ -3,6 +3,7 @@ package rgn;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import rgn.navigation.mixed.MixedPlanner;
 
 public final class MixedParityContract {
     private MixedParityContract() {}
