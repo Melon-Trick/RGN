@@ -81,7 +81,7 @@ NavigationProfile::request(const NavigationProfileRequest& input,
                                        firstMovement.peakBytes,
                                        firstFollowing.residentBytes,
                                        firstFollowing.peakBytes};
-        std::shared_ptr<const NavigationConfiguration> incremental;
+        std::optional<NavigationConfiguration> incremental;
         if (input.repair) {
             const auto choice = input.repair->settings.value_or(
                 NavigationRepairOverride{repair->values().strategy, *repair->values().incremental});
@@ -117,8 +117,7 @@ NavigationProfile::request(const NavigationProfileRequest& input,
                          totals.followingResidentBytes,
                          totals.followingPeakBytes))
                 return {ConfigurationStatus::memoryLimit, {}};
-            incremental =
-                std::make_shared<const NavigationConfiguration>(std::move(*next.configuration));
+            incremental = std::move(next.configuration);
         }
         return {ConfigurationStatus::ready,
                 NavigationProfile{std::move(*ordinary.configuration), std::move(incremental)},
@@ -137,6 +136,8 @@ NavigationProfileBuilder::configuration(NavigationConfiguration value) noexcept 
         fault_ = true;
         return *this;
     }
+    busy_ = true;
+    Leave leave{busy_};
     configuration_ = std::move(value);
     return *this;
 }
@@ -174,10 +175,11 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
         // For M inherited movements, F following key/weight units and S standard
         // navigation key bytes/entries: O(M + F + S) time for repair, O(S) new
         // standard value storage and O(1) shared table handles. Static-only
-        // assembly copies O(S) values and O(1) handles. Existing resolver checks,
+        // assembly acquires O(1) snapshot handles without copying settings.
+        // Existing resolver checks,
         // model revision callbacks and allocator/control overhead are separate;
         // no table payload is cloned. Standard copies are not PMR byte counters.
-        std::shared_ptr<const NavigationConfiguration> incremental;
+        std::optional<NavigationConfiguration> incremental;
         if (repair_) {
             NavigationOverrides changes;
             changes.strategy = repair_->strategy;
@@ -190,8 +192,7 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
                 return {ConfigurationStatus::invalidSettings, {}};
             if (!resolved.configuration)
                 return {resolved.status, {}, resolved.movementIssue};
-            incremental =
-                std::make_shared<const NavigationConfiguration>(std::move(*resolved.configuration));
+            incremental = std::move(resolved.configuration);
         }
         if (fault_)
             return {ConfigurationStatus::invalidSettings, {}};

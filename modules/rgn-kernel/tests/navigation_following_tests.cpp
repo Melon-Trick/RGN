@@ -315,13 +315,15 @@ void configuration() {
             "masked invalid common layer remains invalid");
     common = settings();
     auto base = config(common, work, memory);
-    memory.tracked.refuse = true;
-    auto shared = NavigationConfigurationBuilder().base(base).resolve({8, 1}, limits, work, memory);
-    memory.tracked.refuse = false;
-    require(shared.configuration && shared.configuration->followingStatistics().sharedTable
-                && shared.configuration->values().following->weights.data()
-                       == base.values().following->weights.data(),
-            "unchanged base shares block without allocation");
+    auto sharedLimits = limits;
+    sharedLimits.maximumFollowingBytes = 0;
+    auto shared =
+        NavigationConfigurationBuilder().base(base).resolve({8, 1}, sharedLimits, work, memory);
+    require(
+        shared.configuration && shared.configuration->followingStatistics().sharedTable
+            && shared.configuration->values().following->weights.data()
+                   == base.values().following->weights.data(),
+        "unchanged base shares its block under zero new table quota; metadata uses the upstream");
     auto restricted = NavigationConfigurationBuilder().base(base).requestPolicy({}).resolve(
         {9, 1}, limits, work, memory);
     require(restricted.configuration

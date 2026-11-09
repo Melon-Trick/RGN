@@ -3,6 +3,9 @@
 #include <rgn/navigation/navigation.h>
 #include "support/tracking_resource.h"
 #include <array>
+#include <charconv>
+#include <chrono>
+#include <vector>
 #include <cstdio>
 #include <functional>
 #include <stdexcept>
@@ -44,6 +47,24 @@ struct ProbeModel final : MovementModel {
     MovementBoundsResult
     bounds(const MovementCandidate&, double, double, WorkContext&) const override {
         return {MovementStatus::unsupported, {}};
+    }
+};
+struct RetirementResource final : std::pmr::memory_resource {
+    rgn_tests::TrackingResource tracked;
+    std::function<void()> retire;
+    bool armed{};
+    void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+        return tracked.allocate(bytes, alignment);
+    }
+    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+        if (armed && retire) {
+            armed = false;
+            retire();
+        }
+        tracked.deallocate(pointer, bytes, alignment);
+    }
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+        return &other == this;
     }
 };
 NavigationConfiguration resolved(WorkBudget& work,
@@ -125,10 +146,12 @@ void ownership() {
         NavigationProfileBuilder builder;
         builder.configuration(resolved(work, memory, allowed, std::make_shared<ProbeModel>()))
             .repair({std::string(searchAlgorithms::dStarLite), {4096, 8}, {4, 1}});
-        allocations = memory.allocations;
         auto result = builder.build(limits, work, memory);
-        require(result.profile && result.profile->repair && memory.allocations == allocations,
-                "native profile shares tables instead of cloning PMR payload");
+        require(result.profile && result.profile->repair
+                    && result.profile->repair->movementStatistics().sharedTable
+                    && result.profile->repair->followingStatistics().sharedTable,
+                "native profile shares tables; the new revision owns its fixed metadata");
+        allocations = memory.allocations;
         const auto& a = result.profile->configuration;
         const auto& b = *result.profile->repair;
         require(a.values().following->weights.data() == b.values().following->weights.data()
@@ -152,6 +175,8 @@ void ownership() {
     require(motion.status == SteeringStatus::ready && motion.velocity && motion.velocity->x > 0,
             "surviving native recipe reaches the existing steering service");
     survivor.reset();
+    require(memory.live > 0, "navigation builder retains its captured configuration");
+    builder = NavigationBuilder{};
     require(memory.live == 0 && memory.allocations == allocations,
             "last profile releases all quota-backed setup without a detached storage owner");
 }
@@ -234,12 +259,12 @@ void resources() {
             "nested movement refusal is preserved atomically");
     small = limits;
     small.maximumFollowingBytes = small.movements.maximumBytes = 0;
-    memory.refuse = true;
     result = builder.build(small, setup, memory);
-    memory.refuse = false;
     require(result.profile && result.profile->repair->movementStatistics().sharedTable
-                && result.profile->repair->followingStatistics().sharedTable,
-            "unchanged tables share under zero new-storage quotas without allocating");
+                && result.profile->repair->followingStatistics().sharedTable
+                && result.memory.movementResidentBytes == 0
+                && result.memory.followingResidentBytes == 0,
+            "unchanged tables use zero new table payload; fixed metadata uses the upstream");
     for (const bool mutate : {false, true}) {
         bool entered{}, rejected{};
         model->callback = [&] {
@@ -494,9 +519,260 @@ void requestResources() {
             "callback exhaustion is latched across the operation without a hidden grant");
 }
 
+void storageSharing() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    {
+        auto source = resolved(work, memory, requestAllowed, std::make_shared<ProbeModel>());
+        const auto* values = &source.values();
+        const auto allocations = memory.allocations;
+        auto copy = source;
+        auto moved = std::move(copy);
+        require(&copy.values() == values && &moved.values() == values,
+                "move and copy retain the same immutable values, including the source");
+        for (std::size_t i = 0; i < 256; ++i) {
+            auto current = source;
+            current = std::move(moved);
+            require(&current.values() == values && &moved.values() == values,
+                    "assignments acquire the same owner without invalidating views");
+        }
+        require(memory.allocations == allocations,
+                "copy/move acquisition allocates no state, key or table");
+        NavigationOverrides patch;
+        patch.search = SearchLimits{3, 6, 4096};
+        auto next = NavigationConfigurationBuilder()
+                        .base(source)
+                        .request(patch, {10, 1})
+                        .resolve({10, 1}, limits, work, memory);
+        require(next.configuration && &next.configuration->values() != values
+                    && source.values().search.maximumStates == 32
+                    && next.configuration->values().search.maximumStates == 3
+                    && next.configuration->provenance().request == SourceRevision{10, 1},
+                "new revisions publish a distinct state and never mutate the shared source");
+    }
+    require(memory.live == 0, "last shared state releases all its payload and metadata");
+}
+void storageBuilder() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    {
+        NavigationBuilder builder;
+        NavigationConfigurationBuilder pending;
+        {
+            auto source = resolved(work, memory, allowed, std::make_shared<ProbeModel>());
+            builder.configuration(source);
+            pending.base(std::move(source));
+            auto replacement = settings();
+            replacement.steering->maximumSpeed = 0;
+            auto stopped = NavigationConfigurationBuilder()
+                               .common(replacement, {20, 1})
+                               .requestPolicy({})
+                               .resolve({21, 1}, limits, work, memory);
+            require(bool(stopped.configuration), "replacement fixture");
+            source = std::move(*stopped.configuration);
+        }
+        auto copy = builder;
+        auto moved = std::move(copy);
+        SteeringRegistry registry;
+        const SteeringComposition input{.target = {{8, 0, 0}}};
+        const auto result =
+            moved.composeSteering(registry, input, MovementState{}, .25, work, memory);
+        require(result.status == SteeringStatus::ready && result.velocity && result.velocity->x > 0,
+                "builder captured the chosen state before source reassignment and destruction");
+        auto derived = pending.resolve({30, 1}, limits, work, memory);
+        require(derived.configuration
+                    && derived.configuration->values().steering->maximumSpeed == 10,
+                "base captures its snapshot across source move, reassignment and destruction");
+        auto temporary = NavigationBuilder().configuration(
+            resolved(work, memory, allowed, std::make_shared<ProbeModel>()));
+        const auto usable =
+            temporary.composeSteering(registry, input, MovementState{}, .25, work, memory);
+        require(usable.status == SteeringStatus::ready && usable.velocity && usable.velocity->x > 0,
+                "fluent temporary inputs survive until the later operation");
+    }
+    require(memory.live == 0, "all builder copies release their retained snapshots");
+}
+void storageProjection() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    std::weak_ptr<const CatalogueMovement> entry;
+    {
+        std::optional<NavigationConfiguration> source{
+            resolved(work, memory, allowed, std::make_shared<ProbeModel>())};
+        entry = source->movements().front().entry;
+        const auto version = source->provenance().effective;
+        const auto* weights = source->values().following->weights.data();
+        auto projected = source->withoutMovementSelection();
+        require(!projected.hasMovements() && !projected.movementRequestPolicy()
+                    && !projected.movementProvenance()
+                    && projected.movementStatistics().selected == 0
+                    && projected.provenance().effective == version
+                    && projected.values().following->weights.data() == weights,
+                "explicit projection omits only the movement selection and retains other owners");
+        source.reset();
+        require(entry.expired() && projected.values().following->weights.front() == 1
+                    && projected.values().steeringRecipe->axes().linear == steeringAlgorithms::seek,
+                "projection does not keep its parent or unused movement table alive");
+    }
+    entry.reset();
+    require(memory.live == 0, "projection and weak control reclaim on the durable upstream");
+}
+void storageResources() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    auto values = settings();
+    auto builder = NavigationConfigurationBuilder().common(values, {1, 1}).requestPolicy({});
+    const auto allocations = memory.allocations;
+    WorkBudget empty{0};
+    const auto noWork = builder.resolve({2, 1}, limits, empty, memory);
+    require(noWork.status == ConfigurationStatus::workLimit && !noWork.configuration
+                && memory.allocations == allocations,
+            "empty grant allocates no draft");
+    memory.refuse = true;
+    const auto failed = builder.resolve({2, 1}, limits, work, memory);
+    require(failed.status == ConfigurationStatus::allocationFailure && !failed.configuration
+                && memory.live == 0,
+            "metadata allocation failure cannot publish a snapshot");
+    memory.refuse = false;
+    {
+        auto ready = builder.resolve({2, 1}, limits, work, memory);
+        require(ready.configuration && memory.live > 0
+                    && ready.configuration->movementStatistics().residentBytes == 0
+                    && ready.configuration->followingStatistics().residentBytes == 0,
+                "fixed metadata has a durable upstream even without table payload");
+        const auto allocated = memory.allocations;
+        memory.refuse = true;
+        auto copy = *ready.configuration;
+        auto capture = NavigationBuilder().configuration(copy);
+        require(memory.allocations == allocated && &copy.values() == &ready.configuration->values(),
+                "capture/copy does not allocate even if the upstream currently refuses");
+        bool rejected{};
+        try {
+            static_cast<void>(copy.withoutMovementSelection());
+        } catch (const std::bad_alloc&) {
+            rejected = true;
+        }
+        memory.refuse = false;
+        require(rejected && &copy.values() == &ready.configuration->values(),
+                "failed explicit projection preserves the original immutable state");
+    }
+    require(memory.live == 0, "metadata owner is released after the last capture");
+    RetirementResource retiring;
+    {
+        auto selected = resolved(work, retiring);
+        auto replacementValues = settings();
+        replacementValues.maximumPathBytes = 0;
+        auto replacement = NavigationConfigurationBuilder()
+                               .common(replacementValues, {100, 1})
+                               .requestPolicy({})
+                               .resolve({101, 1}, limits, work, retiring);
+        require(bool(replacement.configuration), "retirement replacement");
+        bool observed{};
+        retiring.retire = [&] {
+            auto duringRetirement = selected;
+            observed = duringRetirement.values().maximumPathBytes == 0;
+        };
+        retiring.armed = true;
+        selected = *replacement.configuration;
+        require(observed,
+                "copy assignment publishes a complete owner before retiring its predecessor");
+        NavigationBuilder capture;
+        {
+            auto orphan = resolved(work, retiring);
+            capture.configuration(orphan);
+        }
+        SteeringRegistry registry;
+        SteeringComposition input{.target = {{8, 0, 0}}};
+        input.linear = steeringAlgorithms::seek;
+        bool refused{};
+        retiring.retire = [&] {
+            const auto nested =
+                capture.composeSteering(registry, input, MovementState{}, .25, work, retiring);
+            refused = nested.status == SteeringStatus::invalidInput;
+        };
+        retiring.armed = true;
+        capture.configuration(*replacement.configuration);
+        retiring.retire = {};
+        const auto normal =
+            capture.composeSteering(registry, input, MovementState{}, .25, work, retiring);
+        require(
+            refused && normal.status == SteeringStatus::ready && normal.velocity,
+            "capture retirement refuses nested operations then permits a fresh explicit operation");
+    }
+    require(retiring.tracked.live == 0, "retired controls leave no detached owner");
+}
+
+std::size_t positive(std::string_view text) {
+    std::size_t value{};
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+    require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() && value,
+            "positive explicit profile count");
+    return value;
+}
+// Test-only micro-driver: the caller supplies rounds AND batch. One reusable
+// vector owns batch*sizeof(configuration) inline bytes, plus selected payloads.
+// No queries, IO files, implicit retries or renewed runtime work grants.
+void copyProfile(std::size_t rounds, std::size_t batch) {
+    require(rounds <= std::numeric_limits<std::size_t>::max() / batch
+                && batch
+                       <= std::numeric_limits<std::size_t>::max() / sizeof(NavigationConfiguration),
+            "profile counters fit");
+    rgn_tests::TrackingResource memory;
+    WorkBudget setup{100000};
+    auto policy = requestAllowed;
+    policy.smoothing = true;
+    auto root = requestRoot(setup, memory, false, policy);
+    NavigationOverrides patch;
+    SmoothingSettings smoothing{"", 8, 8, 8, 8, 4096, 4096};
+    smoothing.chain = {std::string(smoothingAlgorithms::greedyShortcut),
+                       std::string(smoothingAlgorithms::catmullRom)};
+    smoothing.maximumPasses = 2;
+    patch.smoothing = std::move(smoothing);
+    auto configured = root.request({patch, {10, 1}}, limits, setup, memory);
+    require(bool(configured.profile), "copy profile configuration");
+    const auto& original = configured.profile->configuration;
+    const auto perCopy =
+        original.values().strategy.size() + original.values().smoothing->chain.size();
+    require(rounds * batch <= std::numeric_limits<std::uint64_t>::max() / perCopy,
+            "profile checksum fits");
+    std::vector<NavigationConfiguration> copies;
+    copies.reserve(batch);
+    const auto allocated = memory.allocations;
+    std::uint64_t checksum{};
+    const auto begin = std::chrono::steady_clock::now();
+    for (std::size_t round = 0; round < rounds; ++round) {
+        for (std::size_t i = 0; i < batch; ++i)
+            copies.push_back(original);
+        for (const auto& copy : copies) {
+            NavigationBuilder builder;
+            builder.configuration(copy);
+            checksum += copy.values().strategy.size() + copy.values().smoothing->chain.size();
+        }
+        copies.clear();
+    }
+    const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                             std::chrono::steady_clock::now() - begin)
+                             .count();
+    require(checksum == rounds * batch * perCopy, "all copied configuration values were observed");
+    std::printf("copies=%zu batch=%zu elapsedNs=%lld configurationSize=%zu profileSize=%zu "
+                "batchInlineBytes=%zu pmrCopyAllocations=%zu checksum=%llu\n",
+                rounds * batch,
+                batch,
+                static_cast<long long>(elapsed),
+                sizeof(NavigationConfiguration),
+                sizeof(NavigationProfile),
+                batch * sizeof(NavigationConfiguration),
+                memory.allocations - allocated,
+                static_cast<unsigned long long>(checksum));
+}
+
 } // namespace
 int main(int argc, char** argv) {
     try {
+        if (argc == 4 && std::string_view(argv[1]) == "copy-profile") {
+            copyProfile(positive(argv[2]), positive(argv[3]));
+            return 0;
+        }
         require(argc == 2, "one native profile category");
         const std::string_view category(argv[1]);
         if (category == "composition")
@@ -515,6 +791,14 @@ int main(int argc, char** argv) {
             requestLifetime();
         else if (category == "request-resources")
             requestResources();
+        else if (category == "storage-sharing")
+            storageSharing();
+        else if (category == "storage-builder")
+            storageBuilder();
+        else if (category == "storage-projection")
+            storageProjection();
+        else if (category == "storage-resources")
+            storageResources();
         else
             require(false, "unknown native profile category");
         return 0;

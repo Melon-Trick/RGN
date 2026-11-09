@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "task": "T172 P31c1",
+  "baseline": {
+    "revision": "a643ef742a315c1c1e7fb3ec5c8ed4650bdd54a2",
+    "args": [
+      "copy-profile",
+      "32768",
+      "32"
+    ],
+    "Windows": {
+      "binarySha256": "9cfc99f4c1d2b71466d0bdac594c3be0c00f17b0ed70cf5f28e96b0d150052c8",
+      "elapsedNs": [
+        792421700,
+        799155300,
+        803694100
+      ]
+    },
+    "Linux": {
+      "binarySha256": "745950907f167268a3565268ef9cd1a5e737c2960575320348df240a5e21ba04",
+      "elapsedNs": [
+        815563044,
+        809751914,
+        821928932
+      ]
+    },
+    "copies": 1048576,
+    "batch": 32,
+    "configurationSize": 1456,
+    "profileSize": 1472,
+    "batchInlineBytes": 46592,
+    "pmrCopyAllocations": 0,
+    "checksum": 11534336
+  },
+  "after": {
+    "Windows": {
+      "platform": "Windows",
+      "binarySha256": "b0ccb1b0011e239c2dd89ab85f2cb6b8d0d0b047a647cd5b57ca74e209f328c4",
+      "command": [
+        "copy-profile",
+        "32768",
+        "32"
+      ],
+      "runs": [
+        "copies=1048576 batch=32 elapsedNs=161485700 configurationSize=16 profileSize=40 batchInlineBytes=512 pmrCopyAllocations=0 checksum=11534336",
+        "copies=1048576 batch=32 elapsedNs=158064700 configurationSize=16 profileSize=40 batchInlineBytes=512 pmrCopyAllocations=0 checksum=11534336",
+        "copies=1048576 batch=32 elapsedNs=156601100 configurationSize=16 profileSize=40 batchInlineBytes=512 pmrCopyAllocations=0 checksum=11534336"
+      ]
+    },
+    "Linux": {
+      "platform": "Linux",
+      "binarySha256": "367ea402dc8addfe2d861a4e19e3283ff33184673a016c01a8726348ae1bd2fe",
+      "command": [
+        "copy-profile",
+        "32768",
+        "32"
+      ],
+      "runs": [
+        "copies=1048576 batch=32 elapsedNs=175729269 configurationSize=16 profileSize=40 batchInlineBytes=512 pmrCopyAllocations=0 checksum=11534336",
+        "copies=1048576 batch=32 elapsedNs=175795673 configurationSize=16 profileSize=40 batchInlineBytes=512 pmrCopyAllocations=0 checksum=11534336",
+        "copies=1048576 batch=32 elapsedNs=183754598 configurationSize=16 profileSize=40 batchInlineBytes=512 pmrCopyAllocations=0 checksum=11534336"
+      ]
+    }
+  },
+  "profiling": {
+    "before": {
+      "stage": "before",
+      "binarySha256": "745950907f167268a3565268ef9cd1a5e737c2960575320348df240a5e21ba04",
+      "args": [
+        "copy-profile",
+        "262144",
+        "32"
+      ],
+      "traceBytes": 5123092,
+      "foldedStacks": 246,
+      "periodWeight": 6111111050,
+      "svgBytes": 110008,
+      "svgSha256": "cd51498bf2626e4231281bd8ce12ebdf5ea6cf63fad8dd8a4aef179eb09fc363",
+      "perfVersion": "perf version 6.8.12",
+      "kernel": "6.6.87.2-microsoft-standard-WSL2"
+    },
+    "after": {
+      "stage": "after",
+      "binarySha256": "367ea402dc8addfe2d861a4e19e3283ff33184673a016c01a8726348ae1bd2fe",
+      "args": [
+        "copy-profile",
+        "262144",
+        "32"
+      ],
+      "traceBytes": 1122412,
+      "foldedStacks": 64,
+      "periodWeight": 1323232310,
+      "svgBytes": 40488,
+      "svgSha256": "a43cdc14a49b827223de5c177ea840e7a4df7f4a156c537cae0f227d8a33ca62",
+      "perfVersion": "perf version 6.8.12",
+      "kernel": "6.6.87.2-microsoft-standard-WSL2"
+    },
+    "event": "cpu-clock:u",
+    "frequencyHz": 99,
+    "callGraph": "dwarf,8192",
+    "mmapPages": 128,
+    "maximumTraceBytes": 16777216,
+    "fileSizeHardLimitBytes": 67108864,
+    "retainedLimitBytes": 524288,
+    "rawTemporaryFilesRemoved": true,
+    "buildIdCollection": false,
+    "buildIdCache": false,
+    "flameGraphSource": "tools/profiling/.cache/sources/FlameGraph",
+    "perfPath": "/usr/lib/linux-tools/6.8.0-147-generic/perf"
+  },
+  "tools": {
+    "Windows": {
+      "compiler": "GCC 13.1.0 (MinGW, CLion 2025.3)",
+      "buildType": "Debug",
+      "flags": [
+        "-g",
+        "-std=gnu++20"
+      ]
+    },
+    "Linux": {
+      "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "buildType": "Debug",
+      "flags": [
+        "-g",
+        "-std=gnu++20"
+      ]
+    }
+  },
+  "qualification": {
+    "nativePerOS": 46,
+    "cPerOS": 23,
+    "jvmTasksPerOS": 13,
+    "studioRebuilt": [
+      "rgn.studio",
+      "rgn.studio-following"
+    ],
+    "studioSmokePerOS": 2,
+    "nativeRegex": "^rgn[.](navigation-profile-(composition|ownership|permissions|resources|request-(resolution|permissions|lifetime|resources)|storage-(sharing|builder|projection|resources))|navigation-(configuration|selection|journeys|validity|resources|configuration-incremental-(resolution|permissions|snapshot)|snapshot-(admission|interruption|receipts|isolation|lifetime))|navigation-steering-recipe-(resolution|permissions|lifetime|resources)|profile-.*|navigation-following-(configuration|composition|transactions|authority|resources|recovery)|navigation-session-(native|native-dstar|native-original|ownership|authority|resources))$",
+    "cRegex": "^rgn[.]java-((profile-steering|profile-request|section-request|movement-request)-[^ ]+|(ground|volume|mixed)-contract)$",
+    "jvmTasks": [
+      ":rgn-java-bindings:testSectionRequestJava",
+      ":rgn-java-bindings:testSectionRequestPackage",
+      ":rgn-java-bindings:testProfileRequestJava",
+      ":rgn-java-bindings:testProfileRequestPackage",
+      ":rgn-java-bindings:testMovementRequestJava",
+      ":rgn-java-bindings:testMovementRequestPackage",
+      ":rgn-java-bindings:testProfileOwnerJava",
+      ":rgn-java-bindings:testProfileOwnerPackage",
+      ":rgn-java-bindings:testSteeringRecipePhaseJava",
+      ":rgn-java-bindings:testSteeringRecipePhasePackage",
+      ":rgn-java-bindings:testGroundParityJava",
+      ":rgn-java-bindings:testVolumeParityJava",
+      ":rgn-java-bindings:testMixedParityJava"
+    ],
+    "namingChangedPaths": 12,
+    "namingUnparsedChanged": [],
+    "namingDiagnostics": 0,
+    "formatOwnedFiles": 458,
+    "studioResults": [
+      {
+        "domain": "ground",
+        "trials": 1,
+        "navigation": 273401,
+        "physical": 1259,
+        "ticks": 130,
+        "phases": 6,
+        "changed": 1,
+        "peakPmr": 70884
+      },
+      {
+        "domain": "volume",
+        "trials": 1,
+        "navigation": 115820,
+        "physical": 4075,
+        "ticks": 450,
+        "phases": 3,
+        "changed": 2,
+        "peakPmr": 26088
+      }
+    ]
+  },
+  "reproduce": {
+    "build": "cmake --build build/gradle/products/rgn-kernel/native/<OS> --target rgn.navigation-profile-contracts --parallel 2",
+    "measure": "build/gradle/products/rgn-kernel/native/<OS>/rgn.navigation-profile-contracts[.exe] copy-profile 32768 32",
+    "profile": "<perf> record -B -N -e cpu-clock:u -F 99 -m 128 --call-graph dwarf,8192 --max-size=16M -o <owned temporary>/perf.data -- <Linux executable> copy-profile 262144 32",
+    "render": "perf script -i <trace> | stackcollapse-perf.pl | flamegraph.pl --title 'RGN configuration capture <stage>' --countname 'period weight'",
+    "baselineSource": "a643ef742a315c1c1e7fb3ec5c8ed4650bdd54a2 plus the same test-only copyProfile driver introduced before storage changes; the body of copyProfile is unchanged between measurements",
+    "windowsRuntimePath": "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin",
+    "notes": "No runtime file collection. Reuse configured trees. Same driver/inputs/compiler mode per OS; no RSS or release/general search throughput conclusion.",
+    "driverBodySha256": "881fa98e70dd9148f743d4cfdab5886282df4db4fc1c42ba3eec6881ee2f39d0"
+  },
+  "limits": [
+    "sizeof measures inline reserve only; shared state/control/payload remain on heap",
+    "pmrCopyAllocations excludes standard allocator traffic; zero was observed both before and after",
+    "new revisions/projections still allocate metadata and copy/validate standard settings",
+    "table quotas/statistics do not cover aggregate snapshot/capture memory or all CPU work",
+    "flamegraph period weights are not line or sample counts; finite Debug runs, not a statistical study",
+    "capture of unresolved common/profile/request inputs and complete fluent DSL remain open"
+  ]
+}

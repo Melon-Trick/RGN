@@ -164,7 +164,9 @@ void lifetime() {
                 && result.statistics.work == work.used() - before,
             "keyless current inputs use the surviving choice and count exactly one bind");
     derived.configuration.reset();
-    require(f.memory.live == 0, "the final configuration releases the recipe allocation");
+    require(f.memory.live > 0, "builder keeps the resolved recipe after input destruction");
+    builder = NavigationBuilder{};
+    require(f.memory.live == 0, "the final captured configuration releases the recipe allocation");
 }
 void resources() {
     Fixture f;

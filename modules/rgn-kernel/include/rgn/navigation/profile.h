@@ -36,9 +36,8 @@ struct NavigationProfileBuild;
 // Immutable shared tables require their upstream to outlive every copy.
 struct NavigationProfile {
     NavigationConfiguration configuration;
-    // Only an enabled repair allocates its immutable snapshot. Copies share it.
-    // Standard snapshot/control allocations are outside PMR table counters.
-    std::shared_ptr<const NavigationConfiguration> repair;
+    // The snapshot itself shares its state; no second wrapper/control owner.
+    std::optional<NavigationConfiguration> repair;
     // Pure preflight of source lineage, presence and freshness of revisions.
     // This is not permission, geometry or movement admission.
     [[nodiscard]] bool validRequestRevisions(SourceRevision,

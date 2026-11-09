@@ -1,0 +1,1745 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="630" onload="init(evt)" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="630.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >RGN configuration capture before</text>
+<text id="details" x="10.00" y="613" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="613" > </text>
+<g id="frames">
+<g >
+<title>std::_Optional_base&lt;rgn::SteeringRecipe, false, false&gt;::_Optional_base (242,424,240 period weight, 3.97%)</title><rect x="1063.2" y="389" width="46.8" height="15.0" fill="rgb(215,167,8)" rx="2" ry="2" />
+<text  x="1066.22" y="399.5" >std:..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SmoothingSettings, false, false, false&gt;::~_Optional_payload (707,070,700 period weight, 11.57%)</title><rect x="244.0" y="309" width="136.6" height="15.0" fill="rgb(210,164,34)" rx="2" ry="2" />
+<text  x="247.05" y="319.5" >std::_Optional_pa..</text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::~vector (505,050,500 period weight, 8.26%)</title><rect x="283.1" y="245" width="97.5" height="15.0" fill="rgb(233,191,52)" rx="2" ry="2" />
+<text  x="286.06" y="255.5" >std::vector..</text>
+</g>
+<g >
+<title>void std::_Destroy&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*&gt; (323,232,320 period weight, 5.29%)</title><rect x="318.2" y="213" width="62.4" height="15.0" fill="rgb(221,188,5)" rx="2" ry="2" />
+<text  x="321.17" y="223.5" >void s..</text>
+</g>
+<g >
+<title>std::__shared_count&lt; (40,404,040 period weight, 0.66%)</title><rect x="1112.0" y="389" width="7.8" height="15.0" fill="rgb(236,82,36)" rx="2" ry="2" />
+<text  x="1114.98" y="399.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (121,212,120 period weight, 1.98%)</title><rect x="1086.6" y="245" width="23.4" height="15.0" fill="rgb(219,201,48)" rx="2" ry="2" />
+<text  x="1089.63" y="255.5" >s..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::navigation_detail::FollowingConfiguration const&gt;::~shared_ptr (80,808,080 period weight, 1.32%)</title><rect x="415.7" y="357" width="15.6" height="15.0" fill="rgb(217,106,2)" rx="2" ry="2" />
+<text  x="418.69" y="367.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::end (20,202,020 period weight, 0.33%)</title><rect x="1180.2" y="549" width="3.9" height="15.0" fill="rgb(207,190,25)" rx="2" ry="2" />
+<text  x="1183.25" y="559.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::_M_destroy (636,363,630 period weight, 10.41%)</title><rect x="257.7" y="277" width="122.9" height="15.0" fill="rgb(248,173,8)" rx="2" ry="2" />
+<text  x="260.70" y="287.5" >std::_Optional_..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::_Optional_payload_base (1,747,474,730 period weight, 28.60%)</title><rect x="720.0" y="341" width="337.4" height="15.0" fill="rgb(250,64,51)" rx="2" ry="2" />
+<text  x="722.95" y="351.5" >std::_Optional_payload_base&lt;rgn::SmoothingSet..</text>
+</g>
+<g >
+<title>__GI___libc_free (50,505,050 period weight, 0.83%)</title><rect x="302.6" y="149" width="9.7" height="15.0" fill="rgb(222,228,31)" rx="2" ry="2" />
+<text  x="305.56" y="159.5" ></text>
+</g>
+<g >
+<title>char const* std::addressof&lt;char const&gt; (30,303,030 period weight, 0.50%)</title><rect x="277.2" y="165" width="5.9" height="15.0" fill="rgb(221,138,21)" rx="2" ry="2" />
+<text  x="280.21" y="175.5" ></text>
+</g>
+<g >
+<title>std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt;::deallocate (70,707,070 period weight, 1.16%)</title><rect x="302.6" y="181" width="13.6" height="15.0" fill="rgb(213,143,17)" rx="2" ry="2" />
+<text  x="305.56" y="191.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::GroundStateSampler&gt;::~shared_ptr (10,101,010 period weight, 0.17%)</title><rect x="86.1" y="469" width="1.9" height="15.0" fill="rgb(232,70,41)" rx="2" ry="2" />
+<text  x="89.07" y="479.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationFollowingSettings&gt;::_M_destroy (141,414,140 period weight, 2.31%)</title><rect x="203.1" y="277" width="27.3" height="15.0" fill="rgb(208,137,33)" rx="2" ry="2" />
+<text  x="206.09" y="287.5" >s..</text>
+</g>
+<g >
+<title>char const* std::addressof&lt;char const&gt; (40,404,040 period weight, 0.66%)</title><rect x="177.7" y="261" width="7.8" height="15.0" fill="rgb(221,212,42)" rx="2" ry="2" />
+<text  x="180.74" y="271.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (70,707,070 period weight, 1.16%)</title><rect x="1096.4" y="229" width="13.6" height="15.0" fill="rgb(236,203,11)" rx="2" ry="2" />
+<text  x="1099.38" y="239.5" ></text>
+</g>
+<g >
+<title>std::char_traits&lt;char&gt;::assign (20,202,020 period weight, 0.33%)</title><rect x="1012.5" y="133" width="3.9" height="15.0" fill="rgb(242,91,6)" rx="2" ry="2" />
+<text  x="1015.51" y="143.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration*, rgn::NavigationConfiguration&gt; (1,717,171,700 period weight, 28.10%)</title><rect x="109.5" y="453" width="331.5" height="15.0" fill="rgb(209,59,11)" rx="2" ry="2" />
+<text  x="112.47" y="463.5" >void std::_Destroy&lt;rgn::NavigationConfigurat..</text>
+</g>
+<g >
+<title>void std::_Construct&lt;rgn::SteeringRecipe, rgn::SteeringRecipe const&amp;&gt; (171,717,170 period weight, 2.81%)</title><rect x="1076.9" y="309" width="33.1" height="15.0" fill="rgb(248,185,49)" rx="2" ry="2" />
+<text  x="1079.88" y="319.5" >vo..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (40,404,040 period weight, 0.66%)</title><rect x="220.6" y="181" width="7.8" height="15.0" fill="rgb(229,156,7)" rx="2" ry="2" />
+<text  x="223.64" y="191.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration&gt; (10,101,010 period weight, 0.17%)</title><rect x="1186.1" y="549" width="1.9" height="15.0" fill="rgb(228,90,7)" rx="2" ry="2" />
+<text  x="1189.10" y="559.5" ></text>
+</g>
+<g >
+<title>_start (5,848,484,790 period weight, 95.70%)</title><rect x="12.0" y="549" width="1129.2" height="15.0" fill="rgb(245,227,11)" rx="2" ry="2" />
+<text  x="14.95" y="559.5" >_start</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::navigation_detail::MovementConfiguration const&gt;::shared_ptr (70,707,070 period weight, 1.16%)</title><rect x="1119.8" y="421" width="13.6" height="15.0" fill="rgb(230,198,28)" rx="2" ry="2" />
+<text  x="1122.79" y="431.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (20,202,020 period weight, 0.33%)</title><rect x="1164.6" y="549" width="3.9" height="15.0" fill="rgb(231,64,43)" rx="2" ry="2" />
+<text  x="1167.64" y="559.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_is_local (70,707,070 period weight, 1.16%)</title><rect x="269.4" y="213" width="13.7" height="15.0" fill="rgb(252,127,6)" rx="2" ry="2" />
+<text  x="272.40" y="223.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::length (20,202,020 period weight, 0.33%)</title><rect x="677.0" y="245" width="3.9" height="15.0" fill="rgb(249,224,20)" rx="2" ry="2" />
+<text  x="680.04" y="255.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (40,404,040 period weight, 0.66%)</title><rect x="989.1" y="133" width="7.8" height="15.0" fill="rgb(236,45,34)" rx="2" ry="2" />
+<text  x="992.11" y="143.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_dispose (80,808,080 period weight, 1.32%)</title><rect x="267.5" y="229" width="15.6" height="15.0" fill="rgb(219,136,7)" rx="2" ry="2" />
+<text  x="270.45" y="239.5" ></text>
+</g>
+<g >
+<title>decltype  (3,515,151,480 period weight, 57.52%)</title><rect x="454.7" y="453" width="678.7" height="15.0" fill="rgb(235,101,54)" rx="2" ry="2" />
+<text  x="457.69" y="463.5" >decltype </text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_create (151,515,150 period weight, 2.48%)</title><rect x="946.2" y="149" width="29.3" height="15.0" fill="rgb(217,53,48)" rx="2" ry="2" />
+<text  x="949.20" y="159.5" >st..</text>
+</g>
+<g >
+<title>std::iterator_traits&lt;char*&gt;::iterator_category std::__iterator_category&lt;char*&gt; (10,101,010 period weight, 0.17%)</title><rect x="1039.8" y="133" width="2.0" height="15.0" fill="rgb(217,88,44)" rx="2" ry="2" />
+<text  x="1042.82" y="143.5" ></text>
+</g>
+<g >
+<title>void std::_Construct&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const&amp;&gt; (909,090,900 period weight, 14.88%)</title><rect x="866.2" y="197" width="175.6" height="15.0" fill="rgb(213,43,54)" rx="2" ry="2" />
+<text  x="869.23" y="207.5" >void std::_Construct&lt;s..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (10,101,010 period weight, 0.17%)</title><rect x="171.9" y="293" width="1.9" height="15.0" fill="rgb(215,19,0)" rx="2" ry="2" />
+<text  x="174.88" y="303.5" ></text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::deallocate (70,707,070 period weight, 1.16%)</title><rect x="302.6" y="197" width="13.6" height="15.0" fill="rgb(214,225,31)" rx="2" ry="2" />
+<text  x="305.56" y="207.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::basic_string (20,202,020 period weight, 0.33%)</title><rect x="1168.5" y="549" width="3.9" height="15.0" fill="rgb(223,53,8)" rx="2" ry="2" />
+<text  x="1171.55" y="559.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::NavigationConfiguration*, std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt; &gt;::operator* (30,303,030 period weight, 0.50%)</title><rect x="49.0" y="485" width="5.9" height="15.0" fill="rgb(234,118,48)" rx="2" ry="2" />
+<text  x="52.01" y="495.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_allocate (101,010,100 period weight, 1.65%)</title><rect x="956.0" y="133" width="19.5" height="15.0" fill="rgb(229,194,36)" rx="2" ry="2" />
+<text  x="958.95" y="143.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::push_back (3,585,858,550 period weight, 58.68%)</title><rect x="441.0" y="485" width="692.4" height="15.0" fill="rgb(239,37,2)" rx="2" ry="2" />
+<text  x="444.04" y="495.5" >std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::push_..</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SmoothingSettings&gt;::operator (10,101,010 period weight, 0.17%)</title><rect x="103.6" y="485" width="2.0" height="15.0" fill="rgb(236,51,41)" rx="2" ry="2" />
+<text  x="106.62" y="495.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_Alloc_hider::_Alloc_hider (20,202,020 period weight, 0.33%)</title><rect x="1168.5" y="533" width="3.9" height="15.0" fill="rgb(218,9,40)" rx="2" ry="2" />
+<text  x="1171.55" y="543.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::navigation_detail::FollowingConfiguration const,  (40,404,040 period weight, 0.66%)</title><rect x="1112.0" y="405" width="7.8" height="15.0" fill="rgb(248,135,26)" rx="2" ry="2" />
+<text  x="1114.98" y="415.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;* std::__uninitialized_copy_a&lt;__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; (10,101,010 period weight, 0.17%)</title><rect x="1160.7" y="549" width="2.0" height="15.0" fill="rgb(221,124,41)" rx="2" ry="2" />
+<text  x="1163.74" y="559.5" ></text>
+</g>
+<g >
+<title>_int_malloc (10,101,010 period weight, 0.17%)</title><rect x="973.5" y="37" width="2.0" height="15.0" fill="rgb(212,18,32)" rx="2" ry="2" />
+<text  x="976.50" y="47.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::Volume const,  (30,303,030 period weight, 0.50%)</title><rect x="97.8" y="453" width="5.8" height="15.0" fill="rgb(233,136,46)" rx="2" ry="2" />
+<text  x="100.77" y="463.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SteeringRecipe, true, false, false&gt;::_Optional_payload_base (222,222,220 period weight, 3.64%)</title><rect x="1067.1" y="357" width="42.9" height="15.0" fill="rgb(254,214,16)" rx="2" ry="2" />
+<text  x="1070.12" y="367.5" >std:..</text>
+</g>
+<g >
+<title>rgn::SteeringRecipe::~SteeringRecipe (70,707,070 period weight, 1.16%)</title><rect x="402.0" y="261" width="13.7" height="15.0" fill="rgb(254,169,44)" rx="2" ry="2" />
+<text  x="405.03" y="271.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::~_Vector_base (161,616,160 period weight, 2.64%)</title><rect x="285.0" y="229" width="31.2" height="15.0" fill="rgb(211,43,13)" rx="2" ry="2" />
+<text  x="288.01" y="239.5" >st..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (30,303,030 period weight, 0.50%)</title><rect x="368.9" y="101" width="5.8" height="15.0" fill="rgb(221,164,45)" rx="2" ry="2" />
+<text  x="371.88" y="111.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::GroundStateSampler,  (10,101,010 period weight, 0.17%)</title><rect x="86.1" y="453" width="1.9" height="15.0" fill="rgb(235,90,38)" rx="2" ry="2" />
+<text  x="89.07" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::PathFollowingSettings::~PathFollowingSettings (121,212,120 period weight, 1.98%)</title><rect x="207.0" y="245" width="23.4" height="15.0" fill="rgb(254,137,22)" rx="2" ry="2" />
+<text  x="209.99" y="255.5" >r..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::basic_string (242,424,240 period weight, 3.97%)</title><rect x="749.2" y="277" width="46.8" height="15.0" fill="rgb(229,45,3)" rx="2" ry="2" />
+<text  x="752.21" y="287.5" >std:..</text>
+</g>
+<g >
+<title>_int_free (10,101,010 period weight, 0.17%)</title><rect x="10.0" y="533" width="2.0" height="15.0" fill="rgb(206,163,1)" rx="2" ry="2" />
+<text  x="13.00" y="543.5" ></text>
+</g>
+<g >
+<title>std::iterator_traits&lt;char*&gt;::difference_type std::distance&lt;char*&gt; (10,101,010 period weight, 0.17%)</title><rect x="690.7" y="229" width="1.9" height="15.0" fill="rgb(222,195,0)" rx="2" ry="2" />
+<text  x="693.69" y="239.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SteeringRecipe&gt;::_M_get (10,101,010 period weight, 0.17%)</title><rect x="1074.9" y="325" width="2.0" height="15.0" fill="rgb(236,228,7)" rx="2" ry="2" />
+<text  x="1077.93" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationSettings::NavigationSettings (3,191,919,160 period weight, 52.23%)</title><rect x="493.7" y="421" width="616.3" height="15.0" fill="rgb(212,128,41)" rx="2" ry="2" />
+<text  x="496.70" y="431.5" >rgn::NavigationSettings::NavigationSettings</text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::NavigationConfiguration*, std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt; &gt;::operator++ (30,303,030 period weight, 0.50%)</title><rect x="54.9" y="485" width="5.8" height="15.0" fill="rgb(245,139,39)" rx="2" ry="2" />
+<text  x="57.86" y="495.5" ></text>
+</g>
+<g >
+<title>void std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_construct&lt;char*&gt; (60,606,060 period weight, 0.99%)</title><rect x="680.9" y="245" width="11.7" height="15.0" fill="rgb(227,172,39)" rx="2" ry="2" />
+<text  x="683.94" y="255.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_copy_chars (50,505,050 period weight, 0.83%)</title><rect x="784.3" y="245" width="9.8" height="15.0" fill="rgb(242,104,28)" rx="2" ry="2" />
+<text  x="787.31" y="255.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::navigation_detail::FollowingConfiguration const&gt;::shared_ptr (50,505,050 period weight, 0.83%)</title><rect x="1110.0" y="421" width="9.8" height="15.0" fill="rgb(223,217,13)" rx="2" ry="2" />
+<text  x="1113.03" y="431.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy_aux&lt;false&gt;::__destroy&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*&gt; (323,232,320 period weight, 5.29%)</title><rect x="318.2" y="197" width="62.4" height="15.0" fill="rgb(206,119,22)" rx="2" ry="2" />
+<text  x="321.17" y="207.5" >void s..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_get_allocator (20,202,020 period weight, 0.33%)</title><rect x="755.1" y="261" width="3.9" height="15.0" fill="rgb(207,41,31)" rx="2" ry="2" />
+<text  x="758.06" y="271.5" ></text>
+</g>
+<g >
+<title>std::char_traits&lt;char&gt;::assign (20,202,020 period weight, 0.33%)</title><rect x="684.8" y="213" width="3.9" height="15.0" fill="rgb(232,212,24)" rx="2" ry="2" />
+<text  x="687.84" y="223.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::steering_detail::RecipeStorage const&gt;::shared_ptr (131,313,130 period weight, 2.15%)</title><rect x="1084.7" y="277" width="25.3" height="15.0" fill="rgb(243,210,12)" rx="2" ry="2" />
+<text  x="1087.68" y="287.5" >s..</text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;::operator++ (20,202,020 period weight, 0.33%)</title><rect x="844.8" y="197" width="3.9" height="15.0" fill="rgb(236,228,14)" rx="2" ry="2" />
+<text  x="847.78" y="207.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SmoothingSettings&gt;::~optional (777,777,770 period weight, 12.73%)</title><rect x="230.4" y="341" width="150.2" height="15.0" fill="rgb(241,144,2)" rx="2" ry="2" />
+<text  x="233.40" y="351.5" >std::optional&lt;rgn::..</text>
+</g>
+<g >
+<title>std::__new_allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt;::deallocate (70,707,070 period weight, 1.16%)</title><rect x="302.6" y="165" width="13.6" height="15.0" fill="rgb(221,133,32)" rx="2" ry="2" />
+<text  x="305.56" y="175.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_copy_chars (10,101,010 period weight, 0.17%)</title><rect x="688.7" y="229" width="2.0" height="15.0" fill="rgb(213,205,52)" rx="2" ry="2" />
+<text  x="691.74" y="239.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const&amp; std::forward&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const&amp;&gt; (20,202,020 period weight, 0.33%)</title><rect x="874.0" y="181" width="3.9" height="15.0" fill="rgb(212,168,22)" rx="2" ry="2" />
+<text  x="877.03" y="191.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_capacity (10,101,010 period weight, 0.17%)</title><rect x="936.4" y="149" width="2.0" height="15.0" fill="rgb(218,152,11)" rx="2" ry="2" />
+<text  x="939.45" y="159.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__exchange_and_add_dispatch (10,101,010 period weight, 0.17%)</title><rect x="429.3" y="293" width="2.0" height="15.0" fill="rgb(223,172,42)" rx="2" ry="2" />
+<text  x="432.34" y="303.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::MovementWorld&gt;::~shared_ptr (40,404,040 period weight, 0.66%)</title><rect x="88.0" y="469" width="7.8" height="15.0" fill="rgb(228,179,53)" rx="2" ry="2" />
+<text  x="91.02" y="479.5" ></text>
+</g>
+<g >
+<title>std::is_constant_evaluated (10,101,010 period weight, 0.17%)</title><rect x="1160.7" y="533" width="2.0" height="15.0" fill="rgb(250,10,42)" rx="2" ry="2" />
+<text  x="1163.74" y="543.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (10,101,010 period weight, 0.17%)</title><rect x="753.1" y="261" width="2.0" height="15.0" fill="rgb(249,139,39)" rx="2" ry="2" />
+<text  x="756.11" y="271.5" ></text>
+</g>
+<g >
+<title>__libc_start_call_main (5,848,484,790 period weight, 95.70%)</title><rect x="12.0" y="517" width="1129.2" height="15.0" fill="rgb(220,218,2)" rx="2" ry="2" />
+<text  x="14.95" y="527.5" >__libc_start_call_main</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::steering_detail::RecipeStorage const&gt;::~shared_ptr (70,707,070 period weight, 1.16%)</title><rect x="402.0" y="245" width="13.7" height="15.0" fill="rgb(210,101,48)" rx="2" ry="2" />
+<text  x="405.03" y="255.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_create (10,101,010 period weight, 0.17%)</title><rect x="1188.0" y="533" width="2.0" height="15.0" fill="rgb(253,106,5)" rx="2" ry="2" />
+<text  x="1191.05" y="543.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationFollowingSettings, true, false, false&gt;::_Optional_payload_base (10,101,010 period weight, 0.17%)</title><rect x="1152.9" y="549" width="2.0" height="15.0" fill="rgb(227,75,34)" rx="2" ry="2" />
+<text  x="1155.94" y="559.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (20,202,020 period weight, 0.33%)</title><rect x="920.8" y="165" width="3.9" height="15.0" fill="rgb(242,97,52)" rx="2" ry="2" />
+<text  x="923.84" y="175.5" ></text>
+</g>
+<g >
+<title>std::__new_allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt;::allocate (80,808,080 period weight, 1.32%)</title><rect x="815.5" y="181" width="15.6" height="15.0" fill="rgb(226,97,13)" rx="2" ry="2" />
+<text  x="818.52" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::_Storage&lt;rgn::SmoothingSettings, false&gt;::_Storage (10,101,010 period weight, 0.17%)</title><rect x="733.6" y="325" width="2.0" height="15.0" fill="rgb(241,76,9)" rx="2" ry="2" />
+<text  x="736.60" y="335.5" ></text>
+</g>
+<g >
+<title>std::__new_allocator&lt;char&gt;::allocate (50,505,050 period weight, 0.83%)</title><rect x="965.7" y="85" width="9.8" height="15.0" fill="rgb(252,174,10)" rx="2" ry="2" />
+<text  x="968.70" y="95.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (20,202,020 period weight, 0.33%)</title><rect x="351.3" y="101" width="3.9" height="15.0" fill="rgb(250,181,36)" rx="2" ry="2" />
+<text  x="354.32" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationSettings::~NavigationSettings (10,101,010 period weight, 0.17%)</title><rect x="1149.0" y="549" width="2.0" height="15.0" fill="rgb(220,83,18)" rx="2" ry="2" />
+<text  x="1152.04" y="559.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::NavigationFollowingSettings&gt;::~optional (10,101,010 period weight, 0.17%)</title><rect x="1149.0" y="533" width="2.0" height="15.0" fill="rgb(207,50,1)" rx="2" ry="2" />
+<text  x="1152.04" y="543.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__atomic_add_dispatch (50,505,050 period weight, 0.83%)</title><rect x="1100.3" y="213" width="9.7" height="15.0" fill="rgb(206,81,2)" rx="2" ry="2" />
+<text  x="1103.28" y="223.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::navigation_detail::MovementConfiguration const,  (40,404,040 period weight, 0.66%)</title><rect x="433.2" y="341" width="7.8" height="15.0" fill="rgb(252,178,20)" rx="2" ry="2" />
+<text  x="436.24" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::PathFollowingSettings::PathFollowingSettings (242,424,240 period weight, 3.97%)</title><rect x="645.8" y="277" width="46.8" height="15.0" fill="rgb(207,67,34)" rx="2" ry="2" />
+<text  x="648.83" y="287.5" >rgn:..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_construct&lt;char*&gt; (20,202,020 period weight, 0.33%)</title><rect x="764.8" y="245" width="3.9" height="15.0" fill="rgb(213,188,28)" rx="2" ry="2" />
+<text  x="767.81" y="255.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_set_length (80,808,080 period weight, 1.32%)</title><rect x="768.7" y="245" width="15.6" height="15.0" fill="rgb(209,47,22)" rx="2" ry="2" />
+<text  x="771.71" y="255.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::NavigationFollowingSettings&gt;::~optional (232,323,230 period weight, 3.80%)</title><rect x="185.5" y="341" width="44.9" height="15.0" fill="rgb(214,58,41)" rx="2" ry="2" />
+<text  x="188.54" y="351.5" >std:..</text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_Vector_impl_data::_Vector_impl_data (20,202,020 period weight, 0.33%)</title><rect x="831.1" y="229" width="3.9" height="15.0" fill="rgb(225,87,21)" rx="2" ry="2" />
+<text  x="834.12" y="239.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::SmoothingSettings, false, false&gt;::_Optional_base (1,858,585,840 period weight, 30.41%)</title><rect x="698.5" y="389" width="358.9" height="15.0" fill="rgb(251,145,32)" rx="2" ry="2" />
+<text  x="701.50" y="399.5" >std::_Optional_base&lt;rgn::SmoothingSettings, fals..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_Alloc_hider::~_Alloc_hider (10,101,010 period weight, 0.17%)</title><rect x="339.6" y="133" width="2.0" height="15.0" fill="rgb(245,228,11)" rx="2" ry="2" />
+<text  x="342.62" y="143.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__atomic_add_single (20,202,020 period weight, 0.33%)</title><rect x="1106.1" y="197" width="3.9" height="15.0" fill="rgb(233,211,44)" rx="2" ry="2" />
+<text  x="1109.13" y="207.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_Alloc_hider::~_Alloc_hider (10,101,010 period weight, 0.17%)</title><rect x="1172.4" y="533" width="2.0" height="15.0" fill="rgb(230,3,13)" rx="2" ry="2" />
+<text  x="1175.45" y="543.5" ></text>
+</g>
+<g >
+<title>char const* std::addressof&lt;char const&gt; (20,202,020 period weight, 0.33%)</title><rect x="376.7" y="69" width="3.9" height="15.0" fill="rgb(242,73,16)" rx="2" ry="2" />
+<text  x="379.68" y="79.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SmoothingSettings, false, false, false&gt;::_Optional_payload_base (1,848,484,830 period weight, 30.25%)</title><rect x="700.4" y="373" width="357.0" height="15.0" fill="rgb(206,146,32)" rx="2" ry="2" />
+<text  x="703.45" y="383.5" >std::_Optional_payload&lt;rgn::SmoothingSettings, f..</text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::~NavigationConfiguration (1,565,656,550 period weight, 25.62%)</title><rect x="138.7" y="373" width="302.3" height="15.0" fill="rgb(228,213,8)" rx="2" ry="2" />
+<text  x="141.73" y="383.5" >rgn::NavigationConfiguration::~Navigatio..</text>
+</g>
+<g >
+<title>rgn::NavigationSettings::NavigationSettings (20,202,020 period weight, 0.33%)</title><rect x="1145.1" y="549" width="3.9" height="15.0" fill="rgb(225,147,51)" rx="2" ry="2" />
+<text  x="1148.14" y="559.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::MovementWorld,  (30,303,030 period weight, 0.50%)</title><rect x="90.0" y="453" width="5.8" height="15.0" fill="rgb(239,0,21)" rx="2" ry="2" />
+<text  x="92.97" y="463.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SteeringRecipe, false, false, false&gt;::~_Optional_payload (171,717,170 period weight, 2.81%)</title><rect x="382.5" y="309" width="33.2" height="15.0" fill="rgb(206,13,16)" rx="2" ry="2" />
+<text  x="385.53" y="319.5" >st..</text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::begin (30,303,030 period weight, 0.50%)</title><rect x="1041.8" y="261" width="5.8" height="15.0" fill="rgb(232,30,30)" rx="2" ry="2" />
+<text  x="1044.77" y="271.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::_M_reset (656,565,650 period weight, 10.74%)</title><rect x="253.8" y="293" width="126.8" height="15.0" fill="rgb(206,171,49)" rx="2" ry="2" />
+<text  x="256.80" y="303.5" >std::_Optional_..</text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_M_get_Tp_allocator (10,101,010 period weight, 0.17%)</title><rect x="1184.1" y="533" width="2.0" height="15.0" fill="rgb(218,13,11)" rx="2" ry="2" />
+<text  x="1187.15" y="543.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::basic_string (848,484,840 period weight, 13.88%)</title><rect x="877.9" y="181" width="163.9" height="15.0" fill="rgb(242,21,22)" rx="2" ry="2" />
+<text  x="880.93" y="191.5" >std::__cxx11::basic_s..</text>
+</g>
+<g >
+<title>char const* std::__addressof&lt;char const&gt; (20,202,020 period weight, 0.33%)</title><rect x="181.6" y="245" width="3.9" height="15.0" fill="rgb(208,174,14)" rx="2" ry="2" />
+<text  x="184.64" y="255.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_copy (101,010,100 period weight, 1.65%)</title><rect x="1018.4" y="133" width="19.5" height="15.0" fill="rgb(206,53,12)" rx="2" ry="2" />
+<text  x="1021.36" y="143.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_dispose (121,212,120 period weight, 1.98%)</title><rect x="162.1" y="325" width="23.4" height="15.0" fill="rgb(238,196,4)" rx="2" ry="2" />
+<text  x="165.13" y="335.5" >s..</text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;::operator* (20,202,020 period weight, 0.33%)</title><rect x="840.9" y="197" width="3.9" height="15.0" fill="rgb(253,184,48)" rx="2" ry="2" />
+<text  x="843.88" y="207.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; (333,333,330 period weight, 5.45%)</title><rect x="316.2" y="229" width="64.4" height="15.0" fill="rgb(239,127,0)" rx="2" ry="2" />
+<text  x="319.21" y="239.5" >void st..</text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_M_deallocate (20,202,020 period weight, 0.33%)</title><rect x="1156.8" y="549" width="3.9" height="15.0" fill="rgb(225,208,40)" rx="2" ry="2" />
+<text  x="1159.84" y="559.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (80,808,080 period weight, 1.32%)</title><rect x="560.0" y="389" width="15.6" height="15.0" fill="rgb(229,44,46)" rx="2" ry="2" />
+<text  x="563.02" y="399.5" ></text>
+</g>
+<g >
+<title> (10,101,010 period weight, 0.17%)</title><rect x="103.6" y="469" width="2.0" height="15.0" fill="rgb(209,10,8)" rx="2" ry="2" />
+<text  x="106.62" y="479.5" ></text>
+</g>
+<g >
+<title>std::char_traits&lt;char&gt;::copy (60,606,060 period weight, 0.99%)</title><rect x="1026.2" y="117" width="11.7" height="15.0" fill="rgb(241,32,17)" rx="2" ry="2" />
+<text  x="1029.17" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration const&amp; std::forward&lt;rgn::NavigationConfiguration const&amp;&gt; (20,202,020 period weight, 0.33%)</title><rect x="464.4" y="437" width="3.9" height="15.0" fill="rgb(222,23,53)" rx="2" ry="2" />
+<text  x="467.45" y="447.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::navigation_detail::MovementConfiguration const,  (60,606,060 period weight, 0.99%)</title><rect x="1121.7" y="405" width="11.7" height="15.0" fill="rgb(233,18,13)" rx="2" ry="2" />
+<text  x="1124.74" y="415.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_is_local (111,111,110 period weight, 1.82%)</title><rect x="359.1" y="117" width="21.5" height="15.0" fill="rgb(225,57,7)" rx="2" ry="2" />
+<text  x="362.12" y="127.5" >s..</text>
+</g>
+<g >
+<title>std::char_traits&lt;char&gt;::assign (10,101,010 period weight, 0.17%)</title><rect x="585.4" y="357" width="1.9" height="15.0" fill="rgb(247,129,42)" rx="2" ry="2" />
+<text  x="588.37" y="367.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;* std::uninitialized_copy&lt;__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*&gt; (1,060,606,050 period weight, 17.36%)</title><rect x="837.0" y="245" width="204.8" height="15.0" fill="rgb(216,180,38)" rx="2" ry="2" />
+<text  x="839.98" y="255.5" >std::__cxx11::basic_string..</text>
+</g>
+<g >
+<title>__libc_start_main_impl (5,848,484,790 period weight, 95.70%)</title><rect x="12.0" y="533" width="1129.2" height="15.0" fill="rgb(225,116,53)" rx="2" ry="2" />
+<text  x="14.95" y="543.5" >__libc_start_main_impl</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::~basic_string (111,111,110 period weight, 1.82%)</title><rect x="208.9" y="229" width="21.5" height="15.0" fill="rgb(234,226,3)" rx="2" ry="2" />
+<text  x="211.94" y="239.5" >s..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_Alloc_hider::~_Alloc_hider (10,101,010 period weight, 0.17%)</title><rect x="208.9" y="213" width="2.0" height="15.0" fill="rgb(232,160,23)" rx="2" ry="2" />
+<text  x="211.94" y="223.5" ></text>
+</g>
+<g >
+<title>rgn.navigation- (6,111,111,050 period weight, 100.00%)</title><rect x="10.0" y="565" width="1180.0" height="15.0" fill="rgb(205,209,31)" rx="2" ry="2" />
+<text  x="13.00" y="575.5" >rgn.navigation-</text>
+</g>
+<g >
+<title>_int_malloc (30,303,030 period weight, 0.50%)</title><rect x="821.4" y="133" width="5.8" height="15.0" fill="rgb(214,163,42)" rx="2" ry="2" />
+<text  x="824.37" y="143.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;* std::__do_uninit_copy&lt;__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*&gt; (1,060,606,050 period weight, 17.36%)</title><rect x="837.0" y="213" width="204.8" height="15.0" fill="rgb(243,142,50)" rx="2" ry="2" />
+<text  x="839.98" y="223.5" >std::__cxx11::basic_string..</text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::vector (10,101,010 period weight, 0.17%)</title><rect x="1184.1" y="549" width="2.0" height="15.0" fill="rgb(240,161,34)" rx="2" ry="2" />
+<text  x="1187.15" y="559.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationFollowingSettings, true, false, false&gt;::_Optional_payload_base (383,838,380 period weight, 6.28%)</title><rect x="618.5" y="357" width="74.1" height="15.0" fill="rgb(240,101,33)" rx="2" ry="2" />
+<text  x="621.53" y="367.5" >std::_Op..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::navigation_detail::FollowingConfiguration const,  (70,707,070 period weight, 1.16%)</title><rect x="417.6" y="341" width="13.7" height="15.0" fill="rgb(235,221,44)" rx="2" ry="2" />
+<text  x="420.64" y="351.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (70,707,070 period weight, 1.16%)</title><rect x="402.0" y="213" width="13.7" height="15.0" fill="rgb(225,169,20)" rx="2" ry="2" />
+<text  x="405.03" y="223.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_M_create_storage (121,212,120 period weight, 1.98%)</title><rect x="807.7" y="245" width="23.4" height="15.0" fill="rgb(238,64,0)" rx="2" ry="2" />
+<text  x="810.72" y="255.5" >s..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (10,101,010 period weight, 0.17%)</title><rect x="759.0" y="261" width="1.9" height="15.0" fill="rgb(237,48,8)" rx="2" ry="2" />
+<text  x="761.96" y="271.5" ></text>
+</g>
+<g >
+<title>operator delete (20,202,020 period weight, 0.33%)</title><rect x="312.3" y="149" width="3.9" height="15.0" fill="rgb(230,73,37)" rx="2" ry="2" />
+<text  x="315.31" y="159.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::NavigationFollowingSettings, false, false&gt;::~_Optional_base (222,222,220 period weight, 3.64%)</title><rect x="187.5" y="325" width="42.9" height="15.0" fill="rgb(235,216,19)" rx="2" ry="2" />
+<text  x="190.49" y="335.5" >std:..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::navigation_detail::FollowingConfiguration const,  (10,101,010 period weight, 0.17%)</title><rect x="1178.3" y="533" width="1.9" height="15.0" fill="rgb(245,146,39)" rx="2" ry="2" />
+<text  x="1181.30" y="543.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;::__normal_iterator (30,303,030 period weight, 0.50%)</title><rect x="1051.5" y="245" width="5.9" height="15.0" fill="rgb(215,115,45)" rx="2" ry="2" />
+<text  x="1054.52" y="255.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_get_allocator (20,202,020 period weight, 0.33%)</title><rect x="916.9" y="165" width="3.9" height="15.0" fill="rgb(221,146,30)" rx="2" ry="2" />
+<text  x="919.94" y="175.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::SmoothingSettings, false, false&gt;::~_Optional_base (10,101,010 period weight, 0.17%)</title><rect x="1151.0" y="549" width="1.9" height="15.0" fill="rgb(216,27,14)" rx="2" ry="2" />
+<text  x="1153.99" y="559.5" ></text>
+</g>
+<g >
+<title>__GI___libc_malloc (70,707,070 period weight, 1.16%)</title><rect x="817.5" y="149" width="13.6" height="15.0" fill="rgb(247,94,22)" rx="2" ry="2" />
+<text  x="820.47" y="159.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__exchange_and_add_single (10,101,010 period weight, 0.17%)</title><rect x="429.3" y="277" width="2.0" height="15.0" fill="rgb(241,15,46)" rx="2" ry="2" />
+<text  x="432.34" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationFollowingSettings const&amp; std::forward&lt;rgn::NavigationFollowingSettings const&amp;&gt; (20,202,020 period weight, 0.33%)</title><rect x="628.3" y="293" width="3.9" height="15.0" fill="rgb(230,184,5)" rx="2" ry="2" />
+<text  x="631.28" y="303.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SteeringRecipe, true, false, false&gt;::~_Optional_payload (40,404,040 period weight, 0.66%)</title><rect x="388.4" y="293" width="7.8" height="15.0" fill="rgb(231,135,14)" rx="2" ry="2" />
+<text  x="391.38" y="303.5" ></text>
+</g>
+<g >
+<title>void std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::_M_construct&lt;rgn::SmoothingSettings const&amp;&gt; (1,666,666,650 period weight, 27.27%)</title><rect x="735.6" y="325" width="321.8" height="15.0" fill="rgb(242,98,31)" rx="2" ry="2" />
+<text  x="738.55" y="335.5" >void std::_Optional_payload_base&lt;rgn::Smoot..</text>
+</g>
+<g >
+<title>rgn::SmoothingSettings const&amp; std::forward&lt;rgn::SmoothingSettings const&amp;&gt; (10,101,010 period weight, 0.17%)</title><rect x="739.5" y="293" width="1.9" height="15.0" fill="rgb(218,5,12)" rx="2" ry="2" />
+<text  x="742.45" y="303.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SmoothingSettings, true, false, false&gt;::_Optional_payload_base (1,777,777,760 period weight, 29.09%)</title><rect x="714.1" y="357" width="343.3" height="15.0" fill="rgb(209,118,10)" rx="2" ry="2" />
+<text  x="717.10" y="367.5" >std::_Optional_payload&lt;rgn::SmoothingSettings,..</text>
+</g>
+<g >
+<title>rgn::SteeringRecipe const&amp; std::forward&lt;rgn::SteeringRecipe const&amp;&gt; (10,101,010 period weight, 0.17%)</title><rect x="1080.8" y="293" width="1.9" height="15.0" fill="rgb(219,116,16)" rx="2" ry="2" />
+<text  x="1083.78" y="303.5" ></text>
+</g>
+<g >
+<title>_int_free (40,404,040 period weight, 0.66%)</title><rect x="304.5" y="133" width="7.8" height="15.0" fill="rgb(221,112,42)" rx="2" ry="2" />
+<text  x="307.51" y="143.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::~basic_string (10,101,010 period weight, 0.17%)</title><rect x="1172.4" y="549" width="2.0" height="15.0" fill="rgb(238,4,48)" rx="2" ry="2" />
+<text  x="1175.45" y="559.5" ></text>
+</g>
+<g >
+<title>__GI___libc_malloc (20,202,020 period weight, 0.33%)</title><rect x="971.6" y="53" width="3.9" height="15.0" fill="rgb(247,201,20)" rx="2" ry="2" />
+<text  x="974.55" y="63.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (40,404,040 period weight, 0.66%)</title><rect x="407.9" y="197" width="7.8" height="15.0" fill="rgb(225,53,38)" rx="2" ry="2" />
+<text  x="410.88" y="207.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (20,202,020 period weight, 0.33%)</title><rect x="99.7" y="437" width="3.9" height="15.0" fill="rgb(246,229,3)" rx="2" ry="2" />
+<text  x="102.72" y="447.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::NavigationFollowingSettings, false, false&gt;::_Optional_base (434,343,430 period weight, 7.11%)</title><rect x="608.8" y="389" width="83.8" height="15.0" fill="rgb(239,128,22)" rx="2" ry="2" />
+<text  x="611.78" y="399.5" >std::_Opt..</text>
+</g>
+<g >
+<title>tcache_get_n (20,202,020 period weight, 0.33%)</title><rect x="827.2" y="117" width="3.9" height="15.0" fill="rgb(252,194,15)" rx="2" ry="2" />
+<text  x="830.22" y="127.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::~_Optional_payload_base (20,202,020 period weight, 0.33%)</title><rect x="249.9" y="277" width="3.9" height="15.0" fill="rgb(236,171,45)" rx="2" ry="2" />
+<text  x="252.90" y="287.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_copy (50,505,050 period weight, 0.83%)</title><rect x="784.3" y="229" width="9.8" height="15.0" fill="rgb(235,113,21)" rx="2" ry="2" />
+<text  x="787.31" y="239.5" ></text>
+</g>
+<g >
+<title>std::remove_reference&lt;std::allocator&lt;char&gt;&amp;&gt;::type&amp;&amp; std::move&lt;std::allocator&lt;char&gt;&amp;&gt; (10,101,010 period weight, 0.17%)</title><rect x="907.2" y="149" width="1.9" height="15.0" fill="rgb(211,105,36)" rx="2" ry="2" />
+<text  x="910.19" y="159.5" ></text>
+</g>
+<g >
+<title>std::char_traits&lt;char&gt;::copy (20,202,020 period weight, 0.33%)</title><rect x="790.2" y="213" width="3.9" height="15.0" fill="rgb(232,143,23)" rx="2" ry="2" />
+<text  x="793.17" y="223.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_Alloc_hider::_Alloc_hider (50,505,050 period weight, 0.83%)</title><rect x="899.4" y="165" width="9.7" height="15.0" fill="rgb(226,115,29)" rx="2" ry="2" />
+<text  x="902.39" y="175.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::_M_reset (10,101,010 period weight, 0.17%)</title><rect x="1154.9" y="533" width="1.9" height="15.0" fill="rgb(227,91,46)" rx="2" ry="2" />
+<text  x="1157.89" y="543.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (30,303,030 period weight, 0.50%)</title><rect x="1127.6" y="373" width="5.8" height="15.0" fill="rgb(212,162,12)" rx="2" ry="2" />
+<text  x="1130.59" y="383.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::NavigationFollowingSettings&gt;::optional (444,444,440 period weight, 7.27%)</title><rect x="606.8" y="405" width="85.8" height="15.0" fill="rgb(219,34,9)" rx="2" ry="2" />
+<text  x="609.83" y="415.5" >std::optio..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_copy_chars (111,111,110 period weight, 1.82%)</title><rect x="1016.4" y="149" width="21.5" height="15.0" fill="rgb(223,209,53)" rx="2" ry="2" />
+<text  x="1019.41" y="159.5" >s..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::~basic_string (131,313,130 period weight, 2.15%)</title><rect x="160.2" y="341" width="25.3" height="15.0" fill="rgb(231,23,2)" rx="2" ry="2" />
+<text  x="163.18" y="351.5" >s..</text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char*, char, false&gt;::pointer_to (10,101,010 period weight, 0.17%)</title><rect x="759.0" y="245" width="1.9" height="15.0" fill="rgb(243,21,35)" rx="2" ry="2" />
+<text  x="761.96" y="255.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (20,202,020 period weight, 0.33%)</title><rect x="91.9" y="437" width="3.9" height="15.0" fill="rgb(206,124,40)" rx="2" ry="2" />
+<text  x="94.92" y="447.5" ></text>
+</g>
+<g >
+<title>void std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_construct&lt;char*&gt; (181,818,180 period weight, 2.98%)</title><rect x="760.9" y="261" width="35.1" height="15.0" fill="rgb(206,138,0)" rx="2" ry="2" />
+<text  x="763.91" y="271.5" >vo..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;* std::__uninitialized_copy_a&lt;__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; (1,070,707,060 period weight, 17.52%)</title><rect x="835.0" y="261" width="206.8" height="15.0" fill="rgb(254,20,12)" rx="2" ry="2" />
+<text  x="838.02" y="271.5" >std::__cxx11::basic_string&lt;..</text>
+</g>
+<g >
+<title>rgn::NavigationFollowingSettings::NavigationFollowingSettings (313,131,310 period weight, 5.12%)</title><rect x="632.2" y="293" width="60.4" height="15.0" fill="rgb(234,30,0)" rx="2" ry="2" />
+<text  x="635.18" y="303.5" >rgn::N..</text>
+</g>
+<g >
+<title>void std::destroy_at&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; (242,424,240 period weight, 3.97%)</title><rect x="333.8" y="165" width="46.8" height="15.0" fill="rgb(247,165,46)" rx="2" ry="2" />
+<text  x="336.77" y="175.5" >void..</text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;::__normal_iterator (20,202,020 period weight, 0.33%)</title><rect x="1180.2" y="533" width="3.9" height="15.0" fill="rgb(213,60,21)" rx="2" ry="2" />
+<text  x="1183.25" y="543.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::length (10,101,010 period weight, 0.17%)</title><rect x="924.7" y="165" width="2.0" height="15.0" fill="rgb(231,112,38)" rx="2" ry="2" />
+<text  x="927.74" y="175.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SteeringRecipe&gt;::~_Optional_payload_base (20,202,020 period weight, 0.33%)</title><rect x="392.3" y="277" width="3.9" height="15.0" fill="rgb(254,24,12)" rx="2" ry="2" />
+<text  x="395.28" y="287.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_dispose (101,010,100 period weight, 1.65%)</title><rect x="210.9" y="213" width="19.5" height="15.0" fill="rgb(234,3,7)" rx="2" ry="2" />
+<text  x="213.89" y="223.5" ></text>
+</g>
+<g >
+<title>void std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_construct&lt;char*&gt; (151,515,150 period weight, 2.48%)</title><rect x="577.6" y="389" width="29.2" height="15.0" fill="rgb(232,12,20)" rx="2" ry="2" />
+<text  x="580.57" y="399.5" >vo..</text>
+</g>
+<g >
+<title>std::allocator&lt;char&gt;::allocate (70,707,070 period weight, 1.16%)</title><rect x="961.8" y="101" width="13.7" height="15.0" fill="rgb(230,3,20)" rx="2" ry="2" />
+<text  x="964.80" y="111.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::NavigationFollowingSettings&gt;::~optional (10,101,010 period weight, 0.17%)</title><rect x="1174.4" y="549" width="1.9" height="15.0" fill="rgb(213,200,5)" rx="2" ry="2" />
+<text  x="1177.40" y="559.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationFollowingSettings&gt;::_Optional_payload_base (10,101,010 period weight, 0.17%)</title><rect x="1152.9" y="533" width="2.0" height="15.0" fill="rgb(243,34,48)" rx="2" ry="2" />
+<text  x="1155.94" y="543.5" ></text>
+</g>
+<g >
+<title>void std::_Optional_payload_base&lt;rgn::SteeringRecipe&gt;::_M_construct&lt;rgn::SteeringRecipe const&amp;&gt; (171,717,170 period weight, 2.81%)</title><rect x="1076.9" y="325" width="33.1" height="15.0" fill="rgb(224,77,48)" rx="2" ry="2" />
+<text  x="1079.88" y="335.5" >vo..</text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::configuring (30,303,030 period weight, 0.50%)</title><rect x="70.5" y="469" width="5.8" height="15.0" fill="rgb(243,17,3)" rx="2" ry="2" />
+<text  x="73.46" y="479.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (40,404,040 period weight, 0.66%)</title><rect x="975.5" y="149" width="7.8" height="15.0" fill="rgb(230,154,41)" rx="2" ry="2" />
+<text  x="978.45" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::SteeringRecipe::SteeringRecipe (141,414,140 period weight, 2.31%)</title><rect x="1082.7" y="293" width="27.3" height="15.0" fill="rgb(245,131,5)" rx="2" ry="2" />
+<text  x="1085.73" y="303.5" >r..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_Alloc_hider::_Alloc_hider (40,404,040 period weight, 0.66%)</title><rect x="552.2" y="389" width="7.8" height="15.0" fill="rgb(207,208,54)" rx="2" ry="2" />
+<text  x="555.21" y="399.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (40,404,040 period weight, 0.66%)</title><rect x="1125.6" y="389" width="7.8" height="15.0" fill="rgb(214,185,0)" rx="2" ry="2" />
+<text  x="1128.64" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration const&amp; std::forward&lt;rgn::NavigationConfiguration const&amp;&gt; (20,202,020 period weight, 0.33%)</title><rect x="1141.2" y="533" width="3.9" height="15.0" fill="rgb(236,36,37)" rx="2" ry="2" />
+<text  x="1144.24" y="543.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::_M_erase_at_end (1,737,373,720 period weight, 28.43%)</title><rect x="105.6" y="469" width="335.4" height="15.0" fill="rgb(237,160,28)" rx="2" ry="2" />
+<text  x="108.57" y="479.5" >std::vector&lt;rgn::NavigationConfiguration, std..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (30,303,030 period weight, 0.50%)</title><rect x="374.7" y="101" width="5.9" height="15.0" fill="rgb(232,207,8)" rx="2" ry="2" />
+<text  x="377.73" y="111.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::SteeringRecipe, false, false&gt;::~_Optional_base (181,818,180 period weight, 2.98%)</title><rect x="380.6" y="325" width="35.1" height="15.0" fill="rgb(218,215,25)" rx="2" ry="2" />
+<text  x="383.58" y="335.5" >st..</text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char*, char, false&gt;::pointer_to (10,101,010 period weight, 0.17%)</title><rect x="1166.6" y="533" width="1.9" height="15.0" fill="rgb(247,72,7)" rx="2" ry="2" />
+<text  x="1169.60" y="543.5" ></text>
+</g>
+<g >
+<title>std::__is_constant_evaluated (10,101,010 period weight, 0.17%)</title><rect x="686.8" y="197" width="1.9" height="15.0" fill="rgb(252,71,24)" rx="2" ry="2" />
+<text  x="689.79" y="207.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::GroundMesh const&gt;::~shared_ptr (30,303,030 period weight, 0.50%)</title><rect x="80.2" y="469" width="5.9" height="15.0" fill="rgb(240,229,35)" rx="2" ry="2" />
+<text  x="83.21" y="479.5" ></text>
+</g>
+<g >
+<title>operator new (10,101,010 period weight, 0.17%)</title><rect x="1078.8" y="293" width="2.0" height="15.0" fill="rgb(230,10,15)" rx="2" ry="2" />
+<text  x="1081.83" y="303.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_create (10,101,010 period weight, 0.17%)</title><rect x="1162.7" y="549" width="1.9" height="15.0" fill="rgb(240,107,12)" rx="2" ry="2" />
+<text  x="1165.69" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::~NavigationBuilder (141,414,140 period weight, 2.31%)</title><rect x="76.3" y="485" width="27.3" height="15.0" fill="rgb(230,95,30)" rx="2" ry="2" />
+<text  x="79.31" y="495.5" >r..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::Volume const&gt;::~shared_ptr (40,404,040 period weight, 0.66%)</title><rect x="95.8" y="469" width="7.8" height="15.0" fill="rgb(250,79,16)" rx="2" ry="2" />
+<text  x="98.82" y="479.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_Alloc_hider::_Alloc_hider (30,303,030 period weight, 0.50%)</title><rect x="663.4" y="245" width="5.8" height="15.0" fill="rgb(234,93,6)" rx="2" ry="2" />
+<text  x="666.39" y="255.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (40,404,040 period weight, 0.66%)</title><rect x="275.3" y="197" width="7.8" height="15.0" fill="rgb(213,71,53)" rx="2" ry="2" />
+<text  x="278.26" y="207.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SteeringRecipe&gt;::_M_reset (101,010,100 period weight, 1.65%)</title><rect x="396.2" y="293" width="19.5" height="15.0" fill="rgb(213,160,3)" rx="2" ry="2" />
+<text  x="399.18" y="303.5" ></text>
+</g>
+<g >
+<title>char* std::addressof&lt;char&gt; (10,101,010 period weight, 0.17%)</title><rect x="922.8" y="133" width="1.9" height="15.0" fill="rgb(216,221,5)" rx="2" ry="2" />
+<text  x="925.79" y="143.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_copy_chars (60,606,060 period weight, 0.99%)</title><rect x="587.3" y="373" width="11.7" height="15.0" fill="rgb(232,208,35)" rx="2" ry="2" />
+<text  x="590.32" y="383.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::end (50,505,050 period weight, 0.83%)</title><rect x="1047.6" y="261" width="9.8" height="15.0" fill="rgb(252,135,37)" rx="2" ry="2" />
+<text  x="1050.62" y="271.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::SmoothingSettings, std::_Optional_base&lt;rgn::SmoothingSettings, false, false&gt; &gt;::_M_get (10,101,010 period weight, 0.17%)</title><rect x="103.6" y="453" width="2.0" height="15.0" fill="rgb(227,154,35)" rx="2" ry="2" />
+<text  x="106.62" y="463.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationFollowingSettings, true, false, false&gt;::~_Optional_payload (20,202,020 period weight, 0.33%)</title><rect x="189.4" y="293" width="3.9" height="15.0" fill="rgb(218,20,39)" rx="2" ry="2" />
+<text  x="192.44" y="303.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_is_local (90,909,090 period weight, 1.49%)</title><rect x="168.0" y="309" width="17.5" height="15.0" fill="rgb(237,191,45)" rx="2" ry="2" />
+<text  x="170.98" y="319.5" ></text>
+</g>
+<g >
+<title>void std::_Construct&lt;rgn::SmoothingSettings, rgn::SmoothingSettings const&amp;&gt; (1,646,464,630 period weight, 26.94%)</title><rect x="739.5" y="309" width="317.9" height="15.0" fill="rgb(234,168,32)" rx="2" ry="2" />
+<text  x="742.45" y="319.5" >void std::_Construct&lt;rgn::SmoothingSetting..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::steering_detail::RecipeStorage const,  (131,313,130 period weight, 2.15%)</title><rect x="1084.7" y="261" width="25.3" height="15.0" fill="rgb(244,103,4)" rx="2" ry="2" />
+<text  x="1087.68" y="271.5" >s..</text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char*, char, false&gt;::pointer_to (10,101,010 period weight, 0.17%)</title><rect x="922.8" y="149" width="1.9" height="15.0" fill="rgb(229,71,30)" rx="2" ry="2" />
+<text  x="925.79" y="159.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_Vector_base (151,515,150 period weight, 2.48%)</title><rect x="805.8" y="261" width="29.2" height="15.0" fill="rgb(223,18,15)" rx="2" ry="2" />
+<text  x="808.77" y="271.5" >st..</text>
+</g>
+<g >
+<title>char const* std::__addressof&lt;char const&gt; (30,303,030 period weight, 0.50%)</title><rect x="277.2" y="149" width="5.9" height="15.0" fill="rgb(251,174,13)" rx="2" ry="2" />
+<text  x="280.21" y="159.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_get_allocator (10,101,010 period weight, 0.17%)</title><rect x="954.0" y="133" width="2.0" height="15.0" fill="rgb(253,59,50)" rx="2" ry="2" />
+<text  x="957.00" y="143.5" ></text>
+</g>
+<g >
+<title>std::remove_reference&lt;std::allocator&lt;char&gt;&amp;&gt;::type&amp;&amp; std::move&lt;std::allocator&lt;char&gt;&amp;&gt; (10,101,010 period weight, 0.17%)</title><rect x="667.3" y="229" width="1.9" height="15.0" fill="rgb(230,135,30)" rx="2" ry="2" />
+<text  x="670.29" y="239.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_M_deallocate (111,111,110 period weight, 1.82%)</title><rect x="294.8" y="213" width="21.4" height="15.0" fill="rgb(249,55,0)" rx="2" ry="2" />
+<text  x="297.76" y="223.5" >s..</text>
+</g>
+<g >
+<title>std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt;::allocate (80,808,080 period weight, 1.32%)</title><rect x="815.5" y="197" width="15.6" height="15.0" fill="rgb(216,65,12)" rx="2" ry="2" />
+<text  x="818.52" y="207.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (10,101,010 period weight, 0.17%)</title><rect x="439.1" y="309" width="1.9" height="15.0" fill="rgb(242,76,46)" rx="2" ry="2" />
+<text  x="442.09" y="319.5" ></text>
+</g>
+<g >
+<title>std::iterator_traits&lt;char*&gt;::difference_type std::distance&lt;char*&gt; (40,404,040 period weight, 0.66%)</title><rect x="599.0" y="373" width="7.8" height="15.0" fill="rgb(215,31,26)" rx="2" ry="2" />
+<text  x="602.02" y="383.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_set_length (40,404,040 period weight, 0.66%)</title><rect x="579.5" y="373" width="7.8" height="15.0" fill="rgb(252,44,18)" rx="2" ry="2" />
+<text  x="582.52" y="383.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::construct&lt;rgn::NavigationConfiguration, rgn::NavigationConfiguration const&amp;&gt; (3,515,151,480 period weight, 57.52%)</title><rect x="454.7" y="469" width="678.7" height="15.0" fill="rgb(232,135,54)" rx="2" ry="2" />
+<text  x="457.69" y="479.5" >void std::allocator_traits&lt;std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::construct&lt;rgn::Nav..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_is_local (90,909,090 period weight, 1.49%)</title><rect x="212.8" y="197" width="17.6" height="15.0" fill="rgb(245,88,33)" rx="2" ry="2" />
+<text  x="215.84" y="207.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SmoothingSettings&gt;::optional (10,101,010 period weight, 0.17%)</title><rect x="1147.1" y="533" width="1.9" height="15.0" fill="rgb(227,175,11)" rx="2" ry="2" />
+<text  x="1150.09" y="543.5" ></text>
+</g>
+<g >
+<title>void std::_Construct&lt;rgn::NavigationFollowingSettings, rgn::NavigationFollowingSettings const&amp;&gt; (353,535,350 period weight, 5.79%)</title><rect x="624.4" y="309" width="68.2" height="15.0" fill="rgb(226,207,45)" rx="2" ry="2" />
+<text  x="627.38" y="319.5" >void st..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (40,404,040 period weight, 0.66%)</title><rect x="669.2" y="245" width="7.8" height="15.0" fill="rgb(242,9,20)" rx="2" ry="2" />
+<text  x="672.24" y="255.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::navigation_detail::MovementConfiguration const&gt;::~shared_ptr (50,505,050 period weight, 0.83%)</title><rect x="431.3" y="357" width="9.7" height="15.0" fill="rgb(231,194,50)" rx="2" ry="2" />
+<text  x="434.29" y="367.5" ></text>
+</g>
+<g >
+<title>char const* std::__addressof&lt;char const&gt; (20,202,020 period weight, 0.33%)</title><rect x="376.7" y="53" width="3.9" height="15.0" fill="rgb(252,183,12)" rx="2" ry="2" />
+<text  x="379.68" y="63.5" ></text>
+</g>
+<g >
+<title>bool __gnu_cxx::operator==&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt; (90,909,090 period weight, 1.49%)</title><rect x="848.7" y="197" width="17.5" height="15.0" fill="rgb(248,111,22)" rx="2" ry="2" />
+<text  x="851.68" y="207.5" ></text>
+</g>
+<g >
+<title>std::iterator_traits&lt;char*&gt;::difference_type std::__distance&lt;char*&gt; (10,101,010 period weight, 0.17%)</title><rect x="690.7" y="213" width="1.9" height="15.0" fill="rgb(227,120,46)" rx="2" ry="2" />
+<text  x="693.69" y="223.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationFollowingSettings&gt;::_M_reset (191,919,190 period weight, 3.14%)</title><rect x="193.3" y="293" width="37.1" height="15.0" fill="rgb(238,205,15)" rx="2" ry="2" />
+<text  x="196.34" y="303.5" >std..</text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (40,404,040 period weight, 0.66%)</title><rect x="423.5" y="309" width="7.8" height="15.0" fill="rgb(247,169,38)" rx="2" ry="2" />
+<text  x="426.49" y="319.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::navigation_detail::FollowingConfiguration const&gt;::shared_ptr (10,101,010 period weight, 0.17%)</title><rect x="1178.3" y="549" width="1.9" height="15.0" fill="rgb(207,157,54)" rx="2" ry="2" />
+<text  x="1181.30" y="559.5" ></text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char const*, char const, false&gt;::pointer_to (20,202,020 period weight, 0.33%)</title><rect x="376.7" y="85" width="3.9" height="15.0" fill="rgb(240,111,53)" rx="2" ry="2" />
+<text  x="379.68" y="95.5" ></text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char*, char, false&gt;::pointer_to (10,101,010 period weight, 0.17%)</title><rect x="575.6" y="373" width="2.0" height="15.0" fill="rgb(226,50,20)" rx="2" ry="2" />
+<text  x="578.62" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::NavigationConfiguration (3,444,444,410 period weight, 56.36%)</title><rect x="468.3" y="437" width="665.1" height="15.0" fill="rgb(215,92,14)" rx="2" ry="2" />
+<text  x="471.35" y="447.5" >rgn::NavigationConfiguration::NavigationConfiguration</text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::allocator&lt;char&gt; &gt;::deallocate (20,202,020 period weight, 0.33%)</title><rect x="355.2" y="101" width="3.9" height="15.0" fill="rgb(210,164,26)" rx="2" ry="2" />
+<text  x="358.22" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::SmoothingSettings::SmoothingSettings (1,636,363,620 period weight, 26.78%)</title><rect x="741.4" y="293" width="316.0" height="15.0" fill="rgb(219,197,39)" rx="2" ry="2" />
+<text  x="744.40" y="303.5" >rgn::SmoothingSettings::SmoothingSettings</text>
+</g>
+<g >
+<title>std::iterator_traits&lt;char*&gt;::difference_type std::distance&lt;char*&gt; (10,101,010 period weight, 0.17%)</title><rect x="794.1" y="245" width="1.9" height="15.0" fill="rgb(237,141,35)" rx="2" ry="2" />
+<text  x="797.07" y="255.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;::base (20,202,020 period weight, 0.33%)</title><rect x="862.3" y="181" width="3.9" height="15.0" fill="rgb(253,82,14)" rx="2" ry="2" />
+<text  x="865.33" y="191.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::basic_string (202,020,200 period weight, 3.31%)</title><rect x="653.6" y="261" width="39.0" height="15.0" fill="rgb(207,45,51)" rx="2" ry="2" />
+<text  x="656.64" y="271.5" >std..</text>
+</g>
+<g >
+<title>std::__shared_count&lt; (60,606,060 period weight, 0.99%)</title><rect x="419.6" y="325" width="11.7" height="15.0" fill="rgb(225,224,48)" rx="2" ry="2" />
+<text  x="422.59" y="335.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_destroy (70,707,070 period weight, 1.16%)</title><rect x="345.5" y="117" width="13.6" height="15.0" fill="rgb(206,159,10)" rx="2" ry="2" />
+<text  x="348.47" y="127.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::size (40,404,040 period weight, 0.66%)</title><rect x="1133.4" y="485" width="7.8" height="15.0" fill="rgb(224,188,45)" rx="2" ry="2" />
+<text  x="1136.44" y="495.5" ></text>
+</g>
+<g >
+<title>std::char_traits&lt;char&gt;::assign (20,202,020 period weight, 0.33%)</title><rect x="780.4" y="229" width="3.9" height="15.0" fill="rgb(209,174,16)" rx="2" ry="2" />
+<text  x="783.41" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::configuration (60,606,060 period weight, 0.99%)</title><rect x="64.6" y="485" width="11.7" height="15.0" fill="rgb(236,29,11)" rx="2" ry="2" />
+<text  x="67.61" y="495.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__atomic_add_single (20,202,020 period weight, 0.33%)</title><rect x="1129.5" y="341" width="3.9" height="15.0" fill="rgb(242,39,37)" rx="2" ry="2" />
+<text  x="1132.54" y="351.5" ></text>
+</g>
+<g >
+<title>all (6,111,111,050 period weight, 100%)</title><rect x="10.0" y="581" width="1180.0" height="15.0" fill="rgb(214,39,12)" rx="2" ry="2" />
+<text  x="13.00" y="591.5" ></text>
+</g>
+<g >
+<title>std::iterator_traits&lt;char*&gt;::difference_type std::distance&lt;char*&gt; (20,202,020 period weight, 0.33%)</title><rect x="1037.9" y="149" width="3.9" height="15.0" fill="rgb(249,103,29)" rx="2" ry="2" />
+<text  x="1040.87" y="159.5" ></text>
+</g>
+<g >
+<title>std::char_traits&lt;char&gt;::copy (30,303,030 period weight, 0.50%)</title><rect x="593.2" y="341" width="5.8" height="15.0" fill="rgb(224,135,37)" rx="2" ry="2" />
+<text  x="596.17" y="351.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;* std::__uninitialized_copy&lt;false&gt;::__uninit_copy&lt;__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;, std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;*&gt; (1,060,606,050 period weight, 17.36%)</title><rect x="837.0" y="229" width="204.8" height="15.0" fill="rgb(218,3,53)" rx="2" ry="2" />
+<text  x="839.98" y="239.5" >std::__cxx11::basic_string..</text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::allocator&lt;char&gt; &gt;::allocate (70,707,070 period weight, 1.16%)</title><rect x="961.8" y="117" width="13.7" height="15.0" fill="rgb(233,161,31)" rx="2" ry="2" />
+<text  x="964.80" y="127.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::GroundMesh const,  (30,303,030 period weight, 0.50%)</title><rect x="80.2" y="453" width="5.9" height="15.0" fill="rgb(211,128,3)" rx="2" ry="2" />
+<text  x="83.21" y="463.5" ></text>
+</g>
+<g >
+<title>operator new (40,404,040 period weight, 0.66%)</title><rect x="967.7" y="69" width="7.8" height="15.0" fill="rgb(243,135,43)" rx="2" ry="2" />
+<text  x="970.65" y="79.5" ></text>
+</g>
+<g >
+<title>_int_free (10,101,010 period weight, 0.17%)</title><rect x="357.2" y="37" width="1.9" height="15.0" fill="rgb(220,122,52)" rx="2" ry="2" />
+<text  x="360.17" y="47.5" ></text>
+</g>
+<g >
+<title>void std::_Optional_payload_base&lt;rgn::NavigationFollowingSettings&gt;::_M_construct&lt;rgn::NavigationFollowingSettings const&amp;&gt; (353,535,350 period weight, 5.79%)</title><rect x="624.4" y="325" width="68.2" height="15.0" fill="rgb(223,45,13)" rx="2" ry="2" />
+<text  x="627.38" y="335.5" >void st..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::~basic_string (111,111,110 period weight, 1.82%)</title><rect x="261.6" y="245" width="21.5" height="15.0" fill="rgb(238,223,6)" rx="2" ry="2" />
+<text  x="264.60" y="255.5" >s..</text>
+</g>
+<g >
+<title>__GI___libc_free (10,101,010 period weight, 0.17%)</title><rect x="10.0" y="549" width="2.0" height="15.0" fill="rgb(251,175,22)" rx="2" ry="2" />
+<text  x="13.00" y="559.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration*&gt; (1,717,171,700 period weight, 28.10%)</title><rect x="109.5" y="437" width="331.5" height="15.0" fill="rgb(226,1,39)" rx="2" ry="2" />
+<text  x="112.47" y="447.5" >void std::_Destroy&lt;rgn::NavigationConfigurat..</text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char const*, char const, false&gt;::pointer_to (30,303,030 period weight, 0.50%)</title><rect x="277.2" y="181" width="5.9" height="15.0" fill="rgb(223,8,45)" rx="2" ry="2" />
+<text  x="280.21" y="191.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::basic_string (363,636,360 period weight, 5.95%)</title><rect x="536.6" y="405" width="70.2" height="15.0" fill="rgb(239,100,48)" rx="2" ry="2" />
+<text  x="539.61" y="415.5" >std::__..</text>
+</g>
+<g >
+<title>void std::destroy_at&lt;rgn::NavigationConfiguration&gt; (10,101,010 period weight, 0.17%)</title><rect x="1186.1" y="533" width="1.9" height="15.0" fill="rgb(218,2,47)" rx="2" ry="2" />
+<text  x="1189.10" y="543.5" ></text>
+</g>
+<g >
+<title>bool __gnu_cxx::operator==&lt;rgn::NavigationConfiguration*, std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt; &gt; (20,202,020 period weight, 0.33%)</title><rect x="60.7" y="485" width="3.9" height="15.0" fill="rgb(240,148,49)" rx="2" ry="2" />
+<text  x="63.71" y="495.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::NavigationFollowingSettings&gt;::optional (10,101,010 period weight, 0.17%)</title><rect x="1145.1" y="533" width="2.0" height="15.0" fill="rgb(223,93,30)" rx="2" ry="2" />
+<text  x="1148.14" y="543.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SmoothingSettings, true, false, false&gt;::~_Optional_payload (20,202,020 period weight, 0.33%)</title><rect x="249.9" y="293" width="3.9" height="15.0" fill="rgb(250,209,27)" rx="2" ry="2" />
+<text  x="252.90" y="303.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_set_length (171,717,170 period weight, 2.81%)</title><rect x="983.3" y="149" width="33.1" height="15.0" fill="rgb(225,177,30)" rx="2" ry="2" />
+<text  x="986.26" y="159.5" >st..</text>
+</g>
+<g >
+<title>__GI___libc_free (20,202,020 period weight, 0.33%)</title><rect x="355.2" y="53" width="3.9" height="15.0" fill="rgb(218,129,22)" rx="2" ry="2" />
+<text  x="358.22" y="63.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (20,202,020 period weight, 0.33%)</title><rect x="82.2" y="437" width="3.9" height="15.0" fill="rgb(215,147,44)" rx="2" ry="2" />
+<text  x="85.17" y="447.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationFollowingSettings&gt;::~_Optional_payload_base (20,202,020 period weight, 0.33%)</title><rect x="189.4" y="277" width="3.9" height="15.0" fill="rgb(226,226,49)" rx="2" ry="2" />
+<text  x="192.44" y="287.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::max_size (10,101,010 period weight, 0.17%)</title><rect x="1162.7" y="533" width="1.9" height="15.0" fill="rgb(219,152,45)" rx="2" ry="2" />
+<text  x="1165.69" y="543.5" ></text>
+</g>
+<g >
+<title>__memcpy_avx_unaligned_erms (20,202,020 period weight, 0.33%)</title><rect x="1034.0" y="101" width="3.9" height="15.0" fill="rgb(238,158,23)" rx="2" ry="2" />
+<text  x="1036.97" y="111.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SmoothingSettings, false, false, false&gt;::~_Optional_payload (10,101,010 period weight, 0.17%)</title><rect x="1151.0" y="533" width="1.9" height="15.0" fill="rgb(207,116,22)" rx="2" ry="2" />
+<text  x="1153.99" y="543.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (60,606,060 period weight, 0.99%)</title><rect x="173.8" y="293" width="11.7" height="15.0" fill="rgb(219,181,2)" rx="2" ry="2" />
+<text  x="176.83" y="303.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::clear (1,737,373,720 period weight, 28.43%)</title><rect x="105.6" y="485" width="335.4" height="15.0" fill="rgb(250,28,8)" rx="2" ry="2" />
+<text  x="108.57" y="495.5" >std::vector&lt;rgn::NavigationConfiguration, std..</text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::SmoothingSettings, false, false&gt;::~_Optional_base (10,101,010 period weight, 0.17%)</title><rect x="1176.3" y="533" width="2.0" height="15.0" fill="rgb(228,146,22)" rx="2" ry="2" />
+<text  x="1179.35" y="543.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_dispose (202,020,200 period weight, 3.31%)</title><rect x="341.6" y="133" width="39.0" height="15.0" fill="rgb(245,85,7)" rx="2" ry="2" />
+<text  x="344.57" y="143.5" >std..</text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::deallocate (20,202,020 period weight, 0.33%)</title><rect x="1156.8" y="533" width="3.9" height="15.0" fill="rgb(215,223,0)" rx="2" ry="2" />
+<text  x="1159.84" y="543.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SteeringRecipe&gt;::optional (272,727,270 period weight, 4.46%)</title><rect x="1057.4" y="405" width="52.6" height="15.0" fill="rgb(250,88,37)" rx="2" ry="2" />
+<text  x="1060.37" y="415.5" >std::..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (10,101,010 period weight, 0.17%)</title><rect x="228.4" y="181" width="2.0" height="15.0" fill="rgb(243,2,21)" rx="2" ry="2" />
+<text  x="231.45" y="191.5" ></text>
+</g>
+<g >
+<title>main (5,848,484,790 period weight, 95.70%)</title><rect x="12.0" y="501" width="1129.2" height="15.0" fill="rgb(235,113,31)" rx="2" ry="2" />
+<text  x="14.95" y="511.5" >main</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SmoothingSettings&gt;::~optional (10,101,010 period weight, 0.17%)</title><rect x="1176.3" y="549" width="2.0" height="15.0" fill="rgb(210,34,47)" rx="2" ry="2" />
+<text  x="1179.35" y="559.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::NavigationConfiguration*, std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt; &gt;::base (10,101,010 period weight, 0.17%)</title><rect x="62.7" y="469" width="1.9" height="15.0" fill="rgb(237,50,15)" rx="2" ry="2" />
+<text  x="65.66" y="479.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (30,303,030 period weight, 0.50%)</title><rect x="435.2" y="325" width="5.8" height="15.0" fill="rgb(218,194,17)" rx="2" ry="2" />
+<text  x="438.19" y="335.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_local_data (10,101,010 period weight, 0.17%)</title><rect x="575.6" y="389" width="2.0" height="15.0" fill="rgb(220,183,25)" rx="2" ry="2" />
+<text  x="578.62" y="399.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_length (80,808,080 period weight, 1.32%)</title><rect x="996.9" y="133" width="15.6" height="15.0" fill="rgb(252,215,44)" rx="2" ry="2" />
+<text  x="999.91" y="143.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_set_length (20,202,020 period weight, 0.33%)</title><rect x="684.8" y="229" width="3.9" height="15.0" fill="rgb(252,35,1)" rx="2" ry="2" />
+<text  x="687.84" y="239.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_Vector_impl::_Vector_impl (20,202,020 period weight, 0.33%)</title><rect x="831.1" y="245" width="3.9" height="15.0" fill="rgb(250,128,34)" rx="2" ry="2" />
+<text  x="834.12" y="255.5" ></text>
+</g>
+<g >
+<title>decltype  (20,202,020 period weight, 0.33%)</title><rect x="1141.2" y="549" width="3.9" height="15.0" fill="rgb(236,69,17)" rx="2" ry="2" />
+<text  x="1144.24" y="559.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SmoothingSettings&gt;::optional (1,888,888,870 period weight, 30.91%)</title><rect x="692.6" y="405" width="364.8" height="15.0" fill="rgb(205,73,27)" rx="2" ry="2" />
+<text  x="695.64" y="415.5" >std::optional&lt;rgn::SmoothingSettings&gt;::optional</text>
+</g>
+<g >
+<title>std::allocator&lt;char&gt;::deallocate (20,202,020 period weight, 0.33%)</title><rect x="355.2" y="85" width="3.9" height="15.0" fill="rgb(219,114,44)" rx="2" ry="2" />
+<text  x="358.22" y="95.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SteeringRecipe, false, false, false&gt;::_Optional_payload_base (222,222,220 period weight, 3.64%)</title><rect x="1067.1" y="373" width="42.9" height="15.0" fill="rgb(247,215,45)" rx="2" ry="2" />
+<text  x="1070.12" y="383.5" >std:..</text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration&gt; (1,646,464,630 period weight, 26.94%)</title><rect x="123.1" y="405" width="317.9" height="15.0" fill="rgb(243,133,27)" rx="2" ry="2" />
+<text  x="126.12" y="415.5" >void std::_Destroy&lt;rgn::NavigationConfigur..</text>
+</g>
+<g >
+<title>operator new (70,707,070 period weight, 1.16%)</title><rect x="817.5" y="165" width="13.6" height="15.0" fill="rgb(210,43,22)" rx="2" ry="2" />
+<text  x="820.47" y="175.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::~basic_string (222,222,220 period weight, 3.64%)</title><rect x="337.7" y="149" width="42.9" height="15.0" fill="rgb(205,59,1)" rx="2" ry="2" />
+<text  x="340.67" y="159.5" >std:..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::SmoothingSettings, false, false, false&gt;::~_Optional_payload (10,101,010 period weight, 0.17%)</title><rect x="1154.9" y="549" width="1.9" height="15.0" fill="rgb(205,104,21)" rx="2" ry="2" />
+<text  x="1157.89" y="559.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::SmoothingSettings, false, false&gt;::~_Optional_base (757,575,750 period weight, 12.40%)</title><rect x="234.3" y="325" width="146.3" height="15.0" fill="rgb(216,193,25)" rx="2" ry="2" />
+<text  x="237.30" y="335.5" >std::_Optional_bas..</text>
+</g>
+<g >
+<title>std::__is_constant_evaluated (20,202,020 period weight, 0.33%)</title><rect x="1156.8" y="501" width="3.9" height="15.0" fill="rgb(225,27,52)" rx="2" ry="2" />
+<text  x="1159.84" y="511.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_construct&lt;char*&gt; (40,404,040 period weight, 0.66%)</title><rect x="938.4" y="149" width="7.8" height="15.0" fill="rgb(249,36,39)" rx="2" ry="2" />
+<text  x="941.40" y="159.5" ></text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char const*, char const, false&gt;::pointer_to (50,505,050 period weight, 0.83%)</title><rect x="175.8" y="277" width="9.7" height="15.0" fill="rgb(205,190,25)" rx="2" ry="2" />
+<text  x="178.79" y="287.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; const*, std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt; &gt;::__normal_iterator (20,202,020 period weight, 0.33%)</title><rect x="1043.7" y="245" width="3.9" height="15.0" fill="rgb(224,47,16)" rx="2" ry="2" />
+<text  x="1046.72" y="255.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::_M_allocate (90,909,090 period weight, 1.49%)</title><rect x="813.6" y="229" width="17.5" height="15.0" fill="rgb(233,45,48)" rx="2" ry="2" />
+<text  x="816.57" y="239.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationFollowingSettings, false, false, false&gt;::_Optional_payload_base (414,141,410 period weight, 6.78%)</title><rect x="612.7" y="373" width="79.9" height="15.0" fill="rgb(218,49,19)" rx="2" ry="2" />
+<text  x="615.68" y="383.5" >std::_Opt..</text>
+</g>
+<g >
+<title>void std::destroy_at&lt;rgn::NavigationConfiguration&gt; (1,595,959,580 period weight, 26.12%)</title><rect x="132.9" y="389" width="308.1" height="15.0" fill="rgb(223,140,43)" rx="2" ry="2" />
+<text  x="135.88" y="399.5" >void std::destroy_at&lt;rgn::NavigationConfi..</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SteeringRecipe&gt;::~optional (181,818,180 period weight, 2.98%)</title><rect x="380.6" y="341" width="35.1" height="15.0" fill="rgb(222,199,3)" rx="2" ry="2" />
+<text  x="383.58" y="351.5" >st..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationFollowingSettings, false, false, false&gt;::~_Optional_payload (212,121,210 period weight, 3.47%)</title><rect x="189.4" y="309" width="41.0" height="15.0" fill="rgb(252,74,16)" rx="2" ry="2" />
+<text  x="192.44" y="319.5" >std..</text>
+</g>
+<g >
+<title>std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt;::deallocate (20,202,020 period weight, 0.33%)</title><rect x="1156.8" y="517" width="3.9" height="15.0" fill="rgb(224,22,41)" rx="2" ry="2" />
+<text  x="1159.84" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SteeringRecipe&gt;::_M_destroy (80,808,080 period weight, 1.32%)</title><rect x="400.1" y="277" width="15.6" height="15.0" fill="rgb(230,222,48)" rx="2" ry="2" />
+<text  x="403.08" y="287.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::NavigationFollowingSettings, false, false&gt;::~_Optional_base (10,101,010 period weight, 0.17%)</title><rect x="1174.4" y="533" width="1.9" height="15.0" fill="rgb(229,19,50)" rx="2" ry="2" />
+<text  x="1177.40" y="543.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy_aux&lt;false&gt;::__destroy&lt;rgn::NavigationConfiguration*&gt; (1,717,171,700 period weight, 28.10%)</title><rect x="109.5" y="421" width="331.5" height="15.0" fill="rgb(252,64,7)" rx="2" ry="2" />
+<text  x="112.47" y="431.5" >void std::_Destroy_aux&lt;false&gt;::__destroy&lt;rgn..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_S_copy (50,505,050 period weight, 0.83%)</title><rect x="589.3" y="357" width="9.7" height="15.0" fill="rgb(219,27,39)" rx="2" ry="2" />
+<text  x="592.27" y="367.5" ></text>
+</g>
+<g >
+<title>operator new (40,404,040 period weight, 0.66%)</title><rect x="866.2" y="181" width="7.8" height="15.0" fill="rgb(222,126,32)" rx="2" ry="2" />
+<text  x="869.23" y="191.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_length (30,303,030 period weight, 0.50%)</title><rect x="774.6" y="229" width="5.8" height="15.0" fill="rgb(224,57,29)" rx="2" ry="2" />
+<text  x="777.56" y="239.5" ></text>
+</g>
+<g >
+<title>tcache_get (20,202,020 period weight, 0.33%)</title><rect x="827.2" y="133" width="3.9" height="15.0" fill="rgb(242,220,38)" rx="2" ry="2" />
+<text  x="830.22" y="143.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__exchange_and_add_single (10,101,010 period weight, 0.17%)</title><rect x="439.1" y="277" width="1.9" height="15.0" fill="rgb(250,60,33)" rx="2" ry="2" />
+<text  x="442.09" y="287.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;* std::__addressof&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; (20,202,020 period weight, 0.33%)</title><rect x="329.9" y="181" width="3.9" height="15.0" fill="rgb(222,179,13)" rx="2" ry="2" />
+<text  x="332.87" y="191.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::vector (1,353,535,340 period weight, 22.15%)</title><rect x="796.0" y="277" width="261.4" height="15.0" fill="rgb(210,188,26)" rx="2" ry="2" />
+<text  x="799.02" y="287.5" >std::vector&lt;std::__cxx11::basic_st..</text>
+</g>
+<g >
+<title>rgn::NavigationFollowingSettings::~NavigationFollowingSettings (141,414,140 period weight, 2.31%)</title><rect x="203.1" y="261" width="27.3" height="15.0" fill="rgb(214,168,17)" rx="2" ry="2" />
+<text  x="206.09" y="271.5" >r..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SteeringRecipe&gt;::_Optional_payload_base (212,121,210 period weight, 3.47%)</title><rect x="1069.1" y="341" width="40.9" height="15.0" fill="rgb(207,202,18)" rx="2" ry="2" />
+<text  x="1072.07" y="351.5" >std..</text>
+</g>
+<g >
+<title>memcpy@plt (10,101,010 period weight, 0.17%)</title><rect x="595.1" y="325" width="2.0" height="15.0" fill="rgb(235,57,11)" rx="2" ry="2" />
+<text  x="598.12" y="335.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationFollowingSettings&gt;::_Optional_payload_base (363,636,360 period weight, 5.95%)</title><rect x="622.4" y="341" width="70.2" height="15.0" fill="rgb(217,127,54)" rx="2" ry="2" />
+<text  x="625.43" y="351.5" >std::_O..</text>
+</g>
+<g >
+<title>std::__is_constant_evaluated (10,101,010 period weight, 0.17%)</title><rect x="597.1" y="325" width="1.9" height="15.0" fill="rgb(235,173,18)" rx="2" ry="2" />
+<text  x="600.07" y="335.5" ></text>
+</g>
+<g >
+<title>std::__ptr_traits_ptr_to&lt;char const*, char const, false&gt;::pointer_to (10,101,010 period weight, 0.17%)</title><rect x="1164.6" y="533" width="2.0" height="15.0" fill="rgb(218,215,54)" rx="2" ry="2" />
+<text  x="1167.64" y="543.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::steering_detail::RecipeStorage const,  (70,707,070 period weight, 1.16%)</title><rect x="402.0" y="229" width="13.7" height="15.0" fill="rgb(211,72,29)" rx="2" ry="2" />
+<text  x="405.03" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationSettings::~NavigationSettings (1,383,838,370 period weight, 22.64%)</title><rect x="148.5" y="357" width="267.2" height="15.0" fill="rgb(234,9,11)" rx="2" ry="2" />
+<text  x="151.48" y="367.5" >rgn::NavigationSettings::~Navigatio..</text>
+</g>
+<g >
+<title>std::__new_allocator&lt;char&gt;::deallocate (20,202,020 period weight, 0.33%)</title><rect x="355.2" y="69" width="3.9" height="15.0" fill="rgb(212,100,13)" rx="2" ry="2" />
+<text  x="358.22" y="79.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; (242,424,240 period weight, 3.97%)</title><rect x="333.8" y="181" width="46.8" height="15.0" fill="rgb(228,179,46)" rx="2" ry="2" />
+<text  x="336.77" y="191.5" >void..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (20,202,020 period weight, 0.33%)</title><rect x="271.4" y="197" width="3.9" height="15.0" fill="rgb(222,143,14)" rx="2" ry="2" />
+<text  x="274.36" y="207.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__atomic_add_dispatch (20,202,020 period weight, 0.33%)</title><rect x="1129.5" y="357" width="3.9" height="15.0" fill="rgb(225,17,53)" rx="2" ry="2" />
+<text  x="1132.54" y="367.5" ></text>
+</g>
+<g >
+<title>void std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_construct&lt;char*&gt; (10,101,010 period weight, 0.17%)</title><rect x="1188.0" y="549" width="2.0" height="15.0" fill="rgb(250,21,31)" rx="2" ry="2" />
+<text  x="1191.05" y="559.5" ></text>
+</g>
+<g >
+<title>void std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_construct&lt;char*&gt; (595,959,590 period weight, 9.75%)</title><rect x="926.7" y="165" width="115.1" height="15.0" fill="rgb(236,133,40)" rx="2" ry="2" />
+<text  x="929.69" y="175.5" >void std::__cx..</text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::_M_data (40,404,040 period weight, 0.66%)</title><rect x="909.1" y="165" width="7.8" height="15.0" fill="rgb(215,164,22)" rx="2" ry="2" />
+<text  x="912.14" y="175.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__exchange_and_add_dispatch (10,101,010 period weight, 0.17%)</title><rect x="439.1" y="293" width="1.9" height="15.0" fill="rgb(220,218,25)" rx="2" ry="2" />
+<text  x="442.09" y="303.5" ></text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::allocate (80,808,080 period weight, 1.32%)</title><rect x="815.5" y="213" width="15.6" height="15.0" fill="rgb(219,0,33)" rx="2" ry="2" />
+<text  x="818.52" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::SmoothingSettings::~SmoothingSettings (636,363,630 period weight, 10.41%)</title><rect x="257.7" y="261" width="122.9" height="15.0" fill="rgb(226,110,31)" rx="2" ry="2" />
+<text  x="260.70" y="271.5" >rgn::SmoothingS..</text>
+</g>
+</g>
+</svg>

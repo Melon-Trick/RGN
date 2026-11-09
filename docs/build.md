@@ -7805,3 +7805,97 @@ La capture durable des entrées common/profile/request et les autres
 sous-chaînes du DSL complet restent ouvertes. Compteur global 17/22.
 [Contrat C++](kernel.md#native-profile-requests) ;
 [décisions et sources indépendantes](architecture.md#native-profile-requests).
+
+
+<a id="shared-navigation-configuration"></a>
+## Capture partagée C++ — T172 P31c1
+
+Le snapshot résolu partage maintenant toutes ses valeurs, tables et métadonnées
+immuables. Les captures configuration/base survivent aux temporaires, et
+l'ancien wrapper de réparation est retiré. Aucun algorithme n'a été recopié
+dans les bindings Java. [Contrat](kernel.md#shared-navigation-configuration) ;
+[décision avant code, sources et limites](architecture.md#shared-navigation-configuration).
+
+Cinq catégories ciblées, 46 CTests natifs distincts par OS Windows/Linux :
+les douze navigation-profile (dont les quatre storage-*), configuration et
+dérivations incrémentales/snapshots, recettes de steering, profils de mouvements,
+sessions natives et following. Les nouvelles catégories vérifient :
+
+- sharing : copies/moves et vues identiques sans allocation, nouvelle révision
+  distincte sans mutation, libération finale du bloc partagé.
+- builder : réassignation/destruction du source, temporaires, copie/move de
+  NavigationBuilder et base du résolveur, puis calcul de steering réel.
+- projection : révision et following conservés, aucun parent ni mouvement
+  retenu après fermeture de la source, libération des blocs et du contrôle faible.
+- resources : grant nul sans draft, refus d'allocation sans publication,
+  capture réussie sous upstream refusant, projection refusée sans mutation,
+  publication complète avant retrait et refus de réentrance depuis l'allocateur.
+- consumers : parcours, demandes couplées, recettes, sessions et autorités
+  des consommateurs directs ; ces régressions ne qualifient pas tout le produit.
+
+Les anciennes assertions sans allocation pour une NOUVELLE révision ont été
+corrigées : zéro payload de tables reste possible par partage ; son nouveau
+contrôle de snapshot doit pouvoir s'allouer. Les assertions conservent identités
+des tables, compteurs de payload nuls, refus atomique et libération finale.
+Un builder est maintenant un owner réel et doit être libéré avant d'attendre
+une résidence totale nulle. Aucun seuil de sécurité de production n'est réduit.
+
+Les 23 contrôles C et 13 tâches JVM par OS de la portée P31b passent avec les
+consommateurs reconstruits : sections/profil/mouvements, steering de profil,
+domaines Ground/Volume/mixte et parités physiques/réparations. ABI C 5 inchangée ;
+les packages existants utilisent les DLL/SO reconstruits, sans génération FFM.
+Studio rgn.studio et rgn.studio-following sont reconstruits dans les arbres
+existants des deux OS après le changement de layout C++. Deux smokes CPU
+profile ground 1 / profile volume 1 passent par OS avec résultats identiques :
+
+| Domaine | Travail navigation | Travail physique | Ticks | Phases | Choix changés | Pic PMR suivi |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 273401 | 1259 | 130 | 6 | 1 | 70884 |
+| Volume | 115820 | 4075 | 450 | 3 | 2 | 26088 |
+
+Ce sont les modèles de développement existants, pas une nouvelle qualification
+de fenêtre, Paper, Minecraft ou campagne multi-agent.
+
+Mesure comparée sur la même micro-sonde copy-profile, avant changement du
+stockage puis après, compilateurs/outils réutilisés : Debug -g, C++20,
+MinGW GCC 13.1.0 et Ubuntu GCC 13.3.0. Entrée commune : profil résolu avec
+mouvements, following/recette et deux passes de smoothing ; 32768 tours,
+lot de 32, soit 1 048 576 acquisitions/captures avec valeurs observées.
+Trois répétitions par état, aucun build lourd concurrent aux mesures finales :
+
+| OS | Avant, ms | Après, ms | Médiane avant → après |
+| --- | --- | --- | --- |
+| Windows | 792.422 / 799.155 / 803.694 | 161.486 / 158.065 / 156.601 | 799.155 → 158.065 |
+| Linux/WSL | 815.563 / 809.752 / 821.929 | 175.729 / 175.796 / 183.755 | 815.563 → 175.796 |
+
+Réserve inline observée sur les deux builds x64 : configuration 1456 → 16
+octets, profil 1472 → 40, lot de 32 configurations 46592 → 512. Les états,
+contrôles, clés/passes et tables partagés restent sur heap : sizeof n'est pas
+le RSS. Le compteur pmrCopyAllocations est nul avant ET après ; il ne comptait
+pas les anciennes allocations standard de copies et ne prouve donc pas à lui
+seul leur suppression. Ces résultats mesurent une acquisition/capture Debug,
+pas le débit général de recherche ni une économie totale de mémoire.
+
+FlameGraphs Linux avant/après : même charge de 8 388 608 copies/captures,
+cpu-clock:u, 99 Hz, pile DWARF 8192, perf 6.8.12 sur WSL2. Les deux SVG sont
+XML valides ; la flamme avant expose notamment copie/destruction des strings
+et vecteurs, celle après les acquisitions/libérations du contrôle partagé.
+Poids total de périodes 6111111050 → 1323232310 ; ne pas confondre ces poids
+avec un nombre de lignes ou d'échantillons. Deux charges finies et trois
+répétitions ne constituent pas une étude statistique ni une garantie Release.
+[Avant](../test/benchmarks/reports/configuration-capture/before.svg),
+[après](../test/benchmarks/reports/configuration-capture/after.svg),
+[manifest reproductible et empreintes](../test/benchmarks/reports/configuration-capture/manifest.json).
+Traces/script/folded temporaires supprimés ; SVG + manifest sous 512 Kio,
+sans collecte runtime ni cache de build-ID implicite.
+
+clang-format 22.1.8 write/check : 458 fichiers propres, zéro écart.
+clang-tidy 22 avec les bases existantes : neuf unités, douze chemins changés
+avec les trois headers, zéro diagnostic et aucun changé non parsé ; 376 autres
+chemins restent hors cet audit. Revue des conventions et coûts aux points
+d'implémentation conservée. Édition steering utilisateur, upstreams, licences,
+intégrations et arbres hors portée préservés. Pas de nouvelle copie SDK.
+
+Les captures non résolues common/profile/request, quotas agrégés et autres
+portions du DSL restent ouvertes. Le contrat natif reste la source du Java.
+Compteur global inchangé 17/22 : cette unité ne ferme pas une obligation globale.

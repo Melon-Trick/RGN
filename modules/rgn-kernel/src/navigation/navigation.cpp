@@ -613,7 +613,14 @@ NavigationBuilder& NavigationBuilder::planning(std::shared_ptr<MovementWorld> sn
 NavigationBuilder& NavigationBuilder::configuration(const NavigationConfiguration& value) noexcept {
     if (!configuring())
         return *this;
-    configuration_ = &value;
+    busy_ = true;
+    struct Leave {
+        bool& busy;
+        ~Leave() {
+            busy = false;
+        }
+    } leave{busy_};
+    configuration_ = value;
     return *this;
 }
 NavigationBuilder& NavigationBuilder::search(const SearchRegistry& value) noexcept {

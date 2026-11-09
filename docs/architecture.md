@@ -1382,7 +1382,7 @@ services existants de la syntaxe d'assemblage encore manquante.
 | Steering / conditions | SteeringRecipe, SteeringGuards, SteeringSelection | Recette et gardes partagent leurs programmes sous quotas. Les choix conditionnels/observations restent des vues d'appel ; la configuration durable ne possède actuellement que la recette fixe. |
 | Following / avoidance | NavigationFollowingSettings, PathFollowingBuilder, AvoidancePhaseSettings | Les poids et clés orientées sont des vues jusqu'à resolve, puis une table possédée. Les voisins/frame/certificats sont des observations d'appel, pas de la configuration à figer dans le profil. |
 | Reprise / longue distance | MovementExecution, NavigationSession, guideRecovery, regional route | Rejointure et arrêt observé ont des services réels ; il n'existe pas encore de builder unique recovery(). Une nouvelle recherche ne remplace jamais une autorité engagée ni son grant. |
-| Agent / session | NavigationBuilder::open/buildSession | Le plan/session copie la configuration et retient les sources construites. Le builder emprunte encore la configuration et les registres. Les durées de vie PMR/hôte restent explicites au-delà du terminal. |
+| Agent / session | NavigationBuilder::open/buildSession | Le plan/session partage la configuration et retient les sources construites. NavigationBuilder capture maintenant le snapshot résolu ; les registres restent empruntés. Les durées de vie PMR/hôte restent explicites au-delà du terminal. |
 
 La façade Java NavigationProfile.Builder crée actuellement un setup commun
 partiel, une couche typée de profil puis les demandes. Ses champs repair
@@ -1509,6 +1509,9 @@ Contrat et choix réalisés :
   optional inline, handle partagé=16 octets. Pour ne pas doubler la réserve
   inline de chaque profil statique, le snapshot de réparation est détenu
   par shared_ptr<const NavigationConfiguration>, alloué seulement si présent.
+  Cette solution transitoire de P31b est remplacée par le partage du snapshot
+  lui-même en [P31c1](#shared-navigation-configuration) : repair redevient un optional
+  de petit handle, sans second contrôle.
   Sa copie partage une valeur immuable ; les tables restent partagées comme
   auparavant. Alternative unique_ptr : ne permet pas la copie du résultat
   sans recopie profonde des settings. Limite : contrôle partagé/allocation
@@ -1567,3 +1570,98 @@ de ces seuls sizeof. Sonde temporaire nettoyée, pas d'outil installé.
 [Contrat et exemple](kernel.md#native-profile-requests) ;
 [qualification native/C/Java](build.md#native-profile-requests).
 Les grandes sous-chaînes possédées et leur mémoire agrégée restent dans T172.
+
+
+<a id="shared-navigation-configuration"></a>
+## Capture des snapshots natifs — T172 P31c1
+
+U25 impose le DSL natif avant sa façade Java. Cette unité corrige le stockage
+et deux captures existantes ; elle ne remplace pas les sous-chaînes restantes
+par un DSL de configurations déjà résolues. Décision consignée avant code :
+
+Audit : NavigationConfiguration copie actuellement tous les records/strings/
+vecteurs de settings dans chaque profil, builder de profil, plan et session.
+Les tables mouvements/following et la recette sont déjà partagées. Le résolveur
+navigation prépare les valeurs/following, puis le résolveur mouvement complète
+la même proposition. NavigationBuilder::configuration et le setter base du
+résolveur ne retiennent qu'une adresse ; une configuration temporaire peut
+donc disparaître avant l'opération. sansMovements est une projection explicite
+qui doit réellement abandonner le propriétaire de la table de mouvements.
+
+Choix P31c1 :
+- Un seul stockage privé pour l'état résolu complet de NavigationConfiguration,
+  publié par shared_ptr<const State>. Ses getters conservent leurs contrats ;
+  l'acquisition d'une copie est O(1), sans copie de clés/passes et sans allocation.
+  La dernière libération peut détruire O(S+M+F) données/handles : ne pas l'annoncer
+  O(1). Les états de query, observations et autorités restent hors du stockage.
+- Construire un draft mutable privé dans le résolveur et ne produire le handle
+  constant qu'après ses étapes navigation ET mouvements. Aucun const_cast,
+  écriture dans un état partagé publié ou nouveau moteur de résolution.
+- Le contrôle/état fixe utilise l'upstream durable de resolve quand il est
+  fourni ; le terminal historique sans ressource utilise new_delete_resource.
+  L'upstream doit désormais survivre à toutes les copies même sans tables.
+  Les plafonds/compteurs de TABLES existants ne deviennent pas des compteurs
+  du snapshot entier. Les allocations standard des strings/vector et leur
+  travail de copie restent une dette explicite de capture non résolue.
+- Les moves du handle restent utilisables comme les copies (partage constant),
+  sans vue nulle après move. Les vues empruntent le stockage retenu ; aucun
+  pointeur ne doit être utilisé après disparition de son dernier propriétaire.
+  Remplacement d'un owner : swap du handle complet avant retraite de l'ancien,
+  car le deleter/upstream peut rappeler le programme. Les setters capturant
+  un owner gardent leur garde busy pendant cette retraite et refusent les
+  opérations imbriquées ; un lecteur ne doit pas voir un handle partiellement assigné.
+- withoutMovementSelection crée explicitement un nouvel état sur le même
+  upstream, conserve les autres valeurs/owners, efface vraiment table,
+  politique, provenance et statistiques de mouvements. Coût O(S), pas de
+  copie paresseuse cachée ni de lien vers un parent conservant la table.
+- NavigationBuilder::configuration et NavigationConfigurationBuilder::base
+  capturent par valeur ce petit handle dans un optional, y compris les temporaires.
+  Copier/déplacer ces builders conserve donc le propriétaire du snapshot ;
+  leurs AUTRES entrées empruntées ne sont pas déclarées possédées par ce changement.
+  Les paramètres peuvent rester const& : le setter copie le handle dans son
+  stockage, sans la seconde acquisition atomique d'un paramètre par valeur
+  dont le move préserve lui-même le propriétaire source.
+- Le wrapper partagé de réparation de P31b devient redondant une fois que le
+  snapshot lui-même partage son état : revenir à optional<NavigationConfiguration>
+  dans NavigationProfile, retirer sa seconde allocation/indirection et adapter
+  son unique consommateur C. Ce n'est pas une deuxième stratégie de stockage.
+- Vérifier les consommateurs de l'ABI C++ privée : rebuild des cibles concernées
+  des produits natifs, binding et Studio si nécessaire. L'ABI C opaque 5 ne change
+  pas. Ne pas lancer un binaire consommant un nouvel archive avec un ancien header.
+
+Alternatives : partager les seules tables laisserait les copies de settings ;
+partager seulement NavigationSettings laisserait encore un gros record par agent ;
+un pointeur emprunté ou une copie à l'écriture conserverait les ambiguïtés de durée
+de vie/mutation. Ne pas fabriquer une abstraction de données publique parallèle.
+
+Sources primaires indépendantes revérifiées :
+- [Qt, Implicit Sharing](https://doc.qt.io/qt-6/implicit-sharing.html) : comparer
+  copies profondes et partage de bloc. Nous retenons le partage IMMUABLE et une
+  projection explicitement coûteuse, pas Qt ni son détachement implicite COW.
+- [WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) et
+  [memory_resource](https://eel.is/c++draft/mem.res) : propriété, dernier owner,
+  allocateur et upstream. Les deux pages comptent comme UNE œuvre ; elles ne
+  rendent pas les callbacks/PMR thread-safe et ne définissent pas nos quotas.
+- [David Abrahams, Exception-Safety in Generic Components](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  préparation locale puis résultat tout-ou-rien, sous contrats d'allocation/
+  destruction. Référence de conception, aucune dépendance Boost.
+  Ensemble : trois œuvres indépendantes, sans promesse CPU/RSS déduite des sources.
+
+Le setter de NavigationProfileBuilder garde aussi son protocole busy pendant
+la retraite d'un ancien snapshot. Les requêtes et résolveurs ne publient aucun
+draft mutable : navigation puis mouvements complètent le même état local,
+converti une seule fois en propriétaire constant. Le transport C inspecte
+l'optional de réparation du même profil natif ; aucune logique ajoutée au Java.
+
+Limites conservées : construire une nouvelle révision copie/valide encore les
+settings standard ; seule l'acquisition d'un snapshot existant est O(1).
+Libération du dernier owner, callbacks d'allocateur/modèle et synchronisation
+de ressource ne sont pas O(1) garantis. Une ressource fournie reste vivante
+jusqu'au dernier snapshot, même si ses compteurs de tables sont nuls.
+Cette unité change le layout C++ et exige de reconstruire ses consommateurs ;
+elle ne change ni l'ABI C opaque 5, ni le protocole d'autorité.
+
+[Contrat et exemple](kernel.md#shared-navigation-configuration) ;
+[mesures, FlameGraphs et qualification ciblée](build.md#shared-navigation-configuration).
+Les données common/profile/request non résolues, clés, passes et choix empruntés
+restent à capturer sous limites de travail/mémoire au moment de leur acquisition.

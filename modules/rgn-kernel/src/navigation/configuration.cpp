@@ -185,7 +185,9 @@ NavigationConfigurationBuilder::base(const NavigationConfiguration& value) noexc
         fault_ = true;
         return *this;
     }
-    base_ = &value;
+    busy_ = true;
+    Leave leave{busy_};
+    base_ = value;
     return *this;
 }
 NavigationConfigurationBuilder&
@@ -223,7 +225,7 @@ NavigationConfigurationBuilder::movementRequestPolicy(MovementRequestPolicy valu
     movementPolicy_ = value;
     return *this;
 }
-NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
+NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNavigation(
     SourceRevision revision,
     std::size_t maximum,
     const NavigationResolutionLimits* limits,
@@ -233,18 +235,18 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
     const auto started = work ? work->used() : 0;
     try {
         if (base_
-            && (common_ || profile_ || base_->provenance_.request
-                || (base_->movementProvenance_ && base_->movementProvenance_->request)
+            && (common_ || profile_ || base_->data_->provenance.request
+                || (base_->data_->movementProvenance && base_->data_->movementProvenance->request)
                 || (base_->hasMovements() && catalogue_)))
             return {ConfigurationStatus::invalidSettings, {}};
-        const auto* common = base_ ? &base_->values_ : common_;
+        const auto* common = base_ ? &base_->data_->values : common_;
         const auto policy =
-            policy_ ? policy_ : (base_ ? std::optional{base_->requestPolicy_} : std::nullopt);
+            policy_ ? policy_ : (base_ ? std::optional{base_->data_->requestPolicy} : std::nullopt);
         if (!common || !policy)
             return {ConfigurationStatus::invalidSettings, {}};
         if (base_) {
             const auto& p = *policy;
-            const auto& allowed = base_->requestPolicy_;
+            const auto& allowed = base_->data_->requestPolicy;
             if ((p.strategy && !allowed.strategy) || (p.search && !allowed.search)
                 || (p.checks && !allowed.checks) || (p.sequence && !allowed.sequence)
                 || (p.execution && !allowed.execution) || (p.path && !allowed.path)
@@ -312,7 +314,7 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
         auto values = *common;
         constexpr auto fromCommon = ConfigurationOrigin::common;
         NavigationOrigins origins =
-            base_ ? base_->origins_
+            base_ ? base_->data_->origins
                   : NavigationOrigins{
                         fromCommon,
                         fromCommon,
@@ -335,24 +337,29 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
             return {ConfigurationStatus::invalidSettings, {}};
         if (values.following && values.following->oriented && !values.steering->facing)
             return {ConfigurationStatus::invalidSettings, {}};
-        NavigationConfiguration result(std::move(values),
-                                       origins,
-                                       {revision,
-                                        base_ ? base_->provenance_.common : commonRevision_,
-                                        base_ ? base_->provenance_.profile : profileRevision_,
-                                        requestRevision_});
-        result.requestPolicy_ = *policy;
-        if (result.values_.following) {
-            auto& statistics = result.followingStatistics_;
-            auto& following = *result.values_.following;
+        auto& durable = upstream ? *upstream : *std::pmr::new_delete_resource();
+        auto state = std::allocate_shared<NavigationConfiguration::State>(
+            std::pmr::polymorphic_allocator<NavigationConfiguration::State>(&durable),
+            std::move(values),
+            origins,
+            NavigationProvenance{revision,
+                                 base_ ? base_->data_->provenance.common : commonRevision_,
+                                 base_ ? base_->data_->provenance.profile : profileRevision_,
+                                 requestRevision_},
+            durable);
+        auto& result = *state;
+        result.requestPolicy = *policy;
+        if (result.values.following) {
+            auto& statistics = result.followingStatistics;
+            auto& following = *result.values.following;
             statistics.candidates =
                 following.selection.strategy.empty() ? 1 : following.weights.size();
-            if (base_ && base_->following_ && (!profile_ || !profile_->following)
+            if (base_ && base_->data_->following && (!profile_ || !profile_->following)
                 && (!request_ || !request_->following)) {
                 // Validating K inherited weights/key bytes remains O(K); adoption is one
                 // O(1) shared handle with no new payload/ancestor chain. Existing
                 // block residency and refcount/allocator costs are not zero memory.
-                result.following_ = base_->following_;
+                result.following = base_->data_->following;
                 statistics.sharedTable = true;
             } else {
                 // K selected weights/key bytes: O(K) charged copy and retained bytes,
@@ -379,21 +386,21 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                     charge();
                     data->weights.push_back(weight);
                 }
-                result.following_ = std::move(data);
+                result.following = std::move(data);
                 statistics.residentBytes = memory->resident();
                 statistics.peakBytes = memory->peak();
                 statistics.quotaControlBytes = sizeof(QuotaResource);
             }
             if (following.oriented) {
                 auto& axes = *following.oriented;
-                auto remaining = std::string_view(result.following_->keys);
+                auto remaining = std::string_view(result.following->keys);
                 for (auto* key : {&axes.radial, &axes.tangential, &axes.facing}) {
                     const auto size = key->size();
                     *key = remaining.substr(0, size);
                     remaining.remove_prefix(size);
                 }
             }
-            following.weights = result.following_->weights;
+            following.weights = result.following->weights;
             statistics.work = work->used() - started;
         }
         requireFollowing(!fault_, ConfigurationStatus::invalidSettings);
@@ -402,7 +409,7 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
             requireFollowing(!memory->exhausted(), ConfigurationStatus::memoryLimit);
             requireFollowing(!memory->allocationFailed(), ConfigurationStatus::allocationFailure);
         }
-        return {ConfigurationStatus::ready, std::move(result)};
+        return {ConfigurationStatus::ready, std::move(state)};
     } catch (FollowingFailure failure) {
         return {failure.status, {}};
     } catch (const std::bad_alloc&) {
@@ -412,6 +419,11 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
     } catch (...) {
         return {ConfigurationStatus::callbackFailure, {}};
     }
+}
+NavigationConfigurationResult NavigationConfigurationBuilder::publish(Draft draft) noexcept {
+    if (!draft.data)
+        return {draft.status, {}, draft.movementIssue};
+    return {draft.status, NavigationConfiguration(std::move(draft.data)), draft.movementIssue};
 }
 NavigationConfigurationResult
 NavigationConfigurationBuilder::resolve(SourceRevision revision,
@@ -425,6 +437,6 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
     Leave leave{busy_};
     if (catalogue_ || movementRequest_ || movementPolicy_ || (base_ && base_->hasMovements()))
         return {ConfigurationStatus::resourcesRequired, {}};
-    return resolveNavigation(revision, maximum);
+    return publish(resolveNavigation(revision, maximum));
 }
 } // namespace rgn

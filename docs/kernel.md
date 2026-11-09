@@ -12440,12 +12440,13 @@ et différentes des snapshots de départ. Une demande dérivée ne devient
 pas une autre base. Les deux résolutions partent toujours de configuration
 originale, sous le même grant et les permissions du résolveur.
 
-Le profil possède sa configuration statique. repair est maintenant un
-shared_ptr<const NavigationConfiguration> : pas de gros optional inline
-pour le cas sans réparation, copies du snapshot incrémental partagées.
-Le résultat n'a aucune autorité, observation ou budget retenu. Le PMR des
-tables doit survivre à leurs copies. Les réglages standard et le contrôle
-du snapshot partagé restent hors des compteurs de tables.
+Le profil possède sa configuration statique. Depuis
+[P31c1](#shared-navigation-configuration), chaque NavigationConfiguration
+partage son état immuable ; repair est un optional de ce petit handle.
+Le wrapper shared_ptr supplémentaire de P31b a été supprimé.
+Le résultat n'a aucune autorité, observation ou budget retenu. L'upstream de
+résolution doit survivre à tous les snapshots, même sans tables. Les réglages
+standard et le contrôle du snapshot restent hors des compteurs de tables.
 
 Pour chaque famille de tables, un plafond B couvre les deux résolutions :
 si le premier résultat retient r1, le second reçoit B-r1. Le total publié
@@ -12467,3 +12468,55 @@ externes ; il ne recopie plus les règles d'assemblage ou de plafond.
 
 [Sources, alternatives, coûts et limites](architecture.md#native-profile-requests).
 [Preuves ciblées](build.md#native-profile-requests).
+
+
+<a id="shared-navigation-configuration"></a>
+## Snapshots et captures durables natives — T172 P31c1
+
+NavigationConfiguration détient un état privé partagé constant : settings,
+origines, provenance, politiques et propriétaires de tables/recette. Copies
+et moves acquièrent le même état sans allocation ni duplication de clé/passe ;
+les sources déplacées restent utilisables. Une révision dérivée possède un
+nouvel état, avec les tables inchangées partagées. Aucun état publié n'est muté.
+
+NavigationBuilder::configuration et NavigationConfigurationBuilder::base
+capturent ce handle, y compris depuis un temporaire. Par exemple, une fois
+le profil résolu :
+
+~~~cpp
+auto pending = rgn::NavigationBuilder()
+    .configuration(resolvedProfile.configuration);
+// Le profil peut disparaître ; pending retient sa configuration choisie.
+// Les autres entrées du builder (hôte, registres, etc.) gardent leur contrat.
+auto inherited = rgn::NavigationConfigurationBuilder()
+    .base(resolvedProfile.configuration);
+// Une opération ultérieure utilise le même snapshot, même si la variable
+// resolvedProfile a été réassignée entre-temps.
+~~~
+
+Ce sont des captures résolues réellement possédées ; common/profile/request,
+leurs spans/strings et les autres setters empruntés ne deviennent pas durables
+par transitivité. Les ressources hôte/PMR restent à fournir selon leur contrat.
+
+withoutMovementSelection est une projection explicite O(S) sur les settings
+possédés, avec une nouvelle allocation état/contrôle sur l'upstream durable
+du snapshot. Elle partage following/recette, mais abandonne vraiment table,
+politique, provenance et statistiques de mouvements ; aucun parent caché
+ne retient cette table. Une allocation refusée lance bad_alloc comme les
+copies allouantes de l'ancien contrat, sans changer la source.
+
+La copie de handle est O(1), sans allocation. La dernière libération peut
+détruire settings et tables, avec le coût de l'upstream et des modèles ; cette
+destruction n'est pas annoncée O(1). Les nouvelles résolutions et projections
+paient leurs métadonnées fixes même avec un plafond de tables nul. Ces octets
+ne sont pas inclus dans NavigationProfileMemory ni dans les statistiques de
+tables ; leurs zéros ne promettent pas un profil de taille nulle.
+
+L'affectation publie le handle complet avant de retirer l'ancien owner.
+Les setters de capture gardent leur garde busy pendant les callbacks de
+désallocation ; leurs opérations imbriquées sont refusées. L'immuabilité
+n'ajoute aucune synchronisation à une ressource PMR ou à une extension hôte.
+
+[Décisions, alternatives et trois sources indépendantes](architecture.md#shared-navigation-configuration).
+[Qualifications et mesures bornées](build.md#shared-navigation-configuration).
+Le grand DSL C++ et sa parité Java restent dans T172.

@@ -3680,3 +3680,31 @@ validations. Format 458 fichiers check zéro ; naming dix unités/douze chemins
 changés parsés, zéro diagnostic, 399 autres chemins hors audit. Layout sonde
 MinGW temporaire 2920 -> 1472 bytes inline, pas de RSS/CPU revendiqué.
 Builds dépendants séquencés, pas de campagne Studio/Paper ni SDK neuf.
+
+
+T172 P31c1 stockage/capture de configuration : cinq catégories, sharing,
+builder-temporaries, projection, resources et consumers. Étendre la cible
+navigation-profile-contracts (storage-*), puis régressions directes configuration,
+profil/demandes et parcours de navigation/session/following qui détiennent
+le snapshot. C/Java : mêmes familles section/profile/movement-request,
+profile-steering et parités Ground/Volume/mixte après rebuild des consommateurs
+du layout C++ ; ABI C 5, pas de génération FFM ni campagne graphique.
+Micro-sonde explicite copy-profile dans cette même cible, repetitions et lot
+imposés à l'appelant, stdout uniquement ; comparer mêmes inputs/compilateurs.
+Son utilisation n'est pas une qualification physique ou un claim RSS.
+
+P31c1 portée ABI C++ : reconstruire aussi rgn.studio et rgn.studio-following
+dans les arbres Studio existants ; smokes CPU profile ground/volume, une
+répétition explicite chacun. Pas de fenêtre/GUI ou campagne graphique.
+Les métadonnées fixes du snapshot utilisent l'upstream, distinct des quotas
+de tables : les anciennes attentes sans allocation doivent garder les
+assertions de partage et le plafond de payload nul, sans refuser ce contrôle.
+
+
+P31c1 qualifié : 46 CTests natifs distincts, 23 C et 13 tâches JVM par OS ;
+Studio desktop + following reconstruits, deux smokes CPU profile/OS.
+Quatre nouvelles catégories storage-* et régressions directes, sans campagne
+graphique/Paper. Micro-sonde comparée trois fois/OS, deux FlameGraphs bornés
+et métadonnées dans test/benchmarks/reports/configuration-capture ; preuve et
+limites dans docs/build.md#shared-navigation-configuration. La portée de la
+prochaine capture non résolue devra être déclarée avant ses tests.

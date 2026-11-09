@@ -334,6 +334,7 @@ public:
     NavigationBuilder& body(MovementBody, MovementWorld&) noexcept;
     NavigationBuilder& body(MovementBody, std::shared_ptr<MovementWorld>) noexcept;
     NavigationBuilder& planning(std::shared_ptr<MovementWorld> snapshot) noexcept;
+    // Captures the immutable snapshot, including a temporary configuration.
     NavigationBuilder& configuration(const NavigationConfiguration&) noexcept;
     NavigationBuilder& search(const SearchRegistry&) noexcept;
     NavigationBuilder& search(const IncrementalSearchRegistry&) noexcept;
@@ -551,7 +552,7 @@ private:
     };
     MovementWorld* world_{};
     std::optional<MovementBody> body_;
-    const NavigationConfiguration* configuration_{};
+    std::optional<NavigationConfiguration> configuration_;
     const SearchRegistry* search_{};
     std::span<const MovementChoice> choices_;
     bool movementsSelected_{};

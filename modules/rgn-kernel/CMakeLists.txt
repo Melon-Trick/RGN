@@ -470,7 +470,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.navigation-profile-contracts tests/navigation_profile_tests.cpp)
     target_link_libraries(rgn.navigation-profile-contracts PRIVATE RGN::Kernel)
-    foreach(category composition ownership permissions resources request-resolution request-permissions request-lifetime request-resources)
+    foreach(category composition ownership permissions resources request-resolution request-permissions request-lifetime request-resources storage-sharing storage-builder storage-projection storage-resources)
         add_test(NAME "rgn.navigation-profile-${category}"
             COMMAND rgn.navigation-profile-contracts "${category}")
         set_tests_properties("rgn.navigation-profile-${category}" PROPERTIES TIMEOUT 30)

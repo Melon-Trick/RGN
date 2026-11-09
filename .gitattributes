@@ -20,6 +20,8 @@ CMakeLists.txt text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.sh text eol=lf
+# Keep measured FlameGraph hashes reproducible across Windows/Linux checkouts.
+test/benchmarks/reports/configuration-capture/*.svg text eol=lf
 gradlew text eol=lf
 *.ps1 text eol=crlf
 .editorconfig text eol=lf

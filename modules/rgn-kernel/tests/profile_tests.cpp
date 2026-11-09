@@ -305,16 +305,17 @@ void lifetime() {
     require(unselected.expired(), "profile retains selected entries, not entire catalogue");
     const auto* originalChoices = profile.configuration->movementChoices().data();
     rgn_tests::TrackingResource memory;
-    memory.refuse = true;
+    auto inheritedLimits = limits;
+    inheritedLimits.movements.maximumBytes = 0;
     auto shared = NavigationConfigurationBuilder()
                       .base(*profile.configuration)
-                      .resolve({60, 2}, limits, work, memory);
+                      .resolve({60, 2}, inheritedLimits, work, memory);
     NavigationOverrides resources;
     resources.incremental = NavigationIncrementalResources{0, 7};
     auto configured = NavigationConfigurationBuilder()
                           .base(*profile.configuration)
                           .request(resources, {51, 1})
-                          .resolve({60, 3}, limits, work, memory);
+                          .resolve({60, 3}, inheritedLimits, work, memory);
     require(
         configured.configuration
             && configured.configuration->movementChoices().data() == originalChoices
@@ -323,12 +324,11 @@ void lifetime() {
             && shared.configuration
             && shared.configuration->values().incremental->maximumChangedStates == 3
             && shared.configuration->origins().incremental == ConfigurationOrigin::common
-            && memory.allocations == 0,
-        "incremental config uses same resolver and provenance while sharing movement table without allocation");
-    memory.refuse = false;
+            && memory.allocations == 2,
+        "incremental config uses same resolver and provenance while sharing movement payload with fixed metadata");
     require(shared.configuration && shared.configuration->movementStatistics().sharedTable
                 && shared.configuration->movementChoices().data() == originalChoices
-                && memory.allocations == 0,
+                && memory.allocations == 2,
             "profile reused without movement allocation or model reconstruction");
     MovementRequestOverrides empty{};
     auto query = NavigationConfigurationBuilder()
@@ -376,6 +376,10 @@ void lifetime() {
                     .program.cost
                 == 7,
             "new model survives resolved table destruction");
+    shared.configuration.reset();
+    configured.configuration.reset();
+    query.configuration.reset();
+    restricted.configuration.reset();
     retained.reset();
     require(weak.expired() && memory.live > 0, "weak reference retains model allocator safely");
     weak.reset();
@@ -431,8 +435,10 @@ void resources() {
         trial.successfulLimit = failure;
         WorkBudget budget(credits);
         const auto attempt = f.builder(only, patches).resolve({60, 1}, limits, budget, trial);
-        require(attempt.movementIssue == Issue::allocationFailure && !attempt.configuration
-                    && trial.live == 0,
+        require((attempt.status == ConfigurationStatus::allocationFailure
+                 || (attempt.status == ConfigurationStatus::movement
+                     && attempt.movementIssue == Issue::allocationFailure))
+                    && !attempt.configuration && trial.live == 0,
                 "every allocation failure is atomic and leak-free");
     }
     const std::string longKey(80, 'x');
@@ -460,8 +466,10 @@ void resources() {
         WorkBudget budget(credits);
         const auto attempt = longBuilder.resolve({60, 2}, limits, budget, trial);
         require(
-            attempt.movementIssue == Issue::allocationFailure && !attempt.configuration
-                && trial.live == 0,
+            (attempt.status == ConfigurationStatus::allocationFailure
+             || (attempt.status == ConfigurationStatus::movement
+                 && attempt.movementIssue == Issue::allocationFailure))
+                && !attempt.configuration && trial.live == 0,
             "failure while copying an allocated key also releases the model and raw entry slot");
     }
     for (unsigned test = 0; test < 3; ++test) {
@@ -487,7 +495,7 @@ void resources() {
                              .movementRequest(request, {50, 1})
                              .resolve({60, 2}, limits, work, memory);
     memory.refuse = false;
-    require(refused.movementIssue == Issue::allocationFailure
+    require(refused.status == ConfigurationStatus::allocationFailure && !refused.configuration
                 && stable.configuration->movementChoices()[0].model->revision()
                        == SourceRevision{1, 1}
                 && memory.live == before,

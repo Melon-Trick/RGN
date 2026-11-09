@@ -16,12 +16,12 @@ struct MovementConfiguration {
 };
 }
 std::span<const ResolvedMovement> NavigationConfiguration::movements() const noexcept {
-    return movements_ ? std::span<const ResolvedMovement>(movements_->entries)
-                      : std::span<const ResolvedMovement>{};
+    return data_->movements ? std::span<const ResolvedMovement>(data_->movements->entries)
+                            : std::span<const ResolvedMovement>{};
 }
 std::span<const MovementChoice> NavigationConfiguration::movementChoices() const noexcept {
-    return movements_ ? std::span<const MovementChoice>(movements_->choices)
-                      : std::span<const MovementChoice>{};
+    return data_->movements ? std::span<const MovementChoice>(data_->movements->choices)
+                            : std::span<const MovementChoice>{};
 }
 namespace {
 using Issue = MovementCatalogueStatus;
@@ -418,35 +418,36 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
             return {ConfigurationStatus::workLimit, {}, Issue::workLimit};
         auto result =
             resolveNavigation(revision, limits.maximumStrategyKeyLength, &limits, &work, &upstream);
-        if (!result.configuration)
-            return result;
-        auto& output = *result.configuration;
+        if (!result.data)
+            return publish(std::move(result));
+        auto& output = *result.data;
         const bool inherited = base_ && base_->hasMovements();
         if (!catalogue_ && !inherited) {
             require(!movementRequest_ && !movementPolicy_, Issue::invalidSettings);
             if (fault_)
                 return {ConfigurationStatus::invalidSettings, {}};
-            return result;
+            return publish(std::move(result));
         }
-        const auto policy =
-            movementPolicy_ ? movementPolicy_ : (inherited ? base_->movementPolicy_ : std::nullopt);
+        const auto policy = movementPolicy_
+                                ? movementPolicy_
+                                : (inherited ? base_->data_->movementPolicy : std::nullopt);
         require(bool(policy), Issue::invalidSettings);
         if (inherited) {
-            const auto& allowed = *base_->movementPolicy_;
+            const auto& allowed = *base_->data_->movementPolicy;
             permit((!policy->selection || allowed.selection)
                    && (!policy->objective || allowed.objective)
                    && (!policy->generation || allowed.generation));
         }
-        output.movementPolicy_ = policy;
+        output.movementPolicy = policy;
         const auto catalogueRevision =
-            catalogue_ ? catalogue_->revision() : base_->movementProvenance_->catalogue;
+            catalogue_ ? catalogue_->revision() : base_->data_->movementProvenance->catalogue;
         const auto profileRevision =
-            catalogue_ ? movementProfileRevision_ : base_->movementProvenance_->profile;
-        output.movementProvenance_ = MovementConfigurationProvenance{
+            catalogue_ ? movementProfileRevision_ : base_->data_->movementProvenance->profile;
+        output.movementProvenance = MovementConfigurationProvenance{
             revision, catalogueRevision, profileRevision, movementRequestRevision_};
         if (movementRequest_ && movementRequest_->selection)
-            output.movementProvenance_->selection = ConfigurationOrigin::request;
-        auto& statistics = output.movementStatistics_;
+            output.movementProvenance->selection = ConfigurationOrigin::request;
+        auto& statistics = output.movementStatistics;
         if (inherited
             && (!movementRequest_
                 || (!movementRequest_->selection && movementRequest_->overrides.empty()))) {
@@ -464,7 +465,7 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
                 durations += choice.durations.size();
                 require(choice.model->revision() == value.entry->modelRevision(), Issue::stale);
             }
-            output.movements_ = base_->movements_;
+            output.movements = base_->data_->movements;
             statistics.sharedTable = true;
             statistics.selected = base_->movements().size();
             statistics.sharedEntries = statistics.selected;
@@ -475,14 +476,14 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
                 upstream);
             {
                 Resolution resolution(limits.movements, work, memory);
-                output.movements_ = resolution.run(catalogue_,
-                                                   selection_,
-                                                   inherited ? base_->movements()
-                                                             : std::span<const ResolvedMovement>{},
-                                                   movementOverrides_,
-                                                   movementRequest_,
-                                                   *policy,
-                                                   statistics);
+                output.movements = resolution.run(catalogue_,
+                                                  selection_,
+                                                  inherited ? base_->movements()
+                                                            : std::span<const ResolvedMovement>{},
+                                                  movementOverrides_,
+                                                  movementRequest_,
+                                                  *policy,
+                                                  statistics);
             }
             statistics.residentBytes = memory->resident();
             statistics.peakBytes = memory->peak();
@@ -492,7 +493,7 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
         if (fault_)
             return {ConfigurationStatus::invalidSettings, {}};
         statistics.work = work.used() - before;
-        return result;
+        return publish(std::move(result));
     } catch (Failure failure) {
         return {failure.status, {}, failure.issue};
     } catch (const std::bad_alloc&) {

@@ -1,0 +1,849 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="374" onload="init(evt)" viewBox="0 0 1200 374" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="374.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >RGN configuration capture after</text>
+<text id="details" x="10.00" y="357" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="357" > </text>
+<g id="frames">
+<g >
+<title>std::__shared_count&lt; (30,303,030 period weight, 2.29%)</title><rect x="496.4" y="85" width="27.0" height="15.0" fill="rgb(218,224,42)" rx="2" ry="2" />
+<text  x="499.41" y="95.5" >s..</text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::construct&lt;rgn::NavigationConfiguration, rgn::NavigationConfiguration const&amp;&gt; (121,212,120 period weight, 9.16%)</title><rect x="937.8" y="213" width="108.1" height="15.0" fill="rgb(230,198,50)" rx="2" ry="2" />
+<text  x="940.79" y="223.5" >void std::all..</text>
+</g>
+<g >
+<title>void std::_Destroy_aux&lt;false&gt;::__destroy&lt;rgn::NavigationConfiguration*&gt; (111,111,110 period weight, 8.40%)</title><rect x="820.7" y="165" width="99.1" height="15.0" fill="rgb(218,179,30)" rx="2" ry="2" />
+<text  x="823.69" y="175.5" >void std::_..</text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (10,101,010 period weight, 0.76%)</title><rect x="379.3" y="85" width="9.0" height="15.0" fill="rgb(229,127,26)" rx="2" ry="2" />
+<text  x="382.31" y="95.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::configuration (10,101,010 period weight, 0.76%)</title><rect x="235.2" y="213" width="9.0" height="15.0" fill="rgb(205,27,3)" rx="2" ry="2" />
+<text  x="238.19" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::configuring (20,202,020 period weight, 1.53%)</title><rect x="244.2" y="213" width="18.0" height="15.0" fill="rgb(241,14,34)" rx="2" ry="2" />
+<text  x="247.20" y="223.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy_aux&lt;false&gt;::__destroy&lt;rgn::NavigationConfiguration*&gt; (10,101,010 period weight, 0.76%)</title><rect x="1181.0" y="293" width="9.0" height="15.0" fill="rgb(245,13,34)" rx="2" ry="2" />
+<text  x="1183.99" y="303.5" ></text>
+</g>
+<g >
+<title>void std::_Optional_payload_base&lt;rgn::NavigationConfiguration&gt;::_M_construct&lt;rgn::NavigationConfiguration const&amp;&gt; (90,909,090 period weight, 6.87%)</title><rect x="307.3" y="181" width="81.0" height="15.0" fill="rgb(246,91,42)" rx="2" ry="2" />
+<text  x="310.25" y="191.5" >void std:..</text>
+</g>
+<g >
+<title>rgn.navigation- (1,323,232,310 period weight, 100.00%)</title><rect x="10.0" y="309" width="1180.0" height="15.0" fill="rgb(251,134,50)" rx="2" ry="2" />
+<text  x="13.00" y="319.5" >rgn.navigation-</text>
+</g>
+<g >
+<title>rgn::SmoothingSettings const* std::__addressof&lt;rgn::SmoothingSettings const&gt; (10,101,010 period weight, 0.76%)</title><rect x="802.7" y="197" width="9.0" height="15.0" fill="rgb(239,118,49)" rx="2" ry="2" />
+<text  x="805.67" y="207.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationConfiguration&gt;::_M_destroy (60,606,060 period weight, 4.58%)</title><rect x="469.4" y="149" width="54.0" height="15.0" fill="rgb(231,49,41)" rx="2" ry="2" />
+<text  x="472.39" y="159.5" >std::..</text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::~NavigationConfiguration (60,606,060 period weight, 4.58%)</title><rect x="469.4" y="133" width="54.0" height="15.0" fill="rgb(234,117,6)" rx="2" ry="2" />
+<text  x="472.39" y="143.5" >rgn::..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::MovementWorld,  (60,606,060 period weight, 4.58%)</title><rect x="649.5" y="197" width="54.1" height="15.0" fill="rgb(228,198,19)" rx="2" ry="2" />
+<text  x="652.54" y="207.5" >std::..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::Volume const,  (40,404,040 period weight, 3.05%)</title><rect x="712.6" y="197" width="36.0" height="15.0" fill="rgb(220,199,35)" rx="2" ry="2" />
+<text  x="715.60" y="207.5" >std..</text>
+</g>
+<g >
+<title> (20,202,020 period weight, 1.53%)</title><rect x="802.7" y="213" width="18.0" height="15.0" fill="rgb(231,41,54)" rx="2" ry="2" />
+<text  x="805.67" y="223.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::GroundMesh const,  (10,101,010 period weight, 0.76%)</title><rect x="1145.0" y="277" width="9.0" height="15.0" fill="rgb(216,15,6)" rx="2" ry="2" />
+<text  x="1147.96" y="287.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (30,303,030 period weight, 2.29%)</title><rect x="361.3" y="101" width="27.0" height="15.0" fill="rgb(247,134,44)" rx="2" ry="2" />
+<text  x="364.30" y="111.5" >s..</text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::NavigationConfiguration (70,707,070 period weight, 5.34%)</title><rect x="982.8" y="181" width="63.1" height="15.0" fill="rgb(218,188,45)" rx="2" ry="2" />
+<text  x="985.82" y="191.5" >rgn::N..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationConfiguration&gt;::_M_reset (111,111,110 period weight, 8.40%)</title><rect x="424.4" y="165" width="99.0" height="15.0" fill="rgb(237,74,52)" rx="2" ry="2" />
+<text  x="427.35" y="175.5" >std::_Optio..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::GroundStateSampler&gt;::~shared_ptr (10,101,010 period weight, 0.76%)</title><rect x="1154.0" y="293" width="9.0" height="15.0" fill="rgb(209,221,29)" rx="2" ry="2" />
+<text  x="1156.97" y="303.5" ></text>
+</g>
+<g >
+<title>_start (1,181,818,170 period weight, 89.31%)</title><rect x="10.0" y="293" width="1053.9" height="15.0" fill="rgb(251,40,28)" rx="2" ry="2" />
+<text  x="13.00" y="303.5" >_start</text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration* std::__addressof&lt;rgn::NavigationConfiguration&gt; (10,101,010 period weight, 0.76%)</title><rect x="829.7" y="149" width="9.0" height="15.0" fill="rgb(220,111,49)" rx="2" ry="2" />
+<text  x="832.69" y="159.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::NavigationConfiguration&gt;::~optional (141,414,140 period weight, 10.69%)</title><rect x="397.3" y="213" width="126.1" height="15.0" fill="rgb(216,99,46)" rx="2" ry="2" />
+<text  x="400.33" y="223.5" >std::optional&lt;r..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::GroundStateSampler&gt;::~shared_ptr (40,404,040 period weight, 3.05%)</title><rect x="559.5" y="213" width="36.0" height="15.0" fill="rgb(212,217,7)" rx="2" ry="2" />
+<text  x="562.47" y="223.5" >std..</text>
+</g>
+<g >
+<title>std::__is_constant_evaluated (10,101,010 period weight, 0.76%)</title><rect x="1099.9" y="277" width="9.0" height="15.0" fill="rgb(236,140,2)" rx="2" ry="2" />
+<text  x="1102.92" y="287.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (40,404,040 period weight, 3.05%)</title><rect x="712.6" y="181" width="36.0" height="15.0" fill="rgb(242,109,10)" rx="2" ry="2" />
+<text  x="715.60" y="191.5" >std..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::NavigationConfiguration::State const,  (10,101,010 period weight, 0.76%)</title><rect x="1136.0" y="293" width="9.0" height="15.0" fill="rgb(217,156,31)" rx="2" ry="2" />
+<text  x="1138.95" y="303.5" ></text>
+</g>
+<g >
+<title>__libc_start_main_impl (1,181,818,170 period weight, 89.31%)</title><rect x="10.0" y="277" width="1053.9" height="15.0" fill="rgb(247,39,12)" rx="2" ry="2" />
+<text  x="13.00" y="287.5" >__libc_start_main_impl</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationConfiguration, false, false, false&gt;::~_Optional_payload (121,212,120 period weight, 9.16%)</title><rect x="415.3" y="181" width="108.1" height="15.0" fill="rgb(226,182,28)" rx="2" ry="2" />
+<text  x="418.34" y="191.5" >std::_Optiona..</text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration*, rgn::NavigationConfiguration&gt; (111,111,110 period weight, 8.40%)</title><rect x="820.7" y="197" width="99.1" height="15.0" fill="rgb(212,185,53)" rx="2" ry="2" />
+<text  x="823.69" y="207.5" >void std::_..</text>
+</g>
+<g >
+<title>std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::_M_erase_at_end (111,111,110 period weight, 8.40%)</title><rect x="820.7" y="213" width="99.1" height="15.0" fill="rgb(225,118,20)" rx="2" ry="2" />
+<text  x="823.69" y="223.5" >std::vector..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::NavigationConfiguration::State const&gt;::shared_ptr (60,606,060 period weight, 4.58%)</title><rect x="334.3" y="133" width="54.0" height="15.0" fill="rgb(243,200,47)" rx="2" ry="2" />
+<text  x="337.27" y="143.5" >std::..</text>
+</g>
+<g >
+<title>std::__shared_count&lt; (50,505,050 period weight, 3.82%)</title><rect x="658.5" y="181" width="45.1" height="15.0" fill="rgb(211,113,36)" rx="2" ry="2" />
+<text  x="661.55" y="191.5" >std:..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationConfiguration, false, false, false&gt;::~_Optional_payload (20,202,020 period weight, 1.53%)</title><rect x="1108.9" y="293" width="18.0" height="15.0" fill="rgb(213,120,27)" rx="2" ry="2" />
+<text  x="1111.93" y="303.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (30,303,030 period weight, 2.29%)</title><rect x="496.4" y="69" width="27.0" height="15.0" fill="rgb(250,28,30)" rx="2" ry="2" />
+<text  x="499.41" y="79.5" >s..</text>
+</g>
+<g >
+<title>std::__shared_count&lt; (10,101,010 period weight, 0.76%)</title><rect x="1136.0" y="277" width="9.0" height="15.0" fill="rgb(222,22,22)" rx="2" ry="2" />
+<text  x="1138.95" y="287.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::SmoothingSettings, std::_Optional_base&lt;rgn::SmoothingSettings, false, false&gt; &gt;::_M_get (10,101,010 period weight, 0.76%)</title><rect x="811.7" y="197" width="9.0" height="15.0" fill="rgb(208,108,18)" rx="2" ry="2" />
+<text  x="814.68" y="207.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (50,505,050 period weight, 3.82%)</title><rect x="874.7" y="69" width="45.1" height="15.0" fill="rgb(234,76,4)" rx="2" ry="2" />
+<text  x="877.73" y="79.5" >std:..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::GroundStateSampler,  (20,202,020 period weight, 1.53%)</title><rect x="577.5" y="197" width="18.0" height="15.0" fill="rgb(219,73,42)" rx="2" ry="2" />
+<text  x="580.48" y="207.5" ></text>
+</g>
+<g >
+<title>void std::destroy_at&lt;rgn::NavigationConfiguration&gt; (90,909,090 period weight, 6.87%)</title><rect x="838.7" y="133" width="81.1" height="15.0" fill="rgb(229,134,34)" rx="2" ry="2" />
+<text  x="841.70" y="143.5" >void std:..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::MovementWorld,  (10,101,010 period weight, 0.76%)</title><rect x="1163.0" y="277" width="9.0" height="15.0" fill="rgb(217,77,30)" rx="2" ry="2" />
+<text  x="1165.98" y="287.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (10,101,010 period weight, 0.76%)</title><rect x="1126.9" y="277" width="9.1" height="15.0" fill="rgb(244,85,37)" rx="2" ry="2" />
+<text  x="1129.95" y="287.5" ></text>
+</g>
+<g >
+<title>std::enable_if&lt;__and_v&lt;std::__not_&lt;std::is_same&lt;std::optional&lt;rgn::NavigationConfiguration&gt;, std::remove_cv&lt;std::remove_reference&lt;rgn::NavigationConfiguration const&amp;&gt;::type&gt;::type&gt; &gt;, std::__not_&lt;std::__and_&lt;std::is_scalar&lt;rgn::NavigationConfiguration&gt;, std::is_same&lt;rgn::NavigationConfiguration, std::decay&lt;rgn::NavigationConfiguration const&amp;&gt;::type&gt; &gt; &gt;, std::is_constructible&lt;rgn::NavigationConfiguration, rgn::NavigationConfiguration const&amp;&gt;, std::is_assignable&lt;rgn::NavigationConfiguration&amp;, rgn::NavigationConfiguration const&amp;&gt; &gt;, std::optional&lt;rgn::NavigationConfiguration&gt;&amp;&gt;::type std::optional&lt;rgn::NavigationConfiguration&gt;::operator=&lt;rgn::NavigationConfiguration const&amp;&gt; (141,414,140 period weight, 10.69%)</title><rect x="262.2" y="213" width="126.1" height="15.0" fill="rgb(214,179,36)" rx="2" ry="2" />
+<text  x="265.21" y="223.5" >std::enable_if&lt;..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::MovementWorld&gt;::~shared_ptr (111,111,110 period weight, 8.40%)</title><rect x="604.5" y="213" width="99.1" height="15.0" fill="rgb(208,71,51)" rx="2" ry="2" />
+<text  x="607.50" y="223.5" >std::shared..</text>
+</g>
+<g >
+<title>std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::push_back (131,313,130 period weight, 9.92%)</title><rect x="928.8" y="229" width="117.1" height="15.0" fill="rgb(254,121,23)" rx="2" ry="2" />
+<text  x="931.78" y="239.5" >std::vector&lt;rg..</text>
+</g>
+<g >
+<title>all (1,323,232,310 period weight, 100%)</title><rect x="10.0" y="325" width="1180.0" height="15.0" fill="rgb(245,164,45)" rx="2" ry="2" />
+<text  x="13.00" y="335.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::NavigationConfiguration*, std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt; &gt;::operator++ (30,303,030 period weight, 2.29%)</title><rect x="154.1" y="229" width="27.0" height="15.0" fill="rgb(220,94,34)" rx="2" ry="2" />
+<text  x="157.12" y="239.5" >_..</text>
+</g>
+<g >
+<title>std::__shared_ptr_access&lt;rgn::NavigationConfiguration::State const,  (20,202,020 period weight, 1.53%)</title><rect x="757.6" y="181" width="18.0" height="15.0" fill="rgb(223,192,18)" rx="2" ry="2" />
+<text  x="760.63" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::SmoothingSettings&gt;::_M_get (10,101,010 period weight, 0.76%)</title><rect x="811.7" y="181" width="9.0" height="15.0" fill="rgb(252,3,49)" rx="2" ry="2" />
+<text  x="814.68" y="191.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::clear (111,111,110 period weight, 8.40%)</title><rect x="820.7" y="229" width="99.1" height="15.0" fill="rgb(243,12,53)" rx="2" ry="2" />
+<text  x="823.69" y="239.5" >std::vector..</text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration const&amp; std::forward&lt;rgn::NavigationConfiguration const&amp;&gt; (10,101,010 period weight, 0.76%)</title><rect x="271.2" y="197" width="9.0" height="15.0" fill="rgb(223,138,44)" rx="2" ry="2" />
+<text  x="274.22" y="207.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (10,101,010 period weight, 0.76%)</title><rect x="595.5" y="181" width="9.0" height="15.0" fill="rgb(224,162,3)" rx="2" ry="2" />
+<text  x="598.50" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::SmoothingSettings, std::_Optional_base&lt;rgn::SmoothingSettings, false, false&gt; &gt;::_M_get (10,101,010 period weight, 0.76%)</title><rect x="1099.9" y="293" width="9.0" height="15.0" fill="rgb(233,99,4)" rx="2" ry="2" />
+<text  x="1102.92" y="303.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::NavigationConfiguration::State const,  (10,101,010 period weight, 0.76%)</title><rect x="766.6" y="165" width="9.0" height="15.0" fill="rgb(218,142,15)" rx="2" ry="2" />
+<text  x="769.64" y="175.5" ></text>
+</g>
+<g >
+<title>void std::_Construct&lt;rgn::NavigationConfiguration, rgn::NavigationConfiguration const&amp;&gt; (10,101,010 period weight, 0.76%)</title><rect x="1172.0" y="293" width="9.0" height="15.0" fill="rgb(238,1,30)" rx="2" ry="2" />
+<text  x="1174.98" y="303.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::NavigationConfiguration::State const&gt;::shared_ptr (50,505,050 period weight, 3.82%)</title><rect x="1000.8" y="165" width="45.1" height="15.0" fill="rgb(228,17,2)" rx="2" ry="2" />
+<text  x="1003.84" y="175.5" >std:..</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::SmoothingSettings&gt;::operator (20,202,020 period weight, 1.53%)</title><rect x="802.7" y="229" width="18.0" height="15.0" fill="rgb(213,175,33)" rx="2" ry="2" />
+<text  x="805.67" y="239.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::GroundMesh const,  (40,404,040 period weight, 3.05%)</title><rect x="523.4" y="197" width="36.1" height="15.0" fill="rgb(207,129,45)" rx="2" ry="2" />
+<text  x="526.44" y="207.5" >std..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::NavigationConfiguration::State const&gt;::~shared_ptr (50,505,050 period weight, 3.82%)</title><rect x="478.4" y="117" width="45.0" height="15.0" fill="rgb(207,142,27)" rx="2" ry="2" />
+<text  x="481.40" y="127.5" >std:..</text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration&gt; (10,101,010 period weight, 0.76%)</title><rect x="1181.0" y="277" width="9.0" height="15.0" fill="rgb(219,123,13)" rx="2" ry="2" />
+<text  x="1183.99" y="287.5" ></text>
+</g>
+<g >
+<title>__libc_start_call_main (1,181,818,170 period weight, 89.31%)</title><rect x="10.0" y="261" width="1053.9" height="15.0" fill="rgb(233,224,29)" rx="2" ry="2" />
+<text  x="13.00" y="271.5" >__libc_start_call_main</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::NavigationConfiguration::State const,  (50,505,050 period weight, 3.82%)</title><rect x="874.7" y="85" width="45.1" height="15.0" fill="rgb(241,121,28)" rx="2" ry="2" />
+<text  x="877.73" y="95.5" >std:..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::MovementSource,  (10,101,010 period weight, 0.76%)</title><rect x="595.5" y="197" width="9.0" height="15.0" fill="rgb(214,215,8)" rx="2" ry="2" />
+<text  x="598.50" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::values (30,303,030 period weight, 2.29%)</title><rect x="748.6" y="229" width="27.0" height="15.0" fill="rgb(226,180,1)" rx="2" ry="2" />
+<text  x="751.63" y="239.5" >r..</text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::~NavigationBuilder (404,040,400 period weight, 30.53%)</title><rect x="388.3" y="229" width="360.3" height="15.0" fill="rgb(217,57,52)" rx="2" ry="2" />
+<text  x="391.32" y="239.5" >rgn::NavigationBuilder::~NavigationBuilder</text>
+</g>
+<g >
+<title>__gnu_cxx::__exchange_and_add_dispatch (10,101,010 period weight, 0.76%)</title><rect x="514.4" y="53" width="9.0" height="15.0" fill="rgb(234,214,52)" rx="2" ry="2" />
+<text  x="517.43" y="63.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration*&gt; (111,111,110 period weight, 8.40%)</title><rect x="820.7" y="181" width="99.1" height="15.0" fill="rgb(206,119,25)" rx="2" ry="2" />
+<text  x="823.69" y="191.5" >void std::_..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::GroundStateSampler,  (10,101,010 period weight, 0.76%)</title><rect x="1154.0" y="277" width="9.0" height="15.0" fill="rgb(229,78,27)" rx="2" ry="2" />
+<text  x="1156.97" y="287.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::MovementWorld&gt;::~shared_ptr (10,101,010 period weight, 0.76%)</title><rect x="1163.0" y="293" width="9.0" height="15.0" fill="rgb(249,210,22)" rx="2" ry="2" />
+<text  x="1165.98" y="303.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::NavigationConfiguration&gt; (90,909,090 period weight, 6.87%)</title><rect x="838.7" y="149" width="81.1" height="15.0" fill="rgb(212,215,40)" rx="2" ry="2" />
+<text  x="841.70" y="159.5" >void std:..</text>
+</g>
+<g >
+<title>std::vector&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;, std::allocator&lt;std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt; &gt; &gt;::size (20,202,020 period weight, 1.53%)</title><rect x="1045.9" y="229" width="18.0" height="15.0" fill="rgb(229,100,10)" rx="2" ry="2" />
+<text  x="1048.88" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::configuration (191,919,190 period weight, 14.50%)</title><rect x="217.2" y="229" width="171.1" height="15.0" fill="rgb(229,202,42)" rx="2" ry="2" />
+<text  x="220.18" y="239.5" >rgn::NavigationBuilder..</text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::NavigationConfiguration, false, false&gt;::~_Optional_base (141,414,140 period weight, 10.69%)</title><rect x="397.3" y="197" width="126.1" height="15.0" fill="rgb(246,142,39)" rx="2" ry="2" />
+<text  x="400.33" y="207.5" >std::_Optional_..</text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (30,303,030 period weight, 2.29%)</title><rect x="892.7" y="53" width="27.1" height="15.0" fill="rgb(240,172,19)" rx="2" ry="2" />
+<text  x="895.75" y="63.5" >s..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::NavigationConfiguration::State const,  (50,505,050 period weight, 3.82%)</title><rect x="1000.8" y="149" width="45.1" height="15.0" fill="rgb(236,21,12)" rx="2" ry="2" />
+<text  x="1003.84" y="159.5" >std:..</text>
+</g>
+<g >
+<title>std::__is_constant_evaluated (10,101,010 period weight, 0.76%)</title><rect x="1172.0" y="277" width="9.0" height="15.0" fill="rgb(211,115,2)" rx="2" ry="2" />
+<text  x="1174.98" y="287.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::GroundMesh const&gt;::~shared_ptr (40,404,040 period weight, 3.05%)</title><rect x="523.4" y="213" width="36.1" height="15.0" fill="rgb(246,213,16)" rx="2" ry="2" />
+<text  x="526.44" y="223.5" >std..</text>
+</g>
+<g >
+<title>__gnu_cxx::__exchange_and_add_single (10,101,010 period weight, 0.76%)</title><rect x="514.4" y="37" width="9.0" height="15.0" fill="rgb(246,48,42)" rx="2" ry="2" />
+<text  x="517.43" y="47.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt;::end (10,101,010 period weight, 0.76%)</title><rect x="919.8" y="229" width="9.0" height="15.0" fill="rgb(248,57,41)" rx="2" ry="2" />
+<text  x="922.77" y="239.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::MovementSource&gt;::~shared_ptr (10,101,010 period weight, 0.76%)</title><rect x="595.5" y="213" width="9.0" height="15.0" fill="rgb(216,135,20)" rx="2" ry="2" />
+<text  x="598.50" y="223.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::GroundStateSampler,  (10,101,010 period weight, 0.76%)</title><rect x="1126.9" y="293" width="9.1" height="15.0" fill="rgb(207,47,48)" rx="2" ry="2" />
+<text  x="1129.95" y="303.5" ></text>
+</g>
+<g >
+<title>void std::_Construct&lt;rgn::NavigationConfiguration, rgn::NavigationConfiguration const&amp;&gt; (90,909,090 period weight, 6.87%)</title><rect x="307.3" y="165" width="81.0" height="15.0" fill="rgb(228,195,17)" rx="2" ry="2" />
+<text  x="310.25" y="175.5" >void std:..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::NavigationConfiguration, true, false, false&gt;::~_Optional_payload (20,202,020 period weight, 1.53%)</title><rect x="1108.9" y="277" width="18.0" height="15.0" fill="rgb(231,52,27)" rx="2" ry="2" />
+<text  x="1111.93" y="287.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::NavigationConfiguration::State const&gt;::~shared_ptr (80,808,080 period weight, 6.11%)</title><rect x="847.7" y="101" width="72.1" height="15.0" fill="rgb(229,203,15)" rx="2" ry="2" />
+<text  x="850.71" y="111.5" >std::sha..</text>
+</g>
+<g >
+<title>decltype  (121,212,120 period weight, 9.16%)</title><rect x="937.8" y="197" width="108.1" height="15.0" fill="rgb(211,114,3)" rx="2" ry="2" />
+<text  x="940.79" y="207.5" >decltype </text>
+</g>
+<g >
+<title>std::__shared_count&lt; (30,303,030 period weight, 2.29%)</title><rect x="1018.9" y="133" width="27.0" height="15.0" fill="rgb(211,86,44)" rx="2" ry="2" />
+<text  x="1021.85" y="143.5" >s..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::NavigationConfiguration::State const,  (50,505,050 period weight, 3.82%)</title><rect x="343.3" y="117" width="45.0" height="15.0" fill="rgb(224,177,23)" rx="2" ry="2" />
+<text  x="346.28" y="127.5" >std:..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::GroundMesh const&gt;::~shared_ptr (10,101,010 period weight, 0.76%)</title><rect x="1145.0" y="293" width="9.0" height="15.0" fill="rgb(246,22,24)" rx="2" ry="2" />
+<text  x="1147.96" y="303.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::NavigationConfiguration*, std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt; &gt;::base (30,303,030 period weight, 2.29%)</title><rect x="190.2" y="213" width="27.0" height="15.0" fill="rgb(219,9,36)" rx="2" ry="2" />
+<text  x="193.15" y="223.5" >_..</text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::~NavigationBuilder (10,101,010 period weight, 0.76%)</title><rect x="1063.9" y="293" width="9.0" height="15.0" fill="rgb(206,224,44)" rx="2" ry="2" />
+<text  x="1066.89" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration const&amp; std::forward&lt;rgn::NavigationConfiguration const&amp;&gt; (10,101,010 period weight, 0.76%)</title><rect x="298.2" y="181" width="9.1" height="15.0" fill="rgb(218,41,2)" rx="2" ry="2" />
+<text  x="301.24" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::NavigationConfiguration (90,909,090 period weight, 6.87%)</title><rect x="307.3" y="149" width="81.0" height="15.0" fill="rgb(225,199,14)" rx="2" ry="2" />
+<text  x="310.25" y="159.5" >rgn::Navi..</text>
+</g>
+<g >
+<title>bool __gnu_cxx::operator==&lt;rgn::NavigationConfiguration*, std::vector&lt;rgn::NavigationConfiguration, std::allocator&lt;rgn::NavigationConfiguration&gt; &gt; &gt; (40,404,040 period weight, 3.05%)</title><rect x="181.1" y="229" width="36.1" height="15.0" fill="rgb(221,164,53)" rx="2" ry="2" />
+<text  x="184.15" y="239.5" >boo..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::Volume const&gt;::~shared_ptr (50,505,050 period weight, 3.82%)</title><rect x="703.6" y="213" width="45.0" height="15.0" fill="rgb(252,65,26)" rx="2" ry="2" />
+<text  x="706.59" y="223.5" >std:..</text>
+</g>
+<g >
+<title>std::__shared_ptr_access&lt;rgn::NavigationConfiguration::State const,  (20,202,020 period weight, 1.53%)</title><rect x="757.6" y="213" width="18.0" height="15.0" fill="rgb(227,131,37)" rx="2" ry="2" />
+<text  x="760.63" y="223.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::allocator&lt;char&gt; &gt;::size (30,303,030 period weight, 2.29%)</title><rect x="775.6" y="229" width="27.1" height="15.0" fill="rgb(227,27,33)" rx="2" ry="2" />
+<text  x="778.65" y="239.5" >s..</text>
+</g>
+<g >
+<title>std::__shared_count&lt; (30,303,030 period weight, 2.29%)</title><rect x="532.4" y="181" width="27.1" height="15.0" fill="rgb(228,9,41)" rx="2" ry="2" />
+<text  x="535.44" y="191.5" >s..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::NavigationConfiguration::State const&gt;::~shared_ptr (30,303,030 period weight, 2.29%)</title><rect x="1072.9" y="277" width="27.0" height="15.0" fill="rgb(228,143,51)" rx="2" ry="2" />
+<text  x="1075.90" y="287.5" >s..</text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::~NavigationConfiguration (30,303,030 period weight, 2.29%)</title><rect x="1072.9" y="293" width="27.0" height="15.0" fill="rgb(205,200,11)" rx="2" ry="2" />
+<text  x="1075.90" y="303.5" >r..</text>
+</g>
+<g >
+<title> (20,202,020 period weight, 1.53%)</title><rect x="757.6" y="197" width="18.0" height="15.0" fill="rgb(216,97,29)" rx="2" ry="2" />
+<text  x="760.63" y="207.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::NavigationConfiguration::State const,  (30,303,030 period weight, 2.29%)</title><rect x="496.4" y="101" width="27.0" height="15.0" fill="rgb(244,54,6)" rx="2" ry="2" />
+<text  x="499.41" y="111.5" >s..</text>
+</g>
+<g >
+<title>rgn::NavigationConfiguration::~NavigationConfiguration (80,808,080 period weight, 6.11%)</title><rect x="847.7" y="117" width="72.1" height="15.0" fill="rgb(211,125,52)" rx="2" ry="2" />
+<text  x="850.71" y="127.5" >rgn::Nav..</text>
+</g>
+<g >
+<title>void std::_Optional_base_impl&lt;rgn::NavigationConfiguration, std::_Optional_base&lt;rgn::NavigationConfiguration, false, false&gt; &gt;::_M_construct&lt;rgn::NavigationConfiguration const&amp;&gt; (121,212,120 period weight, 9.16%)</title><rect x="280.2" y="197" width="108.1" height="15.0" fill="rgb(254,178,44)" rx="2" ry="2" />
+<text  x="283.23" y="207.5" >void std::_Op..</text>
+</g>
+<g >
+<title>main (1,181,818,170 period weight, 89.31%)</title><rect x="10.0" y="245" width="1053.9" height="15.0" fill="rgb(252,225,45)" rx="2" ry="2" />
+<text  x="13.00" y="255.5" >main</text>
+</g>
+</g>
+</svg>

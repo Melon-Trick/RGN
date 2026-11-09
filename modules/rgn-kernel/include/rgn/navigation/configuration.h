@@ -150,66 +150,90 @@ struct FollowingConfiguration;
 }
 class NavigationConfigurationBuilder;
 class NavigationConfiguration {
+    // Builder-only mutable draft; no handle escapes until all steps complete.
+    struct State {
+        State(NavigationSettings settings,
+              NavigationOrigins sourceOrigins,
+              NavigationProvenance sourceProvenance,
+              std::pmr::memory_resource& resource)
+            : values(std::move(settings)), origins(sourceOrigins), provenance(sourceProvenance),
+              upstream(&resource) {}
+        NavigationSettings values;
+        NavigationOrigins origins;
+        NavigationProvenance provenance;
+        NavigationOverridePolicy requestPolicy{};
+        std::optional<MovementRequestPolicy> movementPolicy;
+        std::shared_ptr<const navigation_detail::MovementConfiguration> movements;
+        std::optional<MovementConfigurationProvenance> movementProvenance;
+        MovementConfigurationStatistics movementStatistics;
+        std::shared_ptr<const navigation_detail::FollowingConfiguration> following;
+        FollowingConfigurationStatistics followingStatistics;
+        std::pmr::memory_resource* upstream;
+    };
+
 public:
+    // O(1) acquisitions, no allocation or key/pass copy. Final release includes
+    // destruction of the last state's values/tables and allocator/model costs.
+    NavigationConfiguration(const NavigationConfiguration&) noexcept = default;
+    NavigationConfiguration& operator=(const NavigationConfiguration& other) noexcept {
+        auto previous = other.data_;
+        data_.swap(previous);
+        return *this;
+    }
+    // Move also shares: moved-from views remain usable, never a null snapshot.
+    NavigationConfiguration(NavigationConfiguration&& other) noexcept : data_(other.data_) {}
+    NavigationConfiguration& operator=(NavigationConfiguration&& other) noexcept {
+        return operator=(static_cast<const NavigationConfiguration&>(other));
+    }
     const NavigationSettings& values() const noexcept {
-        return values_;
+        return data_->values;
     }
     const NavigationOrigins& origins() const noexcept {
-        return origins_;
+        return data_->origins;
     }
     const NavigationProvenance& provenance() const noexcept {
-        return provenance_;
+        return data_->provenance;
     }
     NavigationOverridePolicy requestPolicy() const noexcept {
-        return requestPolicy_;
+        return data_->requestPolicy;
     }
     const std::optional<MovementRequestPolicy>& movementRequestPolicy() const noexcept {
-        return movementPolicy_;
+        return data_->movementPolicy;
     }
     bool hasMovements() const noexcept {
-        return bool(movements_);
+        return bool(data_->movements);
     }
     std::span<const ResolvedMovement> movements() const noexcept;
     std::span<const MovementChoice> movementChoices() const noexcept;
     const std::optional<MovementConfigurationProvenance>& movementProvenance() const noexcept {
-        return movementProvenance_;
+        return data_->movementProvenance;
     }
     MovementConfigurationStatistics movementStatistics() const noexcept {
-        return movementStatistics_;
+        return data_->movementStatistics;
     }
     FollowingConfigurationStatistics followingStatistics() const noexcept {
-        return followingStatistics_;
+        return data_->followingStatistics;
     }
-    // Advanced sources already own their model selection. Preserve the
-    // navigation revision and its immutable following table while omitting
-    // movement selection and movement request policy from the builder input.
-    // O(K) copying for K bytes of owned navigation keys, O(1) shared handles.
+    // Explicit projection, not copy-on-write: O(S) owned settings copy and one
+    // state/control allocation on the same durable upstream, O(1) table handles.
+    // Does not retain its parent or the omitted movement table.
     NavigationConfiguration withoutMovementSelection() const {
-        auto result = *this;
-        result.movements_.reset();
-        result.movementPolicy_.reset();
-        result.movementProvenance_.reset();
-        result.movementStatistics_ = {};
-        return result;
+        auto state = std::allocate_shared<State>(
+            std::pmr::polymorphic_allocator<State>(data_->upstream), *data_);
+        state->movements.reset();
+        state->movementPolicy.reset();
+        state->movementProvenance.reset();
+        state->movementStatistics = {};
+        return NavigationConfiguration(std::move(state));
     }
 
 private:
     friend class NavigationConfigurationBuilder;
-    NavigationConfiguration(NavigationSettings values,
-                            NavigationOrigins origins,
-                            NavigationProvenance provenance)
-        : values_(std::move(values)), origins_(origins), provenance_(provenance) {}
-    NavigationSettings values_;
-    NavigationOrigins origins_;
-    NavigationProvenance provenance_;
-    NavigationOverridePolicy requestPolicy_{};
-    std::optional<MovementRequestPolicy> movementPolicy_;
-    std::shared_ptr<const navigation_detail::MovementConfiguration> movements_;
-    std::optional<MovementConfigurationProvenance> movementProvenance_;
-    MovementConfigurationStatistics movementStatistics_;
-    std::shared_ptr<const navigation_detail::FollowingConfiguration> following_;
-    FollowingConfigurationStatistics followingStatistics_;
+    explicit NavigationConfiguration(std::shared_ptr<const State> data) noexcept
+        : data_(std::move(data)) {}
+    std::shared_ptr<const State> data_;
 };
+
 enum class ConfigurationStatus {
     ready,
     invalidSettings,
@@ -228,7 +252,9 @@ struct NavigationConfigurationResult {
     std::optional<NavigationConfiguration> configuration;
     MovementCatalogueStatus movementIssue{MovementCatalogueStatus::ready};
 };
-// Setup only: inputs borrowed through resolve, result owns all values/keys.
+// Setup only: unresolved inputs borrowed through resolve; base captures its
+// immutable snapshot. Result owns/shares all values/keys. Every resourceful
+// snapshot retains an upstream allocation even when no tables are configured.
 // Every supplied layer is validated, including values later overridden. Policy
 // is required explicitly. No algorithm factory lookup, capability mutation, IO or live
 // update; publish a new resolved revision for NEW attempts instead.
@@ -267,19 +293,24 @@ public:
                                           std::pmr::memory_resource&) const;
 
 private:
-    NavigationConfigurationResult
-    resolveNavigation(SourceRevision,
-                      std::size_t,
-                      const NavigationResolutionLimits* = nullptr,
-                      WorkBudget* = nullptr,
-                      std::pmr::memory_resource* = nullptr) const noexcept;
+    struct Draft {
+        ConfigurationStatus status;
+        std::shared_ptr<NavigationConfiguration::State> data;
+        MovementCatalogueStatus movementIssue{MovementCatalogueStatus::ready};
+    };
+    static NavigationConfigurationResult publish(Draft) noexcept;
+    Draft resolveNavigation(SourceRevision,
+                            std::size_t,
+                            const NavigationResolutionLimits* = nullptr,
+                            WorkBudget* = nullptr,
+                            std::pmr::memory_resource* = nullptr) const noexcept;
     const NavigationSettings* common_{};
     const NavigationOverrides* profile_{};
     const NavigationOverrides* request_{};
     SourceRevision commonRevision_{};
     std::optional<SourceRevision> profileRevision_, requestRevision_;
     std::optional<NavigationOverridePolicy> policy_;
-    const NavigationConfiguration* base_{};
+    std::optional<NavigationConfiguration> base_;
     const MovementCatalogue* catalogue_{};
     std::span<const std::string_view> selection_;
     std::span<const MovementOverride> movementOverrides_;

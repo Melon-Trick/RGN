@@ -355,7 +355,8 @@ RgnNavigationFollowingInfo followingInfo(const NavigationFollowingSettings& valu
 }
 const NavigationConfiguration* inspected(const RgnNavigationProfile& profile,
                                          bool repair) noexcept {
-    return repair ? profile.value.repair.get() : &profile.value.configuration;
+    return repair ? (profile.value.repair ? &*profile.value.repair : nullptr)
+                  : &profile.value.configuration;
 }
 } // namespace
 
