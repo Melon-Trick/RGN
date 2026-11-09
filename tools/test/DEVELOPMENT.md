@@ -3236,3 +3236,13 @@ build_connected_client compile aussi Fabric avec les JAR locaux vérifiés,
 sans serveur. Vérifications structurelles : ancien type absent du classpath/
 JAR, corps loader/huit conversions et vingt associations C inchangés.
 Ces contrôles ne terminent pas la migration des 63 autres fichiers racine.
+
+P14 valeurs communes : compiler tous les consommateurs Java actifs ; cibler
+testBindingRuntimeJava/Package (cinq catégories et absence des anciens types),
+testNativeAbiJava, testDimensionJava, testGroundParityJava/testVolumeParityJava/
+testMixedParityJava et testSteeringRecipePhaseJava/Package sur Windows/Linux.
+Ce sont les valeurs, conversions et leurs parcours directs, pas une campagne
+SDK/Studio entière. Les probes natifs de parité existants sont réutilisés.
+Minecraft : --check-client-input et compilation Fabric ciblée ; contrat de
+transport Paper hors serveur si ses sources consomment les types déplacés.
+Aucun ajout de test pour recopier les accesseurs des records.

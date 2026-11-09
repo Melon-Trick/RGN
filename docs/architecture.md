@@ -539,3 +539,10 @@ Elles éclairent visibilité, frontières fonctionnelles et graphe de bibliothè
 Aucune dépendance Spring, nouvelle dépendance Gradle ou promesse de confinement
 JPMS n'est introduite. Sur classpath, internal marque le contrat non supporté,
 sans restriction d'accès JVM garantie.
+
+P14 précise les valeurs communes : rgn.geometry contient Vec3/Bounds/Triangle,
+rgn.movement contient State, rgn.support contient Revision et le Status du
+protocole partagé. Ce dernier package ne reçoit ni recherche, ni orchestration,
+ni implémentation de navigation. Les valeurs ne dépendent ni de Ground, ni du
+transport FFM. Cette migration retire les anciens types imbriqués, sans alias ;
+elle conserve les composantes et laisse le codage ABI dans internal/transport.

@@ -402,3 +402,30 @@ Qualification : chargement/ABI, codes fermés et refus inconnus, valeurs/absence
 de support, mémoire/durées de vie, contrôles directionnels natifs. Java direct/
 paquet Windows/Linux et bench client consommateur ciblé ; vérifier le retrait
 du vieux nom dans le JAR, sans campagne de serveur ou de Studio.
+
+### P14 — Valeurs communes indépendantes de Ground
+
+Extraire six types, sans changer leurs composantes ou leur ordre :
+geometry.Vec3/Bounds/Triangle ; support.Revision/Status ; movement.State.
+Géométrie et état de mouvement sont des valeurs publiques de leurs familles.
+support reçoit ici les identités/version et le statut du protocole partagé,
+sans algorithme, réglage comportemental, callback ou autorité. La révision
+correspond au SourceRevision C++ sous support ; le codec ABI demeure interne.
+
+Les familles/contrats/adaptateurs consomment ces types directement. Retirer les
+types imbriqués GroundRequest et GroundPlanner et toutes leurs références
+actives, sans alias de compatibilité ou nouveau wrapper. Le SDK est encore
+en refonte ; le nom binaire Java change, les DTO C/ABI 4 et calculs C++ restent
+inchangés. Leurs égalités sont celles des nouveaux records immuables, les
+ordres/composantes/statuts et les conversions conservés. Aucun auto-clamp,
+nouvelle tolérance ou validation de valeur n'est ajouté au rangement.
+
+Alternatives : conserver l'imbrication Ground (dépendance artificielle), créer
+Common.Types (fourre-tout déplacé), dupliquer les records par domaine (parité et
+copies), aliaser d'anciens types (deux contrats/dépréciations). Les contrats
+par famille évitent ces problèmes ; les autres types de mouvement encore
+imbriqués et le protocole des plans restent à auditer pour les lots suivants.
+Sources indépendantes revérifiées : JLS 25 chapitre 7 (imports/visibilité),
+Spring Modulith fundamentals (frontières fonctionnelles) et Gradle Java Library
+(un seul produit, dépendances API/implémentation). Liens et limites dans
+docs/architecture.md#java-family-packages ; aucune dépendance nouvelle.
