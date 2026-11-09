@@ -4,12 +4,9 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import rgn.GroundSequenceRequest.Limits;
-import rgn.GroundSequenceRequest.Settings;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnTriangle;
@@ -20,8 +17,6 @@ import rgn.internal.transport.navigation.PlanWire;
 import rgn.internal.transport.search.SearchWire;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
-import rgn.movement.SampledMovement;
-import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Revision;
@@ -52,28 +47,12 @@ final class GroundWire {
             for (var triangle : triangles) {
                 write(RgnTriangle.asSlice(output, index++), triangle);
             }
-            requireSize(index, triangleCount);
+            MovementWire.requireSize(index, triangleCount);
             return output;
         }
 
         MemorySegment moves(Arena call) {
-            return GroundWire.moves(call, moves, moveCount);
-        }
-    }
-
-    static MemorySegment moves(Arena call, List<CubicMovement> moves, int count) {
-        var output = RgnMove.allocateArray(count, call);
-        int index = 0;
-        for (var move : moves) {
-            write(RgnMove.asSlice(output, index++), move);
-        }
-        requireSize(index, count);
-        return output;
-    }
-
-    static void requireSize(long actual, long expected) {
-        if (actual != expected) {
-            throw new IllegalArgumentException("Ground input lists changed during open");
+            return MovementWire.moves(call, moves, moveCount);
         }
     }
 
@@ -101,67 +80,8 @@ final class GroundWire {
         MovementWire.write(output, value);
     }
 
-    static void write(MemorySegment output, GroundSequenceRequest.Phase value) {
-        write(RgnDeclaredPhase.terminal(output), value.endpoint());
-        RgnDeclaredPhase.duration(output, value.duration());
-        RgnDeclaredPhase.moveIndex(output, value.moveIndex());
-    }
-
-    static void write(MemorySegment output, SampledMovement value, long firstStep, long stepCount) {
-        MovementWire.write(output, value, firstStep, stepCount);
-    }
-
-    static void write(MemorySegment output, SampledMovementStep value) {
-        MovementWire.write(output, value);
-    }
-
     static void write(MemorySegment output, Bounds value) {
         GeometryWire.write(output, value);
-    }
-
-    static MemorySegment input(Arena arena, GroundSequenceRequest request) {
-        return sequenceInput(arena, request.world(), request.request(), request.gravity(),
-            request.start(), request.goal(), request.body(), request.settings(), request.limits());
-    }
-
-    static MemorySegment input(Arena arena, SampledSearchRequest request) {
-        var limits = request.limits();
-        var output = sequenceInput(arena, request.world(), request.request(), request.gravity(),
-            request.nodes().get(request.start()).state(),
-            request.nodes().get(request.goal()).state(), request.body(), request.settings(),
-            limits.sequence());
-        RgnGroundInput.strategy(output, SearchWire.strategy(request.strategy()));
-        RgnGroundInput.sourceStates(output, limits.sourceStates());
-        RgnGroundInput.sourceBytes(output, limits.sourceBytes());
-        RgnGroundInput.searchStates(output, limits.searchStates());
-        RgnGroundInput.queueEntries(output, limits.queueEntries());
-        RgnGroundInput.searchBytes(output, limits.searchBytes());
-        RgnGroundInput.pathBytes(output, limits.pathBytes());
-        return output;
-    }
-
-    private static MemorySegment sequenceInput(Arena arena, Revision world, Revision request,
-        Vec3 gravity, State start, State goal, long body, Settings settings, Limits limits) {
-        var output = RgnGroundInput.allocate(arena);
-        write(RgnGroundInput.world(output), world);
-        write(RgnGroundInput.request(output), request);
-        write(RgnGroundInput.gravity(output), gravity);
-        write(RgnGroundInput.initial(output), start);
-        write(RgnGroundInput.terminal(output), goal);
-        RgnGroundInput.body(output, body);
-        RgnGroundInput.positionError(output, settings.positionError());
-        RgnGroundInput.velocityError(output, settings.velocityError());
-        RgnGroundInput.timeError(output, settings.timeError());
-        RgnGroundInput.maximumStep(output, settings.maximumStep());
-        RgnGroundInput.work(output, limits.work());
-        RgnGroundInput.inputBytes(output, limits.inputBytes());
-        RgnGroundInput.checkBytes(output, limits.checkBytes());
-        RgnGroundInput.sequencePhases(output, limits.sequencePhases());
-        RgnGroundInput.sequenceScratchBytes(output, limits.sequenceScratchBytes());
-        RgnGroundInput.sequenceBytes(output, limits.sequenceBytes());
-        RgnGroundInput.samplingBytes(output, limits.samplingBytes());
-        RgnGroundInput.movementChoices(output, limits.movementChoices());
-        return output;
     }
 
     static MemorySegment input(Arena arena, GroundRequest request) {

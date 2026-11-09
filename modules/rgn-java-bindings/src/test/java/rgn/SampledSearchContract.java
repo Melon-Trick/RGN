@@ -7,8 +7,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
-import rgn.SampledSearchRequest.Edge;
-import rgn.SampledSearchRequest.Node;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Contact;
@@ -16,13 +14,18 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.search.SampledSearchRequest;
+import rgn.navigation.search.SampledSearchRequest.Edge;
+import rgn.navigation.search.SampledSearchRequest.Node;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -110,7 +113,7 @@ final class SampledSearchContract {
             new Node(STATES.get(3), List.of())));
         var moves = new ArrayList<>(List.of(move(3, 0, 3, 1), move(4, 0, 1, 2), move(5, 1, 2, 2), move(6, 2, 3, 2)));
         return new SampledSearchRequest(WORLD, new Revision(2, 1), BODY, ZERO, nodes, 0, 3, moves,
-            SearchStrategy.DIJKSTRA, new GroundSequenceRequest.Settings(0, 0, 0, 1), limits);
+            SearchStrategy.DIJKSTRA, new PreparationSettings(0, 0, 0, 1), limits);
     }
 
     private static SampledMovement move(long id, int from, int target, double cost) {
@@ -125,7 +128,7 @@ final class SampledSearchContract {
     }
 
     private static SampledSearchRequest.Limits limits(long graphBytes, long work) {
-        var sequence = new GroundSequenceRequest.Limits(work, 32768, 4, 4, 4096, 4096, 4096, 4096);
+        var sequence = new PreparationLimits(work, 32768, 4, 4, 4096, 4096, 4096, 4096);
         return new SampledSearchRequest.Limits(sequence, 4, graphBytes, 16, 32, 16384, 4096);
     }
 

@@ -194,11 +194,18 @@ NavigationProfile/Builder, owner interne et ouvertures typées dans les
 providers. Le pin couvre encodage/callback et préserve les formes de refus ;
 vingt tâches distinctes passent par OS. 27 fichiers restent sous rgn.
 
-Prochaine action : ranger les providers, sessions et données de domaine
-Ground/Volume/Mixed avec leurs codecs historiques. Cartographier les accès
-package-private et les données réellement partagées (exécution/gravité/
-séquences) avant déplacement ; retirer les dépendances génériques à Ground
-et conserver l'unique owner observé. Les terminaux typés P23 et les codecs
+Les [déclarations P24](docs/build.md#java-preparation-family) retirent les
+réglages/quotas physiques de Ground : movement/preparation et navigation/search
+possèdent séquences et graphes hôtes, codecs communs extraits sans changement
+des opérations natives. 25 fichiers restent directement sous rgn.
+
+Prochaine action : extraire les requêtes physiques hôtes communes encore
+appelées GroundHost (sampling de graphe versus validation corps/contacts),
+puis ranger les providers, sessions et données Ground/Volume/Mixed avec leurs
+codecs historiques. Cartographier les usages et lifetimes des callbacks,
+l'autorité et les accès package-private avant déplacement ; éviter de faire
+dépendre la préparation/recherche hôte commune d'un provider de mesh.
+Conserver l'unique owner observé. Les terminaux typés P23 et les codecs
 communs doivent servir ce rangement, sans wrappers/factories par overload
 ou API raw publique pour compiler. Qualifier uniquement les propriétaires
 déplacés et consommateurs directs, dans les arbres/paquets existants.

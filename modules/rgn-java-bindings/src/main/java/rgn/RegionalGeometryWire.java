@@ -16,6 +16,7 @@ import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.support.Status;
@@ -106,7 +107,7 @@ final class RegionalGeometryWire implements AutoCloseable {
         for (var anchor : value.anchors()) {
             GroundWire.write(RgnState.asSlice(anchors, index++), anchor);
         }
-        GroundWire.requireSize(index, anchorCount);
+        MovementWire.requireSize(index, anchorCount);
         var detail = RgnRegionalGroundView.allocate(transfer);
         RgnRegionalGroundView.geometry(detail, config);
         RgnRegionalGroundView.triangles(detail, geometry.triangles(transfer));

@@ -6,16 +6,18 @@ import java.util.List;
 import java.util.OptionalLong;
 import java.util.function.ToLongFunction;
 import rgn.GroundHost;
-import rgn.GroundSequenceRequest;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire;
+import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -32,14 +34,14 @@ record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
 
     private static final Bounds REFERENCE_POINT = new Bounds(ZERO, ZERO);
 
-    GroundSequenceRequest request(Revision world, Revision id, long body, double gravity, double tolerance,
-                                  GroundSequenceRequest.Limits limits, long traceBytes) {
+    MovementSequenceRequest request(Revision world, Revision id, long body, double gravity, double tolerance,
+                                  PreparationLimits limits, long traceBytes) {
         var moves = List.of(move(1, takeoff, traceBytes), move(2, cruise, traceBytes), move(3, landing, traceBytes));
         var sequence = List.of(phase(0, takeoff), phase(1, cruise), phase(2, landing));
         int maximumDuration = Math.max(takeoff.duration(), Math.max(cruise.duration(), landing.duration()));
-        return new GroundSequenceRequest(world, id, body, new Vec3(0, -gravity, 0), takeoff.initial(),
+        return new MovementSequenceRequest(world, id, body, new Vec3(0, -gravity, 0), takeoff.initial(),
             landing.terminal(), List.of(), moves, sequence,
-            new GroundSequenceRequest.Settings(tolerance, tolerance, 0, maximumDuration), limits);
+            new PreparationSettings(tolerance, tolerance, 0, maximumDuration), limits);
     }
 
     static GroundHost clearance(Terrain terrain) {
@@ -62,8 +64,8 @@ record PlayerModeProgram(Leg takeoff, Leg cruise, Leg landing) {
             traceBytes);
     }
 
-    private static GroundSequenceRequest.Phase phase(int index, Leg leg) {
-        return new GroundSequenceRequest.Phase(index, leg.terminal(), leg.duration());
+    private static MovementSequenceRequest.Phase phase(int index, Leg leg) {
+        return new MovementSequenceRequest.Phase(index, leg.terminal(), leg.duration());
     }
 
     static PlayerModeProgram build(Vec3 start, PlayerJumpPrediction ground, PlayerFlightPrediction flight,

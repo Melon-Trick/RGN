@@ -7080,3 +7080,73 @@ aucune map ; aucun gain CPU/JVM annoncé. Recompilation Java requise, internal
 conventionnel en classpath. 27 fichiers restent dans rgn : providers/sessions/
 données de domaine, régions et codecs historiques attendent leur migration.
 T172 reste ouverte, dont recettes durables et sous-chaînes ; backlog 17/22.
+
+<a id="java-preparation-family"></a>
+
+## Déclarations et encodage de préparation communs — T172 P24
+
+Contexte : les profils communs, Volume et les essais de vol utilisaient encore
+les Settings/Limits de GroundSequenceRequest. Ces données décrivent la
+préparation physique commune, pas un mesh. Elles sont maintenant dans
+rgn.movement.preparation : MovementSequenceRequest/Phase,
+PreparationSettings et PreparationLimits. Le graphe fini hôte et ses
+Node/Edge/Limits sont sous rgn.navigation.search.SampledSearchRequest.
+
+Le transport quitte GroundWire/GroundPlanner : PreparationWire possède
+descripteur/phase et programmes échantillonnés ; SampledSearchWire possède
+graphe/descripteur de recherche, avec préparation commune ; MovementWire
+possède tableau des cubiques et contrôle de cardinalité. Aucun nouveau
+calcul Java, owner ou chemin natif. Les terminaux prepare/open et GroundHost
+restent provisoirement dans leurs providers, à migrer ensuite. Les noms C
+historiques et ABI 4 sont conservés ; recompilation Java requise.
+
+Qualification Windows x64 et Linux x64 : **14 tâches distinctes par OS** :
+
+- BindingRuntimeJava/Package ;
+- GroundJava, GroundParityJava ;
+- VolumeJava, VolumeParityJava, MixedParityJava, GroundSessionJava ;
+- ProfileRequestJava/Package, ProfileSteeringJava/Package ;
+- RegionalRouteJava, DimensionJava.
+
+Chaque tâche porte le préfixe :rgn-java-bindings:test. Exclusions des deux
+buildNative et generateFfm, mode offline/no-daemon, cache Linux existant
+build/gradle/root/cache ; arbres et probes C réutilisés. Cinq catégories :
+API/valeurs sans FFM, réalisation physique/graphe/2D-3D, ownership/copie/thread,
+quotas/refus et composition/profils/réparations. GroundJava exerce les
+séquences déclarées/cubiques/échantillonnées, la copie des listes et le détour
+de graphe. VolumeJava garde les trois réparations, jonctions/reçus et arrêts.
+Parités C/Java Ground/Volume/Mixed, profils direct/paquet, route régionale et
+niveaux superposés/rampes conservent leurs critères.
+
+Audit normalisé avant/après : quatre contrats/records et leur validation,
+surcharge de séquence, trois descripteurs, phase, tableau cubique, compteur
+des pas, copie des programmes, contrôle de cardinalité et écriture du graphe
+préservés. GroundPlanner complet conserve ses terminaux et appels C ;
+GroundWire restant et MovementWire antérieur aussi. Vingt-huit autres corps
+consommateurs ne changent que d'imports/types ou appel de cardinalité partagé.
+Le diagnostic négatif et l'emprunt des listes sont identiques, sans nouvelle
+copie Java ou validation opportuniste.
+
+BindingRuntime vérifie les quatre nouvelles valeurs/records imbriqués sans
+FFM et les anciens noms absents. L'inspection des deux JAR confirme les quatre
+contrats et les deux codecs, sans anciennes classes GroundSequenceRequest,
+SampledSearchRequest ni aucune de leurs classes imbriquées à la racine.
+Dix fichiers substantiels formatés avec clang-format 22.1.8 en mode Java ;
+tokens conservés et résultat idempotent. Aucun C++ ni générateur/ABI modifié.
+
+Les adaptateurs Minecraft modifiés compilent et passent hors serveur sur
+Windows/Linux avec le package correspondant réutilisé :
+
+    python -B platform-test/minecraft/run.py --jdk <jdk-25> --check-client-input --check-contract --build-player-adapters
+
+Les critères existants gardent plafond selon hitbox, balayages, support et
+contacts, mouvements hôtes multiples, vol Creative échantillonné, perte
+d'observation, entrée/reçus, refus de collision/couverture/quotas et arrêt.
+Aucun lancement Paper, campagne Studio ou reconstruction native.
+Document steering utilisateur préservé et exclu du commit.
+
+[Architecture, alternatives, trois sources indépendantes et limites](architecture.md#java-family-packages).
+Pas de gain CPU/RSS annoncé : les complexités et allocations des transports
+existants restent les mêmes. 25 fichiers directement sous rgn ; providers,
+sessions, données de domaine, régions et chaînage durable restent ouverts.
+T172 et les cinq obligations globales restent ouvertes ; compteur 17/22.

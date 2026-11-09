@@ -27,19 +27,23 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
+import rgn.internal.transport.preparation.PreparationWire;
+import rgn.internal.transport.search.SampledSearchWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
-import rgn.movement.SampledMovement;
+import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.navigation.NavigationOptions;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
-import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
-import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SampledSearchRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -202,46 +206,25 @@ public final class GroundPlanner {
             remaining -= count * RgnSampledEdge.sizeof();
             edgeCount += count;
         }
-        long stepCount = sampledStepCount(moves, remaining);
+        long stepCount = PreparationWire.sampledStepCount(moves, remaining);
         long totalEdges = edgeCount;
         return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
-            var input = GroundWire.input(call, request);
+            var input = SampledSearchWire.input(call, request);
             var callbacks = callback.groundHost(call, validator, lifetime);
             var nodeData = RgnSampledNode.allocateArray(nodeCount, call);
             var edgeData = RgnSampledEdge.allocateArray(totalEdges, call);
             var moveData = RgnSampledMove.allocateArray(moveCount, call);
             var stepData = RgnSampledStep.allocateArray(stepCount, call);
-            writeSampledGraph(nodes, nodeData, nodeCount, edgeData, totalEdges);
-            writeSampled(moves, moveData, moveCount, stepData, stepCount);
+            SampledSearchWire.writeGraph(nodes, nodeData, nodeCount, edgeData, totalEdges);
+            PreparationWire.writeSampled(moves, moveData, moveCount, stepData, stepCount);
             return RgnNative.rgnOpenSampledSearch(input, nodeData, nodeCount, request.start(),
                 request.goal(), edgeData, totalEdges, moveData, moveCount, stepData, stepCount,
                 callbacks, result, report);
         });
     }
 
-    // O(V+E) to write the contiguous node ranges and edges, with O(1) scratch.
-    private static void writeSampledGraph(List<SampledSearchRequest.Node> nodes,
-        MemorySegment nodeData, int nodeCount, MemorySegment edgeData, long edgeCount) {
-        int index = 0;
-        long offset = 0;
-        for (var node : nodes) {
-            var encoded = RgnSampledNode.asSlice(nodeData, index++);
-            GroundWire.write(RgnSampledNode.state(encoded), node.state());
-            long first = offset;
-            for (var edge : node.edges()) {
-                var encodedEdge = RgnSampledEdge.asSlice(edgeData, offset++);
-                RgnSampledEdge.target(encodedEdge, edge.target());
-                RgnSampledEdge.moveIndex(encodedEdge, edge.moveIndex());
-            }
-            RgnSampledNode.firstEdge(encoded, first);
-            RgnSampledNode.edgeCount(encoded, offset - first);
-        }
-        GroundWire.requireSize(index, nodeCount);
-        GroundWire.requireSize(offset, edgeCount);
-    }
-
     /** Prepare a host-described sequence without running route search or sampling a mesh. */
-    public NavigationPlan prepare(GroundSequenceRequest request, GroundHost host) {
+    public NavigationPlan prepare(MovementSequenceRequest request, GroundHost host) {
         var moves = request.moves();
         var sampled = request.sampledMoves();
         var phases = request.phases();
@@ -256,63 +239,27 @@ public final class GroundPlanner {
             || phaseCount > limits.sequencePhases()) {
             throw BindingFailures.inputLimit();
         }
-        long stepCount = sampledStepCount(sampled, limits.inputBytes() - wireBytes);
+        long stepCount = PreparationWire.sampledStepCount(sampled, limits.inputBytes() - wireBytes);
         return openNative(host, (call, callbacks, result, report) -> {
-            var input = GroundWire.input(call, request);
+            var input = PreparationWire.input(call, request);
             var phaseData = RgnDeclaredPhase.allocateArray(phaseCount, call);
             int index = 0;
             for (var phase : phases) {
-                GroundWire.write(RgnDeclaredPhase.asSlice(phaseData, index++), phase);
+                PreparationWire.write(RgnDeclaredPhase.asSlice(phaseData, index++), phase);
             }
-            GroundWire.requireSize(index, phaseCount);
-            var encodedMoves = GroundWire.moves(call, moves, moveCount);
+            MovementWire.requireSize(index, phaseCount);
+            var encodedMoves = MovementWire.moves(call, moves, moveCount);
             if (sampledCount == 0) {
                 return RgnNative.rgnPrepareGroundSequence(input, encodedMoves, moveCount, phaseData,
                     phaseCount, callbacks, result, report);
             }
             var sampledData = RgnSampledMove.allocateArray(sampledCount, call);
             var stepData = RgnSampledStep.allocateArray(stepCount, call);
-            writeSampled(sampled, sampledData, sampledCount, stepData, stepCount);
+            PreparationWire.writeSampled(sampled, sampledData, sampledCount, stepData, stepCount);
             return RgnNative.rgnPrepareGroundSequenceWithSamples(input, encodedMoves, moveCount,
                 sampledData, sampledCount, stepData, stepCount, phaseData, phaseCount, callbacks,
                 result, report);
         });
-    }
-
-    private static long sampledStepCount(List<SampledMovement> sampled, long availableBytes) {
-        long count = 0;
-        for (var move : sampled) {
-            int steps = move.steps().size();
-            if (move.maximumBytes() > availableBytes) {
-                throw BindingFailures.inputLimit();
-            }
-            availableBytes -= move.maximumBytes();
-            if (steps > availableBytes / RgnSampledStep.sizeof()) {
-                throw BindingFailures.inputLimit();
-            }
-            availableBytes -= steps * RgnSampledStep.sizeof();
-            count += steps;
-        }
-        return count;
-    }
-
-    // S ticks and M models are copied in O(S+M) into two arena-owned buffers.
-    // O(1) local state. Native ownership starts with its separately bounded copy.
-    private static void writeSampled(List<SampledMovement> sampled, MemorySegment models,
-        int modelCount, MemorySegment steps, long stepCount) {
-        long offset = 0;
-        int index = 0;
-        for (var move : sampled) {
-            long first = offset;
-            int count = move.steps().size();
-            for (var step : move.steps()) {
-                GroundWire.write(RgnSampledStep.asSlice(steps, offset++), step);
-            }
-            GroundWire.requireSize(offset - first, count);
-            GroundWire.write(RgnSampledMove.asSlice(models, index++), move, first, count);
-        }
-        GroundWire.requireSize(index, modelCount);
-        GroundWire.requireSize(offset, stepCount);
     }
 
     @FunctionalInterface

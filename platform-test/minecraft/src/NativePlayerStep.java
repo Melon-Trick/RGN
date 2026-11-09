@@ -12,7 +12,6 @@ import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
-import rgn.GroundSequenceRequest;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.PlayerWindow.Reading;
@@ -23,6 +22,8 @@ import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Contact;
 import rgn.movement.SampledMovement;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -161,10 +162,10 @@ final class NativePlayerStep {
         var move = new SampledMovement(new Revision(1, 1), initial, trace.steps(), Contact.TAKEOFF_AND_LANDING,
             0, 0, NativeGroundBatch.traceBytes());
         var source = new Revision(world.getUID().getMostSignificantBits() | 1L, owner.revision());
-        var request = new GroundSequenceRequest(source, new Revision(2, owner.revision()), player.getEntityId(),
+        var request = new MovementSequenceRequest(source, new Revision(2, owner.revision()), player.getEntityId(),
             new Vec3(0, -attribute(player, Attribute.GRAVITY), 0), initial, last, List.of(), List.of(move),
-            List.of(new GroundSequenceRequest.Phase(0, last, ticks)),
-            new GroundSequenceRequest.Settings(tolerance, tolerance, 0, ticks), NativeGroundBatch.limits());
+            List.of(new MovementSequenceRequest.Phase(0, last, ticks)),
+            new PreparationSettings(tolerance, tolerance, 0, ticks), NativeGroundBatch.limits());
         batch = new NativeGroundBatch(owner, request, new SampledGroundStep(terrain, move, maximumRise));
     }
 

@@ -26,25 +26,27 @@ import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
-import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -93,8 +95,8 @@ public final class VolumeContract {
         var motion = new CubicMovement(MODEL, 100, 100, 100, 10, 100, 2, 1, 0, 0,
             MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
         var settings = new VolumeRequest.Settings(A_STAR,
-            new GroundSequenceRequest.Settings(1e-6, 1e-6, 1e-6, .125));
-        var preparation = new GroundSequenceRequest.Limits(4_000_000, inputBytes, 1, 64,
+            new PreparationSettings(1e-6, 1e-6, 1e-6, .125));
+        var preparation = new PreparationLimits(4_000_000, inputBytes, 1, 64,
             1 << 18, 1 << 18, 1 << 18, 1 << 16);
         var limits = new VolumeRequest.Limits(preparation, 1 << 20, 1 << 22, volumeCells,
             1 << 20, 1 << 20, 1024, 1024, 2048, 1 << 22, 1 << 20);

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import org.bukkit.Material;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
@@ -14,8 +13,11 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -107,10 +109,10 @@ final class FlightTraceContract {
     private static void prepare(GroundPlanner planner, VolumeTerrain terrain, SampledMovement move, Status expected) {
         var terminal = move.steps().getLast().terminal();
         // The input grant includes wire samples, decoded samples and the model grant.
-        var request = new GroundSequenceRequest(SOURCE, new Revision(2, 1), BODY, ZERO, move.initial(), terminal,
-            List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, terminal, TOTAL_TICKS)),
-            new GroundSequenceRequest.Settings(0, 0, 0, TOTAL_TICKS),
-            new GroundSequenceRequest.Limits(WORK, INPUT_BYTES, 1, 1, 4096, 4096, 4096, 4096));
+        var request = new MovementSequenceRequest(SOURCE, new Revision(2, 1), BODY, ZERO, move.initial(), terminal,
+            List.of(), List.of(move), List.of(new MovementSequenceRequest.Phase(0, terminal, TOTAL_TICKS)),
+            new PreparationSettings(0, 0, 0, TOTAL_TICKS),
+            new PreparationLimits(WORK, INPUT_BYTES, 1, 1, 4096, 4096, 4096, 4096));
         NavigationPlan plan;
         try {
             plan = planner.prepare(request, new SampledVolume(terrain, move));

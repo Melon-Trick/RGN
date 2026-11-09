@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
-import rgn.GroundSequenceRequest;
 import rgn.VolumePlanner;
 import rgn.VolumeRequest;
 import rgn.geometry.Bounds;
@@ -20,8 +19,11 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.search.SearchStrategy;
@@ -192,8 +194,8 @@ final class PaperVolumeJourney implements AutoCloseable {
         var move = new CubicMovement(new Revision(3, 1), .60, .05, 32, PHASE_TICKS, 32, PHASE_TICKS, 1, 0, 0,
             MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
         var settings = new VolumeRequest.Settings(SearchStrategy.A_STAR,
-            new GroundSequenceRequest.Settings(POSITION_ERROR, VELOCITY_ERROR, 0, 1));
-        var preparation = new GroundSequenceRequest.Limits(8_000_000, 1 << 18, 1, 64,
+            new PreparationSettings(POSITION_ERROR, VELOCITY_ERROR, 0, 1));
+        var preparation = new PreparationLimits(8_000_000, 1 << 18, 1, 64,
             1 << 18, 1 << 18, 1 << 18, 1 << 16);
         var limits = new VolumeRequest.Limits(preparation, 1 << 20, 1 << 22,
             scenario == Scenario.VOLUME_QUOTA ? 1 : VOLUME_CELLS, 1 << 20, 1 << 20, 1024,

@@ -6,6 +6,8 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
@@ -26,7 +28,7 @@ public record VolumeRequest(Revision world, Revision request, long body, Domain 
 
     public record Move(CubicMovement movement, double maximumControlAcceleration) {}
 
-    public record Settings(SearchStrategy strategy, GroundSequenceRequest.Settings execution) {}
+    public record Settings(SearchStrategy strategy, PreparationSettings execution) {}
 
     /** Geometry and source quotas for an attempt that uses a resolved profile. */
     public record AttemptLimits(long work, long inputBytes, long volumeTemporaryBytes, long volumeRetainedBytes,
@@ -46,7 +48,7 @@ public record VolumeRequest(Revision world, Revision request, long body, Domain 
         }
     }
 
-    public record Limits(GroundSequenceRequest.Limits preparation, long volumeTemporaryBytes,
+    public record Limits(PreparationLimits preparation, long volumeTemporaryBytes,
                          long volumeRetainedBytes, long volumeCells, long sourceBytes,
                          long sourceScratchBytes, long proposalsPerState, long searchStates,
                          long queueEntries, long searchBytes, long pathBytes) {

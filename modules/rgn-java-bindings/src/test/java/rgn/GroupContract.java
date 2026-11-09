@@ -9,21 +9,21 @@ import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import rgn.coordination.GroupStart.Member;
 import rgn.coordination.GroupStart;
+import rgn.coordination.GroupStart.Member;
 import rgn.coordination.GroupStop;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
-import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.SeparationProof;
 import rgn.motion.avoidance.SeparationProof.Limits;
 import rgn.motion.avoidance.SeparationProof.ProofEpoch;
 import rgn.motion.avoidance.SeparationProof.ProofLimits;
 import rgn.motion.avoidance.SeparationProof.Report;
-import rgn.motion.avoidance.SeparationProof;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
@@ -31,6 +31,10 @@ import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -38,7 +42,6 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -95,17 +98,17 @@ public final class GroupContract {
         }
     }
 
-    private static GroundSequenceRequest request(
+    private static MovementSequenceRequest request(
         long body, double start, double goal, double lane) {
         var initial = supported(start, lane);
         var terminal = supported(goal, lane);
         var move = new CubicMovement(new Revision(5, 1), 10, 20, 10, 2, 0, 2, 1, 0, 0, MovementMetric.SPATIAL,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
-        return new GroundSequenceRequest(WORLD, new Revision(4, body), body, new Vec3(0, -10, 0),
+        return new MovementSequenceRequest(WORLD, new Revision(4, body), body, new Vec3(0, -10, 0),
             initial, terminal, List.of(move),
-            List.of(new GroundSequenceRequest.Phase(0, terminal, 2)),
-            new GroundSequenceRequest.Settings(ERROR, ERROR, ERROR, STEP),
-            new GroundSequenceRequest.Limits(65536, 4096, 1, 1, 4096, 4096, 4096, 4096));
+            List.of(new MovementSequenceRequest.Phase(0, terminal, 2)),
+            new PreparationSettings(ERROR, ERROR, ERROR, STEP),
+            new PreparationLimits(65536, 4096, 1, 1, 4096, 4096, 4096, 4096));
     }
 
     private static State supported(double x, double lane) {

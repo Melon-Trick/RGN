@@ -9,7 +9,6 @@ import java.util.OptionalLong;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.PlayerWindow.Reading;
@@ -23,8 +22,12 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -33,7 +36,6 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -86,7 +88,7 @@ final class NativePlayerPhase {
             (int) Math.floor(box.getMinZ()), (int) Math.ceil(box.getMaxZ()));
         long work = Long.getLong("rgn.minecraft.player.phase-work", 0);
         long bytes = Long.getLong("rgn.minecraft.player.phase-bytes", 0);
-        var limits = new GroundSequenceRequest.Limits(work, bytes, 1, 2, bytes, bytes, bytes, bytes);
+        var limits = new PreparationLimits(work, bytes, 1, 2, bytes, bytes, bytes, bytes);
         int cells = Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0);
         long width = (long) region.maxX() - region.minX();
         long height = (long) region.ceiling() - region.floor();
@@ -110,12 +112,12 @@ final class NativePlayerPhase {
         var model = new CubicMovement(new Revision(1, 1), motion.maximumStep(), accelerationLimit,
             motion.maximumStep(), STEP, 0, 0, 1, 0, 0, MovementMetric.SPATIAL,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
-        var phases = List.of(new GroundSequenceRequest.Phase(0, firstEnd, STEP),
-            new GroundSequenceRequest.Phase(0, secondEnd, STEP));
-        var request = new GroundSequenceRequest(source, new Revision(2, owner.revision()),
+        var phases = List.of(new MovementSequenceRequest.Phase(0, firstEnd, STEP),
+            new MovementSequenceRequest.Phase(0, secondEnd, STEP));
+        var request = new MovementSequenceRequest(source, new Revision(2, owner.revision()),
             player.getEntityId(), new Vec3(0, -Double.parseDouble(System.getProperty("rgn.minecraft.player.gravity")), 0),
             initial, secondEnd, List.of(model), phases,
-            new GroundSequenceRequest.Settings(motion.positionUncertainty(), motion.positionUncertainty(), 0, STEP),
+            new PreparationSettings(motion.positionUncertainty(), motion.positionUncertainty(), 0, STEP),
             limits);
         try {
             var planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));

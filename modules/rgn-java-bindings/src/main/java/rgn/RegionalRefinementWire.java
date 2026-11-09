@@ -15,6 +15,7 @@ import rgn.internal.ffm.RgnRegionalStoppedInput;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.execution.ExecutionWire;
 import rgn.internal.transport.navigation.HostCallbacks;
@@ -75,14 +76,14 @@ final class RegionalRefinementWire implements AutoCloseable {
                 RgnRegionalLocalNode.firstEdge(item, node.firstEdge());
                 RgnRegionalLocalNode.edgeCount(item, node.edgeCount());
             }
-            GroundWire.requireSize(index, nodeCount);
+            MovementWire.requireSize(index, nodeCount);
             index = 0;
             for (var edge : value.edges()) {
                 var item = RgnRegionalLocalEdge.asSlice(edges, index++);
                 RgnRegionalLocalEdge.target(item, edge.target());
                 GroundWire.write(RgnRegionalLocalEdge.movement(item), edge.movement());
             }
-            GroundWire.requireSize(index, edgeCount);
+            MovementWire.requireSize(index, edgeCount);
             var wire = output.reinterpret(RgnRegionalLocalView.sizeof());
             GroundWire.write(RgnRegionalLocalView.region(wire), value.revision());
             GroundWire.write(RgnRegionalLocalView.bounds(wire), value.bounds());

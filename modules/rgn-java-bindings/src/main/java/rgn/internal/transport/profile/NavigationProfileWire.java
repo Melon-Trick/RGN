@@ -3,12 +3,12 @@ package rgn.internal.transport.profile;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundSequenceRequest.Settings;
 import rgn.internal.ffm.RgnNavigationProfileInput;
 import rgn.internal.ffm.RgnNavigationRepairSettings;
 import rgn.internal.ffm.RgnSessionRevisions;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.search.SearchWire;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.profile.NavigationProfile.Limits;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
@@ -20,7 +20,7 @@ public final class NavigationProfileWire {
     private NavigationProfileWire() {}
 
     public static MemorySegment settings(Arena call, Revision profile, Revision catalogue,
-        SearchStrategy strategy, Settings settings, Limits limits, SetupLimits setup) {
+        SearchStrategy strategy, PreparationSettings settings, Limits limits, SetupLimits setup) {
         var output = RgnNavigationProfileInput.allocate(call);
         GeometryWire.write(RgnNavigationProfileInput.profile(output), profile);
         GeometryWire.write(RgnNavigationProfileInput.catalogue(output), catalogue);

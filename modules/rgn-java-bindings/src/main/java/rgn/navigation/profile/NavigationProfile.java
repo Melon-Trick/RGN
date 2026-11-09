@@ -5,19 +5,18 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import rgn.GroundHost;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
-import rgn.GroundHost;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundSequenceRequest.Settings;
 import rgn.GroundSession;
-import rgn.MixedRequest.Frame;
 import rgn.MixedRequest;
+import rgn.MixedRequest.Frame;
 import rgn.MixedSession;
 import rgn.NavigationSession;
-import rgn.VolumeHost.Classifier;
 import rgn.VolumeHost;
+import rgn.VolumeHost.Classifier;
 import rgn.VolumeRequest;
 import rgn.internal.runtime.profile.NativeNavigationProfile;
 import rgn.motion.following.OrientedFollowing;
@@ -26,8 +25,9 @@ import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.CubicMovement;
-import rgn.navigation.NavigationPlan.Report;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
@@ -111,7 +111,7 @@ public interface NavigationProfile extends AutoCloseable {
 
         public Builder routing(SearchStrategy value);
 
-        public Builder execution(Settings value);
+        public Builder execution(PreparationSettings value);
 
         public Builder limits(Limits value);
 

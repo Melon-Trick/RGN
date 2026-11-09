@@ -14,8 +14,12 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -23,7 +27,6 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -54,12 +57,12 @@ final class GroundExecutionContract {
     private static void declaredSequence(GroundPlanner planner) {
         var request = GroundContract.request(12, 1024, PLAN_WORK);
         var junction = new State(new Vec3(4, .5, 0), new Vec3(1, 0, 0), request.start().support(), 0);
-        var phases = List.of(new GroundSequenceRequest.Phase(0, junction, 1.5),
-            new GroundSequenceRequest.Phase(0, request.goal(), 2));
-        var sequence = new GroundSequenceRequest(request.world(), request.request(), request.body(), request.gravity(),
+        var phases = List.of(new MovementSequenceRequest.Phase(0, junction, 1.5),
+            new MovementSequenceRequest.Phase(0, request.goal(), 2));
+        var sequence = new MovementSequenceRequest(request.world(), request.request(), request.body(), request.gravity(),
             request.start(), request.goal(), request.moves(), phases,
-            new GroundSequenceRequest.Settings(1e-6, 1e-6, 1e-6, STEP),
-            new GroundSequenceRequest.Limits(PLAN_WORK, 1024, 1, 2, 1 << 18, 1 << 20, 1 << 20, 1 << 18));
+            new PreparationSettings(1e-6, 1e-6, 1e-6, STEP),
+            new PreparationLimits(PLAN_WORK, 1024, 1, 2, 1 << 18, 1 << 20, 1 << 20, 1 << 18));
         try (var plan = planner.prepare(sequence, new GroundContract.Host(.5))) {
             check(plan.report().phases() == 2 && plan.advance(0).duration() == 3.5
                 && plan.phase(0).orElseThrow().terminal().equals(junction)
@@ -133,17 +136,17 @@ final class GroundExecutionContract {
         System.out.println("PASS Java mixed sampled sequence, owned data, collision, and quotas");
     }
 
-    private static GroundSequenceRequest sampledRequest(GroundRequest base, State junction,
+    private static MovementSequenceRequest sampledRequest(GroundRequest base, State junction,
                                                          List<SampledMovementStep> steps, long bytes) {
         var sampled = new SampledMovement(new Revision(7, 1), junction, steps, Contact.TAKEOFF_AND_LANDING, 2, 0, 4096);
-        return new GroundSequenceRequest(base.world(), base.request(), base.body(), base.gravity(),
+        return new MovementSequenceRequest(base.world(), base.request(), base.body(), base.gravity(),
             base.start(), base.goal(), base.moves(), List.of(sampled),
-            List.of(new GroundSequenceRequest.Phase(0, junction, 1), new GroundSequenceRequest.Phase(1, base.goal(), 2)),
-            new GroundSequenceRequest.Settings(1e-6, 1e-6, 1e-6, 2),
-            new GroundSequenceRequest.Limits(PLAN_WORK, bytes, 2, 2, 1 << 18, 1 << 20, 1 << 20, 1 << 18));
+            List.of(new MovementSequenceRequest.Phase(0, junction, 1), new MovementSequenceRequest.Phase(1, base.goal(), 2)),
+            new PreparationSettings(1e-6, 1e-6, 1e-6, 2),
+            new PreparationLimits(PLAN_WORK, bytes, 2, 2, 1 << 18, 1 << 20, 1 << 20, 1 << 18));
     }
 
-    private static void expectSampledFailure(GroundPlanner planner, GroundSequenceRequest request,
+    private static void expectSampledFailure(GroundPlanner planner, MovementSequenceRequest request,
                                              GroundHost host, Status expected) {
         try (var plan = planner.prepare(request, host)) {
             throw new AssertionError("Expected sampled refusal, got " + plan.report());

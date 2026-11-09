@@ -18,6 +18,7 @@ import rgn.dsl.GroundNavigation;
 import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
@@ -27,12 +28,12 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.References;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
-import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -282,7 +283,7 @@ public final class GroundSessionContract {
         var limits = request.limits();
         var settings = request.settings();
         return NavigationProfile.profile().routing(settings.strategy())
-            .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+            .execution(new PreparationSettings(settings.positionError(), settings.velocityError(),
                 settings.timeError(), settings.maximumStep()))
             .limits(new NavigationProfile.Limits(limits.searchStates(), limits.queueEntries(), limits.searchBytes(),
                 limits.pathBytes(), limits.checkBytes(), limits.sequencePhases(), limits.sequenceScratchBytes(),

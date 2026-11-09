@@ -7,27 +7,29 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundNavigation;
+import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundProfile;
 import rgn.geometry.Vec3;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.PoseRequest;
 import rgn.motion.following.OrientedFollowing.PoseSample;
-import rgn.motion.following.OrientedFollowing;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.following.PathFollowing.Admission;
 import rgn.motion.following.PathFollowing.Guide;
 import rgn.motion.following.PathFollowing.Permissions;
 import rgn.motion.following.PathFollowing.Request;
-import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringPhase;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -36,7 +38,6 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
@@ -149,7 +150,7 @@ public final class GroundParityContract {
             OrientedFollowing.FacingTarget.INDEPENDENT, null, UP, null, null, null, OptionalDouble.empty(),
             new Steering.FacingSettings(2, 3, 12));
         try (var profile = NavigationProfile.profile().routing(settings.strategy())
-                .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+                .execution(new PreparationSettings(settings.positionError(), settings.velocityError(),
                     settings.timeError(), settings.maximumStep()))
                 .limits(limits).movements(List.of(new NavigationProfile.NamedMove("surface",
                     request.moves().getFirst(), OptionalDouble.empty(), true)), List.of(scenario.selection()))
@@ -244,7 +245,7 @@ public final class GroundParityContract {
         var source = new NavigationProfile.GroundSource(settings.edgeSpacing(), settings.projectionDistance(),
             128, caps.sourceBytes());
         try (var profile = NavigationProfile.profile().routing(settings.strategy())
-                .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+                .execution(new PreparationSettings(settings.positionError(), settings.velocityError(),
                     settings.timeError(), settings.maximumStep()))
                 .limits(profileCaps).movements(List.of(new NavigationProfile.NamedMove("surface",
                     request.moves().getFirst(), OptionalDouble.empty())), List.of(scenario.selection()))

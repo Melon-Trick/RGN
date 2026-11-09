@@ -18,25 +18,27 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.util.BoundingBox;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest;
-import rgn.coordination.GroupStart.Member;
 import rgn.coordination.GroupStart;
+import rgn.coordination.GroupStart.Member;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Prepared;
 import rgn.minecraft.probe.TickJourney.Reading;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
-import rgn.motion.avoidance.AvoidanceSnapshot;
-import rgn.motion.avoidance.AvoidanceTrace.Trace;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.avoidance.AvoidanceTrace.Trace;
 import rgn.motion.avoidance.SeparationProof.BoundsResult;
 import rgn.motion.avoidance.SeparationProof.Limits;
 import rgn.motion.avoidance.SeparationProof.ProofEpoch;
 import rgn.motion.avoidance.SeparationProof.ProofLimits;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Event;
@@ -587,11 +589,11 @@ final class PaperGroupProbe implements Listener {
 
     private NavigationPlan prepare(Terrain terrain, Observation observed, Vec3 goal) {
         var terminal = new State(goal, ZERO, OptionalLong.of(Terrain.SUPPORT), 0);
-        var request = new GroundSequenceRequest(observed.source(), new Revision(observed.body(), 1), observed.body(),
+        var request = new MovementSequenceRequest(observed.source(), new Revision(observed.body(), 1), observed.body(),
             Fixture.GRAVITY, observed.state(), terminal, List.of(Fixture.motion(DURATION)),
-            List.of(new GroundSequenceRequest.Phase(0, terminal, DURATION)),
-            new GroundSequenceRequest.Settings(POSITION_ERROR, VELOCITY_ERROR, 0, 1),
-            new GroundSequenceRequest.Limits(Fixture.LIMITS.work(), Fixture.LIMITS.inputBytes(), 1, 1,
+            List.of(new MovementSequenceRequest.Phase(0, terminal, DURATION)),
+            new PreparationSettings(POSITION_ERROR, VELOCITY_ERROR, 0, 1),
+            new PreparationLimits(Fixture.LIMITS.work(), Fixture.LIMITS.inputBytes(), 1, 1,
                 Fixture.LIMITS.checkBytes(), Fixture.LIMITS.sequenceScratchBytes(), Fixture.LIMITS.sequenceBytes(),
                 Fixture.LIMITS.samplingBytes()));
         return planner.prepare(request, terrain);

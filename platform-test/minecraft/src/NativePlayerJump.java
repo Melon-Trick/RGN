@@ -4,7 +4,6 @@ package rgn.minecraft.probe;
 import java.util.List;
 import java.util.OptionalLong;
 import org.bukkit.entity.Player;
-import rgn.GroundSequenceRequest;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
 import rgn.minecraft.probe.PlayerJump.Settings;
@@ -16,6 +15,8 @@ import rgn.movement.Contact;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -47,10 +48,10 @@ final class NativePlayerJump {
         var model = new SampledMovement(new Revision(1, 1), initial, steps, Contact.TAKEOFF_AND_LANDING,
             0, 0, NativeGroundBatch.traceBytes());
         int duration = steps.size();
-        var request = new GroundSequenceRequest(source, new Revision(2, owner.revision()), player.getEntityId(),
+        var request = new MovementSequenceRequest(source, new Revision(2, owner.revision()), player.getEntityId(),
             new Vec3(0, -trace.gravity(), 0), initial, last, List.of(), List.of(model),
-            List.of(new GroundSequenceRequest.Phase(0, last, duration)),
-            new GroundSequenceRequest.Settings(tolerance, tolerance, 0, duration), NativeGroundBatch.limits());
+            List.of(new MovementSequenceRequest.Phase(0, last, duration)),
+            new PreparationSettings(tolerance, tolerance, 0, duration), NativeGroundBatch.limits());
         var landing = steps.get(trace.landingTick() - 1).terminal();
         require(landing.support().equals(last.support()), "Landing is outside the admitted support");
         look = aim(settings, player.getEyeHeight(), initial.position(), landing.position());

@@ -6,21 +6,20 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import rgn.GroundHost;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
-import rgn.GroundHost;
 import rgn.GroundPlanner;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundSequenceRequest.Settings;
 import rgn.GroundSession;
 import rgn.MixedPlanner;
-import rgn.MixedRequest.Frame;
 import rgn.MixedRequest;
+import rgn.MixedRequest.Frame;
 import rgn.MixedSession;
 import rgn.NavigationSession;
-import rgn.VolumeHost.Classifier;
 import rgn.VolumeHost;
+import rgn.VolumeHost.Classifier;
 import rgn.VolumePlanner;
 import rgn.VolumeRequest;
 import rgn.internal.ffm.RgnMovementRequestReport;
@@ -48,10 +47,11 @@ import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationOptions;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
@@ -109,7 +109,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
         private List<NamedMove> catalogue;
         private List<String> selection;
         private SearchStrategy strategy;
-        private Settings execution;
+        private PreparationSettings execution;
         private Limits limits;
         private PlanSmoothing.Settings smoothing;
         private PathFollowing.Settings following;
@@ -134,7 +134,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
             return this;
         }
 
-        public NativeBuilder execution(Settings value) {
+        public NativeBuilder execution(PreparationSettings value) {
             execution = Objects.requireNonNull(value);
             return this;
         }

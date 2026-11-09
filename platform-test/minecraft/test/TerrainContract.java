@@ -17,9 +17,8 @@ import org.bukkit.block.data.type.Stairs;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.VoxelShape;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest;
-import rgn.VolumeHost.Classification;
 import rgn.VolumeHost;
+import rgn.VolumeHost.Classification;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockCollision.Axis;
@@ -30,6 +29,9 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -83,7 +85,7 @@ final class TerrainContract {
         var air = new PlayerFlightPrediction(.1F, .98F, .91F, .003);
         var ground = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
         var program = PlayerModeProgram.build(start, ground, air, terrain::supportAt, 4, 4, 80, 24, 24);
-        var limits = new GroundSequenceRequest.Limits(4096, 98304, 3, 3, 4096, 4096, 4096, 4096);
+        var limits = new PreparationLimits(4096, 98304, 3, 3, 4096, 4096, 4096, 4096);
         var request = program.request(new Revision(1, 1), new Revision(2, 1), BODY, ground.gravity(), .0004,
             limits, 16384);
         try (var unexpected = planner.prepare(request, PlayerModeProgram.clearance(slab(Barrier.OVERHANG, SHAPE)))) {
@@ -327,10 +329,10 @@ final class TerrainContract {
                                            Status expected) {
         var end = move.steps().getLast().terminal();
         int duration = move.steps().size();
-        var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, Fixture.ZERO,
-            move.initial(), end, List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, end, duration)),
-            new GroundSequenceRequest.Settings(0, 0, 0, duration),
-            new GroundSequenceRequest.Limits(256, 8192, 1, 1, 4096, 4096, 4096, 4096));
+        var request = new MovementSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, Fixture.ZERO,
+            move.initial(), end, List.of(), List.of(move), List.of(new MovementSequenceRequest.Phase(0, end, duration)),
+            new PreparationSettings(0, 0, 0, duration),
+            new PreparationLimits(256, 8192, 1, 1, 4096, 4096, 4096, 4096));
         try (var plan = planner.prepare(request, new SampledGroundStep(terrain, move, rise))) {
             require(expected == Status.READY && plan.phase(0).orElseThrow().terminal().equals(end),
                 "partial Ground step admission");
@@ -497,11 +499,11 @@ final class TerrainContract {
     private static void exerciseSampled(GroundPlanner planner, Terrain terrain, SampledMovement move, Status expected) {
         var landing = move.steps().getLast().terminal();
         int duration = move.steps().size();
-        var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, new Vec3(0, -.08, 0),
+        var request = new MovementSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, new Vec3(0, -.08, 0),
             move.initial(), landing, List.of(), List.of(move),
-            List.of(new GroundSequenceRequest.Phase(0, landing, duration)),
-            new GroundSequenceRequest.Settings(0, 0, 0, duration),
-            new GroundSequenceRequest.Limits(4096, 32768, 1, 1, 4096, 4096, 4096, 4096));
+            List.of(new MovementSequenceRequest.Phase(0, landing, duration)),
+            new PreparationSettings(0, 0, 0, duration),
+            new PreparationLimits(4096, 32768, 1, 1, 4096, 4096, 4096, 4096));
         try (var plan = planner.prepare(request, new SampledGround(terrain, move))) {
             require(expected == Status.READY && plan.phase(0).orElseThrow().terminal().equals(landing),
                 "native sampled landing: " + plan.report());

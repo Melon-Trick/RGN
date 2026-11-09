@@ -38,23 +38,24 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
-import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
@@ -394,7 +395,7 @@ public final class MixedContract {
         var settings = ground.settings();
         var air = request.volume().moves().getFirst();
         var builder = NavigationProfile.profile().routing(settings.strategy())
-            .execution(new GroundSequenceRequest.Settings(settings.positionError(), settings.velocityError(),
+            .execution(new PreparationSettings(settings.positionError(), settings.velocityError(),
                 settings.timeError(), settings.maximumStep()))
             .limits(new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(),
                 caps.pathBytes(), caps.checkBytes(), caps.sequencePhases(), caps.sequenceScratchBytes(),

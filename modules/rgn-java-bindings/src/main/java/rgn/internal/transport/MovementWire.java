@@ -1,7 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport;
 
+import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.Optional;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
@@ -112,5 +114,23 @@ public final class MovementWire {
             case REQUIRED -> RgnNative.rgnSupportRequired();
             case FORBIDDEN -> RgnNative.rgnSupportForbidden();
         };
+    }
+
+    // M immutable declarations take O(M) writes and O(1) local state, excluding
+    // the arena-owned wire buffer and the separately bounded native copies.
+    public static MemorySegment moves(Arena call, List<CubicMovement> moves, int count) {
+        var output = RgnMove.allocateArray(count, call);
+        int index = 0;
+        for (var move : moves) {
+            write(RgnMove.asSlice(output, index++), move);
+        }
+        requireSize(index, count);
+        return output;
+    }
+
+    public static void requireSize(long actual, long expected) {
+        if (actual != expected) {
+            throw new IllegalArgumentException("Ground input lists changed during open");
+        }
     }
 }

@@ -9,12 +9,13 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.dsl.GroundNavigation;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationRequest.Origin;
 import rgn.navigation.configuration.NavigationRequest.Policy;
 import rgn.navigation.configuration.NavigationRequest.Search;
-import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
@@ -46,7 +47,7 @@ public final class ProfileRequestContract {
         var caps = FIXTURE.limits();
         return NavigationProfile.profile()
             .routing(values.strategy())
-            .execution(new GroundSequenceRequest.Settings(values.positionError(),
+            .execution(new PreparationSettings(values.positionError(),
                                                           values.velocityError(),
                                                           values.timeError(), values.maximumStep()))
             .limits(new NavigationProfile.Limits(

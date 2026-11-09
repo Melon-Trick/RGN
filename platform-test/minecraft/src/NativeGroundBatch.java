@@ -7,12 +7,14 @@ import java.util.List;
 import java.util.Optional;
 import rgn.GroundHost;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Observation;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -20,7 +22,6 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -29,7 +30,7 @@ final class NativeGroundBatch {
     private final Revision owner;
     private final NavigationPlan plan;
     private final MovementExecution execution;
-    private final List<GroundSequenceRequest.Phase> phases;
+    private final List<MovementSequenceRequest.Phase> phases;
     private Observation observed;
     private Command pending;
     private int phaseIndex;
@@ -38,17 +39,17 @@ final class NativeGroundBatch {
         return Long.getLong("rgn.minecraft.player.ground-trace-bytes", 0);
     }
 
-    static GroundSequenceRequest.Limits limits() {
+    static PreparationLimits limits() {
         return limits(1);
     }
 
-    static GroundSequenceRequest.Limits limits(int phases) {
+    static PreparationLimits limits(int phases) {
         long bytes = Long.getLong("rgn.minecraft.player.phase-bytes", 0);
-        return new GroundSequenceRequest.Limits(Long.getLong("rgn.minecraft.player.phase-work", 0),
+        return new PreparationLimits(Long.getLong("rgn.minecraft.player.phase-work", 0),
             Long.getLong("rgn.minecraft.player.ground-input-bytes", 0), phases, phases, bytes, bytes, bytes, bytes);
     }
 
-    NativeGroundBatch(Revision owner, GroundSequenceRequest request, GroundHost host) {
+    NativeGroundBatch(Revision owner, MovementSequenceRequest request, GroundHost host) {
         this(load(), owner, request, host);
     }
 
@@ -60,7 +61,7 @@ final class NativeGroundBatch {
         }
     }
 
-    NativeGroundBatch(GroundPlanner planner, Revision owner, GroundSequenceRequest request, GroundHost host) {
+    NativeGroundBatch(GroundPlanner planner, Revision owner, MovementSequenceRequest request, GroundHost host) {
         this.owner = owner;
         phases = List.copyOf(request.phases());
         plan = planner.prepare(request, host);

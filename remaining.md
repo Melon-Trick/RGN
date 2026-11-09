@@ -125,8 +125,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   recherche communs sont indépendants de Ground/Session. Quatorze tâches par
   OS et adaptateurs hors serveur passent. Le [profil P23](docs/build.md#java-profile-owner-contract)
   sépare contrat/builder, owner natif et terminaux de domaine typés, avec pin
-  de préparation/callback et vingt tâches ciblées par OS. Providers/sessions,
-  données de domaine, régions et chaînage restent ouverts ; aucun point
+  de préparation/callback et vingt tâches ciblées par OS. Les déclarations et
+  [codecs de préparation P24](docs/build.md#java-preparation-family) sont communs :
+  profils/Volume ne dépendent plus de la requête de séquence Ground.
+  Providers/sessions, données de domaine, régions et chaînage restent ouverts ; aucun point
   global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec

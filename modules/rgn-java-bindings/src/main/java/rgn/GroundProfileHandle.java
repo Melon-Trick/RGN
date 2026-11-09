@@ -15,15 +15,16 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
 import rgn.navigation.NavigationOptions;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
-import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -95,12 +96,12 @@ public final class GroundProfileHandle implements AutoCloseable {
                 wire.writeProfileKey(RgnNamedGroundMove.key(target), entry.key());
                 GroundWire.write(RgnNamedGroundMove.movement(target), entry.movement());
             }
-            GroundWire.requireSize(index, entryCount);
+            MovementWire.requireSize(index, entryCount);
             index = 0;
             for (var key : selection) {
                 wire.writeProfileKey(RgnSteeringKey.asSlice(keys, index++), key);
             }
-            GroundWire.requireSize(index, selectedCount);
+            MovementWire.requireSize(index, selectedCount);
             var input = GroundProfileWire.settings(call, profile, catalogueRevision, settings, limits, setup);
             var result = call.allocate(ADDRESS);
             var work = call.allocate(JAVA_LONG);

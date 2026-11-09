@@ -3456,3 +3456,11 @@ et consommateurs, anciens noms/classes imbriquées absents des JAR, API sans FFM
 Consommateurs Minecraft modifiés : vérification hors serveur avec les trois
 flags client/contract/adapters, deux OS. Arbres/paquets existants ; pas de
 campagne C++/Studio ou reconstruction native.
+
+P24 qualifié : quatorze tâches ciblées distinctes passent Windows/Linux.
+Quatre contrats, descripteurs/helpers et codecs/planner restants conservés
+par audit normalisé ; 28 autres corps consommateurs préservés. Anciennes
+classes et toutes leurs classes imbriquées absentes des deux JAR, API sans
+FFM. Dix fichiers substantiels formatés, tokens/idempotence vérifiés.
+Minecraft hors serveur et compilation adaptateurs passent sur les deux OS.
+C++/ABI 4 inchangés ; pas de campagne Studio/Paper ou rebuild natif.

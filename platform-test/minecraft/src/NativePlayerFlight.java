@@ -10,8 +10,6 @@ import java.util.Optional;
 import org.bukkit.entity.Player;
 import rgn.GroundHost.Validation;
 import rgn.GroundPlanner;
-import rgn.GroundSequenceRequest;
-import rgn.SampledSearchRequest;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.CaptureFailure;
@@ -22,8 +20,12 @@ import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Observation;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -32,7 +34,7 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
-import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -135,8 +137,8 @@ final class NativePlayerFlight {
         }
         var source = new Revision(player.getWorld().getUID().getMostSignificantBits() | 1L, owner.revision());
         var initial = program.legs().getFirst().move().initial();
-        var settings = new GroundSequenceRequest.Settings(uncertainty, numericTolerance, 0, duration);
-        var bounds = new GroundSequenceRequest.Limits(limits.work, limits.input, program.legs().size(),
+        var settings = new PreparationSettings(uncertainty, numericTolerance, 0, duration);
+        var bounds = new PreparationLimits(limits.work, limits.input, program.legs().size(),
             program.legs().size(), limits.phase, limits.phase, limits.phase, limits.phase);
         try {
             var planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
@@ -173,13 +175,13 @@ final class NativePlayerFlight {
     }
 
     private NavigationPlan prepare(GroundPlanner planner, PlayerFlightProgram program, Revision source, Scenario scenario,
-                         GroundSequenceRequest.Settings settings, GroundSequenceRequest.Limits bounds, Limits limits) {
+                         PreparationSettings settings, PreparationLimits bounds, Limits limits) {
         var request = new Revision(2, owner.revision());
         var direct = program.legs().getFirst();
         if (!scenario.searched()) {
-            return planner.prepare(new GroundSequenceRequest(source, request, player.getEntityId(), ZERO,
+            return planner.prepare(new MovementSequenceRequest(source, request, player.getEntityId(), ZERO,
                 direct.move().initial(), direct.terminal(), List.of(), List.of(direct.move()),
-                List.of(new GroundSequenceRequest.Phase(0, direct.terminal(), direct.ticks())), settings, bounds),
+                List.of(new MovementSequenceRequest.Phase(0, direct.terminal(), direct.ticks())), settings, bounds),
                 new SampledVolume(terrain, direct.move()));
         }
         var validators = new HashMap<Revision, SampledVolume>();

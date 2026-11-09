@@ -20,9 +20,12 @@ import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
-import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.search.SearchStrategy;
@@ -212,10 +215,10 @@ public final class DimensionContract {
         var sampled = new SampledMovement(new Revision(5, 1), start,
             List.of(new SampledMovementStep(end, new Bounds(START, new Vec3(4, .5, 4)))),
             Contact.CONTINUOUS_SUPPORT, 1, 0, 4096);
-        var request = new GroundSequenceRequest(WORLD, REQUEST, BODY, new Vec3(0, -8, 0), start, end, List.of(),
-            List.of(sampled), List.of(new GroundSequenceRequest.Phase(0, end, 1)),
-            new GroundSequenceRequest.Settings(ERROR, ERROR, ERROR, STEP),
-            new GroundSequenceRequest.Limits(WORK, 8192, 1, 32, 4096, 1 << 18, 1 << 18, 4096));
+        var request = new MovementSequenceRequest(WORLD, REQUEST, BODY, new Vec3(0, -8, 0), start, end, List.of(),
+            List.of(sampled), List.of(new MovementSequenceRequest.Phase(0, end, 1)),
+            new PreparationSettings(ERROR, ERROR, ERROR, STEP),
+            new PreparationLimits(WORK, 8192, 1, 32, 4096, 1 << 18, 1 << 18, 4096));
         try (var unexpected = planner.prepare(request, host)) {
             throw new AssertionError(unexpected.report());
         } catch (PlanningException refusal) {
@@ -223,8 +226,8 @@ public final class DimensionContract {
                 "off-plane excursion refused with valid endpoints");
         }
         var planar = fixture(host, START, GOAL, 512);
-        var shortcut = new GroundSequenceRequest(WORLD, REQUEST, BODY, planar.gravity(), planar.start(), planar.goal(),
-            planar.moves(), List.of(new GroundSequenceRequest.Phase(0, planar.goal(), 2)), request.settings(),
+        var shortcut = new MovementSequenceRequest(WORLD, REQUEST, BODY, planar.gravity(), planar.start(), planar.goal(),
+            planar.moves(), List.of(new MovementSequenceRequest.Phase(0, planar.goal(), 2)), request.settings(),
             request.limits());
         try (var unexpected = planner.prepare(shortcut, host)) {
             throw new AssertionError(unexpected.report());

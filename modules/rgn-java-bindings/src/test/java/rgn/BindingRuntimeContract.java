@@ -47,6 +47,9 @@ import rgn.movement.Observation;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementSequenceRequest;
+import rgn.movement.preparation.PreparationLimits;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
@@ -55,6 +58,7 @@ import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SampledSearchRequest;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -128,26 +132,31 @@ public final class BindingRuntimeContract {
                  GroupStop.class, PermitProtection.class, SeparationProof.class,
                  NavigationRequest.class, NavigationSections.class, MovementRequest.class,
                  SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
-                 NavigationProfile.Builder.class})
+                 NavigationProfile.Builder.class, MovementSequenceRequest.class,
+                 PreparationSettings.class, PreparationLimits.class, SampledSearchRequest.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
-        for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
-                 "GroundRequest$Triangle", "GroundRequest$Revision", "GroundRequest$State",
-                 "GroundPlanner$Status", "GroundRequest$Contact", "GroundPlanner$Phase",
-                 "PlanSmoothing", "SmoothingPass", "Steering", "SteeringGuard", "SteeringRecipe",
-                 "SteeringWire", "GroundExecution$Observation", "SteeringTargets", "FieldSteering",
-                 "QueueSteering", "SectionSteering", "SideSteering", "TrafficSteering",
-                 "YieldSteering", "Flock", "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire",
-                 "GroundPlanner$Plan", "GroundPlanner$Report", "GroundPlanner$PlanningException",
-                 "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
-                 "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
-                 "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
-                 "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
-                 "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection",
-                 "NavigationRequest", "NavigationSections", "MovementRequest",
-                 "NavigationRequestWire", "NavigationSectionsWire", "NavigationSectionReportWire",
-                 "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy",
-                 "NavigationProfile", "NavigationProfileWire"})
+        for (var name :
+            new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds", "GroundRequest$Triangle",
+                "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status",
+                "GroundRequest$Contact", "GroundPlanner$Phase", "PlanSmoothing", "SmoothingPass",
+                "Steering", "SteeringGuard", "SteeringRecipe", "SteeringWire",
+                "GroundExecution$Observation", "SteeringTargets", "FieldSteering", "QueueSteering",
+                "SectionSteering", "SideSteering", "TrafficSteering", "YieldSteering", "Flock",
+                "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire", "GroundPlanner$Plan",
+                "GroundPlanner$Report", "GroundPlanner$PlanningException",
+                "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
+                "PhaseCoordination", "GroundRequest$Move", "GroundRequest$Metric",
+                "GroundRequest$EndpointSupport", "GroundSequenceRequest$SampledMove",
+                "GroundSequenceRequest$SampledStep", "SteeringPhase", "OrientedFollowing",
+                "NavigationOptions", "GroupStart", "GroupStop", "PermitProtection",
+                "NavigationRequest", "NavigationSections", "MovementRequest",
+                "NavigationRequestWire", "NavigationSectionsWire", "NavigationSectionReportWire",
+                "MovementRequestWire", "GroundRequest$Strategy", "NavigationSession$Strategy",
+                "NavigationProfile", "NavigationProfileWire", "GroundSequenceRequest",
+                "GroundSequenceRequest$Phase", "GroundSequenceRequest$Settings",
+                "GroundSequenceRequest$Limits", "SampledSearchRequest", "SampledSearchRequest$Node",
+                "SampledSearchRequest$Edge", "SampledSearchRequest$Limits"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 
@@ -163,7 +172,8 @@ public final class BindingRuntimeContract {
                  AvoidanceSnapshot.class, AvoidanceTrace.class, SeparationProof.class,
                  NavigationRequest.class, NavigationSections.class, MovementRequest.class,
                  SearchStrategy.class, IncrementalStrategy.class, NavigationProfile.class,
-                 NavigationProfile.Builder.class})
+                 NavigationProfile.Builder.class, MovementSequenceRequest.class,
+                 PreparationSettings.class, PreparationLimits.class, SampledSearchRequest.class})
             noNativeApi(type);
 
         for (var contact : Contact.values()) {

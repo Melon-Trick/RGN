@@ -960,3 +960,51 @@ Trois sources indépendantes revérifiées :
 [Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
 (ressource par portée et contrat explicite, confrontés au noyau).
 Ces sources motivent propriété/scopes, pas quotas ou collision universelle.
+
+### Préparation commune et graphes hôtes — T172 P24
+
+Les réglages physiques du profil commun et de Volume dépendaient encore de
+GroundSequenceRequest. La requête de séquence n'emploie pourtant aucun mesh ;
+le C++ possède déjà MovementSequenceRequest/MovementSequenceLimits/MovementChecks
+sous movement. Ce lot range les bindings de ces opérations existantes :
+movement/preparation possède MovementSequenceRequest avec Phase,
+PreparationSettings (quatre valeurs) et PreparationLimits (huit quotas).
+navigation/search possède SampledSearchRequest et Node/Edge/Limits.
+
+Composantes, ordre, surcharge sans sampledMoves, diagnostic des quotas négatifs
+et emprunt des listes pendant prepare/open sont conservés. Les plans gardent
+leurs copies natives après l'appel ; aucun List.copyOf ou contrôle nouveau
+n'est ajouté au transport. L'indexation cubic puis sampled reste identique.
+
+PreparationWire interne possède descripteur commun, phases, préflight des pas
+échantillonnés et copie des modèles/pas. SampledSearchWire interne possède le
+descripteur de recherche et l'encodage des noeuds/arêtes ; il réutilise le
+descripteur physique. MovementWire reçoit tableau des modèles cubiques et
+contrôle de cardinalité commun. GroundWire perd ces méthodes, sans wrappers
+ou aliases ; ses autres conversions de domaine sont conservées.
+RgnGroundInput et les fonctions C historiques conservent leur nom/ABI 4.
+Les terminaux génériques et GroundHost restent encore dans les providers :
+ce lot ne prétend pas avoir terminé la migration des propriétaires.
+
+Les parcours restent O(V+E) pour le graphe, O(M+S) pour M modèles et S pas,
+avec O(1) état local hors buffers d'arène et copies natives bornées existants.
+Aucun owner/handle/algorithme ni allocation par élément supplémentaire ;
+aucun gain CPU/RSS ou budget natif réduit annoncé. Le message de cardinalité
+historique est conservé. Les sources publiques migrées sont sans FFM ; les
+codecs restent internes conventionnels en classpath, sans sécurité JPMS.
+
+Alternatives : réglages sous Ground ou imbriqués sous une séquence, copies
+par domaine, alias obsolètes, nouveau service/framework de préparation.
+Les valeurs communes nommées évitent ces faux propriétaires sans changer
+les comportements. Recompilation Java requise, anciens noms binaires retirés.
+[Qualification ciblée et limites](build.md#java-preparation-family).
+
+Trois sources primaires indépendantes revérifiées :
+[JLS 25 packages/imports](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+(cohésion/visibilité/imports),
+[Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+(contrats typés et responsabilités, confrontés aux types C++ existants),
+[SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management)
+(valeurs empruntées et copies/owners ; sans reprendre JNI/finalizers).
+Ces textes motivent les frontières, pas nos noms, quotas ou une nouvelle
+garantie physique. 25 fichiers restent directement sous rgn.
