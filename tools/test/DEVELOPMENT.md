@@ -3403,3 +3403,23 @@ imbriquées absents des deux JAR. Corps de preuve/trace/owners/conversions et
 huit autres consommateurs conservés ; quatre codes C d'état explicites.
 Minecraft hors serveur et compilation adaptateurs passent sur les deux OS.
 Douze fichiers Java substantiels formatés ; aucun rebuild C++/Studio.
+
+
+T172 P22 demandes/configuration et choix de recherche : quatorze tâches/OS.
+BindingRuntimeJava/Package, ProfileRequestJava/Package, MovementRequestJava/Package,
+SectionRequestJava/Package, GroundJava, GroundParityJava, VolumeParityJava,
+MixedParityJava, GroundSessionJava et RegionalRouteJava.
+Cinq catégories valeurs/API, permissions/refus, ownership/version/copie,
+quotas/diagnostics, physique/composition/réparation. Tous les consommateurs
+compilent ; anciens types/chemins absents des JAR, 29 associations C déplacées
+conservées. Minecraft modifié hors serveur (trois flags client/contract/adapters).
+Réutiliser arbres/probes/paquets ; pas de campagne C++/Studio/rebuild natif.
+
+
+P22 qualifié : quatorze tâches ciblées distinctes passent Windows/Linux.
+Trois contrats et quatre codecs/rapports conservés par audit normalisé,
+29 associations C identiques et 41 autres corps consommateurs conservés.
+Contrats publics sans FFM ; sept anciennes racines/classes imbriquées et deux
+enums Strategy absentes des deux JAR, sans alias. Dix-neuf fichiers Java
+substantiels formatés ; C++/ABI 4 inchangés. Minecraft hors serveur et
+compilation adaptateurs contrôlés sur les deux OS, sans campagne Studio/C++.

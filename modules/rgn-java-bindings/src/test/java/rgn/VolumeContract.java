@@ -18,7 +18,6 @@ import rgn.NavigationProfile.SetupLimits;
 import rgn.NavigationSession.Departure;
 import rgn.NavigationSession.PathStep;
 import rgn.NavigationSession.StoppedDeparture;
-import rgn.NavigationSession.Strategy;
 import rgn.VolumeRequest.AttemptLimits;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
@@ -35,6 +34,9 @@ import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -42,13 +44,14 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 import static rgn.ExecutionDriver.SAMPLE_WORK;
 import static rgn.ExecutionDriver.expectRetained;
 import static rgn.ExecutionDriver.references;
-import static rgn.GroundRequest.Strategy.A_STAR;
+import static rgn.navigation.search.SearchStrategy.A_STAR;
 
 public final class VolumeContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
@@ -74,7 +77,7 @@ public final class VolumeContract {
         }
         stopAfterUnknown(planner);
         staleBeforeEffect(planner);
-        for (var strategy : Strategy.values()) {
+        for (var strategy : IncrementalStrategy.values()) {
             incremental(planner, strategy, false);
             incremental(planner, strategy, true);
         }
@@ -607,7 +610,7 @@ public final class VolumeContract {
             && Math.abs(left.z() - right.z()) <= TOLERANCE;
     }
 
-    private static void incremental(VolumePlanner planner, Strategy strategy, boolean resolved) {
+    private static void incremental(VolumePlanner planner, IncrementalStrategy strategy, boolean resolved) {
         var request = fixture(1024, 1 << 20, GOAL);
         var source = new Revision(30, 1);
         var graph = new Revision(40, 1);
@@ -649,7 +652,7 @@ public final class VolumeContract {
             var missing = session.repair(change, -1, ids, rejected::validate);
             require(missing.status() != Status.READY && !missing.committed() && missing.session().equals(before),
                 "missing canonical ID leaves the whole episode unchanged");
-            boolean fixed = strategy == Strategy.LPA_STAR;
+            boolean fixed = strategy == IncrementalStrategy.LPA_STAR;
             if (fixed) {
                 var immobile = session.repair(change, 2, ids, rejected::validate);
                 require(immobile.status() == Status.UNSUPPORTED && !immobile.committed()
@@ -713,14 +716,14 @@ public final class VolumeContract {
             if (fixed) {
                 sessionAnchors(session, restored);
             } else {
-                combinedDeparture(session, host, restored, strategy == Strategy.D_STAR_LITE);
+                combinedDeparture(session, host, restored, strategy == IncrementalStrategy.D_STAR_LITE);
             }
             mobile(session, strategy, host, restored);
         }
         System.out.println("PASS Java Volume " + strategy + " repair, pending receipt and canonical departure");
     }
 
-    private static NavigationSession openResolved(VolumePlanner.SessionInput input, Strategy strategy,
+    private static NavigationSession openResolved(VolumePlanner.SessionInput input, IncrementalStrategy strategy,
                                                   VolumeHost snapshot, Validator live) {
         var request = input.volume();
         var limits = request.limits();
@@ -771,7 +774,7 @@ public final class VolumeContract {
             "combined plan releases on its own receipt");
     }
 
-    private static void mobile(NavigationSession session, Strategy strategy, ExecutionDriver host,
+    private static void mobile(NavigationSession session, IncrementalStrategy strategy, ExecutionDriver host,
                                GroundSession.Report settled) {
         long[] shortOutput = {-1};
         var required = session.copyPath(shortOutput, 1 << 20);
@@ -781,7 +784,7 @@ public final class VolumeContract {
         require(session.copyPath(ids, 0).status() == Status.MEMORY_LIMIT && ids[0] == -1,
             "path byte cap leaves output untouched");
         var path = session.copyPath(ids, 1 << 20);
-        boolean fixed = strategy == Strategy.LPA_STAR;
+        boolean fixed = strategy == IncrementalStrategy.LPA_STAR;
         require(path.status() == Status.READY && path.states() == 2 && ids[0] == (fixed ? 0 : 2)
             && ids[1] == 1 && ids[2] == -1
             && path.source().equals(settled.source()) && path.graph().equals(settled.graph())
@@ -825,8 +828,8 @@ public final class VolumeContract {
         var input = new VolumePlanner.SessionInput(request, new Revision(30, 1), new Revision(40, 1), 1 << 20, 3);
         var world = new Host();
         long work = 4_000_000;
-        try (var session = resolved ? openResolved(input, Strategy.D_STAR_LITE, world, world::validate)
-            : planner.openSession(input, Strategy.D_STAR_LITE, world, world::validate)) {
+        try (var session = resolved ? openResolved(input, IncrementalStrategy.D_STAR_LITE, world, world::validate)
+            : planner.openSession(input, IncrementalStrategy.D_STAR_LITE, world, world::validate)) {
             var planned = finish(session, Status.READY);
             var shortOutput = new PathStep[1];
             var required = session.copyPathSteps(shortOutput, 1 << 20);
@@ -929,7 +932,7 @@ public final class VolumeContract {
             Optional.empty());
         var world = new Host();
         long work = 4_000_000;
-        try (var session = planner.openSessionWithSmoothing(input, Strategy.D_STAR_LITE, world, world::validate,
+        try (var session = planner.openSessionWithSmoothing(input, IncrementalStrategy.D_STAR_LITE, world, world::validate,
             settings)) {
             finish(session, Status.READY);
             var original = session.smoothingRevision().orElseThrow();

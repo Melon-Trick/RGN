@@ -32,11 +32,9 @@ import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
-
-import static java.lang.foreign.ValueLayout.ADDRESS;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Host-owned Ground planning. Calls must run on the plan's creating thread. */
 public final class GroundPlanner {
@@ -130,26 +128,26 @@ public final class GroundPlanner {
 
     /** Open a revisable Ground source with separate snapshot and current-world callbacks. */
     public GroundSession openSession(GroundSession.Input input, GroundHost snapshot, Validator live) {
-        return openSession(input, NavigationSession.Strategy.LPA_STAR, snapshot, live);
+        return openSession(input, IncrementalStrategy.LPA_STAR, snapshot, live);
     }
 
-    public GroundSession openSession(GroundSession.Input input, NavigationSession.Strategy strategy,
+    public GroundSession openSession(GroundSession.Input input, IncrementalStrategy strategy,
                                      GroundHost snapshot, Validator live) {
         return GroundSession.open(input, strategy, snapshot, live, null, null);
     }
 
-    public GroundSession openSessionWithSmoothing(GroundSession.Input input, NavigationSession.Strategy strategy,
+    public GroundSession openSessionWithSmoothing(GroundSession.Input input, IncrementalStrategy strategy,
                                                    GroundHost snapshot, Validator live, PlanSmoothing.Settings smoothing) {
         return GroundSession.open(input, strategy, snapshot, live,
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public GroundSession openSessionWithOptions(GroundSession.Input input, NavigationSession.Strategy strategy,
+    public GroundSession openSessionWithOptions(GroundSession.Input input, IncrementalStrategy strategy,
                                                  GroundHost snapshot, Validator live, NavigationOptions options) {
         return GroundSession.open(input, strategy, snapshot, live, Objects.requireNonNull(options), null);
     }
 
-    public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input, NavigationSession.Strategy strategy,
+    public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input, IncrementalStrategy strategy,
                                                            GroundHost snapshot, Validator live,
                                                            OrientedFollowing.Options options) {
         return GroundSession.open(input, strategy, snapshot, live, null, Objects.requireNonNull(options));

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.configuration;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -9,21 +9,6 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
-import rgn.NavigationSections.Avoidance;
-import rgn.NavigationSections.Axes;
-import rgn.NavigationSections.Checks;
-import rgn.NavigationSections.Configuration;
-import rgn.NavigationSections.Execution;
-import rgn.NavigationSections.Following;
-import rgn.NavigationSections.FollowingStatistics;
-import rgn.NavigationSections.IncrementalResources;
-import rgn.NavigationSections.Limits;
-import rgn.NavigationSections.Origins;
-import rgn.NavigationSections.Report;
-import rgn.NavigationSections.Section;
-import rgn.NavigationSections.Sequence;
-import rgn.NavigationSections.Smoothing;
-import rgn.NavigationSections.SteeringSettings;
 import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
 import rgn.internal.ffm.RgnFollowingConfigurationReport;
 import rgn.internal.ffm.RgnNative;
@@ -40,7 +25,9 @@ import rgn.internal.ffm.RgnNavigationSteeringInfo;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
+import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.configuration.NavigationSectionsWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing.FacingTarget;
 import rgn.motion.following.OrientedFollowing;
@@ -52,19 +39,35 @@ import rgn.motion.steering.Steering.PredictionSettings;
 import rgn.motion.steering.Steering.RangeSettings;
 import rgn.motion.steering.Steering.Settings;
 import rgn.motion.steering.Steering.SpringSettings;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationSections.Avoidance;
+import rgn.navigation.configuration.NavigationSections.Axes;
+import rgn.navigation.configuration.NavigationSections.Checks;
+import rgn.navigation.configuration.NavigationSections.Configuration;
+import rgn.navigation.configuration.NavigationSections.Execution;
+import rgn.navigation.configuration.NavigationSections.Following;
+import rgn.navigation.configuration.NavigationSections.FollowingStatistics;
+import rgn.navigation.configuration.NavigationSections.IncrementalResources;
+import rgn.navigation.configuration.NavigationSections.Limits;
+import rgn.navigation.configuration.NavigationSections.Origins;
+import rgn.navigation.configuration.NavigationSections.Report;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.configuration.NavigationSections.Sequence;
+import rgn.navigation.configuration.NavigationSections.Smoothing;
+import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
-final class NavigationSectionReportWire {
+public final class NavigationSectionReportWire {
     private NavigationSectionReportWire() {}
     private static Set<Section> sections(int mask) {
         var result = EnumSet.noneOf(Section.class);
         int known = 0;
         for (var section : Section.values()) {
-            known |= section.wire;
-            if ((mask & section.wire) != 0)
+            known |= NavigationSectionsWire.section(section);
+            if ((mask & NavigationSectionsWire.section(section)) != 0)
                 result.add(section);
         }
         if ((mask & ~known) != 0)
@@ -101,7 +104,7 @@ final class NavigationSectionReportWire {
             return new String(data.reinterpret(count).toArray(JAVA_BYTE), StandardCharsets.UTF_8);
         }
     }
-    static Report report(MemorySegment profile, MemorySegment input,
+    public static Report report(MemorySegment profile, MemorySegment input,
         MovementRequest.Report movement, Limits limits) {
         var budget = new ReportBudget(limits);
         boolean ready = movement.status() == Status.READY;
@@ -284,13 +287,16 @@ final class NavigationSectionReportWire {
                 facing == RgnNative.rgnFollowingFaceIndependent() ? FacingTarget.INDEPENDENT
                                                                   : FacingTarget.TRANSLATION,
                 (mask & RgnNative.rgnNavigationFollowingTangentNormal()) != 0
-                    ? Optional.of(GroundWire.point(RgnNavigationFollowingInfo.tangentNormal(input)))
+                    ? Optional.of(
+                          GeometryWire.point(RgnNavigationFollowingInfo.tangentNormal(input)))
                     : Optional.empty(),
                 (mask & RgnNative.rgnNavigationFollowingFacingNormal()) != 0
-                    ? Optional.of(GroundWire.point(RgnNavigationFollowingInfo.facingNormal(input)))
+                    ? Optional.of(
+                          GeometryWire.point(RgnNavigationFollowingInfo.facingNormal(input)))
                     : Optional.empty(),
                 (mask & RgnNative.rgnNavigationFollowingReversalAxis()) != 0
-                    ? Optional.of(GroundWire.point(RgnNavigationFollowingInfo.reversalAxis(input)))
+                    ? Optional.of(
+                          GeometryWire.point(RgnNavigationFollowingInfo.reversalAxis(input)))
                     : Optional.empty()));
         }
         return new Following(strategy.isEmpty() ? Optional.empty() : Optional.of(strategy), weights,
@@ -310,7 +316,7 @@ final class NavigationSectionReportWire {
     }
     private static Avoidance avoidanceInfo(MemorySegment input) {
         var settings = RgnNavigationAvoidance.settings(input);
-        return new Avoidance(GroundWire.revision(RgnNavigationAvoidance.frame(input)),
+        return new Avoidance(GeometryWire.revision(RgnNavigationAvoidance.frame(input)),
             new OrientedFollowing.Avoidance(RgnFollowingAvoidanceSettings.trackingError(settings),
                 RgnFollowingAvoidanceSettings.maximumNeighbors(settings),
                 RgnFollowingAvoidanceSettings.maximumSubdivision(settings)));

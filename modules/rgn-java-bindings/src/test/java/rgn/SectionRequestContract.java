@@ -11,17 +11,6 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest.Strategy;
-import rgn.NavigationSections.Avoidance;
-import rgn.NavigationSections.Checks;
-import rgn.NavigationSections.Execution;
-import rgn.NavigationSections.Following;
-import rgn.NavigationSections.Incremental;
-import rgn.NavigationSections.Limits;
-import rgn.NavigationSections.Policy;
-import rgn.NavigationSections.Section;
-import rgn.NavigationSections.Sequence;
-import rgn.NavigationSections.SteeringSettings;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing;
@@ -32,9 +21,24 @@ import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections.Avoidance;
+import rgn.navigation.configuration.NavigationSections.Checks;
+import rgn.navigation.configuration.NavigationSections.Execution;
+import rgn.navigation.configuration.NavigationSections.Following;
+import rgn.navigation.configuration.NavigationSections.Incremental;
+import rgn.navigation.configuration.NavigationSections.Limits;
+import rgn.navigation.configuration.NavigationSections.Policy;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.configuration.NavigationSections.Sequence;
+import rgn.navigation.configuration.NavigationSections.SteeringSettings;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -63,7 +67,7 @@ public final class SectionRequestContract {
     }
     static NavigationSections.Builder controls() {
         return NavigationSections.builder()
-            .strategy(Strategy.DIJKSTRA)
+            .strategy(SearchStrategy.DIJKSTRA)
             .checks(new Checks(16384, .001, .002))
             .sequence(new Sequence(32, 32768, 65536))
             .execution(new Execution(.01, .02, .003, .0625, 32768));
@@ -102,7 +106,7 @@ public final class SectionRequestContract {
             new MovementRequest.Policy(true, true, true));
         if (repair)
             builder.repair(new NavigationProfile.RepairSettings(
-                new Revision(202, 1), NavigationSession.Strategy.D_STAR_LITE, 1 << 22, 1024));
+                new Revision(202, 1), IncrementalStrategy.D_STAR_LITE, 1 << 22, 1024));
         return ProfileRequestContract.root(builder);
     }
     private static void permissions() throws InterruptedException {
@@ -112,12 +116,12 @@ public final class SectionRequestContract {
         require(policy.allowed().contains(Section.CHECKS), "policy owns its set");
         try (var parent = ProfileRequestContract.root(ProfileRequestContract.builder().repair(
                  new NavigationProfile.RepairSettings(new Revision(202, 1),
-                                                      NavigationSession.Strategy.D_STAR_LITE,
+                                                      IncrementalStrategy.D_STAR_LITE,
                                                       1 << 22, 1024)))) {
             failed(()
                        -> parent.forRequest(
                            navigation(true),
-                           NavigationSections.builder().strategy(Strategy.DIJKSTRA).build(),
+                           NavigationSections.builder().strategy(SearchStrategy.DIJKSTRA).build(),
                            LIMITS),
                    Status.REFUSED);
             failed(
@@ -125,7 +129,7 @@ public final class SectionRequestContract {
                     -> parent.forRequest(navigation(true),
                                          NavigationSections.builder()
                                              .incremental(new Incremental(
-                                                 NavigationSession.Strategy.LPA_STAR, 65536, 127))
+                                                 IncrementalStrategy.LPA_STAR, 65536, 127))
                                              .build(),
                                          LIMITS),
                 Status.REFUSED);
@@ -141,7 +145,7 @@ public final class SectionRequestContract {
                     -> parent.forRequest(navigation(false),
                                          NavigationSections.builder()
                                              .incremental(new Incremental(
-                                                 NavigationSession.Strategy.LPA_STAR, 65536, 127))
+                                                 IncrementalStrategy.LPA_STAR, 65536, 127))
                                              .build(),
                                          LIMITS),
                 Status.UNSUPPORTED);
@@ -181,7 +185,7 @@ public final class SectionRequestContract {
                  new NavigationSections(
                      original.strategy(), original.checks(), original.sequence(),
                      original.execution(),
-                     Optional.of(new Incremental(NavigationSession.Strategy.LPA_STAR, 65536, 127)),
+                     Optional.of(new Incremental(IncrementalStrategy.LPA_STAR, 65536, 127)),
                      original.steering(), original.smoothing(), Optional.of(immutable),
                      original.steeringAvoidance()),
                  MovementRequestContract.costOverride("surface", new Revision(3, 2)), LIMITS)) {
@@ -451,13 +455,13 @@ public final class SectionRequestContract {
         return report;
     }
     private static void repair(GroundPlanner planner) {
-        for (var strategy : NavigationSession.Strategy.values()) {
+        for (var strategy : IncrementalStrategy.values()) {
             var builder =
                 ProfileRequestContract.builder()
                     .requestPolicy(ALL)
                     .movementRequestPolicy(new MovementRequest.Policy(false, true, false))
                     .repair(new NavigationProfile.RepairSettings(
-                        new Revision(202, 1), NavigationSession.Strategy.D_STAR_LITE, 1 << 22, 1));
+                        new Revision(202, 1), IncrementalStrategy.D_STAR_LITE, 1 << 22, 1));
             var sections = controls().incremental(new Incremental(strategy, 1 << 22, 1024)).build();
             try (var parent = ProfileRequestContract.root(builder);
                  var child = parent.forRequest(

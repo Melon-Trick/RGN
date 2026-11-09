@@ -11,7 +11,6 @@ import rgn.GroundHost.Validation;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
 import rgn.GroundSession.Change;
 import rgn.MixedRequest.Frame;
@@ -46,12 +45,17 @@ import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -84,9 +88,9 @@ public final class MixedContract {
             journey(planner, false, mode, true, true);
         }
         profileFailures();
-        revisable(FrameCase.TRANSLATED, NavigationSession.Strategy.D_STAR_LITE);
-        revisable(FrameCase.NONCARDINAL, NavigationSession.Strategy.LPA_STAR);
-        revisable(FrameCase.CARDINAL, NavigationSession.Strategy.D_STAR);
+        revisable(FrameCase.TRANSLATED, IncrementalStrategy.D_STAR_LITE);
+        revisable(FrameCase.NONCARDINAL, IncrementalStrategy.LPA_STAR);
+        revisable(FrameCase.CARDINAL, IncrementalStrategy.D_STAR);
         for (var mode : FrameCase.values()) {
             oriented(mode);
         }
@@ -114,7 +118,7 @@ public final class MixedContract {
         var ground = new GroundRequest(new Revision(1, 1), new Revision(2, 1), 42, mesh,
             new Vec3(0, -10, 0), ground(1), ground(15),
             List.of(move(3, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED, 4)),
-            new Settings(Strategy.A_STAR, 1, 1, ERROR, ERROR, ERROR, STEP), limits);
+            new Settings(SearchStrategy.A_STAR, 1, 1, ERROR, ERROR, ERROR, STEP), limits);
         var air = new Volume(new Domain(new Vec3(3, 2, -2), new Bounds(ZERO, new Vec3(10, 4, 4)), 3),
             List.of(new Variant(ZERO, 0)),
             List.of(new VolumeRequest.Move(move(5, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN, 10), 40)),
@@ -421,7 +425,7 @@ public final class MixedContract {
         return new ProfilePort(port.ground(), port.volume(), key, duration);
     }
 
-    private static void revisable(FrameCase frame, NavigationSession.Strategy strategy) {
+    private static void revisable(FrameCase frame, IncrementalStrategy strategy) {
         var request = orient(fixture(4096, 4_000_000, 4), frame);
         var ground = request.ground();
         var source = new Revision(70, 1);
@@ -723,7 +727,7 @@ public final class MixedContract {
         });
         var source = new Revision(70, 1);
         var graph = new Revision(71, 1);
-        var repair = new RepairSettings(new Revision(12, 2), NavigationSession.Strategy.D_STAR_LITE, 1 << 20, 4);
+        var repair = new RepairSettings(new Revision(12, 2), IncrementalStrategy.D_STAR_LITE, 1 << 20, 4);
         var limits = AttemptLimits.from(request.ground().limits());
         try (var profile = resolve(request, false, policy, repair);
              var session = chain(profile, request).openSession(request.ground().request(),

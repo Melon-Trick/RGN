@@ -8,7 +8,6 @@ import java.util.OptionalLong;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
@@ -26,6 +25,7 @@ import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -85,7 +85,7 @@ public final class DimensionContract {
         var motion = new CubicMovement(new Revision(3, 1), 32, 64, 16, 2, 5, 1, 1, 0, 0,
             host.scene == Scene.RAMP ? MovementMetric.SPATIAL : MovementMetric.GRAVITY_PLANE,
             Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
-        var strategy = host.rotated && host.scene == Scene.PLANE ? Strategy.DIJKSTRA : Strategy.A_STAR;
+        var strategy = host.rotated && host.scene == Scene.PLANE ? SearchStrategy.DIJKSTRA : SearchStrategy.A_STAR;
         var settings = new Settings(strategy, 2, .5, ERROR, ERROR, ERROR, STEP);
         var limits = new Limits(WORK, 4096, 1 << 20, 1 << 20, 16384, sourceStates, 1 << 20,
             512, 4096, 1 << 20, 1 << 16, 4096, 32, 1 << 18, 1 << 18, 4096, 1);

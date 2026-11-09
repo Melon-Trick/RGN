@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundHost.Validation;
-import rgn.NavigationSections.Section;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -17,8 +16,11 @@ import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.MovementPhase;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -192,7 +194,7 @@ public final class NaturalCubicContract {
                           .smoothing(natural())
                           .requestPolicy(NavigationSections.Policy.allow(Section.SMOOTHING))
                           .repair(new NavigationProfile.RepairSettings(new Revision(202, 1),
-                              NavigationSession.Strategy.D_STAR_LITE, 1 << 22, 1024));
+                              IncrementalStrategy.D_STAR_LITE, 1 << 22, 1024));
         try (var parent = ProfileRequestContract.root(builder);
             var inherited = parent.forRequest(MovementRequestContract.navigation(true),
                 NavigationSections.builder().build(), SectionRequestContract.LIMITS);

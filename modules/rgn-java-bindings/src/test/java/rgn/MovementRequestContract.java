@@ -11,17 +11,20 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.MovementRequest.Generation;
-import rgn.MovementRequest.Issue;
-import rgn.MovementRequest.Objective;
-import rgn.MovementRequest.Patch;
-import rgn.MovementRequest.Policy;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.MovementRequest.Generation;
+import rgn.navigation.configuration.MovementRequest.Issue;
+import rgn.navigation.configuration.MovementRequest.Objective;
+import rgn.navigation.configuration.MovementRequest.Patch;
+import rgn.navigation.configuration.MovementRequest.Policy;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -344,7 +347,7 @@ public final class MovementRequestContract {
         return report;
     }
     private static void compositions(GroundPlanner planner) {
-        for (var strategy : NavigationSession.Strategy.values()) {
+        for (var strategy : IncrementalStrategy.values()) {
             var b =
                 builder().movementRequestPolicy(ALL).repair(new NavigationProfile.RepairSettings(
                     new Revision(202, 1), strategy, 1 << 22, 1024));

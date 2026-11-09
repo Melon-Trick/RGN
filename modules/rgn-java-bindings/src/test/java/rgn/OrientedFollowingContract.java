@@ -63,6 +63,9 @@ import rgn.movement.State;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -72,6 +75,8 @@ import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -81,7 +86,7 @@ final class OrientedFollowingContract {
     private static final Revision SOURCE = new Revision(195, 1);
     private static final Revision GRAPH = new Revision(196, 1);
     private static final RepairSettings REPAIR =
-        new RepairSettings(new Revision(201, 1), NavigationSession.Strategy.LPA_STAR, 1 << 20, 512);
+        new RepairSettings(new Revision(201, 1), IncrementalStrategy.LPA_STAR, 1 << 20, 512);
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final Vec3 REST = new Vec3(0, 0, 0);
     private static final double SCALE = 1_000_000;
@@ -111,7 +116,7 @@ final class OrientedFollowingContract {
         System.out.println("Permit protection Java: revoke, observed endpoints, validated braking and release");
     }
 
-    private static NavigationProfile.Builder profile(Options options, GroundRequest.Strategy strategy,
+    private static NavigationProfile.Builder profile(Options options, SearchStrategy strategy,
                                                        GroundSequenceRequest.Settings execution,
                                                        NavigationProfile.Limits caps, CubicMovement move,
                                                        OptionalDouble control) {
@@ -529,7 +534,7 @@ final class OrientedFollowingContract {
         geometry.solid = true;
         var host = new Host(true, false, false);
         var input = new VolumePlanner.SessionInput(request, new Revision(195, 1), new Revision(196, 1), 1 << 20, 512);
-        try (var session = planner.openSessionWithOrientedFollowing(input, NavigationSession.Strategy.LPA_STAR,
+        try (var session = planner.openSessionWithOrientedFollowing(input, IncrementalStrategy.LPA_STAR,
                 geometry, geometry::validate, options(host, 4096))) {
             var report = session.report();
             for (int slice = 0; slice < 1024 && report.plan().status() == Status.PLANNING; ++slice) {
@@ -570,7 +575,7 @@ final class OrientedFollowingContract {
                                  : ground.openWithOrientedFollowing(request, groundGeometry,
                                                                     options(groundHost, 4096));
              var session = volume.openSessionWithOrientedFollowing(
-                 setup, NavigationSession.Strategy.LPA_STAR, volumeGeometry,
+                 setup, IncrementalStrategy.LPA_STAR, volumeGeometry,
                  volumeGeometry::validate, options(volumeHost, 4096))) {
             var groundReport = plan.report();
             var volumeReport = session.report();

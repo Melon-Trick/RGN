@@ -23,6 +23,7 @@ import rgn.movement.MovementPhase;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -139,7 +140,7 @@ final class PaperMixedPlan implements GroundHost, TickJourney.Collision {
     int portCollisions() { return portCollisions; }
 
     NavigationPlan open(MixedPlanner planner, Revision world) {
-        var settings = new GroundRequest.Settings(GroundRequest.Strategy.A_STAR, 1, 1,
+        var settings = new GroundRequest.Settings(SearchStrategy.A_STAR, 1, 1,
             POSITION_ERROR, VELOCITY_ERROR, 0, 1);
         var groundRequest = new GroundRequest(world, new Revision(2, 1), body, Fixture.mesh(ground, COVERAGE),
             ZERO, supported(START), supported(GOAL), List.of(Fixture.motion(DURATION)), settings, Fixture.LIMITS);

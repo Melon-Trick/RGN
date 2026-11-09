@@ -8,12 +8,14 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.NavigationRequest.Origin;
-import rgn.NavigationRequest.Policy;
-import rgn.NavigationRequest.Search;
 import rgn.dsl.GroundNavigation;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.NavigationRequest.Origin;
+import rgn.navigation.configuration.NavigationRequest.Policy;
+import rgn.navigation.configuration.NavigationRequest.Search;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -179,7 +181,7 @@ public final class ProfileRequestContract {
     }
 
     private static void repair(GroundPlanner planner) {
-        for (var strategy : NavigationSession.Strategy.values()) {
+        for (var strategy : IncrementalStrategy.values()) {
             var b = builder()
                         .requestPolicy(new Policy(true, true))
                         .repair(new NavigationProfile.RepairSettings(new Revision(202, 1), strategy,

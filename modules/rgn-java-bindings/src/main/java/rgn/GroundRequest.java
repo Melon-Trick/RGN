@@ -8,6 +8,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 /** World-space triangles and states are consumed synchronously when opening a plan. */
@@ -28,24 +29,13 @@ public record GroundRequest(Revision world, Revision request, long body, Mesh me
         }
     }
 
-    public enum Strategy {
-        A_STAR(RgnNative.rgnAStar()),
-        DIJKSTRA(RgnNative.rgnDijkstra());
-
-        final int wire;
-
-        Strategy(int wire) {
-            this.wire = wire;
-        }
-    }
-
     /** The mesh frame converts world-space triangles into its declared local bounds. */
     public record Mesh(List<Triangle> triangles, Vec3 origin, Up up, Bounds localBounds,
         double cellSize, double cellHeight, double bodyHeight, double bodyRadius, double climb,
         double inputError, float slopeDegrees, float contourErrorCells, int edgeLengthCells,
         int minimumRegionCells, int mergeRegionCells, int verticesPerPolygon) {}
 
-    public record Settings(Strategy strategy, double edgeSpacing, double projectionDistance,
+    public record Settings(SearchStrategy strategy, double edgeSpacing, double projectionDistance,
         double positionError, double velocityError, double timeError, double maximumStep) {}
 
     public record Limits(long work, long inputBytes, long meshTemporaryBytes,

@@ -11,7 +11,6 @@ import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.MixedRequest.Frame;
 import rgn.VolumeHost.Classifier;
@@ -27,6 +26,10 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.configuration.MovementRequestWire;
+import rgn.internal.transport.configuration.NavigationRequestWire;
+import rgn.internal.transport.configuration.NavigationSectionReportWire;
+import rgn.internal.transport.configuration.NavigationSectionsWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.steering.NativeSteeringPhase;
@@ -41,6 +44,11 @@ import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -92,7 +100,7 @@ public final class NavigationProfile implements AutoCloseable {
     }
 
     /** Version and limits of the immutable incremental configuration. */
-    public record RepairSettings(Revision revision, NavigationSession.Strategy strategy,
+    public record RepairSettings(Revision revision, IncrementalStrategy strategy,
                                  long searchScratchBytes, long changedStates) {
         public RepairSettings {
             Objects.requireNonNull(revision);
@@ -152,7 +160,7 @@ public final class NavigationProfile implements AutoCloseable {
     public static final class Builder {
         private List<NamedMove> catalogue;
         private List<String> selection;
-        private Strategy strategy;
+        private SearchStrategy strategy;
         private Settings execution;
         private Limits limits;
         private PlanSmoothing.Settings smoothing;
@@ -173,7 +181,7 @@ public final class NavigationProfile implements AutoCloseable {
             return this;
         }
 
-        public Builder routing(Strategy value) {
+        public Builder routing(SearchStrategy value) {
             strategy = Objects.requireNonNull(value);
             return this;
         }

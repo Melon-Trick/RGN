@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
-import rgn.NavigationSession.Strategy;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
@@ -38,6 +37,7 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -229,7 +229,7 @@ public final class GroundParityContract {
     }
 
     private static String repair(GroundPlanner planner, Scenario scenario, GroundRequest request, State terminal,
-                                 Strategy strategy) {
+                                 IncrementalStrategy strategy) {
         var caps = request.limits();
         var settings = request.settings();
         var profileCaps = new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(), caps.searchBytes(),

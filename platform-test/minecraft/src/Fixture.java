@@ -6,7 +6,6 @@ import java.util.OptionalLong;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
 import rgn.GroundRequest;
 import rgn.geometry.Bounds;
@@ -18,6 +17,7 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 final class Fixture {
@@ -41,7 +41,7 @@ final class Fixture {
     }
 
     static GroundRequest request(Terrain terrain, Observation observed) {
-        var settings = new Settings(Strategy.A_STAR, 1, 1, POSITION_ERROR, VELOCITY_ERROR, 0, 1);
+        var settings = new Settings(SearchStrategy.A_STAR, 1, 1, POSITION_ERROR, VELOCITY_ERROR, 0, 1);
         return new GroundRequest(observed.source(), new Revision(2, observed.source().revision()),
             observed.body(), mesh(terrain, REGION), GRAVITY, observed.state(),
             new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(motion(DURATION)), settings, LIMITS);

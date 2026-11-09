@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundRequest.Mesh;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
 import rgn.RegionalRoute.Anchor;
 import rgn.RegionalRoute.AnchorLookup;
@@ -35,6 +34,7 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -114,7 +114,7 @@ public final class RegionalRouteContract {
         }
     }
 
-    static Input input(Strategy strategy, boolean complete, long edgeCapacity) {
+    static Input input(SearchStrategy strategy, boolean complete, long edgeCapacity) {
         return new Input(TOPOLOGY, 0, REGIONS - 1, 4, strategy, complete,
             new Limits(4096, 32, 32, 1 << 18, edgeCapacity, 128, 4096));
     }
@@ -126,7 +126,7 @@ public final class RegionalRouteContract {
         return route.report();
     }
 
-    private static void journey(Path library, Strategy strategy) throws Exception {
+    private static void journey(Path library, SearchStrategy strategy) throws Exception {
         var host = new Host(false, false);
         try (var route = RegionalRoute.open(library, input(strategy, true, 2), host)) {
             var report = finish(route);
@@ -180,14 +180,14 @@ public final class RegionalRouteContract {
 
     private static RegionalRefinement physicalInput(Revision window, long transferBytes, long loadBytes) {
         return new RegionalRefinement(WORLD, window, REST,
-            new RegionalRefinement.Settings(Strategy.A_STAR, .001, .001, .001, .25),
+            new RegionalRefinement.Settings(SearchStrategy.A_STAR, .001, .001, .001, .25),
             new RegionalRefinement.Limits(100000, 0, transferBytes, loadBytes, 32, 32, 65536,
                 4096, 4096, 8, 65536, 65536, 4096));
     }
 
     static RegionalRefinement geometryInput(Revision window, long loadBytes) {
         return new RegionalRefinement(WORLD, window, REST,
-            new RegionalRefinement.Settings(Strategy.A_STAR, .001, .001, .001, .25),
+            new RegionalRefinement.Settings(SearchStrategy.A_STAR, .001, .001, .001, .25),
             new RegionalRefinement.Limits(1000000, 0, 4096, loadBytes, 2048, 2048, 1 << 21,
                 4096, 4096, 8, 65536, 65536, 4096));
     }
@@ -247,7 +247,7 @@ public final class RegionalRouteContract {
             require(body == 4, "the plan validates the same body as the guide");
             return new GroundHost.Validation(Status.READY, 1);
         };
-        try (var route = RegionalRoute.open(library, input(Strategy.DIJKSTRA, true, 2),
+        try (var route = RegionalRoute.open(library, input(SearchStrategy.DIJKSTRA, true, 2),
             new Host(false, false, true))) {
             require(finish(route).status() == Status.READY && loaded.isEmpty(), "no physical loads during search");
             try (var ignored = route.refine(4, physicalInput(0), provider, world)) {
@@ -362,7 +362,7 @@ public final class RegionalRouteContract {
         long sharedLimit = declared ? 8192 : 1 << 21;
         GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(library, WORLD, REST, validator);
-             var route = RegionalRoute.open(library, input(Strategy.A_STAR, true, 2), new Host(false, false, declared ? 1L : 0L))) {
+             var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, false, declared ? 1L : 0L))) {
             require(finish(route).status() == Status.READY, "guide for rolling execution");
             try (var initial = loadStep(route, world, first, sharedLimit, kind)) {
                 try {
@@ -532,7 +532,7 @@ public final class RegionalRouteContract {
         long sharedLimit = 1 << 21;
         GroundHost.Validator validator = (body, phase, bounds, work) -> new GroundHost.Validation(Status.READY, 1);
         try (var world = RegionalWorld.open(library, WORLD, REST, validator);
-             var route = RegionalRoute.open(library, input(Strategy.A_STAR, true, 2), new Host(false, false, 0L))) {
+             var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, false, 0L))) {
             require(finish(route).status() == Status.READY, "guide for regional renewal");
             try (var initial = loadStep(route, world, first, sharedLimit, kind)) {
                 var execution = initial.plan().admit(new Revision(54, 1));
@@ -562,12 +562,12 @@ public final class RegionalRouteContract {
 
     public static void main(String[] args) throws Exception {
         var library = Path.of(args[0]);
-        journey(library, Strategy.A_STAR);
-        journey(library, Strategy.DIJKSTRA);
-        refusal(library, input(Strategy.A_STAR, true, 0), new Host(true, false), Status.NO_PATH);
-        refusal(library, input(Strategy.A_STAR, false, 0), new Host(true, false), Status.MISSING_DATA);
-        refusal(library, input(Strategy.A_STAR, true, 1), new Host(false, false), Status.MEMORY_LIMIT);
-        try (var route = RegionalRoute.open(library, input(Strategy.A_STAR, true, 2), new Host(false, true))) {
+        journey(library, SearchStrategy.A_STAR);
+        journey(library, SearchStrategy.DIJKSTRA);
+        refusal(library, input(SearchStrategy.A_STAR, true, 0), new Host(true, false), Status.NO_PATH);
+        refusal(library, input(SearchStrategy.A_STAR, false, 0), new Host(true, false), Status.MISSING_DATA);
+        refusal(library, input(SearchStrategy.A_STAR, true, 1), new Host(false, false), Status.MEMORY_LIMIT);
+        try (var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2), new Host(false, true))) {
             require(finish(route).status() == Status.READY && route.resolve(0, WINDOW, 0).status() == Status.MISSING_DATA,
                 "a missing port is an explicit detail refusal");
         }

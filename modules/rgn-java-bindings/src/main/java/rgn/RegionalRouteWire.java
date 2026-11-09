@@ -24,6 +24,7 @@ import rgn.internal.ffm.RgnRegionalRouteStep;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.search.SearchWire;
 import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
@@ -37,7 +38,9 @@ final class RegionalRouteWire {
         this.host = host;
     }
 
-    void reset() { failure = null; }
+    void reset() {
+        failure = null;
+    }
 
     void checkFailure() {
         if (failure != null) {
@@ -65,7 +68,8 @@ final class RegionalRouteWire {
         return wire;
     }
 
-    private int evaluate(MemorySegment user, long state, MemorySegment output, long available, MemorySegment work) {
+    private int evaluate(
+        MemorySegment user, long state, MemorySegment output, long available, MemorySegment work) {
         try {
             var value = host.evaluate(state, available);
             int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
@@ -78,8 +82,8 @@ final class RegionalRouteWire {
         }
     }
 
-    private int expand(MemorySegment user, long state, MemorySegment output, long capacity, MemorySegment count,
-                       long available, MemorySegment work) {
+    private int expand(MemorySegment user, long state, MemorySegment output, long capacity,
+        MemorySegment count, long available, MemorySegment work) {
         try {
             var value = host.expand(state, capacity, available);
             int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
@@ -92,7 +96,8 @@ final class RegionalRouteWire {
             }
             // Serialize only N emitted records into the caller's E-slot
             // buffer. No secondary wire allocation is needed for expansion.
-            var edges = size == 0 ? MemorySegment.NULL : output.reinterpret(size * RgnRegionalRouteEdge.sizeof());
+            var edges = size == 0 ? MemorySegment.NULL
+                                  : output.reinterpret(size * RgnRegionalRouteEdge.sizeof());
             int index = 0;
             for (var edge : value.edges()) {
                 var entry = RgnRegionalRouteEdge.asSlice(edges, index++);
@@ -111,7 +116,8 @@ final class RegionalRouteWire {
         }
     }
 
-    private int anchor(MemorySegment user, long state, MemorySegment output, long available, MemorySegment work) {
+    private int anchor(
+        MemorySegment user, long state, MemorySegment output, long available, MemorySegment work) {
         try {
             var value = host.anchor(state, available);
             int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
@@ -127,7 +133,7 @@ final class RegionalRouteWire {
     }
 
     private int port(MemorySegment user, long from, long target, long action, MemorySegment output,
-                     long available, MemorySegment work) {
+        long available, MemorySegment work) {
         try {
             var value = host.port(from, target, action, available);
             int status = CallbackStatus.outcome(value.status(), value.work(), available, work);
@@ -152,7 +158,7 @@ final class RegionalRouteWire {
         RgnRegionalRouteInput.start(wire, input.start());
         RgnRegionalRouteInput.goal(wire, input.goal());
         RgnRegionalRouteInput.body(wire, input.body());
-        RgnRegionalRouteInput.strategy(wire, input.strategy().wire);
+        RgnRegionalRouteInput.strategy(wire, SearchWire.strategy(input.strategy()));
         RgnRegionalRouteInput.complete(wire, input.complete() ? 1 : 0);
         var limits = input.limits();
         RgnRegionalRouteInput.work(wire, limits.work());
@@ -167,21 +173,26 @@ final class RegionalRouteWire {
 
     static Report report(MemorySegment value) {
         return new Report(NativeStatus.decode(RgnRegionalRouteReport.status(value)),
-            GroundWire.revision(RgnRegionalRouteReport.topology(value)), RgnRegionalRouteReport.pathSteps(value),
-            RgnRegionalRouteReport.work(value), RgnRegionalRouteReport.sourceCalls(value),
-            RgnRegionalRouteReport.expansions(value), RgnRegionalRouteReport.peakSearchBytes(value),
-            RgnRegionalRouteReport.cost(value));
+            GroundWire.revision(RgnRegionalRouteReport.topology(value)),
+            RgnRegionalRouteReport.pathSteps(value), RgnRegionalRouteReport.work(value),
+            RgnRegionalRouteReport.sourceCalls(value), RgnRegionalRouteReport.expansions(value),
+            RgnRegionalRouteReport.peakSearchBytes(value), RgnRegionalRouteReport.cost(value));
     }
 
     static Step step(MemorySegment value) {
-        var port = RgnRegionalRouteStep.hasPort(value) == 0 ? Optional.<PortInfo>empty()
-            : Optional.of(new PortInfo(RgnRegionalRouteStep.departure(value), RgnRegionalRouteStep.arrival(value),
-                GroundWire.revision(RgnRegionalRouteStep.model(value)), RgnRegionalRouteStep.duration(value)));
-        return new Step(anchor(RgnRegionalRouteStep.initial(value)), anchor(RgnRegionalRouteStep.terminal(value)),
+        var port = RgnRegionalRouteStep.hasPort(value) == 0
+            ? Optional.<PortInfo>empty()
+            : Optional.of(new PortInfo(RgnRegionalRouteStep.departure(value),
+                  RgnRegionalRouteStep.arrival(value),
+                  GroundWire.revision(RgnRegionalRouteStep.model(value)),
+                  RgnRegionalRouteStep.duration(value)));
+        return new Step(anchor(RgnRegionalRouteStep.initial(value)),
+            anchor(RgnRegionalRouteStep.terminal(value)),
             GroundWire.revision(RgnRegionalRouteStep.window(value)), port);
     }
 
     private static Anchor anchor(MemorySegment value) {
-        return new Anchor(GroundWire.revision(RgnRegionalAnchor.region(value)), RgnRegionalAnchor.local(value));
+        return new Anchor(
+            GroundWire.revision(RgnRegionalAnchor.region(value)), RgnRegionalAnchor.local(value));
     }
 }

@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.Validator;
-import rgn.NavigationSession.Strategy;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
@@ -25,6 +24,7 @@ import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -93,30 +93,30 @@ public final class VolumePlanner {
     }
 
     public NavigationSession openSession(SessionInput input, VolumeHost initial, Validator live) {
-        return openSession(input, Strategy.LPA_STAR, initial, live);
+        return openSession(input, IncrementalStrategy.LPA_STAR, initial, live);
     }
 
-    public NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
+    public NavigationSession openSession(SessionInput input, IncrementalStrategy strategy, VolumeHost initial,
                                           Validator live) {
         return openSession(input, strategy, initial, live, null, null);
     }
 
-    public NavigationSession openSessionWithSmoothing(SessionInput input, Strategy strategy, VolumeHost initial,
+    public NavigationSession openSessionWithSmoothing(SessionInput input, IncrementalStrategy strategy, VolumeHost initial,
                                                        Validator live, PlanSmoothing.Settings smoothing) {
         return openSession(input, strategy, initial, live, new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public NavigationSession openSessionWithOptions(SessionInput input, Strategy strategy, VolumeHost initial,
+    public NavigationSession openSessionWithOptions(SessionInput input, IncrementalStrategy strategy, VolumeHost initial,
                                                      Validator live, NavigationOptions options) {
         return openSession(input, strategy, initial, live, Objects.requireNonNull(options), null);
     }
 
-    public NavigationSession openSessionWithOrientedFollowing(SessionInput input, Strategy strategy, VolumeHost initial,
+    public NavigationSession openSessionWithOrientedFollowing(SessionInput input, IncrementalStrategy strategy, VolumeHost initial,
                                                               Validator live, OrientedFollowing.Options options) {
         return openSession(input, strategy, initial, live, null, Objects.requireNonNull(options));
     }
 
-    private NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
+    private NavigationSession openSession(SessionInput input, IncrementalStrategy strategy, VolumeHost initial,
                                            Validator live, NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);

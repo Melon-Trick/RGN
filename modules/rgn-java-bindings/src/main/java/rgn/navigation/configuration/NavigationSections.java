@@ -1,23 +1,24 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.navigation.configuration;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import rgn.GroundRequest.Strategy;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnNative;
 import rgn.motion.following.OrientedFollowing.FacingTarget;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering.CompositionSettings;
 import rgn.motion.steering.Steering.Settings;
 import rgn.motion.steering.Steering.SpringSettings;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 /** Whole native request sections. Absence inherits; zero remains explicit. */
-public record NavigationSections(Optional<Strategy> strategy, Optional<Checks> checks,
+public record NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
     Optional<Sequence> sequence, Optional<Execution> execution, Optional<Incremental> incremental,
     Optional<SteeringSettings> steering, Optional<PlanSmoothing.Settings> smoothing,
     Optional<Following> following, Optional<Avoidance> steeringAvoidance) {
@@ -35,22 +36,19 @@ public record NavigationSections(Optional<Strategy> strategy, Optional<Checks> c
 
     /** Closed section permissions, granted only by the root profile's owner. */
     public enum Section {
-        STRATEGY(RgnNative.rgnProfileRequestStrategy()),
-        SEARCH(RgnNative.rgnProfileRequestSearch()),
-        CHECKS(RgnNative.rgnProfileRequestChecks()),
-        SEQUENCE(RgnNative.rgnProfileRequestSequence()),
-        EXECUTION(RgnNative.rgnProfileRequestExecution()),
-        PATH(RgnNative.rgnProfileRequestPath()),
-        INCREMENTAL(RgnNative.rgnProfileRequestIncremental()),
-        STEERING(RgnNative.rgnProfileRequestSteering()),
-        SMOOTHING(RgnNative.rgnProfileRequestSmoothing()),
-        FOLLOWING(RgnNative.rgnProfileRequestFollowing()),
-        STEERING_AVOIDANCE(RgnNative.rgnProfileRequestSteeringAvoidance());
-        final int wire;
-        Section(int wire) {
-            this.wire = wire;
-        }
+        STRATEGY,
+        SEARCH,
+        CHECKS,
+        SEQUENCE,
+        EXECUTION,
+        PATH,
+        INCREMENTAL,
+        STEERING,
+        SMOOTHING,
+        FOLLOWING,
+        STEERING_AVOIDANCE
     }
+
     public record Policy(Set<Section> allowed) {
         public Policy {
             allowed = Set.copyOf(allowed);
@@ -75,8 +73,7 @@ public record NavigationSections(Optional<Strategy> strategy, Optional<Checks> c
             requireNonnegative(samplingBytes);
         }
     }
-    public record
-        Incremental(NavigationSession.Strategy strategy, long scratchBytes, long changedStates) {
+    public record Incremental(IncrementalStrategy strategy, long scratchBytes, long changedStates) {
         public Incremental {
             Objects.requireNonNull(strategy);
             requireNonnegative(scratchBytes, changedStates);
@@ -180,7 +177,7 @@ public record NavigationSections(Optional<Strategy> strategy, Optional<Checks> c
         return new Builder();
     }
     public static final class Builder {
-        private Optional<Strategy> strategy = Optional.empty();
+        private Optional<SearchStrategy> strategy = Optional.empty();
         private Optional<Checks> checks = Optional.empty();
         private Optional<Sequence> sequence = Optional.empty();
         private Optional<Execution> execution = Optional.empty();
@@ -190,7 +187,7 @@ public record NavigationSections(Optional<Strategy> strategy, Optional<Checks> c
         private Optional<Following> following = Optional.empty();
         private Optional<Avoidance> steeringAvoidance = Optional.empty();
         private Builder() {}
-        public Builder strategy(Strategy value) {
+        public Builder strategy(SearchStrategy value) {
             strategy = Optional.of(Objects.requireNonNull(value));
             return this;
         }

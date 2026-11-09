@@ -48,17 +48,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Owner-thread repair and observed execution shared by Ground and Volume. */
 public class NavigationSession implements AutoCloseable {
-    public enum Strategy {
-        LPA_STAR(RgnNative.rgnLpaStar()),
-        D_STAR_LITE(RgnNative.rgnDStarLite()),
-        D_STAR(RgnNative.rgnDStar());
 
-        final int wire;
-
-        Strategy(int wire) {
-            this.wire = wire;
-        }
-    }
 
     public record
         PathCopy(Status status, Revision source, Revision graph, Revision request, long states) {}

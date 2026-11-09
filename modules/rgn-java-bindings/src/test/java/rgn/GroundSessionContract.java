@@ -19,7 +19,6 @@ import rgn.NavigationProfile.RepairSettings;
 import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationProfile.SetupLimits;
 import rgn.NavigationSession.Departure;
-import rgn.NavigationSession.Strategy;
 import rgn.dsl.GroundNavigation;
 import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -33,6 +32,7 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.References;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -48,7 +48,7 @@ public final class GroundSessionContract {
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
-        for (var strategy : Strategy.values()) {
+        for (var strategy : IncrementalStrategy.values()) {
             repairAndStop(planner, strategy, false);
             arrival(planner, strategy, false);
             repairAndStop(planner, strategy, true);
@@ -83,7 +83,7 @@ public final class GroundSessionContract {
         return new Change(source, graph(from), graph(to), new Revision(2, to), world(to), work, bytes);
     }
 
-    private static void repairAndStop(GroundPlanner planner, Strategy strategy, boolean resolved) throws Exception {
+    private static void repairAndStop(GroundPlanner planner, IncrementalStrategy strategy, boolean resolved) throws Exception {
         var input = input();
         var request = input.ground();
         var initial = new GroundContract.Host(.5);
@@ -225,16 +225,16 @@ public final class GroundSessionContract {
             && driver.effects == 3, "braking is observed and releases authority");
     }
 
-    private static void arrival(GroundPlanner planner, Strategy strategy, boolean resolved) {
+    private static void arrival(GroundPlanner planner, IncrementalStrategy strategy, boolean resolved) {
         var input = input();
         var request = input.ground();
         var world = new GroundContract.Host(.5);
         var smoothing = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.HOST),
             new PlanSmoothing.Limits(1, 1024, 8, 4, 1, 0, 1 << 18, 1 << 18), Optional.empty());
-        try (var session = open(planner, input, strategy, resolved, strategy == Strategy.D_STAR_LITE ? smoothing : null,
+        try (var session = open(planner, input, strategy, resolved, strategy == IncrementalStrategy.D_STAR_LITE ? smoothing : null,
             world, world::validate)) {
             finish(session, Status.READY);
-            if (strategy == Strategy.D_STAR_LITE) {
+            if (strategy == IncrementalStrategy.D_STAR_LITE) {
                 var current = session.smoothingRevision().orElseThrow();
                 var sequence = current.sequence();
                 var options = new PlanSmoothing.Input(sequence, new Revision(8, 1),
@@ -258,7 +258,7 @@ public final class GroundSessionContract {
             require(execution.phase() == Phase.COMPLETED && execution.authority() == Authority.FREE
                 && execution.arrival().orElseThrow().equals(driver.current)
                 && driver.current.state().equals(request.goal()), "exact observed arrival");
-            if (strategy != Strategy.LPA_STAR) {
+            if (strategy != IncrementalStrategy.LPA_STAR) {
                 long[] states = new long[2];
                 var path = session.copyPath(states, 1 << 20);
                 require(path.status() == Status.READY && path.states() == 2, "canonical arrival path");
@@ -300,7 +300,7 @@ public final class GroundSessionContract {
             .from(request.start()).goal(request.goal());
     }
 
-    private static GroundSession open(GroundPlanner planner, Input input, Strategy strategy, boolean resolved,
+    private static GroundSession open(GroundPlanner planner, Input input, IncrementalStrategy strategy, boolean resolved,
                                       PlanSmoothing.Settings smoothing, GroundHost snapshot, Validator live) {
         if (!resolved) {
             return smoothing == null ? planner.openSession(input, strategy, snapshot, live)
@@ -342,13 +342,13 @@ public final class GroundSessionContract {
                     "static profile still opens through the shared chain");
             }
         }
-        var repair = new RepairSettings(revision, Strategy.LPA_STAR, input.searchScratchBytes(), input.changedStates());
+        var repair = new RepairSettings(revision, IncrementalStrategy.LPA_STAR, input.searchScratchBytes(), input.changedStates());
         try (var unexpected = profile(input).repair(repair).resolve(revision, catalogue, setup)) {
             throw new AssertionError("Repair reused the static configuration revision");
         } catch (PlanningException error) {
             require(error.report().status() == Status.INVALID, "distinct configuration revisions are required");
         }
-        var builder = profile(input).repair(new RepairSettings(new Revision(12, 2), Strategy.LPA_STAR,
+        var builder = profile(input).repair(new RepairSettings(new Revision(12, 2), IncrementalStrategy.LPA_STAR,
             input.searchScratchBytes(), input.changedStates()));
         try (var unexpected = builder.resolve(revision, catalogue,
             new SetupLimits(staticWork, setup.inputBytes(), setup.entries(), setup.keyBytes(),

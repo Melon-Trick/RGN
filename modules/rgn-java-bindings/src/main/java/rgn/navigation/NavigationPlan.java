@@ -2,12 +2,12 @@
 package rgn.navigation;
 
 import java.util.Optional;
-import rgn.MovementRequest;
-import rgn.NavigationSections;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.MovementPhase;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;

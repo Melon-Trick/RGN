@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import rgn.GroundRequest.Strategy;
 import rgn.RegionalRefinement.Departure;
 import rgn.RegionalRoute.Input;
 import rgn.RegionalRouteContract.DetailKind;
@@ -24,6 +23,7 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -54,7 +54,7 @@ final class RegionalRestartContract {
     }
 
     private static RegionalRoute guide(Path library, long goal, long body, long revision) throws Exception {
-        var common = RegionalRouteContract.input(Strategy.DIJKSTRA, true, 2);
+        var common = RegionalRouteContract.input(SearchStrategy.DIJKSTRA, true, 2);
         var input = new Input(new Revision(common.topology().identity(), revision), START, goal, body,
             common.strategy(), common.complete(), common.limits());
         var route = RegionalRoute.open(library, input, new Host(false, false, 0L, goal));

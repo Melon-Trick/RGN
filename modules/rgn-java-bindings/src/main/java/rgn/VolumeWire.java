@@ -10,6 +10,7 @@ import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.ffm.RgnVolumeMove;
 import rgn.internal.ffm.RgnVolumeVariant;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.search.SearchWire;
 
 final class VolumeWire {
     private VolumeWire() {}
@@ -17,7 +18,8 @@ final class VolumeWire {
     static Inputs inputs(VolumeRequest request) {
         var inputs = inputs(request.variants(), request.moves());
         var limits = request.limits().preparation();
-        if (inputs.wireBytes() > limits.inputBytes() || inputs.moveCount() > limits.movementChoices()) {
+        if (inputs.wireBytes() > limits.inputBytes()
+            || inputs.moveCount() > limits.movementChoices()) {
             throw BindingFailures.inputLimit();
         }
         return inputs;
@@ -82,7 +84,7 @@ final class VolumeWire {
         GroundWire.write(RgnVolumeInput.terminal(output), request.goal());
         RgnVolumeInput.body(output, request.body());
         RgnVolumeInput.maximumDepth(output, domain.maximumDepth());
-        RgnVolumeInput.strategy(output, settings.strategy().wire);
+        RgnVolumeInput.strategy(output, SearchWire.strategy(settings.strategy()));
         RgnVolumeInput.positionError(output, execution.positionError());
         RgnVolumeInput.velocityError(output, execution.velocityError());
         RgnVolumeInput.timeError(output, execution.timeError());

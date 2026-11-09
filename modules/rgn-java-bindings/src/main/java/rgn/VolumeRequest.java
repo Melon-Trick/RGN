@@ -2,11 +2,11 @@
 package rgn;
 
 import java.util.List;
-import rgn.GroundRequest.Strategy;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 /** Positions and velocities are local. Input lists are borrowed for the call to open. */
@@ -26,7 +26,7 @@ public record VolumeRequest(Revision world, Revision request, long body, Domain 
 
     public record Move(CubicMovement movement, double maximumControlAcceleration) {}
 
-    public record Settings(Strategy strategy, GroundSequenceRequest.Settings execution) {}
+    public record Settings(SearchStrategy strategy, GroundSequenceRequest.Settings execution) {}
 
     /** Geometry and source quotas for an attempt that uses a resolved profile. */
     public record AttemptLimits(long work, long inputBytes, long volumeTemporaryBytes, long volumeRetainedBytes,

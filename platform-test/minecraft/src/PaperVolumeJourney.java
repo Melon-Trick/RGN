@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest;
 import rgn.VolumePlanner;
 import rgn.VolumeRequest;
@@ -25,6 +24,7 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -191,7 +191,7 @@ final class PaperVolumeJourney implements AutoCloseable {
     private VolumeRequest request(Observation observation) {
         var move = new CubicMovement(new Revision(3, 1), .60, .05, 32, PHASE_TICKS, 32, PHASE_TICKS, 1, 0, 0,
             MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
-        var settings = new VolumeRequest.Settings(Strategy.A_STAR,
+        var settings = new VolumeRequest.Settings(SearchStrategy.A_STAR,
             new GroundSequenceRequest.Settings(POSITION_ERROR, VELOCITY_ERROR, 0, 1));
         var preparation = new GroundSequenceRequest.Limits(8_000_000, 1 << 18, 1, 64,
             1 << 18, 1 << 18, 1 << 18, 1 << 16);

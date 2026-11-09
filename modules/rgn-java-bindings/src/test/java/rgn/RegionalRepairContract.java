@@ -3,7 +3,6 @@ package rgn;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundRequest.Strategy;
 import rgn.RegionalRoute.AnchorLookup;
 import rgn.RegionalRoute.Evaluation;
 import rgn.RegionalRoute.Expansion;
@@ -21,6 +20,7 @@ import rgn.movement.MovementMetric;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -84,7 +84,7 @@ final class RegionalRepairContract {
     }
 
     private static RegionalRoute open(RegionalWorld world, long maximumExclusions) {
-        var common = RegionalRouteContract.input(Strategy.DIJKSTRA, true, 2);
+        var common = RegionalRouteContract.input(SearchStrategy.DIJKSTRA, true, 2);
         var limits = common.limits();
         var input = new Input(common.topology(), START, GOAL, BODY, common.strategy(), common.complete(),
             new Limits(WORK, limits.maximumStates(), limits.maximumQueuedEntries(), limits.maximumSearchBytes(),

@@ -8,7 +8,6 @@ import rgn.GroundSession.Report;
 import rgn.NavigationProfile.RepairSettings;
 import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationSession.PathStep;
-import rgn.NavigationSession.Strategy;
 import rgn.geometry.Vec3;
 import rgn.movement.State;
 import rgn.navigation.execution.MovementExecution.Authority;
@@ -16,6 +15,7 @@ import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -33,16 +33,16 @@ final class SessionParity {
 
     private SessionParity() {}
 
-    static Strategy strategy(String scenario) {
+    static IncrementalStrategy strategy(String scenario) {
         return switch (scenario) {
-            case "repair-lpa" -> Strategy.LPA_STAR;
-            case "repair-lite" -> Strategy.D_STAR_LITE;
-            case "repair-dstar" -> Strategy.D_STAR;
+            case "repair-lpa" -> IncrementalStrategy.LPA_STAR;
+            case "repair-lite" -> IncrementalStrategy.D_STAR_LITE;
+            case "repair-dstar" -> IncrementalStrategy.D_STAR;
             default -> null;
         };
     }
 
-    static RepairSettings settings(Strategy strategy, long changedStates) {
+    static RepairSettings settings(IncrementalStrategy strategy, long changedStates) {
         return new RepairSettings(new Revision(12, 2), strategy, BYTES, changedStates);
     }
 

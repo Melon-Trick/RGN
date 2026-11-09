@@ -22,6 +22,7 @@ import rgn.motion.following.OrientedFollowing;
 import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -84,7 +85,7 @@ public final class GroundSession extends NavigationSession {
         super(plan, snapshot, changedStates);
     }
 
-    static GroundSession open(Input input, Strategy strategy, GroundHost initial, Validator live,
+    static GroundSession open(Input input, IncrementalStrategy strategy, GroundHost initial, Validator live,
                               NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);

@@ -1919,7 +1919,7 @@ passent sur les deux plateformes.
 Les ouvertures de session C sélectionnent LPA*, D* Lite ou D*
 via leur catalogue incrémental. Les surcharges de
 `GroundPlanner.openSession` et `VolumePlanner.openSession`
-acceptent la même sélection avec `NavigationSession.Strategy`.
+acceptent la même sélection avec `IncrementalStrategy`.
 Les signatures Java historiques sélectionnent LPA*.
 
 `rgnSessionCopyPath` et `NavigationSession.copyPath` exposent
@@ -5412,7 +5412,7 @@ du transport reste un écart U25.
 | Géométrie `world/` Ground/Volume/repères | `RgnGroundInput`, `RgnVolumeInput`, repères mixtes ; `GroundRequest`, `VolumeRequest`, `MixedRequest`, `RegionalGeometry` | Mondes des trois chaînes ; [dimensions](#dimensional-qualification), [profil commun](#shared-native-navigation-profile) | Les demandes ordinaires reconstruisent leur vue ; pas de handle Java générique pour chaque ressource géométrique |
 | Déclarations, samples, séquences, catalogue `movement/` | `RgnMove`, sampled search, séquences, `RgnNamedProfileMove` ; requests et `NavigationProfile` | Catalogue + sélection explicite ; [profil](#shared-native-navigation-profile), [pose hôte](#resolved-oriented-following) | Pas toute extension opaque `MovementModel` C++, ni catalogue autonome partageable Java |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
-| Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `GroundRequest.Strategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
+| Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `SearchStrategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Composition/gardes/prédiction/formation/file/voies/trafic/champs ; `Steering`, `SteeringGuard`, `Flock`, `QueueSteering`, `YieldSteering`, `SideSteering`, `SectionSteering`, `TrafficSteering`, `FieldSteering` | Services Java directs ; [gardes](#composable-steering-guards), lots T151–T166 ci-dessus | Les quatre classes de `rgn/dsl` n'offrent pas encore de chaîne générale steering/opérateurs, ni tout registre natif |
@@ -6953,3 +6953,60 @@ Recompilation Java requise ; internal demeure conventionnel en classpath.
 36 fichiers restent sous rgn ; demandes/profils/providers et régions attendent
 leur migration, puis les recettes durables et sous-chaînes de T172.
 Le backlog global reste à 17/22 ; aucune obligation large close par ce rangement.
+
+
+<a id="java-request-family-packages"></a>
+
+## Demandes Java et choix de recherche communs — T172 P22
+
+NavigationRequest/NavigationSections/MovementRequest sont sous
+navigation/configuration : contrats et rapports composites de résolution,
+distincts des primitives physiques movement. Copies immuables, absence/zéro,
+provenance, validations, permissions et quotas conservés. Les quatre codecs/
+rapports vont sous internal/transport/configuration ; budgets d'inspection et
+helpers restent privés, conversions communes dans GeometryWire. Résolution
+et calculs restent natifs.
+
+SearchStrategy/IncrementalStrategy sous navigation/search remplacent les deux
+enums imbriqués de GroundRequest/NavigationSession. SearchWire détient les
+cinq codes C ; Issue/Section des demandes sont purs et leurs codecs détiennent
+13 diagnostics et 11 bits explicites. Ces choix fermés appartiennent au format
+C actuel ; l'enregistrement d'une stratégie utilisateur du registre C++ reste
+un écart explicite de l'audit, pas une capacité gagnée par ces enums.
+
+Audit normalisé : corps complets des trois contrats/constructeurs/copies/
+builders et quatre codecs/rapports/budgets conservés sous les migrations.
+Les 29 associations déplacées sont identiques aux constantes C antérieures.
+41 autres corps consommateurs ne changent que de types/imports/dispatch,
+avec retrait des anciens enums ; aucun algorithme, owner ou grant ajouté.
+
+Quatorze tâches ciblées distinctes passent Windows/Linux x64 :
+BindingRuntime, ProfileRequest, MovementRequest et SectionRequest en direct/
+paquet ; Ground, trois parités C/Java Ground/Volume/Mixed, GroundSession et
+RegionalRoute. Tous les contrats Java compilent. Cinq catégories : valeurs/
+API, permissions/refus, ownership/version/copie, quotas/diagnostics et
+réalisation/composition/réparation. Les requêtes conservent leurs snapshots
+possédés et rapports après fermeture, refusent les capacités non accordées et
+les objectifs/générations invalides ; les sections conservent leur physique
+dans les trois domaines. Les sessions exercent LPA*/D* Lite/D* et les régions
+les transferts/arrêts/départs vers le but d'origine.
+
+Les signatures des contrats et valeurs/callbacks imbriqués ne contiennent pas
+de retour/paramètre FFM. Les sept anciennes racines et classes imbriquées
+correspondantes, ainsi que les deux anciennes enums Strategy, sont absentes
+des deux JAR. Les nouveaux contrats/configuration/recherche sont présents en
+direct et paquet, sans alias. Les parités conservent les sorties des probes.
+
+Les adaptateurs Minecraft migrent leurs imports de stratégies. Contrats
+client/Paper hors serveur et compilation Paper/Fabric sont qualifiés sur les
+deux OS avec les produits courants ; aucune nouvelle qualification en jeu.
+Le terrain conserve ses deux phases à 545243 crédits et les refus attendus.
+Dix-neuf fichiers Java substantiels formatés/vérifiés avec 22.1.8, tokens
+conservés. Arbres/probes/paquets existants réutilisés, C++ et ABI 4 inchangés.
+Document utilisateur steering préservé et exclu des commits.
+
+[Décisions, trois sources indépendantes, alternatives et limites](architecture.md#java-family-packages).
+Noms binaires changés, recompilation requise ; internal conventionnel en
+classpath. 29 fichiers restent directement sous rgn ; propriétaires de
+profil, providers/domaines et régions attendent leur migration avant les
+recettes durables et sous-chaînes de T172. Backlog global 17/22 inchangé.

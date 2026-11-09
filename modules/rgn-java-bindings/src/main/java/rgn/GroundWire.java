@@ -17,6 +17,7 @@ import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.navigation.PlanWire;
+import rgn.internal.transport.search.SearchWire;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
 import rgn.movement.SampledMovement;
@@ -39,7 +40,8 @@ final class GroundWire {
         return geometry;
     }
 
-    record Geometry(List<Triangle> triangles, List<CubicMovement> moves, int triangleCount, int moveCount) {
+    record Geometry(
+        List<Triangle> triangles, List<CubicMovement> moves, int triangleCount, int moveCount) {
         long wireBytes() {
             return RgnTriangle.sizeof() * triangleCount + RgnMove.sizeof() * moveCount;
         }
@@ -118,16 +120,17 @@ final class GroundWire {
     }
 
     static MemorySegment input(Arena arena, GroundSequenceRequest request) {
-        return sequenceInput(arena, request.world(), request.request(), request.gravity(), request.start(),
-            request.goal(), request.body(), request.settings(), request.limits());
+        return sequenceInput(arena, request.world(), request.request(), request.gravity(),
+            request.start(), request.goal(), request.body(), request.settings(), request.limits());
     }
 
     static MemorySegment input(Arena arena, SampledSearchRequest request) {
         var limits = request.limits();
         var output = sequenceInput(arena, request.world(), request.request(), request.gravity(),
-            request.nodes().get(request.start()).state(), request.nodes().get(request.goal()).state(),
-            request.body(), request.settings(), limits.sequence());
-        RgnGroundInput.strategy(output, request.strategy().wire);
+            request.nodes().get(request.start()).state(),
+            request.nodes().get(request.goal()).state(), request.body(), request.settings(),
+            limits.sequence());
+        RgnGroundInput.strategy(output, SearchWire.strategy(request.strategy()));
         RgnGroundInput.sourceStates(output, limits.sourceStates());
         RgnGroundInput.sourceBytes(output, limits.sourceBytes());
         RgnGroundInput.searchStates(output, limits.searchStates());
@@ -137,8 +140,8 @@ final class GroundWire {
         return output;
     }
 
-    private static MemorySegment sequenceInput(Arena arena, Revision world, Revision request, Vec3 gravity,
-                                               State start, State goal, long body, Settings settings, Limits limits) {
+    private static MemorySegment sequenceInput(Arena arena, Revision world, Revision request,
+        Vec3 gravity, State start, State goal, long body, Settings settings, Limits limits) {
         var output = RgnGroundInput.allocate(arena);
         write(RgnGroundInput.world(output), world);
         write(RgnGroundInput.request(output), request);
@@ -178,7 +181,7 @@ final class GroundWire {
         write(RgnGroundInput.initial(output), request.start());
         write(RgnGroundInput.terminal(output), request.goal());
         RgnGroundInput.body(output, request.body());
-        RgnGroundInput.strategy(output, settings.strategy().wire);
+        RgnGroundInput.strategy(output, SearchWire.strategy(settings.strategy()));
         RgnGroundInput.edgeSpacing(output, settings.edgeSpacing());
         RgnGroundInput.projectionDistance(output, settings.projectionDistance());
         RgnGroundInput.positionError(output, settings.positionError());

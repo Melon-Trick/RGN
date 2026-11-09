@@ -25,6 +25,7 @@ import rgn.navigation.NavigationOptions;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -106,7 +107,7 @@ final class FollowingContract {
         live.solid = true;
         var setup = new VolumePlanner.SessionInput(request, new Revision(70, 1), new Revision(71, 1),
             1 << 20, 512);
-        try (var session = planner.openSessionWithOptions(setup, NavigationSession.Strategy.LPA_STAR, snapshot,
+        try (var session = planner.openSessionWithOptions(setup, IncrementalStrategy.LPA_STAR, snapshot,
                 live::validate, options(false))) {
             var report = session.report();
             for (int slice = 0; slice < 1024 && report.plan().status() == Status.PLANNING; ++slice) {

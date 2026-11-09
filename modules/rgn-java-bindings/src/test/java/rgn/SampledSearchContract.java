@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
-import rgn.GroundRequest.Strategy;
 import rgn.SampledSearchRequest.Edge;
 import rgn.SampledSearchRequest.Node;
 import rgn.geometry.Bounds;
@@ -24,6 +23,7 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -110,7 +110,7 @@ final class SampledSearchContract {
             new Node(STATES.get(3), List.of())));
         var moves = new ArrayList<>(List.of(move(3, 0, 3, 1), move(4, 0, 1, 2), move(5, 1, 2, 2), move(6, 2, 3, 2)));
         return new SampledSearchRequest(WORLD, new Revision(2, 1), BODY, ZERO, nodes, 0, 3, moves,
-            Strategy.DIJKSTRA, new GroundSequenceRequest.Settings(0, 0, 0, 1), limits);
+            SearchStrategy.DIJKSTRA, new GroundSequenceRequest.Settings(0, 0, 0, 1), limits);
     }
 
     private static SampledMovement move(long id, int from, int target, double cost) {

@@ -10,7 +10,6 @@ import java.util.Optional;
 import org.bukkit.entity.Player;
 import rgn.GroundHost.Validation;
 import rgn.GroundPlanner;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest;
 import rgn.SampledSearchRequest;
 import rgn.geometry.Bounds;
@@ -34,6 +33,7 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -189,7 +189,7 @@ final class NativePlayerFlight {
         }
         var nodes = program.nodes();
         var graph = new SampledSearchRequest(source, request, player.getEntityId(), ZERO, nodes, 0, nodes.size() - 1,
-            moves, Strategy.DIJKSTRA, settings, new SampledSearchRequest.Limits(bounds, nodes.size(), limits.sourceBytes,
+            moves, SearchStrategy.DIJKSTRA, settings, new SampledSearchRequest.Limits(bounds, nodes.size(), limits.sourceBytes,
                 nodes.size(), moves.size() + 1, limits.searchBytes, limits.phase));
         var result = planner.open(graph, (body, phase, reference, available) -> {
             var validator = validators.get(phase.model());

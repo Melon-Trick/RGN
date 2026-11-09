@@ -120,8 +120,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   seize tâches ciblées passent par OS. La [coordination P21](docs/build.md#java-coordination-proof-contracts)
   sépare les preuves de groupe et la protection des permis ; populations et
   preuves communes sont possédées par l'évitement, huit tâches ciblées par OS
-  et adaptateurs hors serveur passent. Providers/profils, demandes, régions
-  et chaînage restent ouverts ; aucun point global n'est fermé par ces lots.
+  et adaptateurs hors serveur passent. Les [demandes P22](docs/build.md#java-request-family-packages)
+  sont sous navigation/configuration avec codecs internes ; les choix de
+  recherche communs sont indépendants de Ground/Session. Quatorze tâches par
+  OS et adaptateurs hors serveur passent. Providers/profils, régions et
+  chaînage restent ouverts ; aucun point global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

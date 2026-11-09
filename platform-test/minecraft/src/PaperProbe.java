@@ -24,7 +24,6 @@ import rgn.GroundSession;
 import rgn.NavigationSession.Departure;
 import rgn.NavigationSession.PathStep;
 import rgn.NavigationSession.StoppedDeparture;
-import rgn.NavigationSession.Strategy;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Observation;
@@ -34,6 +33,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -299,7 +299,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         var request = Fixture.request(terrain, initial);
         var input = new Input(request, new Revision(3, 1), new Revision(4, 1),
             LIMITS.searchBytes(), LIMITS.sourceStates());
-        session = planner.openSession(input, Strategy.D_STAR_LITE, terrain,
+        session = planner.openSession(input, IncrementalStrategy.D_STAR_LITE, terrain,
             (id, phase, bounds, work) -> terrain.validate(id, phase, bounds, work));
         ++planningCalls;
         var prepared = settleRepair(Status.READY);

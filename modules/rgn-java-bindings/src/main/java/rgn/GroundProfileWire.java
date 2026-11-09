@@ -7,21 +7,22 @@ import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
-import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
 import rgn.internal.ffm.RgnGroundProfileInput;
 import rgn.internal.ffm.RgnGroundProfileRequest;
 import rgn.internal.ffm.RgnGroundProfileSource;
+import rgn.internal.transport.search.SearchWire;
+import rgn.support.Revision;
 
 final class GroundProfileWire {
     private GroundProfileWire() {}
 
-    static MemorySegment settings(Arena call, Revision profile, Revision catalogue, Settings settings,
-                                  Limits limits, SetupLimits setup) {
+    static MemorySegment settings(Arena call, Revision profile, Revision catalogue,
+        Settings settings, Limits limits, SetupLimits setup) {
         var output = RgnGroundProfileInput.allocate(call);
         GroundWire.write(RgnGroundProfileInput.profile(output), profile);
         GroundWire.write(RgnGroundProfileInput.catalogue(output), catalogue);
-        RgnGroundProfileInput.strategy(output, settings.strategy().wire);
+        RgnGroundProfileInput.strategy(output, SearchWire.strategy(settings.strategy()));
         RgnGroundProfileInput.edgeSpacing(output, settings.edgeSpacing());
         RgnGroundProfileInput.projectionDistance(output, settings.projectionDistance());
         RgnGroundProfileInput.positionError(output, settings.positionError());

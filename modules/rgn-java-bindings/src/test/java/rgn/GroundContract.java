@@ -12,7 +12,6 @@ import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundNavigation;
@@ -30,6 +29,7 @@ import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -304,7 +304,7 @@ public final class GroundContract {
             .25, .125, 1, .125, .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
         var move = new CubicMovement(new Revision(3, 1), speed, 32, 8, maximumDuration, generationDistance, 2, 1, 0, 0,
             MovementMetric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
-        var settings = new Settings(Strategy.A_STAR, 1, 1, 1e-6, 1e-6, 1e-6, .125);
+        var settings = new Settings(SearchStrategy.A_STAR, 1, 1, 1e-6, 1e-6, 1e-6, .125);
         var limits = new Limits(work, inputBytes, 1 << 24, 1 << 22, 1 << 20, 1024, 1 << 22,
             1024, 2048, 1 << 22, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
         return new GroundRequest(new Revision(1, 1), new Revision(2, 1), 42, mesh,

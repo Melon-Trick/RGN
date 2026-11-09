@@ -1,13 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.navigation.configuration;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.support.Status;
+import rgn.navigation.configuration.NavigationRequest.Origin;
+import rgn.navigation.configuration.NavigationRequest;
 import rgn.support.Revision;
-import rgn.NavigationRequest.Origin;
-import rgn.internal.ffm.RgnNative;
+import rgn.support.Status;
 
 /** Pure request data. Physics and interpretation remain native and host-owned. */
 public record MovementRequest(Optional<List<String>> selection, List<Patch> overrides) {
@@ -38,8 +38,8 @@ public record MovementRequest(Optional<List<String>> selection, List<Patch> over
     }
     /** Separate Java input, native conversion and combined new table payload quotas.
      * Fixed navigation/control allocations, inherited tables and VM/host storage are separate. */
-    public record Limits(NavigationRequest.Limits navigation, long wireBytes, long inputBytes,
-                         long movementBytes) {
+    public record Limits(
+        NavigationRequest.Limits navigation, long wireBytes, long inputBytes, long movementBytes) {
         public Limits {
             Objects.requireNonNull(navigation);
             if (wireBytes < 0 || inputBytes < 0 || movementBytes < 0)
@@ -48,39 +48,28 @@ public record MovementRequest(Optional<List<String>> selection, List<Patch> over
         }
     }
     public enum Issue {
-        NONE(RgnNative.rgnMovementIssueNone()),
-        INVALID(RgnNative.rgnMovementIssueInvalid()),
-        DUPLICATE_KEY(RgnNative.rgnMovementIssueDuplicateKey()),
-        UNKNOWN_KEY(RgnNative.rgnMovementIssueUnknownKey()),
-        REVISION_CONFLICT(RgnNative.rgnMovementIssueRevisionConflict()),
-        STALE(RgnNative.rgnMovementIssueStale()),
-        UNSUPPORTED(RgnNative.rgnMovementIssueUnsupported()),
-        ENTRY_LIMIT(RgnNative.rgnMovementIssueEntryLimit()),
-        KEY_LIMIT(RgnNative.rgnMovementIssueKeyLimit()),
-        DURATION_LIMIT(RgnNative.rgnMovementIssueDurationLimit()),
-        WORK_LIMIT(RgnNative.rgnMovementIssueWorkLimit()),
-        MEMORY_LIMIT(RgnNative.rgnMovementIssueMemoryLimit()),
-        ALLOCATION_FAILURE(RgnNative.rgnMovementIssueAllocationFailure());
-        private final int wire;
-        private static final Issue[] VALUES = values();
-        Issue(int wire) {
-            this.wire = wire;
-        }
-        static Issue fromWire(int wire) {
-            for (var issue : VALUES)
-                if (issue.wire == wire)
-                    return issue;
-            throw new LinkageError("Unknown movement configuration issue: " + wire);
-        }
+        NONE,
+        INVALID,
+        DUPLICATE_KEY,
+        UNKNOWN_KEY,
+        REVISION_CONFLICT,
+        STALE,
+        UNSUPPORTED,
+        ENTRY_LIMIT,
+        KEY_LIMIT,
+        DURATION_LIMIT,
+        WORK_LIMIT,
+        MEMORY_LIMIT,
+        ALLOCATION_FAILURE
     }
-    public record
-        Configuration(Revision effective, Revision catalogue, Revision profile,
-                      Optional<Revision> request, Origin selectionOrigin, boolean sharedTable,
-                      long selected, long sharedEntries, long changedEntries, long residentBytes,
-                      long peakBytes, long quotaControlBytes) {}
+
+    public record Configuration(Revision effective, Revision catalogue, Revision profile,
+        Optional<Revision> request, Origin selectionOrigin, boolean sharedTable, long selected,
+        long sharedEntries, long changedEntries, long residentBytes, long peakBytes,
+        long quotaControlBytes) {}
     /** Failed resolutions expose no partial configuration or child. */
     public record
         Report(Status status, long work, Issue issue, Optional<NavigationRequest.Report> navigation,
-               Optional<Configuration> configuration, Optional<Configuration> repair,
-               long inputPeakBytes, long tablesResidentBytes, long tablesPeakBytes) {}
+            Optional<Configuration> configuration, Optional<Configuration> repair,
+            long inputPeakBytes, long tablesResidentBytes, long tablesPeakBytes) {}
 }

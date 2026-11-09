@@ -2,17 +2,17 @@
 package rgn;
 
 import java.util.List;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.geometry.Vec3;
 import rgn.movement.SampledMovement;
 import rgn.movement.State;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 /** Finite host graph. Inputs are stable during open and copied into the native plan. */
 public record SampledSearchRequest(Revision world, Revision request, long body, Vec3 gravity,
                                    List<Node> nodes, int start, int goal, List<SampledMovement> moves,
-                                   Strategy strategy, Settings settings, Limits limits) {
+                                   SearchStrategy strategy, Settings settings, Limits limits) {
     /** The ordered node and edge lists identify states and actions within this request. */
     public record Node(State state, List<Edge> edges) {}
 

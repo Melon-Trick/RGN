@@ -10,7 +10,6 @@ import rgn.GroundSession.Report;
 import rgn.NavigationSession.Departure;
 import rgn.NavigationSession.PathStep;
 import rgn.NavigationSession.StoppedDeparture;
-import rgn.NavigationSession.Strategy;
 import rgn.VolumePlanner.SessionInput;
 import rgn.internal.ffm.RgnGroundChange;
 import rgn.internal.ffm.RgnGroundInput;
@@ -22,15 +21,17 @@ import rgn.internal.ffm.RgnSessionStoppedDeparture;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.ffm.RgnVolumeSessionInput;
 import rgn.internal.transport.execution.ExecutionWire;
+import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.search.IncrementalStrategy;
 
 final class SessionWire {
     private SessionWire() {}
 
-    static MemorySegment input(Arena arena, Input input, Strategy strategy) {
+    static MemorySegment input(Arena arena, Input input, IncrementalStrategy strategy) {
         var output = RgnGroundSessionInput.allocate(arena);
         var ground = RgnGroundSessionInput.ground(output);
         GroundWire.writeInput(ground, input.ground());
-        RgnGroundInput.strategy(ground, strategy.wire);
+        RgnGroundInput.strategy(ground, SearchWire.strategy(strategy));
         GroundWire.write(RgnGroundSessionInput.source(output), input.source());
         GroundWire.write(RgnGroundSessionInput.graph(output), input.graph());
         RgnGroundSessionInput.searchScratchBytes(output, input.searchScratchBytes());
@@ -38,11 +39,11 @@ final class SessionWire {
         return output;
     }
 
-    static MemorySegment input(Arena arena, SessionInput input, Strategy strategy) {
+    static MemorySegment input(Arena arena, SessionInput input, IncrementalStrategy strategy) {
         var output = RgnVolumeSessionInput.allocate(arena);
         var volume = RgnVolumeSessionInput.volume(output);
         VolumeWire.writeInput(volume, input.volume());
-        RgnVolumeInput.strategy(volume, strategy.wire);
+        RgnVolumeInput.strategy(volume, SearchWire.strategy(strategy));
         GroundWire.write(RgnVolumeSessionInput.source(output), input.source());
         GroundWire.write(RgnVolumeSessionInput.graph(output), input.graph());
         RgnVolumeSessionInput.searchScratchBytes(output, input.searchScratchBytes());
@@ -80,15 +81,18 @@ final class SessionWire {
     static MemorySegment stoppedDeparture(Arena arena, StoppedDeparture departure) {
         var output = RgnSessionStoppedDeparture.allocate(arena);
         writeDeparture(RgnSessionStoppedDeparture.departure(output), departure.departure());
-        ExecutionWire.write(RgnSessionStoppedDeparture.observation(output), departure.observation());
+        ExecutionWire.write(
+            RgnSessionStoppedDeparture.observation(output), departure.observation());
         RgnSessionStoppedDeparture.hasConnector(output, departure.connector().isPresent() ? 1 : 0);
         RgnSessionStoppedDeparture.connector(output, departure.connector().orElse(0));
         return output;
     }
 
     static PathStep pathStep(MemorySegment input) {
-        return new PathStep(RgnSessionPathStep.state(input), RgnSessionPathStep.hasAction(input) == 0
-            ? OptionalLong.empty() : OptionalLong.of(RgnSessionPathStep.action(input)));
+        return new PathStep(RgnSessionPathStep.state(input),
+            RgnSessionPathStep.hasAction(input) == 0
+                ? OptionalLong.empty()
+                : OptionalLong.of(RgnSessionPathStep.action(input)));
     }
 
     static Report report(MemorySegment output) {

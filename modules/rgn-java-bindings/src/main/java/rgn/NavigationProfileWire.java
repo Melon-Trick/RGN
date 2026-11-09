@@ -3,8 +3,6 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.support.Revision;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.NavigationProfile.Limits;
 import rgn.NavigationProfile.RepairSettings;
@@ -15,16 +13,19 @@ import rgn.internal.ffm.RgnNavigationProfileInput;
 import rgn.internal.ffm.RgnNavigationRepairSettings;
 import rgn.internal.ffm.RgnSessionRevisions;
 import rgn.internal.ffm.RgnVolumeProfileRequest;
+import rgn.internal.transport.search.SearchWire;
+import rgn.navigation.search.SearchStrategy;
+import rgn.support.Revision;
 
 final class NavigationProfileWire {
     private NavigationProfileWire() {}
 
-    static MemorySegment settings(Arena call, Revision profile, Revision catalogue, Strategy strategy,
-                                  Settings settings, Limits limits, SetupLimits setup) {
+    static MemorySegment settings(Arena call, Revision profile, Revision catalogue,
+        SearchStrategy strategy, Settings settings, Limits limits, SetupLimits setup) {
         var output = RgnNavigationProfileInput.allocate(call);
         GroundWire.write(RgnNavigationProfileInput.profile(output), profile);
         GroundWire.write(RgnNavigationProfileInput.catalogue(output), catalogue);
-        RgnNavigationProfileInput.strategy(output, strategy.wire);
+        RgnNavigationProfileInput.strategy(output, SearchWire.strategy(strategy));
         RgnNavigationProfileInput.positionError(output, settings.positionError());
         RgnNavigationProfileInput.velocityError(output, settings.velocityError());
         RgnNavigationProfileInput.timeError(output, settings.timeError());
@@ -50,7 +51,7 @@ final class NavigationProfileWire {
     static MemorySegment repair(Arena call, RepairSettings repair) {
         var output = RgnNavigationRepairSettings.allocate(call);
         GroundWire.write(RgnNavigationRepairSettings.revision(output), repair.revision());
-        RgnNavigationRepairSettings.strategy(output, repair.strategy().wire);
+        RgnNavigationRepairSettings.strategy(output, SearchWire.strategy(repair.strategy()));
         RgnNavigationRepairSettings.searchScratchBytes(output, repair.searchScratchBytes());
         RgnNavigationRepairSettings.changedStates(output, repair.changedStates());
         return output;

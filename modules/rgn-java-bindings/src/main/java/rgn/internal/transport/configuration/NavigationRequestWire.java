@@ -1,26 +1,28 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-package rgn;
+package rgn.internal.transport.configuration;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
-import rgn.NavigationRequest.Configuration;
-import rgn.NavigationRequest.Origin;
-import rgn.NavigationRequest.Report;
-import rgn.NavigationRequest.Search;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationConfigurationInfo;
 import rgn.internal.ffm.RgnNavigationRequest;
 import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnNavigationResolutionLimits;
+import rgn.internal.transport.GeometryWire;
+import rgn.navigation.configuration.NavigationRequest.Configuration;
+import rgn.navigation.configuration.NavigationRequest.Origin;
+import rgn.navigation.configuration.NavigationRequest.Report;
+import rgn.navigation.configuration.NavigationRequest.Search;
+import rgn.navigation.configuration.NavigationRequest;
 
-final class NavigationRequestWire {
+public final class NavigationRequestWire {
     private NavigationRequestWire() {}
-    static MemorySegment request(Arena call, NavigationRequest request) {
+    public static MemorySegment request(Arena call, NavigationRequest request) {
         var output = RgnNavigationRequest.allocate(call);
-        GroundWire.write(RgnNavigationRequest.revision(output), request.revision());
+        GeometryWire.write(RgnNavigationRequest.revision(output), request.revision());
         request.repairRevision().ifPresent(
-            value -> GroundWire.write(RgnNavigationRequest.repairRevision(output), value));
+            value -> GeometryWire.write(RgnNavigationRequest.repairRevision(output), value));
         int sections = 0;
         if (request.search().isPresent()) {
             var search = request.search().orElseThrow();
@@ -36,7 +38,7 @@ final class NavigationRequestWire {
         RgnNavigationRequest.sections(output, sections);
         return output;
     }
-    static MemorySegment limits(Arena call, NavigationRequest.Limits limits) {
+    public static MemorySegment limits(Arena call, NavigationRequest.Limits limits) {
         var output = RgnNavigationResolutionLimits.allocate(call);
         RgnNavigationResolutionLimits.work(output, limits.work());
         RgnNavigationResolutionLimits.maximumStrategyKeyBytes(output, limits.strategyKeyBytes());
@@ -46,9 +48,8 @@ final class NavigationRequestWire {
         RgnNavigationResolutionLimits.followingCandidates(output, limits.followingCandidates());
         return output;
     }
-    static Report report(MemorySegment report) {
-        return new Report(
-            RgnNavigationRequestReport.work(report),
+    public static Report report(MemorySegment report) {
+        return new Report(RgnNavigationRequestReport.work(report),
             configuration(RgnNavigationRequestReport.configuration(report)),
             RgnNavigationRequestReport.hasRepair(report) != 0
                 ? Optional.of(configuration(RgnNavigationRequestReport.repair(report)))
@@ -56,19 +57,19 @@ final class NavigationRequestWire {
     }
     private static Configuration configuration(MemorySegment value) {
         return new Configuration(
-            GroundWire.revision(RgnNavigationConfigurationInfo.effective(value)),
-            GroundWire.revision(RgnNavigationConfigurationInfo.common(value)),
+            GeometryWire.revision(RgnNavigationConfigurationInfo.effective(value)),
+            GeometryWire.revision(RgnNavigationConfigurationInfo.common(value)),
             RgnNavigationConfigurationInfo.hasProfile(value) != 0
-                ? Optional.of(GroundWire.revision(RgnNavigationConfigurationInfo.profile(value)))
+                ? Optional.of(GeometryWire.revision(RgnNavigationConfigurationInfo.profile(value)))
                 : Optional.empty(),
             RgnNavigationConfigurationInfo.hasRequest(value) != 0
-                ? Optional.of(GroundWire.revision(RgnNavigationConfigurationInfo.request(value)))
+                ? Optional.of(GeometryWire.revision(RgnNavigationConfigurationInfo.request(value)))
                 : Optional.empty(),
             origin(RgnNavigationConfigurationInfo.searchOrigin(value)),
             origin(RgnNavigationConfigurationInfo.pathOrigin(value)),
             new Search(RgnNavigationConfigurationInfo.searchStates(value),
-                       RgnNavigationConfigurationInfo.queueEntries(value),
-                       RgnNavigationConfigurationInfo.searchBytes(value)),
+                RgnNavigationConfigurationInfo.queueEntries(value),
+                RgnNavigationConfigurationInfo.searchBytes(value)),
             RgnNavigationConfigurationInfo.pathBytes(value),
             RgnNavigationConfigurationInfo.sharedEntries(value),
             RgnNavigationConfigurationInfo.sharedMovementTable(value) != 0,

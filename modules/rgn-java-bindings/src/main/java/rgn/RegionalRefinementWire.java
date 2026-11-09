@@ -18,6 +18,7 @@ import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.execution.ExecutionWire;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.search.SearchWire;
 import rgn.support.Status;
 
 final class RegionalRefinementWire implements AutoCloseable {
@@ -34,8 +35,8 @@ final class RegionalRefinementWire implements AutoCloseable {
         return RgnRegionalLoad.allocate(this::load, call);
     }
 
-    private int load(MemorySegment user, MemorySegment region, MemorySegment output,
-                     long bytes, long available, MemorySegment work) {
+    private int load(MemorySegment user, MemorySegment region, MemorySegment output, long bytes,
+        long available, MemorySegment work) {
         try {
             close();
             var requested = GroundWire.revision(region.reinterpret(RgnRevision.sizeof()));
@@ -51,7 +52,8 @@ final class RegionalRefinementWire implements AutoCloseable {
             int nodeCount = value.nodes().size();
             int edgeCount = value.edges().size();
             long nodeBytes = nodeCount * RgnRegionalLocalNode.sizeof();
-            if (nodeBytes > bytes || edgeCount > (bytes - nodeBytes) / RgnRegionalLocalEdge.sizeof()) {
+            if (nodeBytes > bytes
+                || edgeCount > (bytes - nodeBytes) / RgnRegionalLocalEdge.sizeof()) {
                 return NativeStatus.encode(Status.MEMORY_LIMIT);
             }
             long encodeWork = (long) nodeCount + edgeCount;
@@ -62,8 +64,10 @@ final class RegionalRefinementWire implements AutoCloseable {
             // O(N+E) wire payload for one region. Its arena is released before
             // the next host call, after native conversion into the window.
             transfer = Arena.ofConfined();
-            var nodes = nodeCount == 0 ? MemorySegment.NULL : RgnRegionalLocalNode.allocateArray(nodeCount, transfer);
-            var edges = edgeCount == 0 ? MemorySegment.NULL : RgnRegionalLocalEdge.allocateArray(edgeCount, transfer);
+            var nodes = nodeCount == 0 ? MemorySegment.NULL
+                                       : RgnRegionalLocalNode.allocateArray(nodeCount, transfer);
+            var edges = edgeCount == 0 ? MemorySegment.NULL
+                                       : RgnRegionalLocalEdge.allocateArray(edgeCount, transfer);
             int index = 0;
             for (var node : value.nodes()) {
                 var item = RgnRegionalLocalNode.asSlice(nodes, index++);
@@ -99,7 +103,7 @@ final class RegionalRefinementWire implements AutoCloseable {
         GroundWire.write(RgnRegionalPlanInput.window(wire), input.window());
         GroundWire.write(RgnRegionalPlanInput.gravity(wire), input.gravity());
         var settings = input.settings();
-        RgnRegionalPlanInput.strategy(wire, settings.strategy().wire);
+        RgnRegionalPlanInput.strategy(wire, SearchWire.strategy(settings.strategy()));
         RgnRegionalPlanInput.positionError(wire, settings.positionError());
         RgnRegionalPlanInput.velocityError(wire, settings.velocityError());
         RgnRegionalPlanInput.timeError(wire, settings.timeError());
