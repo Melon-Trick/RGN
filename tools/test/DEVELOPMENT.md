@@ -3445,3 +3445,14 @@ transfert parent/enfant/profil/plan et parités vérifiés. Dix fichiers format�
 corps de résolution/descripteurs et 19 consommateurs conservés.
 Aucun usage/modification platform-test constaté : campagne Minecraft exclue.
 Pas de rebuild C++/Studio ; ABI 4 inchangé, anciens types absents des JAR.
+
+T172 P24 préparation commune : quatorze tâches ciblées/OS :
+BindingRuntimeJava/Package, GroundJava, GroundParityJava, VolumeJava,
+VolumeParityJava, MixedParityJava, GroundSessionJava, ProfileRequestJava/Package,
+ProfileSteeringJava/Package, RegionalRouteJava, DimensionJava.
+Cinq catégories API/valeurs, physique/graphe/2D-3D, ownership/copie/thread,
+quotas/refus et composition/profils/réparation. Auditer records/encodages/helpers
+et consommateurs, anciens noms/classes imbriquées absents des JAR, API sans FFM.
+Consommateurs Minecraft modifiés : vérification hors serveur avec les trois
+flags client/contract/adapters, deux OS. Arbres/paquets existants ; pas de
+campagne C++/Studio ou reconstruction native.

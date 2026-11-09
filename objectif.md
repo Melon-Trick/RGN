@@ -1018,3 +1018,64 @@ pendant préparation, owner étranger refusé, scope expiré/thread et restaurat
 Compiler tous les consommateurs. L'inspection P23 constate qu'aucun adaptateur
 platform-test n'utilise ce profil ; aucune modification ou campagne Minecraft.
 Pas de campagne C++/Studio ou reconstruction native.
+
+### P24 — Déclarations et encodage de préparation indépendants de Ground
+
+Constat vérifié : GroundSequenceRequest fournit aussi les réglages physiques
+du profil commun, de Volume et des essais Minecraft de vol. SampledSearchRequest
+décrit un graphe hôte sans mesh, mais son contrat et son encodage restent à la
+racine/GroundWire. Le C++ possède déjà MovementSequenceRequest,
+MovementSequenceLimits et MovementChecks sous movement ; ce rangement ne crée
+ni algorithme ni capacité nouvelle.
+
+Décision : movement/preparation possède MovementSequenceRequest et sa Phase,
+PreparationSettings (quatre tolérances/pas physiques) et PreparationLimits
+(huit quotas de préparation). Settings/Limits deviennent des records communs
+nommés, plutôt que des membres d'une requête de domaine. navigation/search
+possède SampledSearchRequest et ses Node/Edge/Limits. Conserver exactement
+composantes, ordre, valeurs, diagnostics négatifs, surcharge sans sampledMoves,
+indexation cubic puis sampled et emprunt des listes pendant l'appel ; copies
+natives existantes après ouverture. Ne pas introduire de List.copyOf ou
+validation supplémentaire par opportunité.
+
+PreparationWire sous internal/transport/preparation reprend descripteur commun,
+phase et copies/quota de modèles échantillonnés. SampledSearchWire sous
+internal/transport/search possède encodage du graphe/descripteur de recherche
+et réutilise ce descripteur commun. MovementWire possède encodage tableau de
+modèles cubiques et contrôle de cardinalité communs. GroundWire perd ces
+mécanismes, sans copie concurrente ni alias de compatibilité. Tous les appels
+gardent encodage et C d'origine, y compris les noms ABI historiques Ground.
+Les terminaux prepare/open et GroundHost restent provisoirement dans leur
+owner existant ; leur migration avec les providers est l'action suivante,
+pas une indépendance totale des services déjà acquise.
+
+Alternatives : conserver des réglages sous Ground ou imbriqués dans une
+séquence (faux propriétaire pour profils/Volume), dupliquer par domaine,
+nouveau framework de préparation, wrappers d'anciens types. Les quatre valeurs
+publiques et codecs par responsabilité réutilisent le noyau et les owners.
+Noms binaires changés, recompilation requise ; aucun raw FFM public ajouté.
+Pas de gain CPU/mémoire annoncé. Parcours O(V+E) du graphe et O(M+S) des
+modèles/pas, O(1) état local hors buffers/copies natifs déjà bornés ;
+réorganisation de code, sans nouvelle allocation par élément.
+
+Trois sources indépendantes primaires revérifiées :
+- [JLS 25 packages/imports](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html) :
+  cohésion, visibilité et noms des contrats ; imports des types communs.
+- [Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés et responsabilités ; rapprochés des contrats C++ actuels.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  distinguer valeurs empruntées et copies/owners natifs ; sans adopter JNI
+  ni finalizers. Ces références soutiennent les frontières, pas nos noms,
+  quotas ou une preuve universelle de validité physique.
+
+Qualification ciblée avant clôture : quatorze tâches/OS, BindingRuntimeJava/
+Package, GroundJava, GroundParityJava, VolumeJava, VolumeParityJava,
+MixedParityJava, GroundSessionJava, ProfileRequestJava/Package,
+ProfileSteeringJava/Package, RegionalRouteJava et DimensionJava.
+Cinq catégories API/valeurs, physique/graphe/2D-3D, ownership/copie/thread,
+quotas/refus et composition/profils/réparation. Audit normalisé des records,
+descripteurs, helpers déplacés et autres corps consommateurs ; anciennes
+classes et classes imbriquées absentes des deux JAR, API publique sans FFM.
+Adapter les consommateurs Minecraft concernés et vérifier hors serveur
+client/contract/adapters sur les deux OS. Réutiliser arbres et paquets ;
+aucun C++/ABI modifié, aucune campagne Studio ou reconstruction native.
