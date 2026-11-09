@@ -730,3 +730,39 @@ Quarante-deux fichiers restent directement dans rgn. La migration de
 SteeringPhase/OrientedFollowing, des déclarations de mouvement et des autres
 familles reste ouverte ; la possession des recettes par profil attend toujours
 la fin de cette priorité d'organisation.
+
+
+P19 range les déclarations partagées dans movement : CubicMovement,
+MovementMetric, EndpointSupport, SampledMovement et SampledMovementStep.
+Elles remplacent les cinq types imbriqués sous GroundRequest et
+GroundSequenceRequest, sans alias. Les noms, types, ordre des composantes,
+unités et validation du plafond de trace sont conservés. CubicMovement nomme
+l'interpréteur borné déjà disponible ; il ne prétend pas couvrir toutes les
+extensions MovementModel C++ ou les comportements fournis par l'hôte.
+
+MovementWire possède les trois écritures natives et les cinq associations
+C explicites des deux enums, désormais purs. GroundWire délègue ; il n'existe
+pas de sérialiseur concurrent par domaine ou champ. VolumeRequest.Move
+conserve son enveloppe de domaine et sa limite de contrôle physique, en
+contenant la déclaration commune. Le sampled est emprunté pendant prepare
+et copié dans le plan natif ; aucune copie Java supplémentaire de la liste.
+Ce rangement conserve les balayages complets par tick et la même validation
+physique. Les corps des 43 autres consommateurs ne changent que par imports
+et identifiants de types, vérifiés par comparaison lexicale.
+
+Alternatives : rester sous Ground (dépendance fausse), dupliquer les modèles
+par domaine (divergence), conserver des alias dépréciés, ou inventer un DTO
+universel (nouveau contrat). Le contrat existant et son codec commun répondent
+au rangement sans seconde interprétation Java. Les noms binaires changent :
+recompilation nécessaire, C/ABI 4 inchangé. Les réglages de domaine et les
+façades physiques attendent leur propre migration ; 42 fichiers restent dans rgn.
+
+Sources indépendantes revérifiées :
+[JLS 25, packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html)
+(appartenance/imports, sans prescrire les noms),
+[Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+(contrats typés/responsabilités, rapprochés du MovementBuilder C++ existant),
+[Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/)
+(locomotion distincte de préférence de steering, sans prouver une physique
+universelle). Les sources locales movement_builder.h/sampled_movement.h
+fixent l'interprétation disponible ; aucun algorithme ajouté en Java.

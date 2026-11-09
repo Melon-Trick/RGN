@@ -166,10 +166,13 @@ callbacks/diagnostics et borrows gardés. PathFollowing et permis coordonné ont
 leurs contrats/codecs séparés. Les 21 tâches ciblées par OS, régressions de read/
 failure et consommateurs Minecraft passent. 42 fichiers restent dans rgn.
 
-Prochaine action : migrer les façades physiques SteeringPhase/OrientedFollowing
-sur ce raccord commun. Extraire d'abord les déclarations et conversions de
-mouvements encore rangées dans Ground, dont ces façades ont besoin :
+Les [déclarations communes P19](docs/build.md#java-movement-declarations) sont
+rangées sous movement, avec leur codec physique commun ; les anciens types
+imbriqués sont retirés. Les douze tâches Java ciblées passent sur les deux OS,
+avec champs/encodages et résultats physiques conservés.
 
+Prochaine action : migrer les façades physiques SteeringPhase/OrientedFollowing
+sur le raccord commun et les déclarations désormais extraites. Il faut
 extraire les mécanismes réellement communs, préserver l'unique owner et refuser
 d'élargir en bloc la visibilité pour faire compiler. Les autres déclarations
 de mouvement imbriquées doivent rejoindre movement avec leur codage interne,
@@ -732,3 +735,47 @@ ExecutionWire.writePermit/writePermitMetadata ; les modèles purs se rangent
 sous coordination. Aucun peer owner raw dans le contrat public. Les scopes
 OwnerAccess/FollowingOwners réutilisent les fixtures/contrats existants et
 qualifient les nouveaux borrows sans inventer un nouveau moteur de test.
+
+
+### P19 — Déclarations de mouvement et codec commun
+
+Les mêmes déclarations sont consommées par Ground, Volume, Mixed, sources
+échantillonnées et phases steering, mais sont encore imbriquées dans Ground.
+Les types rejoignent movement : CubicMovement (ancien GroundRequest.Move),
+MovementMetric, EndpointSupport, SampledMovement et SampledMovementStep.
+Le nom CubicMovement exprime le modèle borné actuellement interprété, sans
+prétendre décrire toute extension MovementModel C++ ou comportement hôte.
+Les noms/ordre/types des composantes et règles de validation restent inchangés.
+
+MovementWire détient les trois écritures natives existantes et les associations
+C explicites des deux enums. GroundWire délègue pour ses consommateurs de
+domaine ; aucun codec concurrent ou record de compatibilité. Les contrats
+publics sont purs, sans FFM ou dépendance à un planner. Le sampled reste emprunté
+pendant prepare puis copié par le natif ; pas de copie supplémentaire Java ou
+nouvelle allocation par champ. Toutes les entrées existantes conservent unités,
+durées en ticks et bornes de sweep.
+
+Alternatives : garder les modèles sous Ground (dépendance fausse), dupliquer
+par domaine (divergence), alias dépréciés, universaliser tous les mouvements
+dans un DTO neuf (changement produit), ou un convertisseur par champ.
+Choix : conserver les descriptions actuelles et un codec physique de famille.
+Les noms binaires changent et nécessitent recompilation ; C/ABI 4 inchangé.
+
+Sources indépendantes revérifiées :
+- [JLS 25 packages](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html) :
+  appartenance/imports et visibilité ; ne prescrit pas nos noms.
+- [Core Guidelines I.4/SF](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés et responsabilités cohérentes ; rapprochement avec le
+  MovementBuilder C++ existant, pas justification d'une seconde logique Java.
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) :
+  locomotion physique distincte des préférences de steering ; ce cadre ne
+  prouve ni modèle physique universel ni collision pour toutes les formes.
+Sources locales : movement_builder.h et sampled_movement.h, interpréteurs
+déjà disponibles, pas nouveaux algorithmes.
+
+Qualification ciblée : runtime/valeurs et anciens noms absents du JAR,
+parités Ground/Volume/Mixed, déclarations/sampled, phases de recettes et modes,
+Windows/Linux ; cinq catégories valeurs, physique, refus/ressources,
+ownership/lifetimes, composition/continuation. Compilation de tous les
+consommateurs et adaptateurs Minecraft modifiés hors serveur. Pas de campagne
+C++/Studio ou de nouvelle reconstruction native.
