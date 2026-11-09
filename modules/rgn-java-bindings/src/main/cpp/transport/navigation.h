@@ -1973,10 +1973,22 @@ typedef struct RgnProfileOrientation {
 } RgnProfileOrientation;
 /* Additive profile configuration API. Existing creation functions deny external
    request overrides. Unknown section bits are invalid; absence inherits and an
-   explicit zero keeps its resource semantics. No physical/model overrides here. */
+   explicit zero keeps its resource semantics. The legacy request below exposes
+   search/path only; the other bits require ResolveSections. These grants do
+   not authorize a physical model definition replacement. */
 enum {
     rgnProfileRequestSearch = 1,
-    rgnProfileRequestPath = 2
+    rgnProfileRequestPath = 2,
+    rgnProfileRequestStrategy = 4,
+    rgnProfileRequestChecks = 8,
+    rgnProfileRequestSequence = 16,
+    rgnProfileRequestExecution = 32,
+    rgnProfileRequestIncremental = 64,
+    rgnProfileRequestSteering = 128,
+    rgnProfileRequestSmoothing = 256,
+    rgnProfileRequestFollowing = 512,
+    rgnProfileRequestSteeringAvoidance = 1024,
+    rgnProfileRequestAll = 2047
 };
 typedef struct RgnNavigationProfileOptions {
     const RgnNavigationOptions* navigation;
@@ -1989,7 +2001,8 @@ typedef struct RgnNavigationRequest {
     uint32_t sections, reserved;
     uint64_t searchStates, queueEntries, searchBytes, pathBytes;
 } RgnNavigationRequest;
-/* Only inherited tables are supported: no new movement/following payloads.
+/* Legacy ResolveRequest inherits table payloads. This record has no new-table
+   byte caps; the movement/section limit DTOs provide those separately.
    Navigation key/value/control allocations remain separate from table bytes. */
 typedef struct RgnNavigationResolutionLimits {
     uint64_t work, maximumStrategyKeyBytes, movementEntries, movementKeyBytes;
@@ -2129,6 +2142,170 @@ rgnNavigationProfileResolveMovementRequest(const RgnNavigationProfile* parent,
                                            const RgnMovementResolutionLimits* limits,
                                            RgnNavigationProfile** profile,
                                            RgnMovementRequestReport* report);
+/* Whole typed sections: null inherits, zero is literal. Inputs are borrowed
+   through resolve only. These DTOs contain no observations or callbacks. */
+typedef struct RgnNavigationChecks {
+    uint64_t bytes;
+    double positionError, velocityError;
+} RgnNavigationChecks;
+typedef struct RgnNavigationSequence {
+    uint64_t phases, scratchBytes, bytes;
+} RgnNavigationSequence;
+typedef struct RgnNavigationExecution {
+    double positionError, velocityError, timeError, maximumStep;
+    uint64_t samplingBytes;
+} RgnNavigationExecution;
+/* Replaces the existing repair choice and resources; never creates a repair
+   mode on a static root. strategy uses rgnLpaStar/rgnDStarLite/rgnDStar. */
+typedef struct RgnNavigationIncremental {
+    uint32_t strategy, reserved;
+    uint64_t scratchBytes, changedStates;
+} RgnNavigationIncremental;
+typedef struct RgnNavigationSteering {
+    double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
+    uint64_t maximumTerms, scratchBytes;
+    const double* fleeDistance;
+    const RgnSteeringPredictionSettings* prediction;
+    const RgnSteeringRangeSettings* range;
+    const double* tangentialSpeed;
+    const RgnSteeringFacingSettings* facing;
+    const double *planeResponseTime, *rendezvousResponseTime;
+    const RgnSteeringSpringSettings* spring;
+} RgnNavigationSteering;
+typedef struct RgnNavigationAvoidance {
+    RgnRevision frame;
+    RgnFollowingAvoidanceSettings settings;
+} RgnNavigationAvoidance;
+/* Only axis selection; steering parameters belong to their own section. */
+typedef struct RgnNavigationFollowingAxes {
+    RgnSteeringKey radial, tangential, facing;
+    const RgnVec3 *tangentNormal, *facingNormal, *reversalAxis;
+    uint32_t facingTarget, reserved;
+} RgnNavigationFollowingAxes;
+typedef struct RgnNavigationFollowing {
+    RgnSteeringKey strategy;
+    const double* weights;
+    uint64_t weightCount;
+    double lookAheadDistance, maximumPhaseCost;
+    uint64_t maximumLookAheadPhases, maximumModels, maximumFixedJunctions;
+    uint64_t maximumCandidates, maximumKeyBytes, scratchBytes, policyBytes, maximumRecoveryPhases;
+    const RgnNavigationFollowingAxes* axes;
+    const RgnNavigationAvoidance* avoidance;
+} RgnNavigationFollowing;
+typedef struct RgnNavigationSections {
+    const uint32_t* strategy; /* Static family: rgnAStar/rgnDijkstra. */
+    const RgnNavigationChecks* checks;
+    const RgnNavigationSequence* sequence;
+    const RgnNavigationExecution* execution;
+    const RgnNavigationIncremental* incremental;
+    const RgnNavigationSteering* steering;
+    const RgnSmoothingSettings* smoothing;
+    const RgnNavigationFollowing* following;
+    const RgnNavigationAvoidance* steeringAvoidance;
+} RgnNavigationSections;
+typedef struct RgnNavigationSectionLimits {
+    RgnMovementResolutionLimits movement;
+    uint64_t followingBytes; /* Combined new following-table payload peak. */
+} RgnNavigationSectionLimits;
+typedef struct RgnFollowingConfigurationReport {
+    uint64_t candidates, residentBytes, peakBytes, quotaControlBytes;
+    uint32_t sharedTable, reserved;
+} RgnFollowingConfigurationReport;
+typedef struct RgnNavigationSectionOrigins {
+    uint32_t present, request, profile, reserved;
+} RgnNavigationSectionOrigins;
+typedef struct RgnNavigationSectionReport {
+    RgnMovementRequestReport movement;
+    RgnNavigationSectionOrigins configuration, repair;
+    RgnFollowingConfigurationReport following, repairFollowing;
+    uint64_t followingResidentBytes, followingPeakBytes;
+} RgnNavigationSectionReport;
+/* Navigation revisions/search/path use the unchanged request. Other sections
+   use explicit root permissions, including static vs repair family separation.
+   movements may be null (inherit). One work budget covers all conversion and
+   both snapshots. Unchanged tables share, changed following/movement tables
+   use separate combined peak quotas. Navigation values/keys, fixed controls,
+   allocator/VM/host storage and smoothing conversion are separate costs.
+   Failure publishes no handle; reentrant calls leave all outputs untouched. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationProfile* parent,
+                                                           const RgnNavigationRequest* navigation,
+                                                           const RgnNavigationSections* sections,
+                                                           const RgnMovementRequest* movements,
+                                                           const RgnNavigationSectionLimits* limits,
+                                                           RgnNavigationProfile** profile,
+                                                           RgnNavigationSectionReport* report);
+/* Inspection values are not inputs. Scalar fields are copied. Keys/weights
+   borrow the immutable profile until its destruction on the owner thread.
+   Java must copy those views before releasing the profile. No self-referential
+   output pointers and no report arena is retained by the profile. */
+enum {
+    rgnNavigationSteeringFlee = 1,
+    rgnNavigationSteeringPrediction = 2,
+    rgnNavigationSteeringTargetAcceleration = 4,
+    rgnNavigationSteeringRange = 8,
+    rgnNavigationSteeringTangential = 16,
+    rgnNavigationSteeringFacing = 32,
+    rgnNavigationSteeringPlane = 64,
+    rgnNavigationSteeringRendezvous = 128,
+    rgnNavigationSteeringSpring = 256,
+    rgnNavigationSteeringSpringDistance = 512,
+    rgnNavigationFollowingAxes = 1,
+    rgnNavigationFollowingTangentNormal = 2,
+    rgnNavigationFollowingFacingNormal = 4,
+    rgnNavigationFollowingReversalAxis = 8
+};
+typedef struct RgnNavigationSteeringInfo {
+    uint32_t present, reserved;
+    double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
+    uint64_t maximumTerms, scratchBytes;
+    double fleeDistance, maximumPredictionTime, maximumTargetAcceleration;
+    RgnSteeringRangeSettings range;
+    double tangentialSpeed;
+    RgnSteeringFacingSettings facing;
+    double planeResponseTime, rendezvousResponseTime;
+    double springStiffness, springDamping, springMaximumInterval, springPreferredDistance;
+} RgnNavigationSteeringInfo;
+typedef struct RgnNavigationSmoothingInfo {
+    uint64_t strategyCount, maximumPasses, maximumAttempts, maximumSpan;
+    uint64_t maximumModels, maximumFixedJunctions, scratchBytes, outputBytes;
+    uint64_t maximumGradientIterations;
+    double gradientFidelity, gradientStep, maximumDisplacement, convergenceDistance;
+    uint32_t hasGradient, reserved;
+} RgnNavigationSmoothingInfo;
+typedef struct RgnNavigationFollowingInfo {
+    RgnSteeringKey strategy;
+    const double* weights;
+    uint64_t weightCount;
+    double lookAheadDistance, maximumPhaseCost;
+    uint64_t maximumLookAheadPhases, maximumModels, maximumFixedJunctions;
+    uint64_t maximumCandidates, maximumKeyBytes, scratchBytes, policyBytes, maximumRecoveryPhases;
+    uint32_t axesPresent, facingTarget, hasAvoidance, reserved;
+    RgnSteeringKey radial, tangential, facing;
+    RgnVec3 tangentNormal, facingNormal, reversalAxis;
+    RgnNavigationAvoidance avoidance;
+} RgnNavigationFollowingInfo;
+typedef struct RgnNavigationSectionInfo {
+    RgnNavigationSectionOrigins origins;
+    RgnSteeringKey strategy; /* Actual family's immutable key. */
+    RgnNavigationChecks checks;
+    RgnNavigationSequence sequence;
+    RgnNavigationExecution execution;
+    uint64_t incrementalScratchBytes, incrementalChangedStates;
+    RgnNavigationSteeringInfo steering;
+    RgnNavigationSmoothingInfo smoothing;
+    RgnNavigationFollowingInfo following;
+    RgnNavigationAvoidance steeringAvoidance;
+} RgnNavigationSectionInfo;
+/* O(1) borrowed view, no allocation/callback. Optional fields use origins.present.
+   On non-reentrant failure output is cleared. repair is 0 or 1; absent repair
+   returns rgnAbsent. A separate indexed view avoids allocating a key array. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profile,
+                                                           uint32_t repair,
+                                                           RgnNavigationSectionInfo* output);
+RGN_JAVA_API RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,
+                                                        uint32_t repair,
+                                                        uint64_t index,
+                                                        RgnSteeringKey* output);
 /* Each static plan borrows a separate callback context until destruction. */
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfile* profile,

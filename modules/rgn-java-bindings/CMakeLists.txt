@@ -4,6 +4,7 @@ project(RGNJavaNative LANGUAGES C CXX)
 find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/navigation_request.cpp
+    src/main/cpp/transport/navigation_sections.cpp
     src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/flock.cpp
@@ -80,6 +81,16 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(rgn_java_section_request_contract src/test/c/section_request_contract.c)
+    target_compile_features(rgn_java_section_request_contract PRIVATE c_std_11)
+    target_link_libraries(rgn_java_section_request_contract PRIVATE rgn_java)
+    if(UNIX)
+        target_link_libraries(rgn_java_section_request_contract PRIVATE m)
+    endif()
+    foreach(category resolution permissions resources lifetime integration)
+        add_test(NAME "rgn.java-section-request-${category}"
+            COMMAND rgn_java_section_request_contract "${category}")
+    endforeach()
     add_executable(rgn_java_movement_request_contract src/test/c/movement_request_contract.c)
     target_compile_features(rgn_java_movement_request_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_movement_request_contract PRIVATE rgn_java)

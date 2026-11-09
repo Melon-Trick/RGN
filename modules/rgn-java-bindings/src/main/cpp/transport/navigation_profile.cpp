@@ -179,10 +179,19 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     auto resolved =
         NavigationConfigurationBuilder()
             .common(values, profileRevision)
-            .requestPolicy({.strategy = repair != nullptr,
+            .requestPolicy({.strategy = repair != nullptr
+                                        || (allowedRequestSections & rgnProfileRequestStrategy),
                             .search = (allowedRequestSections & rgnProfileRequestSearch) != 0,
+                            .checks = (allowedRequestSections & rgnProfileRequestChecks) != 0,
+                            .sequence = (allowedRequestSections & rgnProfileRequestSequence) != 0,
+                            .execution = (allowedRequestSections & rgnProfileRequestExecution) != 0,
                             .path = (allowedRequestSections & rgnProfileRequestPath) != 0,
-                            .incremental = repair != nullptr})
+                            .incremental = repair != nullptr,
+                            .steering = (allowedRequestSections & rgnProfileRequestSteering) != 0,
+                            .smoothing = (allowedRequestSections & rgnProfileRequestSmoothing) != 0,
+                            .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
+                            .steeringAvoidance =
+                                (allowedRequestSections & rgnProfileRequestSteeringAvoidance) != 0})
             .movements(*available.catalogue, keys, profileRevision)
             .movementRequestPolicy(movementPolicy)
             .resolve(profileRevision, resolution, work, memory);
@@ -463,12 +472,11 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
                                                        const RgnMovementRequestPolicy* policy,
                                                        RgnNavigationProfile** profile,
                                                        uint64_t* workUsed) {
-    const bool valid =
-        options && !options->reserved
-        && (!policy
-            || (!policy->reserved && policy->selection <= 1 && policy->objective <= 1
-                && policy->generation <= 1))
-        && !(options->allowedRequestSections & ~(rgnProfileRequestSearch | rgnProfileRequestPath));
+    const bool valid = options && !options->reserved
+                       && (!policy
+                           || (!policy->reserved && policy->selection <= 1 && policy->objective <= 1
+                               && policy->generation <= 1))
+                       && !(options->allowedRequestSections & ~rgnProfileRequestAll);
     return createProfile(
         valid ? input : nullptr,
         catalogue,
@@ -484,8 +492,9 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
                 .repair = repair
                               ? std::make_unique<const NavigationConfiguration>(std::move(*repair))
                               : nullptr,
-                .orientationFrame = options->orientation ? revision(options->orientation->frame)
-                                                         : SourceRevision{}};
+                .orientationFrame =
+                    options->orientation ? revision(options->orientation->frame) : SourceRevision{},
+                .allowedRequestSections = options->allowedRequestSections};
         },
         valid ? options->repair : nullptr,
         valid ? options->orientation : nullptr,

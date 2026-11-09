@@ -98,6 +98,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   objectifs et génération restrictive en Java, sous permissions, avec plans
   trois domaines et réparations qualifiés sur Windows/Linux x64. Les autres
   écarts de l'audit restent ouverts.
+  Le [transport C T170](docs/build.md#native-request-sections) raccorde les neuf
+  autres sections ; leur façade Java et leurs nouveaux parcours restent à qualifier.
   La qualification de chaque chaîne passe par un hôte de test générique
   en C++ et via le binding Java, puis par les adaptateurs de jeu concernés.
   La [première demande Ground T139](docs/build.md#java-robotics-dsl-control)

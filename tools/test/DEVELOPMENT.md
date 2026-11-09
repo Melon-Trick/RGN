@@ -3083,3 +3083,13 @@ réparations. Régressions directes du profil/erreur communs :
 `-Prgn.jextractArgumentBytes=1` (refus attendu), puis sans cette limite réduite
 avec le même SDK local ; conserver toute la sélection FFM. Aucun téléchargement
 n'est effectué par le task et aucun autre produit n'est inclus dans cette portée.
+
+
+Pour le raccord C des sections T170, construire rgn_java_section_request_contract
+et les contrats directs T168/T169/Ground/Volume/mixte. Cinq catégories :
+resolution, permissions, resources, lifetime, integration. La lecture publique
+inspecte valeurs/provenance sans pointer sur un rapport local ; ses clés/poids
+restent empruntés au profil. Cibler
+`^rgn[.]java-(section-request-|profile-request-|movement-request-|ground-contract$|volume-contract$|mixed-contract$)`.
+Réutiliser les deux arbres existants. Cette portée C ne qualifie ni les records
+Java à venir ni tous les parcours de suivi orienté/évitement ; T170 reste ouverte.

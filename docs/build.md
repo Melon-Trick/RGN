@@ -5779,3 +5779,87 @@ natif ; ce lot ne qualifie pas une politique humaine de départage générale.
 La lecture détaillée des entrées, les définitions opaques, les registres
 utilisateurs, les autres blocs d'overrides et le DSL général restent des écarts
 explicites de l'audit. La case globale bindings reste ouverte.
+
+
+<a id="native-request-sections"></a>
+
+### Sections typées par requête — transport C de T170
+
+U04/U07/U25 motivent le raccord des neuf autres sections de NavigationOverrides,
+après recherche/chemin T168 et mouvements T169. ResolveSections reçoit stratégie
+statique, checks, séquence, exécution, ressources/choix de réparation, steering,
+smoothing, following et steeringAvoidance. Toutes les fonctions rejoignent
+navigation_request.cpp et NavigationConfigurationBuilder. Java/FFM reste à faire.
+
+Le masque externe allowedRequestSections est conservé distinct des permissions
+stratégie/incremental accordées nativement pour la dérivation interne du
+réparateur. Une requête externe sans grant est refusée, même avec les mêmes
+valeurs. Le choix statique utilise A*/Dijkstra ; le bloc incrémental remplace
+ensemble LPA*/D* Lite/D* et ses quotas, seulement sur une racine déjà réparable.
+Les autres sections s'appliquent aux deux snapshots depuis la racine originale,
+avec deux révisions fraîches et un budget de travail cumulé. Les DTO existants
+gardent leur disposition ; les anciennes entrées conservent leurs sections.
+
+navigation_sections.cpp convertit et inspecte, sans calcul d'algorithme.
+Steering utilise steering_wire ; smoothing partage sa conversion optionnelle.
+Following ne change pas implicitement steering. Les axes exigent le cadre
+orienté existant ; l'évitement déclare un cadre explicite, cohérent avec
+celui du profil orienté lorsqu'il existe. Les modèles/validations hôtes
+conservent leurs obligations physiques. Absence hérite, zéro est littéral,
+la section entière remplace ; un refus ne publie aucun résultat partiel.
+
+Les constructeurs RgnPlan copient les checks/execution résolus indépendamment,
+y compris le quota sampling, sans retenir le profil. Les entrées historiques
+gardent leur conversion. Le raccord couvre Ground, Volume, mixte et sessions.
+La conversion est O(1) pour les descripteurs, plus O(K) pour la clé following
+et O(P) pour P passes smoothing ; la validation/copie native charge séparément
+poids et axes. Le plafond followingBytes borne les nouveaux payloads des deux
+snapshots : seconde résolution sous B moins le résident nouveau de la première,
+pic max(pic1, résident1 + pic2). Les owners de quota survivent aux résultats.
+Tables héritées, mouvement/conversion T169, valeurs/clés natives, conversion
+smoothing (maximumConfigurationBytes), contrôles, allocateur/VM/hôte ont des
+comptes distincts. Aucun plafond RSS ou gain CPU n'est revendiqué.
+
+InspectSections copie scalaires/options/provenance et emprunte les clés/poids
+au profil immuable ; SmoothingKey lit une clé par index. Chaque lecture est
+O(1), sans tableau temporaire ni pointeur vers un rapport local. Java devra
+copier les vues pendant la validité du handle avant de conserver ses records.
+Une sérialisation par callback ou une reconstruction Java du catalogue
+auraient ajouté un protocole ou perdu provenance/partage ; les ouvertures
+par domaine auraient dupliqué la résolution.
+
+Sources indépendantes revérifiées :
+[C++ Core Guidelines I.1/I.4/I.26](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Google AIP-180](https://google.aip.dev/180). Elles motivent contrats typés,
+ABI/durée de vie et compatibilité ; AIP-180 concerne protobuf/JSON, pas
+l'extension d'une disposition C. Les sources ne prouvent pas le code.
+
+**Cinq catégories C passent sur Windows/Linux x64** :
+
+- Résolution : valeurs/provenance, toutes les options steering, gradient,
+  chaîne smoothing, stratégies des deux familles et axes orientés.
+  Modifier following seul conserve les réglages steering du parent.
+- Permissions/invalidité : grants internes de réparation insuffisants,
+  réparation refusée sur racine statique, NaN/tableau incohérent refusés
+  atomiquement et parent inchangé.
+- Ressources : pic following exact puis inférieur d'un octet sur deux snapshots,
+  travail inférieur d'un crédit, zéro octet, candidats et clés sous plafond.
+- Durée de vie : poids appelants modifiés, parent fermé, poids/chaînes/axes
+  du fils possédés ; base requête interdite et inspection absente sans résidus.
+- Effet Ground : arrivée observée après fermeture du profil, 32 avances de
+  durée maximale 0,0625 pour un trajet de durée 2. La dernière pose dévie de
+  0,005 : au-delà de la tolérance de préparation 0,001, elle reste acceptée
+  sous celle d'exécution 0,01 sans recalage de pose. Zéro phase de séquence
+  refuse la préparation.
+
+Treize régressions directes passent aussi : cinq T168, cinq T169 et les trois
+domaines, soit **18 CTests par OS**. Formatage 22.1.8 : 438 fichiers possédés,
+zéro changement restant ; nommage de onze unités sans diagnostic (52 fichiers
+couverts, 386 hors de ce scan ciblé). Arbres réutilisés ; pas de campagne
+Studio/Paper ni de nouvelle mesure de performance. [Portée](../tools/test/DEVELOPMENT.md).
+
+T170 reste ouverte : nouveaux bindings/records et diagnostics Java, effets
+des surcharges dans les trois domaines, réparation/suivi/évitement et paquet
+installé sur les deux OS. Les anciens corpus ne prouvent pas ces nouveaux
+parcours. Les extensions de registres et le DSL général restent distincts.

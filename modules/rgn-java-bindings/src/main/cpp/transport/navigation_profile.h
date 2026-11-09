@@ -8,6 +8,9 @@ struct RgnNavigationProfile {
     const rgn::NavigationConfiguration configuration;
     const std::unique_ptr<const rgn::NavigationConfiguration> repair{};
     const rgn::SourceRevision orientationFrame{};
+    // External grants are distinct from the native permissions used to derive
+    // the incremental snapshot internally. A request never grants these bits.
+    const uint32_t allowedRequestSections{};
 };
 
 struct RgnGroundProfile {
@@ -16,6 +19,13 @@ struct RgnGroundProfile {
 };
 
 namespace rgn_java {
+RgnNavigationSectionOrigins navigationSectionOrigins(const rgn::NavigationConfiguration&) noexcept;
+uint32_t requestedSections(const RgnNavigationSections&) noexcept;
+RgnStatus readNavigationSections(const RgnNavigationSections&,
+                                 const RgnNavigationResolutionLimits&,
+                                 rgn::SourceRevision frame,
+                                 rgn::NavigationOverrides&,
+                                 rgn::WorkBudget&);
 RgnStatus catalogueStatus(rgn::MovementCatalogueStatus) noexcept;
 RgnStatus profileKey(RgnSteeringKey, uint64_t limit, std::string_view&) noexcept;
 RgnStatus access(const RgnNavigationProfile*) noexcept;

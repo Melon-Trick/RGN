@@ -118,6 +118,39 @@ Ces sources motivent le raccord, pas une nouvelle famille d'algorithmes.
 Chaque choix supplémentaire de contrat/conversion sera expliqué ici avec
 ses alternatives et limites avant réalisation.
 
+### Contrat C retenu après audit des conversions
+
+Étendre le masque de permissions explicites du profil, sans changer sa
+disposition C. Le handle conserve ce masque externe séparément des permissions
+natives nécessaires à sa réparation interne. Les anciennes fonctions de
+requête n'acceptent toujours que leurs deux sections ; une entrée additive
+ResolveSections reçoit des surcharges typées optionnelles et les mouvements
+optionnels T169. Toutes les entrées rejoignent resolveProfileRequest.
+
+La stratégie statique est un choix A*/Dijkstra ; le bloc incrémental remplace
+ensemble stratégie LPA*/D* Lite/D* et quotas, seulement si la racine possède
+déjà un réparateur. Les autres sections sont communes aux deux snapshots.
+Un bloc incrémental sur une racine statique est refusé : il ne crée pas
+implicitement un nouveau mode de planification. Cette séparation explicite
+évite de laisser une stratégie statique remplacer celle du réparateur.
+
+Les DTO steering/following séparent les seuls paramètres de configuration
+de l'état observé et des callbacks. Les axes du suivi ne contiennent pas
+ses réglages steering. Les axes exigent le cadre orienté déjà possédé par le profil ; le changer
+exige un nouveau profil et des callbacks cohérents. L'évitement déclare son
+cadre explicitement et doit respecter celui du profil orienté s'il existe.
+Les nouvelles tables following ont un plafond de pic combiné distinct des
+mouvements. Les conversions de chaînes smoothing conservent leur plafond
+existant ; les clés/valeurs de configuration natives restent des coûts séparés.
+
+L'inspection des valeurs résolues utilise des vues C empruntées au handle
+et des champs scalaires copiés, avec une lecture indexée des clés de passes.
+Java devra copier clés/poids pendant la validité du handle, puis conserver
+des records indépendants. Pas de callback de sérialisation, de protocole JSON
+ou de seconde allocation de catalogue pour produire les diagnostics.
+Les sources ci-dessus motivent frontière typée, propriété et ABI ; ce choix
+de vues bornées est local et doit être qualifié par les tests de durée de vie.
+
 ### Qualification et critères de fin
 
 Cinq catégories ciblées, sur Windows/Linux x64 et paquet Java installé :
@@ -144,11 +177,24 @@ sur les unités modifiées ; signaler les fichiers hors base. Aucun gain de
 performance annoncé sans mesure comparable. Après validation, archiver dans
 docs/, mettre à jour l'audit/backlog, commit/push, puis remplacer ce bloc.
 
-### Prochaine action
+### État du raccord C et prochaine action
 
-Terminer l'audit des conversions et des consommateurs (following.cpp,
-plan_smoothing.cpp, steering_wire, constructors/owners du plan et sessions).
-Fixer les DTO additifs, la frontière des permissions externes, le traitement
-statique/incrémental et les quotas des nouveaux blocs. Implémenter ensuite
-dans le protocole unique, puis raccorder Java et les cinq catégories ci-dessus.
-T170 n'est pas une simple extension de champs du rapport.
+Le [raccord C](docs/build.md#native-request-sections) est implémenté dans le
+protocole commun, avec inspection des valeurs, vues empruntées et quotas
+following sur les deux snapshots. Les constructeurs du plan copient directement
+checks/execution résolus, sans fusion de tolérances. Le formateur 22.1.8
+contrôle 438 fichiers ; le nommage de onze unités ne signale aucun diagnostic
+(52 fichiers couverts, 386 hors de cet audit ciblé). Dix-huit CTests par OS
+passent. Ces résultats ne qualifient pas encore les nouveaux appels Java,
+ni tous les effets des surcharges en Volume/mixte ou réparation/suivi.
+
+Compléter la sélection jextract depuis les nouveaux DTO/fonctions/constantes.
+Exposer des valeurs Java immuables et les permissions dans le profil commun
+et forRequest, en composant les mouvements T169 dans le même appel. Réutiliser
+les types Steering/PlanSmoothing/PathFollowing/OrientedFollowing lorsque leur
+sémantique correspond. Copier les vues d'inspection avant fermeture ; les
+rapports Java doivent rester lisibles ensuite, sans retenir les profils.
+
+Qualifier les cinq catégories Java et les effets réels Ground/Volume/mixte,
+réparation/orientation, thread/réentrance, quotas et paquet installé sur
+Windows/Linux. T170 et l'objectif global restent ouverts au seul raccord C.
