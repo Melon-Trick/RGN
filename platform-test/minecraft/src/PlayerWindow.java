@@ -4,7 +4,7 @@ package rgn.minecraft.probe;
 import static rgn.minecraft.transport.PlayerWire.JUMP;
 
 import java.util.OptionalDouble;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;

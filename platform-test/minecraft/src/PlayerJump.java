@@ -1,8 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Revision;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.PlayerJumpPrediction.Trace;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;

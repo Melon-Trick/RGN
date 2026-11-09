@@ -2,18 +2,17 @@
 package rgn;
 
 import java.util.List;
-import java.util.OptionalLong;
+import rgn.geometry.Bounds;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
+import rgn.movement.State;
+import rgn.support.Revision;
 
 /** World-space triangles and states are consumed synchronously when opening a plan. */
 public record GroundRequest(Revision world, Revision request, long body, Mesh mesh,
                             Vec3 gravity, State start, State goal, List<Move> moves,
                             Settings settings, Limits limits) {
-    public record Revision(long identity, long revision) {}
-    public record Vec3(double x, double y, double z) {}
-    public record Bounds(Vec3 minimum, Vec3 maximum) {}
-    public record Triangle(Vec3 a, Vec3 b, Vec3 c) {}
-    public record State(Vec3 position, Vec3 velocity, OptionalLong support, long hostState) {}
     public enum Up {
         POSITIVE_X(RgnNative.rgnPositiveX()),
         POSITIVE_Y(RgnNative.rgnPositiveY()),

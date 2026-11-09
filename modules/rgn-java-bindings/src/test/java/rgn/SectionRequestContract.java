@@ -1,8 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import java.nio.file.Path;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -14,12 +14,8 @@ import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Status;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
 import rgn.GroundRequest.Strategy;
-import rgn.GroundRequest.Vec3;
 import rgn.NavigationSections.Avoidance;
 import rgn.NavigationSections.Checks;
 import rgn.NavigationSections.Execution;
@@ -30,6 +26,11 @@ import rgn.NavigationSections.Policy;
 import rgn.NavigationSections.Section;
 import rgn.NavigationSections.Sequence;
 import rgn.NavigationSections.SteeringSettings;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class SectionRequestContract {
     static final Policy ALL = new Policy(EnumSet.allOf(Section.class));
@@ -346,7 +347,7 @@ public final class SectionRequestContract {
                 }
                 @Override
                 public Validation validate(long body, GroundPlanner.Phase phase,
-                                           GroundRequest.Bounds bounds, long work) {
+                                           Bounds bounds, long work) {
                     var error = failed(()
                                            -> parent.forRequest(navigation(false), basic(), LIMITS),
                                        Status.REENTRANT);
@@ -429,7 +430,7 @@ public final class SectionRequestContract {
         }
         @Override
         public Validation validate(long body, GroundPlanner.Phase phase,
-                                   GroundRequest.Bounds bounds, long work) {
+                                   Bounds bounds, long work) {
             var result = floor.validate(body, phase, bounds, work);
             return blocked && result.status() == Status.READY
                 ? new Validation(Status.COLLISION, result.work())

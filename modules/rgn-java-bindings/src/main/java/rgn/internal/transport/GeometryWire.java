@@ -3,10 +3,12 @@ package rgn.internal.transport;
 
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalLong;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Bounds;
+import rgn.geometry.Triangle;
+import rgn.internal.ffm.RgnTriangle;
+import rgn.support.Revision;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnState;
@@ -57,5 +59,11 @@ public final class GeometryWire {
                                                       : OptionalLong.of(RgnState.support(value));
         return new State(point(RgnState.position(value)), point(RgnState.velocity(value)), support,
             RgnState.hostState(value));
+    }
+
+    public static void write(MemorySegment output, Triangle value) {
+        write(RgnTriangle.a(output), value.a());
+        write(RgnTriangle.b(output), value.b());
+        write(RgnTriangle.c(output), value.c());
     }
 }

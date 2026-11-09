@@ -2,10 +2,10 @@
 package rgn.minecraft.probe;
 
 import java.util.List;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.Report;

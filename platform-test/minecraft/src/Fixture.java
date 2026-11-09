@@ -5,19 +5,19 @@ import java.util.List;
 import java.util.OptionalLong;
 import rgn.GroundExecution.Observation;
 import rgn.GroundRequest;
-import rgn.GroundRequest.Bounds;
+import rgn.geometry.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
-import rgn.GroundRequest.Revision;
+import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.State;
+import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 
 final class Fixture {

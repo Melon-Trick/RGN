@@ -5,13 +5,13 @@ import java.util.List;
 import java.util.Optional;
 import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
 import rgn.GroundRequest.Move;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
+import rgn.support.Revision;
+import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 
 /** Explicit physical grant for one step of a regional guide. */
 public record RegionalRefinement(Revision world, Revision window, Vec3 gravity, Settings settings, Limits limits) {

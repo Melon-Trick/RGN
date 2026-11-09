@@ -3,7 +3,7 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundRequest.Revision;
+import rgn.support.Revision;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.Settings;
 import rgn.NavigationProfile.Limits;

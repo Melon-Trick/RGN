@@ -9,7 +9,7 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.OrientedFollowing.FacingTarget;
 import rgn.Steering.CompositionSettings;
 import rgn.Steering.FacingSettings;

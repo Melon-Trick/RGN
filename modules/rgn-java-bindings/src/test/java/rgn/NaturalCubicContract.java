@@ -12,10 +12,10 @@ import rgn.GroundHost.Validation;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.support.Revision;
+import rgn.geometry.Vec3;
 import rgn.NavigationSections.Section;
 
 public final class NaturalCubicContract {

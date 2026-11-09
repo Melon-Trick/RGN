@@ -3,8 +3,8 @@ package rgn;
 
 import rgn.GroundHost.Validation;
 import rgn.GroundPlanner.Phase;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
 import rgn.internal.ffm.RgnNative;
 
 /** Owner-thread queries in the domain's local frame. */

@@ -15,11 +15,11 @@ import rgn.Flock.Membership;
 import rgn.Flock.Request;
 import rgn.Flock.Settings;
 import rgn.GroundExecution.Observation;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.support.Revision;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 import rgn.GroupStart.Actor;
 
 final class FlockBatchContract {

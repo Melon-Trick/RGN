@@ -3,9 +3,9 @@ package rgn.minecraft.probe;
 
 import rgn.GroundHost;
 import rgn.GroundPlanner.Phase;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 
 /** Restricts the shared sampled proof to one rise followed by supported braking. */

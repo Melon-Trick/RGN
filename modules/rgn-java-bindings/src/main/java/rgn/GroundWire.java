@@ -6,14 +6,14 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Report;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Move;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Triangle;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Revision;
+import rgn.movement.State;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
 import rgn.GroundSequenceRequest.Limits;
@@ -96,9 +96,7 @@ final class GroundWire {
     }
 
     static void write(MemorySegment output, Triangle value) {
-        write(RgnTriangle.a(output), value.a());
-        write(RgnTriangle.b(output), value.b());
-        write(RgnTriangle.c(output), value.c());
+        GeometryWire.write(output, value);
     }
 
     static void write(MemorySegment output, Move value) {

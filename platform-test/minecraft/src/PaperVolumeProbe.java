@@ -11,7 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 import rgn.VolumePlanner;
 import rgn.minecraft.probe.PaperVolumeJourney.Scenario;
 import rgn.minecraft.probe.TickJourney.Body;

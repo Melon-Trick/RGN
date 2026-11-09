@@ -2,7 +2,7 @@
 package rgn.minecraft.probe;
 
 import java.util.Optional;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Body;
 import rgn.minecraft.probe.TickJourney.Reading;
 

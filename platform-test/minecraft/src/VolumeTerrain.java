@@ -5,9 +5,9 @@ import java.util.OptionalLong;
 import java.util.function.BooleanSupplier;
 import rgn.GroundHost.Validation;
 import rgn.GroundPlanner.Phase;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.VolumeHost;
 
 /** Conservative local queries over one captured set of collision blocks. */

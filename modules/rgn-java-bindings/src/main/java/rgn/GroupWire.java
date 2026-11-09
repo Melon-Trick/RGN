@@ -7,7 +7,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.function.Function;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.GroupStart.Actor;
 import rgn.GroupStart.Limits;
 import rgn.GroupStart.ProofEpoch;

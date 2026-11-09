@@ -9,7 +9,7 @@ import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Move;
-import rgn.GroundRequest.Revision;
+import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
 import rgn.NavigationOptions;
 import rgn.PathFollowing;

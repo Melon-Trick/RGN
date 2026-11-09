@@ -101,8 +101,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [rangement Java T172](docs/architecture.md#java-family-packages) devient
   prioritaire à la demande utilisateur : mécanismes runtime/transport communs
   et contrôles directionnels sont [extraits et qualifiés](docs/build.md#java-binding-runtime-packages).
-  La migration des autres familles et du chaînage reste ouverte ; aucun point
-  global n'est fermé par ce premier lot.
+  Les [valeurs communes P14](docs/build.md#java-shared-value-packages) ne sont
+  plus imbriquées dans Ground ; imports, adaptateurs et parité Java/C sont
+  qualifiés Windows/Linux. La migration des autres familles et du chaînage
+  reste ouverte ; aucun point global n'est fermé par ces lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

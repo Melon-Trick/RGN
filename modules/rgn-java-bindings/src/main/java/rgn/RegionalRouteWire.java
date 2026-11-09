@@ -6,7 +6,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.RegionalRoute.Anchor;
 import rgn.RegionalRoute.Host;
 import rgn.RegionalRoute.Input;

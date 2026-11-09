@@ -7,7 +7,7 @@ import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
-import rgn.GroundRequest.Revision;
+import rgn.support.Revision;
 import rgn.GroundRequest.Settings;
 import rgn.internal.ffm.RgnGroundProfileInput;
 import rgn.internal.ffm.RgnGroundProfileRequest;

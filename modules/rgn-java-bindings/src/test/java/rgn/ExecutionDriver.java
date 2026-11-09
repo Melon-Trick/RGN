@@ -12,11 +12,11 @@ import rgn.GroundExecution.Receipt;
 import rgn.GroundExecution.References;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.support.Revision;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 
 /** Deterministic test host. The planner's positions and velocities never become receipts directly. */
 final class ExecutionDriver {

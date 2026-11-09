@@ -14,11 +14,11 @@ import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.support.Revision;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.STOP_ERROR;

@@ -3,7 +3,7 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import rgn.GroundPlanner.Plan;
-import rgn.GroundRequest.Revision;
+import rgn.support.Revision;
 
 /** A revisable Ground–Volume session with source-qualified crossing IDs. */
 public final class MixedSession extends NavigationSession {

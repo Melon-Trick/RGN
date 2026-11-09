@@ -5,8 +5,8 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import rgn.GroundExecution.ExecutionException;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Revision;
+import rgn.support.Status;
+import rgn.support.Revision;
 import rgn.internal.ffm.RgnPhasePermitInput;
 import rgn.internal.ffm.RgnPhasePermitPeer;
 

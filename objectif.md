@@ -135,10 +135,18 @@ est qualifié : chargement/ABI et codecs communs possédés sous internal, contr
 directionnels migrés et consommateurs Minecraft/Fabric vérifiés sur les deux OS.
 63 fichiers restent à la racine ; ce résultat ne termine pas l'organisation.
 
-Prochaine action : extraire les valeurs/types communs encore liés à GroundRequest
-et GroundPlanner (géométrie, révisions, états, statuts) vers leurs contrats de
-famille, puis migrer steering/smoothing et leurs convertisseurs. Auditer
-spécialement les accès aux propriétaires de plans/callbacks. Ne pas rendre tous les membres
+Les [six valeurs communes P14](docs/build.md#java-shared-value-packages)
+sont extraites dans geometry/support/movement, avec imports des consommateurs
+migrés, anciens types imbriqués retirés et parité/direct/paquet Windows/Linux
+qualifiés. Les modèles et codecs partagés n'importent plus ces types de Ground.
+
+Prochaine action : migrer les familles steering/smoothing et leurs convertisseurs
+sur cette base commune. Auditer les accès package-private (issues/encodage,
+factories physiques, protocoles des plans/callbacks) avant déplacement :
+extraire les mécanismes réellement communs, préserver l'unique owner et refuser
+d'élargir en bloc la visibilité pour faire compiler. Les autres déclarations
+de mouvement imbriquées doivent rejoindre movement avec leur codage interne,
+sans réintroduire de lien générique vers Ground. Ne pas rendre tous les membres
 publics pour contourner les packages, copier le protocole ou conserver des
 façades de compatibilité obsolètes. Tester seulement les composants déplacés et
 leurs régressions directes ; documenter les limites de la migration. La tâche

@@ -2,7 +2,7 @@
 package rgn.minecraft.probe;
 
 import java.util.Optional;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Reading;
 
 /** Horizontal state reconstruction for the pinned host on verified flat ground. */

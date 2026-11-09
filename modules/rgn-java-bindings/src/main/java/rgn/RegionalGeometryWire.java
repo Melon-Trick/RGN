@@ -5,7 +5,7 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.RegionalGeometry.Ground;
 import rgn.RegionalGeometry.Provider;
 import rgn.RegionalGeometry.Volume;

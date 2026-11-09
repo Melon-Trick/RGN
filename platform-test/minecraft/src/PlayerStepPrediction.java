@@ -4,9 +4,9 @@ package rgn.minecraft.probe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Bounds;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledStep;
 import rgn.minecraft.transport.PlayerWire;
 

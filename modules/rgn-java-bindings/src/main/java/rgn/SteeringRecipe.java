@@ -8,7 +8,7 @@ import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.GroundExecution.ExecutionException;
 import rgn.Steering.ExtendedComposition;
 import rgn.Steering.ExtendedReport;

@@ -11,9 +11,9 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.util.BoundingBox;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 
 /** Bounded collision capture shared by the Ground and Volume Paper fixtures. */
 final class BlockSnapshot {

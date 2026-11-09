@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Objects;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Move;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
 

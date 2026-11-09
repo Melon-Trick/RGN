@@ -2,10 +2,10 @@
 package rgn;
 
 import rgn.GroundPlanner.Phase;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
 
 /** Owner-thread queries. Implementations keep body shapes and physics under the request's revision. */
 public interface GroundHost {

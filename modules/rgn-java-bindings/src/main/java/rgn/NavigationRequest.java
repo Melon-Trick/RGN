@@ -4,7 +4,7 @@ package rgn;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundRequest.Revision;
+import rgn.support.Revision;
 
 /** Immutable, owner-authorized request overrides. Absence inherits; zero is explicit. */
 public record NavigationRequest(Revision revision, Optional<Revision> repairRevision,

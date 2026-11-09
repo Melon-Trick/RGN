@@ -6,11 +6,12 @@ import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
+import rgn.support.Revision;
+import rgn.movement.State;
+import rgn.geometry.Vec3;
+import rgn.geometry.Triangle;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRevision;
@@ -78,6 +79,16 @@ public final class BindingRuntimeContract {
         }
     }
     private static void values() {
+        for (var type : new Class<?>[] {Vec3.class, Bounds.class, Triangle.class, Revision.class,
+                 State.class, Status.class})
+            require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
+                "new public value type packaged");
+        for (var name :
+            new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds", "GroundRequest$Triangle",
+                "GroundRequest$Revision", "GroundRequest$State", "GroundPlanner$Status"})
+            require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
+                "obsolete nested value type removed: " + name);
+
         try (var arena = Arena.ofConfined()) {
             var point = RgnVec3.allocate(arena);
             var revision = RgnRevision.allocate(arena);

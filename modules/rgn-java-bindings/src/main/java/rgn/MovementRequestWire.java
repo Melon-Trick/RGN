@@ -5,7 +5,7 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.MovementRequest.Configuration;
 import rgn.MovementRequest.Issue;
 import rgn.MovementRequest.Report;

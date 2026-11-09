@@ -5,7 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.util.Vector;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Body;
 import rgn.minecraft.probe.TickJourney.Reading;
 

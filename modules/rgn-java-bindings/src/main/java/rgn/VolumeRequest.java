@@ -2,11 +2,11 @@
 package rgn;
 
 import java.util.List;
-import rgn.GroundRequest.Bounds;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
+import rgn.geometry.Bounds;
+import rgn.support.Revision;
+import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 
 /** Positions and velocities are local. Input lists are borrowed for the call to open. */
 public record VolumeRequest(Revision world, Revision request, long body, Domain domain,

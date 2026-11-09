@@ -17,9 +17,7 @@ import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Limits;
-import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Settings;
-import rgn.GroundRequest.State;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnDeclaredPhase;
@@ -30,8 +28,8 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnRevision;
-import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledEdge;
+import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledNode;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnSmoothingReport;
@@ -41,6 +39,9 @@ import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.NativeStatus;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -54,29 +55,6 @@ public final class GroundPlanner {
     public static GroundPlanner load(Path path) throws IOException {
         NativeLibrary.load(path);
         return new GroundPlanner();
-    }
-
-    public enum Status {
-        READY,
-        PLANNING,
-        NO_PATH,
-        INVALID,
-        UNSUPPORTED,
-        WORK_LIMIT,
-        MEMORY_LIMIT,
-        STALE,
-        CALLBACK_FAILURE,
-        ALLOCATION_FAILURE,
-        NATIVE_FAILURE,
-        WRONG_THREAD,
-        REENTRANT,
-        REFUSED,
-        ABSENT,
-        COLLISION,
-        MISSING_DATA,
-        NUMERIC_RANGE,
-        AUTHORITY_UNRESOLVED,
-        CANCELLED
     }
 
     public record Report(Status status, long work, long phases, double cost, double duration) {}

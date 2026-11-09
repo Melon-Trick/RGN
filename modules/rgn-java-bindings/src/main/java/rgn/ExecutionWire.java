@@ -17,8 +17,8 @@ import rgn.GroundExecution.References;
 import rgn.GroundExecution.Report;
 import rgn.GroundExecution.SampleResult;
 import rgn.GroundExecution.WireValue;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Revision;
+import rgn.support.Status;
+import rgn.support.Revision;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnExecutionReport;
@@ -73,7 +73,7 @@ final class ExecutionWire {
     }
 
     static Observation observation(MemorySegment value) {
-        var owner = RgnObservation.hasOwner(value) == 0 ? Optional.<GroundRequest.Revision>empty()
+        var owner = RgnObservation.hasOwner(value) == 0 ? Optional.<Revision>empty()
             : Optional.of(GroundWire.revision(RgnObservation.owner(value)));
         return new Observation(RgnObservation.body(value),
             GroundWire.revision(RgnObservation.source(value)), RgnObservation.version(value),

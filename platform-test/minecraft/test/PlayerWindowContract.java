@@ -3,8 +3,8 @@ package rgn.minecraft.probe;
 
 import java.util.Arrays;
 import java.util.OptionalDouble;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Revision;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;

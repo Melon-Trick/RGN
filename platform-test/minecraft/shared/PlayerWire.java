@@ -2,8 +2,8 @@
 package rgn.minecraft.transport;
 
 import java.nio.ByteBuffer;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Revision;
+import rgn.geometry.Vec3;
 
 /** Fixed-width messages for the opt-in local player probe. */
 public final class PlayerWire {

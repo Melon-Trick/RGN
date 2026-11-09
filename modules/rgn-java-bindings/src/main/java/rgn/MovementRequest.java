@@ -4,8 +4,8 @@ package rgn;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Revision;
+import rgn.support.Status;
+import rgn.support.Revision;
 import rgn.NavigationRequest.Origin;
 import rgn.internal.ffm.RgnNative;
 

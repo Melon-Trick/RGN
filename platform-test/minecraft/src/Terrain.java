@@ -9,12 +9,12 @@ import org.bukkit.World;
 import org.bukkit.util.BoundingBox;
 import rgn.GroundHost;
 import rgn.GroundPlanner.Phase;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
+import rgn.support.Status;
+import rgn.geometry.Bounds;
 import rgn.GroundRequest.Contact;
-import rgn.GroundRequest.State;
-import rgn.GroundRequest.Triangle;
-import rgn.GroundRequest.Vec3;
+import rgn.movement.State;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.BlockSnapshot.Region;
 
 /** One bounded, loaded slab of the fixture's supported block materials. */

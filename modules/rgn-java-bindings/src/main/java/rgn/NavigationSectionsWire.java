@@ -2,7 +2,7 @@
 package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.OrientedFollowing.FacingTarget;
 import rgn.Steering.Issue;
 import rgn.NavigationSections.Avoidance;

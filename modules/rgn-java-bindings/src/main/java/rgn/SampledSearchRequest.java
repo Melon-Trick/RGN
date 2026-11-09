@@ -2,10 +2,10 @@
 package rgn;
 
 import java.util.List;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
+import rgn.support.Revision;
+import rgn.movement.State;
 import rgn.GroundRequest.Strategy;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.Settings;
 

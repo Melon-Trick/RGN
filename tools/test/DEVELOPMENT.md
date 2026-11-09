@@ -3246,3 +3246,10 @@ SDK/Studio entière. Les probes natifs de parité existants sont réutilisés.
 Minecraft : --check-client-input et compilation Fabric ciblée ; contrat de
 transport Paper hors serveur si ses sources consomment les types déplacés.
 Aucun ajout de test pour recopier les accesseurs des records.
+
+P14 qualifié : les tâches ci-dessus passent sur les deux OS, dont parité
+Java/C dans les trois domaines et absence des six anciennes classes dans
+les paquets. --check-client-input --check-contract --build-player-adapters
+valide les consommateurs Minecraft modifiés, hors serveur. Huit fichiers
+formatés en mode Java ; cinq composantes de records et vingt noms/ordre
+de statuts préservés, codec triangle inchangé. Pas de nouvelle campagne native.

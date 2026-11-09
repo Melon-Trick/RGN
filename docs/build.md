@@ -6430,3 +6430,55 @@ sous GroundRequest et les accès de durée de vie doivent être séparés avant
 les lots de familles suivants. Aucun SDK fini ou rangement complet n'est
 annoncé ; les recettes possédées par le profil restent la suite fonctionnelle
 après ce rangement. Sources/alternatives dans l'architecture et objectif.md.
+
+
+<a id="java-shared-value-packages"></a>
+
+## Valeurs Java communes par famille — T172 P14
+
+Les contrats partagés ne sont plus imbriqués dans le planner ou la demande
+Ground : geometry.Vec3/Bounds/Triangle, support.Revision/Status, movement.State.
+Les 136 consommateurs Java actifs concernés, dont les contrats et adaptateurs
+Minecraft, utilisent ces mêmes types. Les anciens GroundRequest$Revision/
+Vec3/Bounds/Triangle/State et GroundPlanner$Status sont retirés sans alias ;
+leur absence dans le classpath et les JAR est vérifiée. Le nom binaire Java
+change : les clients doivent être recompilés pour cette API encore en refonte.
+
+Les cinq records conservent les noms et l'ordre des composantes ainsi que leurs
+types primitifs ; les références de valeurs pointent vers les classes déplacées.
+L'enum conserve ses vingt valeurs dans le même ordre, comparées à f3edfce8f.
+Aucune validation, tolérance, conversion d'unité ou valeur comportementale
+n'est introduite. Le codec de triangle rejoint GeometryWire, avec corps
+conservé ; les autres conversions suivent seulement les nouveaux imports.
+Les modèles ne dépendent ni du transport ni de Ground. L'ABI C 4, jextract,
+les calculs et les sources C++ sont inchangés.
+
+La [décision d'organisation](architecture.md#java-family-packages) s'appuie
+sur JLS 25 chapitre 7, Spring Modulith fundamentals et Gradle Java Library
+(frontières/imports, familles, produit unique). Alternatives et limites
+restent dans objectif.md : ni Common.Types fourre-tout, ni records dupliqués
+par domaine, ni façade de compatibilité pour les anciens noms.
+
+Qualification Windows/Linux x64 : cinq catégories BindingRuntime en direct/
+paquet (chargement/ABI, statuts, valeurs/support, mémoire/lifetimes, contrôles),
+ABI incompatible refusée en VM distincte, Dimension, parité Java/C Ground/
+Volume/Mixed, et SteeringRecipePhase direct/paquet avec effets intégrés et
+grant restant. Les probes natifs et arbres existants sont réutilisés.
+Tous les sources main/contrats sont compilés ; compileTestJava ne possède
+pas d'autres sources dans cette configuration. Les six anciennes classes
+ne sont plus dans les JAR ; aucune référence de type retiré ne reste dans
+les sources Java actifs audités.
+
+Minecraft : cinq cas client par OS, contrats Paper de géométrie/états/
+protocole hors serveur et compilation des adaptateurs Paper/Fabric passent
+avec les dépendances locales vérifiées. Ces vérifications ne qualifient pas
+une nouvelle session serveur réelle. Les JAR de bench existants sont remplacés,
+sans nouvelle copie d'arbre SDK ou téléchargement.
+Huit fichiers Java nouveaux/concernés sont formatés avec 22.1.8 en mode Java,
+avec tokens préservés. Aucune modification du document utilisateur steering.
+
+Le rangement des familles publiques reste ouvert : 63 fichiers demeurent
+directement dans rgn ; ce nombre ne mesure pas le découplage des types partagés.
+Les déclarations de mouvement encore imbriquées, steering/smoothing, leurs
+convertisseurs et les propriétaires d'exécution restent à organiser avant
+de reprendre la possession des recettes par les profils. Backlog 17/22 inchangé.

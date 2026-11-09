@@ -18,9 +18,9 @@ import rgn.GroundHost;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.State;
+import rgn.support.Status;
+import rgn.support.Revision;
+import rgn.movement.State;
 import rgn.GroundSequenceRequest;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 

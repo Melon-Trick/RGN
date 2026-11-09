@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import rgn.GroundRequest.Vec3;
+import rgn.geometry.Vec3;
 
 final class ParityTrace {
     private ParityTrace() {}

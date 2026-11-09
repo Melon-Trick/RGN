@@ -3,8 +3,8 @@ package rgn.minecraft.probe;
 
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
-import rgn.GroundRequest.Revision;
-import rgn.GroundRequest.Vec3;
+import rgn.support.Revision;
+import rgn.geometry.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Mode;

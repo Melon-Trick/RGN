@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport;
 
-import rgn.GroundPlanner.Status;
+import rgn.support.Status;
 import rgn.internal.ffm.RgnNative;
 
 /** Internal C ABI codec. The public enum has no native fields or initialization. */
