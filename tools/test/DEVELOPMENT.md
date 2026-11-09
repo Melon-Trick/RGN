@@ -3723,3 +3723,12 @@ PMR global refusant ; trois couches cumulent passes/poids. Injection à chaque
 allocation du fixture de capture, mémoire/grant exacts et limites réduites.
 Ground/Volume physiquement préparés, sans nouvelle actuation/GUI/Java/sanitizer.
 Compteurs, commande et limites dans docs/build.md#captured-navigation-input.
+
+
+T172 P32 : cinq catégories profile-fluent (composition, lifetime, permissions,
+resources, consumers), dans le témoin de profils natifs existant ; régressions
+navigation-profile, configuration-capture et navigation-smoothing. Le nouveau
+mode est testé sur recherche et smoothing réels ; source/proxies/versions,
+permissions, ressources cumulées, seal/réentrance et publication atomique.
+Rebuild du transport utilisant NavigationProfileBuilder, mêmes 23 C et 13 JVM/OS
+que P31b/P31c1, direct/paquet. ABI C inchangée ; pas de campagne Studio/Paper.
