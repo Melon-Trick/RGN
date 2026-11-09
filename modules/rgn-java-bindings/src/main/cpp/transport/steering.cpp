@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "steering_wire.h"
+#include "steering_recipe.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
 #include <cmath>
@@ -748,4 +749,29 @@ extern "C" RgnStatus rgnSteeringComposeWithSpring(const RgnSteeringInput* input,
                             output,
                             &request->settings,
                             request->composition);
+}
+
+extern "C" RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe* handle,
+                                              const RgnSteeringInput* input,
+                                              const RgnSteeringExtendedComposition* observations,
+                                              const RgnSteeringSpringSettings* spring,
+                                              RgnSteeringExtendedReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const SteeringRecipe* recipe{};
+    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
+        return status;
+    const CallGuard guard;
+    return call(
+        input,
+        &output->preference,
+        [&](const auto& value, auto& work, auto&) {
+            const auto bound = bindRecipe(*recipe, value, observations, work);
+            if (!bound.composition)
+                return SteeringEvaluation{bound.status, {}};
+            const auto composition = bound.composition->view();
+            return evaluate(value, {}, &composition, work, observations, spring);
+        },
+        output);
 }

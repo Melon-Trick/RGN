@@ -297,6 +297,26 @@ typedef struct RgnSteeringExtendedComposition {
     const RgnSteeringAngularVelocity* angularVelocityTarget;
     const double *planeResponseTime, *rendezvousResponseTime;
 } RgnSteeringExtendedComposition;
+/* Immutable builtin-axis recipe; no observation or authority retained.
+ * All handle operations are confined to its creating thread. No use after destroy.
+ * maximumBytes bounds native payload allocations; fixed owner/control bytes are
+ * reported separately. Inspect keys borrow the live handle, never free them. */
+typedef struct RgnSteeringRecipe RgnSteeringRecipe;
+typedef struct RgnSteeringRecipeInput {
+    const RgnSteeringKey *radial, *tangential, *linear, *normal, *facing, *drive;
+    uint32_t normalVelocity, reserved;
+    uint64_t maximumKeyBytes, maximumBytes, work;
+} RgnSteeringRecipeInput;
+typedef struct RgnSteeringRecipeReport {
+    uint64_t work, keyBytes, residentBytes, peakBytes, quotaControlBytes, handleBytes;
+    RgnSteeringIssue issue;
+    uint32_t reserved;
+} RgnSteeringRecipeReport;
+typedef struct RgnSteeringRecipeInfo {
+    RgnSteeringKey radial, tangential, linear, normal, facing, drive;
+    uint32_t normalVelocity, reserved;
+} RgnSteeringRecipeInfo;
+
 typedef struct RgnSteeringExtendedReport {
     RgnSteeringReport preference;
     double terminalSpeedLimit;
@@ -1093,6 +1113,19 @@ RGN_JAVA_API RgnStatus rgnSteeringCompose(const RgnSteeringInput* input,
                                           RgnSteeringReport* output);
 // The drive tag selects one union member. Coast reads no payload.
 // Optional scalar pointers distinguish an absent value from a literal zero.
+RGN_JAVA_API RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput*,
+                                               RgnSteeringRecipe**,
+                                               RgnSteeringRecipeReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRecipeInspect(const RgnSteeringRecipe*, RgnSteeringRecipeInfo*);
+RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);
+/* Only canonical absent keys {NULL,0} inherit from the recipe. Explicit keys
+ * must match it; normal/facing/drive observation blocks are never fabricated.
+ * Uses the call's one grant through decode, native bind and native evaluation. */
+RGN_JAVA_API RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe*,
+                                                const RgnSteeringInput*,
+                                                const RgnSteeringExtendedComposition*,
+                                                const RgnSteeringSpringSettings*,
+                                                RgnSteeringExtendedReport*);
 RGN_JAVA_API RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
                                                   const RgnSteeringExtendedComposition* composition,
                                                   RgnSteeringExtendedReport* output);
