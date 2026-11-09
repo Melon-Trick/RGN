@@ -152,83 +152,62 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P31c : capture durable des sous-chaînes C++
+### Action courante — P31c2 : capture des entrées non résolues en C++
 
-Contexte : la [création de profil](docs/kernel.md#native-profile-composition)
-et les [demandes couplées](docs/kernel.md#native-profile-requests) sont définies
-dans le C++ et consommées par C/Java. Les permissions, révisions, plafonds
-simultanés et inspections passent leurs [qualifications ciblées](docs/build.md#native-profile-requests).
-Ces terminaux possèdent leurs résultats mais demandent encore une configuration
-pré-résolue ; ils ne réalisent pas le grand chaînage demandé par l'utilisateur.
+Contexte : [le stockage partagé et les captures résolues](docs/kernel.md#shared-navigation-configuration)
+sont qualifiés avec [les consommateurs C/Java et CPU Studio](docs/build.md#shared-navigation-configuration).
+Cela permet de conserver un snapshot sans recopier ses settings. Le grand
+chaînage demandé reste à construire depuis des données hôte non résolues,
+puis à exposer par les bindings ; Java n'en définit aucune sémantique propre.
 
-L'exemple à rejoindre reste un profil composé depuis corps/définition hôte,
-catalogue et sélection explicite, routing/réparation, smoothing ordonné,
-steering multi-axes et conditions, évitement, reprise et limites, puis une
-demande agent/monde/but qui ouvre les propriétaires existants. Java expose
-le même contrat ; ne pas ajouter de feature fluent Java pour combler une
-lacune du noyau ni changer cette cible en API de snapshots pré-résolus.
+U19/U25 restent la cible : corps/capacités hôte, catalogue sélectionné,
+routing/réparation, passes ordonnées, steering multi-axes et conditions,
+évitement, reprise/limites, puis agent/monde/but et terminal explicite.
+MovementBody/observation/monde courant ne sont pas des constantes de profil.
+Les services existants doivent être composés sans nouveau résolveur parallèle.
 
-Constats à traiter :
-- NavigationConfigurationBuilder emprunte common/profile/request/base,
-  sélection/overrides et durées jusqu'au terminal. NavigationBuilder emprunte
-  configuration/registres et plusieurs collections. Une copie de record avec
-  span/string_view n'acquiert aucun propriétaire supplémentaire.
-- Les snapshots résolus possèdent leurs tables et clés, mais les records
-  string/vector standard restent hors des compteurs PMR. La configuration
-  elle-même est encore une grosse valeur copiée : la sonde MinGW P31b donne
-  1456 octets inline, sans les allocations de clés/passes. Les copies de profil/
-  plan ne doivent pas imposer ces duplications pour chaque agent sans examen.
-- Les recettes et gardes ont déjà des propriétaires immuables sous quotas.
-  Les gardes/choix d'une sélection conditionnelle ne sont pas encore une section
-  de profil durable. Les observations, cibles courantes, voisins et permissions
-  propres à une proposition ne sont pas de la configuration à figer.
-- MovementBody est une identité d'agent hôte. Ne pas confondre un gabarit/
-  des capacités réutilisables de profil avec ce corps actif ou sa dernière
-  observation. Préserver les requêtes hôte sur sa géométrie/physique réelle.
+Constats d'entrée à examiner :
+- common/profile/request et les choix/durées/poids/clés non résolus conservent
+  des vues empruntées jusqu'au terminal. Copier un record contenant span ou
+  string_view ne capture pas son contenu.
+- Les nouvelles révisions paient encore des copies/validations standard.
+  Les statistiques PMR de tables ne couvrent ni tout le snapshot ni le CPU
+  des settings. Un quota donné au terminal ne borne pas une capture antérieure.
+- Configuration/base sont maintenant capturées ; ne pas généraliser cette
+  propriété aux autres setters. Registres, host queries et états actifs gardent
+  leurs durées de vie propres ; aucune autorité/grant n'est implicitement renouvelée.
+- Recettes/gardes ont déjà des propriétaires immuables ; sélection conditionnelle
+  durable et assemblage fluent de smoothing restent distincts du profil résolu.
 
-Travail :
-1. Cartographier les allocations/copies et emprunts du chemin
-   common -> profile -> request -> plan/session, en lisant les propriétaires
-   actuels et leurs consommateurs. Distinguer données déjà partagées, valeurs
-   standard copiées, collections non résolues et observations par agent.
-   La cartographie de départ reste [celle du propriétaire d'architecture](docs/architecture.md#native-profile-composition).
-2. Définir la première vraie capture de sous-chaînes depuis les données hôte,
-   par les propriétaires existants. Examiner le partage immuable des valeurs
-   de configuration complètes, les durées de vie des temporaires et les quotas
-   de capture/résolution (travail, clés, passes, choix/durées, poids, octets).
-   Un quota fourni seulement au terminal ne borne pas magiquement les copies
-   faites par des setters antérieurs. Auditer aussi le travail linéaire des
-   copies/validations standard : les crédits de parcours et compteurs PMR de
-   tables ne sont pas à eux seuls un plafond CPU/mémoire du profil entier.
-   Éviter un propriétaire/résolveur parallèle.
-3. Comparer valeurs détenues, captures allouées sous PMR et snapshots partagés,
-   avec alternatives, coût des contrôles/allocateurs, erreurs, concurrence,
-   révisions et capacités. Revérifier au moins trois sources primaires
-   indépendantes pertinentes et consigner les décisions AVANT code.
-   Aucun nouveau choix d'architecture ne nécessite de validation étape par étape.
-4. Implémenter en C++ d'abord : un chaînage stockable, sûr avec temporaires,
-   qui compose réellement common/profil/demande et les services déjà disponibles.
-   La stratégie de recherche/réparation, passes/modes et conditions gardent
-   leurs familles ; pas de wrapper par preset ou calcul Java concurrent.
-   Retirer les chemins remplacés avec les consommateurs dont la parité est
-   prouvée, en inspectant builds/CI/scripts/tests et en évitant les binaires
-   périmés. Ne pas supprimer GroundProfile spécialisé sans remplacement prouvé.
-5. Qualifier trois à cinq catégories sur la partie changée : valeurs/types et
-   couches, temporaires/copies/partage, permissions/versions/substitution,
-   capture sous ressources bornées/refus atomiques, réalisation physique des
-   consommateurs directs. Reprendre ensuite le même contrat dans C/Java.
-   Réutiliser les arbres et packages, sans campagne générale. Profilage/
-   FlameGraph si les calculs/hot paths changent ; pas de claim CPU/RSS sans preuve.
+Travail et décisions à instruire AVANT code :
+1. Inventorier les champs possédés/empruntés de NavigationSettings/Overrides,
+   mouvements et following, leurs validates/copies, charges de travail et
+   propriétaires. Tracer chaque sous-chaîne vers son service C++ actuel.
+2. Comparer captures par valeurs, stockage PMR borné et arbre d'expressions
+   immuable ; réutiliser les mécanismes existants. Documenter au moins trois
+   sources indépendantes pertinentes, alternatives, unités, concurrence,
+   échecs et limites avant le choix. L'architecture dans ce périmètre est déléguée.
+3. Définir les limites de capture AVANT la copie de clés/passes/durées/poids :
+   agrégation, allocation fixe et variable, travail parcouru, atomicité et
+   durée de vie de l'upstream. Absence et zéro restent distincts ; pas de quota
+   purement déclaratif, élargissement de permissions ou retry implicite.
+4. Réaliser une sous-chaîne C++ stockable depuis les entrées hôte, sûre avec
+   temporaires et réellement résolue par les propriétaires existants. Ne pas
+   ajouter une façade Java pour contourner un manque natif, ni une classe par preset.
+5. Déclarer la portée dans tools/test/DEVELOPMENT.md, qualifier trois à cinq
+   catégories sur la seule tranche touchée : couches/valeurs, temporaires,
+   versions/permissions, ressources/refus et réalisation des consommateurs.
+   Mesurer les hot paths changés avec profils bornés si nécessaire, sans
+   étendre un résultat Debug au débit de navigation ou au RSS.
 
-L'unique autorité et ses grants restent ceux des services actuels. Aucun budget
-implicitement renouvelé, retry caché, mouvement walk/jump/dash de kernel ou option
-pour un service absent. Ne pas figer le monde courant dans le profil partagé.
-La sélection conditionnelle durable et toutes les portions du grand chaînage
-restent dans la fin de T172, même si la première modification ne les achève pas.
+Préserver les upstreams/licences, le document steering utilisateur et les
+intégrations. Réutiliser les arbres et packages ; reconstruire tout consommateur
+du layout C++ changé avant de l'exécuter. Archiver cette prochaine unité dans
+les documents propriétaires puis remplacer ce bloc, sans journal ici.
 
-Première action : lire le stockage/copie de NavigationConfiguration, son
-résolveur et les captures des builders, puis consigner une tranche native
-de partage/capture qui rapproche directement le grand profil utilisateur.
+Première action : lire les records et la résolution common/profile/request,
+cartographier chaque emprunt et chaque copie avant de proposer la capture
+typée la plus petite qui rapproche le grand chaînage C++ demandé.
 
 ### Critères de fin et suite de T172
 

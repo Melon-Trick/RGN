@@ -87,7 +87,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
   U25 ajoute le DSL robotique fluide C++ et sa façade Java. Les
-  profils, demandes et sessions partagent le même contrat natif. Suivre
+  profils, demandes et sessions partagent le même contrat natif.
+  La [capture partagée des snapshots C++](docs/build.md#shared-navigation-configuration)
+  est qualifiée avec ses consommateurs ; les sous-chaînes non résolues et leur
+  mémoire/travail agrégés restent ouverts. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics
   et opérations d'exécution, y compris via les entrées Java directes.
   L'[audit T168](docs/build.md#binding-contract-coverage) distingue les chemins
