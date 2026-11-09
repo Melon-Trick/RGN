@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -28,6 +29,7 @@ import rgn.internal.ffm.RgnSteeringSampleReport;
 import rgn.internal.ffm.RgnSteeringSampleValue;
 import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.ffm.RgnVolumeInput;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -183,7 +185,7 @@ public final class DestinationField implements AutoCloseable {
                 lifetime.busy = false;
                 handle = output.get(ADDRESS, 0);
             }
-            var status = Status.fromWire(code);
+            var status = NativeStatus.decode(code);
             if ((status == Status.READY) == handle.equals(MemorySegment.NULL)) {
                 throw new LinkageError("Inconsistent native field handle and status " + status);
             }
@@ -246,7 +248,7 @@ public final class DestinationField implements AutoCloseable {
                 throw new IllegalStateException("Field handle count is exhausted");
             }
             var output = call.allocate(ADDRESS);
-            var status = Status.fromWire(RgnNative.rgnDestinationFieldShare(handle, output));
+            var status = NativeStatus.decode(RgnNative.rgnDestinationFieldShare(handle, output));
             shared = output.get(ADDRESS, 0);
             if (status != Status.READY) {
                 throw new IllegalStateException("Field share failed: " + status);
@@ -271,7 +273,7 @@ public final class DestinationField implements AutoCloseable {
             var expected = RgnRevision.allocate(wire);
             GroundWire.write(expected, expectedGraph);
             var output = RgnDestinationLookupReport.allocate(wire);
-            var status = Status.fromWire(RgnNative.rgnDestinationFieldLookup(
+            var status = NativeStatus.decode(RgnNative.rgnDestinationFieldLookup(
                 handle, state, expected, limits.work(), output));
             var step = RgnDestinationLookupReport.hasStep(output) == 0
                            ? Optional.<Step>empty()
@@ -285,7 +287,7 @@ public final class DestinationField implements AutoCloseable {
     public StateResult state(long state, ReadLimits limits) {
         return read(limits, wire -> {
             var output = RgnDestinationStateReport.allocate(wire);
-            var status = Status.fromWire(RgnNative.rgnDestinationFieldState(
+            var status = NativeStatus.decode(RgnNative.rgnDestinationFieldState(
                 handle, state, limits.work(), limits.scratchBytes(), output));
             var value =
                 RgnDestinationStateReport.hasState(output) == 0
@@ -312,7 +314,7 @@ public final class DestinationField implements AutoCloseable {
                 var output = RgnSteeringSampleReport.allocate(wire);
                 FieldSteering.writeObserved(sampled, location);
                 FieldSteering.writeObserved(observed, current);
-                var status = Status.fromWire(RgnNative.rgnDestinationFieldFollow(
+                var status = NativeStatus.decode(RgnNative.rgnDestinationFieldFollow(
                     handle, state, sampled, observed, speed, limits.work(), limits.scratchBytes(),
                     output));
                 var preference =
@@ -373,7 +375,7 @@ public final class DestinationField implements AutoCloseable {
         }
         enter();
         try {
-            var status = Status.fromWire(RgnNative.rgnDestinationFieldDestroy(handle));
+            var status = NativeStatus.decode(RgnNative.rgnDestinationFieldDestroy(handle));
             if (status != Status.READY) {
                 throw new IllegalStateException("Field close failed: " + status);
             }

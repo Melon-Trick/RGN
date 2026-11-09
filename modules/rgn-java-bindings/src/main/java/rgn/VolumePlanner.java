@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -18,6 +19,7 @@ import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeClassify;
 import rgn.internal.ffm.RgnVolumeHost;
+import rgn.internal.runtime.NativeLibrary;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
@@ -27,7 +29,7 @@ public final class VolumePlanner {
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
     public static VolumePlanner load(Path path) throws IOException {
-        GroundPlanner.loadLibrary(path);
+        NativeLibrary.load(path);
         return new VolumePlanner();
     }
 

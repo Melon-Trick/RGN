@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -33,6 +34,7 @@ import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.ffm.RgnSessionReport;
 import rgn.internal.ffm.RgnSessionSmoothingRevision;
 import rgn.internal.ffm.RgnSnapshotPoseHost;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -123,7 +125,7 @@ public class NavigationSession implements AutoCloseable {
 
     public Report report() {
         plan.requireOpen();
-        var status = Status.fromWire(RgnNative.rgnSessionReport(plan.handle(), reportBuffer));
+        var status = NativeStatus.decode(RgnNative.rgnSessionReport(plan.handle(), reportBuffer));
         checkAccess(status);
         var report = SessionWire.report(reportBuffer);
         if (status != report.plan().status()) {
@@ -142,7 +144,7 @@ public class NavigationSession implements AutoCloseable {
         plan.enterNative();
         try (var call = Arena.ofConfined()) {
             var output = RgnSessionCanonicalRange.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnSessionCanonicalRange(plan.handle(), output));
+            var status = NativeStatus.decode(RgnNative.rgnSessionCanonicalRange(plan.handle(), output));
             checkAccess(status);
             if (status == Status.UNSUPPORTED) {
                 return Optional.empty();
@@ -165,7 +167,7 @@ public class NavigationSession implements AutoCloseable {
         plan.requireOpen();
         try (var call = Arena.ofConfined()) {
             var output = RgnSessionSmoothingRevision.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnSessionSmoothingRevision(plan.handle(), output));
+            var status = NativeStatus.decode(RgnNative.rgnSessionSmoothingRevision(plan.handle(), output));
             return switch (status) {
                 case READY -> Optional.of(new SmoothingRevision(
                     GroundWire.revision(RgnSessionSmoothingRevision.sequence(output)),
@@ -192,7 +194,7 @@ public class NavigationSession implements AutoCloseable {
         try (var call = Arena.ofConfined()) {
             var revision = RgnRevision.allocate(call);
             GroundWire.write(revision, world);
-            return Status.fromWire(RgnNative.rgnSessionPublishWorld(plan.handle(), revision));
+            return NativeStatus.decode(RgnNative.rgnSessionPublishWorld(plan.handle(), revision));
         } finally {
             plan.leaveNative();
         }
@@ -295,7 +297,7 @@ public class NavigationSession implements AutoCloseable {
                               : call.allocate(JAVA_LONG, capacity);
             var output = RgnSessionPath.allocate(call);
             long scratch = capacity == 0 ? 0 : maximumBytes - transfer;
-            var status = Status.fromWire(withActions
+            var status = NativeStatus.decode(withActions
                 ? RgnNative.rgnSessionCopyPathSteps(plan.handle(), data, capacity, scratch, output)
                 : RgnNative.rgnSessionCopyPath(plan.handle(), data, capacity, scratch, output));
             checkAccess(status);
@@ -354,7 +356,7 @@ public class NavigationSession implements AutoCloseable {
     }
 
     private Repair repairResult(int code, MemorySegment output) {
-        var status = Status.fromWire(code);
+        var status = NativeStatus.decode(code);
         checkAccess(status);
         return new Repair(status, Disposition.fromWire(RgnRepairReport.disposition(output)),
             RgnRepairReport.committed(output) != 0, RgnRepairReport.updateWork(output),
@@ -370,7 +372,7 @@ public class NavigationSession implements AutoCloseable {
             var revision = RgnRevision.allocate(call);
             GroundWire.write(revision, identity);
             var output = RgnSessionAdmissionReport.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnSessionAdmit(plan.handle(), revision, maximumWork, output));
+            var status = NativeStatus.decode(RgnNative.rgnSessionAdmit(plan.handle(), revision, maximumWork, output));
             var report = RgnSessionAdmissionReport.hasExecution(output) != 0
                 ? Optional.of(execution.readNativeReport(RgnSessionAdmissionReport.execution(output)))
                 : Optional.<GroundExecution.Report>empty();

@@ -39,76 +39,44 @@ import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnValidateGroundAnchor;
 import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.ffm.RgnVec3;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Host-owned Ground planning. Calls must run on the plan's creating thread. */
 public final class GroundPlanner {
-    private static Path library;
 
     private GroundPlanner() {}
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
     public static GroundPlanner load(Path path) throws IOException {
-        loadLibrary(path);
+        NativeLibrary.load(path);
         return new GroundPlanner();
     }
 
-    static synchronized void loadLibrary(Path path) throws IOException {
-        var resolved = path.toRealPath();
-        if (library == null) {
-            System.load(resolved.toString());
-            library = resolved;
-        } else if (!library.equals(resolved)) {
-            throw new IllegalStateException("Another RGN native library is already loaded");
-        }
-        if (RgnNative.rgnAbiVersion() != RgnNative.rgnAbiCurrent()) {
-            throw new LinkageError("Unsupported RGN native ABI");
-        }
-    }
-
     public enum Status {
-        READY(RgnNative.rgnReady()),
-        PLANNING(RgnNative.rgnPlanning()),
-        NO_PATH(RgnNative.rgnNoPath()),
-        INVALID(RgnNative.rgnInvalid()),
-        UNSUPPORTED(RgnNative.rgnUnsupported()),
-        WORK_LIMIT(RgnNative.rgnWorkLimit()),
-        MEMORY_LIMIT(RgnNative.rgnMemoryLimit()),
-        STALE(RgnNative.rgnStale()),
-        CALLBACK_FAILURE(RgnNative.rgnCallbackFailure()),
-        ALLOCATION_FAILURE(RgnNative.rgnAllocationFailure()),
-        NATIVE_FAILURE(RgnNative.rgnNativeFailure()),
-        WRONG_THREAD(RgnNative.rgnWrongThread()),
-        REENTRANT(RgnNative.rgnReentrant()),
-        REFUSED(RgnNative.rgnRefused()),
-        ABSENT(RgnNative.rgnAbsent()),
-        COLLISION(RgnNative.rgnCollision()),
-        MISSING_DATA(RgnNative.rgnMissingData()),
-        NUMERIC_RANGE(RgnNative.rgnNumericRange()),
-        AUTHORITY_UNRESOLVED(RgnNative.rgnAuthorityUnresolved()),
-        CANCELLED(RgnNative.rgnCancelled());
-
-        private static final Status[] WIRE = new Status[values().length];
-        final int wire;
-
-        Status(int wire) {
-            this.wire = wire;
-        }
-
-        static {
-            for (var status : values()) {
-                WIRE[status.wire] = status;
-            }
-        }
-
-        static Status fromWire(int code) {
-            if (code < 0 || code >= WIRE.length || WIRE[code] == null) {
-                throw new LinkageError("Unknown RGN native status " + code);
-            }
-            return WIRE[code];
-        }
+        READY,
+        PLANNING,
+        NO_PATH,
+        INVALID,
+        UNSUPPORTED,
+        WORK_LIMIT,
+        MEMORY_LIMIT,
+        STALE,
+        CALLBACK_FAILURE,
+        ALLOCATION_FAILURE,
+        NATIVE_FAILURE,
+        WRONG_THREAD,
+        REENTRANT,
+        REFUSED,
+        ABSENT,
+        COLLISION,
+        MISSING_DATA,
+        NUMERIC_RANGE,
+        AUTHORITY_UNRESOLVED,
+        CANCELLED
     }
 
     public record Report(Status status, long work, long phases, double cost, double duration) {}
@@ -433,7 +401,7 @@ public final class GroundPlanner {
             } finally {
                 handle = result.get(ADDRESS, 0);
             }
-            var code = Status.fromWire(status);
+            var code = NativeStatus.decode(status);
             var report = readReport(code, reportBuffer);
             if (code != Status.READY && code != Status.PLANNING
                 && !(retainNoPath && code == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
@@ -491,7 +459,7 @@ public final class GroundPlanner {
             }
             enterNative();
             try {
-                var code = Status.fromWire(RgnNative.rgnPlanAdvance(handle, maximumExpansions,
+                var code = NativeStatus.decode(RgnNative.rgnPlanAdvance(handle, maximumExpansions,
                     reportBuffer));
                 report = readReport(code, reportBuffer);
                 if (callbacks.failure != null) {
@@ -511,11 +479,11 @@ public final class GroundPlanner {
             }
             enterNative();
             try {
-                var status = Status.fromWire(RgnNative.rgnPlanCancel(handle, reportBuffer));
+                var status = NativeStatus.decode(RgnNative.rgnPlanCancel(handle, reportBuffer));
                 if (status != Status.READY) {
                     throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
                 }
-                report = readReport(Status.fromWire(RgnPlanReport.status(reportBuffer)), reportBuffer);
+                report = readReport(NativeStatus.decode(RgnPlanReport.status(reportBuffer)), reportBuffer);
                 return report;
             } finally {
                 leaveNative();
@@ -527,7 +495,7 @@ public final class GroundPlanner {
             requireOpen();
             try (var call = Arena.ofConfined()) {
                 var version = RgnRevision.allocate(call);
-                var status = Status.fromWire(RgnNative.rgnPlanSmoothingRevision(handle, version));
+                var status = NativeStatus.decode(RgnNative.rgnPlanSmoothingRevision(handle, version));
                 return switch (status) {
                     case READY -> Optional.of(GroundWire.revision(version));
                     case ABSENT, UNSUPPORTED, REFUSED -> Optional.empty();
@@ -562,10 +530,10 @@ public final class GroundPlanner {
                         ? RgnNative.rgnSessionSmoothWithHost(handle, episode.getAsLong(), wire, callback, MemorySegment.NULL, output)
                         : RgnNative.rgnPlanSmoothWithHost(handle, wire, callback, MemorySegment.NULL, output);
                 }
-                var status = Status.fromWire(code);
+                var status = NativeStatus.decode(code);
                 if (RgnSmoothingReport.hasPlanReport(output) != 0) {
                     var planReport = RgnSmoothingReport.plan(output);
-                    report = readReport(Status.fromWire(RgnPlanReport.status(planReport)), planReport);
+                    report = readReport(NativeStatus.decode(RgnPlanReport.status(planReport)), planReport);
                 }
                 if (callbacks.failure != null) {
                     throw new IllegalStateException("RGN smoothing callback failed", callbacks.failure);
@@ -629,7 +597,7 @@ public final class GroundPlanner {
             if (index < 0) {
                 throw new IndexOutOfBoundsException(index);
             }
-            var code = Status.fromWire(RgnNative.rgnPlanPhase(handle, index, phaseBuffer));
+            var code = NativeStatus.decode(RgnNative.rgnPlanPhase(handle, index, phaseBuffer));
             return switch (code) {
                 case READY -> Optional.of(GroundWire.phase(phaseBuffer));
                 case ABSENT -> Optional.empty();
@@ -644,7 +612,7 @@ public final class GroundPlanner {
                 return;
             }
             requireOpen();
-            var code = Status.fromWire(RgnNative.rgnPlanDestroy(handle));
+            var code = NativeStatus.decode(RgnNative.rgnPlanDestroy(handle));
             if (code != Status.READY) {
                 throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
             }
@@ -695,7 +663,7 @@ public final class GroundPlanner {
     }
 
     private static Report readReport(Status code, MemorySegment buffer) {
-        if (RgnPlanReport.status(buffer) != code.wire) {
+        if (RgnPlanReport.status(buffer) != NativeStatus.encode(code)) {
             return new Report(code, 0, 0, 0, 0);
         }
         return GroundWire.report(buffer);
@@ -752,7 +720,7 @@ public final class GroundPlanner {
 
         int failed(Throwable error) {
             failure = error;
-            return Status.CALLBACK_FAILURE.wire;
+            return NativeStatus.encode(Status.CALLBACK_FAILURE);
         }
 
         private int sample(GroundHost.Sampler host, int polygon, MemorySegment point,
@@ -782,10 +750,10 @@ public final class GroundPlanner {
 
         static int outcome(Status status, long used, long available, MemorySegment work) {
             if (used < 0 || used > available) {
-                return Status.WORK_LIMIT.wire;
+                return NativeStatus.encode(Status.WORK_LIMIT);
             }
             work.reinterpret(JAVA_LONG.byteSize()).set(JAVA_LONG, 0, used);
-            return status.wire;
+            return NativeStatus.encode(status);
         }
     }
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import rgn.internal.ffm.RgnFlockInfluence;
 import rgn.internal.ffm.RgnFlockInput;
 import rgn.internal.ffm.RgnFlockReport;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -203,7 +205,7 @@ public final class Flock {
             RgnFlockInput.cohesionSpeed(input, settings.cohesionSpeed());
             RgnFlockInput.actorIndex(input, request.actorIndex());
             RgnFlockInput.work(input, nativeWork);
-            var status = Status.fromWire(RgnNative.rgnSteeringEvaluateFlock(snapshot, input, groups, count, report));
+            var status = NativeStatus.decode(RgnNative.rgnSteeringEvaluateFlock(snapshot, input, groups, count, report));
             return new Evaluation(status, status == Status.READY ? Optional.of(preferences(report)) : Optional.empty(),
                 RgnFlockReport.candidates(report), RgnFlockReport.work(report), RgnFlockReport.scratchPeakBytes(report));
         }

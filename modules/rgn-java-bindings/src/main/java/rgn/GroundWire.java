@@ -4,7 +4,6 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import java.util.OptionalLong;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Report;
 import rgn.GroundPlanner.Status;
@@ -19,18 +18,16 @@ import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
 import rgn.GroundSequenceRequest.Limits;
 import rgn.GroundSequenceRequest.Settings;
-import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
-import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
-import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnTriangle;
-import rgn.internal.ffm.RgnVec3;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.NativeStatus;
 
 final class GroundWire {
     private GroundWire() {}
@@ -83,26 +80,19 @@ final class GroundWire {
     }
 
     static void write(MemorySegment output, Vec3 value) {
-        RgnVec3.x(output, value.x());
-        RgnVec3.y(output, value.y());
-        RgnVec3.z(output, value.z());
+        GeometryWire.write(output, value);
     }
 
     static void write(MemorySegment output, Revision value) {
-        RgnRevision.identity(output, value.identity());
-        RgnRevision.revision(output, value.revision());
+        GeometryWire.write(output, value);
     }
 
     static Revision revision(MemorySegment value) {
-        return new Revision(RgnRevision.identity(value), RgnRevision.revision(value));
+        return GeometryWire.revision(value);
     }
 
     static void write(MemorySegment output, State value) {
-        write(RgnState.position(output), value.position());
-        write(RgnState.velocity(output), value.velocity());
-        RgnState.hasSupport(output, value.support().isPresent() ? 1 : 0);
-        RgnState.support(output, value.support().orElse(0));
-        RgnState.hostState(output, value.hostState());
+        GeometryWire.write(output, value);
     }
 
     static void write(MemorySegment output, Triangle value) {
@@ -150,8 +140,7 @@ final class GroundWire {
     }
 
     static void write(MemorySegment output, Bounds value) {
-        write(RgnBounds.minimum(output), value.minimum());
-        write(RgnBounds.maximum(output), value.maximum());
+        GeometryWire.write(output, value);
     }
 
     static MemorySegment input(Arena arena, GroundSequenceRequest request) {
@@ -260,18 +249,15 @@ final class GroundWire {
     }
 
     static Vec3 point(MemorySegment value) {
-        return new Vec3(RgnVec3.x(value), RgnVec3.y(value), RgnVec3.z(value));
+        return GeometryWire.point(value);
     }
 
     static Bounds bounds(MemorySegment value) {
-        return new Bounds(point(RgnBounds.minimum(value)), point(RgnBounds.maximum(value)));
+        return GeometryWire.bounds(value);
     }
 
     static State state(MemorySegment value) {
-        var support = RgnState.hasSupport(value) == 0 ? OptionalLong.empty()
-            : OptionalLong.of(RgnState.support(value));
-        return new State(point(RgnState.position(value)), point(RgnState.velocity(value)),
-            support, RgnState.hostState(value));
+        return GeometryWire.state(value);
     }
 
     private static final Contact[] CONTACTS = Contact.values();
@@ -292,7 +278,7 @@ final class GroundWire {
     }
 
     static Report report(MemorySegment value) {
-        return new Report(Status.fromWire(RgnPlanReport.status(value)), RgnPlanReport.work(value),
+        return new Report(NativeStatus.decode(RgnPlanReport.status(value)), RgnPlanReport.work(value),
             RgnPlanReport.phases(value), RgnPlanReport.cost(value), RgnPlanReport.duration(value));
     }
 }

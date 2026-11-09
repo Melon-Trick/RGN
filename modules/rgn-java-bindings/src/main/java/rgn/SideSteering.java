@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringPassingInput;
 import rgn.internal.ffm.RgnSteeringSideGuide;
 import rgn.internal.ffm.RgnSteeringSideReport;
+import rgn.internal.transport.NativeStatus;
 
 /** Lateral steering preferences relative to a host-observed guide. */
 public final class SideSteering {
@@ -86,7 +88,7 @@ public final class SideSteering {
                 RgnSteeringSideGuide.minimumOffset(input, guide.minimumOffset());
                 RgnSteeringSideGuide.maximumOffset(input, guide.maximumOffset());
                 RgnSteeringSideGuide.side(input, side.wire);
-                var status = Status.fromWire(operation.invoke(wire, input, output));
+                var status = NativeStatus.decode(operation.invoke(wire, input, output));
                 var normal = RgnSteeringSideReport.hasNormal(output) == 0 ? Optional.<PlaneCorrection>empty()
                     : Optional.of(SteeringWire.readPlaneCorrection(RgnSteeringSideReport.normal(output)));
                 return new Outcome(status, Issue.fromWire(RgnSteeringSideReport.issue(output)), normal,

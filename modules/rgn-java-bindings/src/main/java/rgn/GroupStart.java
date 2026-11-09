@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.util.List;
 import rgn.GroundExecution.Observation;
@@ -10,6 +11,7 @@ import rgn.GroundRequest.Revision;
 import rgn.internal.ffm.RgnGroupStartMember;
 import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.NativeStatus;
 
 /** Verifies a synchronous start against the native reference paths and a complete snapshot. */
 public final class GroupStart {
@@ -105,7 +107,7 @@ public final class GroupStart {
             }
             GroupWire.requireSize(index, memberCount);
             var result = RgnGroupStartReport.allocate(call);
-            var status = Status.fromWire(invoke.verify(call, nativeMembers, result));
+            var status = NativeStatus.decode(invoke.verify(call, nativeMembers, result));
             return GroupWire.report(status, result);
         }
     }

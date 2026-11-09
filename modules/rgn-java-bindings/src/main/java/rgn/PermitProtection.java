@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalDouble;
@@ -18,6 +19,7 @@ import rgn.internal.ffm.RgnPermitEffectKey;
 import rgn.internal.ffm.RgnPermitProtectionReport;
 import rgn.internal.ffm.RgnPhasePermitInput;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -78,7 +80,7 @@ public final class PermitProtection implements AutoCloseable {
             // A fixed set of wire buffers is allocated once and reused across effects.
             var registration = new PermitProtection(lifetime);
             var address = call.allocate(ADDRESS);
-            var status = Status.fromWire(RgnNative.rgnPermitProtectionCreate(identity, maximumBytes, address));
+            var status = NativeStatus.decode(RgnNative.rgnPermitProtectionCreate(identity, maximumBytes, address));
             if (status != Status.READY) {
                 throw new ExecutionException(status, null);
             }
@@ -149,7 +151,7 @@ public final class PermitProtection implements AutoCloseable {
     }
 
     private Report read(int status) {
-        return new Report(Status.fromWire(status), State.decode(RgnPermitProtectionReport.state(output)),
+        return new Report(NativeStatus.decode(status), State.decode(RgnPermitProtectionReport.state(output)),
             RgnPermitProtectionReport.hasProtection(output) == 0 ? OptionalDouble.empty()
                 : OptionalDouble.of(RgnPermitProtectionReport.protectedUntil(output)),
             RgnPermitProtectionReport.work(output));
@@ -174,7 +176,7 @@ public final class PermitProtection implements AutoCloseable {
         if (handle.equals(MemorySegment.NULL)) {
             return;
         }
-        var status = Status.fromWire(RgnNative.rgnPermitProtectionDestroy(handle));
+        var status = NativeStatus.decode(RgnNative.rgnPermitProtectionDestroy(handle));
         if (status != Status.READY) {
             throw new ExecutionException(status, null);
         }

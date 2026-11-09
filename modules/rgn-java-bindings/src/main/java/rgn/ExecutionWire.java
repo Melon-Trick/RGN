@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
 import rgn.GroundExecution.Authority;
@@ -25,6 +26,7 @@ import rgn.internal.ffm.RgnExecutionSamples;
 import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnReferenceSample;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.transport.NativeStatus;
 
 final class ExecutionWire {
     private static final Authority[] AUTHORITIES = Authority.values();
@@ -52,7 +54,7 @@ final class ExecutionWire {
         RgnExecutionReceipt.sequence(output, value.sequence());
         RgnExecutionReceipt.disposition(output, value.disposition().wire());
         RgnExecutionReceipt.issue(output, value.issue().wire());
-        RgnExecutionReceipt.movement(output, value.movement().wire);
+        RgnExecutionReceipt.movement(output, NativeStatus.encode(value.movement()));
         RgnExecutionReceipt.hasObservation(output, value.observation().isPresent() ? 1 : 0);
         if (value.observation().isPresent()) {
             write(RgnExecutionReceipt.observation(output), value.observation().get());
@@ -100,7 +102,7 @@ final class ExecutionWire {
             decode(RgnExecutionReport.phase(value), PHASES),
             decode(RgnExecutionReport.authority(value), AUTHORITIES),
             decode(RgnExecutionReport.issue(value), ISSUES),
-            Status.fromWire(RgnExecutionReport.movement(value)), RgnExecutionReport.work(value),
+            NativeStatus.decode(RgnExecutionReport.movement(value)), RgnExecutionReport.work(value),
             RgnExecutionReport.movementIndex(value), RgnExecutionReport.pendingSequence(value),
             RgnExecutionReport.elapsed(value), RgnExecutionReport.movementElapsed(value),
             RgnExecutionReport.interruptionRequested(value) != 0, arrival);

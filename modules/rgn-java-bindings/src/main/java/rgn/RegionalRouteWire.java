@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
@@ -23,6 +24,7 @@ import rgn.internal.ffm.RgnRegionalRouteHost;
 import rgn.internal.ffm.RgnRegionalRouteInput;
 import rgn.internal.ffm.RgnRegionalRouteReport;
 import rgn.internal.ffm.RgnRegionalRouteStep;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -51,7 +53,7 @@ final class RegionalRouteWire {
 
     private int failed(Throwable error) {
         failure = error;
-        return Status.CALLBACK_FAILURE.wire;
+        return NativeStatus.encode(Status.CALLBACK_FAILURE);
     }
 
     MemorySegment host(Arena call, Arena lifetime) {
@@ -67,7 +69,7 @@ final class RegionalRouteWire {
         try {
             var value = host.evaluate(state, available);
             int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
-            if (status == Status.READY.wire) {
+            if (status == NativeStatus.encode(Status.READY)) {
                 output.reinterpret(JAVA_DOUBLE.byteSize()).set(JAVA_DOUBLE, 0, value.heuristic());
             }
             return status;
@@ -81,12 +83,12 @@ final class RegionalRouteWire {
         try {
             var value = host.expand(state, capacity, available);
             int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
-            if (status != Status.READY.wire) {
+            if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
             int size = value.edges().size();
             if (size > capacity) {
-                return Status.MEMORY_LIMIT.wire;
+                return NativeStatus.encode(Status.MEMORY_LIMIT);
             }
             // Serialize only N emitted records into the caller's E-slot
             // buffer. No secondary wire allocation is needed for expansion.
@@ -113,7 +115,7 @@ final class RegionalRouteWire {
         try {
             var value = host.anchor(state, available);
             int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
-            if (status == Status.READY.wire) {
+            if (status == NativeStatus.encode(Status.READY)) {
                 var wire = output.reinterpret(RgnRegionalAnchor.sizeof());
                 GroundWire.write(RgnRegionalAnchor.region(wire), value.anchor().region());
                 RgnRegionalAnchor.local(wire, value.anchor().local());
@@ -129,7 +131,7 @@ final class RegionalRouteWire {
         try {
             var value = host.port(from, target, action, available);
             int status = HostCallbacks.outcome(value.status(), value.work(), available, work);
-            if (status == Status.READY.wire) {
+            if (status == NativeStatus.encode(Status.READY)) {
                 var wire = output.reinterpret(RgnRegionalPort.sizeof());
                 RgnRegionalPort.present(wire, value.port().isPresent() ? 1 : 0);
                 value.port().ifPresent(port -> {
@@ -164,7 +166,7 @@ final class RegionalRouteWire {
     }
 
     static Report report(MemorySegment value) {
-        return new Report(Status.fromWire(RgnRegionalRouteReport.status(value)),
+        return new Report(NativeStatus.decode(RgnRegionalRouteReport.status(value)),
             GroundWire.revision(RgnRegionalRouteReport.topology(value)), RgnRegionalRouteReport.pathSteps(value),
             RgnRegionalRouteReport.work(value), RgnRegionalRouteReport.sourceCalls(value),
             RgnRegionalRouteReport.expansions(value), RgnRegionalRouteReport.peakSearchBytes(value),

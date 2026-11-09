@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -17,6 +18,7 @@ import rgn.internal.ffm.RgnSmoothingKnot;
 import rgn.internal.ffm.RgnSmoothingPassInfo;
 import rgn.internal.ffm.RgnSmoothingPhase;
 import rgn.internal.ffm.RgnSmoothingTrial;
+import rgn.internal.transport.NativeStatus;
 
 /** A synchronous borrow of one native pass. Every operation charges the smoothing grant. */
 public final class SmoothingPass {
@@ -61,7 +63,7 @@ public final class SmoothingPass {
         if (!active()) {
             return new Info(Status.STALE, 0, 0, 0, 0, 0, 0, false);
         }
-        var status = Status.fromWire(RgnNative.rgnSmoothingPassRead(token, info));
+        var status = NativeStatus.decode(RgnNative.rgnSmoothingPassRead(token, info));
         return new Info(status, RgnSmoothingPassInfo.phases(info),
             RgnSmoothingPassInfo.position(info), RgnSmoothingPassInfo.windowEnd(info),
             RgnSmoothingPassInfo.attemptsRemaining(info), RgnSmoothingPassInfo.availableWork(info),
@@ -73,7 +75,7 @@ public final class SmoothingPass {
         if (!active()) {
             return new PhaseResult(Status.STALE, Optional.empty());
         }
-        var status = Status.fromWire(RgnNative.rgnSmoothingPassPhase(token, index, phase));
+        var status = NativeStatus.decode(RgnNative.rgnSmoothingPassPhase(token, index, phase));
         var value = status == Status.READY
             ? Optional.of(new TimedPhase(GroundWire.phase(RgnSmoothingPhase.phase(phase)),
                   RgnSmoothingPhase.begin(phase), RgnSmoothingPhase.end(phase)))
@@ -82,7 +84,7 @@ public final class SmoothingPass {
     }
 
     public Status keep() {
-        return active() ? Status.fromWire(RgnNative.rgnSmoothingPassKeep(token)) : Status.STALE;
+        return active() ? NativeStatus.decode(RgnNative.rgnSmoothingPassKeep(token)) : Status.STALE;
     }
 
     /** Try replacing the run from the cursor to the exclusive end. */
@@ -90,7 +92,7 @@ public final class SmoothingPass {
         if (!active()) {
             return new Trial(Status.STALE, false);
         }
-        var status = Status.fromWire(RgnNative.rgnSmoothingPassShortcut(token, end, trial));
+        var status = NativeStatus.decode(RgnNative.rgnSmoothingPassShortcut(token, end, trial));
         return new Trial(status, RgnSmoothingTrial.accepted(trial) != 0);
     }
 
@@ -136,14 +138,14 @@ public final class SmoothingPass {
             Status status;
             if (constraints == null) {
                 status =
-                    Status.fromWire(RgnNative.rgnSmoothingPassReshape(token, wire, count, trial));
+                    NativeStatus.decode(RgnNative.rgnSmoothingPassReshape(token, wire, count, trial));
             } else {
                 var checks = RgnSmoothingCurveConstraints.allocate(transfer);
                 RgnSmoothingCurveConstraints.maximumAccelerationError(
                     checks, constraints.maximumAccelerationError());
                 RgnSmoothingCurveConstraints.zeroBoundaryAcceleration(
                     checks, constraints.zeroBoundaryAcceleration() ? 1 : 0);
-                status = Status.fromWire(RgnNative.rgnSmoothingPassReshapeConstrained(
+                status = NativeStatus.decode(RgnNative.rgnSmoothingPassReshapeConstrained(
                     token, wire, count, checks, trial));
             }
             return new Trial(status, RgnSmoothingTrial.accepted(trial) != 0);

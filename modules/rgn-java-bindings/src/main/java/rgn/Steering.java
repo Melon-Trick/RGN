@@ -21,6 +21,8 @@ import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringExtendedReport;
 import rgn.internal.ffm.RgnSteeringSelectionReport;
 import rgn.internal.ffm.RgnSteeringTerm;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.NativeStatus;
 
 /** Synchronous native velocity preferences for an observation supplied by the host. */
 public final class Steering {
@@ -240,7 +242,7 @@ public final class Steering {
     private static final SteeringTargets TARGETS = new SteeringTargets();
 
     public static Steering load(Path path) throws IOException {
-        GroundPlanner.loadLibrary(path);
+        NativeLibrary.load(path);
         return new Steering();
     }
 
@@ -302,7 +304,7 @@ public final class Steering {
         Objects.requireNonNull(composition);
         return withWire(input, (wire, request) -> {
             var output = RgnSteeringExtendedReport.allocate(wire);
-            var status = Status.fromWire(RgnNative.rgnSteeringComposeExtended(request,
+            var status = NativeStatus.decode(RgnNative.rgnSteeringComposeExtended(request,
                 wire.extendedComposition(composition), output));
             return readExtended(status, output, wire.used());
         }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()));
@@ -313,7 +315,7 @@ public final class Steering {
         Objects.requireNonNull(observations);
         return withWire(input, (wire, request) -> {
             var output = RgnSteeringExtendedReport.allocate(wire);
-            var status = Status.fromWire(RgnNative.rgnSteeringRecipeCompose(recipe, request,
+            var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeCompose(recipe, request,
                 wire.extendedComposition(observations),
                 spring == null ? MemorySegment.NULL : wire.springSettings(spring), output));
             return readExtended(status, output, wire.used());
@@ -359,7 +361,7 @@ public final class Steering {
     private static SelectionReport composeSelection(Input input, NativeCall operation) {
         return withWire(input, (wire, request) -> {
             var output = RgnSteeringSelectionReport.allocate(wire);
-            var status = Status.fromWire(operation.run(wire, request, output));
+            var status = NativeStatus.decode(operation.run(wire, request, output));
             return new SelectionReport(readExtended(status, RgnSteeringSelectionReport.selected(output), wire.used()),
                 RgnSteeringSelectionReport.hasBranch(output) == 0 ? OptionalLong.empty()
                     : OptionalLong.of(RgnSteeringSelectionReport.branch(output)));
@@ -381,7 +383,7 @@ public final class Steering {
     private static Report call(Input input, NativeCall operation) {
         return withWire(input, (wire, request) -> {
             var result = RgnSteeringReport.allocate(wire);
-            var status = Status.fromWire(operation.run(wire, request, result));
+            var status = NativeStatus.decode(operation.run(wire, request, result));
             return SteeringWire.report(status, result, wire.used());
         }, Function.identity());
     }

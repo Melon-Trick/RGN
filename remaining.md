@@ -98,6 +98,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   objectifs et génération restrictive en Java, sous permissions, avec plans
   trois domaines et réparations qualifiés sur Windows/Linux x64. Les autres
   écarts de l'audit restent ouverts.
+  Le [rangement Java T172](docs/architecture.md#java-family-packages) devient
+  prioritaire à la demande utilisateur : mécanismes runtime/transport communs
+  et contrôles directionnels sont [extraits et qualifiés](docs/build.md#java-binding-runtime-packages).
+  La migration des autres familles et du chaînage reste ouverte ; aucun point
+  global n'est fermé par ce premier lot.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

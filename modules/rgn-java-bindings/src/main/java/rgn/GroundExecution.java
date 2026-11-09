@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -23,6 +24,7 @@ import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnRegionalExecutionFrontier;
 import rgn.internal.ffm.RgnRegionalStopped;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -372,7 +374,7 @@ public final class GroundExecution {
         plan.enterNative();
         try (var call = Arena.ofConfined()) {
             var frontier = RgnRegionalExecutionFrontier.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnRegionalExecutionFrontier(handle, frontier));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalExecutionFrontier(handle, frontier));
             return switch (status) {
                 case READY -> Optional.of(new RegionalFrontier(
                     GroundWire.revision(RgnRegionalExecutionFrontier.permit(frontier)),
@@ -390,7 +392,7 @@ public final class GroundExecution {
         plan.enterNative();
         try (var call = Arena.ofConfined()) {
             var stopped = RgnRegionalStopped.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnRegionalExecutionStopped(handle, stopped));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalExecutionStopped(handle, stopped));
             return switch (status) {
                 case READY -> Optional.of(new RegionalStop(ExecutionWire.observation(RgnRegionalStopped.observation(stopped)),
                     RgnRegionalStopped.topologyIdentity(stopped), RgnRegionalStopped.destination(stopped)));
@@ -442,7 +444,7 @@ public final class GroundExecution {
             successor.enterNative();
             try {
                 GroundWire.write(revision, permit);
-                status = Status.fromWire(RgnNative.rgnRegionalExecutionStage(handle, successor.handle(),
+                status = NativeStatus.decode(RgnNative.rgnRegionalExecutionStage(handle, successor.handle(),
                     revision, maximumRegionalBytes));
                 if (plan.callbackFailure() != null) {
                     throw new ExecutionException(status, plan.callbackFailure());
@@ -464,7 +466,7 @@ public final class GroundExecution {
         plan.enterNative();
         try (var call = Arena.ofConfined()) {
             var bytes = call.allocate(JAVA_LONG);
-            var status = Status.fromWire(RgnNative.rgnRegionalExecutionResidentBytes(handle, bytes));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalExecutionResidentBytes(handle, bytes));
             if (status != Status.READY) {
                 throw new ExecutionException(status, plan.callbackFailure());
             }
@@ -513,7 +515,7 @@ public final class GroundExecution {
         try {
             GroundWire.write(revision, currentSource);
             RgnExecutionSamples.work(samples, 0);
-            var status = Status.fromWire(RgnNative.rgnExecutionSample(handle, sequence, revision,
+            var status = NativeStatus.decode(RgnNative.rgnExecutionSample(handle, sequence, revision,
                 maximumWork, samples));
             return ExecutionWire.samples(samples, status);
         } finally {
@@ -522,7 +524,7 @@ public final class GroundExecution {
     }
 
     private Report finish(int code) {
-        var status = Status.fromWire(code);
+        var status = NativeStatus.decode(code);
         if (status != Status.READY) {
             throw new ExecutionException(status, plan.callbackFailure());
         }

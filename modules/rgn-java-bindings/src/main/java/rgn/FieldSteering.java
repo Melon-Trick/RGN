@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
@@ -25,6 +26,7 @@ import rgn.internal.ffm.RgnSteeringSurfaceReference;
 import rgn.internal.ffm.RgnSteeringSurfaceSample;
 import rgn.internal.ffm.RgnSteeringTerrainSettings;
 import rgn.internal.ffm.RgnSteeringVectorSample;
+import rgn.internal.transport.NativeStatus;
 
 /** Local preferences from host-supplied samples, bound to an exact body and field epoch. */
 public final class FieldSteering {
@@ -150,7 +152,7 @@ public final class FieldSteering {
                 var observed = RgnSteeringFieldObservation.allocate(wire);
                 var output = RgnSteeringSampleReport.allocate(wire);
                 writeObserved(observed, current);
-                var status = Status.fromWire(operation.invoke(wire, observed, output));
+                var status = NativeStatus.decode(operation.invoke(wire, observed, output));
                 var preference = RgnSteeringSampleReport.hasPreference(output) == 0 ? Optional.<T>empty()
                     : Optional.of(read.apply(RgnSteeringSampleReport.value(output)));
                 return new Outcome<>(status, Issue.fromWire(RgnSteeringSampleReport.issue(output)), preference,

@@ -1,0 +1,165 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.nio.file.Path;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.internal.ffm.RgnBounds;
+import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnRevision;
+import rgn.internal.ffm.RgnState;
+import rgn.internal.ffm.RgnVec3;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.NativeStatus;
+import rgn.motion.controls.PlanarControls;
+
+public final class BindingRuntimeContract {
+    private BindingRuntimeContract() {}
+    public static void main(String[] args) throws Exception {
+        if (args.length == 2)
+            BindingPackageContract.verifyPackage(args);
+        var path = Path.of(args[0]);
+        loading(path);
+        statuses();
+        values();
+        lifetime();
+        controls(path);
+        System.out.println(
+            "PASS binding runtime: loading/ABI, statuses, values, lifetime, controls");
+    }
+    private static void loading(Path path) throws Exception {
+        NativeLibrary.load(path);
+        // Distinct public façades all use the same loader and canonical location.
+        GroundPlanner.load(path.getParent().resolve(".").resolve(path.getFileName()));
+        VolumePlanner.load(path);
+        Steering.load(path);
+        var failure = new AtomicReference<Throwable>();
+        var thread = new Thread(() -> {
+            try {
+                NativeLibrary.load(path);
+            } catch (Throwable thrown) {
+                failure.set(thrown);
+            }
+        });
+        thread.start();
+        thread.join();
+        if (failure.get() != null)
+            throw new AssertionError(failure.get());
+        try {
+            // This existing file must be refused before any attempted native load.
+            NativeLibrary.load(path.getParent());
+            throw new AssertionError("another location accepted");
+        } catch (IllegalStateException expected) {
+        }
+        require(RgnNative.rgnAbiVersion() == RgnNative.rgnAbiCurrent(), "actual native ABI");
+    }
+    private static void statuses() {
+        for (var status : Status.values())
+            require(NativeStatus.decode(NativeStatus.encode(status)) == status,
+                "closed status roundtrip");
+        require(NativeStatus.decode(RgnNative.rgnReady()) == Status.READY
+                && NativeStatus.encode(Status.AUTHORITY_UNRESOLVED)
+                    == RgnNative.rgnAuthorityUnresolved(),
+            "mapping uses native codes, not Java ordinal as an ABI");
+        for (int code : new int[] {-1, Integer.MAX_VALUE}) {
+            try {
+                NativeStatus.decode(code);
+                throw new AssertionError("unknown status accepted");
+            } catch (LinkageError expected) {
+            }
+        }
+    }
+    private static void values() {
+        try (var arena = Arena.ofConfined()) {
+            var point = RgnVec3.allocate(arena);
+            var revision = RgnRevision.allocate(arena);
+            var bounds = RgnBounds.allocate(arena);
+            var state = RgnState.allocate(arena);
+            var vector = new Vec3(1e12 + .25, -3.5, 7.75);
+            var source = new Revision(0x123456789ABCDEFL, Long.MAX_VALUE);
+            var box = new Bounds(vector, new Vec3(vector.x() + 1, 2, 9));
+            GeometryWire.write(point, vector);
+            GeometryWire.write(revision, source);
+            GeometryWire.write(bounds, box);
+            require(GeometryWire.point(point).equals(vector)
+                    && GeometryWire.revision(revision).equals(source)
+                    && GeometryWire.bounds(bounds).equals(box),
+                "double coordinates and identities are unchanged");
+            for (var support : new OptionalLong[] {
+                     OptionalLong.empty(), OptionalLong.of(0), OptionalLong.of(23)}) {
+                var observed = new State(vector, new Vec3(-1, 2, -3), support, Long.MAX_VALUE);
+                GeometryWire.write(state, observed);
+                require(GeometryWire.state(state).equals(observed),
+                    "absence and support zero remain distinct");
+                GeometryWire.write(state, new State(vector, vector, OptionalLong.empty(), 0));
+                require(
+                    GeometryWire.state(state).support().isEmpty(), "no stale support bit on reuse");
+            }
+        }
+    }
+    private static void lifetime() throws InterruptedException {
+        MemorySegment expired;
+        try (var arena = Arena.ofConfined()) {
+            var memory = RgnVec3.allocate(arena);
+            expired = memory;
+            GeometryWire.write(memory, new Vec3(1, 2, 3));
+            var failure = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    GeometryWire.point(memory);
+                } catch (Throwable thrown) {
+                    failure.set(thrown);
+                }
+            });
+            thread.start();
+            thread.join();
+            require(failure.get() instanceof WrongThreadException,
+                "confined input is not accessed cross-thread");
+            try {
+                GeometryWire.write(arena.allocate(8), new Vec3(1, 2, 3));
+                throw new AssertionError("undersized layout accepted");
+            } catch (IndexOutOfBoundsException expected) {
+            }
+        }
+        try {
+            GeometryWire.point(expired);
+            throw new AssertionError("expired memory read");
+        } catch (IllegalStateException expected) {
+        }
+    }
+    private static void controls(Path path) throws Exception {
+        var controls = PlanarControls.load(path);
+        var up = new Vec3(0, 1, 0);
+        var settings = new PlanarControls.Settings(up, .01, 1e-12, true);
+        var east = new Vec3(1, 0, 0);
+        var forward = controls.select(east, east, settings);
+        var sideways = controls.select(east, new Vec3(0, 0, 1), settings);
+        require(forward.status() == Status.READY && forward.longitudinal() == 1
+                && forward.lateral() == 0,
+            "actual native forward selection");
+        require(sideways.status() == Status.READY && sideways.longitudinal() == 0
+                && sideways.lateral() == -1,
+            "camera-relative action uses the native calculation");
+        var invalid = controls.select(
+            east, east, new PlanarControls.Settings(new Vec3(0, 0, 0), .01, 1e-12, true));
+        require(invalid.status() == Status.INVALID && invalid.longitudinal() == 0
+                && invalid.lateral() == 0,
+            "actual native refusal is decoded and neutral");
+        require(
+            PlanarControls.class.getResource("/rgn/motion/controls/PlanarControls.class") != null
+                && PlanarControls.class.getResource("/rgn/PlanarControls.class") == null,
+            "one active public controls type, no stale old-package class");
+    }
+    private static void require(boolean value, String message) {
+        if (!value)
+            throw new AssertionError(message);
+    }
+}

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
@@ -67,6 +68,7 @@ import rgn.internal.ffm.RgnSteeringSelectedPhaseReport;
 import rgn.internal.ffm.RgnValidateSteeringPhase;
 import rgn.internal.ffm.RgnValidateSteeringBoundary;
 import rgn.internal.ffm.RgnVec3;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
@@ -303,14 +305,14 @@ public final class SteeringPhase implements AutoCloseable {
 
         public Query<Reference> sample(double time) {
             requireActive();
-            var status = Status.fromWire(RgnNative.rgnSteeringTrajectorySample(token, time, reference));
+            var status = NativeStatus.decode(RgnNative.rgnSteeringTrajectorySample(token, time, reference));
             return new Query<>(status, status == Status.READY ? Optional.of(ExecutionWire.reference(reference))
                                                              : Optional.empty());
         }
 
         public Query<Bounds> bounds(double begin, double end) {
             requireActive();
-            var status = Status.fromWire(RgnNative.rgnSteeringTrajectoryBounds(token, begin, end, bounds));
+            var status = NativeStatus.decode(RgnNative.rgnSteeringTrajectoryBounds(token, begin, end, bounds));
             return new Query<>(status, status == Status.READY
                 ? Optional.of(new Bounds(GroundWire.point(RgnBounds.minimum(bounds)),
                     GroundWire.point(RgnBounds.maximum(bounds)))) : Optional.empty());
@@ -501,7 +503,7 @@ public final class SteeringPhase implements AutoCloseable {
                     conditional ? intent : MemorySegment.NULL, nativeHost, nativeBoundary,
                     command, permit, selected);
             }
-            var status = Status.fromWire(code);
+            var status = NativeStatus.decode(code);
             var report = RgnSteeringPhaseReport.hasExecution(output) != 0
                 ? execution.readNativeReport(RgnSteeringPhaseReport.execution(output)) : previous;
             if (plan.callbackFailure() != null) {
@@ -519,7 +521,7 @@ public final class SteeringPhase implements AutoCloseable {
 
     private Query<Frontier> readFrontier(Arena arena) {
         var output = RgnSteeringFrontier.allocate(arena);
-        var status = Status.fromWire(RgnNative.rgnSteeringReadFrontier(plan.handle(), output));
+        var status = NativeStatus.decode(RgnNative.rgnSteeringReadFrontier(plan.handle(), output));
         return new Query<>(status, status == Status.READY
             ? Optional.of(new Frontier(ExecutionWire.observation(RgnSteeringFrontier.observed(output)),
                 ExecutionWire.readRevision(RgnSteeringFrontier.frame(output)).orElseThrow(),
@@ -540,7 +542,7 @@ public final class SteeringPhase implements AutoCloseable {
             var reference = RgnRevision.allocate(call);
             GroundWire.write(source, world);
             GroundWire.write(reference, frame);
-            return Status.fromWire(RgnNative.rgnSteeringPublishWorld(plan.handle(), source, reference));
+            return NativeStatus.decode(RgnNative.rgnSteeringPublishWorld(plan.handle(), source, reference));
         } finally {
             plan.leaveNative();
         }
@@ -885,7 +887,7 @@ public final class SteeringPhase implements AutoCloseable {
                     trajectory.active = false;
                 }
             } catch (SteeringWire.Failure failure) {
-                return failure.status.wire;
+                return NativeStatus.encode(failure.status);
             } catch (Throwable failure) {
                 return callbacks.failed(failure);
             }
@@ -922,7 +924,7 @@ public final class SteeringPhase implements AutoCloseable {
 
     private static Diagnostics readDiagnostics(Status status, MemorySegment output, MemorySegment selected,
                                                long wireBytes) {
-        var preferenceStatus = Status.fromWire(RgnSteeringPhaseReport.preferenceStatus(output));
+        var preferenceStatus = NativeStatus.decode(RgnSteeringPhaseReport.preferenceStatus(output));
         var nativePreference = RgnSteeringPhaseReport.preference(output);
         var preference = preferenceStatus == Status.ABSENT ? Optional.<ExtendedReport>empty() :
             Optional.of(Steering.readExtended(preferenceStatus, nativePreference, wireBytes));

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.util.List;
 import java.util.Objects;
@@ -20,6 +21,7 @@ import rgn.internal.ffm.RgnAvoidanceTrace;
 import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnGroupStopBounds;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.NativeStatus;
 
 /** Verifies a host trajectory against a bounded snapshot of independent actors. */
 public final class AvoidanceTrace {
@@ -79,7 +81,7 @@ public final class AvoidanceTrace {
             var callback = new GroupWire.BoundsCallback(user -> trace.bounds());
             RgnAvoidanceTrace.bounds(candidate, RgnGroupStopBounds.allocate(callback::bounds, call));
             var result = RgnGroupStartReport.allocate(call);
-            var status = Status.fromWire(invoke.verify(call, candidate, result));
+            var status = NativeStatus.decode(invoke.verify(call, candidate, result));
             callback.rethrow("RGN avoidance trace bounds callback failed");
             return GroupWire.report(status, result);
         }

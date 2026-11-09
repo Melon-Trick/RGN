@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,7 @@ import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnGroupStopBounds;
 import rgn.internal.ffm.RgnGroupStopMember;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
@@ -95,7 +97,7 @@ public final class GroupStop {
             }
             GroupWire.requireSize(index, memberCount);
             var result = RgnGroupStartReport.allocate(call);
-            var status = Status.fromWire(invoke.verify(call, nativeMembers, result));
+            var status = NativeStatus.decode(invoke.verify(call, nativeMembers, result));
             callbacks.rethrow("RGN group stop bounds callback failed");
             return GroupWire.report(status, result);
         }

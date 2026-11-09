@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
@@ -51,6 +52,7 @@ import rgn.internal.ffm.RgnSteeringTrailSample;
 import rgn.internal.ffm.RgnSteeringWanderInput;
 import rgn.internal.ffm.RgnSteeringWanderReport;
 import rgn.internal.ffm.RgnVec3;
+import rgn.internal.transport.NativeStatus;
 
 /** Synchronous target proposals from host observations, with no retained world state. */
 public final class SteeringTargets {
@@ -442,7 +444,7 @@ public final class SteeringTargets {
     }
 
     static <T> Outcome<T> outcome(int status, MemorySegment diagnostics, SteeringWire wire, Supplier<T> read) {
-        return new Outcome<>(Status.fromWire(status),
+        return new Outcome<>(NativeStatus.decode(status),
             Issue.fromWire(RgnSteeringTargetDiagnostics.issue(diagnostics)),
             RgnSteeringTargetDiagnostics.hasTarget(diagnostics) == 0 ? Optional.empty() : Optional.of(read.get()),
             RgnSteeringTargetDiagnostics.work(diagnostics), wire.used(),

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +49,7 @@ import rgn.internal.ffm.RgnNavigationExecution;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
@@ -125,7 +127,7 @@ final class NavigationSectionReportWire {
         MemorySegment profile, boolean repair, ReportBudget budget) {
         try (var call = Arena.ofConfined()) {
             var input = RgnNavigationSectionInfo.allocate(call);
-            var status = Status.fromWire(
+            var status = NativeStatus.decode(
                 RgnNative.rgnNavigationProfileInspectSections(profile, repair ? 1 : 0, input));
             if (status != Status.READY)
                 throw new LinkageError("Native section inspection failed: " + status);
@@ -221,7 +223,7 @@ final class NavigationSectionReportWire {
         try (var call = Arena.ofConfined()) {
             var key = RgnSteeringKey.allocate(call);
             for (int i = 0; i < count; ++i) {
-                var status = Status.fromWire(
+                var status = NativeStatus.decode(
                     RgnNative.rgnNavigationProfileSmoothingKey(profile, repair ? 1 : 0, i, key));
                 if (status != Status.READY)
                     throw new LinkageError("Native smoothing key inspection failed: " + status);

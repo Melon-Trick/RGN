@@ -16,6 +16,8 @@ import rgn.GroundRequest.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnVec3;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -34,7 +36,7 @@ public final class RegionalWorld implements AutoCloseable {
 
     public static RegionalWorld open(Path library, Revision revision, Vec3 gravity, Validator validator)
         throws IOException {
-        GroundPlanner.loadLibrary(library);
+        NativeLibrary.load(library);
         return open(revision, gravity, validator);
     }
 
@@ -51,7 +53,7 @@ public final class RegionalWorld implements AutoCloseable {
             GroundWire.write(source, revision);
             GroundWire.write(acceleration, gravity);
             var output = call.allocate(ADDRESS);
-            var status = Status.fromWire(RgnNative.rgnRegionalWorldCreate(source, acceleration,
+            var status = NativeStatus.decode(RgnNative.rgnRegionalWorldCreate(source, acceleration,
                 callbacks.groundHost(call, validator, lifetime), output));
             handle = output.get(ADDRESS, 0);
             if (status != Status.READY) {
@@ -99,7 +101,7 @@ public final class RegionalWorld implements AutoCloseable {
         if (!lifetime.scope().isAlive()) {
             return;
         }
-        var status = Status.fromWire(RgnNative.rgnRegionalWorldDestroy(handle));
+        var status = NativeStatus.decode(RgnNative.rgnRegionalWorldDestroy(handle));
         if (status != Status.READY) {
             throw failure(status);
         }

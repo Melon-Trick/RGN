@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import rgn.GroundPlanner.HostCallbacks;
@@ -15,6 +16,7 @@ import rgn.internal.ffm.RgnRegionalLoad;
 import rgn.internal.ffm.RgnRegionalPlanInput;
 import rgn.internal.ffm.RgnRegionalStoppedInput;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.transport.NativeStatus;
 
 final class RegionalRefinementWire implements AutoCloseable {
     private final Provider provider;
@@ -37,22 +39,22 @@ final class RegionalRefinementWire implements AutoCloseable {
             var requested = GroundWire.revision(region.reinterpret(RgnRevision.sizeof()));
             var result = provider.load(requested, bytes, available);
             int status = HostCallbacks.outcome(result.status(), result.work(), available, work);
-            if (status != Status.READY.wire) {
+            if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
             var value = result.region();
             if (!requested.equals(value.revision())) {
-                return Status.STALE.wire;
+                return NativeStatus.encode(Status.STALE);
             }
             int nodeCount = value.nodes().size();
             int edgeCount = value.edges().size();
             long nodeBytes = nodeCount * RgnRegionalLocalNode.sizeof();
             if (nodeBytes > bytes || edgeCount > (bytes - nodeBytes) / RgnRegionalLocalEdge.sizeof()) {
-                return Status.MEMORY_LIMIT.wire;
+                return NativeStatus.encode(Status.MEMORY_LIMIT);
             }
             long encodeWork = (long) nodeCount + edgeCount;
             if (encodeWork > available - result.work()) {
-                return Status.WORK_LIMIT.wire;
+                return NativeStatus.encode(Status.WORK_LIMIT);
             }
             HostCallbacks.outcome(Status.READY, result.work() + encodeWork, available, work);
             // O(N+E) wire payload for one region. Its arena is released before

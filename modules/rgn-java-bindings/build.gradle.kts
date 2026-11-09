@@ -304,7 +304,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java",
+    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
@@ -431,6 +431,8 @@ val testGroundParityJava = bindingTest("testGroundParityJava", "rgn.GroundParity
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
 bindingTest("testNaturalCubicJava", "rgn.NaturalCubicContract")
 bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = true)
+val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
+bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
 
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
@@ -460,5 +462,5 @@ tasks.named("check") {
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
         testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava,
-        testSteeringRecipeJava, testSteeringRecipePhaseJava)
+        testSteeringRecipeJava, testSteeringRecipePhaseJava, testBindingRuntimeJava)
 }

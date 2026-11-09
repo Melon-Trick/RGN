@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -14,6 +15,7 @@ import rgn.internal.ffm.RgnAvoidanceSnapshotInput;
 import rgn.internal.ffm.RgnAvoidanceSnapshotReport;
 import rgn.internal.ffm.RgnGroupStartActor;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -63,7 +65,7 @@ public final class AvoidanceSnapshot implements AutoCloseable {
             var input = input(call, snapshot, separation, projection, limits);
             var report = RgnAvoidanceSnapshotReport.allocate(call);
             var result = call.allocate(ADDRESS);
-            var status = Status.fromWire(RgnNative.rgnAvoidanceSnapshotBuild(input, GroupWire.actors(call, actors, count),
+            var status = NativeStatus.decode(RgnNative.rgnAvoidanceSnapshotBuild(input, GroupWire.actors(call, actors, count),
                 count, result, report));
             var handle = result.get(ADDRESS, 0);
             try {
@@ -128,7 +130,7 @@ public final class AvoidanceSnapshot implements AutoCloseable {
         if (handle.equals(MemorySegment.NULL)) {
             return;
         }
-        var status = Status.fromWire(RgnNative.rgnAvoidanceSnapshotDestroy(handle));
+        var status = NativeStatus.decode(RgnNative.rgnAvoidanceSnapshotDestroy(handle));
         if (status != Status.READY) {
             throw new IllegalStateException("Avoidance snapshot close failed: " + status);
         }

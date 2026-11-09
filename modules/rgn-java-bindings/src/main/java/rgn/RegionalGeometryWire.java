@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import rgn.GroundPlanner.HostCallbacks;
@@ -17,6 +18,7 @@ import rgn.internal.ffm.RgnRegionalVolumeView;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVolumeRegionInput;
+import rgn.internal.transport.NativeStatus;
 
 final class RegionalGeometryWire implements AutoCloseable {
     private final Provider provider;
@@ -39,12 +41,12 @@ final class RegionalGeometryWire implements AutoCloseable {
             var requested = GroundWire.revision(region.reinterpret(RgnRevision.sizeof()));
             var result = provider.load(requested, bytes, available);
             int status = HostCallbacks.outcome(result.status(), result.work(), available, work);
-            if (status != Status.READY.wire) {
+            if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
             var value = result.region();
             if (!requested.equals(value.revision())) {
-                return Status.STALE.wire;
+                return NativeStatus.encode(Status.STALE);
             }
             var wire = output.reinterpret(RgnRegionalNativeView.sizeof());
             // One arena owns the current region's arrays and short-lived upcalls.
@@ -54,7 +56,7 @@ final class RegionalGeometryWire implements AutoCloseable {
                 case Ground ground -> ground(wire, ground, bytes, available, result.work(), work);
                 case Volume volume -> volume(wire, volume, bytes, available, result.work(), work);
             };
-            if (status != Status.READY.wire) {
+            if (status != NativeStatus.encode(Status.READY)) {
                 return status;
             }
             GroundWire.write(RgnRegionalNativeView.region(wire), value.revision());
@@ -80,12 +82,12 @@ final class RegionalGeometryWire implements AutoCloseable {
         var geometry = new GroundWire.Geometry(triangles, moves, triangles.size(), moves.size());
         int anchorCount = value.anchors().size();
         if (geometry.moveCount() > value.limits().movementChoices()) {
-            return Status.MEMORY_LIMIT.wire;
+            return NativeStatus.encode(Status.MEMORY_LIMIT);
         }
         long encodeWork = (long) geometry.triangleCount() + geometry.moveCount() + anchorCount;
         int status = charge(geometry.wireBytes() + anchorCount * RgnState.sizeof(), encodeWork,
             bytes, available, used, work);
-        if (status != Status.READY.wire) {
+        if (status != NativeStatus.encode(Status.READY)) {
             return status;
         }
         var config = RgnGroundInput.allocate(transfer);
@@ -122,7 +124,7 @@ final class RegionalGeometryWire implements AutoCloseable {
         var inputs = VolumeWire.inputs(value.variants(), value.moves());
         int status = charge(inputs.wireBytes(), (long) inputs.variantCount() + inputs.moveCount(), bytes,
             available, used, work);
-        if (status != Status.READY.wire) {
+        if (status != NativeStatus.encode(Status.READY)) {
             return status;
         }
         var detail = RgnRegionalVolumeView.allocate(transfer);
@@ -151,10 +153,10 @@ final class RegionalGeometryWire implements AutoCloseable {
 
     private static int charge(long bytes, long encodeWork, long limit, long available, long used, MemorySegment work) {
         if (bytes > limit) {
-            return Status.MEMORY_LIMIT.wire;
+            return NativeStatus.encode(Status.MEMORY_LIMIT);
         }
         if (encodeWork > available - used) {
-            return Status.WORK_LIMIT.wire;
+            return NativeStatus.encode(Status.WORK_LIMIT);
         }
         return HostCallbacks.outcome(Status.READY, used + encodeWork, available, work);
     }

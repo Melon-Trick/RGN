@@ -8,8 +8,8 @@ import net.minecraft.world.phys.Vec2;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
-import rgn.PlanarControls;
-import rgn.PlanarControls.Settings;
+import rgn.motion.controls.PlanarControls;
+import rgn.motion.controls.PlanarControls.Settings;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Mode;
 

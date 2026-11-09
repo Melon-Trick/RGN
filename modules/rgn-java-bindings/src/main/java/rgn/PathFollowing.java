@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -18,6 +19,7 @@ import rgn.internal.ffm.RgnFollowingGuide;
 import rgn.internal.ffm.RgnFollowingSettings;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSessionAdmissionReport;
+import rgn.internal.transport.NativeStatus;
 
 /** Linear guide tracking and bounded local recovery using the native execution owner. */
 public final class PathFollowing {
@@ -125,7 +127,7 @@ public final class PathFollowing {
         plan.enterNative();
         try (var call = Arena.ofConfined()) {
             var output = RgnFollowingGuide.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnFollowingGuide(plan.handle(), output));
+            var status = NativeStatus.decode(RgnNative.rgnFollowingGuide(plan.handle(), output));
             return switch (status) {
                 case READY -> Optional.of(new Guide(GroundWire.revision(RgnFollowingGuide.revision(output)),
                     RgnFollowingGuide.phaseCount(output), RgnFollowingGuide.episode(output)));
@@ -141,7 +143,7 @@ public final class PathFollowing {
         try (var call = Arena.ofConfined()) {
             var wire = new SteeringWire(call, request.maximumWireBytes(), 0);
             var output = RgnFollowingAdmissionReport.allocate(wire);
-            var status = Status.fromWire(RgnNative.rgnFollowingAdmit(plan.handle(), write(wire, request), output));
+            var status = NativeStatus.decode(RgnNative.rgnFollowingAdmit(plan.handle(), write(wire, request), output));
             var admission = RgnFollowingAdmissionReport.admission(output);
             boolean committed = RgnSessionAdmissionReport.committed(admission) != 0;
             var report = RgnSessionAdmissionReport.hasExecution(admission) == 0 ? Optional.<GroundExecution.Report>empty()
@@ -205,7 +207,7 @@ public final class PathFollowing {
         if (RgnFollowingAdmissionReport.hasPolicyReport(output) == 0) {
             return Optional.empty();
         }
-        return Optional.of(new Policy(Status.fromWire(RgnFollowingAdmissionReport.policyStatus(output)),
+        return Optional.of(new Policy(NativeStatus.decode(RgnFollowingAdmissionReport.policyStatus(output)),
             GroundWire.revision(RgnFollowingAdmissionReport.guide(output)),
             GroundWire.revision(RgnFollowingAdmissionReport.permissions(output)),
             GroundWire.revision(RgnFollowingAdmissionReport.policy(output)),

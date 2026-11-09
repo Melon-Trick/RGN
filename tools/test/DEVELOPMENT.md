@@ -3228,3 +3228,11 @@ testSteeringRecipePhaseJava et testDimensionJava (valeurs/transports communs).
 Qualifier le consommateur client PlayerInputContract hors serveur. Vérifier
 l'absence de rgn/PlanarControls.class et la présence de son nouveau package
 dans chaque JAR ; pas de build natif global ou campagne serveur/Studio.
+
+P13 premier lot qualifié : testBindingRuntimeJava/Package, testNativeAbiJava,
+testSteeringRecipePhaseJava et testDimensionJava passent Windows/Linux.
+Le runner Minecraft --check-client-input passe ses cinq catégories par OS ;
+build_connected_client compile aussi Fabric avec les JAR locaux vérifiés,
+sans serveur. Vérifications structurelles : ancien type absent du classpath/
+JAR, corps loader/huit conversions et vingt associations C inchangés.
+Ces contrôles ne terminent pas la migration des 63 autres fichiers racine.

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -19,6 +20,7 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringRecipeInfo;
 import rgn.internal.ffm.RgnSteeringRecipeInput;
 import rgn.internal.ffm.RgnSteeringRecipeReport;
+import rgn.internal.transport.NativeStatus;
 
 /** Owned native axis recipe. Observations and physical admission remain per use.
  * Close explicitly on the creating thread; no native cleanup is delegated to GC.
@@ -99,7 +101,7 @@ public final class SteeringRecipe implements AutoCloseable {
         requireOwner();
         if (handle.equals(MemorySegment.NULL))
             return;
-        var status = Status.fromWire(RgnNative.rgnSteeringRecipeDestroy(handle));
+        var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeDestroy(handle));
         if (status != Status.READY)
             throw new ExecutionException(status, null);
         handle = MemorySegment.NULL;
@@ -146,7 +148,7 @@ public final class SteeringRecipe implements AutoCloseable {
                     // Reserve the inspection buffer before publication: a wire refusal
                     // cannot strand a successfully allocated native owner.
                     var info = RgnSteeringRecipeInfo.allocate(wire);
-                    var status = Status.fromWire(RgnNative.rgnSteeringRecipeCreate(input, address, output));
+                    var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeCreate(input, address, output));
                     var nativeHandle = address.get(ValueLayout.ADDRESS, 0);
                     try {
                         var report = new Report(status, Issue.fromWire(RgnSteeringRecipeReport.issue(output)),
@@ -156,7 +158,7 @@ public final class SteeringRecipe implements AutoCloseable {
                             wire.used());
                         if (status != Status.READY)
                             return new Build(report, Optional.empty());
-                        var inspected = Status.fromWire(RgnNative.rgnSteeringRecipeInspect(nativeHandle, info));
+                        var inspected = NativeStatus.decode(RgnNative.rgnSteeringRecipeInspect(nativeHandle, info));
                         if (inspected != Status.READY)
                             throw new ExecutionException(inspected, null);
                         var remaining = new long[]{limits.maximumKeyBytes()};
@@ -170,7 +172,7 @@ public final class SteeringRecipe implements AutoCloseable {
                         return new Build(report, Optional.of(new SteeringRecipe(nativeHandle, axes, report)));
                     } catch (RuntimeException | Error failure) {
                         if (status == Status.READY) {
-                            var cleanup = Status.fromWire(RgnNative.rgnSteeringRecipeDestroy(nativeHandle));
+                            var cleanup = NativeStatus.decode(RgnNative.rgnSteeringRecipeDestroy(nativeHandle));
                             if (cleanup != Status.READY)
                                 failure.addSuppressed(new ExecutionException(cleanup, null));
                         }

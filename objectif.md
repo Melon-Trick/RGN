@@ -130,10 +130,15 @@ attendent cette remise en ordre.
 
 Réaliser la migration par propriétaires cohérents vers navigation, movement,
 motion (steering/smoothing/avoidance/controls), coordination, dsl et internal.
-La première unité retire au planner Ground le chargement/contrôle ABI, extrait
-les codecs communs et migre les contrôles directionnels avec leurs consommateurs.
-Puis séparer les familles et leurs convertisseurs ; auditer spécialement les
-accès aux propriétaires de plans/callbacks. Ne pas rendre tous les membres
+Le [premier lot de rangement](docs/build.md#java-binding-runtime-packages)
+est qualifié : chargement/ABI et codecs communs possédés sous internal, contrôles
+directionnels migrés et consommateurs Minecraft/Fabric vérifiés sur les deux OS.
+63 fichiers restent à la racine ; ce résultat ne termine pas l'organisation.
+
+Prochaine action : extraire les valeurs/types communs encore liés à GroundRequest
+et GroundPlanner (géométrie, révisions, états, statuts) vers leurs contrats de
+famille, puis migrer steering/smoothing et leurs convertisseurs. Auditer
+spécialement les accès aux propriétaires de plans/callbacks. Ne pas rendre tous les membres
 publics pour contourner les packages, copier le protocole ou conserver des
 façades de compatibilité obsolètes. Tester seulement les composants déplacés et
 leurs régressions directes ; documenter les limites de la migration. La tâche

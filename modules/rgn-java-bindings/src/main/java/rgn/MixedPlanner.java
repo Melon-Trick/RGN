@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -17,6 +18,7 @@ import rgn.internal.ffm.RgnMixedInput;
 import rgn.internal.ffm.RgnMixedPort;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeRegionInput;
+import rgn.internal.runtime.NativeLibrary;
 
 /** Ground and Volume planning with one native plan and one execution owner. */
 public final class MixedPlanner {
@@ -26,7 +28,7 @@ public final class MixedPlanner {
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
     public static MixedPlanner load(Path path) throws IOException {
-        GroundPlanner.loadLibrary(path);
+        NativeLibrary.load(path);
         return new MixedPlanner();
     }
 

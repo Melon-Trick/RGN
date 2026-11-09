@@ -25,6 +25,8 @@ import rgn.internal.ffm.RgnRegionalRouteReport;
 import rgn.internal.ffm.RgnRegionalRouteStep;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSessionPathStep;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -97,7 +99,7 @@ public final class RegionalRoute implements AutoCloseable {
     }
 
     public static RegionalRoute open(Path library, Input input, Host host) throws IOException {
-        GroundPlanner.loadLibrary(library);
+        NativeLibrary.load(library);
         return open(input, host);
     }
 
@@ -122,7 +124,7 @@ public final class RegionalRoute implements AutoCloseable {
             var reportBuffer = RgnRegionalRouteReport.allocate(lifetime);
             var nativeInput = RegionalRouteWire.input(call, input);
             var hostWire = callbacks.host(call, lifetime);
-            var status = Status.fromWire(repair == null
+            var status = NativeStatus.decode(repair == null
                 ? RgnNative.rgnRegionalRouteOpen(nativeInput, hostWire, output, reportBuffer)
                 : RgnNative.rgnRegionalRepairOpen(nativeInput, hostWire, repairInput(call, repair), world.handle(),
                     output, reportBuffer));
@@ -162,7 +164,7 @@ public final class RegionalRoute implements AutoCloseable {
         requireRepair();
         enter();
         try {
-            var status = Status.fromWire(RgnNative.rgnRegionalRepairRestart(handle, start, reportBuffer));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalRepairRestart(handle, start, reportBuffer));
             return new RepairUpdate(status, update());
         } finally {
             busy = false;
@@ -175,7 +177,7 @@ public final class RegionalRoute implements AutoCloseable {
         failed.requireOpen();
         enter();
         try {
-            var status = Status.fromWire(RgnNative.rgnRegionalRepairExclude(handle, failed.handle(), reportBuffer));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalRepairExclude(handle, failed.handle(), reportBuffer));
             return new RepairUpdate(status, update());
         } finally {
             busy = false;
@@ -193,7 +195,7 @@ public final class RegionalRoute implements AutoCloseable {
         }
         enter();
         try {
-            var status = Status.fromWire(RgnNative.rgnRegionalRouteAdvance(handle, expansions, reportBuffer));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalRouteAdvance(handle, expansions, reportBuffer));
             var updated = update();
             if (status != updated.status()) {
                 throw new LinkageError("RGN regional report did not match its status " + status);
@@ -212,7 +214,7 @@ public final class RegionalRoute implements AutoCloseable {
                 return new PathCopy(Status.MEMORY_LIMIT, report, List.of());
             }
             var output = count == 0 ? MemorySegment.NULL : RgnSessionPathStep.allocateArray(count, call);
-            var status = Status.fromWire(RgnNative.rgnRegionalRouteCopy(handle, output, count, reportBuffer));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalRouteCopy(handle, output, count, reportBuffer));
             update();
             if (status != Status.READY) {
                 return new PathCopy(status, report, List.of());
@@ -240,7 +242,7 @@ public final class RegionalRoute implements AutoCloseable {
             var revision = RgnRevision.allocate(call);
             GroundWire.write(revision, window);
             var output = RgnRegionalRouteStep.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnRegionalRouteResolve(handle, index, revision,
+            var status = NativeStatus.decode(RgnNative.rgnRegionalRouteResolve(handle, index, revision,
                 maximumLookupBytes, output, reportBuffer));
             update();
             return new Resolution(status, report, status == Status.READY
@@ -394,7 +396,7 @@ public final class RegionalRoute implements AutoCloseable {
         try (var call = Arena.ofConfined()) {
             var value = RgnRevision.allocate(call);
             GroundWire.write(value, topology);
-            var status = Status.fromWire(RgnNative.rgnRegionalRoutePublishRevision(handle, value));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalRoutePublishRevision(handle, value));
             if (status == Status.READY) {
                 advance(0);
             }
@@ -429,7 +431,7 @@ public final class RegionalRoute implements AutoCloseable {
             return;
         }
         requireOpen();
-        var status = Status.fromWire(RgnNative.rgnRegionalRouteDestroy(handle));
+        var status = NativeStatus.decode(RgnNative.rgnRegionalRouteDestroy(handle));
         if (status != Status.READY) {
             throw new IllegalStateException("Cannot close regional route: " + status);
         }

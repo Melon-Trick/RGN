@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -30,6 +31,7 @@ import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -287,7 +289,7 @@ public final class NavigationProfile implements AutoCloseable {
                           input, entries, entryCount, keys, selectedCount, options,
                           MovementRequestWire.policy(call, builder.movementRequestPolicy), result,
                           work);
-            var status = Status.fromWire(code);
+            var status = NativeStatus.decode(code);
             if (status != Status.READY) {
                 throw failure(status, work.get(JAVA_LONG, 0));
             }
@@ -400,7 +402,7 @@ public final class NavigationProfile implements AutoCloseable {
     private NavigationProfile resolvedRequest(int code, MemorySegment output, MemorySegment report,
                                               MemorySegment movements, MemorySegment sections,
                                               NavigationSections.Limits limits) {
-        var status = Status.fromWire(code);
+        var status = NativeStatus.decode(code);
         if (status != Status.READY) {
             // Reentrant calls leave outputs untouched. A Java conversion failure
             // never reaches this method, so neither path fabricates native details.
@@ -623,7 +625,7 @@ public final class NavigationProfile implements AutoCloseable {
     public void close() {
         requireOwner();
         if (!handle.equals(MemorySegment.NULL)) {
-            var status = Status.fromWire(RgnNative.rgnNavigationProfileDestroy(handle));
+            var status = NativeStatus.decode(RgnNative.rgnNavigationProfileDestroy(handle));
             if (status != Status.READY) {
                 throw failure(status, 0);
             }

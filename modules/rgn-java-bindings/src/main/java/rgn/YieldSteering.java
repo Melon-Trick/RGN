@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
@@ -15,6 +16,7 @@ import rgn.SteeringTargets.FixedLimits;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnYieldInput;
 import rgn.internal.ffm.RgnYieldReport;
+import rgn.internal.transport.NativeStatus;
 
 /** Observed yield preference for one actor in a host-defined interaction. */
 public final class YieldSteering {
@@ -98,7 +100,7 @@ public final class YieldSteering {
                 RgnYieldInput.holdRadius(input, request.settings().holdRadius());
                 RgnYieldInput.clearanceHorizon(input, request.settings().clearanceHorizon());
                 RgnYieldInput.work(input, limits.work());
-                var status = Status.fromWire(RgnNative.rgnSteeringEvaluateYield(handle, input, output));
+                var status = NativeStatus.decode(RgnNative.rgnSteeringEvaluateYield(handle, input, output));
                 var preference = status == Status.READY ? Optional.of(new Preference(
                     Action.fromWire(RgnYieldReport.action(output)), readGuidance(output),
                     RgnYieldReport.possibleBlockers(output), SteeringWire.readEpoch(RgnYieldReport.epoch(output))))

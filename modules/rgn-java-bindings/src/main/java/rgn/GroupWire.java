@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -20,6 +21,7 @@ import rgn.internal.ffm.RgnGroupProofInput;
 import rgn.internal.ffm.RgnGroupStartActor;
 import rgn.internal.ffm.RgnGroupStartInput;
 import rgn.internal.ffm.RgnGroupStartReport;
+import rgn.internal.transport.NativeStatus;
 
 final class GroupWire {
     private GroupWire() {}
@@ -89,7 +91,7 @@ final class GroupWire {
                 return HostCallbacks.outcome(result.status(), result.work(), available, work);
             } catch (Throwable error) {
                 failure = error;
-                return Status.CALLBACK_FAILURE.wire;
+                return NativeStatus.encode(Status.CALLBACK_FAILURE);
             }
         }
 

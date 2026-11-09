@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.util.Optional;
 import rgn.GroundExecution.Observation;
@@ -14,6 +15,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnQueueInput;
 import rgn.internal.ffm.RgnQueueReport;
 import rgn.internal.ffm.RgnQueueSettings;
+import rgn.internal.transport.NativeStatus;
 
 /** Longitudinal steering preference for a host-published local queue. */
 public final class QueueSteering {
@@ -61,7 +63,7 @@ public final class QueueSteering {
                 RgnQueueSettings.responseTime(settings, configured.responseTime());
                 RgnQueueSettings.maximumSpeed(settings, configured.maximumSpeed());
                 RgnQueueSettings.brakingDeceleration(settings, configured.brakingDeceleration());
-                var status = Status.fromWire(RgnNative.rgnSteeringEvaluateQueue(handle, input, output));
+                var status = NativeStatus.decode(RgnNative.rgnSteeringEvaluateQueue(handle, input, output));
                 var preference = RgnQueueReport.hasPreference(output) == 0 ? Optional.<Preference>empty()
                     : Optional.of(new Preference(RgnQueueReport.predecessor(output), RgnQueueReport.gap(output),
                         GroundWire.point(RgnQueueReport.velocity(output)), RgnQueueReport.terminalSpeedLimit(output),

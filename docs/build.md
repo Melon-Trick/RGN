@@ -6383,3 +6383,50 @@ de tokens. Arbres/paquets réutilisés et outils jextract temporaires supprimés
 T172 reste ouverte : le profil ne possède pas encore la recette et la
 composition durable conditionnelle/les autres familles du DSL restent à traiter.
 Le backlog global demeure 17/22 ; aucun point large n'est coché par ce seul lot.
+
+
+<a id="java-binding-runtime-packages"></a>
+
+## Organisation Java : mécanismes communs et contrôles — T172 P13
+
+La [cible par familles](architecture.md#java-family-packages) répond au retour
+utilisateur sur le package fourre-tout. Ce premier lot extrait NativeLibrary
+vers internal/runtime et NativeStatus/GeometryWire vers internal/transport.
+Le planner Ground ne possède plus le chargement global ni le codage des statuts.
+Les 36 consommateurs techniques utilisent ces propriétaires communs ; aucune
+méthode du protocole de plan n'est rendue publique.
+
+Le corps du loader est identique après normalisation des espaces : chemin réel,
+verrou par classloader, refus d'autre bibliothèque, contrôle ABI 4. Les huit
+corps de conversion géométrique/identité/état sont aussi conservés, et les vingt
+associations statut/constante C sont identiques à la base 588f9024f.
+Le codec vérifie la bijection du catalogue fermé et refuse les codes inconnus.
+Il initialise O(S) stockage pour S statuts, puis convertit en O(1), sans tableau
+créé par appel. Ces propriétés ne constituent pas une mesure de CPU ou de RSS.
+
+PlanarControls réside désormais dans rgn.motion.controls. L'ancien type racine
+est retiré ; les ports/tests clients et ConnectedClient Fabric importent le
+nouveau nom. Le codec de valeurs commun est appelé par les adaptations Ground :
+la délégation ne copie pas les calculs ni les données persistantes. L'ABI,
+jextract, les algorithmes C++ et le graphe Gradle sont inchangés. internal reste
+une convention de contrat en classpath, sans promesse de confinement JPMS.
+
+Cinq catégories BindingRuntimeContract passent Windows/Linux x64, direct et
+paquet isolé : chargement/ABI, statuts, valeurs/support absent ou zéro, limites/
+durées de vie des segments, contrôles directionnels natifs. Le JAR contient le
+nouveau type et aucun rgn/PlanarControls.class périmé. Le test d'ABI incompatible
+en VM séparée et les régressions Dimension/SteeringRecipePhase passent aussi.
+
+Les cinq cas du client Minecraft directions/freshness/release/refusals/flight
+passent hors serveur sur les deux OS ; l'adaptateur Fabric se compile avec le
+JAR courant et les dépendances locales vérifiées. Aucun serveur n'est lancé,
+aucune dépendance n'est téléchargée. Les JAR d'adaptateur existants sont remplacés,
+les sorties temporaires de compilation sont supprimées. Les cinq nouveaux
+fichiers Java sont formatés avec clang-format 22.1.8, tokens préservés.
+
+La migration Java reste ouverte : 63 fichiers demeurent au niveau racine,
+dont les adapters de familles et owners imbriqués. Les modèles communs encore
+sous GroundRequest et les accès de durée de vie doivent être séparés avant
+les lots de familles suivants. Aucun SDK fini ou rangement complet n'est
+annoncé ; les recettes possédées par le profil restent la suite fonctionnelle
+après ce rangement. Sources/alternatives dans l'architecture et objectif.md.

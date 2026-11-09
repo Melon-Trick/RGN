@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -20,6 +21,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.internal.ffm.RgnNamedGroundMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.transport.NativeStatus;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -98,7 +100,7 @@ public final class GroundProfileHandle implements AutoCloseable {
             var input = GroundProfileWire.settings(call, profile, catalogueRevision, settings, limits, setup);
             var result = call.allocate(ADDRESS);
             var work = call.allocate(JAVA_LONG);
-            var status = Status.fromWire(RgnNative.rgnGroundProfileCreate(input, entries, entryCount, keys,
+            var status = NativeStatus.decode(RgnNative.rgnGroundProfileCreate(input, entries, entryCount, keys,
                 selectedCount, NavigationOptions.write(call, options), result, work));
             if (status != Status.READY) {
                 throw failure(status, work.get(JAVA_LONG, 0));
@@ -148,7 +150,7 @@ public final class GroundProfileHandle implements AutoCloseable {
     public void close() {
         requireOwner();
         if (!handle.equals(MemorySegment.NULL)) {
-            var status = Status.fromWire(RgnNative.rgnGroundProfileDestroy(handle));
+            var status = NativeStatus.decode(RgnNative.rgnGroundProfileDestroy(handle));
             if (status != Status.READY) {
                 throw failure(status, 0);
             }

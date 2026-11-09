@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnMovementResolutionLimits;
 import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.transport.NativeStatus;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 
 final class MovementRequestWire {
@@ -92,7 +94,7 @@ final class MovementRequestWire {
     }
     static Report report(MemorySegment value) {
         var navigation = RgnMovementRequestReport.navigation(value);
-        var status = Status.fromWire(RgnNavigationRequestReport.status(navigation));
+        var status = NativeStatus.decode(RgnNavigationRequestReport.status(navigation));
         boolean ready = status == Status.READY;
         return new Report(
             status, RgnNavigationRequestReport.work(navigation),

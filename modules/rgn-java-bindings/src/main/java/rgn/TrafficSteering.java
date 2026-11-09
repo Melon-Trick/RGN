@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnOvertakeInput;
 import rgn.internal.ffm.RgnTrafficInput;
 import rgn.internal.ffm.RgnTrafficReport;
+import rgn.internal.transport.NativeStatus;
 
 /** Local traffic preferences from an immutable observed population. */
 public final class TrafficSteering {
@@ -109,7 +111,7 @@ public final class TrafficSteering {
                 RgnTrafficInput.maximumOffset(input, request.guide().maximumOffset());
                 RgnTrafficInput.selfIndex(input, request.selfIndex());
                 RgnTrafficInput.work(input, limits.work());
-                var status = Status.fromWire(operation.invoke(wire, handle, input, output));
+                var status = NativeStatus.decode(operation.invoke(wire, handle, input, output));
                 var preference = RgnTrafficReport.hasPreference(output) == 0 ? Optional.<Preference>empty()
                     : Optional.of(readPreference(output));
                 return new Outcome(status, Issue.fromWire(RgnTrafficReport.issue(output)), preference,
