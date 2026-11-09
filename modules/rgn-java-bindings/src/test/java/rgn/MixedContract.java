@@ -6,16 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Mesh;
@@ -46,10 +38,20 @@ import rgn.dsl.MixedNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -198,7 +200,7 @@ public final class MixedContract {
             Optional.empty());
     }
 
-    private static Plan openSmoothed(MixedPlanner planner, MixedRequest request, Host world, FrameCase mode) {
+    private static NavigationPlan openSmoothed(MixedPlanner planner, MixedRequest request, Host world, FrameCase mode) {
         var settings = smoothingSettings();
         return switch (mode) {
             case TRANSLATED -> planner.openWithSmoothing(request, world, world::classify, settings);
@@ -207,7 +209,7 @@ public final class MixedContract {
         };
     }
 
-    private static void smoothMixed(Plan plan, Host world, Report planning, Revision volumeModel) {
+    private static void smoothMixed(NavigationPlan plan, Host world, Report planning, Revision volumeModel) {
         require(planning.phases() == 6 && planning.duration() == 12, "two eligible air legs before smoothing");
         var takeoff = plan.phase(1).orElseThrow();
         var landing = plan.phase(4).orElseThrow();
@@ -329,7 +331,7 @@ public final class MixedContract {
                         && execution.propose(host.current, STEP).command().isEmpty(), "stop waits without replay");
                 }
                 var after = execution.acknowledge(applied);
-                if (after.phase() == GroundExecution.Phase.INTERRUPTED || after.phase() == GroundExecution.Phase.COMPLETED) {
+                if (after.phase() == MovementExecution.Phase.INTERRUPTED || after.phase() == MovementExecution.Phase.COMPLETED) {
                     break;
                 }
             }
@@ -338,7 +340,7 @@ public final class MixedContract {
                 && classified > 0 && classified == world.classifications && sampled > 0 && sampled == world.samples
                 && world.validations > 0, "construction queries end while swept validation remains live");
             if (stop) {
-                require(uncertain && settled.phase() == GroundExecution.Phase.INTERRUPTED
+                require(uncertain && settled.phase() == MovementExecution.Phase.INTERRUPTED
                     && settled.arrival().isEmpty() && transitions == 2, "interrupted while airborne");
             } else {
                 var arrival = settled.arrival().orElseThrow();
@@ -503,7 +505,7 @@ public final class MixedContract {
                     : null;
                 var receipt = driver.apply(command, sample, MixedContract::observeContact);
                 var report = session.acknowledge(receipt);
-                if (report.phase() == GroundExecution.Phase.COMPLETED) {
+                if (report.phase() == MovementExecution.Phase.COMPLETED) {
                     var arrival = report.arrival().orElseThrow();
                     require(near(arrival.state().position(), ground.goal().position())
                         && arrival.state().support().equals(ground.goal().support()) && arrival.owner().isEmpty(),
@@ -615,7 +617,7 @@ public final class MixedContract {
             .from(ground.start()).goal(ground.goal());
     }
 
-    private static Plan openResolved(MixedRequest request, Host host, FrameCase mode, boolean smoothing) {
+    private static NavigationPlan openResolved(MixedRequest request, Host host, FrameCase mode, boolean smoothing) {
         try (var profile = resolve(request, smoothing)) {
             var chain = chain(profile, request, mode);
             return chain.open(request.ground().request(), host, host::classify,
@@ -694,7 +696,7 @@ public final class MixedContract {
                         require(pose == reference.end().hostState(), "sampled pose and host observation agree");
                         return observeContact(new State(state.position(), state.velocity(), state.support(), pose));
                     });
-                    if (execution.acknowledge(applied).phase() == GroundExecution.Phase.COMPLETED) {
+                    if (execution.acknowledge(applied).phase() == MovementExecution.Phase.COMPLETED) {
                         break;
                     }
                 }

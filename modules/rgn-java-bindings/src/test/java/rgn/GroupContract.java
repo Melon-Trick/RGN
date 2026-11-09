@@ -9,13 +9,6 @@ import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
@@ -35,6 +28,14 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -345,7 +346,7 @@ public final class GroupContract {
         return planner.openSession(input, VOLUME_WORLD, VOLUME_WORLD::validate);
     }
 
-    private static GroundExecution admitFlying(NavigationSession session) {
+    private static MovementExecution admitFlying(NavigationSession session) {
         var report = session.report().plan();
         for (int slice = 0; slice < 64 && report.status() == Status.PLANNING; ++slice) {
             report = session.advance(8).plan();
@@ -460,7 +461,7 @@ public final class GroupContract {
         }
     }
 
-    private static void refuseChangedWorld(NavigationSession session, List<GroundExecution> owners,
+    private static void refuseChangedWorld(NavigationSession session, List<MovementExecution> owners,
         List<Command> commands, List<Observation> before, List<Actor> actors,
         List<Member> members) {
         var live = new Revision(WORLD.identity(), WORLD.revision() + 1);
@@ -490,7 +491,7 @@ public final class GroupContract {
         }
     }
 
-    private static List<Observation> drive(List<GroundExecution> owners, List<Command> commands,
+    private static List<Observation> drive(List<MovementExecution> owners, List<Command> commands,
         List<Observation> current, int ticks) {
         for (int tick = 0; tick < ticks; ++tick) {
             commands.clear();
@@ -530,7 +531,7 @@ public final class GroupContract {
     }
 
     private static GroupStop.Member brakeMember(
-        GroundExecution owner, Command applied, Observation observation, int index) {
+        MovementExecution owner, Command applied, Observation observation, int index) {
         var initial = observation.state();
         var terminal = new State(
             brakePosition(initial, STOP_DURATION), ZERO, initial.support(), initial.hostState());
@@ -553,7 +554,7 @@ public final class GroupContract {
             "expected bounded stop proof " + expected + " got " + proof);
     }
 
-    private static void stop(List<GroundExecution> owners, List<Command> commands,
+    private static void stop(List<MovementExecution> owners, List<Command> commands,
         List<Observation> current, int uncertain, Runnable closeOwner, boolean held,
         List<GroundHost.Validator> physics) {
         var time = current.getFirst().time();
@@ -679,7 +680,7 @@ public final class GroupContract {
     }
 
     private static void settle(
-        List<GroundExecution> owners, List<Command> commands, List<Observation> current) {
+        List<MovementExecution> owners, List<Command> commands, List<Observation> current) {
         for (int i = 0; i < owners.size(); ++i) {
             owners.get(i).acknowledge(
                 receipt(commands.get(i), Disposition.APPLIED, Optional.of(current.get(i))));
@@ -691,7 +692,7 @@ public final class GroupContract {
             before.state(), Optional.of(command.execution()));
     }
 
-    private static Observation advance(GroundExecution owner, Command command, Observation before) {
+    private static Observation advance(MovementExecution owner, Command command, Observation before) {
         var samples = references(owner, command);
         double dt = command.end() - command.begin();
         double a = samples.begin().acceleration().x();

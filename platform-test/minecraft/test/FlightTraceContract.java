@@ -4,13 +4,6 @@ package rgn.minecraft.probe;
 import java.util.List;
 import java.util.Optional;
 import org.bukkit.Material;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest;
@@ -21,6 +14,13 @@ import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -111,7 +111,7 @@ final class FlightTraceContract {
             List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, terminal, TOTAL_TICKS)),
             new GroundSequenceRequest.Settings(0, 0, 0, TOTAL_TICKS),
             new GroundSequenceRequest.Limits(WORK, INPUT_BYTES, 1, 1, 4096, 4096, 4096, 4096));
-        Plan plan;
+        NavigationPlan plan;
         try {
             plan = planner.prepare(request, new SampledVolume(terrain, move));
         } catch (PlanningException error) {

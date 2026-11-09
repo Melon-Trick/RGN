@@ -3,7 +3,6 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundPlanner.HostCallbacks;
 import rgn.RegionalGeometry.Ground;
 import rgn.RegionalGeometry.Provider;
 import rgn.RegionalGeometry.Volume;
@@ -18,6 +17,7 @@ import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.support.Status;
 
 final class RegionalGeometryWire implements AutoCloseable {

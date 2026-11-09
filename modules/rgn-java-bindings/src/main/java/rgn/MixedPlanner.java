@@ -6,8 +6,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
-import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Plan;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.Port;
 import rgn.VolumeHost.Classifier;
@@ -18,9 +16,12 @@ import rgn.internal.ffm.RgnMixedPort;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.navigation.NavigationPlan;
 
 /** Ground and Volume planning with one native plan and one execution owner. */
 public final class MixedPlanner {
@@ -35,26 +36,26 @@ public final class MixedPlanner {
     }
 
     /** The host validates every phase in world coordinates. Only classification is Volume-local. */
-    public Plan open(MixedRequest request, GroundHost host, Classifier classifier) {
+    public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier) {
         return openMixed(request, host, classifier, null, null);
     }
 
     /** Rotate Volume-local axes into the world frame while preserving the region's origin. */
-    public Plan open(MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
+    public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
         return openMixed(request, host, classifier, Objects.requireNonNull(frame), null);
     }
 
-    public Plan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier,
+    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier,
                                   PlanSmoothing.Settings smoothing) {
         return openMixed(request, host, classifier, null, Objects.requireNonNull(smoothing));
     }
 
-    public Plan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
+    public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
                                   PlanSmoothing.Settings smoothing) {
         return openMixed(request, host, classifier, Objects.requireNonNull(frame), Objects.requireNonNull(smoothing));
     }
 
-    private Plan openMixed(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
+    private NavigationPlan openMixed(MixedRequest request, GroundHost host, Classifier classifier, Frame frame,
                            PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
@@ -67,7 +68,7 @@ public final class MixedPlanner {
             || (long) ground.moveCount() + air.moveCount() + PORT_COUNT > limits.movementChoices()) {
             throw BindingFailures.inputLimit();
         }
-        return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
+        return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
             var input = RgnMixedInput.allocate(call);
             GroundWire.writeInput(RgnMixedInput.ground(input), request.ground());
             var region = RgnMixedInput.volume(input);

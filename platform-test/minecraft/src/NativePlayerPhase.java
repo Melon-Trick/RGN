@@ -8,17 +8,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Event;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundExecution;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
@@ -34,6 +23,17 @@ import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Contact;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -50,8 +50,8 @@ final class NativePlayerPhase {
     private final PlayerGroundMotion motion;
     private final Terrain terrain;
     private final Revision owner;
-    private final Plan plan;
-    private final GroundExecution execution;
+    private final NavigationPlan plan;
+    private final MovementExecution execution;
     private final int quietTicks;
     private Observation observed;
     private Command pending;
@@ -247,7 +247,7 @@ final class NativePlayerPhase {
         }
     }
 
-    private GroundExecution.Report unknownReceipt() {
+    private MovementExecution.Report unknownReceipt() {
         return execution.acknowledge(new Receipt(owner, pending.sequence(), Disposition.UNKNOWN,
             Issue.NONE, Status.READY, Optional.empty()));
     }

@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.NavigationProfile.GroundSource;
@@ -17,6 +15,9 @@ import rgn.internal.ffm.RgnGroundHost;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -41,7 +42,7 @@ public final class GroundSession extends NavigationSession {
         }
     }
 
-    public record Report(GroundPlanner.Report plan, Revision source, Revision graph, Revision request,
+    public record Report(NavigationPlan.Report plan, Revision source, Revision graph, Revision request,
                          Revision snapshotWorld, Revision liveWorld, long episode, long totalSearchWork) {}
 
     public enum Disposition {
@@ -72,10 +73,10 @@ public final class GroundSession extends NavigationSession {
     public record Repair(Status status, Disposition disposition, boolean committed, long work,
                          Report session, Optional<Throwable> callbackFailure) {}
 
-    public record Admission(Status status, boolean committed, Optional<GroundExecution.Report> execution,
+    public record Admission(Status status, boolean committed, Optional<MovementExecution.Report> execution,
                             Optional<Throwable> callbackFailure) {}
 
-    private GroundSession(Plan plan, Arena snapshot, long changedStates) {
+    private GroundSession(NavigationPlan plan, Arena snapshot, long changedStates) {
         super(plan, snapshot, changedStates);
     }
 

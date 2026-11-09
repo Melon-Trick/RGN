@@ -10,10 +10,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Strategy;
 import rgn.NavigationSections.Avoidance;
@@ -33,6 +29,11 @@ import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.steering.Steering;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -309,14 +310,14 @@ public final class SectionRequestContract {
                     "movement keys retain their independent cap within the shared wire quota");
         }
     }
-    private static GroundPlanner.Report finish(Plan plan, Status expected) {
+    private static NavigationPlan.Report finish(NavigationPlan plan, Status expected) {
         var report = plan.report();
         for (int i = 0; i < 128 && report.status() == Status.PLANNING; ++i)
             report = plan.advance(64);
         require(report.status() == expected, "expected " + expected + ": " + report);
         return report;
     }
-    private static Plan open(GroundPlanner planner, NavigationProfile profile, GroundHost host) {
+    private static NavigationPlan open(GroundPlanner planner, NavigationProfile profile, GroundHost host) {
         return ProfileRequestContract.chain(planner, profile)
             .open(FIXTURE.request(), host, AttemptLimits.from(FIXTURE.limits()));
     }
@@ -367,11 +368,11 @@ public final class SectionRequestContract {
         }
         smoothing(planner);
     }
-    private static void drive(Plan plan) {
+    private static void drive(NavigationPlan plan) {
         var execution = plan.admit(new Revision(50, 1));
         var driver = new ExecutionDriver(FIXTURE.body(), FIXTURE.world(), FIXTURE.start());
         int advances = 0;
-        GroundExecution.Report report = null;
+        MovementExecution.Report report = null;
         for (int i = 0; i < 80; ++i) {
             var proposal = execution.propose(driver.current, .125);
             var command = proposal.command().orElseThrow(() -> new AssertionError(proposal));
@@ -388,11 +389,11 @@ public final class SectionRequestContract {
                                      state.support(), state.hostState());
                 });
             report = execution.acknowledge(receipt);
-            if (report.phase() == GroundExecution.Phase.COMPLETED)
+            if (report.phase() == MovementExecution.Phase.COMPLETED)
                 break;
         }
         require(advances == 32 && report != null &&
-                    report.phase() == GroundExecution.Phase.COMPLETED &&
+                    report.phase() == MovementExecution.Phase.COMPLETED &&
                     report.authority() == Authority.FREE &&
                     Math.abs(report.arrival().orElseThrow().state().position().x() -
                              FIXTURE.goal().position().x() - .005) < 1e-9,

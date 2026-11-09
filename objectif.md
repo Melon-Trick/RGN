@@ -160,9 +160,15 @@ Dix tâches ciblées distinctes par OS et les consommateurs Minecraft hors serve
 passent ; les corps de calcul/transport et protocoles physiques sont conservés.
 46 fichiers restent directement dans rgn.
 
-Prochaine action : organiser le raccord physique avec les propriétaires de
-navigation et following. Auditer ensemble Plan, exécution et callbacks pour
-identifier le mécanisme de borrow commun avant de déplacer SteeringPhase :
+Le [propriétaire commun P18](docs/build.md#java-plan-execution-owners) est
+séparé : NavigationPlan/MovementExecution, deux implémentations natives internes,
+callbacks/diagnostics et borrows gardés. PathFollowing et permis coordonné ont
+leurs contrats/codecs séparés. Les 21 tâches ciblées par OS, régressions de read/
+failure et consommateurs Minecraft passent. 42 fichiers restent dans rgn.
+
+Prochaine action : migrer les façades physiques SteeringPhase/OrientedFollowing
+sur ce raccord commun. Extraire d'abord les déclarations et conversions de
+mouvements encore rangées dans Ground, dont ces façades ont besoin :
 
 extraire les mécanismes réellement communs, préserver l'unique owner et refuser
 d'élargir en bloc la visibilité pour faire compiler. Les autres déclarations
@@ -652,3 +658,77 @@ Constat de compilation P17 : DestinationField partage aussi l'encodage de
 FieldSteering.Observed. Le corps existant rejoint SteeringWire.writeFieldObservation,
 consommé par les deux façades ; aucune méthode FFM rendue publique sur le mode.
 Régression directe ajoutée : testDestinationFieldJava, sans campagne régionale.
+
+
+### P18 — Contrats Plan/exécution et borrow commun
+
+Audit : Plan et GroundExecution possèdent les états de thread/arène/busy et
+les buffers de l'unique autorité ; sessions, phase steering et following
+consomment leurs opérations internes. Les déplacer en ouvrant handle/enter/
+leave sur les façades publiques serait une régression d'encapsulation.
+
+NavigationPlan (navigation) et MovementExecution (navigation/execution)
+deviennent les contrats publics génériques, avec rapports/diagnostics et
+données d'exécution existants. NativePlan et NativeExecution sont les deux
+objets existants déplacés sous internal/runtime/navigation, sans façade/owner
+supplémentaire. MovementExecution ne devient pas Closeable : la fermeture
+demeure possédée par Plan/Session/Phase, comme avant. Une implémentation Java
+externe ne produit pas un handle ; les raccords internes vérifient les types.
+Les enums d'exécution deviennent purs, avec codes explicites dans ExecutionWire.
+
+HostCallbacks rejoint internal/transport/navigation et garde l'unique faute,
+les callbacks et leurs arènes. NativePlan.open centralise le transfert/cleanup
+existant, avec le même retainNoPath. PlanWire possède les lectures communes
+de rapports, déléguées par GroundWire. Les diagnostics sont constructibles
+publiquement, sans pointeur/grant ; les refus métier sont inchangés.
+
+PlanAccess constitue le raccord technique commun : borrow exclusif AutoCloseable
+reprend les contrôles enter/leave et reset d'erreur existants ; read vérifie
+thread/état sans entrer en exécution ni effacer la faute. Les ressources sont
+fermées dans l'ordre précédent (transfert puis borrow). Un borrow fermé ou
+lu depuis un autre thread est refusé. Pas de map globale, réflexion friend,
+reset de budget, implicit retry ou deuxième autorité. Le grant reste natif.
+Le borrow ajoute O(1) objet temporaire aux appels inter-familles ; les opérations
+fréquentes de NativeExecution gardent leurs accès directs privés à NativePlan
+dans le même package, donc pas de wrapper ajouté par propose/acknowledge.
+Aucun chiffre d'octets JVM/CPU ne sera affirmé sans mesure.
+
+PathFollowing devient un contrat de réglages/résultats sous motion/following.
+Ses conversions, guide/admission partagés vont dans FollowingWire interne ;
+les appels d'admission réutilisent l'entrée déjà gardée par Plan ou Session,
+sans tenter un second borrow réentrant. L'exécution déjà admise est adoptée via
+les mêmes buffers. Les autres familles consomment le raccord commun, sans
+méthode raw rendue publique sur leurs contrats.
+
+Alternatives : rendre tout public (rejet), wrapper Plan+backend supplémentaire
+(double vie), map d'owners (rétention/concurrence), lambdas qui doublent tous les
+appels du hot path, et réécriture des protocoles natifs (hors besoin). Interfaces
++ owners internes + borrow standard séparent contrat/mécanismes. Les noms Java
+changent sans alias ; C/ABI 4 et politiques physiques/budgets restent inchangés.
+internal reste conventionnel en classpath ; aucune promesse JPMS.
+
+Sources primaires indépendantes revérifiées :
+- [Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  durée de vie, thread et fermeture ; ne définit ni notre grant ni nos reçus.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  séparer proxy/owner/emprunt et éviter une destruction du pointeur emprunté ;
+  comparaison sans nouvelle dépendance SWIG/JNI.
+- [Core Guidelines R.1/R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  portée du contrôle de ressource, propriété explicite, pas une preuve de
+  collision ou de coût Java ; try-with-resources applique la portée côté Java.
+
+Qualification du propriétaire réellement modifié : chargement/valeurs/lifetimes,
+plan/exécution, following, sessions/réparations, steering, groupes et régions,
+avec consommations/échecs et callbacks ; composants Java directement dépendants
+sur Windows/Linux, sans campagne C++/Studio. Vérifier cinq catégories :
+valeurs/effets, erreurs/quotas, ownership/thread/close, réentrance/callbacks,
+transfert/continuation/réparation et refus d'owners étrangers. Scopes exacts
+à retenir dans tools/test/DEVELOPMENT.md après inspection des runners existants.
+
+
+Constat d'intégration P18 : le permis coordonné était sérialisé par
+PhaseCoordination et partagé avec PermitProtection. Les mêmes corps rejoignent
+ExecutionWire.writePermit/writePermitMetadata ; les modèles purs se rangent
+sous coordination. Aucun peer owner raw dans le contrat public. Les scopes
+OwnerAccess/FollowingOwners réutilisent les fixtures/contrats existants et
+qualifient les nouveaux borrows sans inventer un nouveau moteur de test.

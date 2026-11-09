@@ -9,9 +9,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Move;
@@ -28,11 +25,16 @@ import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -500,23 +502,23 @@ public final class NavigationProfile implements AutoCloseable {
         return setupWork;
     }
 
-    public Plan openVolume(VolumeRequest.Attempt attempt, VolumeHost host) {
+    public NavigationPlan openVolume(VolumeRequest.Attempt attempt, VolumeHost host) {
         return openVolume(attempt, host, null);
     }
 
-    public Plan openVolumeWithOrientation(VolumeRequest.Attempt attempt, VolumeHost host,
+    public NavigationPlan openVolumeWithOrientation(VolumeRequest.Attempt attempt, VolumeHost host,
                                            OrientedFollowing.Binding following) {
         return openVolume(attempt, host, Objects.requireNonNull(following));
     }
 
-    private Plan openVolume(VolumeRequest.Attempt attempt, VolumeHost host, OrientedFollowing.Binding following) {
+    private NavigationPlan openVolume(VolumeRequest.Attempt attempt, VolumeHost host, OrientedFollowing.Binding following) {
         requireOpen();
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(attempt.variants(), List.of());
         if (data.wireBytes() > attempt.limits().inputBytes()) {
             throw BindingFailures.inputLimit();
         }
-        return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
+        return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
             var input = NavigationProfileWire.volume(call, attempt);
             var variants = data.variants(call);
             var volume = VolumePlanner.volumeHost(call, lifetime, callbacks, host);
@@ -527,17 +529,17 @@ public final class NavigationProfile implements AutoCloseable {
         });
     }
 
-    public Plan openGround(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
+    public NavigationPlan openGround(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
                            AnchorValidator anchors) {
         return openGround(attempt, source, limits, host, anchors, null);
     }
 
-    public Plan openGroundWithOrientation(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
+    public NavigationPlan openGroundWithOrientation(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
                                           AnchorValidator anchors, OrientedFollowing.Binding following) {
         return openGround(attempt, source, limits, host, anchors, Objects.requireNonNull(following));
     }
 
-    private Plan openGround(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
+    private NavigationPlan openGround(Attempt attempt, GroundSource source, AttemptLimits limits, GroundHost host,
                             AnchorValidator anchors, OrientedFollowing.Binding following) {
         requireOpen();
         Objects.requireNonNull(host);
@@ -546,7 +548,7 @@ public final class NavigationProfile implements AutoCloseable {
         if (geometry.wireBytes() > limits.inputBytes()) {
             throw BindingFailures.inputLimit();
         }
-        return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
+        return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
             var routing = RgnGroundProfileSource.allocate(call);
             GroundProfileWire.writeSource(routing, source);
             var input = GroundProfileWire.request(call, attempt, limits);
@@ -563,19 +565,19 @@ public final class NavigationProfile implements AutoCloseable {
     }
 
     /** Open a mixed attempt with Volume axes aligned to world axes. */
-    public Plan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier) {
+    public NavigationPlan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier) {
         requireOpen();
         return MixedProfileWire.open(handle, attempt, host, classifier, null, null);
     }
 
     /** Open a mixed attempt with an explicit Volume-to-world rotation. */
-    public Plan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame) {
+    public NavigationPlan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame) {
         requireOpen();
         return MixedProfileWire.open(handle, attempt, host, classifier, Objects.requireNonNull(frame), null);
     }
 
     /** Open an oriented plan. A null Volume frame keeps the Volume axes aligned with world axes. */
-    public Plan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier,
+    public NavigationPlan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier,
                                          Frame frame, OrientedFollowing.Binding following) {
         requireOpen();
         return MixedProfileWire.open(handle, attempt, host, classifier, frame, Objects.requireNonNull(following));

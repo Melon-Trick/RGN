@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
+import rgn.coordination.PhaseCoordination;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
@@ -24,6 +25,7 @@ import rgn.internal.transport.NativeStatus;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.controls.PlanarControls;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.steering.Steering;
@@ -34,6 +36,8 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -98,7 +102,8 @@ public final class BindingRuntimeContract {
                  State.class, Status.class, Contact.class, MovementPhase.class, PlanSmoothing.class,
                  SmoothingPass.class, Steering.class, SteeringGuard.class, SteeringRecipe.class,
                  Observation.class, AvoidanceSnapshot.class, AvoidanceTrace.class,
-                 SteeringTargets.class})
+                 SteeringTargets.class, NavigationPlan.class, MovementExecution.class,
+                 PathFollowing.class, PhaseCoordination.class})
             require(type.getResource("/" + type.getName().replace('.', '/') + ".class") != null,
                 "new public value type packaged");
         for (var name : new String[] {"GroundRequest$Vec3", "GroundRequest$Bounds",
@@ -107,7 +112,10 @@ public final class BindingRuntimeContract {
                  "PlanSmoothing", "SmoothingPass", "Steering", "SteeringGuard", "SteeringRecipe",
                  "SteeringWire", "GroundExecution$Observation", "SteeringTargets", "FieldSteering",
                  "QueueSteering", "SectionSteering", "SideSteering", "TrafficSteering",
-                 "YieldSteering", "Flock", "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire"})
+                 "YieldSteering", "Flock", "AvoidanceSnapshot", "AvoidanceTrace", "GroupWire",
+                 "GroundPlanner$Plan", "GroundPlanner$Report", "GroundPlanner$PlanningException",
+                 "GroundPlanner$HostCallbacks", "GroundExecution", "ExecutionWire", "PathFollowing",
+                 "PhaseCoordination"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                 "obsolete nested value type removed: " + name);
 

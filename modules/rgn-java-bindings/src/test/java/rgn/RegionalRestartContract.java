@@ -5,14 +5,6 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.ExecutionException;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
@@ -23,6 +15,15 @@ import rgn.RegionalRouteContract.DetailKind;
 import rgn.RegionalRouteContract.Host;
 import rgn.movement.Contact;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -75,7 +76,7 @@ final class RegionalRestartContract {
         }
     }
 
-    private static void driveToArrival(GroundExecution execution, ExecutionDriver driver) {
+    private static void driveToArrival(MovementExecution execution, ExecutionDriver driver) {
         for (int tick = 0; tick < 32 && execution.report().phase() != Phase.COMPLETED; tick++) {
             var command = execution.propose(driver.current, .25).command().orElseThrow();
             require(command.execution().equals(NEW_EXECUTION), "the new plan owns every published effect");

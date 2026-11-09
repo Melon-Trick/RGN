@@ -1,0 +1,334 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.runtime.navigation;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnPhase;
+import rgn.internal.ffm.RgnPlanReport;
+import rgn.internal.ffm.RgnRevision;
+import rgn.internal.ffm.RgnSmoothingReport;
+import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.MovementWire;
+import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.following.FollowingWire;
+import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.internal.transport.navigation.PlanWire;
+import rgn.internal.transport.smoothing.SmoothingWire;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.MovementPhase;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+/** Native plan owner; the public contract carries no pointer or enter/leave protocol. */
+public final class NativePlan implements NavigationPlan {
+    @FunctionalInterface
+    public interface Opener {
+        int open(Arena call, Arena lifetime, HostCallbacks callbacks, MemorySegment handle,
+            MemorySegment report);
+    }
+
+    public static NativePlan open(boolean retainNoPath, Opener prepare) {
+        return open(retainNoPath, new HostCallbacks(), prepare);
+    }
+
+    public static NativePlan open(boolean retainNoPath, HostCallbacks callback, Opener prepare) {
+        callback.clearFailure();
+        var lifetime = Arena.ofConfined();
+        var handle = MemorySegment.NULL;
+        boolean transferred = false;
+        try (var call = Arena.ofConfined()) {
+            var result = lifetime.allocate(ADDRESS);
+            var reportBuffer = RgnPlanReport.allocate(lifetime);
+            int status;
+            try {
+                status = prepare.open(call, lifetime, callback, result, reportBuffer);
+            } finally {
+                handle = result.get(ADDRESS, 0);
+            }
+            var code = NativeStatus.decode(status);
+            var report = PlanWire.readReport(code, reportBuffer);
+            if (code != Status.READY && code != Status.PLANNING
+                && !(
+                    retainNoPath && code == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
+                throw new PlanningException(report, callback.failure());
+            }
+            if (handle.equals(MemorySegment.NULL)) {
+                throw new LinkageError("RGN returned no plan handle");
+            }
+            var plan = new NativePlan(handle, lifetime, callback, reportBuffer, report);
+            transferred = true;
+            return plan;
+        } finally {
+            if (!transferred) {
+                if (!handle.equals(MemorySegment.NULL)) {
+                    RgnNative.rgnPlanDestroy(handle);
+                }
+                lifetime.close();
+            }
+        }
+    }
+
+    private final MemorySegment handle;
+    private final Arena lifetime;
+    private final HostCallbacks callbacks;
+    private final MemorySegment reportBuffer;
+    private final MemorySegment phaseBuffer;
+    private final Thread owner = Thread.currentThread();
+    private Report report;
+    private Arena executionArena;
+    private boolean busy;
+
+    private NativePlan(MemorySegment handle, Arena lifetime, HostCallbacks callbacks,
+        MemorySegment reportBuffer, Report report) {
+        this.handle = handle;
+        this.lifetime = lifetime;
+        this.callbacks = callbacks;
+        this.reportBuffer = reportBuffer;
+        phaseBuffer = RgnPhase.allocate(lifetime);
+        this.report = report;
+    }
+
+    public Report report() {
+        requireOpen();
+        return report;
+    }
+
+    public Report advance(long maximumExpansions) {
+        requireOpen();
+        if (executionArena != null) {
+            throw new IllegalStateException("RGN plan has transferred to execution");
+        }
+        if (maximumExpansions < 0) {
+            throw new IllegalArgumentException("Negative expansion limit");
+        }
+        enterNative();
+        try {
+            var code = NativeStatus.decode(
+                RgnNative.rgnPlanAdvance(handle, maximumExpansions, reportBuffer));
+            report = PlanWire.readReport(code, reportBuffer);
+            if (callbacks.failure() != null) {
+                throw new PlanningException(report, callbacks.failure());
+            }
+            return report;
+        } finally {
+            leaveNative();
+        }
+    }
+
+    /** Cancel preparation before admission, leaving this handle open for inspection. */
+    public Report cancel() {
+        requireOpen();
+        if (executionArena != null) {
+            throw new IllegalStateException("RGN plan has transferred to execution");
+        }
+        enterNative();
+        try {
+            var status = NativeStatus.decode(RgnNative.rgnPlanCancel(handle, reportBuffer));
+            if (status != Status.READY) {
+                throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
+            }
+            report = PlanWire.readReport(
+                NativeStatus.decode(RgnPlanReport.status(reportBuffer)), reportBuffer);
+            return report;
+        } finally {
+            leaveNative();
+        }
+    }
+
+    /** Current sequence version for an explicit host permission. */
+    public Optional<Revision> smoothingRevision() {
+        requireOpen();
+        try (var call = Arena.ofConfined()) {
+            var version = RgnRevision.allocate(call);
+            var status = NativeStatus.decode(RgnNative.rgnPlanSmoothingRevision(handle, version));
+            return switch (status) {
+                case READY -> Optional.of(GeometryWire.revision(version));
+                case ABSENT, UNSUPPORTED, REFUSED -> Optional.empty();
+                default -> throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
+            };
+        }
+    }
+
+    /** Prepare and publish the configured passes before transferring the plan to execution. */
+    public PlanSmoothing.Report smooth(PlanSmoothing.Input input) {
+        return smooth(input, OptionalLong.empty(), null);
+    }
+
+    /** Bind the configured HOST pass for this transaction. */
+    public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy strategy) {
+        return smooth(input, OptionalLong.empty(), Objects.requireNonNull(strategy));
+    }
+
+    PlanSmoothing.Report smooth(
+        PlanSmoothing.Input input, OptionalLong episode, SmoothingPass.Strategy strategy) {
+        Objects.requireNonNull(input);
+        enterNative();
+        try (var call = Arena.ofConfined()) {
+            var output = RgnSmoothingReport.allocate(call);
+            var wire = SmoothingWire.write(call, input);
+            int code;
+            if (strategy == null) {
+                code = episode.isPresent()
+                    ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
+                    : RgnNative.rgnPlanSmooth(handle, wire, output);
+            } else {
+                var callback = SmoothingWire.callback(call, callbacks, strategy);
+                code = episode.isPresent()
+                    ? RgnNative.rgnSessionSmoothWithHost(
+                          handle, episode.getAsLong(), wire, callback, MemorySegment.NULL, output)
+                    : RgnNative.rgnPlanSmoothWithHost(
+                          handle, wire, callback, MemorySegment.NULL, output);
+            }
+            var status = NativeStatus.decode(code);
+            if (RgnSmoothingReport.hasPlanReport(output) != 0) {
+                var planReport = RgnSmoothingReport.plan(output);
+                report = PlanWire.readReport(
+                    NativeStatus.decode(RgnPlanReport.status(planReport)), planReport);
+            }
+            if (callbacks.failure() != null) {
+                throw new IllegalStateException(
+                    "RGN smoothing callback failed", callbacks.failure());
+            }
+            return SmoothingWire.read(status, output);
+        } finally {
+            leaveNative();
+        }
+    }
+
+    /** Transfer this prepared plan to its single execution authority. */
+    public MovementExecution admit(Revision execution) {
+        Objects.requireNonNull(execution);
+        return installExecution(result -> {
+            result.admit(execution);
+            return result;
+        }, ignored -> true);
+    }
+
+    MovementExecution adoptExecution(MemorySegment admitted) {
+        return installExecution(result -> {
+            result.readNativeReport(admitted);
+            return result;
+        }, ignored -> true);
+    }
+
+    public Optional<PathFollowing.Guide> followingGuide() {
+        return FollowingWire.guide(this);
+    }
+
+    public PathFollowing.Admission follow(PathFollowing.Request request) {
+        Objects.requireNonNull(request);
+        return installExecution(execution
+            -> FollowingWire.admit(handle, callbacks, execution, request),
+            PathFollowing.Admission::committed);
+    }
+
+    private <T> T installExecution(
+        Function<NativeExecution, T> initialize, Predicate<T> committed) {
+        requireOpen();
+        if (report.status() != Status.READY || executionArena != null) {
+            throw new IllegalStateException("A prepared, untransferred RGN plan is required");
+        }
+        enterNative();
+        Arena buffers = null;
+        try {
+            buffers = Arena.ofConfined();
+            var result = initialize.apply(new NativeExecution(this, handle, buffers));
+            if (committed.test(result)) {
+                executionArena = buffers;
+            }
+            return result;
+        } finally {
+            if (buffers != null && executionArena == null) {
+                buffers.close();
+            }
+            leaveNative();
+        }
+    }
+
+    public Optional<MovementPhase> phase(long index) {
+        requireOpen();
+        if (index < 0) {
+            throw new IndexOutOfBoundsException(index);
+        }
+        var code = NativeStatus.decode(RgnNative.rgnPlanPhase(handle, index, phaseBuffer));
+        return switch (code) {
+            case READY -> Optional.of(MovementWire.phase(phaseBuffer));
+            case ABSENT -> Optional.empty();
+            default -> throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
+        };
+    }
+
+    @Override
+    public void close() {
+        requireOwner();
+        if (!lifetime.scope().isAlive()) {
+            return;
+        }
+        requireOpen();
+        var code = NativeStatus.decode(RgnNative.rgnPlanDestroy(handle));
+        if (code != Status.READY) {
+            throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
+        }
+        if (executionArena != null) {
+            executionArena.close();
+        }
+        lifetime.close();
+    }
+
+    void requireOwner() {
+        if (Thread.currentThread() != owner) {
+            throw new WrongThreadException("RGN plan belongs to another thread");
+        }
+    }
+
+    void requireOpen() {
+        requireOwner();
+        if (!lifetime.scope().isAlive() || busy) {
+            throw new IllegalStateException("RGN plan is closed or inside a callback");
+        }
+    }
+
+    void enterNative() {
+        requireOpen();
+        callbacks.clearFailure();
+        busy = true;
+    }
+
+    void leaveNative() {
+        busy = false;
+    }
+
+    Throwable callbackFailure() {
+        return callbacks.failure();
+    }
+
+    MemorySegment handle() {
+        return handle;
+    }
+
+    Arena lifetime() {
+        return lifetime;
+    }
+
+    HostCallbacks callbacks() {
+        return callbacks;
+    }
+
+    static NativePlan require(NavigationPlan plan) {
+        if (!(plan instanceof NativePlan nativePlan))
+            throw new IllegalArgumentException("An RGN-owned navigation plan is required");
+        return nativePlan;
+    }
+}

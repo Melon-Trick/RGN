@@ -7,11 +7,13 @@ import rgn.geometry.Bounds;
 import rgn.internal.ffm.RgnGroupStartMember;
 import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.coordination.GroupWire;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.movement.Observation;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -22,7 +24,7 @@ public final class GroupStart {
     public record Actor(Observation observation, Bounds envelope, boolean hasVelocity) {}
 
     /** Selects a pending begin and its actor index in the snapshot. */
-    public record Member(GroundExecution owner, Revision execution, long sequence, int actorIndex,
+    public record Member(MovementExecution owner, Revision execution, long sequence, int actorIndex,
                          double trackingError) {}
 
     public record Snapshot(Revision world, Revision population, Revision frame, Bounds coverage,
@@ -101,7 +103,7 @@ public final class GroupStart {
             int index = 0;
             for (var member : members) {
                 var output = RgnGroupStartMember.asSlice(nativeMembers, index++);
-                RgnGroupStartMember.plan(output, member.owner().planHandle());
+                RgnGroupStartMember.plan(output, NativeExecution.planHandle(member.owner()));
                 GroundWire.write(RgnGroupStartMember.execution(output), member.execution());
                 RgnGroupStartMember.sequence(output, member.sequence());
                 RgnGroupStartMember.actorIndex(output, member.actorIndex());

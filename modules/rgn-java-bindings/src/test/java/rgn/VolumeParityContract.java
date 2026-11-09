@@ -6,21 +6,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.geometry.Vec3;
 import rgn.NavigationProfile.NamedMove;
 import rgn.NavigationProfile.SetupLimits;
 import rgn.VolumeRequest.AttemptLimits;
 import rgn.dsl.VolumeNavigation;
+import rgn.geometry.Vec3;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ParityTrace.check;
 import static rgn.ParityTrace.units;
@@ -159,7 +159,7 @@ public final class VolumeParityContract {
         }
     }
 
-    private record Attempt(Scenario scenario, VolumeContract.Host host, Revision world, Plan plan) {
+    private record Attempt(Scenario scenario, VolumeContract.Host host, Revision world, NavigationPlan plan) {
         String replay(VolumeRequest request) {
             var out = new StringBuilder(scenario.name()).append(' ').append(scenario.expected());
             if (plan == null) {
@@ -198,7 +198,7 @@ public final class VolumeParityContract {
         }
     }
 
-    private static void observeArrival(Plan plan, VolumeRequest request, Revision world, long phases, double duration,
+    private static void observeArrival(NavigationPlan plan, VolumeRequest request, Revision world, long phases, double duration,
                                        StringBuilder out) {
         var execution = plan.admit(EXECUTION);
         var host = new ExecutionDriver(request.body(), world, request.start());

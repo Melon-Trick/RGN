@@ -5,9 +5,7 @@ import java.util.List;
 import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.World;
-import rgn.GroundExecution.Command;
 import rgn.GroundHost;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
@@ -23,6 +21,8 @@ import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Command;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -138,7 +138,7 @@ final class PaperMixedPlan implements GroundHost, TickJourney.Collision {
     boolean hasArrivalSupport() { return ground.supportAt(ARRIVAL) != 0; }
     int portCollisions() { return portCollisions; }
 
-    Plan open(MixedPlanner planner, Revision world) {
+    NavigationPlan open(MixedPlanner planner, Revision world) {
         var settings = new GroundRequest.Settings(GroundRequest.Strategy.A_STAR, 1, 1,
             POSITION_ERROR, VELOCITY_ERROR, 0, 1);
         var groundRequest = new GroundRequest(world, new Revision(2, 1), body, Fixture.mesh(ground, COVERAGE),
@@ -153,7 +153,7 @@ final class PaperMixedPlan implements GroundHost, TickJourney.Collision {
         return planner.open(request, this, volume::classify);
     }
 
-    static void finishPlanning(Plan plan) {
+    static void finishPlanning(NavigationPlan plan) {
         for (int i = 0; i < PLAN_SLICES && plan.report().status() == Status.PLANNING; ++i) {
             plan.advance(PLAN_SLICE);
         }

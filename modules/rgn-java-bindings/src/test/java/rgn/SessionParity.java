@@ -2,22 +2,22 @@
 package rgn;
 
 import java.util.Optional;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Validator;
-import rgn.support.Status;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Report;
 import rgn.NavigationProfile.RepairSettings;
 import rgn.NavigationProfile.SessionRevisions;
 import rgn.NavigationSession.PathStep;
 import rgn.NavigationSession.Strategy;
+import rgn.geometry.Vec3;
+import rgn.movement.State;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static rgn.ParityTrace.check;
 import static rgn.ParityTrace.units;

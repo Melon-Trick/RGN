@@ -7,15 +7,15 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.support.Revision;
 import rgn.NavigationRequest.Origin;
 import rgn.NavigationRequest.Policy;
 import rgn.NavigationRequest.Search;
 import rgn.dsl.GroundNavigation;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class ProfileRequestContract {
     static final NavigationRequest.Limits RESOLUTION =
@@ -220,7 +220,7 @@ public final class ProfileRequestContract {
         }
     }
 
-    private static GroundPlanner.Report finish(Plan plan, Status expected) {
+    private static NavigationPlan.Report finish(NavigationPlan plan, Status expected) {
         var report = plan.report();
         for (int step = 0; step < 128 && report.status() == Status.PLANNING; ++step)
             report = plan.advance(64);

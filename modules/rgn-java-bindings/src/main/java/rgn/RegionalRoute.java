@@ -10,14 +10,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.support.Status;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundHost.Validator;
-import rgn.RegionalRefinement.Departure;
 import rgn.GroundRequest.Move;
-import rgn.support.Revision;
 import rgn.GroundRequest.Strategy;
+import rgn.RegionalRefinement.Departure;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRegionalPlanReport;
 import rgn.internal.ffm.RgnRegionalRepairInput;
@@ -26,14 +22,21 @@ import rgn.internal.ffm.RgnRegionalRouteStep;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.navigation.NavigationPlan;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
 /** Owner-thread search and lookup of an abstract, revisable regional itinerary. */
 public final class RegionalRoute implements AutoCloseable {
-    public record Limits(long work, long maximumStates, long maximumQueuedEntries, long maximumSearchBytes,
-                         long maximumEdgesPerExpansion, long maximumEdgeBytes, long maximumPathBytes) {
+    public record
+        Limits(long work, long maximumStates, long maximumQueuedEntries, long maximumSearchBytes,
+            long maximumEdgesPerExpansion, long maximumEdgeBytes, long maximumPathBytes) {
         public Limits {
             if (work < 0 || maximumStates < 0 || maximumQueuedEntries < 0 || maximumSearchBytes < 0
                 || maximumEdgesPerExpansion < 0 || maximumEdgeBytes < 0 || maximumPathBytes < 0) {
@@ -43,7 +46,7 @@ public final class RegionalRoute implements AutoCloseable {
     }
 
     public record Input(Revision topology, long start, long goal, long body, Strategy strategy,
-                        boolean complete, Limits limits) {}
+        boolean complete, Limits limits) {}
     public record Edge(long target, long action, double cost, int priority) {}
     public record Anchor(Revision region, long local) {}
     public record Port(long departure, long arrival, Move movement) {}
@@ -53,13 +56,13 @@ public final class RegionalRoute implements AutoCloseable {
     public record AnchorLookup(Status status, Anchor anchor, long work) {}
     public record PortLookup(Status status, Optional<Port> port, long work) {}
     public record Report(Status status, Revision topology, long pathSteps, long work,
-                         long sourceCalls, long expansions, long peakSearchBytes, double cost) {}
+        long sourceCalls, long expansions, long peakSearchBytes, double cost) {}
     public record PathStep(long state, OptionalLong action) {}
     public record PathCopy(Status status, Report route, List<PathStep> path) {}
     public record Step(Anchor initial, Anchor terminal, Revision window, Optional<PortInfo> port) {}
     public record Resolution(Status status, Report route, Optional<Step> step) {}
-    public record RepairSettings(Revision query, Revision configuration, RegionalRefinement physical,
-                                 long maximumExclusions, long maximumExclusionBytes) {
+    public record RepairSettings(Revision query, Revision configuration,
+        RegionalRefinement physical, long maximumExclusions, long maximumExclusionBytes) {
         public RepairSettings {
             if (maximumExclusions < 0 || maximumExclusionBytes < 0) {
                 throw new IllegalArgumentException("Regional exclusion limits must be nonnegative");
@@ -88,7 +91,8 @@ public final class RegionalRoute implements AutoCloseable {
     private Report report;
 
     private RegionalRoute(Arena lifetime, MemorySegment handle, RegionalRouteWire callbacks,
-                          MemorySegment reportBuffer, long maximumPathBytes, Report report, RegionalWorld repairWorld) {
+        MemorySegment reportBuffer, long maximumPathBytes, Report report,
+        RegionalWorld repairWorld) {
         this.lifetime = lifetime;
         this.handle = handle;
         this.callbacks = callbacks;
@@ -109,11 +113,13 @@ public final class RegionalRoute implements AutoCloseable {
     }
 
     /** Physical attempts and search use the same cumulative grant from input. */
-    public static RegionalRoute openRepair(Input input, Host host, RepairSettings settings, RegionalWorld world) {
+    public static RegionalRoute openRepair(
+        Input input, Host host, RepairSettings settings, RegionalWorld world) {
         return open(input, host, Objects.requireNonNull(settings), Objects.requireNonNull(world));
     }
 
-    private static RegionalRoute open(Input input, Host host, RepairSettings repair, RegionalWorld world) {
+    private static RegionalRoute open(
+        Input input, Host host, RepairSettings repair, RegionalWorld world) {
         Objects.requireNonNull(host);
         var lifetime = Arena.ofConfined();
         var handle = MemorySegment.NULL;
@@ -125,15 +131,18 @@ public final class RegionalRoute implements AutoCloseable {
             var nativeInput = RegionalRouteWire.input(call, input);
             var hostWire = callbacks.host(call, lifetime);
             var status = NativeStatus.decode(repair == null
-                ? RgnNative.rgnRegionalRouteOpen(nativeInput, hostWire, output, reportBuffer)
-                : RgnNative.rgnRegionalRepairOpen(nativeInput, hostWire, repairInput(call, repair), world.handle(),
-                    output, reportBuffer));
+                    ? RgnNative.rgnRegionalRouteOpen(nativeInput, hostWire, output, reportBuffer)
+                    : RgnNative.rgnRegionalRepairOpen(nativeInput, hostWire,
+                          repairInput(call, repair), world.handle(), output, reportBuffer));
             handle = output.get(ADDRESS, 0);
             callbacks.checkFailure();
             if (status != Status.READY && status != Status.PLANNING
-                && !(repair != null && status == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
-                throw new GroundPlanner.PlanningException(new GroundPlanner.Report(status,
-                    RgnRegionalRouteReport.work(reportBuffer), 0, 0, 0), null);
+                && !(repair != null && status == Status.NO_PATH
+                    && !handle.equals(MemorySegment.NULL))) {
+                throw new NavigationPlan.PlanningException(
+                    new NavigationPlan.Report(
+                        status, RgnRegionalRouteReport.work(reportBuffer), 0, 0, 0),
+                    null);
             }
             var route = new RegionalRoute(lifetime, handle, callbacks, reportBuffer,
                 input.limits().maximumPathBytes(), RegionalRouteWire.report(reportBuffer), world);
@@ -153,7 +162,8 @@ public final class RegionalRoute implements AutoCloseable {
         var wire = RgnRegionalRepairInput.allocate(call);
         GroundWire.write(RgnRegionalRepairInput.query(wire), settings.query());
         GroundWire.write(RgnRegionalRepairInput.configuration(wire), settings.configuration());
-        RgnRegionalRepairInput.physical(wire).copyFrom(RegionalRefinementWire.input(call, settings.physical()));
+        RgnRegionalRepairInput.physical(wire).copyFrom(
+            RegionalRefinementWire.input(call, settings.physical()));
         RgnRegionalRepairInput.maximumExclusions(wire, settings.maximumExclusions());
         RgnRegionalRepairInput.maximumExclusionBytes(wire, settings.maximumExclusionBytes());
         return wire;
@@ -164,7 +174,8 @@ public final class RegionalRoute implements AutoCloseable {
         requireRepair();
         enter();
         try {
-            var status = NativeStatus.decode(RgnNative.rgnRegionalRepairRestart(handle, start, reportBuffer));
+            var status = NativeStatus.decode(
+                RgnNative.rgnRegionalRepairRestart(handle, start, reportBuffer));
             return new RepairUpdate(status, update());
         } finally {
             busy = false;
@@ -172,15 +183,17 @@ public final class RegionalRoute implements AutoCloseable {
     }
 
     /** Submit a failed plan as evidence. Only complete native search exhaustion can exclude an arc. */
-    public RepairUpdate exclude(Plan failed) {
+    public RepairUpdate exclude(NavigationPlan failed) {
         requireRepair();
-        failed.requireOpen();
-        enter();
-        try {
-            var status = NativeStatus.decode(RgnNative.rgnRegionalRepairExclude(handle, failed.handle(), reportBuffer));
-            return new RepairUpdate(status, update());
-        } finally {
-            busy = false;
+        try (var failedAccess = PlanAccess.read(failed)) {
+            enter();
+            try {
+                var status = NativeStatus.decode(RgnNative.rgnRegionalRepairExclude(
+                    handle, failedAccess.handle(), reportBuffer));
+                return new RepairUpdate(status, update());
+            } finally {
+                busy = false;
+            }
         }
     }
 
@@ -195,7 +208,8 @@ public final class RegionalRoute implements AutoCloseable {
         }
         enter();
         try {
-            var status = NativeStatus.decode(RgnNative.rgnRegionalRouteAdvance(handle, expansions, reportBuffer));
+            var status = NativeStatus.decode(
+                RgnNative.rgnRegionalRouteAdvance(handle, expansions, reportBuffer));
             var updated = update();
             if (status != updated.status()) {
                 throw new LinkageError("RGN regional report did not match its status " + status);
@@ -210,11 +224,14 @@ public final class RegionalRoute implements AutoCloseable {
         enter();
         try (var call = Arena.ofConfined()) {
             long count = report.pathSteps();
-            if (count < 0 || count > Integer.MAX_VALUE || count > maximumPathBytes / RgnSessionPathStep.sizeof()) {
+            if (count < 0 || count > Integer.MAX_VALUE
+                || count > maximumPathBytes / RgnSessionPathStep.sizeof()) {
                 return new PathCopy(Status.MEMORY_LIMIT, report, List.of());
             }
-            var output = count == 0 ? MemorySegment.NULL : RgnSessionPathStep.allocateArray(count, call);
-            var status = NativeStatus.decode(RgnNative.rgnRegionalRouteCopy(handle, output, count, reportBuffer));
+            var output =
+                count == 0 ? MemorySegment.NULL : RgnSessionPathStep.allocateArray(count, call);
+            var status = NativeStatus.decode(
+                RgnNative.rgnRegionalRouteCopy(handle, output, count, reportBuffer));
             update();
             if (status != Status.READY) {
                 return new PathCopy(status, report, List.of());
@@ -224,8 +241,10 @@ public final class RegionalRoute implements AutoCloseable {
             var path = new ArrayList<PathStep>((int) count);
             for (long i = 0; i < count; i++) {
                 var step = RgnSessionPathStep.asSlice(output, i);
-                path.add(new PathStep(RgnSessionPathStep.state(step), RgnSessionPathStep.hasAction(step) == 0
-                    ? OptionalLong.empty() : OptionalLong.of(RgnSessionPathStep.action(step))));
+                path.add(new PathStep(RgnSessionPathStep.state(step),
+                    RgnSessionPathStep.hasAction(step) == 0
+                        ? OptionalLong.empty()
+                        : OptionalLong.of(RgnSessionPathStep.action(step))));
             }
             return new PathCopy(status, report, List.copyOf(path));
         } finally {
@@ -242,11 +261,12 @@ public final class RegionalRoute implements AutoCloseable {
             var revision = RgnRevision.allocate(call);
             GroundWire.write(revision, window);
             var output = RgnRegionalRouteStep.allocate(call);
-            var status = NativeStatus.decode(RgnNative.rgnRegionalRouteResolve(handle, index, revision,
-                maximumLookupBytes, output, reportBuffer));
+            var status = NativeStatus.decode(RgnNative.rgnRegionalRouteResolve(
+                handle, index, revision, maximumLookupBytes, output, reportBuffer));
             update();
-            return new Resolution(status, report, status == Status.READY
-                ? Optional.of(RegionalRouteWire.step(output)) : Optional.empty());
+            return new Resolution(status, report,
+                status == Status.READY ? Optional.of(RegionalRouteWire.step(output))
+                                       : Optional.empty());
         } finally {
             busy = false;
         }
@@ -254,98 +274,109 @@ public final class RegionalRoute implements AutoCloseable {
 
     /** Prepare a physical plan for one guide step, with a separately granted work budget. */
     public RegionalRefinement.Result refine(long index, RegionalRefinement input,
-                                           RegionalRefinement.Provider provider, Validator world) {
+        RegionalRefinement.Provider provider, Validator world) {
         return refine(index, input, provider, Objects.requireNonNull(world), null, null);
     }
 
     /** Windows prepared in the same world may transfer under a single execution authority. */
     public RegionalRefinement.Result refineInWorld(long index, RegionalRefinement input,
-                                                  RegionalRefinement.Provider provider, RegionalWorld world) {
+        RegionalRefinement.Provider provider, RegionalWorld world) {
         return refine(index, input, provider, null, Objects.requireNonNull(world), null);
     }
 
     /** Refine the first step of a new guide from the previous confirmed stop. */
-    public RegionalRefinement.Result refineFromStop(RegionalRefinement input, RegionalRefinement.Provider provider,
-                                                    RegionalWorld world, Departure departure) {
-        return refine(0, input, provider, null, Objects.requireNonNull(world), Objects.requireNonNull(departure));
+    public RegionalRefinement.Result refineFromStop(RegionalRefinement input,
+        RegionalRefinement.Provider provider, RegionalWorld world, Departure departure) {
+        return refine(0, input, provider, null, Objects.requireNonNull(world),
+            Objects.requireNonNull(departure));
     }
 
     private RegionalRefinement.Result refine(long index, RegionalRefinement input,
-                                            RegionalRefinement.Provider provider, Validator validator,
-                                            RegionalWorld world, Departure departure) {
+        RegionalRefinement.Provider provider, Validator validator, RegionalWorld world,
+        Departure departure) {
         Objects.requireNonNull(provider);
         var worldHandle = world == null ? MemorySegment.NULL : world.handle();
         var validationCallbacks = world == null ? new HostCallbacks() : world.callbacks();
-        return refinePlan(index, validationCallbacks, false, (call, lifetime, validation, plan, result) -> {
-            try (var transfer = new RegionalRefinementWire(provider, validation)) {
-                var nativeInput = RegionalRefinementWire.input(call, input);
-                var load = transfer.stub(call);
-                if (departure != null) {
-                    return RgnNative.rgnRegionalRouteRefineFromStop(handle, nativeInput, load, MemorySegment.NULL,
-                        worldHandle, RegionalRefinementWire.departure(call, departure), plan, result);
+        return refinePlan(
+            index, validationCallbacks, false, (call, lifetime, validation, plan, result) -> {
+                try (var transfer = new RegionalRefinementWire(provider, validation)) {
+                    var nativeInput = RegionalRefinementWire.input(call, input);
+                    var load = transfer.stub(call);
+                    if (departure != null) {
+                        return RgnNative.rgnRegionalRouteRefineFromStop(handle, nativeInput, load,
+                            MemorySegment.NULL, worldHandle,
+                            RegionalRefinementWire.departure(call, departure), plan, result);
+                    }
+                    return world == null
+                        ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load,
+                              MemorySegment.NULL, validation.groundHost(call, validator, lifetime),
+                              plan, result)
+                        : RgnNative.rgnRegionalRouteRefineInWorld(handle, index, nativeInput, load,
+                              MemorySegment.NULL, worldHandle, plan, result);
                 }
-                return world == null
-                    ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load, MemorySegment.NULL,
-                        validation.groundHost(call, validator, lifetime), plan, result)
-                    : RgnNative.rgnRegionalRouteRefineInWorld(handle, index, nativeInput, load, MemorySegment.NULL,
-                        worldHandle, plan, result);
-            }
-        });
+            });
     }
 
     /** Build local Ground and Volume sources directly from the provider's geometry. */
     public RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
-                                                   RegionalGeometry.Provider provider, RegionalWorld world) {
+        RegionalGeometry.Provider provider, RegionalWorld world) {
         return refineGeometry(index, input, provider, world, null);
     }
 
     /** Refine the first native Ground or Volume step from the previous confirmed stop. */
-    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinement input, RegionalGeometry.Provider provider,
-                                                            RegionalWorld world, Departure departure) {
+    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinement input,
+        RegionalGeometry.Provider provider, RegionalWorld world, Departure departure) {
         return refineGeometry(0, input, provider, world, Objects.requireNonNull(departure));
     }
 
     private RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
-                                                    RegionalGeometry.Provider provider, RegionalWorld world,
-                                                    Departure departure) {
+        RegionalGeometry.Provider provider, RegionalWorld world, Departure departure) {
         Objects.requireNonNull(provider);
         var worldHandle = world.handle();
-        return refinePlan(index, world.callbacks(), false, (call, lifetime, validation, plan, result) -> {
-            try (var transfer = new RegionalGeometryWire(provider, validation)) {
-                var nativeInput = RegionalRefinementWire.input(call, input);
-                var load = transfer.stub(call);
-                if (departure != null) {
-                    return RgnNative.rgnRegionalRouteRefineGeometryFromStop(handle, nativeInput, load, MemorySegment.NULL,
-                        worldHandle, RegionalRefinementWire.departure(call, departure), plan, result);
+        return refinePlan(
+            index, world.callbacks(), false, (call, lifetime, validation, plan, result) -> {
+                try (var transfer = new RegionalGeometryWire(provider, validation)) {
+                    var nativeInput = RegionalRefinementWire.input(call, input);
+                    var load = transfer.stub(call);
+                    if (departure != null) {
+                        return RgnNative.rgnRegionalRouteRefineGeometryFromStop(handle, nativeInput,
+                            load, MemorySegment.NULL, worldHandle,
+                            RegionalRefinementWire.departure(call, departure), plan, result);
+                    }
+                    return RgnNative.rgnRegionalRouteRefineGeometry(handle, index, nativeInput,
+                        load, MemorySegment.NULL, worldHandle, plan, result);
                 }
-                return RgnNative.rgnRegionalRouteRefineGeometry(handle, index, nativeInput, load,
-                    MemorySegment.NULL, worldHandle, plan, result);
-            }
-        });
+            });
     }
 
     /** Prepare a declared step and retain native failure evidence in its plan handle. */
-    public RegionalRefinement.Result refineRepair(long index, Revision window, RegionalRefinement.Provider provider) {
+    public RegionalRefinement.Result refineRepair(
+        long index, Revision window, RegionalRefinement.Provider provider) {
         Objects.requireNonNull(provider);
         requireRepair();
-        return refinePlan(index, repairWorld.callbacks(), true, (call, lifetime, validation, plan, result) -> {
-            try (var transfer = new RegionalRefinementWire(provider, validation)) {
-                return RgnNative.rgnRegionalRepairRefine(handle, index, wireRevision(call, window),
-                    transfer.stub(call), MemorySegment.NULL, MemorySegment.NULL, plan, result);
-            }
-        });
+        return refinePlan(
+            index, repairWorld.callbacks(), true, (call, lifetime, validation, plan, result) -> {
+                try (var transfer = new RegionalRefinementWire(provider, validation)) {
+                    return RgnNative.rgnRegionalRepairRefine(handle, index,
+                        wireRevision(call, window), transfer.stub(call), MemorySegment.NULL,
+                        MemorySegment.NULL, plan, result);
+                }
+            });
     }
 
     /** Prepare a native Ground or Volume step under the repair view's fixed settings. */
-    public RegionalRefinement.Result refineRepairGeometry(long index, Revision window, RegionalGeometry.Provider provider) {
+    public RegionalRefinement.Result refineRepairGeometry(
+        long index, Revision window, RegionalGeometry.Provider provider) {
         Objects.requireNonNull(provider);
         requireRepair();
-        return refinePlan(index, repairWorld.callbacks(), true, (call, lifetime, validation, plan, result) -> {
-            try (var transfer = new RegionalGeometryWire(provider, validation)) {
-                return RgnNative.rgnRegionalRepairRefine(handle, index, wireRevision(call, window),
-                    MemorySegment.NULL, transfer.stub(call), MemorySegment.NULL, plan, result);
-            }
-        });
+        return refinePlan(
+            index, repairWorld.callbacks(), true, (call, lifetime, validation, plan, result) -> {
+                try (var transfer = new RegionalGeometryWire(provider, validation)) {
+                    return RgnNative.rgnRegionalRepairRefine(handle, index,
+                        wireRevision(call, window), MemorySegment.NULL, transfer.stub(call),
+                        MemorySegment.NULL, plan, result);
+                }
+            });
     }
 
     private static MemorySegment wireRevision(Arena call, Revision revision) {
@@ -363,29 +394,32 @@ public final class RegionalRoute implements AutoCloseable {
 
     @FunctionalInterface
     private interface OpenRefinement {
-        int open(Arena call, Arena lifetime, HostCallbacks validation, MemorySegment plan, MemorySegment report);
+        int open(Arena call, Arena lifetime, HostCallbacks validation, MemorySegment plan,
+            MemorySegment report);
     }
 
-    private RegionalRefinement.Result refinePlan(long index, HostCallbacks validationCallbacks,
-                                                 boolean retainNoPath, OpenRefinement open) {
+    private RegionalRefinement.Result refinePlan(
+        long index, HostCallbacks validationCallbacks, boolean retainNoPath, OpenRefinement open) {
         if (index < 0) {
             throw new IllegalArgumentException("Negative regional step index");
         }
         enter();
         try (var output = Arena.ofConfined()) {
             var result = RgnRegionalPlanReport.allocate(output);
-            var plan = GroundPlanner.openNative(retainNoPath, validationCallbacks, (call, lifetime, validation, planHandle, planReport) -> {
-                int status = open.open(call, lifetime, validation, planHandle, result);
-                var routeReport = RgnRegionalPlanReport.route(result);
-                if (RgnRevision.identity(RgnRegionalRouteReport.topology(routeReport)) != 0) {
-                    report = RegionalRouteWire.report(routeReport);
-                }
-                planReport.copyFrom(RgnRegionalPlanReport.plan(result));
-                callbacks.forwardFailure(validation);
-                return status;
-            });
+            var plan = NativePlan.open(retainNoPath, validationCallbacks,
+                (call, lifetime, validation, planHandle, planReport) -> {
+                    int status = open.open(call, lifetime, validation, planHandle, result);
+                    var routeReport = RgnRegionalPlanReport.route(result);
+                    if (RgnRevision.identity(RgnRegionalRouteReport.topology(routeReport)) != 0) {
+                        report = RegionalRouteWire.report(routeReport);
+                    }
+                    planReport.copyFrom(RgnRegionalPlanReport.plan(result));
+                    callbacks.forwardFailure(validation);
+                    return status;
+                });
             return new RegionalRefinement.Result(plan, RgnRegionalPlanReport.finalStep(result) != 0,
-                RgnRegionalPlanReport.detailResidentBytes(result), RgnRegionalPlanReport.detailPeakBytes(result));
+                RgnRegionalPlanReport.detailResidentBytes(result),
+                RgnRegionalPlanReport.detailPeakBytes(result));
         } finally {
             busy = false;
         }
@@ -396,7 +430,8 @@ public final class RegionalRoute implements AutoCloseable {
         try (var call = Arena.ofConfined()) {
             var value = RgnRevision.allocate(call);
             GroundWire.write(value, topology);
-            var status = NativeStatus.decode(RgnNative.rgnRegionalRoutePublishRevision(handle, value));
+            var status =
+                NativeStatus.decode(RgnNative.rgnRegionalRoutePublishRevision(handle, value));
             if (status == Status.READY) {
                 advance(0);
             }

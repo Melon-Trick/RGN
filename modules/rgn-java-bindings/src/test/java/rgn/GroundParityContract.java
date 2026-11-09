@@ -5,35 +5,37 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Event;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
 import rgn.NavigationSession.Strategy;
 import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.PoseRequest;
 import rgn.OrientedFollowing.PoseSample;
-import rgn.PathFollowing.Admission;
-import rgn.PathFollowing.Guide;
-import rgn.PathFollowing.Permissions;
-import rgn.PathFollowing.Request;
 import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
 import rgn.geometry.Vec3;
+import rgn.motion.following.PathFollowing.Admission;
+import rgn.motion.following.PathFollowing.Guide;
+import rgn.motion.following.PathFollowing.Permissions;
+import rgn.motion.following.PathFollowing.Request;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -261,7 +263,7 @@ public final class GroundParityContract {
         return scenario.name() + " " + status + " " + host.samples() + " " + host.validations();
     }
 
-    private static GroundExecution admitFollowed(Plan plan, StringBuilder trace) {
+    private static MovementExecution admitFollowed(NavigationPlan plan, StringBuilder trace) {
         var original = plan.followingGuide().orElseThrow();
         var junction = plan.phase(0).orElseThrow().terminal();
         var revised = new Revision(original.revision().identity(), original.revision().revision() + 1);
@@ -302,7 +304,7 @@ public final class GroundParityContract {
             "admission refused without transferring authority " + admission);
     }
 
-    private static void observeStop(Plan plan, GroundExecution execution, GroundRequest request, StringBuilder trace,
+    private static void observeStop(NavigationPlan plan, MovementExecution execution, GroundRequest request, StringBuilder trace,
                                     PoseHost pose) {
         var driver = new ExecutionDriver(request.body(), request.world(), request.start());
         var begin = command(execution, driver, CommandKind.BEGIN, trace);
@@ -364,7 +366,7 @@ public final class GroundParityContract {
         }
     }
 
-    private static Command command(GroundExecution execution, ExecutionDriver driver, CommandKind kind,
+    private static Command command(MovementExecution execution, ExecutionDriver driver, CommandKind kind,
                                    StringBuilder trace) {
         var command = execution.propose(driver.current, STEP).command().orElseThrow();
         check(command.kind() == kind && command.execution().equals(EXECUTION), "command and grant");

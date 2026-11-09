@@ -11,7 +11,7 @@ import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Settings;
 import rgn.NavigationOptions;
-import rgn.PathFollowing;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.support.Revision;
 

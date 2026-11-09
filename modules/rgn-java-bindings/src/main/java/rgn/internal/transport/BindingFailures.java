@@ -1,8 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport;
 
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Status;
 
 /** Shared preflight diagnostics; never creates or changes a native grant. */

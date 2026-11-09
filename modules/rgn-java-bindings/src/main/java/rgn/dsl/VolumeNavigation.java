@@ -4,12 +4,8 @@ package rgn.dsl;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Plan;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
-import rgn.NavigationProfile;
 import rgn.NavigationProfile.SessionRevisions;
+import rgn.NavigationProfile;
 import rgn.NavigationSession;
 import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.SessionBinding;
@@ -18,6 +14,10 @@ import rgn.VolumeRequest.Attempt;
 import rgn.VolumeRequest.AttemptLimits;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
+import rgn.geometry.Vec3;
+import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.support.Revision;
 
 /** Compose one Volume attempt around a domain-independent native profile. */
 public final class VolumeNavigation {
@@ -70,12 +70,12 @@ public final class VolumeNavigation {
             return this;
         }
 
-        public Plan open(Revision revision, VolumeHost host, AttemptLimits limits) {
+        public NavigationPlan open(Revision revision, VolumeHost host, AttemptLimits limits) {
             var attempt = attempt(revision, limits);
             return profile.openVolume(attempt, host);
         }
 
-        public Plan openOriented(Revision revision, VolumeHost host, AttemptLimits limits, Binding following) {
+        public NavigationPlan openOriented(Revision revision, VolumeHost host, AttemptLimits limits, Binding following) {
             var attempt = attempt(revision, limits);
             return profile.openVolumeWithOrientation(attempt, host, following);
         }

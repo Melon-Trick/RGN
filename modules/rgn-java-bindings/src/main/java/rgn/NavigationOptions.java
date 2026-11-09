@@ -3,12 +3,14 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.internal.ffm.RgnNavigationOptions;
+import rgn.internal.transport.following.FollowingWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
 
 /** Input sections borrowed during opening and resolved by the Ground or Volume owner. */
 public record NavigationOptions(PlanSmoothing.Settings smoothing, PathFollowing.Settings following) {
@@ -20,7 +22,7 @@ public record NavigationOptions(PlanSmoothing.Settings smoothing, PathFollowing.
             var wire = new SteeringWire(call, settings.limits().maximumWireBytes(),
                 settings.limits().maximumKeyBytes());
             try {
-                RgnNavigationOptions.following(output, PathFollowing.write(wire, settings, false));
+                RgnNavigationOptions.following(output, FollowingWire.write(wire, settings, false));
             } catch (SteeringWire.Failure failure) {
                 throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
             }

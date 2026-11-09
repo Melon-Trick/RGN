@@ -7,13 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
 import rgn.SteeringPhase.Coverage;
@@ -70,6 +63,14 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -1195,7 +1196,7 @@ final class SteeringPhaseContract {
         }
     }
 
-    private static Observation begin(GroundExecution execution, Observation initial) {
+    private static Observation begin(MovementExecution execution, Observation initial) {
         var command = execution.propose(initial, 1).command().orElseThrow();
         require(command.kind() == CommandKind.BEGIN, "begin under existing execution owner");
         var acquired = new Observation(initial.body(), initial.source(), initial.version() + 1, initial.time(),
@@ -1392,7 +1393,7 @@ final class SteeringPhaseContract {
         }
     }
 
-    private static void applied(GroundExecution execution, Command command, Observation observed) {
+    private static void applied(MovementExecution execution, Command command, Observation observed) {
         execution.acknowledge(new Receipt(command.execution(), command.sequence(), Disposition.APPLIED, Issue.NONE,
             Status.READY, Optional.of(observed), Optional.empty(), Optional.empty(), Optional.empty(),
             command.steeringBoundary()));

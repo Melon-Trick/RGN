@@ -8,13 +8,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
@@ -52,6 +45,14 @@ import rgn.motion.steering.SteeringTargets.FormationSlot;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -207,7 +208,7 @@ final class FormationGroupContract {
             }
             double minimumGap = Double.POSITIVE_INFINITY;
             for (int tick = 1; tick <= STEPS; ++tick) {
-                var samples = new ArrayList<GroundExecution.References>(owners.size());
+                var samples = new ArrayList<MovementExecution.References>(owners.size());
                 for (int index = 0; index < owners.size(); ++index) {
                     var owner = owners.get(index);
                     var command = owner.propose(drivers.get(index).current, STEP).command().orElseThrow();

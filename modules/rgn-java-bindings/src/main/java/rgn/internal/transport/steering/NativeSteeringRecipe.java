@@ -6,7 +6,6 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import rgn.GroundExecution.ExecutionException;
 import rgn.SteeringPhase;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
@@ -19,6 +18,7 @@ import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
 import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.support.Status;
 
 /** Internal native owner; the public contract never exposes its token. */

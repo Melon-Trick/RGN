@@ -3,18 +3,19 @@ package rgn;
 
 import java.util.Optional;
 import java.util.function.UnaryOperator;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundExecution.References;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution.References;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -121,7 +122,7 @@ final class ExecutionDriver {
         }
     }
 
-    static References references(GroundExecution execution, Command command) {
+    static References references(MovementExecution execution, Command command) {
         if (command.kind() != CommandKind.ADVANCE) {
             return null;
         }
@@ -131,7 +132,7 @@ final class ExecutionDriver {
         return sampled.references().orElseThrow();
     }
 
-    static void expectRetained(Plan plan) {
+    static void expectRetained(NavigationPlan plan) {
         expectRetained(plan::close);
     }
 

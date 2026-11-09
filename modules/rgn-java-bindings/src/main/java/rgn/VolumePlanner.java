@@ -8,8 +8,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.Plan;
 import rgn.NavigationSession.Strategy;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnBounds;
@@ -17,9 +15,12 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeClassify;
 import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -35,27 +36,27 @@ public final class VolumePlanner {
         return new VolumePlanner();
     }
 
-    public Plan open(VolumeRequest request, VolumeHost host) {
+    public NavigationPlan open(VolumeRequest request, VolumeHost host) {
         return openVolume(request, host, null, null);
     }
 
-    public Plan openWithSmoothing(VolumeRequest request, VolumeHost host, PlanSmoothing.Settings smoothing) {
+    public NavigationPlan openWithSmoothing(VolumeRequest request, VolumeHost host, PlanSmoothing.Settings smoothing) {
         return openVolume(request, host, new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public Plan openWithOptions(VolumeRequest request, VolumeHost host, NavigationOptions options) {
+    public NavigationPlan openWithOptions(VolumeRequest request, VolumeHost host, NavigationOptions options) {
         return openVolume(request, host, Objects.requireNonNull(options), null);
     }
 
-    public Plan openWithOrientedFollowing(VolumeRequest request, VolumeHost host, OrientedFollowing.Options options) {
+    public NavigationPlan openWithOrientedFollowing(VolumeRequest request, VolumeHost host, OrientedFollowing.Options options) {
         return openVolume(request, host, null, Objects.requireNonNull(options));
     }
 
-    private Plan openVolume(VolumeRequest request, VolumeHost host, NavigationOptions options,
+    private NavigationPlan openVolume(VolumeRequest request, VolumeHost host, NavigationOptions options,
                             OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(request);
-        return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
+        return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
             var hostData = volumeHost(call, lifetime, callback, host);
             if (oriented != null) {
                 if (oriented.avoidance() != null) {

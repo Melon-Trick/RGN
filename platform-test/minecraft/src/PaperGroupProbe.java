@@ -17,10 +17,6 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.util.BoundingBox;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Event;
-import rgn.GroundExecution.Phase;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner;
 import rgn.GroundSequenceRequest;
 import rgn.GroupStart.Actor;
@@ -41,6 +37,10 @@ import rgn.motion.avoidance.AvoidanceTrace.Trace;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -108,7 +108,7 @@ final class PaperGroupProbe implements Listener {
     private PaperExternalMotion externalMotion;
     private PaperExternalMotion.Step externalStep;
     private RefusedTick externalRefusal;
-    private List<Plan> plans;
+    private List<NavigationPlan> plans;
     private List<TickJourney> journeys;
     private PaperGroupBrake brake;
     private String refusalEvidence;
@@ -585,7 +585,7 @@ final class PaperGroupProbe implements Listener {
                 ? new BoundsResult(Status.WORK_LIMIT, null, 0) : new BoundsResult(Status.READY, bounds, 1));
     }
 
-    private Plan prepare(Terrain terrain, Observation observed, Vec3 goal) {
+    private NavigationPlan prepare(Terrain terrain, Observation observed, Vec3 goal) {
         var terminal = new State(goal, ZERO, OptionalLong.of(Terrain.SUPPORT), 0);
         var request = new GroundSequenceRequest(observed.source(), new Revision(observed.body(), 1), observed.body(),
             Fixture.GRAVITY, observed.state(), terminal, List.of(Fixture.motion(DURATION)),
@@ -665,7 +665,7 @@ final class PaperGroupProbe implements Listener {
     }
 
     private void finish(double tick, Vec3 position, String evidence) {
-        plans.forEach(Plan::close);
+        plans.forEach(NavigationPlan::close);
         bodies.forEach(body -> body.entity.remove());
         if (outsider != null) {
             outsider.entity.remove();

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
-import java.util.OptionalDouble;
-import java.util.logging.Level;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import io.papermc.paper.event.packet.ClientTickEndEvent;
+import java.util.OptionalDouble;
+import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -16,20 +16,20 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
-import rgn.GroundPlanner.PlanningException;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.geometry.Vec3;
-import rgn.minecraft.probe.PlayerWindow.Reading;
-import rgn.minecraft.probe.PlayerWindow.Sample;
-import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.minecraft.probe.NativePlayerFlight.Refusal;
+import rgn.minecraft.probe.NativePlayerFlight.Scenario;
 import rgn.minecraft.probe.NativePlayerStep.StepScenario;
 import rgn.minecraft.probe.PlayerModeProbe.ModeScenario;
-import rgn.minecraft.transport.PlayerWire;
+import rgn.minecraft.probe.PlayerWindow.Reading;
+import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;
 import rgn.minecraft.transport.PlayerWire.Revoke;
+import rgn.minecraft.transport.PlayerWire;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Paper endpoint for a single local probe player. Only the client drives the body. */
 final class PlayerProbe implements Listener, PluginMessageListener {

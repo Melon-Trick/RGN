@@ -7,17 +7,17 @@ import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
-import rgn.support.Status;
-import rgn.support.Revision;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.support.Revision;
+import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 

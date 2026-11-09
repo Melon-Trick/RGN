@@ -6,9 +6,6 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.AnchorValidator;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Move;
@@ -17,10 +14,14 @@ import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNamedGroundMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
+import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -126,11 +127,11 @@ public final class GroundProfileHandle implements AutoCloseable {
         return setupWork;
     }
 
-    public Plan open(Attempt attempt, GroundHost host, AnchorValidator anchors) {
+    public NavigationPlan open(Attempt attempt, GroundHost host, AnchorValidator anchors) {
         return open(attempt, host, anchors, defaults);
     }
 
-    public Plan open(Attempt attempt, GroundHost host, AnchorValidator anchors, AttemptLimits limits) {
+    public NavigationPlan open(Attempt attempt, GroundHost host, AnchorValidator anchors, AttemptLimits limits) {
         requireOwner();
         if (handle.equals(MemorySegment.NULL)) {
             throw new IllegalStateException("RGN Ground profile is closed");
@@ -141,7 +142,7 @@ public final class GroundProfileHandle implements AutoCloseable {
         if (geometry.wireBytes() > limits.inputBytes()) {
             throw BindingFailures.inputLimit();
         }
-        return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) ->
+        return NativePlan.open(false, (call, lifetime, callbacks, result, report) ->
             RgnNative.rgnGroundProfileOpen(handle, GroundProfileWire.request(call, attempt, limits),
                 geometry.triangles(call), geometry.triangleCount(), callbacks.groundHost(call, host, lifetime),
                 anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call), result, report));

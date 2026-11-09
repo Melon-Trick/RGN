@@ -4,19 +4,19 @@ package rgn.minecraft.probe;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Predicate;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundExecution;
 import rgn.GroundHost.Validation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -67,7 +67,7 @@ final class TickJourney {
         Bounds sweep() { return step.sweep(); }
     }
 
-    private final GroundExecution execution;
+    private final MovementExecution execution;
     private final Body body;
     private final int firstTick;
     private final int duration;
@@ -83,12 +83,12 @@ final class TickJourney {
     private long hostWork;
     private long liveReads;
 
-    TickJourney(GroundExecution execution, Terrain terrain, Body body,
+    TickJourney(MovementExecution execution, Terrain terrain, Body body,
                 Predicate<Terrain> currentTerrain, Observation initial, int firstTick, int duration) {
         this(execution, new GroundCollision(terrain, currentTerrain), body, initial, firstTick, duration);
     }
 
-    TickJourney(GroundExecution execution, Collision collision, Body body,
+    TickJourney(MovementExecution execution, Collision collision, Body body,
                 Observation initial, int firstTick, int duration) {
         this.execution = execution;
         this.collision = collision;
@@ -102,7 +102,7 @@ final class TickJourney {
 
     Observation observed() { return observed; }
     long appliedSequence() { return appliedSequence; }
-    GroundExecution execution() { return execution; }
+    MovementExecution execution() { return execution; }
     boolean awaitingTick() { return pending != null; }
     int advances() { return advances; }
     int transitions() { return transitions; }
@@ -179,7 +179,7 @@ final class TickJourney {
         claim(command, checkedReading());
     }
 
-    GroundExecution.Report decline(Command command) {
+    MovementExecution.Report decline(Command command) {
         return receipt(command, Disposition.DECLINED, Optional.of(observed));
     }
 
@@ -235,7 +235,7 @@ final class TickJourney {
         observed = claimed;
     }
 
-    GroundExecution.Report end(int tick) {
+    MovementExecution.Report end(int tick) {
         require(pending != null, "no physical command at end of tick");
         var command = pending;
         try {
@@ -356,7 +356,7 @@ final class TickJourney {
         return new Observation(reading.identity(), collisionSource, observed.version() + 1, time, state, owner);
     }
 
-    private GroundExecution.Report receipt(Command command, Disposition disposition,
+    private MovementExecution.Report receipt(Command command, Disposition disposition,
                                            Optional<Observation> result) {
         ++calls;
         var report = execution.acknowledge(new Receipt(command.execution(), command.sequence(), disposition,

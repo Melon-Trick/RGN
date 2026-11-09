@@ -6,9 +6,6 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.MixedRequest.Attempt;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
@@ -24,13 +21,17 @@ import rgn.internal.ffm.RgnMixedSessionPorts;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVolumeRegionInput;
+import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 
 final class MixedProfileWire {
     private MixedProfileWire() {}
 
-    static Plan open(MemorySegment profile, Attempt attempt, GroundHost host, Classifier classifier, Frame frame,
+    static NavigationPlan open(MemorySegment profile, Attempt attempt, GroundHost host, Classifier classifier, Frame frame,
                      Binding following) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
@@ -38,7 +39,7 @@ final class MixedProfileWire {
         var geometry = inputs.ground();
         var air = inputs.volume();
         try {
-            return GroundPlanner.openNative(false, (call, lifetime, callbacks, result, report) -> {
+            return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
                 return RgnNative.rgnNavigationProfileOpenMixedWithOrientation(profile,
                     writeRequest(call, attempt, inputs.keyBytes()), MixedPlanner.writeFrame(call, frame),
                     geometry.triangles(call), geometry.triangleCount(), air.variants(call), air.variantCount(),

@@ -17,11 +17,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.Report;
 import rgn.GroundPlanner;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Input;
@@ -34,6 +29,11 @@ import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -68,7 +68,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
     private World world;
     private ArmorStand body;
     private Terrain terrain;
-    private Plan plan;
+    private NavigationPlan plan;
     private GroundSession session;
     private TickJourney journey;
     private Observation stopped;
@@ -409,7 +409,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         return report;
     }
 
-    private void begin(int tick, Observation observed, Report prepared, GroundExecution execution) {
+    private void begin(int tick, Observation observed, Report prepared, MovementExecution execution) {
         require(prepared.status() == Status.READY && prepared.phases() > 0 && prepared.duration() > 0
             && prepared.duration() <= JOURNEY_LIMIT && prepared.duration() == Math.rint(prepared.duration()),
             "fixture expected a bounded tick-aligned path: " + prepared);

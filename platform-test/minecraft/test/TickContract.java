@@ -3,16 +3,16 @@ package rgn.minecraft.probe;
 
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.support.Revision;
 import rgn.support.Status;
 

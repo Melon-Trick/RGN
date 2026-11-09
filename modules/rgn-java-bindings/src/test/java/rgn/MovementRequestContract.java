@@ -10,8 +10,6 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.GroundHost.Sample;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Move;
 import rgn.MovementRequest.Generation;
@@ -22,6 +20,8 @@ import rgn.MovementRequest.Policy;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.MovementPhase;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -94,11 +94,11 @@ public final class MovementRequestContract {
                 : result;
         }
     }
-    private static Plan open(GroundPlanner planner, NavigationProfile profile, Host host) {
+    private static NavigationPlan open(GroundPlanner planner, NavigationProfile profile, Host host) {
         return ProfileRequestContract.chain(planner, profile)
             .open(FIXTURE.request(), host, AttemptLimits.from(FIXTURE.limits()));
     }
-    private static GroundPlanner.Report finish(Plan plan, Status expected) {
+    private static NavigationPlan.Report finish(NavigationPlan plan, Status expected) {
         var report = plan.report();
         for (int i = 0; i < 128 && report.status() == Status.PLANNING; ++i)
             report = plan.advance(64);

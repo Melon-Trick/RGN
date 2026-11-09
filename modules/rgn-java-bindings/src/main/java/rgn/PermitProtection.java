@@ -4,10 +4,7 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalDouble;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.ExecutionException;
-import rgn.GroundExecution.Receipt;
-import rgn.PhaseCoordination.Permit;
+import rgn.coordination.PhaseCoordination.Permit;
 import rgn.internal.ffm.RgnExecutionReceipt;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnObservation;
@@ -15,8 +12,14 @@ import rgn.internal.ffm.RgnPermitEffectKey;
 import rgn.internal.ffm.RgnPermitProtectionReport;
 import rgn.internal.ffm.RgnPhasePermitInput;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.execution.ExecutionWire;
 import rgn.movement.Observation;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -98,7 +101,7 @@ public final class PermitProtection implements AutoCloseable {
 
     public Report offer(Permit permit, Observation before) {
         requireOpen();
-        PhaseCoordination.writeMetadata(metadata, permit);
+        ExecutionWire.writePermitMetadata(metadata, permit);
         ExecutionWire.write(observation, before);
         return read(RgnNative.rgnPermitProtectionOffer(handle, metadata, observation, output));
     }
@@ -110,29 +113,29 @@ public final class PermitProtection implements AutoCloseable {
     }
 
     /** Commit the pending first effect in the host transaction, after all other fallible checks. */
-    public Report commit(GroundExecution execution, Command command, Observation before, long maximumWork) {
+    public Report commit(MovementExecution execution, Command command, Observation before, long maximumWork) {
         requireOpen();
         if (maximumWork < 0) {
             throw new IllegalArgumentException("Negative permit commit work cap");
         }
         writeKey(command);
         ExecutionWire.write(observation, before);
-        return read(RgnNative.rgnPermitProtectionCommit(handle, execution.planHandle(), key, observation,
+        return read(RgnNative.rgnPermitProtectionCommit(handle, NativeExecution.planHandle(execution), key, observation,
             maximumWork, output));
     }
 
     /** Complete from the observed endpoint of the pending final advance before acknowledgement. */
-    public Report complete(GroundExecution execution, Command command, Observation endpoint,
+    public Report complete(MovementExecution execution, Command command, Observation endpoint,
                            double positionTolerance, double velocityTolerance) {
         requireOpen();
         writeKey(command);
         ExecutionWire.write(observation, endpoint);
-        return read(RgnNative.rgnPermitProtectionComplete(handle, execution.planHandle(), key, observation,
+        return read(RgnNative.rgnPermitProtectionComplete(handle, NativeExecution.planHandle(execution), key, observation,
             positionTolerance, velocityTolerance, output));
     }
 
     /** The joint fallback must already have been validated and applied by the host. */
-    public Report completeVerifiedStop(GroundExecution execution, Receipt result) {
+    public Report completeVerifiedStop(MovementExecution execution, Receipt result) {
         requireOpen();
         ExecutionWire.write(receipt, result);
         var coordination = MemorySegment.NULL;
@@ -140,7 +143,7 @@ public final class PermitProtection implements AutoCloseable {
             GroundWire.write(revision, result.coordination().orElseThrow());
             coordination = revision;
         }
-        return read(RgnNative.rgnPermitProtectionCompleteVerifiedStop(handle, execution.planHandle(), receipt,
+        return read(RgnNative.rgnPermitProtectionCompleteVerifiedStop(handle, NativeExecution.planHandle(execution), receipt,
             coordination, output));
     }
 

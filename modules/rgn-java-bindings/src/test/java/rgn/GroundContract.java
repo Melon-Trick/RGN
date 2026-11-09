@@ -6,9 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundProfileHandle.NamedMove;
 import rgn.GroundProfileHandle.SetupLimits;
@@ -30,6 +27,9 @@ import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -266,7 +266,7 @@ public final class GroundContract {
         }
     }
 
-    private static Report finish(Plan plan, Status expected) {
+    static Report finish(NavigationPlan plan, Status expected) {
         var report = plan.report();
         for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
             report = plan.advance(8);

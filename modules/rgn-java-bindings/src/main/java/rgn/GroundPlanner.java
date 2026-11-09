@@ -7,10 +7,6 @@ import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.OptionalLong;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundProfileHandle.NamedMove;
@@ -18,32 +14,20 @@ import rgn.GroundProfileHandle.SetupLimits;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Settings;
 import rgn.GroundSequenceRequest.SampledMove;
-import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnDeclaredPhase;
-import rgn.internal.ffm.RgnGroundHost;
-import rgn.internal.ffm.RgnGroundSample;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnPhase;
-import rgn.internal.ffm.RgnPlanReport;
-import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSampledEdge;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledNode;
 import rgn.internal.ffm.RgnSampledStep;
-import rgn.internal.ffm.RgnSmoothingReport;
-import rgn.internal.ffm.RgnState;
-import rgn.internal.ffm.RgnValidateGroundAnchor;
-import rgn.internal.ffm.RgnValidatePhase;
-import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.transport.BindingFailures;
-import rgn.internal.transport.CallbackStatus;
-import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.motion.smoothing.PlanSmoothing;
-import rgn.motion.smoothing.SmoothingPass;
-import rgn.movement.MovementPhase;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -61,46 +45,7 @@ public final class GroundPlanner {
         return new GroundPlanner();
     }
 
-    public record Report(Status status, long work, long phases, double cost, double duration) {}
-
-    public static final class PlanningException extends IllegalStateException {
-        private final Report report;
-        private final Optional<MovementRequest.Report> movementRequestReport;
-        private final Optional<NavigationSections.Report> sectionRequestReport;
-
-        /** Construct a diagnostic; this exception grants no native capability. */
-        public PlanningException(Report report, Throwable cause) {
-            this(report, cause, null);
-        }
-
-        PlanningException(Report report, Throwable cause,
-                          MovementRequest.Report movementRequestReport) {
-            this(report, cause, movementRequestReport, null);
-        }
-
-        PlanningException(Report report, Throwable cause,
-                          MovementRequest.Report movementRequestReport,
-                          NavigationSections.Report sectionRequestReport) {
-            super("RGN planning: " + report.status(), cause);
-            this.sectionRequestReport = Optional.ofNullable(sectionRequestReport);
-            this.movementRequestReport = Optional.ofNullable(movementRequestReport);
-            this.report = report;
-        }
-
-        public Optional<NavigationSections.Report> sectionRequestReport() {
-            return sectionRequestReport;
-        }
-
-        public Optional<MovementRequest.Report> movementRequestReport() {
-            return movementRequestReport;
-        }
-
-        public Report report() {
-            return report;
-        }
-    }
-
-    public Plan open(GroundRequest request, GroundHost host) {
+    public NavigationPlan open(GroundRequest request, GroundHost host) {
         return openGround(request, host, null, null, null);
     }
 
@@ -113,44 +58,44 @@ public final class GroundPlanner {
     }
 
     /** Verify distinct requested anchors before building the source, including a zero-phase plan. */
-    public Plan open(GroundRequest request, GroundHost host, AnchorValidator anchors) {
+    public NavigationPlan open(GroundRequest request, GroundHost host, AnchorValidator anchors) {
         return openGround(request, host, Objects.requireNonNull(anchors), null, null);
     }
 
-    public Plan openWithSmoothing(GroundRequest request, GroundHost host, PlanSmoothing.Settings smoothing) {
+    public NavigationPlan openWithSmoothing(GroundRequest request, GroundHost host, PlanSmoothing.Settings smoothing) {
         return openGround(request, host, null, new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public Plan openWithSmoothing(GroundRequest request, GroundHost host, AnchorValidator anchors,
+    public NavigationPlan openWithSmoothing(GroundRequest request, GroundHost host, AnchorValidator anchors,
                                   PlanSmoothing.Settings smoothing) {
         return openGround(request, host, Objects.requireNonNull(anchors),
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
-    public Plan openWithOptions(GroundRequest request, GroundHost host, NavigationOptions options) {
+    public NavigationPlan openWithOptions(GroundRequest request, GroundHost host, NavigationOptions options) {
         return openGround(request, host, null, Objects.requireNonNull(options), null);
     }
 
-    public Plan openWithOptions(GroundRequest request, GroundHost host, AnchorValidator anchors,
+    public NavigationPlan openWithOptions(GroundRequest request, GroundHost host, AnchorValidator anchors,
                                 NavigationOptions options) {
         return openGround(request, host, Objects.requireNonNull(anchors), Objects.requireNonNull(options), null);
     }
 
-    public Plan openWithOrientedFollowing(GroundRequest request, GroundHost host,
+    public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host,
                                           OrientedFollowing.Options options) {
         return openGround(request, host, null, null, Objects.requireNonNull(options));
     }
 
-    public Plan openWithOrientedFollowing(GroundRequest request, GroundHost host, AnchorValidator anchors,
+    public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host, AnchorValidator anchors,
                                           OrientedFollowing.Options options) {
         return openGround(request, host, Objects.requireNonNull(anchors), null, Objects.requireNonNull(options));
     }
 
-    private Plan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors,
+    private NavigationPlan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors,
                             NavigationOptions options, OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
-        return openNative(false, (call, lifetime, callback, result, report) -> {
+        return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
             var callbacks = callback.groundHost(call, host, lifetime);
             var input = GroundWire.input(call, request);
             var triangles = geometry.triangles(call);
@@ -207,7 +152,7 @@ public final class GroundPlanner {
     }
 
     /** Search host-declared sampled actions without constructing or sampling a mesh. */
-    public Plan open(SampledSearchRequest request, Validator validator) {
+    public NavigationPlan open(SampledSearchRequest request, Validator validator) {
         Objects.requireNonNull(validator);
         var nodes = request.nodes();
         var moves = request.moves();
@@ -234,7 +179,7 @@ public final class GroundPlanner {
         }
         long stepCount = sampledStepCount(moves, remaining);
         long totalEdges = edgeCount;
-        return openNative(false, (call, lifetime, callback, result, report) -> {
+        return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
             var input = GroundWire.input(call, request);
             var callbacks = callback.groundHost(call, validator, lifetime);
             var nodeData = RgnSampledNode.allocateArray(nodeCount, call);
@@ -270,7 +215,7 @@ public final class GroundPlanner {
     }
 
     /** Prepare a host-described sequence without running route search or sampling a mesh. */
-    public Plan prepare(GroundSequenceRequest request, GroundHost host) {
+    public NavigationPlan prepare(GroundSequenceRequest request, GroundHost host) {
         var moves = request.moves();
         var sampled = request.sampledMoves();
         var phases = request.phases();
@@ -347,384 +292,11 @@ public final class GroundPlanner {
         int open(Arena call, MemorySegment callbacks, MemorySegment handle, MemorySegment report);
     }
 
-    @FunctionalInterface
-    interface OpenNative {
-        int open(Arena call, Arena lifetime, HostCallbacks callbacks, MemorySegment handle,
-                 MemorySegment report);
-    }
-
-    private Plan openNative(GroundHost host, OpenGround prepare) {
+    private NavigationPlan openNative(GroundHost host, OpenGround prepare) {
         Objects.requireNonNull(host);
-        return openNative(false, (call, lifetime, callback, handle, report) -> {
+        return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
             return prepare.open(call, callback.groundHost(call, host, lifetime), handle, report);
         });
     }
 
-    static Plan openNative(boolean retainNoPath, OpenNative prepare) {
-        return openNative(retainNoPath, new HostCallbacks(), prepare);
-    }
-
-    static Plan openNative(boolean retainNoPath, HostCallbacks callback, OpenNative prepare) {
-        callback.failure = null;
-        var lifetime = Arena.ofConfined();
-        var handle = MemorySegment.NULL;
-        boolean transferred = false;
-        try (var call = Arena.ofConfined()) {
-            var result = lifetime.allocate(ADDRESS);
-            var reportBuffer = RgnPlanReport.allocate(lifetime);
-            int status;
-            try {
-                status = prepare.open(call, lifetime, callback, result, reportBuffer);
-            } finally {
-                handle = result.get(ADDRESS, 0);
-            }
-            var code = NativeStatus.decode(status);
-            var report = readReport(code, reportBuffer);
-            if (code != Status.READY && code != Status.PLANNING
-                && !(retainNoPath && code == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
-                throw new PlanningException(report, callback.failure);
-            }
-            if (handle.equals(MemorySegment.NULL)) {
-                throw new LinkageError("RGN returned no plan handle");
-            }
-            var plan = new Plan(handle, lifetime, callback, reportBuffer, report);
-            transferred = true;
-            return plan;
-        } finally {
-            if (!transferred) {
-                if (!handle.equals(MemorySegment.NULL)) {
-                    RgnNative.rgnPlanDestroy(handle);
-                }
-                lifetime.close();
-            }
-        }
-    }
-
-    public static final class Plan implements AutoCloseable {
-        private final MemorySegment handle;
-        private final Arena lifetime;
-        private final HostCallbacks callbacks;
-        private final MemorySegment reportBuffer;
-        private final MemorySegment phaseBuffer;
-        private final Thread owner = Thread.currentThread();
-        private Report report;
-        private Arena executionArena;
-        private boolean busy;
-
-        private Plan(MemorySegment handle, Arena lifetime, HostCallbacks callbacks,
-                     MemorySegment reportBuffer, Report report) {
-            this.handle = handle;
-            this.lifetime = lifetime;
-            this.callbacks = callbacks;
-            this.reportBuffer = reportBuffer;
-            phaseBuffer = RgnPhase.allocate(lifetime);
-            this.report = report;
-        }
-
-        public Report report() {
-            requireOpen();
-            return report;
-        }
-
-        public Report advance(long maximumExpansions) {
-            requireOpen();
-            if (executionArena != null) {
-                throw new IllegalStateException("RGN plan has transferred to execution");
-            }
-            if (maximumExpansions < 0) {
-                throw new IllegalArgumentException("Negative expansion limit");
-            }
-            enterNative();
-            try {
-                var code = NativeStatus.decode(RgnNative.rgnPlanAdvance(handle, maximumExpansions,
-                    reportBuffer));
-                report = readReport(code, reportBuffer);
-                if (callbacks.failure != null) {
-                    throw new PlanningException(report, callbacks.failure);
-                }
-                return report;
-            } finally {
-                leaveNative();
-            }
-        }
-
-        /** Cancel preparation before admission, leaving this handle open for inspection. */
-        public Report cancel() {
-            requireOpen();
-            if (executionArena != null) {
-                throw new IllegalStateException("RGN plan has transferred to execution");
-            }
-            enterNative();
-            try {
-                var status = NativeStatus.decode(RgnNative.rgnPlanCancel(handle, reportBuffer));
-                if (status != Status.READY) {
-                    throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
-                }
-                report = readReport(NativeStatus.decode(RgnPlanReport.status(reportBuffer)), reportBuffer);
-                return report;
-            } finally {
-                leaveNative();
-            }
-        }
-
-        /** Current sequence version for an explicit host permission. */
-        public Optional<Revision> smoothingRevision() {
-            requireOpen();
-            try (var call = Arena.ofConfined()) {
-                var version = RgnRevision.allocate(call);
-                var status = NativeStatus.decode(RgnNative.rgnPlanSmoothingRevision(handle, version));
-                return switch (status) {
-                    case READY -> Optional.of(GroundWire.revision(version));
-                    case ABSENT, UNSUPPORTED, REFUSED -> Optional.empty();
-                    default -> throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
-                };
-            }
-        }
-
-        /** Prepare and publish the configured passes before transferring the plan to execution. */
-        public PlanSmoothing.Report smooth(PlanSmoothing.Input input) {
-            return smooth(input, OptionalLong.empty(), null);
-        }
-
-        /** Bind the configured HOST pass for this transaction. */
-        public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy strategy) {
-            return smooth(input, OptionalLong.empty(), Objects.requireNonNull(strategy));
-        }
-
-        PlanSmoothing.Report smooth(PlanSmoothing.Input input, OptionalLong episode, SmoothingPass.Strategy strategy) {
-            Objects.requireNonNull(input);
-            enterNative();
-            try (var call = Arena.ofConfined()) {
-                var output = RgnSmoothingReport.allocate(call);
-                var wire = SmoothingWire.write(call, input);
-                int code;
-                if (strategy == null) {
-                    code = episode.isPresent() ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
-                        : RgnNative.rgnPlanSmooth(handle, wire, output);
-                } else {
-                    var callback = SmoothingWire.callback(call, callbacks, strategy);
-                    code = episode.isPresent()
-                        ? RgnNative.rgnSessionSmoothWithHost(handle, episode.getAsLong(), wire, callback, MemorySegment.NULL, output)
-                        : RgnNative.rgnPlanSmoothWithHost(handle, wire, callback, MemorySegment.NULL, output);
-                }
-                var status = NativeStatus.decode(code);
-                if (RgnSmoothingReport.hasPlanReport(output) != 0) {
-                    var planReport = RgnSmoothingReport.plan(output);
-                    report = readReport(NativeStatus.decode(RgnPlanReport.status(planReport)), planReport);
-                }
-                if (callbacks.failure != null) {
-                    throw new IllegalStateException("RGN smoothing callback failed", callbacks.failure);
-                }
-                return SmoothingWire.read(status, output);
-            } finally {
-                leaveNative();
-            }
-        }
-
-        /** Transfer this prepared plan to its single execution authority. */
-        public GroundExecution admit(Revision execution) {
-            Objects.requireNonNull(execution);
-            return installExecution(result -> {
-                result.admit(execution);
-                return result;
-            }, ignored -> true);
-        }
-
-        GroundExecution adoptExecution(MemorySegment admitted) {
-            return installExecution(result -> {
-                result.readNativeReport(admitted);
-                return result;
-            }, ignored -> true);
-        }
-
-        public Optional<PathFollowing.Guide> followingGuide() {
-            return PathFollowing.guide(this);
-        }
-
-        public PathFollowing.Admission follow(PathFollowing.Request request) {
-            Objects.requireNonNull(request);
-            return installExecution(execution -> PathFollowing.admit(this, execution, request),
-                PathFollowing.Admission::committed);
-        }
-
-        private <T> T installExecution(Function<GroundExecution, T> initialize, Predicate<T> committed) {
-            requireOpen();
-            if (report.status() != Status.READY || executionArena != null) {
-                throw new IllegalStateException("A prepared, untransferred RGN plan is required");
-            }
-            enterNative();
-            Arena buffers = null;
-            try {
-                buffers = Arena.ofConfined();
-                var result = initialize.apply(new GroundExecution(this, handle, buffers));
-                if (committed.test(result)) {
-                    executionArena = buffers;
-                }
-                return result;
-            } finally {
-                if (buffers != null && executionArena == null) {
-                    buffers.close();
-                }
-                leaveNative();
-            }
-        }
-
-        public Optional<MovementPhase> phase(long index) {
-            requireOpen();
-            if (index < 0) {
-                throw new IndexOutOfBoundsException(index);
-            }
-            var code = NativeStatus.decode(RgnNative.rgnPlanPhase(handle, index, phaseBuffer));
-            return switch (code) {
-                case READY -> Optional.of(GroundWire.phase(phaseBuffer));
-                case ABSENT -> Optional.empty();
-                default -> throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
-            };
-        }
-
-        @Override
-        public void close() {
-            requireOwner();
-            if (!lifetime.scope().isAlive()) {
-                return;
-            }
-            requireOpen();
-            var code = NativeStatus.decode(RgnNative.rgnPlanDestroy(handle));
-            if (code != Status.READY) {
-                throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
-            }
-            if (executionArena != null) {
-                executionArena.close();
-            }
-            lifetime.close();
-        }
-
-        private void requireOwner() {
-            if (Thread.currentThread() != owner) {
-                throw new WrongThreadException("RGN plan belongs to another thread");
-            }
-        }
-
-        void requireOpen() {
-            requireOwner();
-            if (!lifetime.scope().isAlive() || busy) {
-                throw new IllegalStateException("RGN plan is closed or inside a callback");
-            }
-        }
-
-        void enterNative() {
-            requireOpen();
-            callbacks.failure = null;
-            busy = true;
-        }
-
-        void leaveNative() {
-            busy = false;
-        }
-
-        Throwable callbackFailure() {
-            return callbacks.failure;
-        }
-
-        MemorySegment handle() {
-            return handle;
-        }
-
-        Arena lifetime() {
-            return lifetime;
-        }
-
-        HostCallbacks callbacks() {
-            return callbacks;
-        }
-    }
-
-    private static Report readReport(Status code, MemorySegment buffer) {
-        if (RgnPlanReport.status(buffer) != NativeStatus.encode(code)) {
-            return new Report(code, 0, 0, 0, 0);
-        }
-        return GroundWire.report(buffer);
-    }
-
-    static final class HostCallbacks implements CallbackStatus {
-        private Throwable failure;
-
-        Throwable takeFailure() {
-            var result = failure;
-            failure = null;
-            return result;
-        }
-
-        MemorySegment groundHost(Arena call, Validator validator, Arena lifetime) {
-            var host = RgnGroundHost.allocate(call);
-            RgnGroundHost.validate(host, validator(validator, lifetime));
-            return host;
-        }
-
-        MemorySegment groundHost(Arena call, GroundHost host, Arena lifetime) {
-            var output = groundHost(call, host::validate, lifetime);
-            RgnGroundHost.sample(output, sampler(host, lifetime));
-            return output;
-        }
-
-        MemorySegment anchor(AnchorValidator validator, Arena call) {
-            return RgnValidateGroundAnchor.allocate((user, body, state, available, work) -> {
-                try {
-                    var result = validator.validate(body, GroundWire.state(state.reinterpret(RgnState.sizeof())),
-                        available);
-                    return CallbackStatus.outcome(result.status(), result.work(), available, work);
-                } catch (Throwable error) {
-                    return failed(error);
-                }
-            }, call);
-        }
-
-        MemorySegment sampler(GroundHost host, Arena lifetime) {
-            return sampler(host::sample, lifetime);
-        }
-
-        MemorySegment sampler(GroundHost.Sampler host, Arena lifetime) {
-            return RgnGroundSample.allocate(
-                (user, polygon, point, output, available, work) ->
-                    sample(host, polygon, point, output, available, work), lifetime);
-        }
-
-        MemorySegment validator(Validator validator, Arena lifetime) {
-            return RgnValidatePhase.allocate(
-                (user, body, phase, bounds, available, work) ->
-                    validate(validator, body, phase, bounds, available, work), lifetime);
-        }
-
-        @Override
-        public int failed(Throwable error) {
-            failure = error;
-            return NativeStatus.encode(Status.CALLBACK_FAILURE);
-        }
-
-        private int sample(GroundHost.Sampler host, int polygon, MemorySegment point,
-                           MemorySegment output, long available, MemorySegment work) {
-            try {
-                var result = host.sample(polygon, GroundWire.point(point.reinterpret(RgnVec3.sizeof())),
-                    available);
-                if (result.status() == Status.READY) {
-                    GroundWire.write(output.reinterpret(RgnState.sizeof()), result.state());
-                }
-                return CallbackStatus.outcome(result.status(), result.work(), available, work);
-            } catch (Throwable error) {
-                return failed(error);
-            }
-        }
-
-        private int validate(Validator validator, long body, MemorySegment phase,
-                             MemorySegment bounds, long available, MemorySegment work) {
-            try {
-                var result = validator.validate(body, GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())),
-                    GroundWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);
-                return CallbackStatus.outcome(result.status(), result.work(), available, work);
-            } catch (Throwable error) {
-                return failed(error);
-            }
-        }
-
-    }
 }

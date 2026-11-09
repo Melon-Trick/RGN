@@ -5,11 +5,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Phase;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Limits;
 import rgn.GroundRequest.Mesh;
@@ -26,6 +21,11 @@ import rgn.geometry.Vec3;
 import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -104,7 +104,7 @@ public final class DimensionContract {
         triangles.add(new Triangle(a, c, d));
     }
 
-    private static Report finish(Plan plan) {
+    private static Report finish(NavigationPlan plan) {
         var report = plan.report();
         for (int i = 0; report.status() == Status.PLANNING && i < 16; ++i) {
             report = plan.advance(512);

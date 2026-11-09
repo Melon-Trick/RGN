@@ -7,17 +7,8 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Event;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundSession.Change;
@@ -40,6 +31,16 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -348,7 +349,7 @@ public final class VolumeContract {
         reject(planner, input, host, Status.CALLBACK_FAILURE, marker);
     }
 
-    private static Plan prepareDetour(VolumePlanner planner, VolumeRequest request, Host world) {
+    private static NavigationPlan prepareDetour(VolumePlanner planner, VolumeRequest request, Host world) {
         world.solid = true;
         var plan = planner.open(request, world);
         try {
@@ -361,7 +362,7 @@ public final class VolumeContract {
         }
     }
 
-    private static Plan prepareSmoothed(VolumePlanner planner, VolumeRequest request, Host host) {
+    private static NavigationPlan prepareSmoothed(VolumePlanner planner, VolumeRequest request, Host host) {
         host.solid = true;
         var limits = new PlanSmoothing.Limits(2, 1024, 64, 8, 1, 1, 1 << 18, 1 << 18);
         var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT,
@@ -437,7 +438,7 @@ public final class VolumeContract {
         }
     }
 
-    private static Plan prepareHostSmoothed(VolumePlanner planner, VolumeRequest request, Host host) {
+    private static NavigationPlan prepareHostSmoothed(VolumePlanner planner, VolumeRequest request, Host host) {
         host.solid = true;
         var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.HOST,
             PlanSmoothing.Strategy.GREEDY_SHORTCUT), new PlanSmoothing.Limits(2, 1024, 64, 8, 1, 0, 1 << 18, 1 << 18),
@@ -494,7 +495,7 @@ public final class VolumeContract {
             var execution = plan.admit(EXECUTION);
             long transitions = 0;
             long tickLimit = (long) (prepared.duration() / STEP) + prepared.phases() + 1;
-            for (long tick = 0; tick < tickLimit && execution.report().phase() != GroundExecution.Phase.COMPLETED;
+            for (long tick = 0; tick < tickLimit && execution.report().phase() != MovementExecution.Phase.COMPLETED;
                  ++tick) {
                 var proposal = execution.propose(host.current, STEP);
                 require(proposal.report().arrival().isEmpty() && proposal.report().authority() == Authority.UNKNOWN,
@@ -514,12 +515,12 @@ public final class VolumeContract {
                         "integrated body agrees with reference");
                 }
                 var report = execution.acknowledge(receipt);
-                require(report.phase() == GroundExecution.Phase.ACTIVE
-                    || report.phase() == GroundExecution.Phase.COMPLETED, "observed Volume progress");
+                require(report.phase() == MovementExecution.Phase.ACTIVE
+                    || report.phase() == MovementExecution.Phase.COMPLETED, "observed Volume progress");
             }
             var report = execution.report();
             var arrival = report.arrival().orElseThrow();
-            require(report.phase() == GroundExecution.Phase.COMPLETED && report.authority() == Authority.FREE
+            require(report.phase() == MovementExecution.Phase.COMPLETED && report.authority() == Authority.FREE
                 && arrival.equals(host.current) && arrival.owner().isEmpty() && arrival.time() == prepared.duration()
                 && near(arrival.state().position(), GOAL.position()) && near(arrival.state().velocity(), GOAL.velocity())
                 && arrival.state().support().isEmpty() && transitions == prepared.phases() - 1,
@@ -578,7 +579,7 @@ public final class VolumeContract {
             var stop = execution.propose(beforeStop, STEP).command().orElseThrow();
             require(stop.kind() == CommandKind.INTERRUPT, "stop under revised world");
             var report = execution.acknowledge(host.apply(stop, null));
-            require(report.phase() == GroundExecution.Phase.INTERRUPTED && report.authority() == Authority.FREE
+            require(report.phase() == MovementExecution.Phase.INTERRUPTED && report.authority() == Authority.FREE
                 && report.arrival().isEmpty() && host.current.owner().isEmpty()
                 && host.current.time() > beforeStop.time()
                 && !near(host.current.state().position(), beforeStop.state().position())
@@ -693,7 +694,7 @@ public final class VolumeContract {
             var stop = session.propose(host.current, STEP).command().orElseThrow();
             require(stop.kind() == CommandKind.INTERRUPT, "Volume stop under revised world");
             var stopped = session.acknowledge(host.apply(stop, null));
-            require(stopped.phase() == GroundExecution.Phase.INTERRUPTED && stopped.authority() == Authority.FREE
+            require(stopped.phase() == MovementExecution.Phase.INTERRUPTED && stopped.authority() == Authority.FREE
                 && host.current.state().velocity().equals(ZERO) && host.effects == 3, "observed Volume stop");
 
             var world3 = new Revision(1, 3);
@@ -765,7 +766,7 @@ public final class VolumeContract {
         session.requestInterruption();
         var stop = session.propose(host.current, STEP).command().orElseThrow();
         var interrupted = session.acknowledge(host.apply(stop, null));
-        require(interrupted.phase() == GroundExecution.Phase.INTERRUPTED && interrupted.authority() == Authority.FREE,
+        require(interrupted.phase() == MovementExecution.Phase.INTERRUPTED && interrupted.authority() == Authority.FREE,
             "combined plan releases on its own receipt");
     }
 
@@ -860,7 +861,7 @@ public final class VolumeContract {
             require(busy.status() == Status.REFUSED && !busy.committed()
                 && busy.disposition() == GroundSession.Disposition.BUSY, "uncertain stop retains authority");
             var confirmed = session.acknowledge(applied);
-            require(confirmed.phase() == GroundExecution.Phase.INTERRUPTED && confirmed.authority() == Authority.FREE,
+            require(confirmed.phase() == MovementExecution.Phase.INTERRUPTED && confirmed.authority() == Authority.FREE,
                 "receipt confirms release");
             var stale = new Observation(stopped.body(), stopped.source(), stopped.version() - 1, stopped.time(),
                 stopped.state(), stopped.owner());
@@ -893,14 +894,14 @@ public final class VolumeContract {
         System.out.println("PASS Java Volume observed stop with connector=" + connector);
     }
 
-    private static GroundExecution.Report advanceObserved(NavigationSession session, ExecutionDriver host) {
+    private static MovementExecution.Report advanceObserved(NavigationSession session, ExecutionDriver host) {
         var command = session.propose(host.current, STEP).command().orElseThrow();
         if (command.kind() == CommandKind.TRANSITION) {
             require(near(host.current.state().position(), command.phase().initial().position())
                 && near(host.current.state().velocity(), command.phase().initial().velocity()),
                 "body observes resumption junction");
         }
-        GroundExecution.References references = null;
+        MovementExecution.References references = null;
         if (command.kind() == CommandKind.ADVANCE) {
             var sample = session.samplePending(command.sequence(), command.before().source(), SAMPLE_WORK);
             require(sample.status() == Status.READY && sample.work() > 0 && sample.work() <= SAMPLE_WORK,
@@ -973,7 +974,7 @@ public final class VolumeContract {
             host.revise();
             require(session.requestInterruption().interruptionRequested(), "settle the old moving owner");
             var stopped = advanceObserved(session, host);
-            require(stopped.phase() == GroundExecution.Phase.INTERRUPTED && stopped.authority() == Authority.FREE
+            require(stopped.phase() == MovementExecution.Phase.INTERRUPTED && stopped.authority() == Authority.FREE
                 && !host.current.state().equals(start), "observe a stop outside the canonical start");
             var oldDeparture = session.smoothingRevision().orElseThrow();
             var steps = new PathStep[2];
@@ -1003,11 +1004,11 @@ public final class VolumeContract {
         require(admission.committed(), "explicit replacement authority");
         var active = admission.execution().orElseThrow();
         long tickLimit = (long) (resumed.plan().duration() / STEP) + resumed.plan().phases() + 1;
-        for (long tick = 0; tick < tickLimit && active.phase() != GroundExecution.Phase.COMPLETED; ++tick) {
+        for (long tick = 0; tick < tickLimit && active.phase() != MovementExecution.Phase.COMPLETED; ++tick) {
             active = advanceObserved(session, host);
         }
         var arrival = active.arrival().orElseThrow();
-        require(active.phase() == GroundExecution.Phase.COMPLETED && active.authority() == Authority.FREE
+        require(active.phase() == MovementExecution.Phase.COMPLETED && active.authority() == Authority.FREE
             && arrival.equals(host.current) && arrival.owner().isEmpty()
             && near(arrival.state().position(), GOAL.position()) && near(arrival.state().velocity(), GOAL.velocity()),
             "resumption confirms the actual released arrival with connector=" + connector);
@@ -1039,7 +1040,7 @@ public final class VolumeContract {
         }
     }
 
-    private static Report finish(Plan plan) {
+    private static Report finish(NavigationPlan plan) {
         var report = plan.report();
         for (int tick = 0; report.status() == Status.PLANNING && tick < 128; tick++) {
             report = plan.advance(32);

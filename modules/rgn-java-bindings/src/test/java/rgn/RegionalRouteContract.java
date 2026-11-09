@@ -6,13 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Mesh;
 import rgn.GroundRequest.Metric;
@@ -34,6 +27,14 @@ import rgn.geometry.Vec3;
 import rgn.movement.Contact;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -151,7 +152,7 @@ public final class RegionalRouteContract {
     private static void refusal(Path library, Input input, Host host, Status expected) throws Exception {
         try (var route = RegionalRoute.open(library, input, host)) {
             require(finish(route).status() == expected, "explicit topology refusal " + expected);
-        } catch (GroundPlanner.PlanningException failure) {
+        } catch (NavigationPlan.PlanningException failure) {
             require(failure.report().status() == expected, "explicit refusal at open " + expected);
         }
         require(host.anchorCalls == 0 && host.portCalls == 0, "no lookup on a refused guide");
@@ -229,7 +230,7 @@ public final class RegionalRouteContract {
         return new RegionalGeometry.Load(Status.READY, region, 1);
     }
 
-    static GroundPlanner.Report prepare(Plan plan) {
+    static NavigationPlan.Report prepare(NavigationPlan plan) {
         for (int i = 0; i < 32 && plan.report().status() == Status.PLANNING; ++i) {
             plan.advance(1);
         }
@@ -251,7 +252,7 @@ public final class RegionalRouteContract {
             require(finish(route).status() == Status.READY && loaded.isEmpty(), "no physical loads during search");
             try (var ignored = route.refine(4, physicalInput(0), provider, world)) {
                 throw new AssertionError("accepted an empty transfer grant");
-            } catch (GroundPlanner.PlanningException failure) {
+            } catch (NavigationPlan.PlanningException failure) {
                 require(failure.report().status() == Status.MEMORY_LIMIT && loaded.equals(List.of(104L)),
                     "transfer quota stops before loading a second region");
             }
@@ -330,7 +331,7 @@ public final class RegionalRouteContract {
         return result;
     }
 
-    private static long stage(RegionalRoute route, RegionalWorld world, GroundExecution execution, int index,
+    private static long stage(RegionalRoute route, RegionalWorld world, MovementExecution execution, int index,
                               long sharedLimit, boolean verifyQuota, DetailKind kind) {
         long current = execution.regionalResidentBytes();
         try (var next = loadStep(route, world, index, sharedLimit - current, kind)) {
@@ -367,7 +368,7 @@ public final class RegionalRouteContract {
                 try {
                     world.close();
                     throw new AssertionError("closed world with a live plan");
-                } catch (GroundPlanner.PlanningException failure) {
+                } catch (NavigationPlan.PlanningException failure) {
                     require(failure.report().status() == Status.AUTHORITY_UNRESOLVED, "plan retains the shared validator");
                 }
                 var identity = new Revision(53, 1);
@@ -439,7 +440,7 @@ public final class RegionalRouteContract {
             state.support(), state.hostState());
     }
 
-    private static void reachFrontier(GroundExecution execution, ExecutionDriver host, double offset) {
+    private static void reachFrontier(MovementExecution execution, ExecutionDriver host, double offset) {
         require(execution.regionalFrontier().isEmpty(), "a staged window alone gives no frontier");
         for (int tick = 0; tick < 32; tick++) {
             var command = execution.propose(host.current, .25).command().orElseThrow();
@@ -458,7 +459,7 @@ public final class RegionalRouteContract {
         throw new AssertionError("no regional frontier");
     }
 
-    private static void acceptRenewal(GroundExecution execution, ExecutionDriver host, Revision renewed,
+    private static void acceptRenewal(MovementExecution execution, ExecutionDriver host, Revision renewed,
                                       Revision old, long resident, double goal) {
         var original = host.current;
         var before = execution.report();
@@ -493,7 +494,7 @@ public final class RegionalRouteContract {
             "observed renewal reconnects the suffix and original destination");
     }
 
-    private static void rejectRenewal(GroundExecution execution, ExecutionDriver host, RenewalCase scenario,
+    private static void rejectRenewal(MovementExecution execution, ExecutionDriver host, RenewalCase scenario,
                                       Revision renewed, long resident) {
         var actual = host.current;
         var observed = scenario == RenewalCase.STALE

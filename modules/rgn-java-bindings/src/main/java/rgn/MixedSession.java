@@ -2,7 +2,7 @@
 package rgn;
 
 import java.lang.foreign.Arena;
-import rgn.GroundPlanner.Plan;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 
 /** A revisable Ground–Volume session with source-qualified crossing IDs. */
@@ -13,7 +13,7 @@ public final class MixedSession extends NavigationSession {
 
     private final Ports ports;
 
-    MixedSession(Plan plan, Arena snapshot, long changedStates, Ports ports) {
+    MixedSession(NavigationPlan plan, Arena snapshot, long changedStates, Ports ports) {
         super(plan, snapshot, changedStates);
         this.ports = ports;
     }

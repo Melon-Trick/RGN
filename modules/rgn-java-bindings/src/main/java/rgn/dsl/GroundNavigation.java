@@ -2,25 +2,25 @@
 package rgn.dsl;
 
 import java.util.Objects;
-import rgn.GroundHost;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
+import rgn.GroundHost;
 import rgn.GroundPlanner;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundProfileHandle;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
-import rgn.GroundRequest;
+import rgn.GroundProfileHandle;
 import rgn.GroundRequest.Mesh;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
+import rgn.GroundRequest;
 import rgn.GroundSession;
-import rgn.NavigationProfile;
 import rgn.NavigationProfile.GroundSource;
 import rgn.NavigationProfile.SessionRevisions;
+import rgn.NavigationProfile;
 import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.SessionBinding;
+import rgn.geometry.Vec3;
+import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.support.Revision;
 
 /** Assemble one request while keeping the native plan and its full control surface. */
 public final class GroundNavigation {
@@ -106,7 +106,7 @@ public final class GroundNavigation {
         }
 
         /** Opens an ordinary native plan. The caller owns its close and admission. */
-        public Plan open(Revision revision, GroundHost host) {
+        public NavigationPlan open(Revision revision, GroundHost host) {
             if (shared != null) {
                 throw new IllegalStateException("A shared navigation profile requires explicit attempt limits");
             }
@@ -120,7 +120,7 @@ public final class GroundNavigation {
                 : planner.openWithOptions(request, host, anchors, profile.options());
         }
 
-        public Plan open(Revision revision, GroundHost host, AttemptLimits limits) {
+        public NavigationPlan open(Revision revision, GroundHost host, AttemptLimits limits) {
             if (shared != null) {
                 return shared.openGround(attempt(revision), source, Objects.requireNonNull(limits), host, anchors);
             }
@@ -144,7 +144,7 @@ public final class GroundNavigation {
                 revisions, snapshot, live, following);
         }
 
-        public Plan openOriented(Revision revision, GroundHost host, AttemptLimits limits, Binding following) {
+        public NavigationPlan openOriented(Revision revision, GroundHost host, AttemptLimits limits, Binding following) {
             if (shared == null) {
                 throw new IllegalStateException("Oriented opening requires a shared navigation profile");
             }

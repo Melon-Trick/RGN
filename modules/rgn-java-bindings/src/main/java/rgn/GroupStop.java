@@ -16,11 +16,13 @@ import rgn.internal.ffm.RgnGroupStartReport;
 import rgn.internal.ffm.RgnGroupStopBounds;
 import rgn.internal.ffm.RgnGroupStopMember;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.coordination.GroupWire;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.movement.State;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -38,7 +40,7 @@ public final class GroupStop {
 
     public record BoundsResult(Status status, Bounds bounds, long work) {}
 
-    public record Member(GroundExecution owner, Revision execution, long receiptSequence, int actorIndex,
+    public record Member(MovementExecution owner, Revision execution, long receiptSequence, int actorIndex,
                          double trackingError, State terminal, BoundsQuery trace) {}
 
     /** The host checks the exact stop commands and snapshot again when publishing the proved traces. */
@@ -88,7 +90,7 @@ public final class GroupStop {
                 var slot = indices.asSlice(index * JAVA_INT.byteSize(), JAVA_INT.byteSize());
                 slot.set(JAVA_INT, 0, index++);
                 queries.add(member.trace());
-                RgnGroupStopMember.plan(output, member.owner().planHandle());
+                RgnGroupStopMember.plan(output, NativeExecution.planHandle(member.owner()));
                 GroundWire.write(RgnGroupStopMember.execution(output), member.execution());
                 RgnGroupStopMember.receiptSequence(output, member.receiptSequence());
                 RgnGroupStopMember.actorIndex(output, member.actorIndex());

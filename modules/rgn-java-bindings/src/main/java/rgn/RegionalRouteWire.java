@@ -4,7 +4,6 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
-import rgn.GroundPlanner.HostCallbacks;
 import rgn.RegionalRoute.Anchor;
 import rgn.RegionalRoute.Host;
 import rgn.RegionalRoute.Input;
@@ -24,6 +23,7 @@ import rgn.internal.ffm.RgnRegionalRouteReport;
 import rgn.internal.ffm.RgnRegionalRouteStep;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.support.Status;
 
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;

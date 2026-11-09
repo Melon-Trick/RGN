@@ -110,9 +110,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   gardes et codec ; neuf tâches ciblées passent par OS. Les [cibles/modes et
   snapshots P17](docs/build.md#java-steering-modes) sont aussi rangés, avec
   observation physique commune, dix tâches ciblées par OS et consommateurs
-  hors serveur qualifiés. Le raccord physique, les propriétaires de navigation/
-  following, déclarations, coordination et chaînage restent ouverts ; aucun point
-  global n'est fermé par ces lots.
+  hors serveur qualifiés. Le [propriétaire commun P18](docs/build.md#java-plan-execution-owners)
+  sépare aussi contrats plan/exécution, implémentations natives, borrows et
+  following, avec 21 tâches ciblées par OS. Façades physiques, providers/profils,
+  déclarations, coordination et chaînage restent ouverts ; aucun point global
+  n'est fermé par ces seuls lots.
   Les [recettes de steering T172](docs/build.md#steering-recipe-execution-binding)
   sont possédées en C++/Java et consommées physiquement en Ground/Volume, avec
   profils résolus, continuation sous grant restant et fermeture des sources

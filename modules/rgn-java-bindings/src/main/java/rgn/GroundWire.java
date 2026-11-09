@@ -4,7 +4,6 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
-import rgn.GroundPlanner.Report;
 import rgn.GroundRequest.Move;
 import rgn.GroundSequenceRequest.Limits;
 import rgn.GroundSequenceRequest.SampledMove;
@@ -16,16 +15,16 @@ import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMove;
-import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
-import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.navigation.PlanWire;
 import rgn.movement.MovementPhase;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Revision;
 
 final class GroundWire {
@@ -262,7 +261,6 @@ final class GroundWire {
     }
 
     static Report report(MemorySegment value) {
-        return new Report(NativeStatus.decode(RgnPlanReport.status(value)), RgnPlanReport.work(value),
-            RgnPlanReport.phases(value), RgnPlanReport.cost(value), RgnPlanReport.duration(value));
+        return PlanWire.report(value);
     }
 }

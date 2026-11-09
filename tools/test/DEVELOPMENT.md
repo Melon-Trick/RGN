@@ -3319,3 +3319,26 @@ Corps des modes, cibles, snapshot, codecs et protocoles physiques conservés
 par comparaison normalisée. Minecraft client/Paper hors serveur et compilation
 Paper/Fabric passent sur les deux OS ; 19 fichiers Java formatés. Aucun nouveau
 build natif ou campagne Studio/Following/OrientedFollowing.
+
+
+T172 P18 propriétaire commun réellement modifié : 21 tâches Java ciblées/OS.
+OwnerAccessJava/Package (5 catégories borrows/threads/erreurs/travail/transfert),
+FollowingOwnersJava/Package (réutilise Following/OrientedFollowing), GroundJava,
+GroundParityJava, VolumeParityJava, MixedParityJava, GroundSessionJava,
+RegionalRouteJava, GroupJava, SteeringRecipePhaseJava/Package,
+SteeringModesJava/Package, BindingRuntimeJava/Package, NaturalCubicJava,
+SectionRequestJava, MovementRequestJava, ProfileSteeringJava.
+Le scope est plus large que le rangement précédent parce que tous ces
+consommateurs partagent le plan, l'exécution et les callbacks déplacés.
+Arbres/paquets/probes natifs existants réutilisés ; pas de campagne C++/Studio.
+Compiler et qualifier Minecraft hors serveur, dont les imports de contrats
+plan/exécution changent. Aucun nouvel algorithme ou budget de navigation ajouté.
+
+
+P18 qualifié : les 21 tâches Java ciblées passent Windows/Linux ; OwnerAccess
+direct/paquet relancés après les assertions de read/failure/lifetime.
+Cinq catégories de scope, owners étrangers refusés, anciens noms absents des
+JAR et parité C/Java vérifiés. Corps d'owners/adapters/conversions conservés
+par comparaison normalisée ; six enums/38 codes C identiques. Minecraft hors
+serveur et compilation Paper/Fabric passent ; 17 fichiers Java formatés.
+Aucun source C++/ABI ou Studio modifié.

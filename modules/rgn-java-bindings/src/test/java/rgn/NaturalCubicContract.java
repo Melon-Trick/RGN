@@ -7,10 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundExecution.Authority;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.NavigationSections.Section;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
@@ -18,6 +15,10 @@ import rgn.geometry.Vec3;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.MovementPhase;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -51,7 +52,7 @@ public final class NaturalCubicContract {
     private static PlanSmoothing.Settings natural() {
         return settings(List.of(PlanSmoothing.Strategy.NATURAL_CUBIC), LIMITS);
     }
-    private static Plan open(VolumePlanner planner, Host host, PlanSmoothing.Settings settings) {
+    private static NavigationPlan open(VolumePlanner planner, Host host, PlanSmoothing.Settings settings) {
         var plan = planner.openWithSmoothing(
             VolumeContract.fixture(4096, 1 << 20, VolumeContract.GOAL), host, settings);
         try {
@@ -67,13 +68,13 @@ public final class NaturalCubicContract {
             throw error;
         }
     }
-    private static PlanSmoothing.Input input(Plan plan, long work) {
+    private static PlanSmoothing.Input input(NavigationPlan plan, long work) {
         var version = plan.smoothingRevision().orElseThrow();
         return new PlanSmoothing.Input(version, new Revision(8, 1),
             new Revision(version.identity(), version.revision() + 1), List.of(0L), List.of(), true,
             work, 4096);
     }
-    private static List<MovementPhase> phases(Plan plan) {
+    private static List<MovementPhase> phases(NavigationPlan plan) {
         var result = new ArrayList<MovementPhase>();
         for (long i = 0; i < plan.report().phases(); ++i) result.add(plan.phase(i).orElseThrow());
         return List.copyOf(result);
@@ -127,7 +128,7 @@ public final class NaturalCubicContract {
             var execution = plan.admit(new Revision(9, 1));
             int advances = 0;
             for (int i = 0;
-                i < 4096 && execution.report().phase() != GroundExecution.Phase.COMPLETED; ++i) {
+                i < 4096 && execution.report().phase() != MovementExecution.Phase.COMPLETED; ++i) {
                 var proposal = execution.propose(host.current, .125);
                 var command = proposal.command().orElseThrow();
                 var references = ExecutionDriver.references(execution, command);

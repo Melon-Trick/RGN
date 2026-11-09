@@ -5,30 +5,30 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Event;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundExecution;
 import rgn.GroundHost;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner;
 import rgn.GroundSequenceRequest;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Owns native admission and receipts for a connected sampled sequence. */
 final class NativeGroundBatch {
     private final Revision owner;
-    private final Plan plan;
-    private final GroundExecution execution;
+    private final NavigationPlan plan;
+    private final MovementExecution execution;
     private final List<GroundSequenceRequest.Phase> phases;
     private Observation observed;
     private Command pending;
@@ -157,7 +157,7 @@ final class NativeGroundBatch {
         throw new IllegalStateException("Sampled plan closed with unresolved authority");
     }
 
-    private GroundExecution.Report unknownReceipt() {
+    private MovementExecution.Report unknownReceipt() {
         return execution.acknowledge(new Receipt(owner, pending.sequence(), Disposition.UNKNOWN,
             Issue.NONE, Status.READY, Optional.empty()));
     }

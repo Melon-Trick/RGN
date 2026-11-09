@@ -3,26 +3,26 @@ package rgn.dsl;
 
 import java.util.List;
 import java.util.Objects;
-import rgn.GroundHost;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Plan;
+import rgn.GroundHost;
 import rgn.GroundProfileHandle.Attempt;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundRequest.Mesh;
-import rgn.support.Revision;
-import rgn.movement.State;
-import rgn.geometry.Vec3;
-import rgn.MixedRequest;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
+import rgn.MixedRequest;
 import rgn.MixedSession;
-import rgn.NavigationProfile;
 import rgn.NavigationProfile.GroundSource;
 import rgn.NavigationProfile.SessionRevisions;
+import rgn.NavigationProfile;
 import rgn.OrientedFollowing.Binding;
 import rgn.OrientedFollowing.SessionBinding;
 import rgn.VolumeHost.Classifier;
+import rgn.geometry.Vec3;
+import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.support.Revision;
 
 /** Compose a Ground–Volume–Ground attempt around a shared native profile. */
 public final class MixedNavigation {
@@ -103,13 +103,13 @@ public final class MixedNavigation {
             return this;
         }
 
-        public Plan open(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits) {
+        public NavigationPlan open(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits) {
             var attempt = attempt(revision, limits);
             return frame == null ? profile.openMixed(attempt, host, classifier)
                 : profile.openMixed(attempt, host, classifier, frame);
         }
 
-        public Plan openOriented(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits,
+        public NavigationPlan openOriented(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits,
                                  Binding following) {
             var attempt = attempt(revision, limits);
             return profile.openMixedWithOrientation(attempt, host, classifier, frame, following);

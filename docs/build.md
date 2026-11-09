@@ -3988,7 +3988,7 @@ règles différentes pour la même déclaration.
 | Résoudre et fermer le profil commun | `rgnNavigationProfileCreate`, `rgnNavigationProfileDestroy` | `NavigationProfile.Builder.resolve`, `NavigationProfile.close` |
 | Ouvrir une demande Ground | `rgnNavigationProfileOpenGround` | `NavigationProfile.openGround` |
 | Ouvrir une demande Volume | `rgnNavigationProfileOpenVolume` | `VolumeNavigation.Request.open`, `NavigationProfile.openVolume` |
-| Piloter le plan et l'exécution | symboles `rgnPlan*`, `rgnFollowing*` et `rgnExecution*` existants | `GroundPlanner.Plan`, `GroundExecution` |
+| Piloter le plan et l'exécution | symboles `rgnPlan*`, `rgnFollowing*` et `rgnExecution*` existants | `NavigationPlan`, `MovementExecution` (P18) |
 
 Le host charge la bibliothèque via un planner avant la résolution.
 
@@ -6693,3 +6693,90 @@ conventionnel en classpath. GroupStart/GroupStop et leur metadata historique,
 le raccord physique, following, navigation et déclarations restent à organiser.
 Le nombre de fichiers racine passe de 57 à 46 ; aucun point global large n'est
 clos par ce seul rangement. T172 et le backlog global 17/22 restent ouverts.
+
+
+<a id="java-plan-execution-owners"></a>
+
+## Propriétaires Java de plan/exécution — T172 P18
+
+Les contrats publics génériques sont navigation.NavigationPlan (plan, rapport,
+PlanningException) et navigation/execution.MovementExecution (données et opérations
+observées). Les anciens types GroundPlanner.Plan/Report/PlanningException/
+HostCallbacks, GroundExecution et ExecutionWire racine sont retirés sans alias.
+Les deux objets existants deviennent NativePlan/NativeExecution sous
+internal/runtime/navigation ; aucun propriétaire ou wrapper supplémentaire.
+
+MovementExecution ne devient pas Closeable : Plan/Session/Phase conserve sa
+fermeture et ses arènes. Les signatures publiques ne contiennent ni MemorySegment,
+ni Arena, ni enter/leave/planHandle. Les raccords vérifient les owners natifs ;
+un faux successeur régional ne modifie pas l'autorité courante.
+
+PlanAccess centralise les scopes inter-familles : borrow reprend enter/leave et
+reset de faute ; read vérifie thread/lifetime sans entrer en exécution ni effacer
+la faute. La réparation ferme le snapshot staging avant de quitter le scope,
+comme avant. Read n'épingle pas le propriétaire ; ses opérations sont refusées
+après sa fermeture. Propose/acknowledge/interruption gardent leurs accès directs
+privés à NativePlan, sans Borrow par appel. Les scopes inter-familles ajoutent un
+objet Java temporaire O(1) : taille JVM et coût CPU non mesurés, hors octets wire
+et crédits natifs. Aucun gain de performance revendiqué.
+
+HostCallbacks conserve l'unique faute et les mêmes adapters/arènes ;
+NativePlan.open conserve transfert, cleanup et retainNoPath. PlanWire reçoit le
+rapport commun. Les six enums publics sont purs ; ExecutionWire conserve leurs
+38 codes C explicites et leur ordre. L'ordinal indexe le tableau Java, jamais le
+protocole C. Décodage O(S), stockage retenu O(S) pour S valeurs fermées, sans
+objet par décodage. FollowingWire possède guide/conversions/admission et réutilise
+le scope déjà entré de Plan/Session, sans second borrow réentrant. Les contrats
+PathFollowing et PhaseCoordination sont rangés sous motion/following et
+coordination ; le permis partagé avec PermitProtection est encodé une seule fois.
+
+Comparaison à e74dd6f6c après normalisation des noms/délégations : les champs et
+corps d'opérations NativePlan, dont installation unique et arènes, sont conservés.
+Même constat pour buffers/opérations NativeExecution (avec type de successeur
+vérifié), adapters/faute/work HostCallbacks, rapports de plan, réglages/
+permissions/politiques following et permis. Les scopes des consommateurs sont
+refactorés et testés, pas présumés identiques par seule comparaison de texte.
+Aucun source C++, DTO/ABI C 4, calcul natif, réglage ou budget modifié.
+
+21 tâches Java ciblées distinctes passent par OS Windows/Linux x64 : OwnerAccess
+direct/paquet, FollowingOwners direct/paquet, GroundJava, parités Java/C Ground/
+Volume/Mixed, GroundSession, RegionalRoute, Group, RecipePhase direct/paquet,
+SteeringModes direct/paquet, BindingRuntime direct/paquet, NaturalCubic,
+SectionRequest, MovementRequest et ProfileSteering. Scope exact dans
+tools/test/DEVELOPMENT.md ; plus large que P17 parce que le propriétaire commun
+et tous ces consommateurs sont directement concernés. Aucune campagne C++/Studio
+ou reconstruction SDK complète.
+
+Cinq catégories OwnerAccess : valeurs/contrats, lifetime/thread, réentrance,
+erreurs/travail et transfert. Scope expiré, close depuis un autre thread, faute
+conservée par read puis remise à zéro à l'entrée suivante, restauration après
+exception, travail non dépensé/renouvelé, admission unique, owners étrangers et
+fermeture invalide du point de vue d'exécution sont vérifiés. Les deux tâches
+OwnerAccess sont relancées après les dernières assertions de read/failure/
+lifetime, sans refaire les 21. Les anciens noms sont absents des JAR.
+
+FollowingOwners réutilise les parcours existants : révisions/recovery/arrêt
+Ground/Volume, orientation/forecast/sweep, évitement partagé, permis fondés sur
+reçus, révocation/freinage/release. Les sessions couvrent LPA*/D* Lite/D*,
+révisions, snapshots et reçus ; les régions couvrent transferts roulants,
+renouvellements, stops et départ vers le but original. Les parités C/Java
+conservent les sorties des probes existants. Modes/groupes/profils/smoothing/
+permissions sont qualifiés dans leur scope direct.
+
+Mesures de banc conservées : fixture owner Ground READY, work=236352, une
+phase, coût=2/durée=2 ; ouverture de recette Ground 74 crédits ; formation
+4 crédits/wire=432, queue wire=400 ; flock A=128/G=16 work=1164/wire=1432.
+Ces unités logiques ne mesurent pas le temps CPU de la réorganisation Java.
+
+Minecraft : consommateurs recompilés avec le JAR courant sur les deux OS ;
+contrats client/Paper géométrie/états/protocole hors serveur passent. Arbres,
+paquets et JAR existants réutilisés, sans téléchargement ou nouvelle session.
+17 fichiers Java substantiellement modifiés formatés/vérifiés avec 22.1.8,
+tokens préservés. Document utilisateur steering préservé et exclu des commits.
+
+[Décisions sourcées, alternatives et limites](architecture.md#java-family-packages).
+Les noms binaires Java changent et exigent recompilation ; internal reste
+conventionnel en classpath, sans garantie JPMS. 42 fichiers restent dans rgn.
+Déclarations de mouvement, façades physiques SteeringPhase/OrientedFollowing,
+providers/profils et coordination attendent leur migration. T172 reste ouverte,
+dont recettes possédées par profil et conditions durables. Backlog 17/22 inchangé.

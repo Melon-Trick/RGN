@@ -7,12 +7,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
@@ -45,6 +39,14 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -332,7 +334,7 @@ public final class ProfileSteeringContract {
         Thread worker = new Thread(() -> {
             try {
                 profile.prepareSteeringPhase(input, host);
-            } catch (GroundPlanner.PlanningException failure) {
+            } catch (NavigationPlan.PlanningException failure) {
                 threadStatus.set(failure.report().status());
             }
         });
@@ -443,7 +445,7 @@ public final class ProfileSteeringContract {
         }
         return observed;
     }
-    private static void applied(GroundExecution execution, Command command, Observation observed) {
+    private static void applied(MovementExecution execution, Command command, Observation observed) {
         execution.acknowledge(new Receipt(command.execution(), command.sequence(),
                                           Disposition.APPLIED, Issue.NONE, Status.READY,
                                           Optional.of(observed), Optional.empty(), Optional.empty(),

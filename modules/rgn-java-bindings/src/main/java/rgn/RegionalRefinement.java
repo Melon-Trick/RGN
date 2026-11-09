@@ -3,13 +3,14 @@ package rgn;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundPlanner.Plan;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Strategy;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -35,7 +36,7 @@ public record RegionalRefinement(Revision world, Revision window, Vec3 gravity, 
     public record Region(Revision revision, Bounds bounds, List<Node> nodes, List<Edge> edges, boolean complete) {}
     public record Load(Status status, Region region, long work) {}
     /** A connector is required off anchor and when validating a newer world. */
-    public record Departure(GroundExecution previous, Observation observation, Optional<Move> connector) {}
+    public record Departure(MovementExecution previous, Observation observation, Optional<Move> connector) {}
 
     @FunctionalInterface
     public interface Provider {
@@ -44,7 +45,7 @@ public record RegionalRefinement(Revision world, Revision window, Vec3 gravity, 
     }
 
     /** Closing the result releases the ordinary native plan. finalStep describes only the guide. */
-    public record Result(Plan plan, boolean finalStep, long detailResidentBytes, long detailPeakBytes)
+    public record Result(NavigationPlan plan, boolean finalStep, long detailResidentBytes, long detailPeakBytes)
         implements AutoCloseable {
         @Override
         public void close() {

@@ -5,15 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Validation;
 import rgn.GroundHost.Validator;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
@@ -24,6 +17,13 @@ import rgn.geometry.Vec3;
 import rgn.movement.Contact;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -69,7 +69,7 @@ final class SampledSearchContract {
         System.out.println("PASS Java sampled search, owned arrays and validator, native receipts and limits");
     }
 
-    private static void settle(Plan plan) {
+    private static void settle(NavigationPlan plan) {
         var execution = plan.admit(OWNER);
         var observed = new Observation(BODY, WORLD, 1, 0, STATES.getFirst(), Optional.empty());
         for (int index = 0; index < 3; ++index) {
@@ -133,7 +133,7 @@ final class SampledSearchContract {
         return new State(position, velocity, OptionalLong.empty(), host);
     }
 
-    private static void finish(Plan plan, Status expected) {
+    private static void finish(NavigationPlan plan, Status expected) {
         for (int slice = 0; slice < 8 && plan.report().status() == Status.PLANNING; ++slice) {
             plan.advance(1);
         }

@@ -12,16 +12,16 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Phase;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.MixedPlanner;
 import rgn.geometry.Vec3;
 import rgn.minecraft.probe.PaperMixedPlan.Scenario;
 import rgn.minecraft.probe.TickJourney.Reading;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -56,7 +56,7 @@ final class PaperMixedProbe implements Listener {
     private final MixedPlanner planner;
     private PaperMannequin body;
     private Terrain terrain;
-    private Plan guide;
+    private NavigationPlan guide;
     private TickJourney journey;
     private Observation departure;
     private Observation reception;
@@ -253,7 +253,7 @@ final class PaperMixedProbe implements Listener {
         }
     }
 
-    private static void checkGuide(Plan plan, long count) {
+    private static void checkGuide(NavigationPlan plan, long count) {
         var prior = plan.phase(0).orElseThrow().initial();
         int lifts = 0;
         int receptions = 0;

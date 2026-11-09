@@ -6,15 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Event;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
 import rgn.geometry.Bounds;
@@ -23,6 +14,16 @@ import rgn.movement.Contact;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -334,7 +335,7 @@ final class GroundExecutionContract {
         }
     }
 
-    private static Plan ready(GroundPlanner planner, GroundRequest request) {
+    private static NavigationPlan ready(GroundPlanner planner, GroundRequest request) {
         var plan = planner.open(request, new GroundContract.Host(.5));
         try {
             for (int slice = 0; slice < 1024 && plan.report().status() == Status.PLANNING; ++slice) {
@@ -348,7 +349,7 @@ final class GroundExecutionContract {
         }
     }
 
-    private static void step(GroundExecution execution, ExecutionDriver host) {
+    private static void step(MovementExecution execution, ExecutionDriver host) {
         var command = execution.propose(host.current, STEP).command().orElseThrow();
         execution.acknowledge(host.apply(command, references(execution, command)));
     }

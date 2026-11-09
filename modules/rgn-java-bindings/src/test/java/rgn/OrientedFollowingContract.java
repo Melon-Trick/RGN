@@ -8,16 +8,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.function.Supplier;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.ExecutionException;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Proposal;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundProfileHandle.AttemptLimits;
 import rgn.GroundSession.Change;
 import rgn.GroupStart.Actor;
@@ -35,26 +25,27 @@ import rgn.OrientedFollowing.PoseRequest;
 import rgn.OrientedFollowing.PoseSample;
 import rgn.OrientedFollowing.SessionBinding;
 import rgn.OrientedFollowing.Snapshot;
-import rgn.PathFollowing.Admission;
-import rgn.PathFollowing.Guide;
-import rgn.PathFollowing.Limits;
-import rgn.PathFollowing.Permissions;
-import rgn.PathFollowing.Request;
-import rgn.PathFollowing.Settings;
-import rgn.PathFollowing.VelocityLimits;
-import rgn.PhaseCoordination.Peer;
-import rgn.PhaseCoordination.Permit;
 import rgn.SteeringPhase.Coverage;
 import rgn.SteeringPhase.Endpoint;
 import rgn.SteeringPhase.Locomotion;
 import rgn.SteeringPhase.Proof;
 import rgn.SteeringPhase.Trajectory;
+import rgn.coordination.PhaseCoordination.Peer;
+import rgn.coordination.PhaseCoordination.Permit;
+import rgn.coordination.PhaseCoordination;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
+import rgn.motion.following.PathFollowing.Admission;
+import rgn.motion.following.PathFollowing.Guide;
+import rgn.motion.following.PathFollowing.Limits;
+import rgn.motion.following.PathFollowing.Permissions;
+import rgn.motion.following.PathFollowing.Request;
+import rgn.motion.following.PathFollowing.Settings;
+import rgn.motion.following.PathFollowing.VelocityLimits;
 import rgn.motion.steering.Steering.Displacement;
 import rgn.motion.steering.Steering.Epoch;
 import rgn.motion.steering.Steering.FacingObservation;
@@ -65,6 +56,17 @@ import rgn.motion.steering.Steering;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Proposal;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -418,7 +420,7 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static void refusedOpen(Supplier<Plan> open, Status status) {
+    private static void refusedOpen(Supplier<NavigationPlan> open, Status status) {
         try (var unexpected = open.get()) {
             throw new AssertionError("Unexpected oriented plan " + unexpected.report());
         } catch (PlanningException error) {
@@ -426,13 +428,13 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static Admission prepare(Plan plan) { return prepare(plan, new Revision(199, 1)); }
+    private static Admission prepare(NavigationPlan plan) { return prepare(plan, new Revision(199, 1)); }
 
-    private static Admission prepare(Plan plan, Revision configuration) {
+    private static Admission prepare(NavigationPlan plan, Revision configuration) {
         return prepare(plan, configuration, null);
     }
 
-    private static Admission prepare(Plan plan, Revision configuration, Revision expectedModel) {
+    private static Admission prepare(NavigationPlan plan, Revision configuration, Revision expectedModel) {
         var report = plan.report();
         for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
             report = plan.advance(8);
@@ -500,7 +502,7 @@ final class OrientedFollowingContract {
         if (!stale && !collision) {
             try (var unexpected = planner.openWithOrientedFollowing(request, geometry, options(host, 1))) {
                 throw new AssertionError(unexpected.report());
-            } catch (GroundPlanner.PlanningException error) {
+            } catch (NavigationPlan.PlanningException error) {
                 require(error.report().status() == Status.MEMORY_LIMIT, "oriented wire quota " + error);
             }
         }
@@ -592,7 +594,7 @@ final class OrientedFollowingContract {
             var projection = new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 1e-8, 1e-8, 1e-9);
             if (coordinatedIndex >= 0) {
                 var groundActor = new ActorExecution(groundExecution, groundDriver, 0,
-                    new GroundExecution.AvoidancePlane(UP, 0, 0), groundGeometry::validate);
+                    new MovementExecution.AvoidancePlane(UP, 0, 0), groundGeometry::validate);
                 var volumeActor = new ActorExecution(volumeExecution, volumeDriver, 1, null, volumeGeometry::validate);
                 coordinate(coordinatedIndex == 1 ? volumeActor : groundActor,
                     coordinatedIndex == 1 ? groundActor : volumeActor, snapshot, actors, separation, projection,
@@ -614,7 +616,7 @@ final class OrientedFollowingContract {
             var population = built.snapshot().orElseThrow();
             try (population) {
                 var g = groundExecution.proposeAvoiding(self, .125, population, 0, true,
-                    new GroundExecution.AvoidancePlane(UP, 0, 0));
+                    new MovementExecution.AvoidancePlane(UP, 0, 0));
                 if (requestNeighbors == 0) {
                     require(g.command().isEmpty() && g.report().movement() == Status.MEMORY_LIMIT &&
                                 g.report().authority() == Authority.FREE &&
@@ -643,7 +645,7 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static Plan openAvoidingProfile(GroundPlanner planner, GroundRequest request,
+    private static NavigationPlan openAvoidingProfile(GroundPlanner planner, GroundRequest request,
                                             GroundHost geometry, Host host, int requestNeighbors) {
         var options = options(host, 4096);
         if (requestNeighbors < 0) {
@@ -676,8 +678,8 @@ final class OrientedFollowingContract {
         }
     }
 
-    private record ActorExecution(GroundExecution execution, ExecutionDriver driver, int index,
-                                  GroundExecution.AvoidancePlane plane, GroundHost.Validator physics) {
+    private record ActorExecution(MovementExecution execution, ExecutionDriver driver, int index,
+                                  MovementExecution.AvoidancePlane plane, GroundHost.Validator physics) {
         Proposal independent(AvoidanceSnapshot population) {
             return execution.proposeAvoiding(driver.current, .125, population, index, true, plane);
         }
@@ -876,7 +878,7 @@ final class OrientedFollowingContract {
         require(stop.kind() == CommandKind.INTERRUPT && peerStop.kind() == CommandKind.INTERRUPT,
             "publish the jointly validated fallback");
         var uncertain = new Receipt(stop.execution(), stop.sequence(), Disposition.UNKNOWN,
-            GroundExecution.Issue.NONE, Status.READY, Optional.empty());
+            MovementExecution.Issue.NONE, Status.READY, Optional.empty());
         require(protection.completeVerifiedStop(dependent.execution(), uncertain).state()
             == PermitProtection.State.RETIRING, "unknown stop cannot release the pair");
         var observedPeer = peer.driver().apply(peerStop, null);
@@ -944,7 +946,7 @@ final class OrientedFollowingContract {
             receipt.movement(), receipt.observation(), receipt.regionalRevision(), receipt.regionalContinuation(), permit);
     }
 
-    private static void stopAtJunction(GroundExecution execution, ExecutionDriver driver, Separation separation,
+    private static void stopAtJunction(MovementExecution execution, ExecutionDriver driver, Separation separation,
                                        AvoidanceSnapshot.Projection projection, Bounds coverage, Status expected) {
         for (int step = 0; step < 128; ++step) {
             var advance = execution.propose(driver.current, .125);
@@ -979,17 +981,17 @@ final class OrientedFollowingContract {
         throw new AssertionError("Avoidance fixture did not reach a junction");
     }
 
-    private static GroundExecution.Report settle(GroundExecution execution, ExecutionDriver driver, Proposal proposal) {
+    private static MovementExecution.Report settle(MovementExecution execution, ExecutionDriver driver, Proposal proposal) {
         return settle(execution, driver, proposal, Optional.empty());
     }
 
-    private static GroundExecution.Report settle(GroundExecution execution, ExecutionDriver driver, Proposal proposal,
+    private static MovementExecution.Report settle(MovementExecution execution, ExecutionDriver driver, Proposal proposal,
                                                   Optional<Revision> permit) {
         var command = proposal.command().orElseThrow();
         return execution.acknowledge(echo(apply(execution, driver, command), permit));
     }
 
-    private static Receipt apply(GroundExecution execution, ExecutionDriver driver, Command command) {
+    private static Receipt apply(MovementExecution execution, ExecutionDriver driver, Command command) {
         var references = ExecutionDriver.references(execution, command);
         return driver.apply(command, references, state -> {
             var phase = command.phase();

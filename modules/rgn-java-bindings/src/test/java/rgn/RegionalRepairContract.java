@@ -3,9 +3,6 @@ package rgn;
 
 import java.util.List;
 import java.util.Optional;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Phase;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Move;
@@ -21,6 +18,9 @@ import rgn.RegionalRoute.RepairSettings;
 import rgn.RegionalRouteContract.DetailKind;
 import rgn.RegionalRouteContract.Host;
 import rgn.movement.Contact;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.support.Revision;
 import rgn.support.Status;
 

@@ -3,7 +3,6 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.GroundPlanner.HostCallbacks;
 import rgn.RegionalRefinement.Departure;
 import rgn.RegionalRefinement.Provider;
 import rgn.internal.ffm.RgnMove;
@@ -14,8 +13,11 @@ import rgn.internal.ffm.RgnRegionalLocalView;
 import rgn.internal.ffm.RgnRegionalPlanInput;
 import rgn.internal.ffm.RgnRegionalStoppedInput;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.execution.ExecutionWire;
+import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.support.Status;
 
 final class RegionalRefinementWire implements AutoCloseable {
@@ -121,7 +123,7 @@ final class RegionalRefinementWire implements AutoCloseable {
 
     static MemorySegment departure(Arena call, Departure input) {
         var wire = RgnRegionalStoppedInput.allocate(call);
-        RgnRegionalStoppedInput.previous(wire, input.previous().planHandle());
+        RgnRegionalStoppedInput.previous(wire, NativeExecution.planHandle(input.previous()));
         ExecutionWire.write(RgnRegionalStoppedInput.observation(wire), input.observation());
         input.connector().ifPresent(value -> {
             var move = RgnMove.allocate(call);

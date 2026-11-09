@@ -5,9 +5,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.OptionalDouble;
-import rgn.GroundPlanner.HostCallbacks;
-import rgn.GroundPlanner.PlanningException;
-import rgn.GroundPlanner.Report;
 import rgn.SteeringPhase.Endpoint;
 import rgn.SteeringPhase.Locomotion;
 import rgn.SteeringPhase.Proof;
@@ -34,7 +31,11 @@ import rgn.internal.ffm.RgnSteeringDisplacement;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.transport.CallbackStatus;
+import rgn.internal.transport.execution.ExecutionWire;
+import rgn.internal.transport.following.FollowingWire;
+import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.steering.SteeringWire;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering.Displacement;
 import rgn.motion.steering.Steering.FacingObservation;
@@ -45,6 +46,8 @@ import rgn.motion.steering.Steering.Target;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -155,7 +158,7 @@ public final class OrientedFollowing {
             }
             var common = RgnOrientedFollowingOptions.common(oriented);
             NavigationOptions.writeSmoothing(common, call, options.common());
-            RgnNavigationOptions.following(common, PathFollowing.write(wire, settings, true));
+            RgnNavigationOptions.following(common, FollowingWire.write(wire, settings, true));
             writeAxes(RgnOrientedFollowingOptions.axes(oriented), wire, options.axes());
             var scratch = new SteeringWire(lifetime, limits.maximumWireBytes() - wire.used(), 0);
             writeHost(RgnOrientedFollowingOptions.live(oriented), lifetime, scratch, callbacks,
@@ -173,7 +176,7 @@ public final class OrientedFollowing {
         var wire = new SteeringWire(call, limits.maximumWireBytes(), limits.maximumKeyBytes());
         var common = RgnNavigationOptions.allocate(wire);
         NavigationOptions.writeSmoothing(common, call, new NavigationOptions(smoothing, null));
-        RgnNavigationOptions.following(common, PathFollowing.write(wire, policy.following(), true));
+        RgnNavigationOptions.following(common, FollowingWire.write(wire, policy.following(), true));
         var output = RgnProfileOrientation.allocate(wire);
         GroundWire.write(RgnProfileOrientation.frame(output), policy.frame());
         writeAxes(RgnProfileOrientation.axes(output), wire, policy.axes());

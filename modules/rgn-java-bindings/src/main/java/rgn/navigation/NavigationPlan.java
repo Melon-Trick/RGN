@@ -1,0 +1,72 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.navigation;
+
+import java.util.Optional;
+import rgn.MovementRequest;
+import rgn.NavigationSections;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.MovementPhase;
+import rgn.navigation.execution.MovementExecution;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Owner-thread prepared plan, with one observed execution authority at most. */
+public interface NavigationPlan extends AutoCloseable {
+    public record Report(Status status, long work, long phases, double cost, double duration) {}
+
+    public static final class PlanningException extends IllegalStateException {
+        private final Report report;
+        private final Optional<MovementRequest.Report> movementRequestReport;
+        private final Optional<NavigationSections.Report> sectionRequestReport;
+
+        /** Construct a diagnostic; this exception grants no native capability. */
+        public PlanningException(Report report, Throwable cause) {
+            this(report, cause, null);
+        }
+
+        public PlanningException(
+            Report report, Throwable cause, MovementRequest.Report movementRequestReport) {
+            this(report, cause, movementRequestReport, null);
+        }
+
+        public PlanningException(Report report, Throwable cause,
+            MovementRequest.Report movementRequestReport,
+            NavigationSections.Report sectionRequestReport) {
+            super("RGN planning: " + report.status(), cause);
+            this.sectionRequestReport = Optional.ofNullable(sectionRequestReport);
+            this.movementRequestReport = Optional.ofNullable(movementRequestReport);
+            this.report = report;
+        }
+
+        public Optional<NavigationSections.Report> sectionRequestReport() {
+            return sectionRequestReport;
+        }
+
+        public Optional<MovementRequest.Report> movementRequestReport() {
+            return movementRequestReport;
+        }
+
+        public Report report() {
+            return report;
+        }
+    }
+
+    public Report report();
+    public Report advance(long maximumExpansions);
+    /** Cancel preparation before admission, leaving this handle open for inspection. */
+    public Report cancel();
+    /** Current sequence version for an explicit host permission. */
+    public Optional<Revision> smoothingRevision();
+    /** Prepare and publish the configured passes before transferring the plan to execution. */
+    public PlanSmoothing.Report smooth(PlanSmoothing.Input input);
+    /** Bind the configured HOST pass to this transaction before execution transfer. */
+    public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy strategy);
+    /** Transfer this prepared plan to its single execution authority. */
+    public MovementExecution admit(Revision execution);
+    public Optional<PathFollowing.Guide> followingGuide();
+    public PathFollowing.Admission follow(PathFollowing.Request request);
+    public Optional<MovementPhase> phase(long index);
+    public void close();
+}

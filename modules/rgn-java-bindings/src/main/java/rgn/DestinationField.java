@@ -7,7 +7,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import rgn.GroundPlanner.HostCallbacks;
 import rgn.internal.ffm.RgnDestinationFieldReport;
 import rgn.internal.ffm.RgnDestinationLookupReport;
 import rgn.internal.ffm.RgnDestinationStateReport;
@@ -22,11 +21,13 @@ import rgn.internal.ffm.RgnSteeringSampleValue;
 import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.steering.Steering.Drive;
 import rgn.motion.steering.SteeringTargets.Outcome;
 import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -99,7 +100,7 @@ public final class DestinationField implements AutoCloseable {
         final GroundWire.Geometry data;
         try {
             data = GroundWire.geometry(request);
-        } catch (GroundPlanner.PlanningException failure) {
+        } catch (NavigationPlan.PlanningException failure) {
             return rejected(failure.report().status());
         }
         long fixed = RgnGroundInput.sizeof() + RgnGroundHost.sizeof() +
@@ -128,7 +129,7 @@ public final class DestinationField implements AutoCloseable {
         final VolumeWire.Inputs data;
         try {
             data = VolumeWire.inputs(request);
-        } catch (GroundPlanner.PlanningException failure) {
+        } catch (NavigationPlan.PlanningException failure) {
             return rejected(failure.report().status());
         }
         long fixed = RgnVolumeInput.sizeof() + RgnVolumeHost.sizeof() +

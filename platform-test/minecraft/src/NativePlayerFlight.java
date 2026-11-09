@@ -8,18 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import org.bukkit.entity.Player;
-import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Event;
-import rgn.GroundExecution.Issue;
-import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
-import rgn.GroundExecution;
 import rgn.GroundHost.Validation;
-import rgn.GroundPlanner.Plan;
-import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundSequenceRequest;
@@ -34,6 +23,17 @@ import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -101,8 +101,8 @@ final class NativePlayerFlight {
     private final Revision owner;
     private final VolumeTerrain terrain;
     private final List<Leg> legs;
-    private final Plan plan;
-    private final GroundExecution execution;
+    private final NavigationPlan plan;
+    private final MovementExecution execution;
     private final double uncertainty;
     private final double numericTolerance;
     private final int observationLag;
@@ -172,7 +172,7 @@ final class NativePlayerFlight {
         observed = new Observation(player.getEntityId(), source, 1, 0, initial, Optional.empty());
     }
 
-    private Plan prepare(GroundPlanner planner, PlayerFlightProgram program, Revision source, Scenario scenario,
+    private NavigationPlan prepare(GroundPlanner planner, PlayerFlightProgram program, Revision source, Scenario scenario,
                          GroundSequenceRequest.Settings settings, GroundSequenceRequest.Limits bounds, Limits limits) {
         var request = new Revision(2, owner.revision());
         var direct = program.legs().getFirst();
@@ -342,7 +342,7 @@ final class NativePlayerFlight {
         throw new IllegalStateException("Native plan closed with unresolved flight authority");
     }
 
-    private GroundExecution.Report unknownReceipt() {
+    private MovementExecution.Report unknownReceipt() {
         return execution.acknowledge(new Receipt(owner, pending.sequence(), Disposition.UNKNOWN,
             Issue.NONE, Status.READY, Optional.empty()));
     }
