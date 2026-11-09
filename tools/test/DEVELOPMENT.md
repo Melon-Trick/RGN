@@ -3524,3 +3524,16 @@ treize records communs/domaines, codec et six codes Disposition audités ;
 API sans FFM, valeurs avant load, anciens types/classes imbriquées absents.
 Huit fichiers substantiels formatés, tokens/idempotence vérifiés.
 C++/ABI 4 inchangés ; aucun serveur Paper, campagne Studio ou rebuild natif.
+
+T172 P28 providers/profil spécialisé : reproducer sûr par GroundJava seul
+avant migration (close pendant size/get, puis exception avant C), puis vingt
+tâches ciblées/OS : BindingRuntimeJava/Package, GroundJava, VolumeJava, MixedJava,
+GroundSessionJava, RegionalRouteJava, DestinationFieldJava, GroupJava,
+ProfileOwnerJava/Package, ProfileRequestJava/Package, SectionRequestJava/Package,
+FollowingOwnersJava/Package, GroundParityJava, VolumeParityJava, MixedParityJava.
+Cinq catégories : API/valeurs, thread/propriété/réentrance, ressources/erreurs,
+conversions/frames et réalisation/composition/réparation. Vérifier restauration
+du pin sur exception, callbacks, parent/plan, corps/codecs conservés, anciens
+types/terminaux JAR retirés et contrats sans FFM. Minecraft modifié hors serveur
+avec client/contract/adapters sur les deux OS ; arbres/probes/paquets existants,
+pas de rebuild C++ ou campagne Studio.

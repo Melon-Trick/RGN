@@ -155,39 +155,87 @@ le prochain ensemble cohérent ; les régions et DestinationField viennent
 ensuite. Les sessions ont maintenant leurs contrats et factories internes ;
 leurs anciens accès package-private n'imposent plus de contrat public raw.
 
-Avant modification :
+### Décisions P28 retenues avant code
 
-1. Relever les appels directs, builders DSL, profils communs, codecs et
-   consommateurs. GroundProfileHandle est encore utilisé : vérifier ses
-   responsabilités et les possibilités de raccord au profil commun, sans
-   supprimer un service sur son seul nom ni restaurer un ancien Engine.
-2. Séparer les données/conversions Mixed encore dans le planner et les
-   ouvertures encore dans MixedProfileWire. Réutiliser les mêmes opérations
-   natives, scopes ProfileAccess/PlanAccess et factories de sessions.
-3. Définir les contrats/façades et leur propriétaire d'implémentation selon
-   les responsabilités réelles ; aucun wrapper par overload, map de handles,
-   protocole parallèle ou Arena/MemorySegment dans les contrats publics.
-4. Consigner chaque décision retenue avant code : contexte, rationale,
-   alternatives, limitations et trois sources indépendantes pertinentes
-   revérifiées. Une API/architecture dans le produit convenu ne nécessite
-   pas de nouvelle validation utilisateur ; demander seulement une intention
-   produit absente ou un changement de périmètre.
+Le relevé constate que les trois planners sont des façades stateless. Le profil
+Ground spécialisé est encore utilisé par GroundProfile/GroundNavigation et leurs
+fixtures ; le profil commun ne le remplace pas sans différence de configuration/
+quotas. Le conserver pendant ce rangement, sans créer de service fictif ou
+retirer une capacité sur son nom.
 
-Invariants de cette action : un seul propriétaire natif par ressource,
-callbacks dans leurs arènes actuelles, une autorité observée, budgets/grants
-cumulatifs, mêmes résultats et erreurs, aucune logique native recopiée en
-Java. Pas d'alias obsolète ni méthode rendue raw publique pour faire compiler
-un déplacement. Conserver les unités/repères, identités/révisions, absence
-versus zéro, capacités, thread et erreurs des implémentations remplacées.
+1. GroundPlanner, VolumePlanner et MixedPlanner deviennent des contrats
+   d'ouverture sous navigation/ground, volume et mixed. load(Path) utilise
+   NativeLibrary et une seule implémentation Native*Planner sous
+   internal/runtime/planning, sans objet façade supplémentaire par appel.
+   Les signatures d'instance et SessionInput Volume sont conservées.
+   Les terminaux typed openResolvedProfile/Session P23 ne servent que le
+   propriétaire de profil commun et ses tests : ils restent dans les
+   implémentations internes ; pas de wrapper statique dans les contrats.
+2. GroundProfileHandle devient un contrat avec NamedMove/SetupLimits et ses
+   méthodes existantes sous navigation/ground. NativeGroundProfileHandle sous
+   internal/runtime/profile conserve l'unique handle/état/résolveur, le compteur
+   setup consultable après close et les copies natives du plan. Aucun nouvel
+   owner, accès raw public supporté ou map.
+3. Le profil Ground manque de pin pendant l'encodage Java avant l'appel C.
+   Une liste peut fermer le handle puis interrompre l'encodage ; la garde
+   native ne couvre pas cette portion. Écrire un reproducer sûr qui lève avant
+   tout appel C après tentative de close, sans utiliser un pointeur libéré.
+   Puis protéger tout open, depuis avant la lecture des listes jusqu'au retour
+   natif : flag par owner, close/open réentrants refusés REENTRANT/work zéro,
+   restitution en finally sur résultat/erreur/exception ; thread vérifié d'abord.
+   Aucun reset/grant neuf, pas de GroundProfileAccess ou objet par opération.
+4. MixedWire sous internal/transport/mixed reprend host/frame/port/input du
+   planner ; partager l'encodage Volume commun aux requêtes directes et profils
+   par une routine de champs, sans nouveau DTO/interface public. MixedProfileWire
+   devient un codec pur dans cette même famille. Ses deux ouvertures réelles
+   sont intégrées aux deux terminaux existants de NativeMixedPlanner, sous le
+   même ProfileAccess.Borrow, en réutilisant les factories NativeSession.
+   Ne pas laisser de logique d'ouverture de ressource dans Wire.
 
-Validation à fixer avant tests dans tools/test/DEVELOPMENT.md : contrats/
-API sans FFM et anciennes classes absentes, propriété/thread/callbacks,
-quotas/refus, réalisations physiques et compositions/réparations des seuls
-consommateurs modifiés. Comparer les corps/factories/cleanup et codes ABI
-déplacés. Réutiliser les arbres/probes/paquets, sans campagne complète par
-défaut ; Minecraft hors serveur seulement si consommateur modifié.
-Aucun gain de performance annoncé sans mesure comparable ; commenter à
-l'implémentation toute optimisation avec ses complexités et coûts exclus.
+Conserver unités/frames, validations, champs/ordre, absence/zéro, capacités,
+statuts, fautes de callbacks, C/ABI 4, coûts et quotas. Les arènes et l'unique
+autorité observée ne changent pas. Copies natives retenues après fermeture des
+profils. Internal reste conventionnel en classpath, sans JPMS ; recompilation
+requise, anciens types/registrations supprimés sans alias. Pas de gain CPU/RSS
+annoncé : mêmes calculs/parcours/buffers, un booléen retenu par profil spécialisé
+et O(1) gestion de pin hors opérations bornées existantes, sans allocation par
+ouverture. Les algorithmes restent natifs, aucun C++/ABI à modifier.
+
+Alternatives : conserver façades concrètes à la racine, supprimer immédiatement
+le profil spécialisé sans parité, wrappers par overload, exposer ses pointeurs,
+remplacer le pin par une map/bus/owner ou fusionner transport et ouverture.
+Les contrats et mêmes implémentations évitent ces écarts. Revoir la suppression
+du spécialisé seulement après preuve de remplacement complet ; ce lot ne
+prétend pas terminer le chaînage ou unifier tous les profils natifs.
+
+Trois sources primaires indépendantes revérifiées :
+- [JLS 25 interfaces](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html) :
+  contrats de rôle, héritage et sélection d'implémentation sans état parallèle.
+  [Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+  contrôle confinement/temps de vie des segments, pas la destruction d'un
+  objet C opaque ; même organisme, non compté indépendamment.
+- [Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  contrats typés, propriétaire et libération par portée.
+- [SWIG Java ownership](https://www.swig.org/Doc4.3/Java.html#Java_memory_management) :
+  propriété/emprunts et références pendantes ; sans adopter JNI/finalizers.
+Ces références soutiennent les frontières et durées de vie, pas nos noms,
+quotas ou une nouvelle garantie physique.
+
+### Qualification P28
+
+Avant migration : exécuter uniquement GroundJava pour constater le nouveau
+reproducer sûr (aucun appel natif avec un pointeur libéré). Après correction
+et migration : vingt tâches ciblées/OS, BindingRuntimeJava/Package,
+GroundJava, VolumeJava, MixedJava, GroundSessionJava, RegionalRouteJava,
+DestinationFieldJava, GroupJava, ProfileOwnerJava/Package,
+ProfileRequestJava/Package, SectionRequestJava/Package,
+FollowingOwnersJava/Package, GroundParityJava, VolumeParityJava, MixedParityJava.
+Cinq catégories API/valeurs, thread/propriété/réentrance, ressources/erreurs,
+conversions/frames et réalisation/composition/réparation. Vérifier pin pendant
+listes et callbacks, exception qui restaure, parent fermé et plan vivant ;
+comparer corps/codecs, registres/consommateurs, anciens JAR absents et API sans
+FFM. Minecraft touché : client/contract/adapters hors serveur sur les deux OS.
+Réutiliser arbres/probes/paquets ; pas de rebuild natif ou campagne Studio.
 
 ### Critères de fin et suite de T172
 
