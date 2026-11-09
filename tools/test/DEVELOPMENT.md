@@ -3625,3 +3625,15 @@ Probe C/FFM : 15 nombres pour ABI/taille/alignements/offsets, ancienne ABI refus
 Naming ciblé : sept unités, dix chemins changés parsés, zéro diagnostic ;
 aucun changé non parsé, 402 autres chemins hors audit. Pas de campagne
 Studio/Paper, nouvelle copie SDK ou gain performance revendiqué.
+
+
+T172 P31a profil natif possédé : cinq catégories ciblées, composition/routage,
+propriété-temporaires-partage, permissions/révisions, ressources/publication
+atomique/réentrance et consommateurs physiques directs. Nouvelle cible native
+navigation-profile-contracts pour les quatre premières ; la dernière utilise
+les témoins C de profils et parités Ground/Volume/mixte existants après
+raccord du transport. Régressions natives configuration-incremental-* et
+navigation-steering-recipe-lifetime/resources, sans campagne générale.
+Cibler ensuite les seuls témoins de root profile/repair touchés et les trois
+parités JVM ; pas d'ABI modifiée, nouvelle génération FFM, nouvelle copie
+SDK ou campagne Studio/Paper. Réutiliser les arbres Windows/Linux.

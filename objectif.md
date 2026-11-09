@@ -195,8 +195,108 @@ Avant la prochaine implémentation :
    Réutiliser les arbres et mesures ; profilage seulement si calcul/hot path
    changé, sans claim CPU/RSS sans preuve comparable.
 
-Première action : lire les contrats/factories C++ et leur cartographie, définir
-une tranche native unifiée et sourcée, puis l'implémenter. Pas de feature Java
+#### Cartographie vérifiée le 9 novembre et première tranche native
+
+| Portion demandée | Contrat C++ actuel / propriétaire | Entrées et lacune constatée |
+| --- | --- | --- |
+| Corps et géométrie hôte | MovementBody, MovementWorld, MovementObservation | Le corps est une identité hôte, pas une hitbox copiée dans un profil. NavigationBuilder retient soit une référence, soit un shared_ptr de monde. Les observations appartiennent à la demande. |
+| Catalogue / sélection | MovementCatalogue, NavigationConfigurationBuilder::movements | Le catalogue publié partage ses entrées immuables. Avant resolve, clés, overrides et durées sont empruntés ; MovementGeneration contient un span. Le DSL durable devra les capturer, pas seulement copier ce record. |
+| Common / profile / request | NavigationSettings, NavigationOverrides, NavigationConfiguration | Le résolveur possède les valeurs publiées, les tables following/mouvements et la recette. Les entrées common/profile/request/base sont des pointeurs jusqu'au terminal. Une copie de following conserve des vues : il faut son owner. |
+| Recherche / réparation | SearchRegistry, IncrementalSearchRegistry, NavigationSession | NavigationBuilder::search sélectionne une famille et efface l'autre. Les deux familles lisent values().strategy. La paire A* + D* Lite est assemblée uniquement dans transport/navigation_profile.cpp par deux snapshots résolus : cette composition doit devenir native. |
+| Domaines / but | GroundMesh, Volume, MovementSource, AgentPlanRequest | Ground et Volume ont des surcharges partagées ; variantes Volume et choix restent empruntés avant construction. source() avancé est exclusif d'une sélection catalogue. Le source mixte utilise les services communs, pas ground().volume() qui se remplacent. |
+| Smoothing ordonné | SmoothingSettings / SmoothingRegistry / smooth | Les clés de passes sont possédées par des strings/vector. Les permissions portent la révision exacte de la proposition et sont fournies au moment d'opérer ; elles ne sont pas une permission générale persistante du profil. |
+| Steering / conditions | SteeringRecipe, SteeringGuards, SteeringSelection | Recette et gardes partagent leurs programmes sous quotas. Les choix conditionnels/observations restent des vues d'appel ; la configuration durable ne possède actuellement que la recette fixe. |
+| Following / avoidance | NavigationFollowingSettings, PathFollowingBuilder, AvoidancePhaseSettings | Les poids et clés orientées sont des vues jusqu'à resolve, puis une table possédée. Les voisins/frame/certificats sont des observations d'appel, pas de la configuration à figer dans le profil. |
+| Reprise / longue distance | MovementExecution, NavigationSession, guideRecovery, regional route | Rejointure et arrêt observé ont des services réels ; il n'existe pas encore de builder unique recovery(). Une nouvelle recherche ne remplace jamais une autorité engagée ni son grant. |
+| Agent / session | NavigationBuilder::open/buildSession | Le plan/session copie la configuration et retient les sources construites. Le builder emprunte encore la configuration et les registres. Les durées de vie PMR/hôte restent explicites au-delà du terminal. |
+
+La façade Java NavigationProfile.Builder crée actuellement un setup commun
+partiel, une couche typée de profil puis les demandes. Ses champs repair
+sont traduits dans le transport en deuxième résolution ; la présence du code
+C++ dans ce transport ne fait pas de cette composition une API du kernel.
+Ce constat est la priorité concrète, avant de reproduire ce mécanisme dans
+une nouvelle façade fluent Java.
+
+**Décision P31a, avant code.** Introduire une composition native de profil,
+NavigationProfileBuilder et son résultat NavigationProfile, à la racine de
+navigation/. Elle capture PAR VALEUR une NavigationConfiguration déjà résolue
+et une option typée NavigationRepairSettings (clé possédée, ressources,
+révision). Son build délègue la dérivation au résolveur existant. Le résultat
+possède la configuration statique et, si demandée, celle de réparation ;
+les tables immuables restent partagées. Le transport C déplacera ces valeurs
+dans ses owners existants, sans conserver sa deuxième implémentation
+d'assemblage. Ce n'est pas un moteur de résolution supplémentaire.
+
+Le constructeur de profil ne remplace pas encore la capture des couches
+non résolues ni le grand chaînage complet. Ce point reste explicitement
+ouvert : les entrées par valeur sont déjà des snapshots résolus, sans spans
+dont le propriétaire manque. La future syntaxe de sections devra rejoindre
+ce même propriétaire ; aucun alias walk/jump/dash, aucun preset factice.
+
+Contrat de cette tranche :
+- Pas de monde, observation, registre, corps actif, budget ou PMR retenu dans
+  le builder ; ils restent aux propriétaires d'opération. Les snapshots
+  partagés exigent toujours que leur PMR survive à toutes leurs copies.
+- Le builder est un setup sérialisé non copiable/non déplaçable, comme les
+  builders de recettes existants ; le résultat possède des valeurs copiables
+  et déplaçables. build reçoit le grant cumulatif et les quotas explicites ; aucune mémoire
+  ou autorité physique n'est créée par une simple chaîne de setters.
+- La construction refuse une base issue d'une demande, même sans réparation.
+  La réparation ne peut changer que stratégie/ressources incrémentales sous
+  la politique de la base ; aucune permission n'est élargie. Le transport
+  conserve séparément ses autorisations de demande externes, comme auparavant.
+- Publication atomique des deux snapshots. Échec du deuxième ne publie pas
+  le premier ; pas de nouvelle tentative, grant ou fallback automatique.
+  Réentrance via un allocateur/callback : refus explicite et pas de mutation
+  du builder en cours de construction.
+- Coûts : capture d'un snapshot O(S) en clés/entrées standard possédées,
+  O(1) handles de tables ; dérivation O(M + F + S) comme le résolveur, pour
+  M mouvements et F clés/poids de following. Aucun gain CPU/RSS annoncé.
+  Les allocations standard des records/navigation restent hors des compteurs
+  PMR de tables existants ; ne pas les présenter comme zéro mémoire ni comme
+  un plafond exact du profil entier. La capture non résolue sous quotas
+  devra traiter explicitement cette limite dans la suite du grand DSL.
+- Les getters/vues du résultat empruntent une valeur possédée identifiée ;
+  ne pas conserver une vue obtenue d'un temporaire. Le résultat du builder
+  est un record de valeurs transférables, pas un handle d'autorité.
+- Le routage statique et le routage incrémental ont chacun leur snapshot ;
+  pas de mutation de strategy sur la configuration utilisée par une demande
+  déjà ouverte. L'algorithme concret n'est ni recopié ni choisi par Java.
+
+**Alternatives et sources indépendantes revérifiées.** Un builder possédant
+les valeurs garde le résolveur et les erreurs actuels, plutôt qu'un arbre
+d'expressions générique ou une chaîne de callbacks hôte. Un arbre borné reste
+approprié aux gardes déjà disponibles ; il ne doit pas retarder la capture
+des données ou constituer une seconde machine d'exécution. Garder la
+composition de réparation dans le binding laisserait le contrat C++ incomplet.
+
+- [C++ Core Guidelines, R.1, R.3, F.18](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) :
+  distinguer valeur/owner/référence et transférer les ressources explicitement.
+  Appui au capture/partage, pas spécification de nos quotas.
+- [Eigen, Common pitfalls, temporaires et auto](https://libeigen.gitlab.io/eigen/docs-nightly/TopicPitfalls.html) :
+  les expressions différées peuvent conserver des références invalidées ;
+  argument contre un DSL paresseux empruntant les sous-expressions. Aucun
+  algorithme Eigen ou dépendance n'est ajouté.
+- [ROS 2, Parameter API design](https://design.ros2.org/articles/ros_parameters.html) :
+  responsabilité des paramètres et validation de groupes atomiques ;
+  appui à l'owner natif et au résultat tout-ou-rien. C'est un document de
+  conception, pas une preuve que notre code est réalisé.
+- [Projet de standard C++, memory_resource](https://eel.is/c++draft/mem.res) :
+  allocation/désallocation par la bonne ressource ; une copie de shared_ptr
+  ne prolonge pas la durée de vie de l'upstream. Ce texte ne fournit pas
+  automatiquement le budget mémoire de nos records standard.
+- [Boost.Parameter, catégories d'arguments](https://www.boost.org/doc/libs/latest/libs/parameter/doc/html/index.html) :
+  distinguer entrée, sortie, transfert et forwarding avant la commodité de
+  nommage. Les arguments nommés seuls ne garantissent pas la possession ;
+  pas d'ajout de Boost ou de templates d'expression dans RGN.
+
+Qualification ciblée à déclarer avant tests : composition native/stratégies,
+temporaires-partage-copies, politiques-révisions, quotas-réentrance-publication
+atomique, et régressions directes C/Java Ground/Volume/repair dont le transport
+consommera cette composition. Pas de campagne Studio/Paper ou de nouvel ABI.
+
+Première action : implémenter ce propriétaire natif et retirer l'assemblage
+de réparation du transport en le raccordant au même builder. Pas de feature Java
 isolée pour contourner une lacune native. Les services disponibles restent
 ceux des documents propriétaires ; pas de nouvelles options factices,
 renouvellement de grant, autorité concurrente ou arrêt de sûreté affaibli.
