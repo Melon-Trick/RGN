@@ -1,0 +1,176 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/motion/steering_program.h>
+#include <rgn/support/quota_resource.h>
+#include "../../support/shared_resource_allocator.h"
+
+namespace rgn {
+namespace steering_detail {
+struct ProgramStorage {
+    ProgramStorage(const SteeringGuards& source, std::pmr::memory_resource& memory)
+        : guards(source), choices(&memory) {}
+    SteeringGuards guards;
+    std::pmr::vector<SteeringRecipe> choices;
+    SteeringProgramStatistics statistics{};
+};
+}
+namespace {
+struct Leave {
+    bool& busy;
+    ~Leave() {
+        busy = false;
+    }
+};
+}
+SteeringProgram::SteeringProgram(std::shared_ptr<const steering_detail::ProgramStorage> data)
+    : data_(std::move(data)) {}
+SteeringProgramStatistics SteeringProgram::statistics() const noexcept {
+    return data_ ? data_->statistics : SteeringProgramStatistics{};
+}
+std::optional<SteeringGuards> SteeringProgram::guards() const noexcept {
+    return data_ ? std::optional{data_->guards} : std::nullopt;
+}
+std::optional<SteeringRecipe> SteeringProgram::choice(std::size_t index) const noexcept {
+    return data_ && index < data_->choices.size() ? std::optional{data_->choices[index]}
+                                                  : std::nullopt;
+}
+SteeringProgramBinding SteeringProgram::bind(std::span<const SteeringComposition> inputs,
+                                             const MovementState& observed,
+                                             WorkBudget& work) const noexcept {
+    const auto before = work.used();
+    if (!data_ || inputs.size() != data_->choices.size())
+        return {SteeringStatus::invalidInput, {}, {}, 0};
+    if (!work.consume(1))
+        return {SteeringStatus::workLimit, {}, {}, 0};
+    const auto& guards = data_->guards;
+    const auto selected = selectSteeringBranch(
+        guards.view(), guards.conditions(), guards.conditions(), observed, work);
+    if (!selected.branch)
+        return {selected.status, {}, {}, work.used() - before};
+    // N guard nodes and K explicitly supplied key characters: O(N + K) time,
+    // O(1) inline scratch and no allocation, irrespective of choice count.
+    // The canonical selector validates every guard; only one recipe snapshots
+    // its observation records. Inherited refcount work, later strategy work and
+    // physical admission/execution are excluded. No per-agent table/AST copy.
+    auto bound = data_->choices[*selected.branch].bind(inputs[*selected.branch], work);
+    return {bound.status, selected.branch, std::move(bound.composition), work.used() - before};
+}
+bool SteeringProgramBuilder::charge() noexcept {
+    if (!work_.consume(1)) {
+        if (status_ == SteeringStatus::ready)
+            status_ = SteeringStatus::workLimit;
+        return false;
+    }
+    ++used_;
+    return true;
+}
+void SteeringProgramBuilder::allocationFailure() noexcept {
+    if (status_ == SteeringStatus::ready)
+        status_ = memory_ && memory_->exhausted() ? SteeringStatus::memoryLimit
+                                                  : SteeringStatus::allocationFailure;
+}
+SteeringProgramBuilder::SteeringProgramBuilder(const SteeringGuards& guards,
+                                               SteeringProgramLimits limits,
+                                               WorkBudget& work,
+                                               std::pmr::memory_resource& upstream) noexcept
+    : work_(work) {
+    if (!charge())
+        return;
+    if (!guards.data_) {
+        status_ = SteeringStatus::invalidInput;
+        return;
+    }
+    // Avoid conditions + 1 overflow; even an empty forest requires a fallback.
+    if (guards.conditions() >= limits.maximumChoices) {
+        status_ = SteeringStatus::termLimit;
+        return;
+    }
+    try {
+        memory_ = std::allocate_shared<QuotaResource>(
+            std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
+            limits.maximumBytes,
+            upstream);
+        data_ = std::allocate_shared<steering_detail::ProgramStorage>(
+            detail::SharedResourceAllocator<steering_detail::ProgramStorage>(memory_),
+            guards,
+            *memory_);
+    } catch (const std::bad_alloc&) {
+        allocationFailure();
+    } catch (...) {
+        status_ = SteeringStatus::callbackFailure;
+    }
+}
+bool SteeringProgramBuilder::enter() noexcept {
+    if (sealed_ || busy_) {
+        if (status_ == SteeringStatus::ready)
+            status_ = SteeringStatus::invalidInput;
+        return false;
+    }
+    if (status_ != SteeringStatus::ready)
+        return false;
+    busy_ = true;
+    return true;
+}
+SteeringProgramBuilder& SteeringProgramBuilder::append(const SteeringRecipe& recipe,
+                                                       bool fallback) noexcept {
+    if (!enter())
+        return *this;
+    Leave leave{busy_};
+    const auto count = data_->choices.size();
+    if (!recipe.data_ || fallback_
+        || (fallback ? count != data_->guards.conditions() : count >= data_->guards.conditions())) {
+        status_ = SteeringStatus::invalidInput;
+        return *this;
+    }
+    if (!charge())
+        return *this;
+    try {
+        // C acquisitions: amortized O(C) time and O(C) retained handles, no
+        // copies of guard nodes or recipe key payloads. Vector old+new capacity
+        // shares one explicit quota. Upstream and atomic ownership costs extra.
+        data_->choices.push_back(recipe);
+        fallback_ = fallback;
+    } catch (const std::bad_alloc&) {
+        allocationFailure();
+    } catch (...) {
+        if (status_ == SteeringStatus::ready)
+            status_ = SteeringStatus::callbackFailure;
+    }
+    return *this;
+}
+SteeringProgramBuilder& SteeringProgramBuilder::when(const SteeringRecipe& recipe) noexcept {
+    return append(recipe, false);
+}
+SteeringProgramBuilder& SteeringProgramBuilder::otherwise(const SteeringRecipe& recipe) noexcept {
+    return append(recipe, true);
+}
+SteeringProgramStatistics SteeringProgramBuilder::statistics() const noexcept {
+    return {used_,
+            data_ ? data_->choices.size() : 0,
+            memory_ ? memory_->resident() : 0,
+            memory_ ? memory_->peak() : 0,
+            memory_ ? sizeof(QuotaResource) : 0};
+}
+SteeringProgramBuild SteeringProgramBuilder::build() noexcept {
+    if (busy_ || sealed_) {
+        if (status_ == SteeringStatus::ready)
+            status_ = SteeringStatus::invalidInput;
+        return {status_, {}, statistics()};
+    }
+    busy_ = true;
+    Leave leave{busy_};
+    sealed_ = true;
+    if (status_ == SteeringStatus::ready && !fallback_)
+        status_ = SteeringStatus::invalidInput;
+    if (status_ == SteeringStatus::ready)
+        charge();
+    if (status_ != SteeringStatus::ready) {
+        data_.reset();
+        return {status_, {}, statistics()};
+    }
+    // O(1) publication; cardinality and ownership were established at acquisition.
+    data_->statistics = statistics();
+    auto result = SteeringProgramBuild{status_, SteeringProgram(data_), data_->statistics};
+    data_.reset();
+    return result;
+}
+} // namespace rgn

@@ -26,6 +26,7 @@ public:
 
 private:
     friend class SteeringGuardBuilder;
+    friend class SteeringProgramBuilder;
     explicit SteeringGuards(std::shared_ptr<const steering_detail::GuardStorage>);
     std::shared_ptr<const steering_detail::GuardStorage> data_;
 };

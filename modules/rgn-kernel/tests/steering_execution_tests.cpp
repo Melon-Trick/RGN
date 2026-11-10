@@ -3,6 +3,7 @@
 #include <rgn/navigation/profile.h>
 #include <rgn/motion/steering_guard.h>
 #include <rgn/motion/steering_recipe.h>
+#include <rgn/motion/steering_program.h>
 #include <rgn/navigation/coordination_permit.h>
 #include "support/tracking_resource.h"
 #include <algorithm>
@@ -3669,6 +3670,80 @@ void guidedObservation() {
                 && quota.host.sweeps == 0,
             "callback scratch exhaustion prevents admission");
 }
+void ownedProgram() {
+    const auto makeProgram = [](Fixture& f) {
+        auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, f.work, f.memory)
+                          .test({SteeringSupportCondition::any, 0})
+                          .build();
+        auto recipe = SteeringRecipeBuilder({128, 4096}, f.work, f.memory)
+                          .linear(steeringAlgorithms::seek)
+                          .build(f.registry);
+        require(guards.guards && recipe.recipe, "physical program sources");
+        auto made = SteeringProgramBuilder(*guards.guards, {2, 4096}, f.work, f.memory)
+                        .when(*recipe.recipe)
+                        .otherwise(*recipe.recipe)
+                        .build();
+        require(bool(made.program), "physical program owns sources");
+        return *made.program;
+    };
+    for (const bool ground : {true, false}) {
+        Fixture f(ground);
+        auto program = std::optional{makeProgram(f)};
+        std::array<SteeringComposition, 2> inputs{SteeringComposition{.target = {{8, 0, 0}}},
+                                                  SteeringComposition{}};
+        auto first = program->bind(inputs, f.host.current.state, f.work);
+        require(first.branch == 0 && first.composition, "rest selects conditional recipe");
+        f.composition = first.composition->view();
+        retainLocalPhase(f);
+        f.composition = {};
+        first.composition.reset();
+        const auto confirmed = f.host.current;
+        const auto before = f.work.used();
+        inputs[0] = {};
+        inputs[1].target.position = ground ? Vec3{0, 0, 8} : Vec3{0, 8, 0};
+        auto fresh = program->bind(inputs, confirmed.state, f.work);
+        require(fresh.branch == 1 && fresh.composition,
+                "fresh moving observation selects explicit fallback without inactive data");
+        f.composition = fresh.composition->view();
+        const auto next = continueLocal(f, confirmed);
+        require(
+            next.preparation.status == MovementStatus::ready && next.proposal.command
+                && next.proposal.command->execution() == grant && f.work.used() > before,
+            "owned program feeds existing continuation with same authority and cumulative grant");
+        program.reset();
+        fresh.composition.reset();
+        f.composition = {};
+        f.configuration.reset();
+        f.builder = NavigationBuilder{};
+        f.settle(*next.proposal.command, ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        require(f.execution->arrival() && !f.host.current.owner
+                    && f.host.current.time == confirmed.time + .5
+                    && f.host.current.state.position != confirmed.state.position
+                    && bool(f.host.current.state.support) == ground,
+                "observed continuation survives all program/configuration owners closing");
+
+        Fixture blocked(ground);
+        const auto deniedProgram = makeProgram(blocked);
+        inputs[0].target.position = cross(blocked.host.axis, blocked.host.arm) * 8;
+        auto denied = deniedProgram.bind(inputs, blocked.host.current.state, blocked.work);
+        require(denied.branch == 0 && denied.composition,
+                "selection alone is not physical admission");
+        blocked.composition = denied.composition->view();
+        blocked.host.wall = .99;
+        const auto refused = blocked.build();
+        std::printf("program collision ground=%d status=%d refusal=%d sweeps=%zu\n",
+                    ground,
+                    static_cast<int>(refused.status),
+                    static_cast<int>(refused.refusal),
+                    static_cast<std::size_t>(blocked.host.sweeps));
+        require(
+            refused.status == MovementStatus::refused && !blocked.execution
+                && blocked.host.sweeps == 1 && !blocked.host.current.owner,
+            "selected phase collision refuses before effects without trying another physical branch");
+    }
+}
 void configuredRecipe() {
     const auto configure = [](Fixture& f, const SteeringRecipe& recipe) {
         auto settings = f.configuration->values();
@@ -3787,7 +3862,9 @@ int main(int argc, char** argv) {
     try {
         require(argc == 2, "choose one contract category");
         const std::string_view category(argv[1]);
-        if (category == "configured-recipe")
+        if (category == "owned-program")
+            ownedProgram();
+        else if (category == "configured-recipe")
             configuredRecipe();
         else if (category == "ground") {
             drive(true);

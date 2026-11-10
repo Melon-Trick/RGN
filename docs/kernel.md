@@ -12687,8 +12687,54 @@ Le parent nommé et la ressource upstream de la recette survivent aux utilisateu
 de leurs vues/partages. Aucun voisin, observation, programme de garde emprunté ou
 mouvement n'est retenu par ces setters. Le steering calcule une préférence ; les
 modèles hôtes, le corps, le monde courant et l'autorité existante valident/réalisent
-les phases. Les gardes durables restent ouvertes ; la [façade de cette
+les phases. Le raccord des gardes durables aux profils reste ouvert ; la [façade de cette
 sous-chaîne C/Java](build.md#fluent-profile-sections-binding) est maintenant qualifiée.
 
 [Exemple C++, 28 contrôles par OS, compteurs et exclusions](build.md#native-profile-steering-subchain),
 [décisions, alternatives et quatre travaux indépendants](architecture.md#native-profile-steering-subchain).
+
+<a id="owned-steering-program"></a>
+### Programme de steering possédé — T172 P35a
+
+Le contrat natif `rgn/motion/steering_program.h` assemble les propriétaires de
+gardes et recettes existants. `SteeringProgramBuilder(guards, limits, work, memory)`
+acquiert chaque recette via `when(recipe)`, dans l'ordre des racines, puis un
+`otherwise(recipe)` obligatoire et unique. Les setters partagent immédiatement
+les payloads ; les sources et le grant de setup peuvent disparaître après
+publication. Les upstreams, eux, doivent survivre à tous leurs partages.
+
+```cpp
+// guards contient ici une seule racine ; recettes préalablement publiées.
+auto built = rgn::SteeringProgramBuilder(guards, programLimits, setupWork, memory)
+    .when(conditionalRecipe)
+    .otherwise(fallbackRecipe)
+    .build();
+// freshInputs contient une composition par choix, fallback compris.
+auto binding = built.program->bind(freshInputs, observed.state, runtimeWork);
+```
+
+L'hôte vérifie les statuts avant de consommer les optionals de cet extrait.
+`bind` appelle le même `selectSteeringBranch`, puis uniquement le
+`SteeringRecipe::bind` choisi. Il ne lit pas les contenus des entrées inactives,
+mais exige une table de la bonne taille et des observations d'agent valides.
+Le résultat rapporte le travail et la branche, même si sa liaison refuse.
+Le snapshot possède les records pointés de la composition et les clés de sa
+recette ; il survit au programme et aux données hôtes. `guards()` et `choice(i)`
+retournent des valeurs partagées, y compris sur un programme temporaire.
+
+`maximumChoices` inclut le fallback ; `maximumBytes` borne le bloc/table PMR,
+hors payloads hérités, métadonnées upstream et contrôleur de quota. Construction
+amortie O(C), stockage O(C) pour C choix ; bind O(N + K) pour N nœuds de garde
+et K caractères de clés explicitement fournis, mémoire temporaire O(1), sans
+allocation. Les coûts de refcount, de calcul des stratégies et de physique
+restent distincts. Pas de nouvel AST, d'état d'agent ni de callbacks de contrôle.
+
+Une garde exprime une préférence. Registre, configuration, modèle hôte, corps,
+géométrie et autorité existants vérifient encore fraîcheur et faisabilité.
+Un refus choisi ne tente jamais une autre branche. Le raccord aux profils et
+le transport C/Java de ce programme restent à réaliser ; ce contrat n'achève
+ni T172 ni le DSL général. Les seuls prédicats disponibles restent support et
+seuil inclusif de vitesse, composables par les opérateurs de gardes existants.
+
+[Décision et sources](architecture.md#owned-steering-program),
+[qualification ciblée et limites](build.md#owned-steering-program).

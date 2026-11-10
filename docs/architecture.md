@@ -2258,3 +2258,45 @@ restent identiques. Le C++ est la définition de la sous-chaîne ; la façade Ja
 ne calcule aucune préférence, projection ORCA, garde ou admissibilité physique.
 
 [Qualification, durées de vie et exclusions](build.md#fluent-profile-sections-binding).
+
+<a id="owned-steering-program"></a>
+### Programme conditionnel natif de steering — T172 P35a
+
+Contexte du 10 novembre 2026, U06/U19/U25 : gardes et recettes possèdent déjà
+leurs payloads, mais SteeringSelection emprunte ses compositions/observations.
+La conserver dans un profil ne constituerait pas un programme durable.
+SteeringProgram compose les deux propriétaires immuables existants et une table
+PMR bornée de handles de recettes, puis réutilise le sélecteur et le binder.
+Aucun deuxième évaluateur, graphe d'agent, registre ou protocole d'autorité.
+
+La construction publie une fois ; première erreur conservée, réentrance incluse.
+Une recette par racine, ordre conservé et fallback explicite. Les entrées fraîches
+ont la même cardinalité ; seuls les records de la branche choisie sont liés.
+Le refus choisi conserve son index et n'autorise aucune tentative secondaire.
+Les inspections rendent des propriétaires partagés plutôt que des vues de
+temporaires. Tous les upstreams hérités survivent aux derniers propriétaires ;
+chaque appel utilise son grant, sans partager un état mutable d'agent.
+
+Alternatives écartées : stocker les vues laisserait des emprunts pendants ;
+copier toutes les clés/gardes par agent gonflerait la mémoire ; lier toutes les
+branches imposerait leurs observations et O(C) gros records par appel ; générer
+les branches par callbacks introduirait un protocole de contrôle supplémentaire.
+Le coût assumé est un bloc partagé/table O(C), hors gardes/recettes héritées.
+Bind conserve la validation O(N) du sélecteur et copie un snapshot O(1), sans
+allocation ; aucun gain CPU/RSS revendiqué. Le raccord profil/permissions et
+la façade C/Java sont les étapes suivantes, pas une propriété acquise ici.
+
+Quatre travaux primaires indépendants revérifiés avant code le 10 novembre :
+
+- [WG21, shared_ptr](https://eel.is/c++draft/util.smartptr.shared) : partage et
+  dernier propriétaire ; aucune détention implicite d'une ressource upstream.
+- [Stroustrup/Sutter, Core Guidelines I.4 et R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  ownership et contrats typés ; notre grammaire bornée reste une décision RGN.
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : séparer choix,
+  steering et locomotion ; sélectionner n'est pas prouver la faisabilité.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication atomique et injection des échecs ; les ressources consommées ne
+  sont pas remboursées et les exceptions sont traduites dans nos statuts.
+
+[Contrat C++](kernel.md#owned-steering-program),
+[preuves et exclusions](build.md#owned-steering-program).

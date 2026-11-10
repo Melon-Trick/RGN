@@ -41,6 +41,7 @@ public:
 
 private:
     friend class SteeringRecipeBuilder;
+    friend class SteeringProgramBuilder;
     explicit SteeringRecipe(std::shared_ptr<const steering_detail::RecipeStorage>);
     std::shared_ptr<const steering_detail::RecipeStorage> data_;
 };

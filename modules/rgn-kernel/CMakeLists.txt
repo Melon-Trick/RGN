@@ -35,7 +35,7 @@ list(APPEND kernelSources src/navigation/algorithms/waypoint_cursor.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp
     src/navigation/detail/phase_avoidance.cpp)
 list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/selection.cpp
-    src/motion/steering/guard_builder.cpp src/motion/steering/recipe.cpp
+    src/motion/steering/guard_builder.cpp src/motion/steering/recipe.cpp src/motion/steering/program.cpp
     src/motion/steering/detail/guard_validation.cpp src/motion/steering/target_frame.cpp
     src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
@@ -287,6 +287,13 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.steering-recipe-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.steering-guard-builder-contracts tests/steering_guard_tests.cpp)
+    add_executable(rgn.steering-program-contracts tests/steering_program_tests.cpp)
+    target_link_libraries(rgn.steering-program-contracts PRIVATE RGN::Kernel)
+    foreach(category composition conditions ownership resources)
+        add_test(NAME "rgn.steering-program-${category}"
+            COMMAND rgn.steering-program-contracts "${category}")
+        set_tests_properties("rgn.steering-program-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     target_link_libraries(rgn.steering-guard-builder-contracts PRIVATE RGN::Kernel)
     foreach(category logic validity ownership resources composition)
         add_test(NAME "rgn.steering-guard-builder-${category}"
@@ -315,7 +322,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.steering-execution-contracts tests/steering_execution_tests.cpp)
     target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
-    foreach(category ground volume sweep authority resources configured-recipe
+    foreach(category ground volume sweep authority resources configured-recipe owned-program
             conditional-ground conditional-volume conditional-obstacle conditional-stop guarded-phase
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals

@@ -8598,3 +8598,74 @@ rejoués. Steering utilisateur, intégrations, licences et FlameGraph préservé
 Les gardes persistantes du profil, les autres chaînes et les contrôles avancés
 U25 restent ouverts. Le test de conditions existantes ne transforme pas les
 spans d'observations en programme durable. Le backlog global reste 17/22.
+
+<a id="owned-steering-program"></a>
+### Programme natif possédé de steering — T172 P35a
+
+Le 10 novembre 2026, U06/U19/U25 : `SteeringProgramBuilder` et `SteeringProgram`
+composent les gardes/recettes possédées, avec observations fraîches et sélection
+par le noyau existant. [Contrat](kernel.md#owned-steering-program),
+[décision, alternatives et quatre sources](architecture.md#owned-steering-program).
+Les arbres Windows/Linux existants sont réutilisés ; aucun SDK/report/profil créé.
+
+16 contrôles natifs distincts passent **sur chacun des deux OS** :
+
+1. `steering-program-composition` : première branche vraie, seuil inclusif,
+   fallback, forêt vide avec fallback explicite, résultats A/B comparés aux
+   vrais calculs seek/arrive, aucune allocation au bind.
+2. `steering-program-conditions` : gardes imbriquées all/negate, données de
+   branche inactive absentes, refus choisi sans fallback, capacités encore
+   contrôlées par le registre, clés non remplaçables, forme de table, états non
+   finis, cardinalité/fallback et sources déplacées refusés.
+3. `steering-program-ownership` : acquisitions avant fermeture des sources,
+   destruction builder/grant/registre, snapshots indépendants, copies/moves et
+   inspections possédées, programme détruit avant consommation du snapshot,
+   libération complète au dernier propriétaire.
+4. `steering-program-resources` : mémoire/travail exacts puis un de moins,
+   quota de choix incluant fallback, injection de chacune des quatre allocations
+   du fixture, réentrance puis exception conservant le premier refus, erreur
+   upstream explicite, branche/travail rapportés au refus et bind sans allocation
+   même avec les deux upstreams refusants.
+5. `steering-execution-owned-program` : Ground et Volume, phase admise puis
+   branche différente sur l'observation mobile fraîche, même grant/autorité et
+   consommation cumulée ; arrivée observée après fermeture programme/configuration/
+   builder. Collision de la phase choisie refusée avant effet, un seul sweep.
+
+S'ajoutent cinq `steering-recipe-*`, cinq `steering-guard-builder-*` et
+`steering-execution-configured-recipe` : onze régressions directement concernées.
+Le nouveau test physique échouait initialement en Volume : sa cible était
+parallèle au mur du modèle hôte. Sa direction est maintenant `cross(axis, arm)`,
+comme la normale du mur ; aucun changement d'algorithme ou assouplissement du
+contrôle. Les deux catégories physiques Windows ont passé après ce correctif ;
+les quatorze autres contrôles ne sont pas modifiés. Linux passe les seize finaux.
+
+Commandes (Windows : cmake/ctest installés, PATH du MinGW CLion configuré ;
+Linux : mêmes commandes dans WSL, chemins relatifs ci-dessous) :
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.steering-program-contracts rgn.steering-recipe-contracts rgn.steering-guard-builder-contracts rgn.steering-execution-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R "^rgn[.]steering-(program-|recipe-|guard-builder-|execution-(owned-program|configured-recipe)$)" --output-on-failure --parallel 2
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R "^rgn[.]steering-(program-resources|execution-owned-program)$" -V
+```
+
+Compteurs du fixture à deux choix, identiques Windows/Linux : setup **4 crédits**,
+table/bloc partagés **152 octets résidents**, **168 au pic**, quatre allocations
+upstream incluant le contrôleur ; bind keyless sélectionnant la première racine
+**4 crédits**, **zéro allocation**. Les octets annoncés excluent gardes/recettes
+héritées, contrôleur et métadonnées upstream ; ce n'est pas la mémoire totale
+d'un agent. Pas de mesure CPU/RSS, de gain de débit ou de benchmark général.
+
+clang-format **22.1.8**, write puis check : **466 fichiers possédés**, zéro écart.
+clang-tidy 22 sur les trois unités modifiées, avec leurs six chemins C++/headers
+changés parsés : zéro diagnostic, aucun changé non parsé ; **425 autres chemins**
+hors de cet audit ciblé. Le premier essai d'audit précédait la régénération de la
+base Linux et a refusé ses deux unités absentes ; l'audit final utilise la base
+réellement régénérée. Répertoire temporaire d'audit vérifié avant nettoyage.
+Steering utilisateur conservé avec SHA256
+`611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE`.
+
+Les gardes/recettes héritées restent soumises à leurs upstreams et les grants à
+leur usage sérialisé. Aucun profil ne possède encore le programme ; pas de
+nouveau binding C/Java, de test Studio/Paper, de sanitizer ou FlameGraph sur ce
+lot de composition. Les calculs de steering et l'autorité physique ne changent
+pas. Raccord profil, transport et autres sous-chaînes T172 ouverts ; backlog 17/22.

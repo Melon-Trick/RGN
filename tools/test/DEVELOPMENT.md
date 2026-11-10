@@ -3833,3 +3833,9 @@ steering-execution-owned-program dans le témoin d'autorité existant. Régressi
 directes steering-guard-builder (cinq), steering-recipe (cinq), et configured-recipe
 du même consommateur physique. Aucun layout C/Java modifié, pas de Studio/Paper,
 campagne globale, copie SDK ou prétendue qualification du raccord profil restant.
+
+P35a qualifié : 16 contrôles natifs distincts par OS, dont cinq nouvelles catégories
+et onze régressions directes. Le physique Windows a été repassé après correction
+de la direction d'attaque du mur Volume ; Linux couvre la version finale.
+Compteurs, portée, commandes, format/nommage et exclusions :
+docs/build.md#owned-steering-program. Raccord profil et C/Java toujours ouverts.

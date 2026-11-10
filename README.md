@@ -24,6 +24,8 @@ compose aussi les réglages, la recette et l'évitement dans ce même profil, av
 Son [transport C borné](docs/build.md#native-profile-composition-transport) et sa
 [façade Java de profils](docs/build.md#java-profile-subchains) sont disponibles.
 Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
+Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
+possède ses gardes et recettes ; son raccord aux profils puis C/Java reste ouvert.
 
 
 [Studio](docs/studio.md#volume-studio) utilise ces services pour des parcours
