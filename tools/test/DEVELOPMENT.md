@@ -3808,3 +3808,12 @@ fluent étendues. Le témoin physique a été repassé après ajout de la destru
 du builder avant effets. Compteurs, coût temporaire fixe, commandes et exclusions :
 docs/build.md#native-profile-steering-subchain. Aucun nouveau contrat C/Java
 ou programme de sélection durable n'est déduit de ce résultat.
+
+P34 raccord C/Java des blocs steering natifs : étendre les cinq catégories
+section-request/profile-steering C et ProfileCompositionContract Java (valeurs/
+couches, acquisition et fermetures, permissions/collisions, ressources/refus/
+réentrance, effets sol/volume après fermeture). Ajouter le symbole générique de
+composition de sections sans changer les layouts ABI 5 ; génération FFM sur
+Windows/Linux, 23 C et les 17 tâches JVM de compatibilité directement concernées,
+en direct/paquet réutilisé. Aucun nouveau contrat de garde durable ni replay
+complet du kernel ou lancement Studio/Paper.

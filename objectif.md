@@ -197,6 +197,72 @@ Arbres/caches/paquets et FlameGraph sont réutilisés ; aucune campagne généra
 copie SDK implicite. Préserver steering utilisateur et intégrations. Le compteur
 global reste 17/22 tant que ses cinq obligations ouvertes ne sont pas prouvées.
 
+### P34 — décision du raccord C/Java avant code
+
+Les DTO C RgnNavigationSections, décodeurs et rapports existent déjà. Leurs
+champs steering/steeringRecipe/steeringAvoidance représentent exactement les
+valeurs/poignée de la sous-chaîne native qualifiée. Les options.configuration
+représentent cependant une entrée capturée : y rabattre les nouveaux setters
+fusionnerait deux déclarations de la même couche avant leur contrôle natif.
+Cela perdrait collisions, phases de quota/travail et diagnostics.
+
+Ajouter une seule entrée additive rgnNavigationProfileComposeSections, qui reprend
+la signature Compose et reçoit en plus un RgnNavigationSections optionnel pour
+les ajouts fluents. Réutiliser le même createProfile/resolve/composeProfile ;
+Compose historique délègue avec absence d'ajouts, reste réel et utilisé. Aucun
+nouveau layout, numéro d'ABI, opcode universel ou fonction C par setter.
+Le masque requestedSections existant refuse explicitement les familles d'ajouts
+pas encore raccordées ; actuellement seuls les trois blocs steering sont admis.
+Une recette/évitement fourni sans déclaration de settings est invalide, comme
+le proxy C++. Un pointeur nul ou ensemble vide ajoute zéro bloc.
+
+Décoder avec readNavigationSections existant, ses crédits et contexte de frame,
+puis appeler builder.steering/settings/recipe/avoidance natifs AVANT le terminal.
+Aucune fusion des ajouts dans l'input capturé : resolveProfile reste seul arbitre
+des collisions/origines/politiques et des valeurs physiques. Les quotas existants
+capture/setup/PMR agrégé/travail/publication restent distincts et inchangés ;
+les clés de recettes préconstruites restent partagées, pas de nouvelle table.
+
+Java ajoute ProfileSteering dans motion/steering et steering(SteeringSettings)
+sur le builder existant. Réutiliser les records NavigationSections.SteeringSettings
+et Avoidance, les codecs existants et ProfileCompositionState ; pas de calcul
+ou résolveur Java. Les valeurs sont capturées par setter, settings déclaré une
+fois, puis recipe/avoidance remplaçables avant terminal. La recette est acquise
+par share natif avant publication, comme configuration ; son utilisateur peut
+fermer immédiatement. Deux rôles fixes, au plus un handle capturé et un handle
+fluent, y compris si leurs déclarations entrent en collision ensuite. Ce plafond
+structurel borne les contrôles fixes hors payloads/VM ; pas de liste de recettes.
+
+Le terminal emprunte les deux capacités jusqu'à retour, sous la même garde.
+Close/faute/terminal tentent de libérer toutes les acquisitions ; une fermeture
+refusée conserve son propriétaire pour close explicite et ne masque pas la cause
+initiale. Encodeur d'ajouts = NavigationSectionsWire, sur le SegmentAllocator
+agrégé existant ; absence = aucun buffer d'ajouts. Le nouveau symbole manque
+explicitement sur une ancienne bibliothèque : aucun fallback de comportement.
+
+Alternatives écartées : modifier la taille d'un struct ABI 5 existant, donner un
+sens caché aux champs reserved, merger en Java avant validation, doubler le
+transport par famille, ou persister des vues de gardes/observations. Cette unité
+n'expose pas des gardes durables non encore natives.
+
+Trois travaux indépendants revérifiés :
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+  et [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  signatures ABI, symboles et portées des buffers. Un seul travail FFM, pas deux
+  sources indépendantes ; ne garantit pas la durée de vie d'un handle C opaque.
+- [WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) :
+  plusieurs propriétaires d'un payload immuable, ressource upstream distincte ;
+  justifie l'acquisition indépendante des deux rôles sans duplication des clés.
+- [David Abrahams, Exception-Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  acquisition avant publication, retrait de toutes les ressources sous faute,
+  invariants préservés ; aucun crédit remboursé ou grant renouvelé implicitement.
+
+Étendre les cinq catégories C section-request/profile-steering et Java
+ProfileCompositionContract : valeurs/couches, propriété/fermeture, permissions/
+collisions, quotas/erreurs/réentrance, réalisation Ground/Volume. Générer FFM sur
+les deux OS, réutiliser les paquets et régressions directement concernées ; pas
+de nouveau SDK/campagne kernel/Studio/Paper ni affirmation sur les gardes durables.
+
 ### Critères de fin et suite de T172
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs
