@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P37a, sélectionner `rgn.navigation-source-frames`,
+`rgn.navigation-source-repair`, `rgn.java-composition-frames` et
+`rgn.java-composition-repair`, puis les catégories JVM `frames` et
+`repair` de `SourceCompositionContract`. Couvrir les tags explicites
+et leurs défauts sur un contexte partagé, les repères Volume, le refus
+précoce de domaine et la copie de la valeur. Rejouer les cinq contrats C
+et JVM de contexte, ainsi que les régressions directes d’origine d’arrêt
+qui réutilisent la préparation des extrémités. Arbres Windows et Linux
+existants, FFM et JDK locaux.
+
 Pour les capacités hôtes P36f5, rejouer `NaturalCubicContract` et
 `NativeAbiContract` sur Windows et Linux. Le contrat cubique exerce une
 référence exacte en origine décalée, les références absentes ou invalides,

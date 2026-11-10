@@ -153,6 +153,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationContextComposition", "rgnPlanSourceComposition", "rgnSessionSourcePorts",
             "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
             "rgnAgentRequestFrom", "rgnAgentRequestGoal",
+            "rgnAgentRequestFromDomain", "rgnAgentRequestGoalDomain",
             "rgnAgentRequestOpen", "rgnAgentRequestOpenSession", "rgnAgentRequestDestroy",
             "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
             "rgnNavigationProfileOpenGroundSessionWithOrientation", "rgnNavigationProfileOpenVolumeSessionWithOrientation",

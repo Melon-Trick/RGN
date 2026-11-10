@@ -3,6 +3,17 @@
 #include "plan.h"
 
 namespace rgn_java {
+inline std::optional<rgn::NavigationSourceDomain> sourceDomain(uint32_t value) noexcept {
+    switch (value) {
+        case rgnSourceGround:
+            return rgn::NavigationSourceDomain::ground;
+        case rgnSourceVolume:
+            return rgn::NavigationSourceDomain::volume;
+        default:
+            return std::nullopt;
+    }
+}
+
 rgn::GroundBuildResult buildContextGroundGeometry(const RgnGroundGeometryInput&,
                                                   std::span<const RgnTriangle>,
                                                   rgn::WorkBudget&);

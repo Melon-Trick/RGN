@@ -368,10 +368,15 @@ public:
         snapshot_ = std::move(snapshot);
         return *this;
     }
-    // Composed sources use their explicitly selected endpoint domain frames;
-    // the resulting physical sequence/admission uses the common frame.
+    // Untagged setters restore the source's default endpoint domain.
+    // Tagged states are expressed in that domain's canonical frame; the
+    // resulting physical sequence and admission use the common frame.
     AgentPlanRequest& from(MovementState state) noexcept {
-        initial_ = state;
+        initial_ = Endpoint{state, {}};
+        return *this;
+    }
+    AgentPlanRequest& from(NavigationSourceDomain domain, MovementState state) noexcept {
+        initial_ = Endpoint{state, domain};
         return *this;
     }
     // Copies checked stop metadata, no reference to the previous owner. A
@@ -381,7 +386,11 @@ public:
                                 MovementObservation,
                                 std::optional<NavigationStopConnector> = {}) noexcept;
     AgentPlanRequest& goal(MovementState state) noexcept {
-        goal_ = state;
+        goal_ = Endpoint{state, {}};
+        return *this;
+    }
+    AgentPlanRequest& goal(NavigationSourceDomain domain, MovementState state) noexcept {
+        goal_ = Endpoint{state, domain};
         return *this;
     }
     // Autonomous terminal only for requests created by a captured context.
@@ -395,7 +404,11 @@ private:
     friend class NavigationContext;
     std::shared_ptr<const navigation_detail::Context> context_;
     MovementBody body_;
-    std::optional<MovementState> initial_, goal_;
+    struct Endpoint {
+        MovementState state;
+        std::optional<NavigationSourceDomain> domain;
+    };
+    std::optional<Endpoint> initial_, goal_;
     std::optional<NavigationProfile> profile_;
     // Engaged null is an explicit invalid input, never inheritance.
     std::optional<std::shared_ptr<MovementWorld>> current_, snapshot_;

@@ -153,9 +153,9 @@ private:
     RgnGroundSamplingProvider callbacks_;
 };
 NavigationSourceDomain domain(uint32_t value) {
-    require(value == rgnSourceGround || value == rgnSourceVolume, rgnInvalid);
-    return value == rgnSourceGround ? NavigationSourceDomain::ground
-                                    : NavigationSourceDomain::volume;
+    const auto decoded = sourceDomain(value);
+    require(decoded.has_value(), rgnInvalid);
+    return *decoded;
 }
 void declared(const RgnNavigationSourceComposition& input, uint32_t value) {
     static_cast<void>(domain(value));

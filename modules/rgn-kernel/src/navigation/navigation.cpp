@@ -813,10 +813,20 @@ public:
             problem_.issue = NavigationIssue::unsupported;
             return;
         }
-        initial_ = request.initial_ ? *request.initial_ : request.stopped_->observation.state;
-        terminal_ = *request.goal_;
+        initial_ = request.initial_ ? request.initial_->state : request.stopped_->observation.state;
+        terminal_ = request.goal_->state;
         configured_.emplace(owner_);
         configured_->busy_ = false;
+        if (request.initial_ && request.initial_->domain) {
+            problem_.issue = selectDomain(*request.initial_->domain, true);
+            if (problem_.issue != NavigationIssue::none)
+                return;
+        }
+        if (request.goal_->domain) {
+            problem_.issue = selectDomain(*request.goal_->domain, false);
+            if (problem_.issue != NavigationIssue::none)
+                return;
+        }
         if (request.profile_) {
             const auto& profile = *request.profile_;
             if (repair && !profile.repair && !profile.configuration.values().incremental) {
@@ -891,6 +901,32 @@ public:
     }
 
 private:
+    NavigationIssue selectDomain(NavigationSourceDomain domain, bool initial) noexcept {
+        // O(1) per endpoint. Change only the local descriptor, sharing the
+        // captured tables and owners. Source preparation still owns anchors,
+        // transforms, validation, and their work and memory charges.
+        auto& builder = *configured_;
+        auto& composition = builder.composition_;
+        bool available;
+        switch (domain) {
+            case NavigationSourceDomain::ground:
+                available = composition ? bool(composition->ground) : bool(builder.ground_);
+                break;
+            case NavigationSourceDomain::volume:
+                available = composition ? bool(composition->volume) : bool(builder.volume_);
+                break;
+            default:
+                return NavigationIssue::invalidInput;
+        }
+        if (!available)
+            return NavigationIssue::unsupported;
+        if (composition) {
+            auto& endpoint = initial ? composition->initialDomain : composition->terminalDomain;
+            endpoint = domain;
+        }
+        return NavigationIssue::none;
+    }
+
     const NavigationBuilder& owner_;
     std::optional<NavigationBuilder> configured_;
     std::optional<StoppedDeparture> stopped_;

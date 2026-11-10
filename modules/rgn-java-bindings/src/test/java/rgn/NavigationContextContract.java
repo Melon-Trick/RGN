@@ -28,6 +28,7 @@ import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
 import rgn.navigation.context.AgentPlanRequest.World;
 import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.context.NavigationContext.CreationException;
 import rgn.navigation.context.NavigationContext.GeometryLimits;
 import rgn.navigation.context.NavigationContext.Ground;
@@ -317,6 +318,8 @@ public final class NavigationContextContract {
                 var host = new Host();
                 try (var context = context(flying, host, LIMITS);
                      var request = request(context, host, flying, repair)) {
+                    var domain = flying ? Domain.VOLUME : Domain.GROUND;
+                    request.from(domain, initial(flying)).goal(domain, terminal(flying));
                     var physical = new ExecutionDriver(42, WORLD, initial(flying));
                     if (repair) {
                         try (var session = request.openSession(REVISIONS, WORK)) {
@@ -420,7 +423,14 @@ public final class NavigationContextContract {
                 }
                 try (var exact =
                          context.agent(42, new AgentPlanRequest.Limits(RgnState.sizeof()))) {
-                    exact.from(initial(flying)).goal(terminal(flying));
+                    var domain = flying ? Domain.VOLUME : Domain.GROUND;
+                    exact.from(domain, initial(flying)).goal(domain, terminal(flying));
+                }
+                try (var shortWire =
+                         context.agent(42, new AgentPlanRequest.Limits(RgnState.sizeof() - 1))) {
+                    var domain = flying ? Domain.VOLUME : Domain.GROUND;
+                    refused(Status.MEMORY_LIMIT, () -> shortWire.from(domain, initial(flying)));
+                    refused(Status.MEMORY_LIMIT, () -> shortWire.goal(domain, terminal(flying)));
                 }
             }
             creationRefused(Status.WORK_LIMIT,

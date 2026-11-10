@@ -126,6 +126,30 @@ RgnStatus mutate(RgnAgentRequest* request, Operation operation) noexcept {
         return rgnNativeFailure;
     }
 }
+RgnStatus endpoint(RgnAgentRequest* request,
+                   const RgnState* input,
+                   bool goal,
+                   std::optional<uint32_t> tag = {}) {
+    return mutate(request, [&](AgentData& data) {
+        if (!input || !valid(*input))
+            return rgnInvalid;
+        const auto value = state(*input);
+        if (tag) {
+            const auto domain = sourceDomain(*tag);
+            if (!domain)
+                return rgnInvalid;
+            if (goal)
+                data.value.goal(*domain, value);
+            else
+                data.value.from(*domain, value);
+        } else if (goal) {
+            data.value.goal(value);
+        } else {
+            data.value.from(value);
+        }
+        return rgnReady;
+    });
+}
 RgnStatus world(RgnAgentRequest* request, const RgnAgentWorldBindings* bindings, bool planning) {
     return mutate(request, [&](AgentData& data) {
         const auto* input = bindings ? bindings->world : nullptr;
@@ -336,12 +360,11 @@ RgnStatus rgnAgentRequestPlanning(RgnAgentRequest* request, const RgnAgentWorldI
     return world(request, &bindings, true);
 }
 RgnStatus rgnAgentRequestFrom(RgnAgentRequest* request, const RgnState* input) {
-    return mutate(request, [&](AgentData& data) {
-        if (!input || !valid(*input))
-            return rgnInvalid;
-        data.value.from(state(*input));
-        return rgnReady;
-    });
+    return endpoint(request, input, false);
+}
+RgnStatus
+rgnAgentRequestFromDomain(RgnAgentRequest* request, uint32_t domain, const RgnState* input) {
+    return endpoint(request, input, false, domain);
 }
 RgnStatus rgnAgentRequestAfterStop(RgnAgentRequest* request,
                                    const RgnNavigationStop* proof,
@@ -406,12 +429,11 @@ RgnStatus rgnAgentRequestAfterStop(RgnAgentRequest* request,
     return report->status = status;
 }
 RgnStatus rgnAgentRequestGoal(RgnAgentRequest* request, const RgnState* input) {
-    return mutate(request, [&](AgentData& data) {
-        if (!input || !valid(*input))
-            return rgnInvalid;
-        data.value.goal(state(*input));
-        return rgnReady;
-    });
+    return endpoint(request, input, true);
+}
+RgnStatus
+rgnAgentRequestGoalDomain(RgnAgentRequest* request, uint32_t domain, const RgnState* input) {
+    return endpoint(request, input, true, domain);
 }
 RgnStatus rgnAgentRequestOpen(const RgnAgentRequest* request,
                               const RgnRevision* version,

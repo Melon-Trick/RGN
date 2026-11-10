@@ -39,7 +39,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 /** DTO conversion over the existing capture/plan/session owners. No source construction here. */
 public final class SourceCompositionWire {
     private SourceCompositionWire() {}
-    private static int domain(Domain value) {
+    public static int domain(Domain value) {
         return switch (value) {
             case GROUND -> RgnNative.rgnSourceGround();
             case VOLUME -> RgnNative.rgnSourceVolume();

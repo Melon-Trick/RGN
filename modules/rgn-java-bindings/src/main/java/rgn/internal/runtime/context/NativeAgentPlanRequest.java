@@ -31,10 +31,12 @@ import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.context.ContextWire;
 import rgn.internal.transport.context.ContextWire.Payload;
+import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.context.AgentPlanRequest;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
@@ -144,17 +146,23 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
     public AgentPlanRequest planning(World world) {
         return world(world, true);
     }
-    private AgentPlanRequest endpoint(State state, boolean goal) {
+    private AgentPlanRequest endpoint(State state, boolean goal, Domain domain) {
         Objects.requireNonNull(state);
         enter();
         try (var call = Arena.ofConfined()) {
             var wire = new Payload(call, limits.maximumWireBytes());
             var input = RgnState.allocate(wire);
             GeometryWire.write(input, state);
-            NativeNavigationContext.check(
-                NativeStatus.decode(goal ? RgnNative.rgnAgentRequestGoal(handle, input)
-                                         : RgnNative.rgnAgentRequestFrom(handle, input)),
-                callbacks);
+            int status;
+            if (domain == null) {
+                status = goal ? RgnNative.rgnAgentRequestGoal(handle, input)
+                              : RgnNative.rgnAgentRequestFrom(handle, input);
+            } else {
+                int tag = SourceCompositionWire.domain(domain);
+                status = goal ? RgnNative.rgnAgentRequestGoalDomain(handle, tag, input)
+                              : RgnNative.rgnAgentRequestFromDomain(handle, tag, input);
+            }
+            NativeNavigationContext.check(NativeStatus.decode(status), callbacks);
             return this;
         } finally {
             leave();
@@ -162,11 +170,19 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
     }
     @Override
     public AgentPlanRequest from(State state) {
-        return endpoint(state, false);
+        return endpoint(state, false, null);
     }
     @Override
     public AgentPlanRequest goal(State state) {
-        return endpoint(state, true);
+        return endpoint(state, true, null);
+    }
+    @Override
+    public AgentPlanRequest from(Domain domain, State state) {
+        return endpoint(state, false, Objects.requireNonNull(domain));
+    }
+    @Override
+    public AgentPlanRequest goal(Domain domain, State state) {
+        return endpoint(state, true, Objects.requireNonNull(domain));
     }
     @Override
     public AgentPlanRequest afterStop(Optional<NavigationStop> proof, Observation observed,

@@ -669,8 +669,14 @@ public final class SourceCompositionContract {
                 SOURCE_LIMITS);
             try (var context = NavigationContext.composition(only, LIMITS);
                  var request = request(context, host, 42, false)) {
-                request.from(domain == Domain.GROUND ? floor(1, 1) : air(1))
-                    .goal(domain == Domain.GROUND ? floor(5, 1) : air(13));
+                var startState = domain == Domain.GROUND ? floor(1, 1) : air(1);
+                var goalState = domain == Domain.GROUND ? floor(5, 1) : air(13);
+                var absent = domain == Domain.GROUND ? Domain.VOLUME : Domain.GROUND;
+                request.from(absent, startState).goal(domain, goalState);
+                long acquisitions = host.acquisitions;
+                refuses(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
+                require(acquisitions == host.acquisitions, "unavailable provider refused before sampling");
+                request.from(domain, startState);
                 try (var plan = request.open(REQUEST, WORK)) {
                     ready(plan);
                     var start = plan.phase(0).orElseThrow().initial().position();
@@ -678,6 +684,36 @@ public final class SourceCompositionContract {
                                                                  : new Vec3(-1, 3, -4)),
                             "explicit rotated/local endpoint");
                 }
+            }
+        }
+        taggedEndpoints(host, original);
+    }
+    private static void taggedEndpoints(Host host, NavigationSourceComposition setup) {
+        try (var context = NavigationContext.composition(setup, LIMITS);
+             var tagged = request(context, host, 42, false);
+             var defaults = request(context, host, 42, false);
+             var repaired = request(context, host, 42, true)) {
+            var local = air(13);
+            var common = new State(new Vec3(13, 3, 0), ZERO, OptionalLong.empty(), 0);
+            tagged.goal(Domain.VOLUME, local);
+            repaired.from(Domain.VOLUME, local).goal(Domain.GROUND, floor(15, 2));
+            try (var mixed = tagged.open(REQUEST, WORK);
+                 var floorPlan = defaults.open(new Revision(22, 2), WORK);
+                 var session = repaired.openSession(REVISIONS, WORK)) {
+                var mixedReport = ready(mixed);
+                var floorReport = ready(floorPlan);
+                ready(session);
+                require(mixed.phase(mixedReport.phases() - 1).orElseThrow().terminal().equals(common)
+                        && floorPlan.phase(floorReport.phases() - 1).orElseThrow().terminal().equals(floor(15, 2))
+                        && session.phase(0).orElseThrow().initial().equals(common),
+                    "one context holds independent terminal and initial tags for plans and a session");
+                refuses(Status.AUTHORITY_UNRESOLVED, () -> tagged.goal(Domain.GROUND, floor(15, 2)));
+            }
+            tagged.goal(floor(15, 2));
+            try (var plan = tagged.open(new Revision(22, 3), WORK)) {
+                var report = ready(plan);
+                require(plan.phase(report.phases() - 1).orElseThrow().terminal().equals(floor(15, 2)),
+                    "untagged replacement restores the context default");
             }
         }
     }

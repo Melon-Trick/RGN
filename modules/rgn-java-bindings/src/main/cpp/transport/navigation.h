@@ -3952,6 +3952,14 @@ RGN_JAVA_API RgnStatus rgnAgentRequestIn(RgnAgentRequest*, const RgnAgentWorldIn
 RGN_JAVA_API RgnStatus rgnAgentRequestPlanning(RgnAgentRequest*, const RgnAgentWorldInput*);
 RGN_JAVA_API RgnStatus rgnAgentRequestFrom(RgnAgentRequest*, const RgnState*);
 RGN_JAVA_API RgnStatus rgnAgentRequestGoal(RgnAgentRequest*, const RgnState*);
+/* Domain is rgnSourceGround or rgnSourceVolume. States use their provider's frame.
+   The untagged setters restore the context default for the corresponding endpoint. */
+RGN_JAVA_API RgnStatus rgnAgentRequestFromDomain(RgnAgentRequest*,
+                                                 uint32_t domain,
+                                                 const RgnState*);
+RGN_JAVA_API RgnStatus rgnAgentRequestGoalDomain(RgnAgentRequest*,
+                                                 uint32_t domain,
+                                                 const RgnState*);
 RGN_JAVA_API RgnStatus rgnAgentRequestOpen(
     const RgnAgentRequest*, const RgnRevision*, uint64_t work, RgnPlan**, RgnPlanReport*);
 RGN_JAVA_API RgnStatus rgnAgentRequestOpenSession(const RgnAgentRequest*,

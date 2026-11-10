@@ -1712,6 +1712,40 @@ void nativeFrames() {
         require(mixed.plan && finish(*mixed.plan).phase == NavigationPhase::ready
                     && mixed.plan->prepared()->request().initial == setup.scene->airStart,
                 "Volume request endpoint is transported once before physical preparation");
+        auto captured =
+            setup.contextBuilder(profile).capture({32, 32, 32, 1 << 20}, work, setup.memory);
+        require(bool(captured.context), "capture mixed providers once");
+        auto& context = *captured.context;
+        auto request = context.agent(body)
+                           .usingProfile(profile)
+                           .in(setup.world)
+                           .from(NavigationSourceDomain::volume, setup.ports[1].state)
+                           .goal(NavigationSourceDomain::ground, setup.scene->floor.back());
+        auto tagged = request.open({74, 5}, work, setup.memory);
+        require(tagged.plan && finish(*tagged.plan).phase == NavigationPhase::ready
+                    && tagged.plan->prepared()->request().initial == setup.scene->airStart,
+                "tagged request uses the captured Volume transform");
+        auto reverse = context.agent(body)
+                           .usingProfile(profile)
+                           .in(setup.world)
+                           .from(setup.scene->floor.front())
+                           .goal(NavigationSourceDomain::volume, setup.ports[2].state)
+                           .open({74, 6}, work, setup.memory);
+        require(reverse.plan && finish(*reverse.plan).phase == NavigationPhase::ready
+                    && reverse.plan->prepared()->request().terminal == setup.scene->airEnd,
+                "the same context opens a second route with the opposite endpoint domains");
+        request.from(setup.scene->floor.front()).goal(setup.scene->floor.back());
+        auto defaults = request.open({74, 7}, work, setup.memory);
+        require(defaults.plan && finish(*defaults.plan).phase == NavigationPhase::ready
+                    && defaults.plan->prepared()->request().initial == setup.scene->floor.front()
+                    && tagged.plan->prepared()->request().initial == setup.scene->airStart,
+                "untagged setters restore defaults without changing existing plans");
+        request.from(static_cast<NavigationSourceDomain>(9), setup.scene->floor.front());
+        const auto spent = work.used();
+        require(request.open({74, 8}, work, setup.memory).problem.issue
+                        == NavigationIssue::invalidInput
+                    && spent == work.used(),
+                "invalid native domain refused before preparing a source");
         input.ground.reset();
         input.ports = {};
         input.transfers = {};
@@ -1722,6 +1756,19 @@ void nativeFrames() {
         require(air.plan && finish(*air.plan).phase == NavigationPhase::ready
                     && setup.samplers->calls == calls,
                 "Volume-only composition has no fabricated Ground anchor or acquisition");
+        auto single = setup.contextBuilder(profile).composition(input).capture(
+            {32, 32, 32, 1 << 20}, work, setup.memory);
+        require(bool(single.context), "capture Volume-only providers");
+        auto unavailable = single.context->agent(body)
+                               .usingProfile(profile)
+                               .in(setup.world)
+                               .from(NavigationSourceDomain::ground, setup.scene->floor.front())
+                               .goal(setup.ports[2].state);
+        const auto before = work.used();
+        require(unavailable.open({74, 9}, work, setup.memory).problem.issue
+                        == NavigationIssue::unsupported
+                    && work.used() == before && setup.samplers->calls == calls,
+                "unavailable domain refuses before provider work");
         input = setup.input();
         input.volume->maximumPositionRoundTripError = -1;
         require(!setup.builder(profile)

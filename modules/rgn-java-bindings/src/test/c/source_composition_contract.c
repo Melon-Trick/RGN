@@ -624,12 +624,24 @@ static void frames(void) {
         }
         RgnPlan* plan;
         RgnPlanReport report;
+        const RgnState start =
+            domain == rgnSourceGround
+                ? (RgnState){.position = {1, .5, 0}, .hasSupport = 1, .support = 1}
+                : (RgnState){.position = {1, 1, 2}};
+        const unsigned absent = domain == rgnSourceGround ? rgnSourceVolume : rgnSourceGround;
+        REQUIRE(rgnAgentRequestFromDomain(request, absent, &start) == rgnReady);
+        const unsigned acquisitions = host.acquisitions;
+        REQUIRE(open(request, 0, CREDITS, &plan, &report) == rgnUnsupported && !plan
+                && host.acquisitions == acquisitions);
+        REQUIRE(rgnAgentRequestFromDomain(request, domain, &start) == rgnReady);
+        REQUIRE(rgnAgentRequestFromDomain(request, UINT32_MAX, &start) == rgnInvalid);
         RgnStatus status = open(request, 0, CREDITS, &plan, &report);
         REQUIRE(finish(plan, &report, status) == rgnReady);
         RgnPhase phase;
         REQUIRE(rgnPlanPhase(plan, 0, &phase) == rgnReady);
         REQUIRE(phase.initial.position.y == (domain == rgnSourceGround ? .5 : 3)
                 && phase.initial.position.z == 0);
+        REQUIRE(rgnAgentRequestGoalDomain(request, domain, &start) == rgnAuthorityUnresolved);
         release(plan, request, context);
     }
     const RgnMixedFrame invalid = {0};

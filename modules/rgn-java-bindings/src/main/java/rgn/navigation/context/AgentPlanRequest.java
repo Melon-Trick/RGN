@@ -10,6 +10,7 @@ import rgn.geometry.Vec3;
 import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
@@ -55,8 +56,14 @@ public interface AgentPlanRequest extends AutoCloseable {
     AgentPlanRequest usingProfile(NavigationProfile profile);
     AgentPlanRequest in(World world);
     AgentPlanRequest planning(World snapshot);
+    /** Uses the initial domain captured by the context. */
     AgentPlanRequest from(State initial);
+    /** Uses the terminal domain captured by the context. */
     AgentPlanRequest goal(State destination);
+    /** Copies a state in the selected provider's frame. Availability is checked when opening. */
+    AgentPlanRequest from(Domain domain, State initial);
+    /** Copies a state in the selected provider's frame. Availability is checked when opening. */
+    AgentPlanRequest goal(Domain domain, State destination);
     /** Copies the native proof/model; empty proof explicitly stages an invalid stop origin. */
     AgentPlanRequest afterStop(Optional<NavigationStop> proof, Observation observed,
                                Optional<NavigationStop.Connector> connector,
