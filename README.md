@@ -19,7 +19,8 @@ autorité observée et [builder commun/configuration résolue](docs/kernel.md#na
 La [première composition fluide native de profils](docs/kernel.md#native-profile-subchains)
 relie routing/réparation et passes de smoothing sous quotas explicites.
 Le [raccord fluent natif du steering](docs/build.md#native-profile-steering-subchain)
-compose aussi les réglages, la recette et l'évitement dans ce même profil.
+compose aussi les réglages, la recette et l'évitement dans ce même profil, avec
+[sa façade Java](docs/build.md#fluent-profile-sections-binding).
 Son [transport C borné](docs/build.md#native-profile-composition-transport) et sa
 [façade Java de profils](docs/build.md#java-profile-subchains) sont disponibles.
 Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
