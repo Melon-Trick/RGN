@@ -15,7 +15,8 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
                                            RgnNavigationCompositionReport* report,
                                            uint64_t workLimit,
                                            uint64_t inputLimit,
-                                           const RgnNavigationSections* additions) {
+                                           const RgnNavigationSections* additions,
+                                           const RgnNavigationProfileAssembly* extra) {
     const RgnNavigationProfileInput input = {.profile = {200, 1},
                                              .catalogue = {201, 1},
                                              .strategy = rgnAStar,
@@ -62,29 +63,36 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
     catalogue[1].entry.movement.model.identity = 4;
     catalogue[1].entry.movement.costPerSecond = 3;
     const RgnSteeringKey selected[] = {catalogue[0].entry.key, catalogue[1].entry.key};
-    if (composition && additions)
-        return rgnNavigationProfileComposeSections(&input,
-                                                   catalogue,
-                                                   2,
-                                                   selected,
-                                                   selectBoth ? 2 : 1,
-                                                   &options,
-                                                   policy,
-                                                   composition,
-                                                   additions,
-                                                   output,
-                                                   report);
-    if (composition)
-        return rgnNavigationProfileCompose(&input,
-                                           catalogue,
-                                           2,
-                                           selected,
-                                           selectBoth ? 2 : 1,
-                                           &options,
-                                           policy,
-                                           composition,
-                                           output,
-                                           report);
+    if (composition) {
+        RgnNavigationProfileAssembly assembly = {
+            .input = &input,
+            .catalogue = catalogue,
+            .catalogueCount = 2,
+            .selection = selected,
+            .selectionCount = selectBoth ? 2 : 1,
+            .options = &options,
+            .policy = policy,
+            .composition = composition,
+            .additions = additions,
+            .maximumFollowingCandidates =
+                additions && additions->following     ? additions->following->maximumCandidates
+                : configuration                       ? configuration->maximumFollowingCandidates
+                : navigation && navigation->following ? navigation->following->maximumCandidates
+                                                      : 0,
+            .maximumFollowingBytes = additions && additions->following
+                                         ? additions->following->policyBytes
+                                     : configuration ? configuration->maximumFollowingBytes
+                                     : navigation && navigation->following
+                                         ? navigation->following->maximumConfigurationBytes
+                                         : 0};
+        if (extra) {
+            assembly.common = extra->common;
+            assembly.commonChoice = extra->commonChoice;
+            assembly.maximumFollowingCandidates = extra->maximumFollowingCandidates;
+            assembly.maximumFollowingBytes = extra->maximumFollowingBytes;
+        }
+        return rgnNavigationProfileAssemble(&assembly, output, report);
+    }
     return policy
                ? rgnNavigationProfileCreateWithMovementPolicy(&input,
                                                               catalogue,
@@ -119,6 +127,7 @@ static RgnStatus profileRootConfigured(uint32_t allowed,
                                      NULL,
                                      4096,
                                      4096,
+                                     NULL,
                                      NULL);
 }
 
@@ -142,6 +151,7 @@ static RgnStatus profileRootComposed(uint32_t allowed,
                                      report,
                                      work,
                                      inputBytes,
+                                     NULL,
                                      NULL);
 }
 
@@ -166,7 +176,8 @@ static RgnStatus profileRootComposedSections(uint32_t allowed,
                                      report,
                                      work,
                                      inputBytes,
-                                     additions);
+                                     additions,
+                                     NULL);
 }
 
 static RgnStatus profileRootOptions(uint32_t allowed,

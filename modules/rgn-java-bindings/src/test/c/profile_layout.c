@@ -41,6 +41,7 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationStopConnector, duration);
     COMPOSITION_LAYOUT(RgnNavigationStopSetupLimits, maximumKeyBytes);
     COMPOSITION_LAYOUT(RgnNavigationStopSetupReport, status);
+    COMPOSITION_LAYOUT(RgnNavigationProfileAssembly, maximumFollowingBytes);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

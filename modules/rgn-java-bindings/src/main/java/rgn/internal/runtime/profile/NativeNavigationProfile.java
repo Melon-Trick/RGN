@@ -31,7 +31,7 @@ import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.profile.ProfileCompositionWire;
 import rgn.internal.transport.steering.NativeSteeringPhase;
 import rgn.internal.transport.steering.NativeSteeringChoice;
-import rgn.internal.ffm.RgnNavigationSteeringLayers;
+import rgn.internal.ffm.RgnNavigationProfileAssembly;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.steering.SteeringPhase;
@@ -62,7 +62,6 @@ import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Sole native profile owner; public values and fluent contracts expose no native handles. */
 public final class NativeNavigationProfile implements NavigationProfile {
@@ -171,7 +170,6 @@ public final class NativeNavigationProfile implements NavigationProfile {
                                                        builder.strategy, builder.execution,
                                                        builder.limits, setup);
             var result = allocator.allocate(ADDRESS);
-            var work = composition == null ? call.allocate(JAVA_LONG) : MemorySegment.NULL;
             var repair = builder.repair;
             var options = RgnNavigationProfileOptions.allocate(allocator);
             if (oriented) {
@@ -215,38 +213,49 @@ public final class NativeNavigationProfile implements NavigationProfile {
             var additions = composition == null
                                 ? MemorySegment.NULL
                                 : ProfileCompositionWire.additions(wire, compositionInput);
-            boolean wholeChoice =
-                choiceAccess != null || steeringAccess != null || commonAccess != null;
-            // Three fixed roles: O(1) adaptation. Absent choices need no extra
-            // 32-byte wire descriptor. Native selection/VM/retirement costs excluded.
-            var layers =
-                !wholeChoice ? MemorySegment.NULL : RgnNavigationSteeringLayers.allocate(wire);
-            if (!layers.equals(MemorySegment.NULL)) {
-                if (choiceAccess != null)
-                    RgnNavigationSteeringLayers.profile(layers, choiceAccess.write(wire));
-                if (steeringAccess != null)
-                    RgnNavigationSteeringLayers.composition(layers, steeringAccess.write(wire));
-                if (commonAccess != null)
-                    RgnNavigationSteeringLayers.common(layers, commonAccess.write(wire));
-                if (composition != null && composition.commonSettings() != null)
-                    RgnNavigationSteeringLayers.commonSettings(
-                        layers,
-                        NavigationSectionsWire.steering(wire, composition.commonSettings()));
+            var assembly = RgnNavigationProfileAssembly.allocate(wire);
+            RgnNavigationProfileAssembly.input(assembly, input);
+            RgnNavigationProfileAssembly.catalogue(assembly, entries);
+            RgnNavigationProfileAssembly.catalogueCount(assembly, entryCount);
+            RgnNavigationProfileAssembly.selection(assembly, keys);
+            RgnNavigationProfileAssembly.selectionCount(assembly, selectedCount);
+            RgnNavigationProfileAssembly.options(assembly, options);
+            RgnNavigationProfileAssembly.policy(assembly, policy);
+            RgnNavigationProfileAssembly.composition(assembly, compositionWire);
+            RgnNavigationProfileAssembly.additions(assembly, additions);
+            if (choiceAccess != null)
+                RgnNavigationProfileAssembly.profileChoice(assembly, choiceAccess.write(wire));
+            if (steeringAccess != null)
+                RgnNavigationProfileAssembly.compositionChoice(assembly,
+                                                               steeringAccess.write(wire));
+            if (commonAccess != null)
+                RgnNavigationProfileAssembly.commonChoice(assembly, commonAccess.write(wire));
+            if (composition != null && composition.common() != null)
+                RgnNavigationProfileAssembly.common(
+                    assembly, NavigationSectionsWire.profile(wire, composition.common(),
+                                                             composition.commonLimits()));
+            if (composition != null) {
+                RgnNavigationProfileAssembly.maximumFollowingCandidates(
+                    assembly, composition.settings.maximumFollowingCandidates());
+                RgnNavigationProfileAssembly.maximumFollowingBytes(
+                    assembly, composition.settings.maximumFollowingBytes());
+            } else if (builder.configurationLimits != null) {
+                RgnNavigationProfileAssembly.maximumFollowingCandidates(
+                    assembly, builder.configurationLimits.maximumFollowingCandidates());
+                RgnNavigationProfileAssembly.maximumFollowingBytes(
+                    assembly, builder.configurationLimits.maximumFollowingBytes());
+            } else {
+                var following = builder.orientation != null ? builder.orientation.following()
+                                                            : builder.following;
+                if (following != null) {
+                    RgnNavigationProfileAssembly.maximumFollowingCandidates(
+                        assembly, following.limits().maximumCandidates());
+                    RgnNavigationProfileAssembly.maximumFollowingBytes(
+                        assembly, following.limits().maximumConfigurationBytes());
+                }
             }
-            var nativeReport = composition != null || wholeChoice
-                                   ? RgnNavigationCompositionReport.allocate(allocator)
-                                   : MemorySegment.NULL;
-            int code =
-                composition != null || wholeChoice
-                    ? RgnNative.rgnNavigationProfileComposeSteering(
-                          input, entries, entryCount, keys, selectedCount, options, policy,
-                          compositionWire, additions, layers, result, nativeReport)
-                : builder.movementRequestPolicy == null
-                    ? RgnNative.rgnNavigationProfileCreateConfigured(
-                          input, entries, entryCount, keys, selectedCount, options, result, work)
-                    : RgnNative.rgnNavigationProfileCreateWithMovementPolicy(
-                          input, entries, entryCount, keys, selectedCount, options, policy, result,
-                          work);
+            var nativeReport = RgnNavigationCompositionReport.allocate(allocator);
+            int code = RgnNative.rgnNavigationProfileAssemble(assembly, result, nativeReport);
             var handle = result.get(ADDRESS, 0);
             try {
                 var status = NativeStatus.decode(code);
@@ -260,11 +269,9 @@ public final class NativeNavigationProfile implements NavigationProfile {
                         : Optional.of(ProfileCompositionWire.read(nativeReport, wire.used()));
                 if (details.isPresent() && details.get().status() != status)
                     throw new LinkageError("RGN composition status/report mismatch");
-                long workUsed =
-                    composition == null
-                        ? (wholeChoice ? RgnNavigationCompositionReport.work(nativeReport)
-                                       : work.get(JAVA_LONG, 0))
-                        : details.orElseThrow().work();
+                long workUsed = composition == null
+                                    ? RgnNavigationCompositionReport.work(nativeReport)
+                                    : details.orElseThrow().work();
                 if (status != Status.READY)
                     throw new PlanningException(new Report(status, workUsed, 0, 0, 0), null, null,
                                                 null, details.orElse(null));

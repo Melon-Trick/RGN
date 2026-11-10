@@ -167,6 +167,21 @@ Sources primaires indépendantes consultées le 10 novembre 2026 :
   suppressions et probes indépendantes ; le document concerne ELF, pas PE,
   donc la validation Windows reste indispensable.
 
+La génération FFM remplace son répertoire possédé par OS après vérification
+canonique de chaque parent sous le build. Sinon les sources du DTO retiré
+resteraient présentes malgré la nouvelle whitelist. Suppression sans suivre les
+liens, aucune action dans les autres builds/caches/paquets ; échec de génération
+explicite, jamais sources périmées présentées comme produit neuf. Cette opération
+est un outil de build opt-in, pas une écriture implicite du runtime.
+
+Le nettoyage généré vérifie aussi le chemin réel de chaque répertoire AVANT
+sa descente (y compris les jonctions Windows), visite les fichiers sans suivre
+les liens et supprime en post-ordre. F entrées, profondeur D : O(F) visites et
+O(D) état de parcours ; pas de tri O(F log F) ni de liste globale des chemins.
+[Files.walkFileTree, JDK 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Files.html)
+documente parcours/erreurs/liens ; les checks canoniques gardent notre frontière
+possédée, sans prétendre résoudre une mutation concurrente hostile du filesystem.
+
 Cinq catégories avant tests dans tools/test/DEVELOPMENT.md ; toutes les suppressions
 viennent avec leurs migrations/registrations. Une unité ne clôt pas T172.
 
@@ -201,3 +216,21 @@ ce bloc par la prochaine lacune réelle. Aucun journal de tâches closes ici.
 Architecture déléguée : poursuivre sans validation étape par étape, demander
 seulement une intention produit manquante ou un vrai changement de périmètre.
 L'objectif global reste actif tant que ses exigences complètes ne sont pas prouvées.
+
+Le premier generateFfm Windows de qualification échoue en reparsage libclang
+avec TEMP/TMP hérités du sandbox. Après terminaison vérifiée, le même jextract,
+header et arguments réussissent avec TEMP/TMP dirigés vers le scratch déjà
+possédé et vérifié. La propriété Java java.io.tmpdir ne configure pas les
+bibliothèques natives. Le task donnera donc aussi TEMP/TMP à son processus
+jextract Windows, sans changer l'environnement global ni créer de cache.
+Le scratch reste celui de génération explicite et les erreurs restent fatales.
+Retirer également de la whitelist FFM les cinq fabriques Create de profil
+sans appelant Java depuis Assemble ; leurs exports C consommés restent présents.
+
+Références complémentaires du réglage outil (10 novembre 2026) :
+[Clang, variables de temporaires](https://clang.llvm.org/docs/CommandGuide/clang.html),
+[Microsoft GetTempPathW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppathw)
+et [Gradle Exec.environment](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.Exec.html).
+Elles décrivent respectivement les variables natives, leur résolution Windows
+et l'environnement de l'enfant. Le test comparatif local motive le contournement ;
+il ne prouve pas que tous les incidents libclang ont cette cause.

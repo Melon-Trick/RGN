@@ -1,3 +1,8 @@
+import java.io.IOException
+import java.nio.file.FileVisitResult
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.Files
 import java.nio.file.LinkOption
 
@@ -67,6 +72,39 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
                 require(folder.toRealPath() == folder) { "Redirected jextract output directory: $folder" }
         }
         require(scratch.isDirectory || scratch.mkdirs()) { "Cannot create $scratch" }
+        val generatedPath = generated.get().asFile.toPath().toAbsolutePath().normalize()
+        val generatedParent = owner.resolve("generated").resolve("ffm")
+        require(generatedPath.startsWith(generatedParent) && generatedPath != generatedParent) { "Invalid FFM output: $generatedPath" }
+        for (folder in listOf(owner, owner.resolve("generated"), generatedParent, generatedPath)) {
+            if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS))
+                require(folder.toRealPath() == folder) { "Redirected FFM output: $folder" }
+        }
+        // F generated entries, depth D: O(F) tool-only visits, O(D) traversal state.
+        // Verify directories before descent, including Windows junctions; never
+        // follow descendant redirects. A symbolic link itself may be deleted.
+        // No runtime IO, allocator/host cost claim or other product tree.
+        if (Files.exists(generatedPath, LinkOption.NOFOLLOW_LINKS)) {
+            Files.walkFileTree(generatedPath, object : SimpleFileVisitor<Path>() {
+                override fun preVisitDirectory(directory: Path, attributes: BasicFileAttributes): FileVisitResult {
+                    require(directory.toAbsolutePath().normalize().startsWith(generatedPath))
+                    require(directory.toRealPath() == directory.toAbsolutePath().normalize()) { "Redirected FFM directory: $directory" }
+                    return FileVisitResult.CONTINUE
+                }
+                override fun visitFile(entry: Path, attributes: BasicFileAttributes): FileVisitResult {
+                    require(entry.toAbsolutePath().normalize().startsWith(generatedPath))
+                    if (!attributes.isSymbolicLink)
+                        require(entry.toRealPath() == entry.toAbsolutePath().normalize()) { "Redirected FFM file: $entry" }
+                    Files.delete(entry)
+                    return FileVisitResult.CONTINUE
+                }
+                override fun postVisitDirectory(directory: Path, failure: IOException?): FileVisitResult {
+                    if (failure != null) throw failure
+                    require(directory.toRealPath() == directory.toAbsolutePath().normalize())
+                    Files.delete(directory)
+                    return FileVisitResult.CONTINUE
+                }
+            })
+        }
         val arguments = mutableListOf(executable.absolutePath, "-Djava.io.tmpdir=${scratch.absolutePath}",
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
@@ -81,7 +119,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringRecipePreparePhase", "rgnNavigationProfilePrepareSteeringRecipePhase",
             "rgnSteeringRecipeContinuePhase", "rgnSteeringRecipeContinueProfilePhase",
             "rgnSteeringRecipeShare", "rgnNavigationBuiltinKey", "rgnSteeringRecipeCreate", "rgnSteeringRecipeInspect", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
-            "rgnNavigationProfileComposeSteering", "rgnNavigationProfileResolveSectionsWithChoice", "rgnNavigationProfileInspectSectionsWithChoice",
+             "rgnNavigationProfileResolveSectionsWithChoice", "rgnNavigationProfileInspectSectionsWithChoice",
             "rgnSteeringProgramPrepareSourcePhase", "rgnNavigationProfilePrepareSteeringProgramSourcePhase", "rgnSteeringProgramContinueSourcePhase", "rgnSteeringProgramContinueSourceProfilePhase",
             "rgnSteeringProgramPreparePhase", "rgnNavigationProfilePrepareSteeringProgramPhase", "rgnSteeringProgramContinuePhase", "rgnSteeringProgramContinueProfilePhase",
             "rgnSteeringProgramComposeSource", "rgnSteeringProgramCreate", "rgnSteeringProgramInspect", "rgnSteeringProgramChoice", "rgnSteeringProgramGuard", "rgnSteeringProgramShare", "rgnSteeringProgramDestroy", "rgnSteeringProgramCompose",
@@ -108,16 +146,15 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationProfileResolveSections", "rgnNavigationProfileInspectSections",
             "rgnNavigationProfileSmoothingKey", "rgnNavigationProfilePrepareSteeringPhase",
             "rgnSteeringContinueProfilePhase",
-            "rgnNavigationProfileCreateWithMovementPolicy", "rgnNavigationProfileResolveMovementRequest",
-            "rgnNavigationProfileCompose", "rgnNavigationProfileComposeSections", "rgnNavigationProfileCreateConfigured", "rgnNavigationProfileResolveRequest",
+            "rgnNavigationProfileResolveMovementRequest",
+            "rgnNavigationProfileAssemble", "rgnNavigationProfileResolveRequest",
             "rgnNavigationContextGround", "rgnNavigationContextVolume", "rgnNavigationContextDestroy",
             "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestIn",
             "rgnAgentRequestPlanning", "rgnAgentRequestFrom", "rgnAgentRequestGoal",
             "rgnAgentRequestOpen", "rgnAgentRequestOpenSession", "rgnAgentRequestDestroy",
-            "rgnNavigationProfileCreate", "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
-            "rgnNavigationProfileCreateWithRepair",
+            "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
             "rgnNavigationProfileOpenGroundSessionWithOrientation", "rgnNavigationProfileOpenVolumeSessionWithOrientation",
-            "rgnNavigationProfileCreateWithOrientation", "rgnNavigationProfileOpenGroundWithOrientation",
+            "rgnNavigationProfileOpenGroundWithOrientation",
             "rgnNavigationProfileOpenVolumeWithOrientation",
             "rgnNavigationProfileOpenVolume", "rgnNavigationProfileOpenMixedWithOrientation", "rgnNavigationProfileOpenMixedSession",
             "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
@@ -150,7 +187,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnSteeringRecipeInput", "RgnSteeringRecipeReport", "RgnSteeringRecipeInfo",
-            "RgnSteeringChoice", "RgnNavigationSteeringLayers",
+            "RgnSteeringChoice", "RgnNavigationProfileAssembly",
             "RgnSteeringDataSource", "RgnAcquireSteeringData", "RgnSteeringResponseSettings", "RgnSteeringProgramInput", "RgnSteeringProgramReport", "RgnSteeringProgramInfo", "RgnSteeringProgramObservations", "RgnAcquireSteeringObservation",
             "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
             "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
@@ -313,6 +350,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
                 "Invalid jextract argument file: $argumentFile"
             }
         Files.write(argumentFile, encoded)
+        // libclang uses native Windows TEMP/TMP, independently of java.io.tmpdir.
+        // Keep those opted-in tool files in the same canonical owned scratch.
+        if (windows) environment(mapOf("TEMP" to scratchPath.toString(), "TMP" to scratchPath.toString()))
         commandLine(executable.absolutePath, "@" + argumentFile.toString())
     }
 }
@@ -322,7 +362,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java", "rgn/StopRestartContract.java",
+    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
@@ -468,6 +508,10 @@ val stopRestartContracts = listOf("proof", "ownership", "journeys", "resources",
     bindingTest("testStopRestart${category.replaceFirstChar { it.uppercase() }}Java", "rgn.StopRestartContract", category = category)
 }
 
+val profileCommonContracts = listOf("values", "permissions", "ownership", "resources", "physics").map { category ->
+    bindingTest("testProfileCommon${category.replaceFirstChar { it.uppercase() }}Java", "rgn.ProfileCommonContract", category = category)
+}
+
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")
@@ -514,7 +558,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(contextContracts, profileRecoveryContracts, stopRestartContracts, testNativeAbiJava)
+    dependsOn(contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,

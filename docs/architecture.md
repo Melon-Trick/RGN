@@ -3622,3 +3622,93 @@ fermer après le setter ; les modèles hôtes externes non exposés dans les pro
 C/Java restent à raccorder, comme les contextes mixtes/orientés et l'entrée
 commune complète de reprise. Cette preuve ne résout pas ces écarts.
 [Qualification et limites](build.md#owned-stop-restart-binding).
+
+
+<a id="common-profile-assembly"></a>
+## Assemblage unique et valeurs communes typées — T172 P36e3
+
+Le 10 novembre 2026, U04/U07/U19/U25 conduisent à exposer la configuration
+commune complète déjà possédée par le C++. Les anciens champs d'entrée ne
+transportaient pas la reprise commune ; commonSteering ne couvrait qu'un cas.
+Le DSL, ses propriétaires et la résolution restent natifs. Java représente
+les données et les appels, sans priorité, solveur ou autorité copiés.
+
+**Décision.** Une entrée C rgnNavigationProfileAssemble reçoit un agrégat de
+setup : entrées/catalogue/sélection, options/politique, composition, valeurs
+communes typées, additions de composition et trois rôles de choix steering.
+Les trois anciens Compose/ComposeSections/ComposeSteering et le DTO spécialisé
+RgnNavigationSteeringLayers sont retirés avec leurs consommateurs. ABI **7**
+explicite ; aucune compatibilité ABI 6 implicite. Les fabriques Create/Resolve
+C encore consommées restent ; les cinq Create sans appelant Java quittent la
+whitelist FFM. Aucun SDK ancien n'est publié comme nouveau produit.
+
+Java common(NavigationSections, ConfigurationLimits) remplace entièrement la
+sélection commune précédente dans l'owner de composition existant. Il acquiert
+le partage natif du choix avant publication puis retire l'ancien choix ; les
+valeurs sont immuables. La fermeture de la source n'invalide pas le partage.
+Cette entrée est disponible en mode composé, comme l'ancien commonSteering.
+Les blocs typés présents remplacent leurs données legacy du même bloc commun,
+indépendamment de l'ordre des setters. Les blocs absents conservent ces entrées.
+Le décodeur legacy ne lit donc pas les morceaux effectivement remplacés.
+
+L'adaptation C++ construit UNE NavigationSettings commune, puis appelle le vrai
+NavigationConfigurationBuilder.common et sa capture/résolution. Ce n'est pas
+une quatrième couche : les véritables couches common/profile/request gardent
+leurs validations, origines et permissions, même lorsqu'une valeur est masquée
+par une couche ultérieure. L'ancien Following regroupait steering et following ;
+le décodeur peut désormais ignorer l'un sans ignorer l'autre.
+
+strategy et incremental communs sont exclusifs. incremental décrit la famille
+et les ressources communes, sans créer de réparation. Routing.repair possède
+toujours famille/révision/ressources de sa vue ; une vue statique nécessite une
+stratégie statique compatible explicitement sélectionnée. Le moteur ne fabrique
+ni algorithme manquant, ni capacité physique, ni callback depuis le profil.
+
+**Ressources.** Assembly et ProfileComposition.Settings rendent explicites les
+caps globaux maximumFollowingCandidates/maximumFollowingBytes. Chaque rôle garde
+ses bornes de conversion et son cap de publication. Le résolveur natif valide
+toutes les couches sous le cap global ; la publication utilise le minimum du cap
+global et du cap du bloc choisi. Zéro reste littéral. Les quotas capture, staging,
+wire et mémoire de politique sont distincts, sans maximum inféré ni nouveau grant.
+K caractères, W poids et P passes : adaptation/capture O(K+W+P), DTO de rôles fixes
+O(1), payloads possédés bornés. VM/allocations standard, modèles et hôte restent
+hors compteurs PMR. Aucun gain CPU/RSS n'est revendiqué.
+
+**Alternatives et limites.** Un endpoint par champ multiplie les variantes ; un
+résolveur Java ou un nouveau owner duplique le kernel ; élargir un layout sans
+version casse silencieusement l'ABI ; conserver les wrappers sans appelant ajoute
+du code mort. Les contextes mixtes/orientés et les modèles hôtes non exposés
+restent des écarts du grand DSL. Ce lot ne les déclare pas disponibles.
+
+Sources primaires indépendantes, consultées le 10 novembre 2026 :
+- [ROS 2 Parameter API design](https://design.ros2.org/articles/ros_parameters.html) :
+  groupes atomiques, validation et propriété ; conception, pas preuve de notre code.
+- [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants, acquisition/publication et absence de fuite ; aucun rollback fictif
+  d'un effet physique déjà publié.
+- [C++ Core Guidelines R.1/R.34](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii) :
+  RAII et partage explicite ; ni physique ni quotas ne sont prouvés par un owner.
+- [Libabigail overview](https://sourceware.org/libabigail/manual/libabigail-overview.html) :
+  symboles/layouts font partie de l'ABI ; ELF seulement, d'où probes PE séparées.
+
+**Génération possédée.** Le task FFM remplace seulement son répertoire par OS,
+après vérification canonique des parents et de chaque répertoire avant descente,
+y compris les jonctions Windows. Le parcours ne suit pas les liens et supprime
+en post-ordre. F entrées, profondeur D : O(F) visites, O(D) état, sans tri/liste
+globale ; coûts filesystem/hôte exclus. Les erreurs restent fatales et aucune
+source retirée ne doit survivre à une génération réussie. Cela ne protège pas
+d'une mutation concurrente hostile du filesystem. Les API de parcours/erreurs
+sont décrites par [Files.walkFileTree, JDK 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Files.html).
+Aucun autre build/cache, aucune écriture runtime ni nouvelle copie SDK.
+
+La première qualification Windows échoue dans libclang avec TEMP/TMP du sandbox ;
+le même outil/header/arguments réussit avec le scratch possédé. java.io.tmpdir
+ne règle pas les bibliothèques natives. Le task donne donc aussi TEMP/TMP à son
+enfant jextract Windows, sans modifier l'environnement global. Cette observation
+locale ne prouve pas que tous les incidents libclang ont cette cause.
+[Clang, temporaires](https://clang.llvm.org/docs/CommandGuide/clang.html),
+[Microsoft GetTempPathW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppathw)
+et [Gradle Exec.environment](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.Exec.html)
+étayent la séparation des environnements et le mécanisme choisi.
+
+[Qualification et limites](build.md#common-profile-assembly).

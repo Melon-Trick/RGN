@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 6
+    rgnAbiCurrent = 7
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -2359,41 +2359,6 @@ rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfileInput* in
                                              const RgnMovementRequestPolicy* policy,
                                              RgnNavigationProfile** profile,
                                              uint64_t* workUsed);
-/* Same native builder as C++. The explicit input work grant covers conversion,
-   capture, composition and resolution; inputBytes caps aggregate temporary PMR.
-   Captured profile sections and selected subchains must be disjoint. options'
-   repair is exclusive with composition.repair. No live world/authority retained.
-   Published profiles own durable data independently from all input pointers.
-   Additive ABI 5 entry: older ABI 5 libraries need not provide this symbol. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
-                            const RgnNamedProfileMove* catalogue,
-                            uint64_t catalogueCount,
-                            const RgnSteeringKey* selection,
-                            uint64_t selectionCount,
-                            const RgnNavigationProfileOptions* options,
-                            const RgnMovementRequestPolicy* policy,
-                            const RgnNavigationProfileComposition* composition,
-                            RgnNavigationProfile** profile,
-                            RgnNavigationCompositionReport* report);
-struct RgnNavigationSections;
-/* Same constructor, with typed fluent additions kept separate from captured
-   options.configuration. Supports steering/settings, recipe, avoidance,
-   following and whole execution/recovery. Other sections refuse explicitly.
-   Recipe/steering avoidance require steering parameters. Following owns its
-   candidate/publication caps; setup.maximumFollowingWeights bounds new weights. Null/empty adds nothing. All grants/lifetimes are Compose's. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileComposeSections(const RgnNavigationProfileInput* input,
-                                    const RgnNamedProfileMove* catalogue,
-                                    uint64_t catalogueCount,
-                                    const RgnSteeringKey* selection,
-                                    uint64_t selectionCount,
-                                    const RgnNavigationProfileOptions* options,
-                                    const RgnMovementRequestPolicy* policy,
-                                    const RgnNavigationProfileComposition* composition,
-                                    const struct RgnNavigationSections* additions,
-                                    RgnNavigationProfile** profile,
-                                    RgnNavigationCompositionReport* report);
 /* One work budget covers conversion and both snapshots. movementBytes bounds
    the combined NEW movement-table payload peak (including native scratch).
    Controls, navigation values/keys, inherited payloads, allocators and host
@@ -2472,38 +2437,39 @@ typedef struct RgnNavigationSections {
     const RgnNavigationAvoidance* steeringAvoidance;
     const RgnSteeringRecipe* steeringRecipe; /* Borrowed until resolution; absence inherits. */
 } RgnNavigationSections;
-/* Additive ABI 5 roles, borrowed until ComposeSteering returns. Explicit common
- * settings replace the complete steering block derived from legacy following.
- * Same-layer legacy recipe plus a choice is invalid. Composition choices require
- * additions.steering. All limits/grants/revisions remain the enclosing Compose's.
- * composition may be null only for a configured profile choice: options.configuration
- * and layers.profile are required; no additions/common/composition layers. In that
- * case input.work/inputBytes and configured profile limits remain authoritative. */
-typedef struct RgnNavigationSteeringLayers {
-    const RgnNavigationSteering* commonSettings;
-    const RgnSteeringChoice* common;
-    const RgnSteeringChoice* profile;
-    const RgnSteeringChoice* composition;
-} RgnNavigationSteeringLayers;
-RGN_JAVA_API RgnStatus rgnNavigationProfileComposeSteering(const RgnNavigationProfileInput*,
-                                                           const RgnNamedProfileMove*,
-                                                           uint64_t catalogueCount,
-                                                           const RgnSteeringKey*,
-                                                           uint64_t selectionCount,
-                                                           const RgnNavigationProfileOptions*,
-                                                           const RgnMovementRequestPolicy*,
-                                                           const RgnNavigationProfileComposition*,
-                                                           const RgnNavigationSections* additions,
-                                                           const RgnNavigationSteeringLayers*,
-                                                           RgnNavigationProfile**,
-                                                           RgnNavigationCompositionReport*);
-/* Optional profile layer in the SAME atomic creation. Uses input.work/inputBytes;
-   these caps bound all common/profile keys and following tables. Incremental
-   creation uses repair; oriented axes use the existing profile frame context. */
+/* Typed values for a common or profile role in the same atomic assembly.
+   Uses input.work/inputBytes. These caps bound this role's conversion and its
+   selected following publication; assembly resolution caps remain independent.
+   Incremental repair and oriented frame context are supplied explicitly. */
 typedef struct RgnNavigationProfileSections {
     const RgnNavigationSections* values;
     uint64_t maximumKeyBytes, maximumFollowingCandidates, maximumFollowingBytes;
 } RgnNavigationProfileSections;
+/* ABI 7: one owned native assembly path. Inputs are borrowed synchronously;
+ * published profiles own their data. Common blocks replace the corresponding
+ * legacy input block before native common capture; profile/request priorities
+ * and permissions are still resolved only by the kernel. Incremental and static
+ * common strategies are exclusive; neither creates a missing algorithm.
+ * Explicit resolution caps apply to every supplied layer; publication also
+ * respects the selected block's following byte cap. Zero never grows a grant. */
+typedef struct RgnNavigationProfileAssembly {
+    const RgnNavigationProfileInput* input;
+    const RgnNamedProfileMove* catalogue;
+    uint64_t catalogueCount;
+    const RgnSteeringKey* selection;
+    uint64_t selectionCount;
+    const RgnNavigationProfileOptions* options;
+    const RgnMovementRequestPolicy* policy;
+    const RgnNavigationProfileComposition* composition;
+    const RgnNavigationProfileSections* common;
+    const RgnNavigationSections* additions;
+    const RgnSteeringChoice *commonChoice, *profileChoice, *compositionChoice;
+    uint64_t maximumFollowingCandidates, maximumFollowingBytes;
+} RgnNavigationProfileAssembly;
+RGN_JAVA_API RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly*,
+                                                    RgnNavigationProfile**,
+                                                    RgnNavigationCompositionReport*);
+
 typedef struct RgnNavigationSectionLimits {
     RgnMovementResolutionLimits movement;
     uint64_t followingBytes; /* Combined new following-table payload peak. */

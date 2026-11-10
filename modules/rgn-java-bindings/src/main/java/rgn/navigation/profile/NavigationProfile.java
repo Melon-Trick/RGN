@@ -147,8 +147,9 @@ public interface NavigationProfile extends AutoCloseable {
         public ProfileSmoothing smoothing(PlanSmoothing.Parameters value);
         /** Profile-layer steering; current observations are supplied at execution time. */
         public ProfileSteering steering(SteeringSettings value);
-        /** Whole common steering block/choice; observations remain per use. Composed mode only. */
-        public Builder commonSteering(SteeringSettings settings, SteeringChoice choice);
+        /** Whole typed common blocks, constructed before native capture. Composed mode only.
+         * Replaces the preceding common selection; absent fields use legacy inputs of the same layer. */
+        public Builder common(NavigationSections values, ConfigurationLimits limits);
 
         public Builder following(PathFollowing.Settings value);
         public ProfileFollowing following(ProfileFollowing.Parameters value);

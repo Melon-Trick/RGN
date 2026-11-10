@@ -26,6 +26,15 @@ import rgn.support.Status;
 
 /** Real native profile/choice resolution, bounded inspection and unchanged consumers. */
 public final class ProfileProgramContract {
+    private static final NavigationProfile.ConfigurationLimits COMMON_LIMITS =
+        new NavigationProfile.ConfigurationLimits(128, 0, 0);
+    private static NavigationSections commonSections(SteeringChoice choice) {
+        return NavigationSections.builder()
+            .steering(ProfileCompositionContract.steeringSettings())
+            .steeringChoice(choice)
+            .build();
+    }
+
     private static final Revision CATALOGUE = new Revision(201, 1);
     private static final NavigationProfile.ConfigurationLimits CONFIG =
         new NavigationProfile.ConfigurationLimits(128, 0, 0);
@@ -109,7 +118,7 @@ public final class ProfileProgramContract {
         for (int layer = 0; layer < 3; ++layer) {
             try (var value = program("rgn.seek"); var builder = composed()) {
                 if (layer == 0)
-                    builder.commonSteering(ProfileCompositionContract.steeringSettings(), value);
+                    builder.common(commonSections(value), COMMON_LIMITS);
                 else if (layer == 1)
                     builder.configuration(sections(value), CONFIG);
                 else
@@ -133,7 +142,7 @@ public final class ProfileProgramContract {
         }
         try (var value = program("rgn.seek"); var replacement = recipe("rgn.arrive");
              var builder = composed()) {
-            builder.commonSteering(ProfileCompositionContract.steeringSettings(), value)
+            builder.common(commonSections(value), COMMON_LIMITS)
                 .steering(ProfileCompositionContract.steeringSettings())
                 .program(value)
                 .recipe(replacement)
@@ -167,7 +176,7 @@ public final class ProfileProgramContract {
     private static void permissions() {
         try (var value = program("rgn.seek"); var replacement = recipe("rgn.arrive");
              var builder = composed()) {
-            builder.commonSteering(ProfileCompositionContract.steeringSettings(), value);
+            builder.common(commonSections(value), COMMON_LIMITS);
             try (var root = builder.resolve(CATALOGUE);
                  var changed = root.forRequest(
                      query(true), NavigationSections.builder().steeringRecipe(replacement).build(),
@@ -198,7 +207,7 @@ public final class ProfileProgramContract {
         }
         try (var value = program("rgn.seek"); var other = program("rgn.arrive");
              var builder = composed()) {
-            builder.commonSteering(ProfileCompositionContract.steeringSettings(), value)
+            builder.common(commonSections(value), COMMON_LIMITS)
                 .requestPolicy(NavigationSections.Policy.allow());
             try (var root = builder.resolve(CATALOGUE)) {
                 try {
@@ -213,7 +222,7 @@ public final class ProfileProgramContract {
         }
         try (var value = program("rgn.seek"); var other = program("rgn.arrive");
              var builder = composed()) {
-            builder.commonSteering(ProfileCompositionContract.steeringSettings(), value);
+            builder.common(commonSections(value), COMMON_LIMITS);
             try (var root = builder.resolve(CATALOGUE);
                  var changed = root.forRequest(
                      query(true), NavigationSections.builder().steeringProgram(other).build(),
@@ -230,8 +239,7 @@ public final class ProfileProgramContract {
     }
     private static void ownership() throws Exception {
         var value = program("rgn.seek");
-        var builder =
-            composed().commonSteering(ProfileCompositionContract.steeringSettings(), value);
+        var builder = composed().common(commonSections(value), COMMON_LIMITS);
         value.close();
         var error = new AtomicReference<Throwable>();
         var foreign = new Thread(() -> {
@@ -263,7 +271,7 @@ public final class ProfileProgramContract {
         } catch (UnsupportedOperationException expected) {
         }
         try (var source = program("rgn.seek"); var setup = composed()) {
-            setup.commonSteering(ProfileCompositionContract.steeringSettings(), source);
+            setup.common(commonSections(source), COMMON_LIMITS);
             var use = new Steering.Limits(3, 64, 8192, 8192, 8192, 4096);
             var outcome =
                 source.compose(SteeringProgramContract.input(0, true, use), acquisition -> {
@@ -282,8 +290,7 @@ public final class ProfileProgramContract {
         }
         try (var setup = composed()) {
             try {
-                setup.commonSteering(ProfileCompositionContract.steeringSettings(),
-                                     new ForeignProgram());
+                setup.common(commonSections(new ForeignProgram()), COMMON_LIMITS);
                 throw new AssertionError("foreign capability");
             } catch (IllegalArgumentException expected) {
             }
@@ -326,7 +333,7 @@ public final class ProfileProgramContract {
     }
     private static void resources() {
         try (var value = program("rgn.seek"); var builder = composed()) {
-            builder.commonSteering(ProfileCompositionContract.steeringSettings(), value);
+            builder.common(commonSections(value), COMMON_LIMITS);
             try (var root = builder.resolve(CATALOGUE)) {
                 var measured = inspect(root, true);
                 try (var exact = root.forRequest(query(true), empty(),

@@ -177,8 +177,14 @@ static RgnNavigationProfile* profile(int flying, int unknownRepair) {
                                                              .repair = &selected};
         RgnNavigationCompositionReport report;
         const RgnNavigationProfileOptions options = {0};
-        const RgnStatus status = rgnNavigationProfileCompose(
-            &input, &entry, 1, &move.key, 1, &options, NULL, &composition, &result, &report);
+        const RgnNavigationProfileAssembly assembly = {.input = &input,
+                                                       .catalogue = &entry,
+                                                       .catalogueCount = 1,
+                                                       .selection = &move.key,
+                                                       .selectionCount = 1,
+                                                       .options = &options,
+                                                       .composition = &composition};
+        const RgnStatus status = rgnNavigationProfileAssemble(&assembly, &result, &report);
         if (status != rgnReady)
             fprintf(stderr,
                     "unknown repair profile status=%u movement=%u work=%llu capture=%llu\n",

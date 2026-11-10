@@ -129,39 +129,45 @@ RgnStatus rgn_java::configureProfileOptions(NavigationSettings& values,
                                             const RgnOrientedFollowingAxes* orientation,
                                             const RgnFollowingAvoidanceSettings* avoidance,
                                             RgnRevision frame,
-                                            WorkBudget& work) {
-    if ((orientation && (!options || !options->following || !validRevision(frame)))
-        || (avoidance && !orientation))
+                                            WorkBudget& work,
+                                            uint32_t replacedSections) {
+    const bool readFollowing = !(replacedSections & rgnProfileRequestFollowing);
+    const bool readSteering = !(replacedSections & rgnProfileRequestSteering);
+    if ((orientation
+         && (!validRevision(frame)
+             || ((readFollowing || readSteering) && (!options || !options->following))))
+        || (readFollowing && avoidance && !orientation))
         return rgnInvalid;
     if (!options)
         return rgnReady;
-    if (options->smoothing) {
+    if (options->smoothing && !(replacedSections & rgnProfileRequestSmoothing)) {
         const auto status = configureSmoothing(values, *options->smoothing, work);
         if (status != rgnReady)
             return status;
     }
     const auto* following = options->following;
-    if (!following)
+    if (!following || (!readFollowing && !readSteering))
         return rgnReady;
     const auto& input = *following;
     const auto wellFormed = [](RgnSteeringKey key) {
         return (key.data != nullptr) == (key.bytes != 0);
     };
-    if (!wellFormed(input.strategy) || (input.weights != nullptr) != (input.weightCount != 0)
-        || (!orientation && (!input.strategy.bytes || !input.weightCount)))
-        return rgnInvalid;
+    if (readFollowing) {
+        if (!wellFormed(input.strategy) || (input.weights != nullptr) != (input.weightCount != 0)
+            || (!orientation && (!input.strategy.bytes || !input.weightCount)))
+            return rgnInvalid;
 
-    // Only the linear key is copied here. Axis keys and weights are borrowed
-    // until the resolver owns them under maximumConfigurationBytes. For K
-    // linear key bytes this conversion uses O(K) work and temporary storage.
-    auto keyBytes = input.maximumKeyBytes;
-    if (!chargeBytes(keyBytes, input.strategy.bytes, sizeof(char))
-        || input.strategy.bytes > PTRDIFF_MAX || input.weightCount > input.maximumCandidates
-        || input.weightCount > static_cast<uint64_t>(PTRDIFF_MAX) / sizeof(double))
-        return rgnMemoryLimit;
-    if (!work.consume(input.strategy.bytes))
-        return rgnWorkLimit;
-
+        // Only the linear key is copied here. Axis keys and weights are borrowed
+        // until the resolver owns them under maximumConfigurationBytes. For K
+        // linear key bytes this conversion uses O(K) work and temporary storage.
+        auto keyBytes = input.maximumKeyBytes;
+        if (!chargeBytes(keyBytes, input.strategy.bytes, sizeof(char))
+            || input.strategy.bytes > PTRDIFF_MAX || input.weightCount > input.maximumCandidates
+            || input.weightCount > static_cast<uint64_t>(PTRDIFF_MAX) / sizeof(double))
+            return rgnMemoryLimit;
+        if (!work.consume(input.strategy.bytes))
+            return rgnWorkLimit;
+    }
     RgnSteeringInput steering{};
     steering.maximumSpeed = input.maximumSpeed;
     steering.maximumAcceleration = input.maximumAcceleration;
@@ -172,60 +178,68 @@ RgnStatus rgn_java::configureProfileOptions(NavigationSettings& values,
     steering.fleeDistance = input.fleeDistance;
     if (orientation) {
         const auto& axes = *orientation;
-        if (axes.reserved || axes.facingTarget > rgnFollowingFaceIndependent || !axes.facing.bytes
-            || !wellFormed(axes.facing) || !wellFormed(axes.radial) || !wellFormed(axes.tangential))
+        if (readFollowing
+            && (axes.reserved || axes.facingTarget > rgnFollowingFaceIndependent
+                || !axes.facing.bytes || !wellFormed(axes.facing) || !wellFormed(axes.radial)
+                || !wellFormed(axes.tangential)))
             return rgnInvalid;
-        for (const auto key : {axes.radial, axes.tangential, axes.facing}) {
-            if (key.bytes > input.maximumKeyBytes || key.bytes > PTRDIFF_MAX)
-                return rgnMemoryLimit;
-        }
+        if (readFollowing)
+            for (const auto key : {axes.radial, axes.tangential, axes.facing}) {
+                if (key.bytes > input.maximumKeyBytes || key.bytes > PTRDIFF_MAX)
+                    return rgnMemoryLimit;
+            }
         steering.prediction = axes.prediction;
         steering.range = axes.range;
         steering.tangentialSpeed = axes.tangentialSpeed;
         steering.facing = &axes.angular;
     }
-    values.steering = steering_wire::settings(steering);
-    values.following = NavigationFollowingSettings{
-        {input.strategy.bytes ? std::string(input.strategy.data, input.strategy.bytes)
-                              : std::string{},
-         input.lookAheadDistance,
-         input.maximumPhaseCost,
-         input.maximumLookAheadPhases,
-         input.maximumModels,
-         input.maximumFixedJunctions,
-         input.maximumCandidates,
-         input.maximumKeyBytes,
-         input.maximumScratchBytes,
-         {},
-         input.maximumRecoveryPhases},
-        input.weightCount ? std::span{input.weights, input.weightCount} : std::span<const double>{},
-        input.maximumPolicyBytes};
-    if (orientation) {
-        const auto& axes = *orientation;
-        const auto view = [](RgnSteeringKey key) {
-            return key.bytes ? std::string_view(key.data, key.bytes) : std::string_view{};
-        };
-        values.following->oriented = PathSteeringAxes{
-            view(axes.radial),
-            view(axes.tangential),
-            view(axes.facing),
-            steering_wire::optionalVector(axes.tangentNormal),
-            steering_wire::optionalVector(axes.facingNormal),
-            steering_wire::optionalVector(axes.reversalAxis),
-            axes.facingTarget == rgnFollowingFaceIndependent ? PathFacingTarget::independent
-                                                             : PathFacingTarget::translation};
+    if (readSteering)
+        values.steering = steering_wire::settings(steering);
+    if (readFollowing) {
+        values.following = NavigationFollowingSettings{
+            {input.strategy.bytes ? std::string(input.strategy.data, input.strategy.bytes)
+                                  : std::string{},
+             input.lookAheadDistance,
+             input.maximumPhaseCost,
+             input.maximumLookAheadPhases,
+             input.maximumModels,
+             input.maximumFixedJunctions,
+             input.maximumCandidates,
+             input.maximumKeyBytes,
+             input.maximumScratchBytes,
+             {},
+             input.maximumRecoveryPhases},
+            input.weightCount ? std::span{input.weights, input.weightCount}
+                              : std::span<const double>{},
+            input.maximumPolicyBytes};
+        if (orientation) {
+            const auto& axes = *orientation;
+            const auto view = [](RgnSteeringKey key) {
+                return key.bytes ? std::string_view(key.data, key.bytes) : std::string_view{};
+            };
+            values.following->oriented = PathSteeringAxes{
+                view(axes.radial),
+                view(axes.tangential),
+                view(axes.facing),
+                steering_wire::optionalVector(axes.tangentNormal),
+                steering_wire::optionalVector(axes.facingNormal),
+                steering_wire::optionalVector(axes.reversalAxis),
+                axes.facingTarget == rgnFollowingFaceIndependent ? PathFacingTarget::independent
+                                                                 : PathFacingTarget::translation};
+        }
+        if (avoidance) {
+            if (avoidance->reserved || !input.strategy.bytes)
+                return rgnInvalid;
+            values.following->selection.avoidance =
+                AvoidancePhaseSettings{revision(frame),
+                                       avoidance->trackingError,
+                                       avoidance->maximumNeighbors,
+                                       avoidance->maximumSubdivision};
+        }
     }
-    if (avoidance) {
-        if (avoidance->reserved || !input.strategy.bytes)
-            return rgnInvalid;
-        values.following->selection.avoidance =
-            AvoidancePhaseSettings{revision(frame),
-                                   avoidance->trackingError,
-                                   avoidance->maximumNeighbors,
-                                   avoidance->maximumSubdivision};
-    }
-    return validSteeringSettings(*values.steering)
-                   && (orientation || validPathFollowingSettings(values.following->selection))
+    return (!readSteering || validSteeringSettings(*values.steering))
+                   && (!readFollowing || orientation
+                       || validPathFollowingSettings(values.following->selection))
                ? rgnReady
                : rgnInvalid;
 }

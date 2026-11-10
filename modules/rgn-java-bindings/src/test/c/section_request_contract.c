@@ -920,6 +920,148 @@ static void recoverySections(int category) {
                 && !root);
     }
 }
+static RgnStatus commonRoot(const RgnNavigationProfileSections* common,
+                            const RgnNavigationProfileSections* selected,
+                            uint32_t permissions,
+                            RgnNavigationCompositionReport* report,
+                            RgnNavigationProfile** output,
+                            uint64_t work,
+                            uint64_t candidates,
+                            uint64_t bytes,
+                            const RgnNavigationOptions* legacy) {
+    const RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                         .effective = {200, 2},
+                                                         .capture = {8192, 16, 32, 32, 64, 65536},
+                                                         .setup = {4096, 8, 65536, 32},
+                                                         .maximumStrategyKeyBytes = 128};
+    const RgnNavigationProfileAssembly extra = {
+        .common = common, .maximumFollowingCandidates = candidates, .maximumFollowingBytes = bytes};
+    return profileRootConfiguredImpl(permissions,
+                                     1,
+                                     NULL,
+                                     0,
+                                     legacy,
+                                     NULL,
+                                     selected,
+                                     output,
+                                     &composition,
+                                     report,
+                                     work,
+                                     262144,
+                                     NULL,
+                                     &extra);
+}
+static void commonSections(int category) {
+    double commonWeights[] = {1, .5, 0};
+    RgnNavigationFollowing selectedFollowing = following;
+    selectedFollowing.weights = commonWeights;
+    selectedFollowing.maximumRecoveryPhases = 4;
+    RgnNavigationExecution selectedExecution = {
+        .positionError = .01,
+        .velocityError = .02,
+        .timeError = .003,
+        .maximumStep = .0625,
+        .samplingBytes = 32768,
+        .hasRecovery = 1,
+        .recovery = {1, rgnRecoveryReplan, rgnRecoveryWaitForObservation, 0, .2, .3}};
+    RgnNavigationSections values = {.checks = &checks,
+                                    .sequence = &sequence,
+                                    .execution = &selectedExecution,
+                                    .steering = &steering,
+                                    .following = &selectedFollowing};
+    if (category == 4)
+        values.following = NULL;
+    RgnNavigationProfileSections common = {&values, 128, 8, 65536};
+    RgnNavigationProfile* root = NULL;
+    RgnNavigationCompositionReport report;
+    REQUIRE(commonRoot(
+                &common, NULL, rgnProfileRequestExecution, &report, &root, 100000, 8, 65536, NULL)
+                == rgnReady
+            && root);
+    const uint64_t used = report.work, followingBytes = report.followingPeakBytes;
+    if (category == 3) {
+        commonWeights[0] = 99;
+        selectedExecution.recovery.afterDeviation = rgnRecoveryStop;
+    }
+    if (category == 0 || category == 3) {
+        for (uint32_t repair = 0; repair < 2; ++repair) {
+            RgnNavigationSectionInfo info;
+            REQUIRE(rgnNavigationProfileInspectSections(root, repair, &info) == rgnReady);
+            REQUIRE(info.execution.hasRecovery
+                    && info.execution.recovery.afterDeviation == rgnRecoveryReplan
+                    && info.execution.recovery.afterStaleInput == rgnRecoveryWaitForObservation
+                    && !(info.origins.profile & rgnProfileRequestExecution)
+                    && !(info.origins.request & rgnProfileRequestExecution)
+                    && info.following.weights[0] == 1 && info.following.maximumRecoveryPhases == 4
+                    && !(info.origins.profile & rgnProfileRequestFollowing));
+        }
+    } else if (category == 1) {
+        navigation.repairRevision = (RgnRevision){204, 1};
+        RgnNavigationSections replace = {.execution = &execution};
+        RgnNavigationProfile* child = NULL;
+        accepted(root, &replace, &child);
+        RgnNavigationSectionInfo info;
+        REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady
+                && !info.execution.hasRecovery
+                && (info.origins.request & rgnProfileRequestExecution));
+        REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+        navigation.repairRevision = (RgnRevision){0};
+    } else if (category == 4) {
+        RgnPlanReport planned;
+        RgnPlan* plan = open(root, &planned);
+        REQUIRE(planned.status == rgnReady);
+        drive(plan);
+        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+    }
+    REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+    root = NULL;
+    if (category == 2) {
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, used, 8, followingBytes, NULL)
+                    == rgnReady
+                && root);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, used - 1, 8, followingBytes, NULL)
+                    == rgnWorkLimit
+                && !root);
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, 100000, 2, 65536, NULL)
+                    == rgnMemoryLimit
+                && !root);
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, 100000, 8, followingBytes - 1, NULL)
+                    == rgnMemoryLimit
+                && !root);
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, 100000, 0, 65536, NULL)
+                    == rgnMemoryLimit
+                && !root);
+        common.maximumFollowingBytes = followingBytes - 1;
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, 100000, 8, 65536, NULL)
+                    == rgnMemoryLimit
+                && !root);
+        common.maximumFollowingBytes = 65536;
+        RgnNavigationSections profileValues = {.execution = &execution};
+        const RgnNavigationProfileSections profile = {&profileValues, 128, 8, 65536};
+        selectedExecution.maximumStep = NAN;
+        REQUIRE(commonRoot(&common, &profile, 0, &report, &root, 100000, 8, 65536, NULL)
+                    == rgnInvalid
+                && !root);
+        selectedExecution.maximumStep = .0625;
+        const uint32_t strategy = rgnAStar;
+        const RgnNavigationIncremental incrementalValues = {rgnLpaStar, 0, 65536, 128};
+        values.strategy = &strategy;
+        values.incremental = &incrementalValues;
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, 100000, 8, 65536, NULL) == rgnInvalid
+                && !root);
+        values.strategy = NULL;
+        values.incremental = NULL;
+    }
+    if (category == 0) {
+        const RgnFollowingSettings inactive = {0};
+        const RgnNavigationOptions legacy = {.following = &inactive};
+        REQUIRE(commonRoot(&common, NULL, 0, &report, &root, 100000, 8, 65536, &legacy) == rgnReady
+                && root);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+    }
+}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
     const char* categories[] = {
@@ -928,6 +1070,7 @@ int main(int argc, char** argv) {
         if (!strcmp(argv[1], categories[category])) {
             composed(category);
             recoverySections(category);
+            commonSections(category);
         }
     if (!strcmp(argv[1], "resolution"))
         resolution();

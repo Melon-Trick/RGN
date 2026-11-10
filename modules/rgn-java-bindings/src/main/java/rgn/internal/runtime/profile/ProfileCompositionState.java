@@ -51,7 +51,8 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     private PlanSmoothing.Parameters smoothing;
     private SteeringChoice choice;
     private SteeringChoice commonChoice;
-    private SteeringSettings commonSettings;
+    private NavigationSections common;
+    private NavigationProfile.ConfigurationLimits commonLimits;
     private SteeringSettings steering;
     private Avoidance avoidance;
     private SteeringChoice steeringChoice;
@@ -126,7 +127,8 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
         repairRevision = null;
         smoothing = null;
         steering = null;
-        commonSettings = null;
+        common = null;
+        commonLimits = null;
         avoidance = null;
         literalBytes = 0;
         following = null;
@@ -180,17 +182,24 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     SteeringChoice commonChoice() {
         return commonChoice;
     }
-    SteeringSettings commonSettings() {
-        return commonSettings;
+    NavigationSections common() {
+        return common;
     }
-    void commonSteering(SteeringSettings value, SteeringChoice choice) {
+    NavigationProfile.ConfigurationLimits commonLimits() {
+        return commonLimits;
+    }
+    void common(NavigationSections value, NavigationProfile.ConfigurationLimits limits) {
         mutate(() -> {
             Objects.requireNonNull(value);
-            var captured = NativeSteeringChoice.share(Objects.requireNonNull(choice),
-                                                      settings.maximumWireBytes());
+            Objects.requireNonNull(limits);
+            var selected = value.steeringChoice().orElse(null);
+            var captured = selected == null
+                               ? null
+                               : NativeSteeringChoice.share(selected, settings.maximumWireBytes());
             var previous = commonChoice;
             commonChoice = captured;
-            commonSettings = Objects.requireNonNull(value);
+            common = value;
+            commonLimits = limits;
             if (previous != null)
                 previous.close();
         });

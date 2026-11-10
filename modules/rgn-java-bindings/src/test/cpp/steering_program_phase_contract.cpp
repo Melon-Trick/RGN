@@ -292,24 +292,22 @@ struct Fixture {
         move.entry.movement = model;
         const RgnNavigationSteering settings{2, 8, 0, 1, 4, 65536};
         const RgnSteeringChoice choice{nullptr, program.handle};
-        const RgnNavigationSteeringLayers layers{&settings, &choice, nullptr, nullptr};
+        const RgnNavigationSections common{.steering = &settings};
+        const RgnNavigationProfileSections commonInput{&common, 128, 0, 0};
         const RgnNavigationProfileComposition composition{
             {190, 1}, {200, 2}, {8192, 8, 8, 8, 8, 65536}, {128, 8, 65536}, 128};
         const RgnNavigationProfileOptions options{};
         RgnNavigationCompositionReport report{};
-        require(rgnNavigationProfileComposeSteering(&root,
-                                                    &move,
-                                                    1,
-                                                    &move.entry.key,
-                                                    1,
-                                                    &options,
-                                                    nullptr,
-                                                    &composition,
-                                                    nullptr,
-                                                    &layers,
-                                                    &profile,
-                                                    &report)
-                    == rgnReady,
+        const RgnNavigationProfileAssembly assembly{.input = &root,
+                                                    .catalogue = &move,
+                                                    .catalogueCount = 1,
+                                                    .selection = &move.entry.key,
+                                                    .selectionCount = 1,
+                                                    .options = &options,
+                                                    .composition = &composition,
+                                                    .common = &commonInput,
+                                                    .commonChoice = &choice};
+        require(rgnNavigationProfileAssemble(&assembly, &profile, &report) == rgnReady,
                 "profile owns program");
     }
     RgnStatus prepare(bool retained,

@@ -64,6 +64,10 @@ struct Profile {
         }
     }
 };
+struct ChoiceLayers {
+    const RgnNavigationSteering* commonSettings{};
+    const RgnSteeringChoice *common{}, *profile{}, *composition{};
+};
 struct Root {
     RgnNavigationProfileInput input{};
     RgnNamedProfileMove movement{};
@@ -102,22 +106,26 @@ struct Root {
         model.endpoints = rgnSupportRequired;
         options.allowedRequestSections = rgnProfileRequestSteeringRecipe;
     }
-    RgnStatus compose(const RgnNavigationSteeringLayers& layers,
+    RgnStatus compose(const ChoiceLayers& layers,
                       Profile& output,
                       RgnNavigationCompositionReport& report,
                       const RgnNavigationSections* additions = nullptr) {
-        return rgnNavigationProfileComposeSteering(&input,
-                                                   &movement,
-                                                   1,
-                                                   &movement.entry.key,
-                                                   1,
-                                                   &options,
-                                                   nullptr,
-                                                   configured ? nullptr : &composition,
-                                                   additions,
-                                                   &layers,
-                                                   &output.handle,
-                                                   &report);
+        const RgnNavigationSections common{.steering = layers.commonSettings};
+        const RgnNavigationProfileSections commonInput{&common, 128, 0, 0};
+        const RgnNavigationProfileAssembly assembly{
+            .input = &input,
+            .catalogue = &movement,
+            .catalogueCount = 1,
+            .selection = &movement.entry.key,
+            .selectionCount = 1,
+            .options = &options,
+            .composition = configured ? nullptr : &composition,
+            .common = layers.commonSettings ? &commonInput : nullptr,
+            .additions = additions,
+            .commonChoice = layers.common,
+            .profileChoice = layers.profile,
+            .compositionChoice = layers.composition};
+        return rgnNavigationProfileAssemble(&assembly, &output.handle, &report);
     }
 };
 const RgnNavigationSteering settings{3, 8, .1, 1, 4, 65536};
@@ -356,7 +364,7 @@ void ownership() {
 void resources() {
     Sources source;
     const RgnSteeringChoice program{nullptr, source.program};
-    const RgnNavigationSteeringLayers layers{&settings, &program, nullptr, nullptr};
+    const ChoiceLayers layers{&settings, &program, nullptr, nullptr};
     Root root;
     Profile witness;
     RgnNavigationCompositionReport report{};

@@ -241,18 +241,15 @@ static void sharedProfile(void) {
                                                          .search = &search};
     const RgnNavigationProfileOptions options = {0};
     RgnNavigationCompositionReport composed;
-    require(rgnNavigationProfileCompose(&composedInput,
-                                        &entry,
-                                        1,
-                                        &model.key,
-                                        1,
-                                        &options,
-                                        NULL,
-                                        &composition,
-                                        &profile,
-                                        &composed)
-                    == rgnReady
-                && profile && composed.work > 0 && composed.work <= composedInput.work,
+    const RgnNavigationProfileAssembly assembly = {.input = &composedInput,
+                                                   .catalogue = &entry,
+                                                   .catalogueCount = 1,
+                                                   .selection = &model.key,
+                                                   .selectionCount = 1,
+                                                   .options = &options,
+                                                   .composition = &composition};
+    require(rgnNavigationProfileAssemble(&assembly, &profile, &composed) == rgnReady && profile
+                && composed.work > 0 && composed.work <= composedInput.work,
             "compose native Volume routing once with explicit capture/setup limits");
     RgnVolumeProfileRequest request = {.world = fixture.world,
                                        .request = fixture.request,

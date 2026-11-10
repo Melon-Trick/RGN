@@ -37,13 +37,15 @@ public final class ProfileComposition {
     /** Native grants and Java wire have separate, explicit bounds; VM overhead is excluded. */
     public record
         Settings(Revisions revisions, SetupLimits setup, CaptureLimits capture,
-                 StagingLimits staging, long maximumStrategyKeyBytes, long maximumWireBytes) {
+                 StagingLimits staging, long maximumStrategyKeyBytes, long maximumWireBytes,
+                 long maximumFollowingCandidates, long maximumFollowingBytes) {
         public Settings {
             Objects.requireNonNull(revisions);
             Objects.requireNonNull(setup);
             Objects.requireNonNull(capture);
             Objects.requireNonNull(staging);
-            nonnegative(maximumStrategyKeyBytes, maximumWireBytes);
+            nonnegative(maximumStrategyKeyBytes, maximumWireBytes, maximumFollowingCandidates,
+                        maximumFollowingBytes);
         }
     }
     public record CaptureStatistics(long work, long keyBytes, long passes, long weights,

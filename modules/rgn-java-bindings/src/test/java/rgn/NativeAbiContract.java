@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnNavigationProfileAssembly;
 import rgn.internal.ffm.RgnNavigationStopInfo;
 import rgn.internal.ffm.RgnNavigationStopConnector;
 import rgn.internal.ffm.RgnNavigationStopSetupLimits;
@@ -67,7 +68,8 @@ public final class NativeAbiContract {
                           "RgnNavigationStopInfo",
                           "RgnNavigationStopConnector",
                           "RgnNavigationStopSetupLimits",
-                          "RgnNavigationStopSetupReport"};
+                          "RgnNavigationStopSetupReport",
+                          "RgnNavigationProfileAssembly"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -140,7 +142,10 @@ public final class NativeAbiContract {
              RgnNavigationStopSetupLimits.maximumKeyBytes$offset()},
             {RgnNavigationStopSetupReport.sizeof(),
              RgnNavigationStopSetupReport.layout().byteAlignment(),
-             RgnNavigationStopSetupReport.status$offset()}};
+             RgnNavigationStopSetupReport.status$offset()},
+            {RgnNavigationProfileAssembly.sizeof(),
+             RgnNavigationProfileAssembly.layout().byteAlignment(),
+             RgnNavigationProfileAssembly.maximumFollowingBytes$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))

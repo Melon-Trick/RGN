@@ -137,19 +137,25 @@ public final class NavigationContextContract {
         return flying ? NavigationContext.volume(VOLUME, host, limits)
                       : NavigationContext.ground(GROUND, host, limits);
     }
-    static NavigationProfile profile(boolean flying) {
+    static NavigationProfile.Builder profileBuilder(boolean flying,
+                                                    ProfileComposition.Settings settings) {
         var motion = new CubicMovement(
             new Revision(3, 1), 100, 100, 100, 10, 100, 2, 1, 0, 0, MovementMetric.SPATIAL,
             flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
             flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED);
-        try (var builder = NavigationProfile.profile()) {
+        var builder =
+            settings == null ? NavigationProfile.profile() : NavigationProfile.profile(settings);
+        return builder
+            .movements(List.of(new NamedMove("host.custom", motion, OptionalDouble.of(100))),
+                       List.of("host.custom"))
+            .routing(SearchStrategy.A_STAR)
+            .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
+            .limits(new NavigationProfile.Limits(1024, 2048, 1 << 22, 1 << 20, 1 << 20, 128,
+                                                 1 << 20, 1 << 20, 65536));
+    }
+    static NavigationProfile profile(boolean flying) {
+        try (var builder = profileBuilder(flying, null)) {
             return builder
-                .movements(List.of(new NamedMove("host.custom", motion, OptionalDouble.of(100))),
-                           List.of("host.custom"))
-                .routing(SearchStrategy.A_STAR)
-                .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
-                .limits(new NavigationProfile.Limits(1024, 2048, 1 << 22, 1 << 20, 1 << 20, 128,
-                                                     1 << 20, 1 << 20, 65536))
                 .repair(new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR,
                                            1 << 20, 128))
                 .resolve(new Revision(200, 1), new Revision(201, 1),
@@ -527,7 +533,8 @@ public final class NavigationContextContract {
                                              new Revision(200, 2)),
             new NavigationProfile.SetupLimits(work, 262144, 1, 64, 8192, 8192),
             new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
-            new ProfileComposition.StagingLimits(4096, 8, stagingBytes, weights), 128, wire);
+            new ProfileComposition.StagingLimits(4096, 8, stagingBytes, weights), 128, wire, 32,
+            65536);
     }
     private static ProfileComposition.Settings chainSettings() {
         return chainSettings(WORK, 65536, 3, 65536);
@@ -541,21 +548,10 @@ public final class NavigationContextContract {
                                                           ProfileComposition.Settings settings,
                                                           List<Double> weights, boolean duringPhase,
                                                           boolean permit) {
-        var motion = new CubicMovement(
-            new Revision(3, 1), 100, 100, 100, 10, 100, 2, 1, 0, 0, MovementMetric.SPATIAL,
-            flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
-            flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED);
-        var builder = NavigationProfile.profile(settings);
+        var builder = profileBuilder(flying, settings);
         boolean success = false;
         try {
-            builder
-                .movements(List.of(new NamedMove("host.custom", motion, OptionalDouble.of(100))),
-                           List.of("host.custom"))
-                .routing(SearchStrategy.A_STAR)
-                .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
-                .limits(new NavigationProfile.Limits(1024, 2048, 1 << 22, 1 << 20, 1 << 20, 128,
-                                                     1 << 20, 1 << 20, 65536))
-                .routing()
+            builder.routing()
                 .repair(new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR,
                                            1 << 20, 128))
                 .end()
@@ -761,8 +757,8 @@ public final class NavigationContextContract {
                 recoveryJourney(flying, repair, false, false);
             }
     }
-    private static void recoverAndStop(MovementExecution execution, ExecutionDriver physical,
-                                       Action action, boolean retarget) {
+    static void recoverAndStop(MovementExecution execution, ExecutionDriver physical, Action action,
+                               boolean retarget) {
         var begin = execution.propose(physical.current, .125).command().orElseThrow();
         execution.acknowledge(physical.apply(begin, references(execution, begin)));
         var advance = execution.propose(physical.current, .125).command().orElseThrow();

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include "steering_program.h"
+#include <algorithm>
 #include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
 
@@ -251,10 +252,12 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   const RgnNavigationProfileSections* configuration,
                   const RgnNavigationProfileComposition* composition,
                   RgnNavigationCompositionReport* compositionReport,
-                  const RgnNavigationSections* additionalSections,
-                  const RgnNavigationSteeringLayers* steeringLayers) {
+                  const RgnNavigationProfileAssembly* assembly) {
+    const auto* additionalSections = assembly ? assembly->additions : nullptr;
+    const auto* common = assembly ? assembly->common : nullptr;
     const auto strategy = strategyKey(input.strategy);
-    if (strategy.empty())
+    if (strategy.empty()
+        && !(common && common->values && (common->values->strategy || common->values->incremental)))
         return rgnInvalid;
     const auto repairStrategy =
         repair ? incrementalStrategyKey(repair->strategy) : std::string_view{};
@@ -315,32 +318,74 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
          input.maximumStep,
          input.samplingBytes},
         input.pathBytes};
-    if (const auto status =
-            configureProfileOptions(values,
-                                    options,
-                                    orientation ? &orientation->axes : nullptr,
-                                    orientation ? orientation->avoidance : nullptr,
-                                    orientation ? orientation->frame : RgnRevision{},
-                                    work);
+    if (const auto status = configureProfileOptions(
+            values,
+            options,
+            orientation ? &orientation->axes : nullptr,
+            orientation ? orientation->avoidance : nullptr,
+            orientation ? orientation->frame : RgnRevision{},
+            work,
+            common && common->values ? requestedSections(*common->values, assembly->commonChoice)
+                                     : 0);
         status != rgnReady)
         return status;
-    if (steeringLayers && composition) {
-        const RgnNavigationSections common{.steering = steeringLayers->commonSettings};
+    if (common || (assembly && assembly->commonChoice)) {
+        if (common && !common->values)
+            return rgnInvalid;
+        const RgnNavigationSections empty{};
+        const auto& sections = common ? *common->values : empty;
+        if (sections.strategy && sections.incremental)
+            return rgnInvalid;
         NavigationOverrides converted;
         RgnNavigationResolutionLimits sectionLimits{};
-        sectionLimits.maximumStrategyKeyBytes = composition->maximumStrategyKeyBytes;
-        if (const auto status = readNavigationSections(
-                common, sectionLimits, {}, converted, work, steeringLayers->common);
+        sectionLimits.maximumStrategyKeyBytes =
+            common ? common->maximumKeyBytes : composition->maximumStrategyKeyBytes;
+        sectionLimits.followingCandidates = common ? common->maximumFollowingCandidates : 0;
+        if (const auto status = readNavigationSections(sections,
+                                                       sectionLimits,
+                                                       orientation ? revision(orientation->frame)
+                                                                   : SourceRevision{},
+                                                       converted,
+                                                       work,
+                                                       assembly->commonChoice);
             status != rgnReady)
             return status;
-        // Four fixed roles: O(1) conversion/stack and shared choice acquisition.
-        // Explicit common settings replace the entire legacy-derived block.
-        // Native capture/resolution costs and inherited payloads are separate.
+        // Fixed typed common blocks: O(1) assembly over the shared decoder.
+        // Key/pass/weight copies retain their charged O(K+P+W) capture costs;
+        // standard value allocations, choices and model/host costs are separate.
+        // This constructs ONE common value, never a profile-origin override.
+        if (converted.strategy)
+            values.strategy = std::move(*converted.strategy);
+        if (converted.checks)
+            values.checks = *converted.checks;
+        if (converted.sequence)
+            values.sequence = *converted.sequence;
+        if (converted.execution)
+            values.execution = *converted.execution;
         if (converted.steering)
-            values.steering = converted.steering;
-        values.steeringChoice = std::move(converted.steeringChoice);
+            values.steering = std::move(converted.steering);
+        if (converted.smoothing)
+            values.smoothing = std::move(converted.smoothing);
+        if (converted.following)
+            values.following = std::move(converted.following);
+        if (converted.steeringAvoidance)
+            values.steeringAvoidance = converted.steeringAvoidance;
+        if (converted.steeringChoice)
+            values.steeringChoice = std::move(converted.steeringChoice);
+        if (sections.incremental) {
+            const auto& incremental = *sections.incremental;
+            const auto key = incrementalStrategyKey(incremental.strategy);
+            if (!work.consume(key.size()))
+                return rgnWorkLimit;
+            values.strategy = std::string(key);
+            values.incremental =
+                NavigationIncrementalResources{incremental.scratchBytes, incremental.changedStates};
+        }
+        if (common && (sections.strategy || sections.incremental)
+            && values.strategy.size() > common->maximumKeyBytes)
+            return rgnMemoryLimit;
     }
-    auto maximumKeyBytes = std::max(strategy.size(), repairStrategy.size());
+    auto maximumKeyBytes = std::max(values.strategy.size(), repairStrategy.size());
     if (values.smoothing) {
         for (const auto& key : values.smoothing->strategies())
             maximumKeyBytes = std::max(maximumKeyBytes, key.size());
@@ -349,7 +394,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     if (following)
         maximumKeyBytes = std::max(maximumKeyBytes, std::size_t{following->maximumKeyBytes});
     NavigationOverrides profileValues;
-    const auto* profileChoice = steeringLayers ? steeringLayers->profile : nullptr;
+    const auto* profileChoice = assembly ? assembly->profileChoice : nullptr;
     if (configuration || profileChoice) {
         if (configuration && !configuration->values)
             return rgnInvalid;
@@ -374,7 +419,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         maximumKeyBytes = sectionLimits.maximumStrategyKeyBytes;
     }
     NavigationOverrides additions;
-    const auto* compositionChoice = steeringLayers ? steeringLayers->composition : nullptr;
+    const auto* compositionChoice = assembly ? assembly->compositionChoice : nullptr;
     if (additionalSections || compositionChoice) {
         // Three fixed roles: O(1) conversion/stack, no copied recipe key payload.
         // The shared reader charges present descriptors; the native subchain
@@ -411,16 +456,28 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         maximumKeyBytes = composition->maximumStrategyKeyBytes;
     limits.maximumBytes = input.selectionBytes;
     const auto profileRevision = revision(input.profile);
+    auto followingCandidates = configuration ? configuration->maximumFollowingCandidates
+                                             : (following ? following->maximumCandidates : 0);
+    auto followingBytes = configuration ? configuration->maximumFollowingBytes
+                                        : (following ? following->maximumConfigurationBytes : 0);
+    if (assembly) {
+        followingCandidates = assembly->maximumFollowingCandidates;
+        followingBytes = assembly->maximumFollowingBytes;
+        // Fixed layer precedence selects only the publication cap; the native
+        // resolver still validates ALL supplied layers under the global grant.
+        // O(1) time/stack, no maxima inferred and no work/memory grant growth.
+        if (additions.following)
+            followingBytes =
+                std::min(followingBytes, uint64_t{additions.following->maximumPolicyBytes});
+        else if (configuration && configuration->values->following)
+            followingBytes = std::min(followingBytes, configuration->maximumFollowingBytes);
+        else if (common && common->values->following)
+            followingBytes = std::min(followingBytes, common->maximumFollowingBytes);
+        else if (following)
+            followingBytes = std::min(followingBytes, following->maximumConfigurationBytes);
+    }
     const NavigationResolutionLimits resolution{
-        maximumKeyBytes,
-        limits,
-        additions.following ? additions.following->selection.maximumCandidates
-                            : (configuration ? configuration->maximumFollowingCandidates
-                                             : (following ? following->maximumCandidates : 0)),
-        additions.following
-            ? additions.following->maximumPolicyBytes
-            : (configuration ? configuration->maximumFollowingBytes
-                             : (following ? following->maximumConfigurationBytes : 0))};
+        maximumKeyBytes, limits, followingCandidates, followingBytes};
     auto builder =
         NavigationConfigurationBuilder()
             .common(values, composition ? revision(composition->common) : profileRevision)
@@ -490,8 +547,7 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         const RgnNavigationProfileSections* profileSections = nullptr,
                         const RgnNavigationProfileComposition* composition = nullptr,
                         RgnNavigationCompositionReport* compositionReport = nullptr,
-                        const RgnNavigationSections* additionalSections = nullptr,
-                        const RgnNavigationSteeringLayers* steeringLayers = nullptr) {
+                        const RgnNavigationProfileAssembly* assembly = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -527,8 +583,7 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          profileSections,
                          composition,
                          compositionReport,
-                         additionalSections,
-                         steeringLayers);
+                         assembly);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
@@ -759,66 +814,9 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
         valid ? options->configuration : nullptr);
 }
 
-RgnStatus rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
-                                      const RgnNamedProfileMove* catalogue,
-                                      uint64_t catalogueCount,
-                                      const RgnSteeringKey* selection,
-                                      uint64_t selectionCount,
-                                      const RgnNavigationProfileOptions* options,
-                                      const RgnMovementRequestPolicy* policy,
-                                      const RgnNavigationProfileComposition* composition,
-                                      RgnNavigationProfile** profile,
-                                      RgnNavigationCompositionReport* report) {
-    return rgnNavigationProfileComposeSections(input,
-                                               catalogue,
-                                               catalogueCount,
-                                               selection,
-                                               selectionCount,
-                                               options,
-                                               policy,
-                                               composition,
-                                               nullptr,
-                                               profile,
-                                               report);
-}
-
-RgnStatus rgnNavigationProfileComposeSections(const RgnNavigationProfileInput* input,
-                                              const RgnNamedProfileMove* catalogue,
-                                              uint64_t catalogueCount,
-                                              const RgnSteeringKey* selection,
-                                              uint64_t selectionCount,
-                                              const RgnNavigationProfileOptions* options,
-                                              const RgnMovementRequestPolicy* policy,
-                                              const RgnNavigationProfileComposition* composition,
-                                              const RgnNavigationSections* additions,
-                                              RgnNavigationProfile** profile,
-                                              RgnNavigationCompositionReport* report) {
-    return rgnNavigationProfileComposeSteering(input,
-                                               catalogue,
-                                               catalogueCount,
-                                               selection,
-                                               selectionCount,
-                                               options,
-                                               policy,
-                                               composition,
-                                               additions,
-                                               nullptr,
-                                               profile,
-                                               report);
-}
-
-RgnStatus rgnNavigationProfileComposeSteering(const RgnNavigationProfileInput* input,
-                                              const RgnNamedProfileMove* catalogue,
-                                              uint64_t catalogueCount,
-                                              const RgnSteeringKey* selection,
-                                              uint64_t selectionCount,
-                                              const RgnNavigationProfileOptions* options,
-                                              const RgnMovementRequestPolicy* policy,
-                                              const RgnNavigationProfileComposition* composition,
-                                              const RgnNavigationSections* additions,
-                                              const RgnNavigationSteeringLayers* steeringLayers,
-                                              RgnNavigationProfile** profile,
-                                              RgnNavigationCompositionReport* report) {
+RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly* assembly,
+                                       RgnNavigationProfile** profile,
+                                       RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -827,22 +825,27 @@ RgnStatus rgnNavigationProfileComposeSteering(const RgnNavigationProfileInput* i
         return rgnInvalid;
     }
     *report = {};
+    if (!assembly) {
+        if (profile)
+            *profile = nullptr;
+        return report->status = rgnInvalid;
+    }
+    const auto* options = assembly->options;
+    const auto* policy = assembly->policy;
+    const auto* composition = assembly->composition;
+    const bool valid = validProfileOptions(options, policy)
+                       && !(options->repair && composition && composition->repair)
+                       && (composition
+                           || (!assembly->common && !assembly->commonChoice && !assembly->additions
+                               && !assembly->compositionChoice))
+                       && (!assembly->profileChoice || options->configuration || composition);
     uint64_t work{};
-    // Configured profiles use the same resolver/grant without fabricating capture
-    // revisions or staging limits. Only the existing profile layer is allowed:
-    // O(1) checks/state; payload conversion and resolution retain their own costs.
-    const bool configuredChoice = !composition && steeringLayers && options
-                                  && options->configuration && steeringLayers->profile
-                                  && !steeringLayers->commonSettings && !steeringLayers->common
-                                  && !steeringLayers->composition && !additions;
-    const bool valid = validProfileOptions(options, policy) && (composition || configuredChoice)
-                       && !(options->repair && composition && composition->repair);
     const auto status = createProfile(
-        valid ? input : nullptr,
-        catalogue,
-        catalogueCount,
-        selection,
-        selectionCount,
+        valid ? assembly->input : nullptr,
+        assembly->catalogue,
+        assembly->catalogueCount,
+        assembly->selection,
+        assembly->selectionCount,
         valid ? options->navigation : nullptr,
         profile,
         &work,
@@ -863,9 +866,7 @@ RgnStatus rgnNavigationProfileComposeSteering(const RgnNavigationProfileInput* i
         valid ? options->configuration : nullptr,
         valid ? composition : nullptr,
         report,
-        valid ? additions : nullptr,
-        valid ? steeringLayers : nullptr);
+        valid ? assembly : nullptr);
     report->work = work;
-    report->status = status;
-    return status;
+    return report->status = status;
 }

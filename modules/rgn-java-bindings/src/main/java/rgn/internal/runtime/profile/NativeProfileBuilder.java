@@ -194,9 +194,9 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         return composition == null ? capturedChoice : composition.choice();
     }
     @Override
-    public NativeProfileBuilder commonSteering(SteeringSettings value, SteeringChoice choice) {
+    public NativeProfileBuilder common(NavigationSections value, ConfigurationLimits limits) {
         requireComposition();
-        composition.commonSteering(value, choice);
+        composition.common(value, limits);
         return this;
     }
     @Override

@@ -60,7 +60,7 @@ public final class ProfileCompositionContract {
                                              new Revision(202, 1)),
             new NavigationProfile.SetupLimits(work, input, 4, 64, 8192, 8192),
             new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
-            new ProfileComposition.StagingLimits(4096, 8, 65536), 128, wire);
+            new ProfileComposition.StagingLimits(4096, 8, 65536), 128, wire, 32, 65536);
     }
     static ProfileComposition.Settings settings() {
         return settings(100000, 262144, 65536);

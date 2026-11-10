@@ -116,7 +116,8 @@ RgnStatus configureProfileOptions(rgn::NavigationSettings&,
                                   const RgnOrientedFollowingAxes*,
                                   const RgnFollowingAvoidanceSettings*,
                                   RgnRevision frame,
-                                  rgn::WorkBudget&);
+                                  rgn::WorkBudget&,
+                                  uint32_t replacedSections = 0);
 bool groundInputWithinLimits(const RgnGroundInput&,
                              uint64_t triangleCount,
                              uint64_t moveCount) noexcept;
