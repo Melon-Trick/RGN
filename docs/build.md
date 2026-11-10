@@ -9130,3 +9130,89 @@ FlameGraph ou de tous les modes/corps/mouvements. Monde C explicitement sériali
 pas de watcher externe implicite. La façade propriétaire/chaînage Java du
 programme reste à réaliser ; pas de DSL complet déduit des sondes internes.
 Objectif global actif, backlog 17/22 inchangé.
+
+
+<a id="java-steering-program-owner"></a>
+## Programme Java possédé et préférence acquise — T172 P35c2d1
+
+Qualification du 10 novembre 2026 : **six tâches JVM distinctes par OS passent**,
+Windows et Linux x64, en direct et depuis les paquets existants. Le nouveau
+SteeringProgramContract exerce cinq catégories, sans mocks de la bibliothèque :
+
+- values : gardes all/any/not encodées en données, premier match et fallback
+  natifs, trois choix, une acquisition, axes inspectables, parité des préférences
+  seek/flee avec l'appel natif explicite ;
+- acquisition : refus stale avec débit, exception et OutOfMemoryError contenus,
+  cause et branche conservées, coût déclaré au refus/exception, dépassement ignoré
+  ou crédit négatif refusé sans remboursement ni calcul de préférence ;
+- ownership : recettes sources fermées avant build, snapshot immuable après close,
+  programme partagé indépendant, pins contre close/compose réentrants, thread
+  étranger, vue de callback expirée, builder abandonné, Create/close de captures
+  réentrants puis libération explicite hors callback ;
+- validity : recette contradictoire, couple status/issue inconnu, donnée ready
+  absente, résultat source null, garde non finie validée en C++, fallback requis,
+  builder terminal non réutilisable ;
+- resources : setup et runtime exacts puis crédit/octet de moins, payloads guard/
+  program/conversion distincts, wire de setup/capture/partage, plafonds de choix/
+  profondeur et zéro crédit. Forêt sans garde acceptée avec son vrai stockage
+  natif : zéro nœud ne signifie pas zéro octet du propriétaire.
+
+Les quatre régressions sont SteeringRecipeContract et SteeringCompositionContract,
+chacune en direct/paquet ; elles couvrent les codecs d'axes/gardes et leurs modes
+consommateurs. Le test programme rejoint aussi le check existant ; cet agrégat
+n'a pas été lancé. Aucun C++, ABI ou FFM changé/régénéré, aucune campagne globale
+native, Studio ou Paper. Même arbres, binaires générés et paquets remis à jour.
+
+~~~text
+:rgn-java-bindings:testSteeringProgramJava
+:rgn-java-bindings:testSteeringProgramPackage
+:rgn-java-bindings:testSteeringRecipeJava
+:rgn-java-bindings:testSteeringRecipePackage
+:rgn-java-bindings:testSteeringCompositionJava
+:rgn-java-bindings:testSteeringCompositionPackage
+~~~
+
+Ces six tâches sont passées ensemble à Gradle 9.7.1/JDK 25, offline/no-daemon,
+avec exclusions -x :rgn-kernel:buildNative -x :rgn-java-bindings:buildNative
+-x :rgn-java-bindings:generateFfm. Linux réutilise le project-cache-dir
+build/gradle/root/cache. Windows direct hérite du runtime MinGW configuré ;
+les tests de paquet n'ont que System32 au PATH. Le warning Linux de chargement
+du JAR reste le test négatif déjà documenté, pas le chargement de librgn_java.so.
+
+Une première invocation Linux a compilé puis échoué au démarrage du processus
+JVM, avant le test. La relance ciblée avec stacktrace puis les six tâches ont
+passé sans changement de source ; cause de ce défaut de lancement non établie.
+Aucun retry n'est introduit dans le produit ou son code de test.
+
+Fixture à trois choix/deux racines/cinq nœuds, recettes préconstruites exclues :
+
+| Compteur de setup | Windows x64 | Linux x64 |
+| --- | ---: | ---: |
+| Crédits adaptation + Create natif | 35 | 35 |
+| Guard résident / pic | 384 / 384 | 384 / 384 |
+| Programme résident / pic | 192 / 224 | 192 / 224 |
+| Pic conversion native | 240 | 240 |
+| Contrôleurs de quota | 96 | 96 |
+| Handle programme | 24 | 24 |
+| Octets wire acquis, captures comprises | 456 | 456 |
+| Pic handles de recettes capturés | 72 | 72 |
+
+Trois crédits d'acquisition des handles et cinq d'encodage précèdent le restant
+fourni au Create natif (27). Les limites exactes simultanées passent ; les
+insuffisances refusent sans owner publié. Une réservation impossible ne gonfle
+pas used au plafond : elle mémorise exhaustion. VM, stub FFM, allocateurs,
+retrait du dernier partage et payloads hérités restent hors ces compteurs ;
+aucune mesure de RSS/temps CPU ou amélioration de débit n'en découle.
+
+Les quatre nouvelles classes Java sont formatées/vérifiées avec clang-format
+22.1.8 local, langage Java, LLVM/indentation 4/colonne 100, sans tri des imports
+ou réécriture des commentaires ; contrôle des espaces seuls et idempotence.
+C++ non modifié : pas de prétendu audit clang-tidy ou recompilation kernel.
+git diff --check conforme ; steering utilisateur conservé, SHA256
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+[Décisions, alternatives et trois travaux sources](architecture.md#java-steering-program-owner),
+[contrat et exemple](kernel.md#java-steering-program-owner).
+La composition physique et les couches/chaînes Java du programme restent dans
+P35c2d ; ce lot n'est ni leur qualification ni le DSL complet. Backlog global
+17/22 inchangé, objectif Codex actif.

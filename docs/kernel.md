@@ -12954,3 +12954,59 @@ de physique/validation/allocateur restent distincts et débités normalement.
 [Décisions, alternatives, sources](architecture.md#steering-program-phase-transport),
 [qualification ciblée](build.md#steering-program-phase-transport).
 La façade Java du programme et le grand DSL complet restent ouverts.
+
+
+<a id="java-steering-program-owner"></a>
+## Programme Java : owner et acquisition — T172 P35c2d1
+
+U06/U19/U25 : SteeringProgram reflète le SteeringProgramBuilder/bind natif.
+Il ne sélectionne ni n'évalue de garde en Java. Le contrat expose Limits,
+Builder AutoCloseable, Snapshot immuable, Report, share et compose. La branche
+et le diagnostic natifs sont conservés même si le source refuse avant epoch.
+L'acquisition reçoit les axes possédés de la recette choisie par le kernel,
+son index et le crédit restant ; aucune composition inactive n'est encodée.
+
+Le builder partage chaque recette dès when/otherwise et conserve les gardes
+comme valeurs immuables bornées. Les recettes sources peuvent être fermées avant
+build. Un programme réussi est indépendant des captures et de leur builder.
+Après échec ou abandon, close libère les captures sur leur thread ; une fermeture
+réentrante refusée reste à refaire explicitement après l'appel. Les snapshots
+restent lisibles après fermeture, et share conserve les mêmes payloads natifs.
+
+Exemple avec limites, garde, recettes et observations fournis par l'application :
+
+~~~java
+try (var setup = SteeringProgram.builder(limits);
+     var program = setup.when(guard, firstRecipe)
+                       .otherwise(fallbackRecipe)
+                       .build().program().orElseThrow()) {
+    var result = program.compose(input, acquisition -> {
+        if (!acquisition.consume(observationCost))
+            return SteeringProgram.Observation.refused(Status.WORK_LIMIT, Steering.Issue.NONE);
+        return SteeringProgram.Observation.ready(observations);
+    });
+}
+~~~
+
+Acquisition est valable seulement pendant acquire sur son thread. On peut
+conserver ses valeurs d'axes, pas utiliser la vue après retour. Le source déclare
+honnêtement son travail ; les octets et calculs VM ne sont pas une mesure CPU.
+Son coût est débité au refus et à l'exception. Un consume refusé reste épuisé,
+même ignoré. Evaluation contient la cause d'exception éventuelle, sans la laisser
+traverser l'upcall. La composition, les clés, le couple status/issue et les epochs
+restent contrôlés par le C++ ; aucun fallback implicite après une branche refusée.
+
+Setup Java : O(C+N) adaptation pour C choix et N occurrences de gardes, O(C)
+captures privées et O(D) état du parcours de profondeur D ; wire O(C+N).
+Les expressions héritées, payloads de recettes, VM, métadonnées allocateur et
+stub exécutable FFM restent hors caps de payload/wire. Ces caps ne bornent pas
+le RSS. Le rapport wire additionne les octets acquis pendant ce setup, y compris
+les pointeurs de partage transitoires. Aucun byte de clé n'est reconstruit.
+Préférence : adaptation de callback O(1), encodage du seul payload choisi ;
+sélection/validation/calcul natifs et leur travail restent leurs coûts propres.
+
+[Décisions et sources](architecture.md#java-steering-program-owner),
+[preuves ciblées](build.md#java-steering-program-owner).
+Le programme n'est pas encore raccordé aux couches/chaînes de profil Java ou
+aux prepare/continue Java ; leur transport C existe mais n'est pas une façade.
+Ce n'est ni une admission physique ni l'achèvement du DSL global.

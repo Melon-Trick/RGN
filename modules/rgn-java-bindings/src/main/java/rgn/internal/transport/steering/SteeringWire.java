@@ -8,6 +8,7 @@ import java.lang.foreign.ValueLayout;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -482,24 +483,43 @@ public final class SteeringWire implements SegmentAllocator {
     }
 
     public MemorySegment guardSelection(SteeringGuard.Selection selection, long work) {
-        if (selection.nodes() > work) {
-            throw new Failure(Status.WORK_LIMIT, Issue.NONE);
-        }
-        if (selection.nodes() > (maximumWireBytes - used) / RgnSteeringGuardNode.sizeof()) {
-            throw new Failure(Status.MEMORY_LIMIT, Issue.NONE);
-        }
-        var nodes = selection.nodes() == 0
-            ? MemorySegment.NULL
-            : RgnSteeringGuardNode.allocateArray(selection.nodes(), this);
+        var nodes = guardNodes(selection.branches(), SteeringGuard.Branch::guard, selection.nodes(), work);
         var count = selection.branches().size();
         var choices = RgnSteeringExtendedComposition.allocateArray((long) count + 1, this);
+        for (int choice = 0; choice < count; ++choice)
+            writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, choice),
+                selection.branches().get(choice).composition());
+        writeExtendedComposition(
+            RgnSteeringExtendedComposition.asSlice(choices, count), selection.fallback());
+        var output = RgnSteeringGuardSelection.allocate(this);
+        RgnSteeringGuardSelection.nodes(output, nodes);
+        RgnSteeringGuardSelection.choices(output, choices);
+        RgnSteeringGuardSelection.nodeCount(output, selection.nodes());
+        RgnSteeringGuardSelection.choiceCount(output, (long) count + 1);
+        RgnSteeringGuardSelection.maximumConditions(output, selection.limits().maximumConditions());
+        RgnSteeringGuardSelection.maximumNodes(output, selection.limits().maximumNodes());
+        RgnSteeringGuardSelection.maximumDepth(output, selection.limits().maximumDepth());
+        return output;
+    }
+
+    /** Shared forest encoding: O(N) wire/time and O(D) pending sibling records.
+     * Cached structural counts bound allocation before traversal; no guard is evaluated here.
+     */
+    public <T> MemorySegment guardNodes(List<T> branches, Function<T, SteeringGuard> expressionOf,
+        long nodeCount, long work) {
+        if (nodeCount > work)
+            throw new Failure(Status.WORK_LIMIT, Issue.NONE);
+        if (nodeCount > (maximumWireBytes - used) / RgnSteeringGuardNode.sizeof())
+            throw new Failure(Status.MEMORY_LIMIT, Issue.NONE);
+        var nodes = nodeCount == 0 ? MemorySegment.NULL
+            : RgnSteeringGuardNode.allocateArray(nodeCount, this);
         var pending = new ArrayDeque<GuardVisit>();
-        int choice = 0;
         long root = 0;
         // O(N) conversion and wire bytes. Keep only unvisited siblings, at
         // most O(D) transient Java records for the declared depth D.
-        for (var branch : selection.branches()) {
-            pending.push(new GuardVisit(branch.guard(), root, root));
+        for (var branch : branches) {
+            var expression = expressionOf.apply(branch);
+            pending.push(new GuardVisit(expression, root, root));
             while (!pending.isEmpty()) {
                 var visit = pending.pop();
                 var guard = visit.guard();
@@ -523,21 +543,9 @@ public final class SteeringWire implements SegmentAllocator {
                     pending.push(new GuardVisit(guard.left(), index + 1, index));
                 }
             }
-            root += branch.guard().nodes();
-            writeExtendedComposition(
-                RgnSteeringExtendedComposition.asSlice(choices, choice++), branch.composition());
+            root += expression.nodes();
         }
-        writeExtendedComposition(
-            RgnSteeringExtendedComposition.asSlice(choices, count), selection.fallback());
-        var output = RgnSteeringGuardSelection.allocate(this);
-        RgnSteeringGuardSelection.nodes(output, nodes);
-        RgnSteeringGuardSelection.choices(output, choices);
-        RgnSteeringGuardSelection.nodeCount(output, selection.nodes());
-        RgnSteeringGuardSelection.choiceCount(output, (long) count + 1);
-        RgnSteeringGuardSelection.maximumConditions(output, selection.limits().maximumConditions());
-        RgnSteeringGuardSelection.maximumNodes(output, selection.limits().maximumNodes());
-        RgnSteeringGuardSelection.maximumDepth(output, selection.limits().maximumDepth());
-        return output;
+        return nodes;
     }
 
     private record GuardVisit(SteeringGuard guard, long index, long parent) {}
@@ -691,6 +699,7 @@ public final class SteeringWire implements SegmentAllocator {
             RgnSteeringReport.scratchPeakBytes(report));
     }
     private static final Issue[] issues = new Issue[Issue.values().length];
+    private static final int[] issueCodes = new int[Issue.values().length];
     static {
         issues[RgnNative.rgnSteeringNoIssue()] = Issue.NONE;
         issues[RgnNative.rgnSteeringInvalidInput()] = Issue.INVALID_INPUT;
@@ -717,12 +726,21 @@ public final class SteeringWire implements SegmentAllocator {
         issues[RgnNative.rgnSteeringInsufficientTrail()] = Issue.INSUFFICIENT_TRAIL;
         issues[RgnNative.rgnSteeringMissingRegionCandidate()] = Issue.MISSING_REGION_CANDIDATE;
         issues[RgnNative.rgnSteeringMissingFieldSample()] = Issue.MISSING_FIELD_SAMPLE;
+        for (int code = 0; code < issues.length; ++code) {
+            if (issues[code] == null)
+                throw new LinkageError("Incomplete RGN steering issue catalogue");
+            issueCodes[issues[code].ordinal()] = code;
+        }
+
     }
 
     /** O(1) decode and no per-call allocation; O(I) retained slots for I closed issues. */
     public static Issue issue(int code) {
         return code >= 0 && code < issues.length ? issues[code] : Issue.OTHER;
     }
+
+    /** O(1) inverse of the same owned ABI catalogue, never an assumed enum ordinal. */
+    public static int issue(Issue issue) { return issueCodes[issue.ordinal()]; }
 
     public static ExtendedReport readExtended(Status status, MemorySegment output, long wireBytes) {
         return new ExtendedReport(

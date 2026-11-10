@@ -101,7 +101,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   est qualifiée. Le [programme natif possédé de gardes/recettes](docs/build.md#owned-steering-program)
   est qualifié dans son périmètre ; le [choix typé natif du profil](docs/kernel.md#profile-steering-program)
   impose maintenant recette ou programme à l'ouverture/continuation. Son
-  exposition C/Java reste à réaliser, sans fermeture de cette obligation globale.
+  [transport C complet](docs/build.md#steering-program-phase-transport) est qualifié,
+  puis son [owner/préférence Java](docs/build.md#java-steering-program-owner).
+  Couches, chaînes de profil et phases Java du programme restent à raccorder,
+  sans fermeture de cette obligation globale.
   L'[acquisition native de la seule branche choisie](docs/kernel.md#steering-observation-acquisition)
   prépare ce transport, sans deuxième sélection ni observations inactives imposées.
   La [complétion des sections capturées](docs/build.md#captured-profile-completion)

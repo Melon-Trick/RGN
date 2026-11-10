@@ -317,7 +317,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContrac
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
-    "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
+    "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
     "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/BindingPackageContract.java")
@@ -457,6 +457,8 @@ val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRo
 bindingTest("testRegionalRoutePackage", "rgn.RegionalRouteContract", packaged = true)
 val testSteeringRecipePhaseJava = bindingTest("testSteeringRecipePhaseJava", "rgn.SteeringRecipePhaseContract")
 bindingTest("testSteeringRecipePhasePackage", "rgn.SteeringRecipePhaseContract", packaged = true)
+val testSteeringProgramJava = bindingTest("testSteeringProgramJava", "rgn.SteeringProgramContract")
+bindingTest("testSteeringProgramPackage", "rgn.SteeringProgramContract", packaged = true)
 val testSteeringRecipeJava = bindingTest("testSteeringRecipeJava", "rgn.SteeringRecipeContract")
 bindingTest("testSteeringRecipePackage", "rgn.SteeringRecipeContract", packaged = true)
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
@@ -487,5 +489,5 @@ tasks.named("check") {
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava,
-        testSteeringRecipeJava, testSteeringRecipePhaseJava, testBindingRuntimeJava)
+        testSteeringRecipeJava, testSteeringProgramJava, testSteeringRecipePhaseJava, testBindingRuntimeJava)
 }

@@ -29,7 +29,8 @@ possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](d
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)
 sont qualifiés. Son [choix dans les couches et profils C](docs/build.md#profile-steering-choice-transport)
 est raccordé. La [préparation et continuation physiques C](docs/build.md#steering-program-phase-transport)
-utilisent la même autorité native ; la façade publique Java du programme reste ouverte.
+utilisent la même autorité native. Le [propriétaire et la préférence Java du programme](docs/build.md#java-steering-program-owner)
+sont qualifiés ; son raccord aux profils et phases Java reste ouvert.
 L'[acquisition native à la demande](docs/kernel.md#steering-observation-acquisition)
 fournit seulement les observations de la branche choisie, dans le même profil.
 

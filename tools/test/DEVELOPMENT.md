@@ -3950,3 +3950,9 @@ Direct et paquet Windows/Linux. Régressions Java recettes et compositions de
 gardes directement affectées. Aucun changement C++/ABI/FFM : réutiliser les
 binaires générés et arbres/packages, pas de campagne C/native globale.
 Profils/chaînes et physique Java du programme restent dans P35c2d après ce lot.
+
+P35c2d1 qualifié Windows/Linux : cinq catégories du programme Java, six tâches
+JVM par OS (programme/recette/composition, direct/paquet). Aucun C++/ABI/FFM
+modifié, pas de campagne native globale. Preuves, compteurs et incident de
+lancement JVM Linux dans docs/build.md#java-steering-program-owner.
+La suite P35c2d reste couches/chaînes de profils puis phases Java du programme.
