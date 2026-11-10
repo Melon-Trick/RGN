@@ -9877,3 +9877,107 @@ FlameGraph et intégrations non concernées sont conservés.
 La parité complète, capacités protégées/poses et le produit entier restent ouverts.
 remaining.md demeure 17/22. Les tests de ce lot ne qualifient ni tous les scénarios
 Studio/Paper ni la coordination entière.
+
+<a id="native-context-transport"></a>
+## Contextes et requêtes du kernel dans le transport C — P36d1
+
+[Décision, alternatives et trois sources indépendantes](architecture.md#native-context-transport).
+Le C++ reste l'autorité : rgnNavigationContextGround/Volume construisent une fois
+la géométrie et capturent NavigationBuilder ; contextAgent crée la vraie valeur
+AgentPlanRequest. usingProfile, in, planning, from et goal transmettent ces
+contrats. Les terminaux open/openSession natifs créent les RgnPlan existants ;
+la recherche, la préparation physique et les commandes ne sont pas recopiées.
+
+La création Ground reçoit RgnGroundGeometryInput (géométrie seule), son réglage
+de source, les triangles et le sampler. Elle appelle le builder Recast existant.
+La création Volume reçoit sa région, ses variantes et le classify synchrone,
+puis appelle le builder sparse existant. Registries partagées une fois par
+contexte ; catalogue et sélection restent dans le profil fourni à la requête.
+Les quotas de géométrie, conversion, capture, recherche et exécution demeurent
+explicites et séparés. Aucun défaut comportemental, fichier ou retry n'est ajouté.
+
+Le sampler Ground et son user restent empruntés pendant toute la dépendance au
+contexte ; les triangles peuvent disparaître dès la création terminée. Le
+classify Volume et son user ne sont empruntés que pendant le build. Chaque
+requête crée ses adaptateurs de monde courant/planning à révision/gravité propres
+et conserve les pointeurs de validation/user jusqu'à sa destruction. Les structs
+transmis aux setters sont copiés ; le payload de l'hôte n'est pas possédé.
+
+Le profil est un snapshot natif partagé : son handle C peut être détruit après
+usingProfile. Le contexte refuse sa destruction lorsqu'une requête le retient ;
+la requête refuse mutation/destruction pendant la vie d'un plan dépendant.
+Détruire plan, puis requête, puis contexte libère les contrôles dans cet ordre.
+Des ouvertures répétées restent indépendantes en solveur et grant, sans refaire
+mesh/SVO/registries. Cette restriction de fermeture protège les futurs stubs
+FFM ; elle ne modifie pas la transférabilité des valeurs C++ du kernel.
+
+Tous ces handles gardent le confinement owner-thread et CallGuard du transport.
+Les callbacks ne peuvent détruire un owner en cours : reentrant et sorties
+inchangées. Une modification explicite du monde courant par une session reste
+observable par une ouverture future ; elle ne remplace jamais un snapshot de
+planning. Les profils orientés sont refusés par cette nouvelle entrée tant que
+ses callbacks dédiés ne sont pas fournis ; les APIs existantes restent utilisées.
+
+La traduction d'échec NavigationSessionBuild est commune aux nouveaux terminaux
+et aux anciens openResolvedSession. Clé incrémentale inconnue donne unsupported,
+entrée invalide invalid, allocation allocationFailure et callback callbackFailure.
+Un défaut de factory reste nativeFailure. Une recherche inconnue n'est pas
+remplacée par A*, ni un refus physique par un succès.
+
+Qualification C dans rgn_java_navigation_context_contract :
+
+- values : Ground/Volume, requête incomplète et setters invalides sans corruption,
+  copies d'endpoints/monde, profil fermé avant ouverture, deux plans partageant
+  le setup ; aucun nouvel appel de classification Volume après création.
+- ownership : fermeture contexte/requête refusée sous dépendance, mutation
+  refusée puis permise après fermeture, mauvais thread et callbacks réentrants.
+- journeys : quatre trajets Ground/Volume × statique/LPA*, version/épisode réel,
+  admission distincte et arrivée observée. Le host intègre les accélérations
+  natives dans les trois axes ; aucune affectation d'endpoint pour fabriquer
+  l'arrivée, aucun effet avant les commandes/reçus existants.
+- resources : grants de setup et plan exacts puis moins un, capture bytes exacte
+  puis moins un, zéro travail et conversion bytes insuffisants sans publication.
+- epochs : planning explicitement refusé en statique, monde courant plus récent
+  que le snapshot, refus physique menant à noPath, vraie clé inconnue au terminal
+  réparable avec statut unsupported et aucun handle publié.
+
+Deux régressions C directes : rgn.java-ground-contract et rgn.java-volume-contract,
+qui exercent aussi les anciens terminaux de session. Les mêmes arbres existants
+Windows/Linux sont conservés, sans nouveau package SDK. Les signatures/records
+C sont additifs, aucun layout existant ni numéro ABI 5 changé. La liste jextract
+et la façade Java de ces nouveaux owners restent à exposer ; ne pas confondre
+ces contrats C avec une qualification JVM du nouveau chaînage.
+
+```text
+cmake --build <bindings> --parallel 2 --target rgn_java_navigation_context_contract rgn_java_contract rgn_java_volume_contract
+ctest --test-dir <bindings> --output-on-failure --parallel 2 -R "^rgn[.]java-(context-|ground-contract$|volume-contract$)"
+rgn_java_navigation_context_contract resources
+```
+
+Résultat du 10 novembre 2026 : **7 entrées C ciblées par OS réussies**, Windows
+et Linux. La sonde resources rend les mêmes compteurs sur les deux plateformes :
+
+| Cas | Setup (crédits) | Pic de capture (octets) | Plan (crédits) |
+| --- | ---: | ---: | ---: |
+| Ground | 127966 | 496 | 756 |
+| Volume uniforme | 5 | 528 | 126 |
+
+Le pic de capture exclut géométrie, registry, profil, callbacks, contrôles de
+transport/shared_ptr, allocateur et RSS. geometryRetainedBytes et
+geometryControlBytes les distinguent dans le rapport ; transportControlBytes
+compte les deux objets fixes du contexte, sans prétendre inclure leurs blocs
+shared_ptr. Ces mesures caractérisent les cas, sans gain CPU revendiqué ni borne
+universelle par agent. Aucun nouveau FlameGraph n'est nécessaire pour une
+revendication de performance absente ; les outils restent conservés.
+
+Format clang-format 22.1.8 : 476 fichiers possédés, aucun écart final.
+Nommage clang-tidy 22 avec les bases existantes : quatre unités C/C++ analysées,
+six fichiers modifiés parsés, zéro diagnostic, 432 fichiers hors audit. Le test
+C est aussi compilé/exécuté sur les deux OS ; le parseur Linux ne prouve pas les
+branches Windows. Steering utilisateur, FlameGraph et intégrations préservés.
+Aucune entrée historique n'est supprimée : leurs consommateurs Java/C restent
+actifs. Ne les retirer qu'avec leur migration effective et les registrations.
+
+Le grand DSL et la parité complète restent ouverts. following/recovery/afterStop,
+orientation et contexte mixte gardent leurs écarts de transport explicites.
+remaining.md demeure 17/22 ; aucune obligation large n'est cochée par ces sept tests.

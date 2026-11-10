@@ -98,7 +98,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et ses acquisitions natives détenues. Le grand DSL reste ouvert.
   La [requête native agent/profil/monde/but](docs/build.md#native-agent-request)
   ouvre maintenant les plans et sessions existants. Le [contexte capturé C++](docs/build.md#native-navigation-context)
-  permet leurs terminaux autonomes. Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
+  permet leurs terminaux autonomes. Son [transport C](docs/build.md#native-context-transport)
+  partage le setup Ground/Volume et possède les requêtes ; la façade Java reste
+  ouverte. Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue
   les seuils de raccord des tolérances physiques et conserve l'arrêt observé

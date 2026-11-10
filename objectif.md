@@ -13,160 +13,105 @@ unité ne ferme ni cet objectif ni une obligation globale non démontrée.
 U19/U25 imposent les grands chaînages définis d'abord en C++, puis exposés par
 les vrais bindings Java : corps hôte, mouvements sélectionnés, routing/réparation,
 smoothing ordonné, steering/gardes/axes, évitement, reprise, limites et ouverture
-agent/monde/but. U04/U07 conservent configuration commune/par profil et quotas
-publics ; U20 garde mouvements et requêtes physiques chez l'hôte. Le rappel de
-l'utilisateur du 10 novembre confirme cette autorité native ; il ne demande pas
-un DSL Java autonome ni un langage textuel à implémenter maintenant.
+agent/monde/but. U04/U07 gardent configuration commune/par profil et quotas
+publics ; U20 garde mouvements et requêtes physiques chez l'hôte. Java expose
+ces contrats natifs ; aucune navigation, décision physique ou stratégie copiée.
 
 Les propriétaires documentaires décrivent le contrat présent :
-[profil/suivi natifs](docs/kernel.md#native-profile-following-chain),
-[requête](docs/kernel.md#native-agent-request),
-[contexte capturé](docs/kernel.md#native-navigation-context),
-[politique de reprise](docs/kernel.md#native-recovery-policy),
+[profils/suivi](docs/kernel.md#native-profile-following-chain),
+[requête native](docs/kernel.md#native-agent-request),
+[contexte capturé C++](docs/kernel.md#native-navigation-context),
+[reprise](docs/kernel.md#native-recovery-policy),
 [suffixe engagé](docs/kernel.md#engaged-phase-retarget),
 [requête après arrêt](docs/kernel.md#explicit-navigation-restart),
-[décisions sourcées](docs/architecture.md#explicit-navigation-restart) et
-[qualification ciblée](docs/build.md#explicit-navigation-restart).
+[owners de transport](docs/architecture.md#native-context-transport) et
+[preuves C du contexte/requête](docs/build.md#native-context-transport).
 Le grand chaînage complet, sa parité et le produit entier restent l'objectif.
 remaining.md reste 17/22 ; une tranche ne ferme pas les cinq obligations larges.
 
-### Action courante — P36d1 — contexte et requête natifs dans le transport
+### Action courante — P36d2 — chaîne Java des contextes/requêtes natifs
 
 #### Problème à résoudre
 
-Le C++ possède NavigationContext et AgentPlanRequest. Le transport possède déjà
-les profils composés via NavigationProfileBuilder, mais ne référence pas ces deux
-owners natifs ; les ouvertures Ground/Volume passent encore par leurs entrées
-historiques de transport. Les sous-chaînes récentes following/execution/recovery
-et afterStop n'ont pas encore toute leur parité C/Java. Faire découler la suite
-du contrat C++, en réutilisant les propriétaires, configurations, providers,
-callbacks et autorités, sans un second moteur ou une copie d'algorithme en Java.
+Le kernel et le transport C ont de vrais NavigationContext/AgentPlanRequest
+partageant le setup Ground/Volume. Le nouveau transport n'est pas encore inclus
+par la génération FFM ni exposé par une façade Java. Il faut composer le profil,
+le corps, les mondes courant/planning, le départ et le but dans ces mêmes owners,
+puis ouvrir leurs plans/sessions existants, avec diagnostic et durée de vie exacts.
+Ne pas présenter ces capacités comme livrées en Java avant leurs vrais tests JVM.
 
-La priorité est de raccorder le contexte et les requêtes possédées avant d'étendre
-le vocabulaire Java de reprise. Auditer les capacités et durées réellement
-exposables ; ne pas annoncer une façade complète à partir d'un handle ajouté.
+Le contexte C emprunte le sampler Ground pendant toutes ses dépendances, mais
+classify Volume seulement pendant la création. La requête copie le profil natif
+et les états, possède ses adaptateurs, emprunte les callbacks/user des mondes.
+Le contexte refuse fermeture sous requête ; une requête refuse mutation/fermeture
+sous plan dépendant. Les ouvertures répétées ont des grants et solveurs distincts.
+Ces invariants protègent les futurs stubs ; aucun owner natif ne prolonge une
+arena Java automatiquement. Les valeurs C++ restent l'autorité du DSL.
 
 #### Prochaine action concrète
 
-1. Cartographier context.cpp, AgentPlanRequest/AgentScope, profils natifs et
-   transport navigation/profile/incremental, handles et owners Java. Vérifier
-   comment partager mesh/SVO, sampler, registries, modèles, monde courant et
-   planning, PMR, callbacks et grants sans allonger artificiellement leurs durées.
-   Relever fermetures anticipées, réentrance, concurrence et erreurs existantes.
-2. Confronter les choix de transport à au moins trois sources primaires
-   indépendantes pertinentes : contrats C++ de propriété/ressources, FFM du JDK
-   épinglé et invariants de publication/erreur. Documenter ici décision,
-   alternatives, limites, unités, coûts et compatibilité avant implémentation.
-   Une page supplémentaire du même travail ne constitue pas une source distincte.
-3. Choisir une tranche verticale minimale qui compose réellement le contexte
-   natif puis ouvre le même plan/session sous profil, monde, but et grant
-   explicites. L'hôte générique doit fournir les mêmes requêtes physiques.
-   Une entrée indisponible reste un refus/capacité visible, jamais un service
-   fictif. Ne pas dériver de nouvelles politiques ou retries dans le transport.
-4. Exposer ensuite la même tranche par la façade Java fluide : signatures
-   générées du contrat C, owners/lifetimes explicites, configurations et
-   diagnostics natifs, aucune logique de navigation dupliquée. Conserver les
-   imports Java et l'organisation par famille. Le contexte appartient au C++.
-5. Avant tests, inscrire trois à cinq catégories ciblées dans
-   tools/test/DEVELOPMENT.md : composition/réalisation Ground/Volume, fermeture
-   et callbacks, entrées/versions/capacités, budgets/mémoire et autorité si touchée.
-   Qualifier C++/C/JVM sur l'hôte générique puis seulement l'intégration concernée.
-   Réutiliser arbres/FFM/paquets lorsque leurs vrais prérequis le permettent.
-6. Auditer builds/CI/scripts/docs/tests avant suppression des chemins remplacés.
-   Retirer ensemble leurs registrations et dossiers vides, sans ressusciter les
-   anciens runtimes ni conserver des alias morts. Formatter puis vérifier,
-   auditer le nommage des unités touchées et annoncer les fichiers non parsés.
-
-#### Décision avant code — propriétaires C de contexte et requête
-
-L'audit confirme un sampler Ground et des géométries déjà partageables dans le
-kernel. Les entrées historiques créent encore mesh/SVO et registries par tentative.
-RgnPlan possède les grants, rapports et autorités utilisés par C/Java ; les réutiliser.
-Le transport de profils appelle déjà agent(...), sans contexte autonome capturé.
-
-- D1 : exposer un owner C du NavigationContext existant, créé depuis géométrie
-  Ground ou Volume et registries natives partagées. Un type d'entrée Ground
-  géométrique ne contiendra pas de réglages de navigation ni d'endpoints fantômes.
-  Réutiliser les builders de géométrie actuels et leurs quotas ; capture native
-  sous ses limites publiques, conversion sous inputBytes et grant de setup.
-  Le sampler Ground reste emprunté jusqu'à destruction du contexte et de ses
-  dépendants. Le classify Volume n'est emprunté que pendant le build synchrone.
-- D2 : exposer un owner C de AgentPlanRequest créé par context.agent(body).
-  usingProfile copie le vrai snapshot natif ; in/planning créent les adaptateurs
-  hôte possédés ; from/goal copient les valeurs. Aucune logique de routing,
-  physique ou sélection de profil n'est réécrite. Les terminaux appellent open /
-  openSession natifs et publient les RgnPlan existants, sans deuxième autorité.
-- D3 : conserver un pin technique de setup dans les plans. Le contexte refuse
-  destruction tant qu'une requête le retient ; la requête refuse destruction
-  et mutation pendant la vie d'un plan dépendant. Cela protège les callbacks
-  empruntés et autorise une future façade FFM avec arenas confinées explicites.
-  Les ouvertures répétées restent permises, chaque grant/solveur distinct.
-  Même confinement owner-thread et garde CallGuard non réentrante que le binding.
-  Ne pas prétendre que cette restriction de transport est imposée au C++ natif.
-- D4 : monde courant et snapshot sont deux entrées explicites à révision/gravité/
-  validation propres. Le sampler ne sert pas de validateur physique implicite.
-  Les profils orientés exigent leurs callbacks supplémentaires : ce premier
-  raccord les refuse explicitement, sans les rétrograder vers un profil linéaire.
-  Following/recovery/afterStop et orientation seront exposés ensuite avec leurs
-  contrats natifs, sans déclarer la parité terminée par ces nouveaux handles.
-- D5 : ajouter uniquement des records/signatures C ; aucun layout existant modifié.
-  Les générateurs FFM incluront ces signatures lors du raccord JVM. La première
-  qualification C exerce les vrais owners natifs ; elle ne prouve pas la façade
-  Java tant que son chaînage/arenas n'est pas implémenté et testé.
-
-Coûts : O(T) conversion Ground, O(V) variantes Volume, sous quotas explicites,
-plus builders de géométrie et capture native O(M+D+V). Les contextes de ce
-transport reçoivent les mouvements via profils, donc M=D=0 à la capture. O(1)
-contrôles et références supplémentaires par requête/plan ; pas de copie de
-mesh/SVO/registry/profil par ouverture. Solveurs, callbacks, allocations de
-contrôle/allocateur et payload géométrique gardent leurs comptes distincts.
-Aucune revendication CPU/RSS sans comparaison mesurée.
-
-Alternatives écartées : contextes temporaires reconstruits à chaque ouverture ;
-propriétaires de monde concurrents ; requête Java seule gardant des wrappers de
-profils fermables avant le terminal ; libérer des stubs encore appelables ;
-compteur global de handles ou GC comme protocole de sécurité ; nouvelles copies
-SDK/graphes pour rendre le test simple. La fermeture différée automatique pourra
-être comparée plus tard, avec leases bornés prouvés, sans affaiblir ces durées.
-
-Sources primaires indépendantes consultées le 10 novembre 2026 :
-
-1. [C++ Core Guidelines R.34 et règles de ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptrparam-owner) :
-   ownership partagé explicite et durée des pointeurs empruntés. Ne choisit pas
-   les quotas ni les capacités de navigation RGN.
-2. [Oracle, Arena, JDK 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
-   confinement et invalidation des segments à la fermeture ; un owner C++ ne
-   prolonge pas automatiquement l'arena des upcalls. Pas d'arena globale implicite.
-3. [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-   publication atomique d'owners et invariants après refus/échec. Aucune promesse
-   de rollback physique ni de thread safety de callbacks externes.
-
-Avant tests : cinq catégories C context-values, context-ownership,
-context-journeys, context-resources, context-epochs. Ground/Volume, snapshot de
-profil après fermeture, deux plans partageant le setup, mutation/fermeture et
-réentrance/thread, véritables préparations/exécution, budgets exacts/insuffisants,
-versions/callbacks refusés. Régressions C Ground/Volume et sessions directement
-concernées ; la façade JVM conserve ses propres catégories ultérieures.
+1. Auditer navigation_context.cpp, ses prototypes et les owners Java existants :
+   NativePlan/NativeSession, ProfileAccess, HostCallbacks, limites de wire et
+   arenas des autres owners. Définir une façade fluide organisée par famille,
+   jamais des handles publics. Garder choix, configs, quotas et erreurs natifs.
+   Le profil peut être fermé après usingProfile : le setter doit réellement
+   transmettre/copier le snapshot C++, pas retenir son seul wrapper Java fermé.
+2. Réexaminer au moins trois sources primaires indépendantes pertinentes avant
+   code : ownership C++, FFM JDK25/Arena/Linker, publication après erreur. Les
+   sources de P36d1 sont dans docs/architecture.md#native-context-transport ;
+   confronter les détails JVM à la documentation réelle. Écrire ici décisions,
+   alternatives, limites et coûts avant implémentation, sans nouvelle approbation.
+3. Prévoir les racines Java fortes des ressources empruntées : un plan/session
+   retient la requête/contexte tant que le natif peut appeler leurs stubs. Une
+   fermeture refusée ne ferme aucune arena. Mauvais thread et callbacks ne
+   doivent pas invalider un owner. Les erreurs de callbacks doivent remonter
+   depuis sampler, planning et courant, sans contaminer les requêtes suivantes.
+4. Borner le wire de setup/ouvrant séparément du payload natif. Les setters in/
+   planning répétables ne doivent pas accumuler des stubs dans une arena jusqu'à
+   destruction : préparer une acquisition remplaçante, la publier après succès C
+   puis retirer l'ancienne, ou un mécanisme existant équivalent prouvé. Refus
+   natif garde les anciennes entrées et libère les nouvelles acquisitions.
+   Réutiliser les mécanismes techniques présents, pas un framework de leases.
+5. Ajouter les signatures à la liste jextract et générer avec la distribution
+   épinglée locale. Mettre à jour la sonde C/Java de layouts pour les nouveaux
+   records/offsets ; vérifier version et refus ABI sans élargir le numéro pour
+   des fonctions additives. Les layouts antérieurs restent inchangés.
+6. Raccorder les deux terminaux statique/réparable aux NativePlan/NavigationSession
+   existants, avec callbacks et rapports réellement natifs. Qualifier Ground et
+   Volume, même profil et ses snapshots principal/réparation. Refuser les
+   capacités pas encore exposées (orientation/afterStop du nouveau contexte)
+   sans les simuler ou les retirer du backlog. Le contexte mixte reste à raccorder.
+7. Avant tests, définir trois à cinq catégories JVM ciblées dans
+   tools/test/DEVELOPMENT.md : valeurs/configuration, ressources/durées, parcours
+   et reçus, budgets, refus/versions. Cas importants : profil fermé avant open,
+   deux plans sur un setup, fermetures/mutations refusées, callbacks réentrants et
+   exceptions, mauvais thread, setters répétés, erreur de wire, grant exact/moins
+   un, arrivée Ground/Volume × plan/session par intégration des commandes natives.
+   Rejouer les cinq C du contexte et les régressions directes seulement, deux OS.
+8. Réutiliser les arbres, jextract et JDK existants, sans nouvelle copie SDK ni
+   sortie disque de runtime. Formatter C++ --write puis --check ; format Java
+   cohérent, imports seuls pour les types qualifiés ; auditer le nommage des unités
+   changées et préciser les branches non parsées. Retirer les chemins réellement
+   remplacés avec leurs consommateurs/builds/tests ; les APIs encore utilisées
+   ne deviennent pas mortes par simple ajout d'un owner.
 
 #### Frontières à conserver
 
-- Le profil est défini par les builders natifs, pas par des classes Java qui
-  imposent un contrat concurrent. Java expose choix, réglages, quotas, callbacks,
-  pilotage et diagnostics ; les écarts concrets demeurent visibles au backlog.
-- Contexte partagé immuable et requêtes possédées ne signifient pas état d'agent
-  partagé. Le monde courant reste distinct du snapshot de planning ; les données
-  PMR/programmes/callbacks conservent leurs durées externes documentées.
-- Une seule autorité physique. Planning, annulation, fermeture et corps libre ne
-  sont pas des reçus d'arrêt. afterStop exige la preuve scellée, une observation
-  fraîche, les entrées d'un nouveau problème et une admission distincte. Pas de
-  reuse d'ordinals après remesh sans mapping ni de grant renouvelé implicitement.
-- Les capacités poses/événements/passivité/coordination/évitement protégés gardent
-  leurs refus explicites de retarget ; ne pas les retirer pour élargir une démo.
-  Les mouvements walk/jump/dash sont des déclarations hôtes, jamais des branches
-  de kernel ou des algorithmes Java nommés d'après Minecraft.
+- C++ définit les chaînes et compose les algorithmes. Java transporte les valeurs
+  et ressources, sans nouvelle politique de routing/recovery ou contrôle physique.
+- Contexte partagé immuable ne signifie pas état d'agent partagé. Source géométrique,
+  corps, monde courant et snapshot gardent leurs capacités/révisions et leurs
+  durées. Un monde publié par une session n'est pas un nouveau snapshot implicite.
+- Une seule autorité. Planning, annulation, fermeture et corps libre ne sont pas
+  un reçu d'arrêt. Nouvelle admission et grants sont explicites ; jamais de reuse
+  d'ordinals après remesh sans mapping, de retry ou de grant renouvelé implicitement.
+- Following/recovery/afterStop, capacités poses/événements/passivité/coordination
+  et évitement protégé restent dans le produit et leurs contrats natifs. Un refus
+  du transport actuel n'est pas leur qualification. Walk/jump/dash restent des
+  descriptions hôtes, pas des comportements du kernel ou des algorithmes Java.
 - Commenter chaque optimisation avec tailles, temps, mémoire temporaire/retenue,
-  hypothèses et coûts exclus. Conserver preuves comparables sans campagne générale,
-  nouveaux caches/profils/SDK ni écritures de production implicites.
+  hypothèses et coûts exclus. Conserver preuves comparables ; aucun gain CPU/RSS
+  déduit seulement du partage ou d'une flamme. Pas de campagne générale.
 
 ### Qualification et critères de fin de T172
 

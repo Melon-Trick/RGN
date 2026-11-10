@@ -3273,3 +3273,91 @@ arbres existants seulement. Le chaînage C/Java de ces entrées reste la suite.
 [Contrat natif](kernel.md#explicit-navigation-restart) et
 [qualification ciblée](build.md#explicit-navigation-restart). La façade C/Java de
 cette nouvelle entrée reste à raccorder ; la composition est définie en C++.
+
+<a id="native-context-transport"></a>
+## Transport des contextes et requêtes natifs — P36d1
+
+U19/U25 gardent le DSL au C++. La façade ne peut partager le setup natif si
+chaque ouverture reconstruit ses géométries. Le raccord utilise NavigationContext
+et AgentPlanRequest déjà qualifiés, avec les RgnPlan, grants et autorités du
+transport existant. La façade fluide JVM reste une tranche suivante à qualifier.
+
+### Décision enregistrée avant code
+
+L'audit confirme un sampler Ground et des géométries déjà partageables dans le
+kernel. Les entrées historiques créent encore mesh/SVO et registries par tentative.
+RgnPlan possède les grants, rapports et autorités utilisés par C/Java ; les réutiliser.
+Le transport de profils appelle déjà agent(...), sans contexte autonome capturé.
+
+- D1 : exposer un owner C du NavigationContext existant, créé depuis géométrie
+  Ground ou Volume et registries natives partagées. Un type d'entrée Ground
+  géométrique ne contiendra pas de réglages de navigation ni d'endpoints fantômes.
+  Réutiliser les builders de géométrie actuels et leurs quotas ; capture native
+  sous ses limites publiques, conversion sous inputBytes et grant de setup.
+  Le sampler Ground reste emprunté jusqu'à destruction du contexte et de ses
+  dépendants. Le classify Volume n'est emprunté que pendant le build synchrone.
+- D2 : exposer un owner C de AgentPlanRequest créé par context.agent(body).
+  usingProfile copie le vrai snapshot natif ; in/planning créent les adaptateurs
+  hôte possédés ; from/goal copient les valeurs. Aucune logique de routing,
+  physique ou sélection de profil n'est réécrite. Les terminaux appellent open /
+  openSession natifs et publient les RgnPlan existants, sans deuxième autorité. Les
+  erreurs de création incrémentale conservent leur statut natif (notamment clé
+  inconnue), avec une traduction commune aux anciens et nouveaux terminaux.
+- D3 : conserver un pin technique de setup dans les plans. Le contexte refuse
+  destruction tant qu'une requête le retient ; la requête refuse destruction
+  et mutation pendant la vie d'un plan dépendant. Cela protège les callbacks
+  empruntés et autorise une future façade FFM avec arenas confinées explicites.
+  Les ouvertures répétées restent permises, chaque grant/solveur distinct.
+  Même confinement owner-thread et garde CallGuard non réentrante que le binding.
+  Ne pas prétendre que cette restriction de transport est imposée au C++ natif.
+- D4 : monde courant et snapshot sont deux entrées explicites à révision/gravité/
+  validation propres. Le sampler ne sert pas de validateur physique implicite.
+  Les profils orientés exigent leurs callbacks supplémentaires : ce premier
+  raccord les refuse explicitement, sans les rétrograder vers un profil linéaire.
+  Following/recovery/afterStop et orientation seront exposés ensuite avec leurs
+  contrats natifs, sans déclarer la parité terminée par ces nouveaux handles.
+- D5 : ajouter uniquement des records/signatures C ; aucun layout existant modifié.
+  Les générateurs FFM incluront ces signatures lors du raccord JVM. La première
+  qualification C exerce les vrais owners natifs ; elle ne prouve pas la façade
+  Java tant que son chaînage/arenas n'est pas implémenté et testé.
+
+Coûts : O(T) conversion Ground, O(V) variantes Volume, sous quotas explicites,
+plus builders de géométrie et capture native O(M+D+V). Les contextes de ce
+transport reçoivent les mouvements via profils, donc M=D=0 à la capture. O(1)
+contrôles et références supplémentaires par requête/plan ; pas de copie de
+mesh/SVO/registry/profil par ouverture. Solveurs, callbacks, allocations de
+contrôle/allocateur et payload géométrique gardent leurs comptes distincts.
+Aucune revendication CPU/RSS sans comparaison mesurée.
+
+Alternatives écartées : contextes temporaires reconstruits à chaque ouverture ;
+propriétaires de monde concurrents ; requête Java seule gardant des wrappers de
+profils fermables avant le terminal ; libérer des stubs encore appelables ;
+compteur global de handles ou GC comme protocole de sécurité ; nouvelles copies
+SDK/graphes pour rendre le test simple. La fermeture différée automatique pourra
+être comparée plus tard, avec leases bornés prouvés, sans affaiblir ces durées.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+
+1. [C++ Core Guidelines R.34 et règles de ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptrparam-owner) :
+   ownership partagé explicite et durée des pointeurs empruntés. Ne choisit pas
+   les quotas ni les capacités de navigation RGN.
+2. [Oracle, Arena, JDK 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+   confinement et invalidation des segments à la fermeture ; un owner C++ ne
+   prolonge pas automatiquement l'arena des upcalls. Pas d'arena globale implicite.
+3. [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+   publication atomique d'owners et invariants après refus/échec. Aucune promesse
+   de rollback physique ni de thread safety de callbacks externes.
+
+Avant tests : cinq catégories C context-values, context-ownership,
+context-journeys, context-resources, context-epochs. Ground/Volume, snapshot de
+profil après fermeture, deux plans partageant le setup, mutation/fermeture et
+réentrance/thread, véritables préparations/exécution, budgets exacts/insuffisants,
+versions/callbacks refusés. Régressions C Ground/Volume et sessions directement
+concernées ; la façade JVM conserve ses propres catégories ultérieures.
+
+Les contrôles fixes de géométrie sont reportés séparément de leur payload
+retenu : un SVO uniforme a légitimement zéro table dynamique, sans être un monde
+à coût mémoire nul. Les deux instantanés du profil et les adaptateurs de monde
+sont partagés/copieurs de valeurs pour les rapports ; le choix de planification
+et sa validation restent ceux de AgentPlanRequest.
+[Contrat, commandes et preuves ciblées](build.md#native-context-transport).
