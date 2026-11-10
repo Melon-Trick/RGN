@@ -125,6 +125,64 @@ Puis exposer contexte/suivi/reprise en C/Java depuis les mêmes contrats C++, av
 choix, limites, callbacks, diagnostics et durées de vie équivalents. Le grand DSL
 et les autres familles restent dans T172 ; ne pas fermer l'objectif sur ce lot.
 
+#### Décision P36c1 — sous-chaîne native du suivi
+
+L'audit confirme : MovementExecution tente une récupération de guide à une
+jonction seulement, avec temps/contact/hostState cohérents, modèles autorisés,
+limites de phases/coût et préparation physique réelle. Ce mécanisme ne définit
+pas une distance universelle « petite déviation ». Hors de ses capacités ou sur
+monde périmé, l'autorité demande interruption et attend ses reçus ; la session
+possède déjà reanchorFromStop. Ne pas présenter ces mécanismes comme une politique
+globale distance/replanification déjà composée.
+
+Premier raccord nécessaire : NavigationProfileBuilder.following(parameters,
+maximumPolicyBytes).linear(key).weights(values).axes(oriented).guideRecovery(cap)
+.end(). Les paramètres ont une stratégie vide ; la chaîne possède la sélection,
+les poids et les trois clés optionnelles d'axes. Chaque composant variable est
+fourni une seule fois ; aucun span n'est retenu depuis le consommateur. Les
+sections remplacent le bloc following entier via resolveProfile existant.
+Les validations/permissions/provenances et le partage par repair restent natifs.
+
+Un petit owner de données following est alloué sur le PMR de composition seulement
+si la section est sélectionnée ; les profils antérieurs ne paient qu'un handle
+supplémentaire, pas un jeu de clés/vecteurs par défaut. Réutiliser le contrôle
+SharedResourceAllocator et le garde de composition existants. Mutualiser le
+remplacement d'une clé bornée avec routing, sans recopier les calculs de suivi.
+Append maximumFollowingWeights aux limites C++ (zéro conserve la désactivation
+pour les agrégats historiques), et le compteur correspondant aux statistiques.
+Les records/signatures C/FFM existants ne changent pas ; leur ancien chaînage
+reste consommé. La parité de cette nouvelle section reste à exposer ensuite.
+
+Setup O(K+W), payload borné K clés/W poids et contrôles séparés ; un crédit de
+structure par setter, puis crédits de caractères/poids copiés. Adaptation terminale
+chargée avant copie et même résolveur. Les allocations standard de transit et
+les blocs hérités restent exclus du PMR de setup/RSS ; aucun grant d'exécution,
+monde courant ou observation n'est retenu par le profil. guideRecovery expose
+seulement le cap existant, pas une action de reprise globale ni une permission
+physique. Valeurs physiques, fences et révisions restent obligatoires.
+
+Alternatives exclues : nouvelle policy de mouvement ou copie des algorithmes,
+callback opaque d'action, vecteurs/keys empruntés par un profil durable, nom
+recovery qui prétendrait résoudre les grandes déviations ou monde périmé.
+La politique globale et ses conditions restent P36c2, et non retirées du but.
+
+Sources primaires indépendantes revérifiées avant code :
+[C++ Core Guidelines I.4/ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
+[WG21 allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
+[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
+pour propriété, PMR/contrôle et publication/refus ;
+[Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) pour distinguer sélection,
+steering et locomotion. Aucune formule de Reynolds n'est importée dans ce raccord.
+La tentative d'URL WG21 mem.poly.allocator n'était pas accessible ; ne pas la
+compter comme source consultée.
+
+Cinq catégories ciblées : valeurs/composition, propriété/temporaires,
+validité/substitution/sections, ressources exactes/insuffisantes, consommateurs
+physiques (dont raccord de guide sur plan Ground/session Volume après smoothing).
+Régressions native profile/capture/following et ancienne composition C/Java
+pour son contrôle agrandi, arbres/paquets existants seulement. Scope détaillé dans
+tools/test/DEVELOPMENT.md avant tests ; aucun Studio/Paper ou campagne générale.
+
 #### Invariants à conserver
 
 - Entrées détenues : temporaires, profils, modèles, corps et versions du monde

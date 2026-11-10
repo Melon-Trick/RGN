@@ -4040,3 +4040,13 @@ avant avance. Arbres Windows/Linux réutilisés, format 472/472, nommage quatre
 chemins parsés/zéro diagnostic. Preuves et compteurs dans
 docs/build.md#native-navigation-context. Suite P36 : suivi/reprise natifs puis
 parité C/Java, sans campagne élargie au motif que le contexte est qualifié.
+
+
+T172 P36c1 : cinq catégories profile-following fluent (values, ownership,
+validity, resources, consumers), dont la dernière réutilise le banc de suivi
+physique après smoothing avec construction fluent. Ground plan/Volume session,
+clé/poids/axes possédés, section atomique, limites key/weights/bytes/work exactes
+puis insuffisantes et cap de recovery réel. Régressions natives profil fluent,
+configuration-capture et navigation-following directement modifiées. Rebuild
+transport puis seuls C/JVM profile-composition (direct/paquet) pour le bloc de
+composition agrandi ; ABI/FFM inchangés. Pas campagne kernel/Studio/Paper globale.
