@@ -3975,3 +3975,14 @@ Preuves et ressources : docs/build.md#java-profile-steering-choice. Même ABI/FF
 arbres/packages réutilisés ; aucune campagne kernel/Studio/Paper. Préparation/
 continuation programmes Java restent la suite de P35c2d, pas une capacité déduite
 de l'inspection de profils.
+
+T172 P35c2d3a : source de données choisi C et codec Java partagé. Cinq catégories
+source/physique : realization (préférence et quatre exports physiques Ground/
+Volume standalone/profil), validity (métadonnées choisies, réponses/erreurs,
+anciens contrôles de cardinalité), ownership (scopes/fermeture/thread/réentrance),
+resources (exact/insuffisant, coût refus/exception/overspend) et continuation
+(même owner/grant, branche fraîche, Propose/Stop/reçu). C anciens + nouveaux
+exports ; layouts/signatures FFM, vrais appels direct/paquet Windows/Linux.
+Java programme/codec et ses seuls consommateurs profils/composition/recettes.
+Arbres/packages réutilisés, pas campagne kernel/Studio/Paper. Les contrats de
+phases publiques Java restent le reste de P35c2d3, pas une conclusion de ce lot.

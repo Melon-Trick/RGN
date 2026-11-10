@@ -239,6 +239,61 @@ l'audit/backlog seulement sur preuves, commit/push segmentés et remplacer ce bl
 par la prochaine lacune réelle du grand DSL T172. Ne pas fermer le DSL global
 ou l'objectif sur les seuls programmes et profils.
 
+#### Décision P35c2d3a — données choisies et transport partagé
+
+Le contrat C++ existant reste la source de vérité : acquire reçoit la recette
+choisie. Ajouter en ABI 5 un RgnAcquireSteeringData et un RgnSteeringDataSource
+(user + callback) qui transmettent un RgnSteeringRecipeInfo emprunté pendant
+le callback. Aucun tableau d'observations et aucune cardinalité de tableau
+appelant : la query native reçoit le nombre de choix de son programme configuré
+immuable. Les gardes, validations et grants restent ceux du kernel ; pas de
+sélection dans le transport ou d'inspection réentrante.
+
+Cinq exports additifs nommés ComposeSource/PrepareSourcePhase/
+PrepareSteeringProgramSourcePhase/ContinueSourcePhase/ContinueSourceProfilePhase
+composent les mêmes opérations que les exports existants. L'adaptateur interne
+ProgramObservations reçoit un std::variant fermé (absent, ancien descripteur,
+nouveau source). Le C++ fournit directement recipeInfo de la recette reçue du
+kernel, sans second lookup de branche ni nouveau propriétaire. Les anciens C
+consommateurs restent actifs et conservent leurs contrôles de cardinalité ;
+ce ne sont ni des stubs ni un second moteur. Les records/signatures existants
+restent identiques, aucune utilisation de champs réservés.
+
+Java utilise le nouveau source et le même SteeringProgramWire pour préférence
+et futures phases. Retirer son encodage d'upcall devenu obsolète. Acquisition.recipe
+copie paresseusement les seuls axes choisis ; le scope/thread reste obligatoire.
+Les clés copiées comptent dans maximumWireBytes sous maximumKeyBytes, hors objets
+VM/contrôles/stub fixes. Un refus de lecture reste mémorisé même si le source
+attrape l'exception : pas de dépassement de quota ignoré. Débit déclaré au refus/
+exception et tous Throwable contenus, y compris finalisation des vues.
+Le source natif, ses pointeurs de sortie et son contexte vivent jusqu'au retour
+du downcall ; la vue recette d'entrée ne s'échappe pas du callback. Les valeurs
+Axes retournées sont possédées ; pas de pointeur FFM dans les contrats publics.
+
+Complexités : adaptation de trois alternatives et métadonnées six axes O(1)
+et état fixe ; copie Java O(K) pour les K octets des seules clés demandées.
+Pas de scan/copie des N gardes/C choix par phase, heap natif de métadonnées,
+registre global, cache d'identités ou autorité supplémentaire. La sélection et
+la physique gardent leurs coûts natifs et leur grant initial ; le travail VM
+ne devient pas une mesure CPU dans le ledger natif.
+
+Alternatives : TLS/current-recipe getter exclu (contexte dynamique et inspection
+spéciale réentrante) ; copier/cache du programme entier exclu (coût O(N+C),
+versions et caps supplémentaires) ; inspection complète avant chaque phase
+exclue ; rupture ABI 6 inutile alors que les C existants sont consommés et testés.
+Les wrappers restent dans les propriétaires de transport, pas un fichier par alias.
+
+Sources primaires indépendantes revérifiées avant code le 10 novembre :
+- [Oracle 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  ABI explicite, scopes et exceptions d'upcall contenues.
+- [WG21 variant](https://eel.is/c++draft/variant) : alternative fermée, stockage
+  de la valeur et durée de vie, sans framework ou allocation polymorphe supplémentaire.
+- [Abrahams exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication/retrait atomiques et invariants après erreur, sans remboursement.
+Ces sources soutiennent la conception du transport, pas une nouvelle décision
+de kernel. P35c2d3 entier reste préparation/continuation publiques Java ; cette
+première unité doit qualifier le source C/FFM et le codec partagé avant leur raccord.
+
 ### Critères de fin et suite de T172
 
 Le périmètre demeure corps/mouvements/domaines, recherche/réparation, smoothing,
