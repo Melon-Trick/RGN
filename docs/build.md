@@ -10181,3 +10181,72 @@ choix de profil n'est annoncé comme origine commune. Pas de campagne globale
 Studio/Paper, pas de publication de paquet, aucun gain de performance annoncé.
 Le contexte mixte/orienté et afterStop
 restent ouverts. Cette unité ne clôt ni T172 ni les cinq obligations globales.
+
+
+<a id="owned-stop-restart-binding"></a>
+## Preuve d'arrêt et afterStop C/Java — P36e2
+
+Le 10 novembre 2026, les trois opérations C additives rgnExecutionCaptureStop,
+rgnNavigationStopDestroy et rgnAgentRequestAfterStop raccordent les valeurs et
+builders C++ existants. Les layouts antérieurs ABI 6 sont conservés ; quatre
+nouveaux records de données sont ajoutés aux probes C/FFM. Utiliser le JAR et la
+bibliothèque natifs reconstruits à cette révision : une ancienne bibliothèque
+ABI 6 n'a pas forcément ces nouveaux symboles. [Décision et sources](architecture.md#owned-stop-restart-binding).
+
+Java expose `execution.stopped(captureLimits)` puis
+`request.afterStop(proof, observed, connector, setupLimits)` ; proof et connector
+sont optionnels explicitement. Une preuve vide conserve le problème natif et
+l'ouverture refuse, sans ouvrir une demande ordinaire. Une vraie preuve est une
+copie native scellée des faits d'interruption appliquée. Elle ne retient ni
+ancienne exécution/plan/session, ni callback/monde/arena. Ses Info copiées sont
+indépendantes du handle. Fermer les anciens owners après capture, puis la preuve
+et le profil de connector après afterStop, laisse la nouvelle demande valide.
+
+Le connector partage par clé un modèle déjà sélectionné du profil hôte explicite,
+avec durée propre. Le lookup a maximumWork/maximumKeyBytes publics ; le rapport
+de setup expose status/work et le wire Java. L'ouverture consomme un nouveau
+grant fourni ; l'admission utilise une nouvelle identité et les commandes sont
+appliquées sous cette seule autorité. Un vieux reçu, un diagnostic stopObserved,
+une implémentation Java étrangère ou un corps libre ne remplacent pas la preuve.
+La géométrie actuelle, les révisions et le corps restent vérifiés par le kernel.
+
+Périmètre qualifié Windows x64 et Linux x64 : **31 entrées distinctes par OS**
+(10 C, 16 JVM, 5 C++ natives directes), sans campagne globale :
+
+- C : cinq rgn.java-stop-{proof,ownership,journeys,resources,epochs} dans
+  navigation_context_contract.c, puis cinq rgn.java-context-* directs.
+- JVM : cinq testStopRestart{Proof,Ownership,Journeys,Resources,Epochs}Java,
+  testNativeAbiJava, cinq testNavigationContext*Java et cinq testProfileRecovery*
+  Java. Les tâches nouvelles sont inscrites dans check.
+- C++ : cinq rgn.navigation-restart-{values,authority,journeys,resources,epochs}.
+
+La catégorie parcours exécute Ground/Volume × statique/LPA* × sans/avec connector :
+ancien BEGIN puis ADVANCE réellement intégré, vitesse mesurée non nulle,
+interruption UNKNOWN sans preuve, freinage appliqué, capture, fermeture des
+anciens owners, nouvelle demande et arrivée observée. Avec connector, le départ
+canonique diffère du stop : le raccord est réellement préparé et exécuté ; aucune
+affectation de destination ne fabrique son reçu. Les essais couvrent GC,
+fermeture du profil/proof après copie, mauvais thread C/JVM, fermeture réentrante
+par callback réel, nullopt sans fallback, nouveau source refusé sans connector
+et accepté avec préparation, mauvais corps, modèle inconnu, cause callback et
+refus de réutiliser l'ancienne identité. Les capacités absentes restent refusées.
+
+Bornes du fixture sur chaque OS : owner de preuve **160 octets**, capture Java
+**168 octets wire**, setup avec connector **211 octets wire**, lookup d'une clé
+ASCII de 11 octets dans un profil à un modèle : **13 crédits** (1 métadonnée +
+11 contenu + 1 publication), sans connector **1 crédit**. Les bornes exactes
+passent ; chaque borne moins un refuse. La préparation du nouveau plan est
+rejouée avec son travail mesuré exact puis moins un. Les grants nuls natifs
+refusent ; aucun owner/effet n'est publié sur manque de ressources de setup.
+Ces compteurs excluent contrôles allocateur/VM, coût hôte et ressources des
+autres owners ; aucune mesure CPU/RSS ni amélioration de vitesse n'en découle.
+
+Jextract/JDK 25 installés, arbres existants et bibliothèques réutilisés ; pas de
+copie SDK ni publication de paquet. C++ : 478 fichiers RGN conformes à clang-format 22.1.8 ; Java : neuf fichiers
+modifiés formatés avec conservation des tokens/idempotence. Audit nommage :
+8/8 chemins C/C++ touchés parsés, aucun diagnostic et aucune unité touchée non
+parsée ; 432 chemins hors périmètre, aucune couverture globale revendiquée.
+Les dépendances check/StopRestart/ABI sont vérifiées par dry-run sans exécuter
+la campagne globale. Steering utilisateur préservé. Les modèles hôtes non exposables dans
+les profils, l'entrée commune complète de reprise et les contextes mixtes/orientés
+restent ouverts dans T172 ; ce raccord ne ferme pas les obligations globales.

@@ -4167,3 +4167,14 @@ Cinq catégories avant implémentation :
 Périmètre ciblé C/C++/JVM et régressions directes contexte/arrêt/reprise,
 Windows/Linux, arbres et outils existants. Aucun Studio/Paper global, package
 ou copie SDK. Les modèles non exposables dans les profils restent au backlog.
+
+
+Résultat P36e2 (10 novembre 2026) : **31 entrées distinctes par OS** qualifiées
+(10 C + 16 JVM + 5 C++ natives), [preuves et limites](../../docs/build.md#owned-stop-restart-binding).
+Capture native 160 octets, capture wire Java 168, setup connector 211 ; bornes
+exactes puis moins un vérifiées, crédits de lookup 13/1 (avec/sans connector).
+Le banc C vérifie aussi la destruction depuis un mauvais thread et les grants
+nuls. C++ format 478 fichiers, nommage 8/8 chemins touchés parsés/0 diagnostic,
+432 hors périmètre. Java neuf fichiers : tokens conservés/idempotence et pas
+de types qualifiés hors imports. Check contient les cinq StopRestart et ABI,
+dépendances constatées par dry-run, aucune campagne globale exécutée.

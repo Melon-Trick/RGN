@@ -1,8 +1,9 @@
 # Travail restant — refonte depuis zéro
 
 Le [raccord des sous-chaînes suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings)
-est qualifié dans son périmètre. ABI 6 explicite ; afterStop et les contextes
-mixtes/orientés et l'entrée commune complète de reprise restent ouverts.
+et [afterStop possédé](docs/build.md#owned-stop-restart-binding) sont qualifiés
+dans leur périmètre. ABI 6 explicite ; les contextes mixtes/orientés, les modèles
+non exposés dans les profils et l'entrée commune complète de reprise restent ouverts.
 Le compteur global reste **17/22**.
 
 État du 10 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).

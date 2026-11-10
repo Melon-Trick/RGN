@@ -13483,3 +13483,14 @@ Les rapports transmettent le choix de reprise et l'arrêt réellement observé ;
 ce diagnostic ne remplace pas la preuve possédée de NavigationStop. Les refus
 orientés/actuateur demeurent explicites. [Contrats et preuves ABI 6](build.md#profile-following-recovery-bindings),
 [décisions sourcées](architecture.md#profile-following-recovery-bindings).
+
+
+<a id="owned-stop-restart-binding"></a>
+## Preuve d'arrêt et redémarrage dans les bindings
+
+Les bindings exposent maintenant NavigationStop et AgentPlanRequest.afterStop
+sans ajouter un second propriétaire de mouvement. La preuve contient les faits
+natifs d'arrêt appliqué et survit aux anciens owners ; le connector partage un
+modèle du profil hôte et passe par la préparation commune. Nouvelle demande,
+ressources et admission restent explicites. [Preuves C/Java et limites](build.md#owned-stop-restart-binding),
+[décision sourcée](architecture.md#owned-stop-restart-binding).

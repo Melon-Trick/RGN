@@ -41,7 +41,10 @@ les modèles autorisés sous la même autorité et la même échéance. Le
 nouvelle requête possédée depuis un arrêt confirmé, avec validation du connector
 et admission distincte. Le [suivi/reprise de profil C/Java](docs/build.md#profile-following-recovery-bindings)
 expose les sous-chaînes natives et leurs diagnostics, avec ABI 6 explicite.
-Le raccord afterStop et les contextes mixtes/orientés restent ouverts.
+Le [raccord afterStop C/Java](docs/build.md#owned-stop-restart-binding) possède
+la preuve d'arrêt et partage le modèle de connector déjà résolu, avec nouvelle
+requête/admission explicites. L'entrée commune complète de reprise et les
+contextes mixtes/orientés restent ouverts.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)
