@@ -575,6 +575,32 @@ private:
         if (const auto problem = regionalCommandProblem(command);
             problem.issue != ExecutionIssue::none)
             return declined(command, problem);
+        if (command.kind() == MovementCommandKind::retarget) {
+            if (!state_.active || state_.stop || protection() || coordination_ || local_
+                || traceGuard_ || group_ || scene_.yawActuator() || command.coordination()
+                || command.regionalRevision() || command.regionalContinuation()
+                || command.steeringBoundary())
+                return declined(command,
+                                {ExecutionIssue::movementFailure,
+                                 MovementStatus::unsupported,
+                                 MovementRefusal::capability});
+            const auto& old = *state_.active;
+            if (command.model() != old.model() || command.begin() != state_.elapsed
+                || command.end() != 0 || command.before().time != state_.clock
+                || command.before().owner != state_.owner
+                || command.releasesAtPhaseEnd() != old.releasesAtPhaseEnd()
+                || state_.elapsed >= old.candidate().request().duration
+                || !command.model()->permitsRetarget(
+                    old.candidate(), state_.elapsed, command.candidate()))
+                return declined(command,
+                                {ExecutionIssue::movementFailure,
+                                 MovementStatus::unsupported,
+                                 MovementRefusal::capability});
+            // O(1) transaction metadata, with no replay of elapsed effects.
+            // begin performs the existing force/model/body checks before the
+            // replacement is applied; refusal leaves old motion/owner intact.
+            return begin(command, context, true);
+        }
         if (command.kind() == MovementCommandKind::transition) {
             if (!state_.active || state_.elapsed != state_.active->candidate().request().duration)
                 return declined(command, {ExecutionIssue::invalidInput});

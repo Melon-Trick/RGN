@@ -531,7 +531,10 @@ ExecutionUpdate MovementExecution::fail(ExecutionProblem problem) noexcept {
 }
 ExecutionProblem MovementExecution::compare(const MovementObservation& observation,
                                             double elapsed,
-                                            bool atTerminal) {
+                                            bool atTerminal,
+                                            std::optional<MovementState>* reference) {
+    if (reference)
+        reference->reset();
     if (const auto problem = coherent(); problem.issue != ExecutionIssue::none)
         return problem;
     if (observation.source != candidate_->sourceRevision())
@@ -559,6 +562,11 @@ ExecutionProblem MovementExecution::compare(const MovementObservation& observati
         expected.velocity = sampled.sample.velocity;
         expected.hostState = sampled.sample.hostState;
     }
+    // Reuse this phase sample for classification: O(1) stack state, no second
+    // model/world sampling pass or allocation. Sampling still spends its usual
+    // work/scratch grant; no extrapolation after a failed source/time check.
+    if (reference)
+        *reference = expected;
     if ((observation.state.position - expected.position).length() > settings_.positionTolerance
         || (observation.state.velocity - expected.velocity).length() > settings_.velocityTolerance
         || observation.state.hostState != expected.hostState)
@@ -653,6 +661,61 @@ bool MovementExecution::canRecover(const MovementObservation& observation,
             return false;
     }
     return matchesBoundary(observation, elapsed);
+}
+bool MovementExecution::canRetarget(const MovementObservation& observation,
+                                    double elapsed,
+                                    const MovementState& expected) const noexcept {
+    if (!settings_.recovery || !settings_.recovery->rejoinDuringPhase || !settings_.recovery->rejoin
+        || !movements_ || !policy_ || regional_ || coordination_ || steeringBoundary_
+        || interruptRequested_ || problem_.issue != ExecutionIssue::none || !std::isfinite(elapsed)
+        || elapsed < 0 || elapsed >= candidate_->request().duration
+        || observation.state.hostState != expected.hostState
+        || observation.state.support != expected.support)
+        return false;
+    const auto limits = policy_->guideRecovery();
+    if (!limits || !limits->maximumPhases)
+        return false;
+    const auto& envelope = *settings_.recovery->rejoin;
+    const auto remaining = candidate_->request().duration - elapsed;
+    const auto nextBegin = phaseBegin_ + elapsed;
+    const auto end = phaseBegin_ + candidate_->request().duration;
+    return std::isfinite(nextBegin) && std::isfinite(end) && nextBegin + remaining == end
+           && observation.time == startTime_ + nextBegin
+           && observation.time + remaining == startTime_ + end
+           && (observation.state.position - expected.position).length()
+                  <= envelope.maximumPositionError
+           && (observation.state.velocity - expected.velocity).length()
+                  <= envelope.maximumVelocityError;
+}
+ExecutionProposal MovementExecution::proposeRetarget(const MovementObservation& observation) {
+    if (observation.version == observed_->version
+        && (observation.state != observed_->state || observation.time != observed_->time))
+        return {fail({ExecutionIssue::staleObservation}), {}};
+    const auto limits = policy_->guideRecovery();
+    if (!limits)
+        return {fail({ExecutionIssue::deviation}), {}};
+    recoveryNeeded_ = true;
+    recoveryAction_ = RecoveryAction::rejoinPath;
+    observed_ = observation;
+    const auto prepared = navigation_detail::preparePhaseRetarget(*movements_,
+                                                                  movementIndex_,
+                                                                  *candidate_,
+                                                                  elapsed_,
+                                                                  observation,
+                                                                  *policy_,
+                                                                  limits->maximumCost,
+                                                                  world_,
+                                                                  *junctionChecks_,
+                                                                  work_,
+                                                                  upstream_);
+    peakPreparationBytes_ = std::max(peakPreparationBytes_, prepared.statistics.peakBytes);
+    if (const auto problem = coherent(); problem.issue != ExecutionIssue::none)
+        return {fail(problem), {}};
+    if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
+        return {update(ExecutionEvent::failed), {}};
+    if (prepared.status != MovementStatus::ready)
+        return {fail({ExecutionIssue::movementFailure, prepared.status, prepared.refusal}), {}};
+    return issue(MovementCommandKind::retarget, observation, 0, model_, *prepared.candidate, {});
 }
 ExecutionProposal MovementExecution::proposeRecovery(const MovementObservation& observation) {
     if (observation.version == observed_->version
@@ -895,11 +958,15 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
         }
         return issue(MovementCommandKind::begin, observation, 0);
     }
-    if (const auto problem = compare(observation, elapsed_, phaseFinished_);
+    std::optional<MovementState> reference;
+    if (const auto problem = compare(observation, elapsed_, phaseFinished_, &reference);
         problem.issue != ExecutionIssue::none) {
         if (problem.issue == ExecutionIssue::deviation && phaseFinished_ && !avoidance
             && canRecover(observation, elapsed_))
             return proposeRecovery(observation);
+        if (problem.issue == ExecutionIssue::deviation && !phaseFinished_ && !avoidance && reference
+            && canRetarget(observation, elapsed_, *reference))
+            return proposeRetarget(observation);
         return {fail(problem), {}};
     }
     if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
@@ -991,7 +1058,19 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
                  : receipt.problem);
         return update(ExecutionEvent::declined);
     }
-    if (command.kind() == MovementCommandKind::transition) {
+    if (command.kind() == MovementCommandKind::retarget) {
+        // Effects are facts even if later receipt validation fails. Keep the
+        // same guide index/deadline; only the remaining phase's local clock
+        // restarts. Old/new candidates were both retained until this receipt.
+        phaseBegin_ += elapsed_;
+        candidate_ = command.candidate();
+        model_ = command.model();
+        elapsed_ = 0;
+        phaseFinished_ = false;
+        recoveryNeeded_ = false;
+        if (recoveryAction_ == RecoveryAction::rejoinPath)
+            recoveryAction_.reset();
+    } else if (command.kind() == MovementCommandKind::transition) {
         // Applied transition changes the active primitive even if a later check
         // reports a problem: interruption must address the motion now in effect.
         if (recovery) {
@@ -1046,18 +1125,23 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
         return fail({ExecutionIssue::ownership});
     if (!work_.consume(1))
         return fail(movement(MovementStatus::workLimit));
-    const auto problem = compare(observation, command.end(), command.phaseFinal());
+    std::optional<MovementState> reference;
+    const auto problem = compare(observation, command.end(), command.phaseFinal(), &reference);
     const bool regionalDeviation = command.kind() == MovementCommandKind::advance
                                    && command.regionalContinuation()
                                    && observation.state != candidate_->request().terminal
                                    && matchesBoundary(observation, command.end());
     if (problem.issue != ExecutionIssue::none) {
-        if (problem.issue != ExecutionIssue::deviation || !command.phaseFinal() || command.final()
-            || (!regionalDeviation && !canRecover(observation, command.end())))
+        const bool retarget = !command.phaseFinal() && reference
+                              && canRetarget(observation, command.end(), *reference);
+        if (problem.issue != ExecutionIssue::deviation || command.final()
+            || (!retarget
+                && (!command.phaseFinal()
+                    || (!regionalDeviation && !canRecover(observation, command.end())))))
             return fail(problem);
     }
-    // The host applied the terminal effects and retained the owner.
-    // Only the observed boundary may seed a later bridge preparation.
+    // Applied effects retained the owner. A confirmed junction or an opted-in
+    // engaged sample may seed preparation on the next explicit proposal.
     recoveryNeeded_ = regionalDeviation || problem.issue == ExecutionIssue::deviation;
     if (settings_.recovery && recoveryNeeded_ && !regionalDeviation)
         recoveryAction_ = RecoveryAction::rejoinPath;

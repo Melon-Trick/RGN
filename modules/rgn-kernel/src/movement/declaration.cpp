@@ -56,6 +56,26 @@ public:
     SourceRevision revision() const noexcept override {
         return revision_;
     }
+    bool permitsRetarget(const MovementCandidate& active,
+                         double elapsed,
+                         const MovementCandidate& replacement) const noexcept override {
+        const auto& a = active.request();
+        const auto& b = replacement.request();
+        const auto& x = active.program();
+        const auto& y = replacement.program();
+        return !description_.poseFromWorld && !description_.velocityTransfer
+               && active.modelRevision() == revision_ && replacement.modelRevision() == revision_
+               && active.sourceRevision() == replacement.sourceRevision() && std::isfinite(elapsed)
+               && elapsed >= 0 && elapsed < a.duration && b.duration == a.duration - elapsed
+               && a.body.value == b.body.value && a.terminal == b.terminal
+               && a.initial.support == a.terminal.support && b.initial.support == a.terminal.support
+               && a.initial.hostState == a.terminal.hostState
+               && b.initial.hostState == a.terminal.hostState && x.initialVelocityChange == Vec3{}
+               && x.terminalVelocityChange == Vec3{} && y.initialVelocityChange == Vec3{}
+               && y.terminalVelocityChange == Vec3{}
+               && x.contact != MovementContact::takeoffAndLanding && x.contact == y.contact
+               && x.priority == y.priority && x.extension == 0 && y.extension == 0;
+    }
     std::optional<MovementCubicReference>
     cubicReference(const MovementCandidate& candidate) const noexcept override {
         const auto controls = movement_detail::controls(candidate.request(), candidate.program());
@@ -218,6 +238,11 @@ public:
                     SourceRevision revision,
                     std::shared_ptr<const MovementPoseSampler> pose)
         : Interpreter(description, revision), pose_(std::move(pose)) {}
+    bool permitsRetarget(const MovementCandidate&,
+                         double,
+                         const MovementCandidate&) const noexcept override {
+        return false;
+    }
 
     MovementPrediction
     predict(const MovementRequest& request, Vec3 gravity, WorkContext& work) const override {

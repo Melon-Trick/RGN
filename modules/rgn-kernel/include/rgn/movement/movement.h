@@ -198,6 +198,14 @@ public:
     virtual bool supportsAdvance(double, double) const noexcept {
         return true;
     }
+    // Pure O(1) opt-in for replacing the unexecuted suffix under the SAME
+    // authority. Both candidates belong to this coherent model. The target
+    // still validates the transaction and can decline before effects. Unknown
+    // hidden events, pose programs or discrete actuators must return false.
+    virtual bool
+    permitsRetarget(const MovementCandidate&, double, const MovementCandidate&) const noexcept {
+        return false;
+    }
     virtual MovementPrediction
     predict(const MovementRequest&, Vec3 gravity, WorkContext&) const = 0;
     virtual MovementSampleResult

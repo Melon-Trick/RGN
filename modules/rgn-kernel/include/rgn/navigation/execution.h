@@ -56,6 +56,7 @@ struct NavigationRecoverySettings {
     // Presence only permits an attempt at a supported physical junction.
     std::optional<RecoveryDeviationLimits> rejoin;
     RecoveryContinuation afterDeviation, afterStaleInput;
+    bool rejoinDuringPhase{}; // Explicit opt-in; model, policy and target must also permit it.
     [[nodiscard]] bool valid() const noexcept;
 };
 enum class RecoveryAction {
@@ -114,6 +115,11 @@ public:
     }
     virtual MovementStatus
     permitRecovery(const MovementSequence&, std::size_t, WorkBudget&) const noexcept {
+        return MovementStatus::unsupported;
+    }
+    // Same phase/endpoint, no crossed junction. Does not grant target support.
+    virtual MovementStatus
+    permitRetarget(const MovementSequence&, std::size_t, WorkBudget&) const noexcept {
         return MovementStatus::unsupported;
     }
     // Additional whole-phase admission after the world's own check. Borrows
@@ -177,7 +183,8 @@ enum class MovementCommandKind {
     begin,
     advance,
     interrupt,
-    transition
+    transition,
+    retarget
 };
 class MovementExecution;
 class NavigationPlan;
@@ -321,6 +328,11 @@ struct MovementExecutionSettings {
 // transition is admitted under that SAME owner only after the previous endpoint;
 // validate/initialize its candidate atomically before applying initial effects.
 // A declined transition preserves prior control/state. No release/reacquire gap.
+// retarget is a separate opt-in operation during a phase: begin is the old
+// elapsed time, end is zero in the replacement. Keep the same owner/model/body,
+// full terminal state and remaining duration. Admit from before's exact state
+// and validate permitsRetarget. No repeated initial events. Unsupported targets
+// decline before effects; unknown outcomes retain the command for reconciliation.
 // Coordinated commands require a host permit check within the physical effect
 // transaction. An unsupported host declines before effects. Do not let an
 // interruption invalidate a live protection. An applied receipt echoes the
@@ -468,11 +480,17 @@ private:
                                                 const MovementPhasePermit* = nullptr);
     bool canRecover(const MovementObservation&, double elapsed) const noexcept;
     ExecutionProposal proposeRecovery(const MovementObservation&);
+    bool
+    canRetarget(const MovementObservation&, double elapsed, const MovementState&) const noexcept;
+    ExecutionProposal proposeRetarget(const MovementObservation&);
     MovementPreparation preparePhase(std::size_t,
                                      const MovementObservation&,
                                      const AvoidancePhaseInput*,
                                      std::optional<SourceRevision>& coordination);
-    ExecutionProblem compare(const MovementObservation&, double elapsed, bool terminal);
+    ExecutionProblem compare(const MovementObservation&,
+                             double elapsed,
+                             bool terminal,
+                             std::optional<MovementState>* reference = nullptr);
     ExecutionUpdate fail(ExecutionProblem) noexcept;
     ExecutionUpdate update(ExecutionEvent event) const noexcept {
         return {event, report()};

@@ -72,16 +72,30 @@ public:
     MovementStatus permitRecovery(const MovementSequence& guide,
                                   std::size_t phase,
                                   WorkBudget& work) const noexcept override {
-        if (!guideRecovery() || !phase || phase >= guide.phases().size())
+        return permitPhase(guide, phase, work, true);
+    }
+    MovementStatus permitRetarget(const MovementSequence& guide,
+                                  std::size_t phase,
+                                  WorkBudget& work) const noexcept override {
+        return permitPhase(guide, phase, work, false);
+    }
+
+private:
+    MovementStatus permitPhase(const MovementSequence& guide,
+                               std::size_t phase,
+                               WorkBudget& work,
+                               bool crossing) const noexcept {
+        if (!guideRecovery() || (crossing && !phase) || phase >= guide.phases().size())
             return MovementStatus::unsupported;
         if (guide.revision() != input_ || world_.revision() != source_)
             return MovementStatus::stale;
         try {
             const auto charge = [&] { require(work.consume(1), MovementStatus::workLimit); };
-            if (std::binary_search(fixed_.begin(), fixed_.end(), phase, [&](auto a, auto b) {
-                    charge();
-                    return a < b;
-                }))
+            if (crossing
+                && std::binary_search(fixed_.begin(), fixed_.end(), phase, [&](auto a, auto b) {
+                       charge();
+                       return a < b;
+                   }))
                 return MovementStatus::refused;
             const auto* model = guide.phases()[phase].model.get();
             const auto match =
@@ -97,6 +111,8 @@ public:
             return failure.status;
         }
     }
+
+public:
     MovementBodyCheck validatePrepared(const MovementPhaseContext& c,
                                        const MovementCandidate& candidate,
                                        MovementTrajectory& trajectory,

@@ -115,11 +115,14 @@ struct Chain final : MovementSource {
                                          {{4, 2, 2}, {}, {}, 0},
                                          {{6, 2, 4}, {}, {}, 0}}};
     std::shared_ptr<const MovementModel> model;
-    explicit Chain(bool ground = false, bool vertical = false)
-        : model(MovementBuilder(ground ? demo::walking({20, 40, 20, 10}, {1, 1, 0})
-                                       : demo::flying({20, 40, 20, 10}, {1, 1, 0}, 100))
-                    .build({20, 1})
-                    .model) {
+    explicit Chain(bool ground = false,
+                   bool vertical = false,
+                   std::shared_ptr<const MovementModel> selected = {})
+        : model(selected ? std::move(selected)
+                         : MovementBuilder(ground ? demo::walking({20, 40, 20, 10}, {1, 1, 0})
+                                                  : demo::flying({20, 40, 20, 10}, {1, 1, 0}, 100))
+                               .build({20, 1})
+                               .model) {
         if (ground) {
             for (auto& state : states) {
                 state.position.y = 0;
@@ -199,7 +202,9 @@ struct Fixture {
                      ForceCoordination* coordination = nullptr,
                      std::size_t recoveryPhases = 0,
                      bool fluent = false,
-                     std::optional<NavigationRecoverySettings> recovery = {})
+                     std::optional<NavigationRecoverySettings> recovery = {},
+                     std::shared_ptr<const MovementModel> selected = {},
+                     bool allowKicks = false)
         : options([&] {
               auto s = settings(persistent);
               s.following->maximumPolicyBytes = policyBytes;
@@ -211,11 +216,16 @@ struct Fixture {
           }()),
           configuration(fluent ? fluentConfig(options, setup, memory)
                                : config(options, setup, memory)),
-          source(std::make_shared<Chain>(ground, vertical)),
-          world(std::make_shared<SceneWorld>(
-              BoxBodyWorld{
-                  {1}, {50, 1}, ground ? Vec3{0, -10, 0} : Vec3{}, {.1, .1, .1}, ground, 0, 20},
-              ground ? std::vector<Platform>{{-5, 10, -5, 10}} : std::vector<Platform>{})),
+          source(std::make_shared<Chain>(ground, vertical, std::move(selected))),
+          world(std::make_shared<SceneWorld>(BoxBodyWorld{{1},
+                                                          {50, 1},
+                                                          ground ? Vec3{0, -10, 0} : Vec3{},
+                                                          {.1, .1, .1},
+                                                          ground || allowKicks,
+                                                          0,
+                                                          20},
+                                             ground ? std::vector<Platform>{{-5, 10, -5, 10}}
+                                                    : std::vector<Platform>{})),
           host(*world,
                *world,
                {1},
@@ -1057,6 +1067,332 @@ void recoveryPolicyAuthority() {
                     "new admission has a distinct identity/grant and no stale recovery intent");
             f.finish();
         }
+}
+NavigationRecoverySettings retargetSettings(double velocity = .25) {
+    auto selected = recoverySettings(velocity);
+    selected.rejoinDuringPhase = true;
+    return selected;
+}
+MovementCommand retargetPrefix(Fixture& f) {
+    WorkBudget preparation(credits);
+    require(f.follow(f.session ? f.executionWork : preparation).committed, "retarget authority");
+    const auto begin = f.propose();
+    require(begin.command && begin.command->kind() == MovementCommandKind::begin, "begin guide");
+    f.acknowledge(f.host.submit(*begin.command, f.actual));
+    const auto step = f.propose();
+    require(step.command && step.command->kind() == MovementCommandKind::advance
+                && !step.command->phaseFinal(),
+            "advance inside a phase");
+    f.acknowledge(f.host.submit(*step.command, f.actual));
+    require(f.report().phase == ExecutionPhase::active, "confirmed engaged prefix");
+    return *step.command;
+}
+void retargetJourneys() {
+    for (const bool persistent : {false, true})
+        for (const bool ground : {false, true}) {
+            Fixture f(persistent,
+                      65536,
+                      steeringAlgorithms::seek,
+                      {},
+                      ground,
+                      false,
+                      4,
+                      nullptr,
+                      1,
+                      true,
+                      retargetSettings());
+            const auto duration = f.prepared()->duration();
+            const auto old = retargetPrefix(f);
+            const auto planning = f.planning.used();
+            for (unsigned correction = 0; correction < 2; ++correction) {
+                if (correction) {
+                    const auto step = f.propose();
+                    f.acknowledge(f.host.submit(*step.command, f.actual));
+                }
+                f.host.impulse({0, 0, .01});
+                const auto before = f.host.snapshot();
+                const auto elapsed = f.report().elapsed;
+                const auto index = f.report().movementIndex;
+                const auto resident = f.memory.tracked.live;
+                const auto changed = f.propose();
+                require(changed.command && changed.command->kind() == MovementCommandKind::retarget
+                            && changed.command->before().state == before.state
+                            && changed.command->before().time
+                                       + changed.command->candidate().request().duration
+                                   == old.before().time + old.candidate().request().duration
+                            && f.memory.tracked.live == resident,
+                        "one suffix attempt preserves the deadline without a retained guide copy");
+                const auto applied = f.host.submit(*changed.command, f.actual);
+                require(applied.status == ExecutionReceiptStatus::applied
+                            && f.host.snapshot().state == before.state
+                            && f.host.snapshot().time == before.time
+                            && f.host.snapshot().owner == before.owner,
+                        "retarget applies without teleport, impulse replay or release");
+                f.acknowledge(applied);
+                require(f.report().phase == ExecutionPhase::active && f.report().elapsed == elapsed
+                            && f.report().movementIndex == index && !f.report().recovery,
+                        "receipt replaces only the local suffix and clears provisional intent");
+            }
+            for (unsigned tick = 0; tick < 200
+                                    && !(f.report().movementIndex == f.source->states.size() - 2
+                                         && f.report().movementElapsed > 0);
+                 ++tick) {
+                const auto step = f.propose();
+                require(bool(step.command), "reach the final active phase");
+                f.acknowledge(f.host.submit(*step.command, f.actual));
+            }
+            f.host.impulse({0, 0, .01});
+            const auto last = f.propose();
+            require(last.command && last.command->kind() == MovementCommandKind::retarget
+                        && last.command->releasesAtPhaseEnd()
+                        && last.command->before().time
+                                   + last.command->candidate().request().duration
+                               == duration,
+                    "final-phase retarget keeps its original release/deadline");
+            f.acknowledge(f.host.submit(*last.command, f.actual));
+            f.finish();
+            require(f.host.snapshot().time == duration
+                        && (!persistent || f.planning.used() == planning),
+                    "same guide arrival time, with no session planning grant spent by recovery");
+        }
+}
+struct OpaqueModel final : MovementModel {
+    SourceRevision current{20, 1};
+    std::shared_ptr<const MovementModel> inner;
+    bool events{};
+    explicit OpaqueModel(bool ground, bool events = false)
+        : inner(MovementBuilder(ground ? demo::walking({20, 40, 20, 10}, {1, 1, 0})
+                                       : demo::flying({20, 40, 20, 10}, {1, 1, 0}, 100))
+                    .build(current)
+                    .model),
+          events(events) {}
+    SourceRevision revision() const noexcept override {
+        return current;
+    }
+    MovementPrediction predict(const MovementRequest& r, Vec3 g, WorkContext& w) const override {
+        auto result = inner->predict(r, g, w);
+        if (events) {
+            result.program.initialVelocityChange = {0, 0, .01};
+            result.program.terminalVelocityChange = {0, 0, -.01};
+        }
+        return result;
+    }
+    MovementSampleResult
+    sample(const MovementCandidate& c, double t, WorkContext& w) const override {
+        return inner->sample(c, t, w);
+    }
+    MovementBoundsResult
+    bounds(const MovementCandidate& c, double a, double b, WorkContext& w) const override {
+        return inner->bounds(c, a, b, w);
+    }
+};
+void retargetCapabilities() {
+    for (const bool ground : {false, true})
+        for (const bool events : {false, true}) {
+            auto model = std::make_shared<OpaqueModel>(ground, events);
+            Fixture f(false,
+                      65536,
+                      steeringAlgorithms::seek,
+                      {},
+                      ground,
+                      false,
+                      4,
+                      nullptr,
+                      1,
+                      true,
+                      retargetSettings(),
+                      model,
+                      events);
+            retargetPrefix(f);
+            f.host.impulse({0, 0, .01});
+            const auto before = f.host.snapshot();
+            const auto refused = f.propose();
+            require(
+                !refused.command && refused.update.report.phase == ExecutionPhase::needsInterruption
+                    && refused.update.report.problem.movement == MovementStatus::unsupported
+                    && refused.update.report.recovery->action == RecoveryAction::stopThenReplan
+                    && f.host.snapshot().state == before.state && f.host.snapshot().owner,
+                "opaque semantics and already applied events cannot gain retarget by inference");
+        }
+    Fixture impossible(false,
+                       65536,
+                       steeringAlgorithms::seek,
+                       {},
+                       false,
+                       false,
+                       4,
+                       nullptr,
+                       1,
+                       true,
+                       retargetSettings(100));
+    retargetPrefix(impossible);
+    impossible.host.impulse({0, 0, 50});
+    const auto rejected = impossible.propose();
+    require(!rejected.command && rejected.update.report.phase == ExecutionPhase::needsInterruption
+                && rejected.update.report.problem.movement != MovementStatus::ready,
+            "a loose envelope does not make an impossible physical suffix executable");
+}
+void settleRetargetStop(Fixture& f, const MovementCommand& stop) {
+    const auto unknown = f.host.submit(stop, f.actual);
+    f.acknowledge(unknown);
+    for (unsigned tick = 0; tick < 100 && f.host.stopping(); ++tick)
+        f.host.safetyTick(.125, f.actual);
+    f.acknowledge(f.host.reconcile(stop.execution(), stop.sequence(), f.actual));
+    require(f.report().phase == ExecutionPhase::interrupted && !f.host.snapshot().owner,
+            "the retained physical owner stops through its existing receipt protocol");
+}
+void retargetReceipts() {
+    for (const unsigned mode : {0U, 1U, 2U}) {
+        Fixture f(true,
+                  65536,
+                  steeringAlgorithms::seek,
+                  {},
+                  false,
+                  false,
+                  4,
+                  nullptr,
+                  1,
+                  true,
+                  retargetSettings());
+        const auto old = retargetPrefix(f);
+        f.host.impulse({0, 0, .01});
+        const auto changed = f.propose();
+        require(changed.command && changed.command->kind() == MovementCommandKind::retarget,
+                "pending retarget");
+        const auto& command = *changed.command;
+        if (mode == 0) {
+            const auto used = f.report().work;
+            f.acknowledge(
+                {command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}});
+            require(!f.propose().command && f.report().authority == ExecutionAuthority::unknown
+                        && f.report().work == used && f.report().movementElapsed == old.end(),
+                    "unknown retarget retains the prior local clock and never resubmits");
+            f.session->requestInterruption();
+            f.acknowledge(f.host.submit(command, f.actual));
+        } else if (mode == 1) {
+            WorkBudget denied(0);
+            WorkContext noEffects{denied, f.memory};
+            const auto before = f.host.snapshot();
+            const auto declined = f.host.submit(command, noEffects);
+            require(declined.status == ExecutionReceiptStatus::declined
+                        && f.host.snapshot().state == before.state,
+                    "target refusal consumes the message without replacement effects");
+            f.acknowledge(declined);
+        } else {
+            auto applied = f.host.submit(command, f.actual);
+            require(applied.status == ExecutionReceiptStatus::applied,
+                    "actual replacement effects");
+            applied.problem = {ExecutionIssue::movementFailure, MovementStatus::stale};
+            f.acknowledge(applied);
+        }
+        const auto stop = f.propose();
+        require(stop.command && stop.command->kind() == MovementCommandKind::interrupt
+                    && stop.command->candidate().request().duration
+                           == (mode == 1 ? old.candidate().request().duration
+                                         : command.candidate().request().duration),
+                "interruption addresses whichever trajectory the receipt actually applied");
+        settleRetargetStop(f, *stop.command);
+    }
+    Fixture changed(true,
+                    65536,
+                    steeringAlgorithms::seek,
+                    {},
+                    false,
+                    false,
+                    4,
+                    nullptr,
+                    1,
+                    true,
+                    retargetSettings());
+    retargetPrefix(changed);
+    const auto step = changed.propose();
+    auto receipt = changed.host.submit(*step.command, changed.actual);
+    require(receipt.status == ExecutionReceiptStatus::applied, "actual step before disturbance");
+    // This test target includes a real disturbance in its applied transaction
+    // and returns the resulting fresh state, not a predicted/fabricated pose.
+    changed.host.impulse({0, 0, .01});
+    receipt.observation = changed.host.snapshot();
+    changed.acknowledge(receipt);
+    require(changed.report().phase == ExecutionPhase::active && changed.report().recoveryNeeded,
+            "a small deviation reported after applied effects retains the same authority");
+    const auto repair = changed.propose();
+    require(repair.command && repair.command->kind() == MovementCommandKind::retarget,
+            "receipt-backed deviation prepares its suffix on the next explicit call");
+    changed.acknowledge(changed.host.submit(*repair.command, changed.actual));
+    changed.finish();
+}
+void retargetResources() {
+    std::uint64_t exact{};
+    for (unsigned mode = 0; mode < 3; ++mode) {
+        Fixture f(true,
+                  65536,
+                  steeringAlgorithms::seek,
+                  {},
+                  false,
+                  false,
+                  4,
+                  nullptr,
+                  1,
+                  true,
+                  retargetSettings());
+        retargetPrefix(f);
+        f.host.impulse({0, 0, .01});
+        if (mode)
+            require(f.executionWork.consume(f.executionWork.limit() - f.executionWork.used() - exact
+                                            + (mode == 2 ? 1 : 0)),
+                    "retain exact explicit suffix grant");
+        const auto used = f.report().work;
+        const auto live = f.memory.tracked.live;
+        const auto result = f.propose();
+        if (mode == 0) {
+            exact = f.report().work - used;
+            require(exact > 0 && result.command, "measured retarget work");
+            std::printf("retarget suffix_work=%llu retained_delta=%zu\n",
+                        static_cast<unsigned long long>(exact),
+                        f.memory.tracked.live - live);
+        } else if (mode == 1)
+            require(result.command && f.report().work - used == exact
+                        && !f.executionWork.exhausted(),
+                    "the measured exact grant suffices without renewal");
+        else
+            require(!result.command && f.executionWork.exhausted()
+                        && f.report().problem.movement == MovementStatus::workLimit
+                        && f.report().phase == ExecutionPhase::needsInterruption,
+                    "one missing credit interrupts without retry or implicit growth");
+        require(f.memory.tracked.live == live, "no new retained PMR table for a suffix");
+    }
+}
+void retargetEpochs() {
+    for (unsigned mode = 0; mode < 3; ++mode) {
+        auto model = std::make_shared<OpaqueModel>(false);
+        Fixture f(true,
+                  65536,
+                  steeringAlgorithms::seek,
+                  {},
+                  false,
+                  false,
+                  4,
+                  nullptr,
+                  1,
+                  true,
+                  retargetSettings(),
+                  mode == 1 ? model : std::shared_ptr<const MovementModel>{});
+        retargetPrefix(f);
+        f.host.impulse({0, 0, .01});
+        auto observation = f.host.observe({1}, f.actual);
+        if (mode == 0)
+            ++f.world->physics.version.revision;
+        else if (mode == 1)
+            ++model->current.revision;
+        else
+            observation.version = 0;
+        const auto refused = f.session->propose(observation, .125);
+        require(refused && !refused->command
+                    && refused->update.report.phase == ExecutionPhase::needsInterruption
+                    && refused->update.report.recovery->action
+                           == RecoveryAction::waitForObservation,
+                "stale model/world/observation cannot seed a replacement");
+    }
 }
 void transactions() {
     for (bool persistent : {false, true})
@@ -3900,6 +4236,16 @@ int main(int argc, char** argv) {
             recoveryOnSmoothedGuide(true);
         else if (c == "recovery-policy-configuration")
             recoveryPolicyConfiguration();
+        else if (c == "retarget-journeys")
+            retargetJourneys();
+        else if (c == "retarget-capabilities")
+            retargetCapabilities();
+        else if (c == "retarget-receipts")
+            retargetReceipts();
+        else if (c == "retarget-resources")
+            retargetResources();
+        else if (c == "retarget-epochs")
+            retargetEpochs();
         else if (c == "recovery-policy-junctions")
             recoveryPolicyJunctions();
         else if (c == "recovery-policy-refusals")
