@@ -4111,3 +4111,27 @@ au pic de l'ancienne composition (6206 au lieu de 6190), travail223/wire1262
 inchangés. Format472/472, nommage cinq chemins parsés/zéro diagnostic.
 Preuves/limites : docs/build.md#native-profile-following-chain. Suite P36c2 :
 politique globale de reprise native, sans campagne élargie par défaut.
+
+
+### P36e1 — parité des sous-chaînes Following/Execution et reprise
+
+Portée : transport de profil/sections, rapports d'exécution et leurs façades
+JVM, ABI 6 explicite. Réutiliser les arbres et jextract déjà configurés.
+Cinq catégories avant implémentation :
+
+1. Valeurs/origines/permissions : poids/axes/guideRecovery, enveloppe et
+   continuations natives, sections atomiques, conflit capturé et permission
+   Execution, même profil principal/réparable.
+2. Ownership : copie des clés/poids d'entrée, profil conservé après destruction
+   du setup, callbacks et owner consommé inchangés.
+3. Parcours : Ground/Volume natifs réels, déviation puis commande d'arrêt,
+   reçu inconnu et reçu appliqué ; action distincte d'arrêt observé, problème
+   original conservé. Pas de recherche/admission implicite.
+4. Ressources : limites explicites de poids/candidats/publication, setup/work
+   aux frontières exactes et insuffisantes, aucun profil publié sur refus.
+5. Versions/capacités : probes C/FFM et mauvaise ABI refusée, booléens/enums
+   invalides, stale et retarget non supporté explicitement refusés.
+
+Régressions directes : contrats composition/sections/contexte, exécution et
+layout ABI touchés, deux OS. Pas de campagne Studio/Paper globale. Une preuve
+C seule n'est pas une preuve de façade JVM ; noter distinctement les résultats.

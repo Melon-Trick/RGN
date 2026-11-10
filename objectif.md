@@ -94,6 +94,53 @@ fluide seule ne les ferme pas.
    optimisations à l'implémentation, conserver preuves comparables ; aucun gain
    CPU/RSS déduit d'un partage ou d'une flamme seule. Pas de copie SDK par retry.
 
+#### Décision documentée avant implémentation — P36e1
+
+Le raccord utilise `ComposeSections`/`ComposeSteering` et le lecteur de sections
+existant : Following et Execution deviennent des additions natives autorisées.
+Aucun endpoint par combinaison, résolveur ou contrôleur supplémentaire. Le bloc
+Following fournit explicitement ses limites de candidats et de publication ;
+le setup ajoute maximumFollowingWeights, indépendant du cap de capture hérité.
+La chaîne native copie clé, poids et axes ; les sections capturées concurrentes
+restent refusées par le builder. L'évitement Following n'a pas de setter dans
+ce proxy : il reste un paramètre du même bloc natif, pas une nouvelle autorité.
+
+La reprise est un champ optionnel **du bloc Execution entier**, dans les sections
+profil et requête existantes, sous la permission Execution actuelle. L'absence
+lors d'une substitution entière retire cette politique, conformément au résolveur
+natif ; aucun merge caché. Distance en unités monde, vitesse en unités monde/s,
+zéro littéral, continuations typées, booléens vérifiés. Le rapport transmet
+l'option recovery (action et stopObserved), avec le problème original déjà
+présent. Une décision stopThenReplan ne lance aucune nouvelle recherche.
+
+Décision ABI : passer explicitement de 5 à **6**, avec reprise par valeur dans
+RgnNavigationExecution et diagnostics dans RgnExecutionReport, et poids dans
+les limites/statistiques de composition. Régénérer FFM et recompiler les
+consommateurs ; le contrôle de version refuse une ancienne bibliothèque avant
+les accès DTO. Alternatives rejetées : écrire dans reserved sans version
+(ambiguïté), multiplier fonctions/getters par champ (surface et lectures non
+atomiques), ajouter un second owner de politique. Ce SDK en refonte n'a pas
+une compatibilité binaire de release à conserver ; aucune réussite ABI 5 n'est
+revendiquée pour ces nouveaux layouts.
+
+Sources indépendantes consultées le 10 novembre 2026 :
+- [C++ Core Guidelines, R.1/R.34](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii) :
+  ressources possédées et partagées explicitement. Justifie le raccord aux owners
+  et snapshots actuels, pas la validité d'une trajectoire ni un budget CPU.
+- [ROS 2 Control, représentation de trajectoire](https://control.ros.org/rolling/doc/ros2_controllers/joint_trajectory_controller/doc/trajectory.html) :
+  la continuité dépend des états/dérivées fournis et des capacités du contrôleur.
+  Justifie la séparation réglage/prédiction/effet ; ne prouve ni notre arrêt
+  appliqué, ni nos modèles hôtes, et aucun comportement ROS n'est importé.
+- [Libabigail, overview](https://sourceware.org/libabigail/manual/libabigail-overview.html) :
+  tailles/layouts des types exportés font partie de l'ABI. Justifie version
+  explicite et probes C/FFM ; ce document concerne ELF et ne certifie pas PE.
+  Nos probes sont donc exécutées séparément sur les deux OS.
+
+Qualification prévue avant code : cinq catégories dans tools/test/DEVELOPMENT.md,
+valeurs/origines/permissions ; ownership/copies ; parcours/reprise/reçus ; quotas
+exacts et insuffisants ; versions/capacités/refus. Les unités C puis JVM seront
+qualifiées séparément et archivées sans clore T172 ni les obligations globales.
+
 #### Frontières à conserver
 
 - C++ définit les chaînes et compose les algorithmes. Java transporte les valeurs
