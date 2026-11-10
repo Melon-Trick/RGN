@@ -3880,3 +3880,12 @@ avec acquisition de la seule branche choisie et effets/continuation Ground/Volum
 Format 466 fichiers et nommage six chemins C++/headers : conformes. Sources,
 compteurs, commandes et exclusions dans docs/build.md#steering-observation-acquisition.
 Wire/owners/façade C/Java du programme restent à définir et qualifier.
+
+P35c2a : cinq catégories C steering-program (axes, acquisition, validity,
+resources, ownership), owner natif et vraie préférence avec callback de données.
+Étendre les cinq catégories steering-guard-builder pour forest/capture, limites,
+propriété, forme et refus ; sélecteur/validation inchangés. Régressions directes
+guard/recipe/program natifs, steering-recipe C, guards/steering/sections/profils/
+phases C existants, génération FFM et comparaison des nouveaux layouts/downcalls
+Windows/Linux. Réutiliser arbres/paquets, aucune qualification profil programme
+C/Java ou Studio/Paper déduite de ce premier transport fonctionnel.
