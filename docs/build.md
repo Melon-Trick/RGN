@@ -11014,6 +11014,38 @@ couvre 486 fichiers. L’audit de nommage couvre les 11 fichiers C/C++
 modifiés, tous analysés et sans diagnostic. Les 427 autres sources
 étaient hors de cet audit ciblé.
 
-Les références cubiques exactes et les autorisations de reciblage hôtes
-restent à exposer. La qualification porte sur le transport et ses
+Le lot suivant [expose les capacités avancées](#host-movement-capabilities-binding).
+La qualification ci-dessus porte sur le transport et ses
 consommateurs directs. Backlog global **17/22**, T172 en cours.
+
+<a id="host-movement-capabilities-binding"></a>
+## Référence cubique et reciblage des modèles hôtes
+
+Les profils composés utilisent le modèle fourni par l’hôte pour obtenir
+ses contrôles exacts et décider du reciblage. Les capacités s’ajoutent au
+même handle sous ABI 11. [Contrat](kernel.md#host-movement-capabilities-binding) et [décisions](architecture.md#host-movement-capabilities-binding).
+
+- Référence cubique en Volume dans un domaine d’origine translatée.
+  Les contrôles sont consommés par le lissage naturel et le guide publié
+  satisfait les conditions de continuité C0, C1 et C2 et d’accélération
+  nulle aux extrémités. Les cas absent, non fini, mauvaise extrémité et
+  exception conservent le guide initial.
+- Après BEGIN et un ADVANCE intégré par l’hôte, une perturbation de
+  vitesse sollicite le prédicat avec l’état observé, les deux programmes,
+  leurs révisions et une durée qui conserve l’échéance. Le test applique
+  RETARGET sous la même autorité, conserve le temps et l’état observés,
+  puis intègre le pas du nouveau suffixe avant un arrêt confirmé.
+- Le refus et l’exception de reciblage conservent l’autorité en attendant
+  le reçu de l’arrêt. Les autres contrats couvrent la fermeture, les
+  quotas, les refus ABI, l’alignement et le layout des deux records
+  concernés, ainsi que les usages Ground/Volume précédents.
+
+Windows x64 et Linux x64 passent chacun 17 entrées ciblées, soit six
+CTest C du binding, cinq CTest natifs de reciblage et six lancements
+JVM. Génération FFM jextract locale et JDK 25. Les CTest du kernel
+réutilisent ses exécutables existants, puisque le kernel est inchangé.
+Le formatage épinglé contrôle 486 fichiers. L’audit ciblé analyse les
+trois fichiers C/C++ modifiés, avec zéro diagnostic. Les 483 autres
+fichiers sont hors de cet audit. [Sélections](../tools/test/DEVELOPMENT.md).
+
+Le grand chaînage U25 reste en cours, avec un backlog global à **17/22**.

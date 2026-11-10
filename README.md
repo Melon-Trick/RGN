@@ -37,8 +37,8 @@ multi-états, sous les plafonds natifs explicites.
 Les profils C et Java exposent les intervalles de transfert sous gravité et les
 changements de vitesse des phases. [Validation](docs/build.md#profile-gravity-transfer-binding)
 Les [modèles de mouvement hôtes](docs/build.md#host-movement-model-binding)
-rejoignent le même catalogue sous ABI 10. Leur programme atteint le
-validateur et les commandes d’exécution.
+rejoignent le même catalogue. Leur programme atteint le validateur et
+les commandes d’exécution. ABI 11 expose leurs [capacités cubiques et de reciblage](docs/build.md#host-movement-capabilities-binding).
 Le [suivi fluent C++](docs/kernel.md#native-profile-following-chain) possède
 clés, poids et axes, avec le cap de raccord de guide existant. La
 [politique de reprise native](docs/kernel.md#native-recovery-policy) ajoute les
@@ -63,8 +63,8 @@ les plans et sessions. Les [ouvertures mixtes à profil C/Java](docs/build.md#pr
 utilisent ce même service natif, comme les [entrées historiques sans profil](docs/build.md#raw-composition-transport).
 Le transport mixte ne construit plus de graphe ; les modèles immuables partagés
 gardent leurs générations distinctes. La surface générale à ports/contexte est
-maintenant exposée en C/Java dans son lot ciblé. La référence cubique exacte
-et le reciblage des modèles hôtes, ainsi que le reste du grand DSL, restent ouverts.
+maintenant exposée en C/Java dans son lot ciblé. Le chaînage général reste
+en cours.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)

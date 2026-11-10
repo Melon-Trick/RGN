@@ -4354,8 +4354,8 @@ la phase, sa source, son corps, la priorité et le jeton opaque. Les enveloppes
 couvrent l’intervalle complet sous le contrat du modèle. Le noyau contrôle
 les extrémités, les bornes et la validation physique par l’hôte. Un modèle
 choisit une translation passive et peut fournir un prédicat d’avance pur
-et constant. Les capacités de référence cubique exacte et de reciblage
-restent absentes pour ce transport. Les callbacks interprètent un programme
+et constant. Les [capacités avancées](#host-movement-capabilities-binding)
+complètent ce lot. Les callbacks interprètent un programme
 stable sous sa révision et n’ont aucun effet d’actuation. Déduire une courbe
 exacte d’échantillons ou remettre des pointeurs internes au host introduirait
 respectivement une preuve invalide ou une durée d’emprunt non contrôlée.
@@ -4394,3 +4394,40 @@ de taille et d’alignement suivent le modèle de données de la plateforme.
 [modèles de données Windows](https://learn.microsoft.com/en-us/windows/win32/winprog64/abstract-data-models).
 
 [Contrat](kernel.md#host-movement-model-binding) et [validation](build.md#host-movement-model-binding).
+
+<a id="host-movement-capabilities-binding"></a>
+## Référence cubique et reciblage des modèles hôtes
+
+
+- Le modèle atteste quatre contrôles Bézier en offsets depuis la position
+  initiale, dans les axes de la requête et en temps normalisé sur la durée.
+  Le transport refuse une sortie partielle, non finie ou dont les deux
+  extrémités diffèrent du zéro et du déplacement de la requête. Les tangentes,
+  les bornes et les effets demeurent sous le contrat du modèle. Ajuster une
+  courbe à des échantillons ne prouve pas une référence exacte. Le lissage
+  conserve ses essais physiques et sa comparaison de références.
+  [Séquin, interpolation, tangentes et invariance affine](https://people.eecs.berkeley.edu/~sequin/CS284/LEC98/L3.htm).
+- Le reciblage reçoit les deux candidats et le temps écoulé dans la phase
+  active. Cela transporte corps, programme, état, durée et révisions par les
+  valeurs déjà partagées. Un accord confirme la sémantique du modèle, y
+  compris ses événements internes. Le noyau vérifie le suffixe physique,
+  préserve les événements explicites et attend le reçu de la même autorité.
+  Déduire la permission d’une référence cubique ou d’un jeton identique
+  laisserait les événements internes et les contraintes d’actuateur inconnus.
+  [OMPL, propagation temporisée et capacité distincte de steering](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html).
+- Deux callbacks optionnels dans la définition immuable du propriétaire
+  suffisent. Les deux requêtes natives sont déjà pures et en O(1). Les
+  conversions portent sur un nombre fixe de vecteurs et de candidats, sans
+  allocation native supplémentaire ni stockage par phase. Les contrôles et
+  booléens sont copiés. L’absence, une exception ou une réponse invalide
+  refusent la capacité. Le temps de calcul du host reste sous son contrat
+  constant. Une table ou une extension mutable de capacités ajouterait
+  stockage, recherche et publication sans besoin de changement à chaud.
+- En Java, la création existante reste disponible. Une surcharge reçoit
+  les capacités explicites et n’alloue que leurs stubs demandés, dans
+  l’Arena du modèle. ABI 11 versionne le layout de la définition C.
+  Les phases et les autres records gardent leur layout de l’ABI 10.
+  Générer les signatures via jextract et contrôler tailles et offsets.
+  [Oracle, Linker JDK 25, layouts et durée des upcalls](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
+
+[Contrat](kernel.md#host-movement-capabilities-binding) et [validation](build.md#host-movement-capabilities-binding).

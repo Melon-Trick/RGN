@@ -4,7 +4,7 @@ Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindi
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
-ABI **10** explicite. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
+ABI **11** explicite. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
 et leurs effets jusqu’aux reçus sont qualifiés dans leur périmètre. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
 possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
@@ -13,8 +13,8 @@ sans générateur/join dans le transport mixte. Les générations distinctes d'u
 modèle sont conservées. La [surface générale à ports/contexte C/Java](docs/build.md#captured-source-composition-binding)
 est qualifiée dans ses cinq catégories ciblées, avec sampler par corps et
 plusieurs états. Les [modèles hôtes C/Java](docs/build.md#host-movement-model-binding)
-sont qualifiés dans les profils et les parcours mixtes. Leur référence cubique
-exacte, leur reciblage et le reste du grand DSL restent ouverts.
+sont qualifiés dans les profils et les parcours mixtes. Leur [référence cubique et reciblage](docs/build.md#host-movement-capabilities-binding)
+sont également qualifiés dans le lot Volume ciblé. Le grand DSL reste en cours.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
 sont décrits ci-dessus.
@@ -126,7 +126,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Java parallèle. La [composition générale capturée des sources C/Java](docs/build.md#captured-source-composition-binding)
   est qualifiée dans ses cinq catégories ciblées. Les [modèles hôtes C/Java](docs/build.md#host-movement-model-binding)
   rejoignent le catalogue natif avec leur prédiction, leur sampling et leurs
-  enveloppes. Leurs capacités avancées et le reste du grand DSL restent ouverts.
+  enveloppes. Leurs [capacités avancées](docs/build.md#host-movement-capabilities-binding)
+  sont exposées. Le grand DSL reste en cours.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

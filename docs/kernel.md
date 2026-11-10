@@ -13803,9 +13803,8 @@ La déclaration de translation passive implique des changements de vitesse
 nuls. Le prédicat d’avance doit être pur et constant. Il peut refuser un
 intervalle avant publication de la commande. Le transport accepte les
 prédictions de contact, y compris une absence explicite de support. Le
-sampling se fonde sur le programme et les valeurs révisées. Les capacités
-de référence cubique exacte et de reciblage demeurent réservées aux modèles
-qui les exposent directement en C++.
+sampling se fonde sur le programme et les valeurs révisées. Les
+[capacités avancées](#host-movement-capabilities-binding) sont optionnelles.
 
 La création vérifie le plafond du payload natif avant allocation. Les callbacks
 à budget reçoivent le solde après le débit du dispatch. Leurs crédits sont
@@ -13815,3 +13814,27 @@ lèvent une exception renvoient une erreur du modèle au noyau. Le prédicat
 sans budget traduit une exception en refus d’intervalle. ABI 10 porte le
 jeton de programme dans `RgnPhase` et dans ses conteneurs.
 [Décisions sourcées](architecture.md#host-movement-model-binding) et [validation](build.md#host-movement-model-binding).
+
+<a id="host-movement-capabilities-binding"></a>
+### Référence cubique et reciblage des modèles hôtes
+
+`HostMovementModel.create` accepte des capacités optionnelles. Le callback
+cubique atteste quatre contrôles Bézier en offsets depuis la position
+initiale, dans les axes de la requête. Le temps normalisé couvre toute
+la durée de phase. Les contrôles sont finis et les extrémités égales
+au zéro et au déplacement prévu. Le modèle s’engage à reproduire cette
+courbe dans ses échantillons et ses enveloppes. Le lissage conserve
+ses permissions, ses essais physiques et son contrôle des références.
+
+Le prédicat de reciblage reçoit le candidat actif, son temps écoulé
+et le suffixe préparé depuis l’état observé. Chaque candidat porte
+le corps, les révisions, les états, la durée et le programme. Le
+noyau préserve le modèle, les événements et l’échéance. Le changement
+prend effet après un reçu appliqué sous l’autorité déjà engagée.
+
+Ces requêtes sont pures et en temps constant. Les valeurs natives
+transitent sur la pile. Les stubs Java partagent la durée de vie du
+modèle. L’absence, l’exception ou une réponse malformée refusent la
+capacité. ABI 11 versionne la définition C du modèle avec ses deux
+pointeurs de fonction.
+[Décisions sourcées](architecture.md#host-movement-capabilities-binding) et [validation](build.md#host-movement-capabilities-binding).
