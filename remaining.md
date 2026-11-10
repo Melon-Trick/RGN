@@ -3,9 +3,9 @@
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
-dans leur périmètre. ABI **7** explicite ; les contextes mixtes/orientés,
-les modèles hôtes non exposés dans les profils et le reste du grand DSL
-restent ouverts.
+dans leur périmètre, ainsi que le [binding C des mondes orientés](docs/build.md#oriented-context-world-transport).
+ABI **7** explicite ; sa façade Java, la composition mixte native, les modèles
+hôtes non exposés dans les profils et le reste du grand DSL restent ouverts.
 Le compteur global reste **17/22**.
 
 État du 10 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).

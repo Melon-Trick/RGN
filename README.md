@@ -45,7 +45,9 @@ Le [raccord afterStop C/Java](docs/build.md#owned-stop-restart-binding) possède
 la preuve d'arrêt et partage le modèle de connector déjà résolu, avec nouvelle
 requête/admission explicites. L'[assemblage commun typé C/Java](docs/build.md#common-profile-assembly)
 expose aussi la reprise commune avec **ABI 7**, sous les mêmes owners et quotas
-natifs. Les contextes mixtes/orientés et les modèles hôtes non exposés restent ouverts.
+natifs. Le [binding C des mondes orientés](docs/build.md#oriented-context-world-transport)
+est qualifié. Sa façade Java, la composition mixte native et les modèles hôtes
+non exposés restent ouverts.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)
