@@ -17,122 +17,119 @@ configurations communes/par profil et ressources bornées ; U20 garde les mouvem
 et requêtes physiques chez l'hôte. Le produit complet et le backlog 17/22 restent
 la cible : cinq obligations globales ouvertes, aucune réduction aux témoins.
 
-Les bases sont [le profil C++](docs/kernel.md#native-profile-following-chain),
-[la requête](docs/kernel.md#native-agent-request), [le contexte possédé](docs/kernel.md#native-navigation-context),
-[l'assemblage commun](docs/build.md#common-profile-assembly) et
-[les mondes orientés C/Java](docs/build.md#java-oriented-context-worlds), avec
-[leurs décisions sourcées](docs/architecture.md#java-oriented-context-worlds).
-Le raccord de monde ne démontre pas une composition de providers mixtes encore absente.
+Le DSL natif existe : [profils](docs/kernel.md#native-profile-following-chain),
+[requêtes](docs/kernel.md#native-agent-request),
+[contexte possédé](docs/kernel.md#native-navigation-context),
+[assemblage commun](docs/build.md#common-profile-assembly),
+[mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
+Les [ports Volume arbitraires](docs/kernel.md#native-volume-ports), avec
+[leurs contrats et sources](docs/architecture.md#native-volume-ports) et
+[leurs preuves ciblées](docs/build.md#native-volume-ports), permettent maintenant
+plusieurs points d'entrée/sortie, avec le join et la recherche/réparation existants.
+Ces bases ne démontrent pas le chaînage natif des providers sous un profil résolu.
 
-### Action courante — P36f2 — préparation native des sources composées
+### Action courante — P36f2b — préparation commune native sous profil résolu
 
-#### Problème à résoudre
+#### Problème et constats dans les propriétaires actuels
 
-Le grand DSL ne peut pas encore composer Ground et Volume sous le même profil
-au travers du contexte natif. Les setters ground/volume se remplacent ; une source
-avancée avec catalogue résolu est refusée car l'application de cette sélection
-n'est pas définie. Le mixed du binding prépare actuellement ses enfants et ses
-transferts lui-même, puis ouvre avec withoutMovementSelection(). Ce parcours
-spécialisé peut fonctionner mais ne remplace pas le contrat natif manquant.
+La composition mixte est encore assemblée par le transport C ; les briques
+réutilisables ne sont pas encore raccordées dans le service natif commun.
+Ne pas ajouter un nouveau runner ou une orchestration Java pour contourner cet écart.
 
-Conserver le garde source/catalogue jusqu'à l'implémentation de ce contrat.
-Ne pas recopier cette orchestration dans Java, retirer silencieusement les
-permissions ou multiplier les variantes par situation. Les modèles doivent venir
-du catalogue sélectionné/résolu pour le profil et la requête ; la source composée
-ne doit pas utiliser une ancienne physique/coût ou un modèle non sélectionné.
-
-#### Constats à approfondir dans les sources
-
-- NavigationBuilder::ground/volume/source dans navigation.cpp sont exclusifs.
-  buildStatic et buildSessionImpl préparent séparément les sources générées,
-  puis utilisent recherche/préparation/admission/exécution communes. Auditer
-  ce partage avant de créer un nouveau protocole ou de dupliquer ces branches.
-- Le contexte capture les inputs possédés et copie choix/durées/variantes bornés ;
-  la géométrie, les registries et les mondes restent partagés. Un éventuel template
-  de composition doit respecter cette frontière setup/query et les corps/profils.
-- JoinedMovementSource compose déjà deux vues, transformations et liens dirigés,
-  avec IDs taggés et index incoming explicite pour les versions réparables. Les
-  données empruntées doivent survivre au join ; révision et identités couvrent
-  enfants, corps, liens et frames. Ne pas fabriquer une nouvelle recherche par domaine.
-- Ground accepte un span d'ancres exactes. L'API publique Volume reçoit initial et
-  terminal seulement. mixed_navigation.cpp contient deux liens et MixedPorts de
-  taille deux. Auditer les besoins de ports/ancres arbitraires avant de présenter
-  ce cas sol–volume–sol comme toute la composition demandée.
-- Auditer les samplers par corps, mouvements sélectionnés, variantes d'état,
-  support/vitesse/pose, coût/priorité, frames et mapping de révision. Un handle
-  possédé ou un état inséré ne certifie pas sa faisabilité physique.
-
-Ces observations n'imposent pas encore une nouvelle factory/provider public,
-un graphe de modules ou un layout de transport. L'architecture est déléguée :
-décider avec sources, alternatives et limites, puis implémenter sans vote par étape.
+- NavigationBuilder::ground/volume/source sont exclusifs. buildStatic et
+  buildSessionImpl dupliquent les branches de génération Ground/Volume avant
+  recherche, préparation physique, admission et exécution déjà communes.
+- Une source avancée avec catalogue résolu reste refusée : elle possède déjà
+  ses modèles/transitions et aucun contrat ne garantit l'application du profil.
+  Conserver ce garde pour source()/régional ; ne pas retirer une sélection pour
+  faire passer le nouveau chemin généré. Les références/révisions seules ne
+  prouvent pas que les permissions et overrides effectifs ont été appliqués.
+- Le mixed C sélectionne réellement les rôles et modèles dans profile.movements()
+  (lookupChoice/selectRole/selectPort), vérifie les durées, génère ses deux
+  enfants, prépare les liens puis utilise withoutMovementSelection(). Ce chemin
+  spécialisé ne doit pas être présenté comme une permission ignorée ; il doit
+  être remplacé par le contrat natif équivalent et partagé.
+- selectRole refuse les doublons de modèles ; selectPort impose une durée présente
+  dans la génération résolue. Examiner la sémantique maximumDistance de génération
+  pour les liens explicitement fournis : ce n'est pas automatiquement une limite
+  physique. Ne pas confondre horizon de propositions, autorisation et cinématique.
+- JoinedMovementSource possède déjà vues, frames, liens dirigés et incoming
+  indexés ; il emprunte enfants/tables et limite les IDs locaux à 62 bits.
+  Sa révision couvre enfants/corps/liens/frames ; aucun solveur par domaine.
+- Ground et Volume acceptent des tables d'ancres exactes ; les nouvelles ancres
+  Volume sont des sommets ordinaires dans les deux directions. Le mixed C garde
+  encore ses MixedPorts/links de taille deux : migrer sans figer ce nombre comme
+  une contrainte du nouveau contrat natif.
+- Le contexte capture copie les tables de choix/durées/variantes sous quota et
+  partage géométrie/registries/owners. Une nouvelle table de composition doit
+  être possédée avec les mêmes garanties, pas recopiée par agent.
+- GroundStateSampler::sample ne reçoit pas MovementBody. Sa révision couvre la
+  politique de corps/états ; une capture partagée ne rend pas automatiquement un
+  sampler par corps interchangeable. Auditer le raccord au corps/monde effectifs
+  avant de réutiliser aveuglément un sampler pour plusieurs requêtes/profils.
 
 #### Prochaine action concrète
 
-1. Relire les contrats et implémentations de génération Ground/Volume,
-   JoinedMovementSource, configuration/capture, navigation statique/session,
-   et le mixed C complet (y compris selectPort, frames et ownership). Rechercher
-   tous leurs consommateurs natifs/C/Java/Studio, builds/CI/scripts/docs et tests.
-   Établir les véritables écarts de contrat, pas seulement les points de compilation.
-2. Consulter au moins trois sources primaires indépendantes pertinentes pour
-   composition de domaines/transferts, propriété setup/query et recherche
-   incrémentale sur identités stables. Comparer préparation commune native,
-   sources préconstruites et adaptation par factory/provider sous quotas. Inscrire
-   ici la décision, ses raisons, alternatives, limites et coûts AVANT code.
-   Une recommandation de source n'est pas une nouvelle exigence utilisateur.
-3. Choisir le plus petit contrat cohésif qui prépare la composition pour le corps,
-   les endpoints et le profil effectifs, sans recopier la géométrie/registries par
-   agent ni conserver un second owner d'autorité. Expliciter quand les modèles,
-   durées, clés et liens sont résolus/capturés et comment les permissions s'appliquent.
-   Définir quotas, work cumulé, erreurs, concurrence et lifetimes des substitutions.
-4. Implémenter d'abord cette capacité dans le DSL/services C++, avec un chemin de
-   préparation commun aux terminaux concernés. Réutiliser les providers et join
-   existants ; logique de composition à la racine, mécanismes partagés en detail/,
-   calculs concrets dans leur famille. Pas de fichiers par situation ou aliases
-   de factories. Tout mouvement reste une description hôte, jamais un walk/jump/dash
-   réservé au kernel. Les extensions non prises en charge refusent explicitement.
-5. Qualifier trois à cinq catégories significatives définies dans
-   tools/test/DEVELOPMENT.md avant tests : composition/profil/permissions ;
-   propriété des enfants/modèles et ressources ; ancres/frames/révisions ;
-   trajectoires physiques/transferts génériques ; statique/réparation et autorité.
-   Inclure plusieurs ports/liens si le contrat les promet, les sélections vides,
-   overrides, références fermées, limites exactes/insuffisantes et données périmées.
-   Tester seulement le composant et ses régressions directes sur les deux OS.
-6. Migrer ensuite les consommateurs C/Java vers cette même préparation. Retirer
-   l'orchestration/raccords devenus inutiles avec leurs registrations, après revue
-   des consommateurs. Ne pas déclarer la parité si une capacité manque encore.
-   La façade World orientée est déjà disponible, ne pas recréer ses propriétaires.
+1. Achever l'audit des consommateurs C++/C/Java/Studio, builds, CI, scripts et tests
+   autour de la génération, sélection des rôles, ports, frames et capture ; relire
+   le contrat des samplers et la résolution catalogue/profil/requête. Examiner
+   les statistiques/owners existants de Plan et Session pour partager la préparation
+   sans nouveau propriétaire d'autorité ni table d'états dupliquée.
+2. Documenter AVANT code le plus petit contrat natif cohésif : déclaration des
+   domaines et transferts, résolution contre les mouvements effectifs, corps et
+   endpoints par requête, setup immuable partagé et source générée possédée.
+   Au moins trois sources primaires indépendantes pertinentes, alternatives et
+   limites, y compris séparation setup/query, ports explicites et identité stable
+   de réparation. Les sources des ports sont des références de départ, pas une
+   preuve qu'un nouveau provider/factory public serait nécessaire.
+3. Implémenter la préparation dans les propriétaires C++ et la réutiliser dans
+   les terminaux statique/session du DSL. Les modèles, paramètres, coûts et durées
+   viennent du profil résolu au moment correct. Fixer quotas/erreurs, frames,
+   révisions, lifetimes et sérialisation, avec refus explicite des capacités
+   absentes. Réutiliser les générateurs et join ; pas de code par situation,
+   wrapper sans réalisation, second Engine ou bibliothèque d'actions hôtes.
+4. Définir dans tools/test/DEVELOPMENT.md trois à cinq catégories significatives :
+   composition/profil/permissions ; propriété/ressources ; ancres/frames/IDs ;
+   trajectoires/transferts ; statique/réparation/autorité. Inclure plus de deux
+   ports/liens si promis, sélection vide, clés inconnues/doublons, overrides,
+   durées/horizons, corps différents, fermetures, quotas exacts/moins un et stale.
+   Qualifier seulement ce composant et ses régressions directes sur les deux OS.
+5. Migrer le mixed C puis les façades concernées vers ce service natif ; supprimer
+   la sélection/génération/assemblage redondants et leurs registrations après
+   contrôle de leurs consommateurs. Ne pas recopier ces calculs en Java ni
+   déclarer la parité avant les capacités et parcours réellement exposés.
 
 #### Frontières et ressources
 
 Les modèles sont ceux sélectionnés et autorisés ; coût/préférence ne crée pas une
-capacité physique. Les mêmes requêtes et validations de corps/contact/pose servent
-les domaines 2D/2,5D/3D ; annoncer les approximations/limites, pas de complétude
-continue fictive. Les transferts doivent conserver leurs vrais endpoints, états,
-contrôles et événements ; insertion d'ancres n'est ni snap implicite ni admission.
+capacité physique. Les mêmes requêtes et validations corps/contact/pose servent
+les domaines 2D/2,5D/3D ; annoncer approximations et limites, sans complétude
+continue fictive. Les transferts conservent vrais endpoints, états, contrôles et
+événements ; insertion d'ancres n'est ni snap implicite ni admission.
 
-IDs stables sous la révision déclarée ; remesh sans mapping impose restart.
-Réparation ne remplace pas une autorité engagée. Planning/current et grants restent
-distincts, aucun retry/cap augmenté implicitement. UNKNOWN ne resoumet rien ;
-fermeture/annulation n'est pas arrêt appliqué. afterStop exige preuve scellée,
-nouvelle demande et admission. Ne pas inventer RETARGET supporté par ExecutionDriver.
+Les IDs restent stables pour la table/révision déclarée ; remesh sans mapping
+exige un restart. Réparation ne remplace pas une autorité engagée ; planning,
+current et grants restent distincts. Aucun retry, cap augmenté implicitement ou
+faux succès. UNKNOWN ne resoumet rien ; fermeture/annulation n'est pas arrêt
+appliqué. afterStop exige preuve scellée, nouvelle demande et admission.
+Ne pas inventer RETARGET supporté par ExecutionDriver.
 
-Pas de dépendance GitHub de production, de nouveau framework/support parallèle,
-de code navigation dupliqué en Java ou d'artifact ancien présenté comme nouveau.
-Préserver licences/provenances, steering utilisateur, Foxglove, FlameGraph et inputs
-utiles. Réutiliser builds/outils, borner les outputs opt-in et vérifier les chemins
-canoniques avant suppression ; pas de package/SDK/cache par essai.
+Pas de dépendance GitHub de production, de framework/support parallèle ou
+navigation dupliquée en Java. Préserver licences/provenances, steering utilisateur,
+Foxglove, FlameGraph et inputs utiles. Réutiliser builds/outils ; borner outputs
+opt-in et vérifier les chemins canoniques avant suppression, sans SDK/cache par essai.
 
-Formatter C++ --write puis --check, style/noms conformes, audit via bases existantes
-avec non-parsés explicites. Java lisible, types qualifiés seulement dans imports.
-Commenter toute optimisation avec tailles, temps/mémoire, hypothèses/exclusions
-et mesures comparables pour tout gain annoncé. Pas de campagne Studio/Paper globale.
+Formatter C++ --write puis --check, noms conformes, audit via bases existantes et
+non-parsés explicites. Java lisible, noms de types qualifiés seulement dans imports.
+Commenter les optimisations avec tailles, temps/mémoire, hypothèses/exclusions et
+mesures comparables pour tout gain annoncé. Pas de campagne Studio/Paper globale.
 
 ### Critères de fin et cycle
 
 T172 conserve corps/mouvements/domaines, recherche/réparation, smoothing,
 steering/gardes, évitement/reprise, quotas et agent/monde/but : grands chaînages
 possédés natifs puis parité Java et réalisations physiques. Les modèles hôtes non
-exposés, le reste du DSL et les obligations globales restent ouverts. À chaque unité
-achevée, archiver contexte/décisions/sources/preuves dans docs/, commiter/pousser
+exposés, le reste du DSL et les obligations globales restent ouverts. À chaque
+unité achevée, archiver contexte/décisions/sources/preuves dans docs/, commiter/pousser
 puis remplacer entièrement la tâche courante. Aucun journal de tâches closes ici.
 L'objectif global reste actif jusqu'à démonstration de toutes ses exigences.
