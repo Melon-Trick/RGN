@@ -194,6 +194,62 @@ contrat. Réutiliser arbres, caches et paquets ; aucune campagne générale ni c
 SDK implicite. Le steering utilisateur, les intégrations et FlameGraph restent
 préservés. Continuer sans nouvelle validation d'architecture dans le produit autorisé.
 
+### P34 — décision native avant code
+
+Audit source : NavigationSettings/Overrides possèdent déjà steering,
+steeringRecipe et steeringAvoidance. NavigationConfigurationInput::resolveProfile
+assemble des blocs disjoints dans la même couche. Le storage privé
+ProfileComposition ne possède actuellement que routing/réparation/smoothing.
+SteeringSettings et AvoidancePhaseSettings sont des valeurs fixes ; SteeringRecipe
+est une poignée immuable partagée. SteeringGuards possède le programme, mais
+SteeringSelection emprunte encore ses choix/observations et son view de gardes.
+Cette dernière vue n'est pas un programme de profil durable.
+
+Réaliser d'abord le raccord natif des trois blocs existants par
+builder.steering(settings).recipe(recipe).avoidance(settings).end().build(...).
+Proxy par valeur dans NavigationProfileBuilder, même parent nommé, accès rvalue
+interdit comme routing/smoothing. Settings est déclaré une seule fois ; recette
+et évitement peuvent être remplacés avant terminal. Les setters copient leurs
+valeurs/poignées immédiatement sous la garde et le grant de composition existants.
+Pas de nouveau registre, résolveur, protocole d'autorité ou fichier d'alias.
+
+Le storage PMR conserve au plus une valeur de chaque bloc ; sa taille fixe est
+comptée dans maximumBytes. Aucun nouveau caractère de clé n'est copié par recipe :
+son payload existant et son upstream gardent leur durée de vie et leurs compteurs
+propres. Chaque mutation et adaptation terminale consomme un crédit structurel ;
+O(1) temps/stockage nouveau hors refcount, allocateur et retrait du payload partagé.
+Le terminal passe ces trois blocs à resolveProfile, qui refuse les collisions
+avec la capture, même si les valeurs sont égales, et conserve origines/politiques.
+Les validateurs natifs existants restent seuls responsables des valeurs physiques.
+
+Alternatives écartées : ajouter un second builder de profils (protocole dupliqué),
+reconstruire les axes de recette (copie/pas de nouvelle capacité), conserver des
+références de settings (dangling), ou recopier ces valeurs dans Java avant leur
+contrat C++. Persister SteeringSelection tel quel est aussi exclu : il contient
+des spans/pointeurs sur observations courantes. Les gardes durables restent à
+composer ensuite avec leurs propriétaires ; ce premier raccord ne les prétend pas
+réalisées et ne clôt ni P34 ni T172. La faisabilité/admission demeure observée.
+
+Quatre travaux indépendants revérifiés avant code :
+- [C++ Core Guidelines I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  types de rôle et détention explicite ; motive le proxy typé sans nouveau moteur.
+- [WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) :
+  copie du propriétaire partagé, pas duplication du payload. Ne possède pas
+  automatiquement la ressource upstream utilisée par un objet alloué en PMR.
+- [David Abrahams, Exception-Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants et publication sous faute. Le grant consommé n'est pas remboursé ;
+  les callbacks d'allocateur/désallocation restent couverts par la garde existante.
+- [Craig Reynolds, Steering Behaviors, GDC 1999](https://www.red3d.com/cwr/steer/gdc99/) :
+  distinction sélection, steering et locomotion. Motive les observations par appel
+  et la validation physique séparée ; ne prouve pas notre sûreté ni un algorithme ORCA.
+
+Portée préalable : étendre les cinq catégories navigation-profile-fluent dans
+le témoin existant : valeurs/couches, propriété/temporaires, permissions/collisions,
+ressources/réentrance et consommateurs physiques Ground/Volume. Régressions
+profil/capture et steering-recette directement concernées, deux OS/arbre réutilisé.
+Aucun nouveau binding/ABI avant qualification native ; publier ensuite le même
+contrat, sans l'annoncer déjà couvert par les tests Java P33.
+
 ### Critères de fin et suite de T172
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs

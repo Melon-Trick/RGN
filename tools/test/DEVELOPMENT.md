@@ -3788,3 +3788,11 @@ Windows ont été repassés après finalisation des refus de setup ; Linux couvr
 la version finale. Format C++/Java et nommage ciblé conformes. Les cinq catégories,
 compteurs exacts et exclusions sont dans docs/build.md#java-profile-subchains.
 Cette qualification n'étend pas la portée au grand DSL ou aux gardes durables.
+
+T172 P34, raccord natif steering du profil : étendre les cinq catégories
+navigation-profile-fluent existantes (valeurs/couches, propriété/temporaires,
+permissions/collisions, quotas/réentrance, réalisation Ground/Volume), puis
+régressions navigation-profile, configuration-capture et navigation-steering-recipe
+directement concernées. Aucun nouveau test Studio/Paper ou campagne Java avant
+modification de son transport. Le programme de gardes durable reste hors de la
+qualification de ce premier raccord de blocs fixes.
