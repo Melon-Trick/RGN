@@ -3824,3 +3824,12 @@ volume et évitement observé, fermeture des deux acquisitions et refus primaire
 conservé. Formats/imports et nommage ciblé conformes ; preuves/commandes/limites
 dans docs/build.md#fluent-profile-sections-binding. Les gardes durables et le
 DSL complet restent ouverts ; aucun nouveau résultat Studio/Paper/FlameGraph.
+
+T172 P35a : programme de steering natif possédé, cinq catégories ciblées :
+ordre/composition, conditions/capacités, propriété/temporaires, ressources/refus/
+réentrance, et réalisation Ground/Volume/continuation. Ajouter quatre catégories
+steering-program dans un témoin natif de famille, et la catégorie physique
+steering-execution-owned-program dans le témoin d'autorité existant. Régressions
+directes steering-guard-builder (cinq), steering-recipe (cinq), et configured-recipe
+du même consommateur physique. Aucun layout C/Java modifié, pas de Studio/Paper,
+campagne globale, copie SDK ou prétendue qualification du raccord profil restant.

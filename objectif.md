@@ -198,6 +198,67 @@ Les seules conditions existantes sont support et seuil de vitesse : les modes,
 combinaisons et capacités non réalisés restent explicites. Les gardes expriment
 une préférence ; corps/géométrie/contacts/physique et admission vérifient le réel.
 
+#### Décision P35a — programme natif possédé, avant raccord aux profils
+
+Audit du 10 novembre : selection.cpp expose déjà selectSteeringBranch pour le
+forest de gardes ; recipe.cpp sait lier une recette en copiant les sept records
+pointés, sans allocation. Le propriétaire physique accepte cette composition
+et possède seul admission, autorité et continuation. Ces mécanismes restent
+les seuls calculs. U06/U19/U25 demandent leur composition durable côté C++.
+
+SteeringProgramBuilder reçoit des SteeringGuards déjà publiées et acquiert
+immédiatement les recettes via when(recipe), dans l'ordre des racines, puis
+otherwise(recipe), obligatoire et unique. Son plafond maximumChoices inclut
+ce fallback ; maximumBytes borne son bloc et sa table PMR, hors gardes/recettes
+déjà partagées et contrôleur de quota annoncé séparément. Aucun span emprunté,
+AST dupliqué, callback utilisateur ou état d'agent n'est persisté. Publication
+unique ; premier refus conservé, y compris réentrance pendant une allocation.
+Les upstreams de chaque bloc partagé survivent à tous leurs propriétaires.
+
+SteeringProgram est une valeur immuable partagée. bind(observations, état,
+grant) reçoit une table fraîche de compositions exactement aussi grande que
+les choix, sélectionne avec le sélecteur existant, puis lie uniquement la
+recette choisie avec SteeringRecipe::bind. Le résultat possède son observation
+et sa recette, rapporte branche/travail, y compris une branche refusée.
+Les contenus non choisis ne sont ni lus ni validés : absence de données pour
+une branche inactive n'est pas un refus. La forme de table et toutes les gardes
+restent validées ; aucun échec choisi ne déclenche otherwise. Bind ne certifie
+ni fraîcheur physique ni faisabilité ; le registre et l'autorité les vérifient.
+Inspections des choix/gardes par valeurs partagées, pas de vues de temporaires.
+Des appels distincts partagent le programme, avec grants/observations distincts ;
+les builders/grants et upstreams restent soumis à leur synchronisation propre.
+
+Pour C choix et N nœuds, construction O(C) amorti, mémoire retenue O(C) hors
+blocs hérités ; sélection/validation O(N), liaison O(K) pour les caractères de
+clés explicitement fournis, mémoire temporaire O(1), sans allocation au bind.
+Coûts atomiques/upstream et calculs/physique ultérieurs exclus. Pas de promesse
+CPU/RSS avant mesure. Copies des programmes/recettes partagent leurs payloads.
+
+Alternatives : persister SteeringSelection laisserait des vues pendantes ;
+copier chaque recette/AST par agent dupliquerait le stockage ; construire toutes
+les BoundSteeringComposition à chaque appel coûterait O(C) gros records et
+forcerait les observations des branches inactives ; callbacks de génération
+ajouteraient protocoles/réentrance sans besoin pour ce premier contrat.
+Le raccord profil devra ensuite imposer ce programme et résoudre les collisions
+avec la recette fixe dans les owners existants, puis C/Java : cette unité ne
+prétend pas encore fournir ce raccord ni terminer P35/T172.
+
+Sources primaires revérifiées le 10 novembre (travaux indépendants) :
+- [WG21, shared_ptr](https://eel.is/c++draft/util.smartptr.shared) : durée de vie
+  du dernier propriétaire ; ne possède pas l'upstream ni ne synchronise le grant.
+- [Stroustrup/Sutter, Core Guidelines I.4 et R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés et ownership explicite ; n'impose pas notre grammaire.
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : séparation sélection,
+  steering et locomotion ; ne prouve pas la validité physique de nos branches.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication atomique et injection des échecs ; notre API traduit les erreurs
+  en statuts, sans renouvellement des ressources consommées.
+
+Validation P35a : cinq catégories natives (ordre/composition réelle, conditions/
+capacités, propriété/temporaires, quotas/injections/réentrance, physique Ground/
+Volume/continuation). Régressions directes gardes/recettes et consommateur physique
+modifié ; pas de campagne globale ni de qualification Java avant son raccord.
+
 Le périmètre T172 reste corps/mouvements/domaines, recherche/réparation,
 smoothing, steering/gardes, évitement/reprise, limites et agent/monde/but. Après
 chaque unité : archiver contexte/décisions/preuves dans docs/, retirer les chemins
