@@ -40,7 +40,7 @@ bool valid(const MovementChecks& checks) {
 bool valid(const MovementExecutionSettings& settings) {
     return nonnegative(settings.positionTolerance) && nonnegative(settings.velocityTolerance)
            && nonnegative(settings.timeTolerance) && std::isfinite(settings.maximumStep)
-           && settings.maximumStep > 0;
+           && settings.maximumStep > 0 && (!settings.recovery || settings.recovery->valid());
 }
 // Six fixed axes: O(1) size/shape checks and stack storage; no key copy or
 // registry lookup. Recipe construction owns/charges its immutable payload.

@@ -129,6 +129,16 @@ public:
         explicit Following(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
         NavigationProfileBuilder& owner_;
     };
+    class Execution {
+    public:
+        Execution recovery(NavigationRecoverySettings) noexcept;
+        NavigationProfileBuilder& end() const noexcept;
+
+    private:
+        friend class NavigationProfileBuilder;
+        explicit Execution(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
+        NavigationProfileBuilder& owner_;
+    };
     NavigationProfileBuilder() = default;
     // Input contains common and optionally the SAME profile revision (catalogue/
     // selection allowed). Subchains must be disjoint from captured profile
@@ -158,6 +168,10 @@ public:
     // subchain; following remains one whole native resolver section.
     Following following(const PathFollowingSettings&, std::size_t maximumPolicyBytes) & noexcept;
     Following following(const PathFollowingSettings&, std::size_t) && = delete;
+    // Whole execution section, including its optional recovery policy. Copies
+    // values only; never creates an authority, observes a body or replans.
+    Execution execution(const MovementExecutionSettings&) & noexcept;
+    Execution execution(const MovementExecutionSettings&) && = delete;
     NavigationCompositionStatistics compositionStatistics() const noexcept;
     // Legacy snapshots keep their original resolution contract. Composition
     // resolves input and repair under the same work/table limits. A published
@@ -178,6 +192,7 @@ private:
     bool compositionKey(std::pmr::string&, std::string_view, bool allowEmpty = false) noexcept;
     bool routeKey(bool incremental, std::string_view) noexcept;
     void selectFollowingStrategy(std::string_view) noexcept;
+    void selectRecovery(NavigationRecoverySettings) noexcept;
     void selectFollowingWeights(std::span<const double>) noexcept;
     void selectFollowingAxes(PathSteeringAxes) noexcept;
     void selectGuideRecovery(std::size_t) noexcept;

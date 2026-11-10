@@ -29,8 +29,10 @@ profil, corps, monde et but aux ouvertures statique et réparable existantes.
 Le [contexte capturé C++](docs/kernel.md#native-navigation-context) permet
 le chaînage autonome des requêtes sans recopier providers ou registries par agent.
 Le [suivi fluent C++](docs/kernel.md#native-profile-following-chain) possède
-clés, poids et axes, avec le cap de raccord de guide existant. Les politiques
-globales de reprise restent en cours.
+clés, poids et axes, avec le cap de raccord de guide existant. La
+[politique de reprise native](docs/kernel.md#native-recovery-policy) ajoute les
+seuils publics et la décision arrêt/replanification/attente, derrière les reçus
+d'arrêt. Le raccord générique en phase et la parité Java restent ouverts.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)

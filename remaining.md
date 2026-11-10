@@ -99,8 +99,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [requête native agent/profil/monde/but](docs/build.md#native-agent-request)
   ouvre maintenant les plans et sessions existants. Le [contexte capturé C++](docs/build.md#native-navigation-context)
   permet leurs terminaux autonomes. Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
-  possède ses clés/poids/axes et le cap existant de raccord de guide ; politiques
-  globales de reprise et parité de ces nouvelles chaînes restent ouvertes.
+  possède ses clés/poids/axes et le cap existant de raccord de guide. La
+  [politique native de reprise](docs/build.md#native-recovery-policy) distingue
+  les seuils de raccord des tolérances physiques et conserve l'arrêt observé
+  avant reprise ; raccord générique en phase, restart principal et parité de
+  ces nouvelles chaînes restent ouverts.
   Le [steering fluent natif](docs/build.md#native-profile-steering-subchain) complète
   ses trois blocs dans le même propriétaire ; leur [façade C/Java](docs/build.md#fluent-profile-sections-binding)
   est qualifiée. Le [programme natif possédé de gardes/recettes](docs/build.md#owned-steering-program)

@@ -83,6 +83,7 @@ NavigationConfiguration fluentConfig(const NavigationSettings& settings,
                                      std::pmr::memory_resource& memory) {
     auto common = settings;
     common.following.reset();
+    common.execution.recovery.reset();
     auto captured = NavigationConfigurationBuilder()
                         .common(common, {60, 1})
                         .requestPolicy({})
@@ -98,6 +99,11 @@ NavigationConfiguration fluentConfig(const NavigationSettings& settings,
                      .guideRecovery(settings.following->selection.maximumRecoveryPhases);
     if (settings.following->oriented)
         chain.axes(*settings.following->oriented);
+    if (settings.execution.recovery) {
+        auto execution = settings.execution;
+        execution.recovery.reset();
+        builder.execution(execution).recovery(*settings.execution.recovery).end();
+    }
     auto result = builder.build(limits, work, memory);
     require(bool(result.profile), "fluent following physical profile");
     return std::move(result.profile->configuration);
@@ -192,13 +198,15 @@ struct Fixture {
                      std::size_t goal = 4,
                      ForceCoordination* coordination = nullptr,
                      std::size_t recoveryPhases = 0,
-                     bool fluent = false)
+                     bool fluent = false,
+                     std::optional<NavigationRecoverySettings> recovery = {})
         : options([&] {
               auto s = settings(persistent);
               s.following->maximumPolicyBytes = policyBytes;
               s.following->selection.strategy = key;
               s.following->selection.avoidance = avoidance;
               s.following->selection.maximumRecoveryPhases = recoveryPhases;
+              s.execution.recovery = recovery;
               return s;
           }()),
           configuration(fluent ? fluentConfig(options, setup, memory)
@@ -689,6 +697,367 @@ void recoveryOnSmoothedGuide(bool fluent = false) {
     }
 }
 
+NavigationRecoverySettings recoverySettings(double velocity = .25) {
+    return {RecoveryDeviationLimits{.25, velocity},
+            RecoveryContinuation::replan,
+            RecoveryContinuation::waitForObservation};
+}
+void recoveryPolicyConfiguration() {
+    Memory memory;
+    WorkBudget work(credits);
+    auto common = settings();
+    common.execution.recovery = recoverySettings();
+    auto captured = fluentConfig(common, work, memory);
+    require(captured.origins().execution == ConfigurationOrigin::profile
+                && captured.values().execution.recovery->rejoin->maximumVelocityError == .25,
+            "native execution/recovery chain publishes the whole typed profile section");
+    common.execution.recovery->rejoin->maximumVelocityError = 9;
+    require(captured.values().execution.recovery->rejoin->maximumVelocityError == .25,
+            "policy values never borrow their original source");
+    NavigationOverrides request;
+    request.execution = captured.values().execution;
+    request.execution->recovery->rejoin.reset();
+    auto builder = NavigationConfigurationBuilder().base(captured).request(request, {62, 1});
+    require(builder.resolve({64, 1}, limits, work, memory).status
+                == ConfigurationStatus::forbiddenOverride,
+            "the existing whole execution permission also protects recovery");
+    NavigationOverridePolicy permission{};
+    permission.execution = true;
+    // A base keeps its request permissions; publish the permitted base first.
+    auto permitted = NavigationConfigurationBuilder()
+                         .common(common, {60, 1})
+                         .requestPolicy(permission)
+                         .resolve({61, 1}, limits, work, memory);
+    require(bool(permitted.configuration), "permitted common recovery section");
+    auto replaced = NavigationConfigurationBuilder()
+                        .base(*permitted.configuration)
+                        .request(request, {62, 1})
+                        .resolve({64, 1}, limits, work, memory);
+    require(replaced.configuration && !replaced.configuration->values().execution.recovery->rejoin
+                && replaced.configuration->origins().execution == ConfigurationOrigin::request,
+            "explicit missing envelope disables bridges without an implicit recursive merge");
+    for (unsigned invalid = 0; invalid < 4; ++invalid) {
+        auto bad = common;
+        if (invalid == 0)
+            bad.execution.recovery->rejoin->maximumPositionError = -1;
+        else if (invalid == 1)
+            bad.execution.recovery->rejoin->maximumVelocityError =
+                std::numeric_limits<double>::infinity();
+        else if (invalid == 2)
+            bad.execution.recovery->rejoin->maximumPositionError =
+                std::numeric_limits<double>::quiet_NaN();
+        else
+            bad.execution.recovery->afterDeviation = static_cast<RecoveryContinuation>(999);
+        require(NavigationConfigurationBuilder()
+                        .common(bad, {60, 1})
+                        .requestPolicy({})
+                        .resolve({61, 1}, limits, work, memory)
+                        .status
+                    == ConfigurationStatus::invalidSettings,
+                "invalid behavioral envelopes and continuation values never publish");
+    }
+    common.execution.recovery->rejoin = RecoveryDeviationLimits{0, 0};
+    require(bool(NavigationConfigurationBuilder()
+                     .common(common, {60, 1})
+                     .requestPolicy({})
+                     .resolve({61, 1}, limits, work, memory)
+                     .configuration),
+            "zero errors are exact public values, not invalid or unlimited");
+}
+void recoveryBoundary(Fixture& f) {
+    WorkBudget preparation(credits);
+    require(f.follow(f.session ? f.executionWork : preparation).committed,
+            "native policy and following share the sole admitted owner");
+    for (unsigned tick = 0; tick < 100; ++tick) {
+        const auto proposal = f.propose();
+        require(bool(proposal.command), "approach an observed recoverable boundary");
+        const auto receipt = f.host.submit(*proposal.command, f.actual);
+        require(receipt.status == ExecutionReceiptStatus::applied, "actual boundary effects");
+        f.acknowledge(receipt);
+        if (proposal.command->phaseFinal())
+            return;
+    }
+    require(false, "the bounded prefix must reach a phase boundary");
+}
+void recoveryPolicyJunctions() {
+    for (const bool ground : {false, true})
+        for (const double impulse : {.25, .250001}) {
+            Fixture f(false,
+                      65536,
+                      steeringAlgorithms::seek,
+                      {},
+                      ground,
+                      false,
+                      4,
+                      nullptr,
+                      1,
+                      true,
+                      recoverySettings());
+            recoveryBoundary(f);
+            f.host.impulse({0, 0, impulse});
+            const auto resident = f.memory.tracked.live;
+            const auto allocations = f.memory.tracked.allocations;
+            const auto proposal = f.propose();
+            const auto& report = proposal.update.report;
+            require(report.recovery && !report.recovery->stopObserved
+                        && f.memory.tracked.live == resident,
+                    "fixed policy decision adds no retained PMR storage");
+            if (impulse == .25) {
+                require(proposal.command
+                            && proposal.command->kind() == MovementCommandKind::transition
+                            && report.recovery->action == RecoveryAction::rejoinPath,
+                        "inclusive velocity envelope permits the physically prepared bridge");
+                f.acknowledge(f.host.submit(*proposal.command, f.actual));
+                require(!f.report().recovery, "applied bridge clears its provisional intention");
+                f.finish();
+            } else
+                require(!proposal.command && report.phase == ExecutionPhase::needsInterruption
+                            && report.recovery->action == RecoveryAction::stopThenReplan
+                            && f.host.snapshot().owner
+                            && f.memory.tracked.allocations == allocations,
+                        "a larger deviation never attempts a bridge or releases its owner");
+        }
+    for (const double error : {.25, .250001}) {
+        Fixture measured(false,
+                         65536,
+                         steeringAlgorithms::seek,
+                         {},
+                         false,
+                         false,
+                         4,
+                         nullptr,
+                         1,
+                         true,
+                         recoverySettings());
+        recoveryBoundary(measured);
+        auto observation = measured.host.observe({1}, measured.actual);
+        ++observation.version;
+        observation.state.position.z += error;
+        const auto proposal = measured.execution->propose(observation, .125);
+        require(proposal.update.report.recovery && bool(proposal.command) == (error == .25)
+                    && proposal.update.report.recovery->action
+                           == (error == .25 ? RecoveryAction::rejoinPath
+                                            : RecoveryAction::stopThenReplan),
+                "position measurements have their own inclusive envelope independent of velocity");
+        // Synthetic measurement: test preparation/selection only, never submit
+        // a command pretending the physical host has moved to this position.
+    }
+    auto disabled = recoverySettings();
+    disabled.rejoin.reset();
+    Fixture f(
+        false, 65536, steeringAlgorithms::seek, {}, false, false, 4, nullptr, 1, true, disabled);
+    recoveryBoundary(f);
+    f.host.impulse({0, 0, .01});
+    require(!f.propose().command && f.report().recovery->action == RecoveryAction::stopThenReplan,
+            "an explicit absent envelope disables a bridge despite its legacy phase cap");
+}
+void recoveryPolicyRefusals() {
+    for (const bool ground : {false, true}) {
+        Fixture f(false,
+                  65536,
+                  steeringAlgorithms::seek,
+                  {},
+                  ground,
+                  false,
+                  4,
+                  nullptr,
+                  1,
+                  true,
+                  recoverySettings(100));
+        recoveryBoundary(f);
+        f.host.impulse({0, 0, 50});
+        const auto refused = f.propose();
+        require(!refused.command && refused.update.report.recovery
+                    && refused.update.report.recovery->action == RecoveryAction::stopThenReplan
+                    && refused.update.report.problem.issue == ExecutionIssue::movementFailure
+                    && refused.update.report.problem.movement != MovementStatus::ready,
+                "a generous behavioral envelope never relaxes the model's speed/physics");
+        Fixture stale(false,
+                      65536,
+                      steeringAlgorithms::seek,
+                      {},
+                      ground,
+                      false,
+                      4,
+                      nullptr,
+                      1,
+                      true,
+                      recoverySettings());
+        recoveryBoundary(stale);
+        ++stale.world->physics.version.revision;
+        const auto expired = stale.propose();
+        require(!expired.command && expired.update.report.recovery
+                    && expired.update.report.recovery->action == RecoveryAction::waitForObservation
+                    && !expired.update.report.recovery->stopObserved
+                    && expired.update.report.problem.movement == MovementStatus::stale
+                    && expired.update.report.interruptionRequested,
+                "stale geometry selects waiting only behind the physical stop barrier");
+        Fixture middle(false,
+                       65536,
+                       steeringAlgorithms::seek,
+                       {},
+                       ground,
+                       false,
+                       4,
+                       nullptr,
+                       1,
+                       true,
+                       recoverySettings());
+        WorkBudget work(credits);
+        require(middle.follow(work).committed, "mid-phase authority");
+        auto begin = middle.propose();
+        middle.acknowledge(middle.host.submit(*begin.command, middle.actual));
+        middle.host.impulse({0, 0, .01});
+        const auto unsupported = middle.propose();
+        require(!unsupported.command
+                    && unsupported.update.report.recovery->action == RecoveryAction::stopThenReplan,
+                "a small mid-phase deviation does not invent a junction capability");
+    }
+}
+void recoveryPolicyResources() {
+    Memory memory;
+    WorkBudget capture(credits);
+    auto common = settings();
+    auto input = NavigationConfigurationBuilder()
+                     .common(common, {60, 1})
+                     .requestPolicy({})
+                     .capture({8192, 16, 32, 32, 64, 1 << 20}, capture, memory);
+    require(bool(input.input), "owned common input for exact setup budgets");
+    struct Measurement {
+        ConfigurationStatus status;
+        NavigationCompositionStatistics composition;
+        std::uint64_t resolution;
+    };
+    const auto attempt =
+        [&](std::uint64_t setupCredits, std::size_t bytes, std::uint64_t resolutionCredits) {
+            WorkBudget setup(setupCredits), resolution(resolutionCredits);
+            NavigationProfileBuilder builder(
+                *input.input, {63, 1}, {61, 1}, {4096, 0, bytes}, setup, memory);
+            builder.execution(common.execution).recovery(recoverySettings()).end();
+            const auto result = builder.build(limits, resolution, memory);
+            return Measurement{result.status, builder.compositionStatistics(), resolution.used()};
+        };
+    const auto probe = attempt(credits, 65536, credits);
+    require(probe.status == ConfigurationStatus::ready && probe.composition.work > 0
+                && probe.composition.peakBytes > 0 && probe.resolution > 0,
+            "measure explicit setup/table work and retained setup allocation");
+    require(attempt(probe.composition.work, probe.composition.peakBytes, probe.resolution).status
+                == ConfigurationStatus::ready,
+            "the measured exact setup, byte and resolution grants suffice");
+    require(
+        attempt(probe.composition.work - 1, probe.composition.peakBytes, probe.resolution).status
+                == ConfigurationStatus::workLimit
+            && attempt(probe.composition.work, probe.composition.peakBytes - 1, probe.resolution)
+                       .status
+                   == ConfigurationStatus::memoryLimit
+            && attempt(probe.composition.work, probe.composition.peakBytes, probe.resolution - 1)
+                       .status
+                   == ConfigurationStatus::workLimit,
+        "one missing setup credit, byte or resolution credit refuses without implicit growth");
+    std::printf("recovery setup_work=%llu setup_peak_bytes=%zu resolution_work=%llu\n",
+                static_cast<unsigned long long>(probe.composition.work),
+                probe.composition.peakBytes,
+                static_cast<unsigned long long>(probe.resolution));
+    for (const bool enough : {true, false}) {
+        Fixture f(true,
+                  65536,
+                  steeringAlgorithms::seek,
+                  {},
+                  false,
+                  false,
+                  4,
+                  nullptr,
+                  1,
+                  true,
+                  recoverySettings());
+        recoveryBoundary(f);
+        f.host.impulse({0, 0, .125});
+        if (!enough)
+            require(f.executionWork.consume(f.executionWork.limit() - f.executionWork.used() - 1),
+                    "leave only the explicit observation credit");
+        const auto work = f.report().work;
+        const auto retained = f.memory.tracked.live;
+        const auto proposal = f.propose();
+        require(f.memory.tracked.live == retained, "decision and bridge retain no new table");
+        if (enough)
+            require(proposal.command && f.report().work > work,
+                    "bridge preparation consumes its original execution grant");
+        else
+            require(!proposal.command && f.executionWork.exhausted()
+                        && f.report().problem.movement == MovementStatus::workLimit
+                        && f.report().recovery->action == RecoveryAction::stopThenReplan,
+                    "an exhausted bridge never retries or renews the execution grant");
+    }
+}
+void recoveryPolicyAuthority() {
+    for (const bool ground : {false, true})
+        for (const bool staleInput : {false, true}) {
+            Fixture f(true,
+                      65536,
+                      steeringAlgorithms::seek,
+                      {},
+                      ground,
+                      false,
+                      4,
+                      nullptr,
+                      1,
+                      true,
+                      recoverySettings());
+            WorkBudget repair(credits), replacement(credits);
+            require(f.follow(f.executionWork).committed, "owned session recovery policy");
+            const auto begin = f.propose();
+            f.acknowledge(f.host.submit(*begin.command, f.actual));
+            // Both policies use the existing fixed-start LPA* after stop. A real
+            // impulse needs a physically prepared connector back to canonical 0.
+            if (!staleInput)
+                f.host.impulse({0, 0, .01});
+            auto observed = f.host.observe({1}, f.actual);
+            if (staleInput)
+                --observed.version;
+            const auto refused = f.session->propose(observed, .125);
+            require(refused && !refused->command && refused->update.report.recovery
+                        && refused->update.report.recovery->action
+                               == (staleInput ? RecoveryAction::waitForObservation
+                                              : RecoveryAction::stopThenReplan)
+                        && !refused->update.report.recovery->stopObserved,
+                    "waiting is an intent, not release of the moving authority");
+            const auto stop = f.propose();
+            require(stop.command && stop.command->kind() == MovementCommandKind::interrupt,
+                    "the same owner issues its existing physical interruption");
+            const auto unknown = f.host.submit(*stop.command, f.actual);
+            require(unknown.status == ExecutionReceiptStatus::unknown, "asynchronous stop receipt");
+            f.acknowledge(unknown);
+            require(!f.report().recovery->stopObserved
+                        && f.report().authority == ExecutionAuthority::unknown,
+                    "unknown stop effects never become an observed stop");
+            for (unsigned tick = 0; tick < 100 && f.host.stopping(); ++tick)
+                f.host.safetyTick(.125, f.actual);
+            auto stopped = f.host.snapshot();
+            require(!stopped.owner && stopped.state.velocity == Vec3{}, "real host stopped");
+            require(!f.session->reanchorFromStop({stopped, {0}, {}}, {41, 2}, repair).accepted()
+                        && repair.used() == 0 && !f.report().recovery->stopObserved,
+                    "a free observation cannot replace reconciliation of the pending stop");
+            f.acknowledge(
+                f.host.reconcile(stop.command->execution(), stop.command->sequence(), f.actual));
+            require(f.report().recovery->stopObserved
+                        && f.report().phase == ExecutionPhase::interrupted,
+                    "only the applied stop receipt unlocks continuation");
+            const auto connector =
+                staleInput ? std::optional<SearchAction>{} : std::optional{SearchAction{0}};
+            require(
+                f.session->reanchorFromStop({stopped, {0}, connector}, {41, 2}, repair).accepted(),
+                "fresh canonical input and explicit grant refresh the existing planner");
+            for (unsigned tick = 0;
+                 tick < 100 && f.session->report().phase == NavigationSessionPhase::planning;
+                 ++tick)
+                f.session->advance(64);
+            require(f.session->report().phase == NavigationSessionPhase::ready
+                        && f.session->follow({72, 2}, f.input(), replacement).committed
+                        && !f.report().recovery,
+                    "new admission has a distinct identity/grant and no stale recovery intent");
+            f.finish();
+        }
+}
 void transactions() {
     for (bool persistent : {false, true})
         for (bool unknown : {false, true}) {
@@ -3529,6 +3898,16 @@ int main(int argc, char** argv) {
             composition();
         else if (c == "fluent-recovery")
             recoveryOnSmoothedGuide(true);
+        else if (c == "recovery-policy-configuration")
+            recoveryPolicyConfiguration();
+        else if (c == "recovery-policy-junctions")
+            recoveryPolicyJunctions();
+        else if (c == "recovery-policy-refusals")
+            recoveryPolicyRefusals();
+        else if (c == "recovery-policy-resources")
+            recoveryPolicyResources();
+        else if (c == "recovery-policy-authority")
+            recoveryPolicyAuthority();
         else if (c == "recovery")
             recoveryOnSmoothedGuide();
         else if (c == "transactions")

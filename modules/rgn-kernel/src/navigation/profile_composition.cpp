@@ -31,6 +31,7 @@ struct ProfileComposition {
     SourceRevision repairRevision{};
     std::optional<SmoothingSettings> smoothing;
     std::optional<SteeringSettings> steering;
+    std::optional<MovementExecutionSettings> execution;
     std::optional<SteeringChoice> steeringChoice;
     std::optional<AvoidancePhaseSettings> steeringAvoidance;
     std::shared_ptr<FollowingComposition> following;
@@ -181,6 +182,36 @@ NavigationProfileBuilder::Routing NavigationProfileBuilder::Routing::repair(
     return *this;
 }
 NavigationProfileBuilder& NavigationProfileBuilder::Routing::end() const noexcept {
+    return owner_;
+}
+
+NavigationProfileBuilder::Execution
+NavigationProfileBuilder::execution(const MovementExecutionSettings& settings) & noexcept {
+    static_assert(std::is_nothrow_copy_assignable_v<decltype(composition_->execution)>);
+    if (enterComposition()) {
+        CompositionScope scope{*this};
+        if (composition_->execution)
+            compositionStatus_ = ConfigurationStatus::invalidSettings;
+        else if (chargeComposition())
+            composition_->execution = settings;
+    }
+    return Execution(*this);
+}
+void NavigationProfileBuilder::selectRecovery(NavigationRecoverySettings settings) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->execution)
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition())
+        composition_->execution->recovery = settings;
+}
+NavigationProfileBuilder::Execution
+NavigationProfileBuilder::Execution::recovery(NavigationRecoverySettings settings) noexcept {
+    owner_.selectRecovery(settings);
+    return *this;
+}
+NavigationProfileBuilder& NavigationProfileBuilder::Execution::end() const noexcept {
     return owner_;
 }
 
@@ -467,6 +498,10 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
         if (composition_->steering) {
             charge();
             changes.steering = composition_->steering;
+        }
+        if (composition_->execution) {
+            charge();
+            changes.execution = composition_->execution;
         }
         if (composition_->steeringChoice) {
             charge();

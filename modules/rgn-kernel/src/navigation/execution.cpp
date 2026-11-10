@@ -12,6 +12,25 @@
 
 namespace rgn {
 namespace {
+bool validRecoveryContinuation(RecoveryContinuation value) noexcept {
+    switch (value) {
+        case RecoveryContinuation::stop:
+        case RecoveryContinuation::replan:
+        case RecoveryContinuation::waitForObservation:
+            return true;
+    }
+    return false;
+}
+RecoveryAction recoveryAction(RecoveryContinuation continuation) noexcept {
+    switch (continuation) {
+        case RecoveryContinuation::replan:
+            return RecoveryAction::stopThenReplan;
+        case RecoveryContinuation::waitForObservation:
+            return RecoveryAction::waitForObservation;
+        default:
+            return RecoveryAction::stop;
+    }
+}
 ExecutionProblem movement(MovementStatus status) {
     return {ExecutionIssue::movementFailure, status};
 }
@@ -117,6 +136,13 @@ MovementExecution::Leave::~Leave() {
     }
     owner.busy_ = false;
 }
+bool NavigationRecoverySettings::valid() const noexcept {
+    return validRecoveryContinuation(afterDeviation) && validRecoveryContinuation(afterStaleInput)
+           && (!rejoin
+               || (std::isfinite(rejoin->maximumPositionError) && rejoin->maximumPositionError >= 0
+                   && std::isfinite(rejoin->maximumVelocityError)
+                   && rejoin->maximumVelocityError >= 0));
+}
 ExecutionReport MovementExecution::report() const noexcept {
     return {phase_,
             authority_,
@@ -129,7 +155,10 @@ ExecutionReport MovementExecution::report() const noexcept {
             elapsed_,
             peakPreparationBytes_,
             policyReport_,
-            recoveryNeeded_};
+            recoveryNeeded_,
+            recoveryAction_
+                ? std::optional{ExecutionRecoveryReport{*recoveryAction_, bool(stopped())}}
+                : std::nullopt};
 }
 std::optional<MovementObservation> MovementExecution::arrival() const noexcept {
     return phase_ == ExecutionPhase::completed && authority_ == ExecutionAuthority::notOwned
@@ -175,6 +204,7 @@ bool MovementExecution::validSettings() const noexcept {
            && std::isfinite(settings_.velocityTolerance) && settings_.velocityTolerance >= 0
            && std::isfinite(settings_.timeTolerance) && settings_.timeTolerance >= 0
            && std::isfinite(settings_.maximumStep) && settings_.maximumStep > 0
+           && (!settings_.recovery || settings_.recovery->valid())
            && (!junctionChecks_
                || (std::isfinite(junctionChecks_->positionTolerance)
                    && junctionChecks_->positionTolerance >= 0
@@ -476,6 +506,18 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
     return result;
 }
 ExecutionUpdate MovementExecution::fail(ExecutionProblem problem) noexcept {
+    if (settings_.recovery && settings_.recovery->valid()
+        && (!recoveryAction_ || *recoveryAction_ == RecoveryAction::rejoinPath)) {
+        // Fixed policy and two scalar errors: O(1) time/retained space, no
+        // allocation, graph walk, new grant or actuation. Stop/receipt handling
+        // remains below; the selected continuation cannot certify its effects.
+        const bool stale = problem.issue == ExecutionIssue::staleObservation
+                           || (problem.issue == ExecutionIssue::movementFailure
+                               && problem.movement == MovementStatus::stale);
+        if (stale || problem.issue == ExecutionIssue::deviation || recoveryAction_)
+            recoveryAction_ = recoveryAction(stale ? settings_.recovery->afterStaleInput
+                                                   : settings_.recovery->afterDeviation);
+    }
     if (problem_.issue == ExecutionIssue::none || transient(problem_.issue))
         problem_ = problem;
     if (authority_ == ExecutionAuthority::owned) {
@@ -599,6 +641,17 @@ bool MovementExecution::canRecover(const MovementObservation& observation,
     const auto limits = policy_->guideRecovery();
     if (!limits || !limits->maximumPhases)
         return false;
+    if (settings_.recovery) {
+        const auto& envelope = settings_.recovery->rejoin;
+        if (!envelope)
+            return false;
+        const auto& expected = candidate_->request().terminal;
+        if ((observation.state.position - expected.position).length()
+                > envelope->maximumPositionError
+            || (observation.state.velocity - expected.velocity).length()
+                   > envelope->maximumVelocityError)
+            return false;
+    }
     return matchesBoundary(observation, elapsed);
 }
 ExecutionProposal MovementExecution::proposeRecovery(const MovementObservation& observation) {
@@ -609,6 +662,8 @@ ExecutionProposal MovementExecution::proposeRecovery(const MovementObservation& 
     if (!limits)
         return {fail({ExecutionIssue::deviation}), {}};
     recoveryNeeded_ = true;
+    if (settings_.recovery)
+        recoveryAction_ = RecoveryAction::rejoinPath;
     observed_ = observation;
     const auto bridge = navigation_detail::prepareGuideRecovery(*movements_,
                                                                 movementIndex_ + 1,
@@ -943,6 +998,8 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
             phaseBegin_ = guideBegin_ + movements_->phases()[movementIndex_ + 1].begin;
             movementIndex_ = *recovery;
             recoveryNeeded_ = false;
+            if (recoveryAction_ == RecoveryAction::rejoinPath)
+                recoveryAction_.reset();
         } else if (!movements_) {
             ++movementIndex_;
             phaseBegin_ += elapsed_;
@@ -1002,6 +1059,8 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     // The host applied the terminal effects and retained the owner.
     // Only the observed boundary may seed a later bridge preparation.
     recoveryNeeded_ = regionalDeviation || problem.issue == ExecutionIssue::deviation;
+    if (settings_.recovery && recoveryNeeded_ && !regionalDeviation)
+        recoveryAction_ = RecoveryAction::rejoinPath;
     if (problem_.issue != ExecutionIssue::none)
         return update(ExecutionEvent::failed);
     elapsed_ = command.end();

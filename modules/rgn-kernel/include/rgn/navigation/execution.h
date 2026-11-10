@@ -39,6 +39,37 @@ struct ExecutionProblem {
     MovementStatus movement{MovementStatus::ready}; // Preserves nested sampling/refusal cause.
     MovementRefusal refusal{MovementRefusal::none};
 };
+// Continuations are intents AFTER an observed stop, never new grants or
+// permission to wait while moving. Replanning needs explicit canonical inputs.
+enum class RecoveryContinuation {
+    stop,
+    replan,
+    waitForObservation
+};
+struct RecoveryDeviationLimits {
+    // World distance and world distance/second, independently of measurement
+    // tolerances. Both inclusive, finite and nonnegative; zero means exact.
+    double maximumPositionError, maximumVelocityError;
+};
+struct NavigationRecoverySettings {
+    // Absence disables ordinary guide bridges for this explicit policy.
+    // Presence only permits an attempt at a supported physical junction.
+    std::optional<RecoveryDeviationLimits> rejoin;
+    RecoveryContinuation afterDeviation, afterStaleInput;
+    [[nodiscard]] bool valid() const noexcept;
+};
+enum class RecoveryAction {
+    rejoinPath,
+    stop,
+    stopThenReplan,
+    waitForObservation
+};
+struct ExecutionRecoveryReport {
+    RecoveryAction action;
+    // Only the existing applied interruption receipt establishes this proof.
+    // An unknown command, lost owner or unowned observation is insufficient.
+    bool stopObserved;
+};
 struct MovementPhaseContext {
     const MovementSequence& guide;
     const MovementObservation& observation;
@@ -121,6 +152,9 @@ struct ExecutionReport {
     std::optional<MovementPhasePolicyReport>
         policy; // last preparation, not an applied-effect certificate
     bool recoveryNeeded{};
+    // Decision, not a bridge/path/admission certificate. Rejoin is cleared when
+    // its transition is applied; stop continuations survive their stop receipt.
+    std::optional<ExecutionRecoveryReport> recovery{};
 };
 enum class ExecutionEvent {
     none,
@@ -268,6 +302,8 @@ struct MovementExecutionSettings {
           timeTolerance(timeError), maximumStep(maximumStep), maximumSamplingBytes(samplingBytes) {}
     double positionTolerance, velocityTolerance, timeTolerance, maximumStep;
     std::size_t maximumSamplingBytes;
+    // Absence preserves the existing bounded guide-recovery contract.
+    std::optional<NavigationRecoverySettings> recovery{};
 };
 // Host boundary, synchronous calls with optional asynchronous outcome. submit
 // atomically checks owner, observation version, source/model and command order
@@ -474,6 +510,7 @@ private:
     bool admissionChecked_{}, phaseFinished_{};
     bool recoveryNeeded_{};
     std::optional<std::size_t> pendingRecovery_;
+    std::optional<RecoveryAction> recoveryAction_;
     std::shared_ptr<const MovementPhasePolicy> policy_;
     SourceRevision policyRevision_{};
     std::optional<MovementPhasePolicyReport> policyReport_;

@@ -9657,3 +9657,70 @@ Ni algorithme de suivi ni protocole d'exécution remplacé. Aucun Studio/Paper o
 campagne générale qualifié. guideRecovery n'est pas une classification générique
 de déviation par distance ; politiques globales et façade fluent C/Java restent
 P36, grand DSL T172 et backlog 17/22 ouverts.
+
+<a id="native-recovery-policy"></a>
+## Politique de reprise native — P36c2
+
+Qualification ciblée du 10 novembre 2026, après ajout de
+execution(limites).recovery(politique).end() dans NavigationProfileBuilder et
+raccord à MovementExecution. Ce lot modifie une politique et son transport
+interne de valeurs C++ ; il ne remplace aucun algorithme de recherche/physique.
+
+Les 25 contrats natifs suivants passent sur Windows x64/MinGW et Linux x64/GCC,
+dans les deux arbres Gradle/CMake existants :
+
+- Cinq nouveaux navigation-recovery-policy-{configuration,junctions,refusals,
+  resources,authority} : copies possédées et provenance native ; permission de
+  section execution, remplacement sans merge, absence/zéro/valeurs invalides ;
+  seuils inclusifs de vitesse avec vrais ponts Ground/Volume jusqu'à arrivée ;
+  seuil de position vérifié en préparation sur observation synthétique sans
+  soumettre un faux déplacement au host ; refus au-delà des seuils, enveloppe
+  absente, capacités de phase manquantes, vitesse physiquement irréalisable et
+  géométrie périmée ; quotas exacts et insuffisants ; décision sans nouvelle
+  allocation PMR pour le grand écart.
+- Six navigation-following-* existants, cinq navigation-profile-following-*
+  et cinq navigation-profile-fluent-* : configuration, détention, permissions,
+  setup borné et consommateurs physiques, y compris les ponts après smoothing.
+- Quatre navigation-session-stop-{canonical,connector,reopened,refresh} :
+  reprise après arrêt, source/épisode, ancrage et connector, planning renouvelé
+  explicitement et admission distincte. La nouvelle catégorie authority exerce
+  aussi petite déviation en phase et entrée ancienne, stop asynchrone, reçu
+  inconnu, observation libre insuffisante avant réconciliation, puis connector
+  si nécessaire, même LPA* rafraîchi et arrivée Ground/Volume.
+
+Commande de sélection native sur chaque OS :
+
+```text
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]navigation-(recovery-policy-|following-|profile-(following-|fluent-)|session-stop-)"
+```
+
+Les exécutables rgn.navigation-following-contracts,
+rgn.navigation-profile-contracts et rgn.navigation-session-contracts sont
+reconstruits, sans campagne complète. Les cinq contrats C
+rgn.java-section-request-{resolution,permissions,resources,lifetime,integration}
+passent également sur chaque OS après reconstruction de rgn_java et du target
+rgn_java_section_request_contract. Ils prouvent la régression du consommateur
+existant avec l'option native absente, pas l'exposition du nouveau DSL en Java.
+Aucun type ou symbole C ABI 5, source Java ou générateur FFM n'est modifié ; pas
+de nouvelle campagne JVM, de paquet SDK ou d'intégration Studio/Paper dans ce lot.
+
+Le même banc resources mesure sur les deux OS : setup 3 crédits et pic PMR
+872 octets, résolution terminale 58 crédits. Les limites exactement mesurées
+passent ; un crédit setup, un octet setup ou un crédit terminal manquant refuse.
+Le pont insuffisamment provisionné retourne workLimit sous son grant cumulatif,
+sans retry/renouvellement. Ces mesures concernent ce setup/profil précis ; ni
+mémoire globale/RSS ni coût de physique hôte ni résultat de benchmark de vitesse.
+La mémoire de décision est fixe ; les tableaux et coûts physiques conservent
+leurs compteurs distincts. Aucun gain CPU n'est revendiqué, aucun profil disque
+ou nouvelle copie de SDK n'est créé implicitement.
+
+Clang-format 22.1.8 write puis check : 472 fichiers possédés, zéro écart final.
+Audit de nommage ciblé avec les bases existantes : six chemins changés parsés
+par quatre unités, zéro diagnostic/non parsé, 401 autres chemins hors audit.
+Git diff --check conforme ; steering utilisateur préservé, SHA256
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+[Contrat et limites](kernel.md#native-recovery-policy),
+[décision, alternatives et quatre sources indépendantes](architecture.md#native-recovery-policy).
+Raccord générique en phase, restart statique nécessitant le profil principal et
+parité des nouvelles chaînes C/Java restent ouverts ; aucune case globale fermée.

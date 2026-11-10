@@ -13273,3 +13273,64 @@ NavigationSections.Following et PathFollowing.Limits, dont maximumRecoveryPhases
 sans calcul de suivi Java. La régression de composition existante est qualifiée
 séparément de cette nouvelle API native. [Preuves](build.md#native-profile-following-chain),
 [décisions/alternatives/sources](architecture.md#native-profile-following-chain).
+
+<a id="native-recovery-policy"></a>
+## Politique de reprise dans la chaîne C++ — P36c2
+
+La politique est native, dans MovementExecutionSettings::recovery, une valeur
+optionnelle NavigationRecoverySettings. La sous-chaîne de profil copie toute
+la section execution ; permissions, provenance et remplacements restent ceux
+du résolveur commun. Aucun owner, registry d'actions ou exécuteur supplémentaire.
+
+```cpp
+NavigationRecoverySettings recovery{
+    RecoveryDeviationLimits{maximumRejoinDistance, maximumRejoinVelocityError},
+    RecoveryContinuation::replan,
+    RecoveryContinuation::waitForObservation};
+
+builder.execution(executionLimits)
+    .recovery(recovery)
+    .end();
+```
+
+Les deux seuils sont publics, finis et non négatifs : unités monde pour position,
+unités monde/seconde pour vitesse. Les bornes sont inclusives. Zéro est exact.
+Une politique explicite sans rejoin interdit les ponts ordinaires, même si le
+suivi possède un maximumRecoveryPhases positif. Sans politique explicite, le
+contrat de raccord précédent reste disponible. Aucune tolérance physique n'est
+réutilisée comme seuil comportemental et aucune valeur universelle n'est ajoutée.
+
+MovementExecution vérifie cette enveloppe à ses jonctions admissibles avant le
+pont existant. Une tentative conserve validations de corps, modèle, source,
+coût, fences et événements, ainsi que son grant cumulatif. Une enveloppe large
+n'assure jamais la faisabilité. En milieu de phase ou avec une capacité de pont
+absente, la déviation suit la même interruption. Les raccords régional/coordonné
+restent leurs protocoles explicites ; cette enveloppe concerne le pont ordinaire.
+
+ExecutionReport::recovery porte l'action choisie et stopObserved séparément :
+rejoinPath désigne une tentative, effacée après transition appliquée ; stop,
+stopThenReplan et waitForObservation gardent l'interruption existante. Replan et
+attente ne sont des continuations qu'après arrêt. Un reçu inconnu garde la même
+commande et l'autorité inconnue. Perdre l'owner ou lire un corps libre ne prouve
+pas un arrêt ; seul stopped() après interruption appliquée confirme stopObserved.
+Le problème imbriqué d'origine demeure visible, y compris refus physique/quota.
+
+L'hôte fournit ensuite observation fraîche, ancrage canonique, éventuel connector,
+version et grant à NavigationSession::reanchorFromStop. LPA* peut rafraîchir son
+même départ ; changer de départ exige la capacité de la stratégie. Réparer ne
+réadmet pas l'agent : follow/admit a son identité et son grant explicites. Les tests
+suivent réellement stop, réconciliation, connector si nécessaire, nouvelle
+planification/admission et arrivée Ground/Volume, sans modèle moteur dupliqué.
+
+La décision est O(1) temps/espace, sans allocation. Les valeurs de setup et le
+rapport ont une taille fixe ; aucune table du graphe/guide n'est copiée par règle.
+Le pont garde son scan borné de phases et les coûts de préparation physique.
+Les structures C++ changent de taille : reconstruire les consommateurs natifs.
+Les types/fonctions C ABI 5 ne changent pas ; le nouveau proxy et ses diagnostics
+ne sont pas encore exposés par les bindings Java. Java ne calcule pas la reprise.
+
+Ce lot ne démontre pas le raccord générique en milieu de phase, les capacités
+orientées/avoidance de pont, ni le restart statique depuis une configuration
+principale non conservée par la session réparable. Il ne ferme pas le grand DSL.
+[Décision et sources](architecture.md#native-recovery-policy),
+[preuves ciblées](build.md#native-recovery-policy).
