@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour P36d1 côté C, cibler `^rgn[.]java-context-` : values, ownership, journeys,
+resources et epochs. Créer les vrais NavigationContext/AgentPlanRequest natifs,
+Ground/Volume, puis les RgnPlan existants ; tester partage du setup, fermeture de
+profils, callbacks retenus et refus de destruction/mutation, confinement/réentrance,
+préparation/exécution et grants exacts/insuffisants. Régressions Ground/Volume C
+concernées seulement, arbres Windows/Linux réutilisés. Ces catégories ne prouvent
+pas encore la façade Java ni afterStop/orientation dans la nouvelle chaîne.
+
 Pour P36c4, cibler `^rgn[.]navigation-restart-` : values, authority, journeys,
 resources et epochs. Qualifier capture/fermeture/entrées possédées, stop et
 reçus inconnus, admission distincte, restart LPA* et nouveau contexte/source
