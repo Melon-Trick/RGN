@@ -43,6 +43,15 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationStopSetupLimits, maximumKeyBytes);
     COMPOSITION_LAYOUT(RgnNavigationStopSetupReport, status);
     COMPOSITION_LAYOUT(RgnNavigationProfileAssembly, maximumFollowingBytes);
+    COMPOSITION_LAYOUT(RgnGroundSamplingProvider, maximumConversionBytes);
+    COMPOSITION_LAYOUT(RgnNavigationGroundDomain, movementCount);
+    COMPOSITION_LAYOUT(RgnNavigationVolumeDomain, user);
+    COMPOSITION_LAYOUT(RgnNavigationSourcePort, state);
+    COMPOSITION_LAYOUT(RgnNavigationSourceTransfer, duration);
+    COMPOSITION_LAYOUT(RgnNavigationSourceCompositionLimits, maximumScratchBytes);
+    COMPOSITION_LAYOUT(RgnNavigationSourceComposition, limits);
+    COMPOSITION_LAYOUT(RgnNavigationSourceCompositionReport, status);
+    COMPOSITION_LAYOUT(RgnSessionSourcePortsReport, status);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

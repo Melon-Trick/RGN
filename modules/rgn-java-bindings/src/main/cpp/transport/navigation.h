@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 7
+    rgnAbiCurrent = 8
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -3652,6 +3652,102 @@ typedef struct RgnAgentWorldBindings {
     const RgnOrientedFollowingHost* following;
     const RgnSnapshotPoseHost* snapshotPose;
 } RgnAgentWorldBindings;
+/* ABI 8: native source composition. All setup arrays are borrowed through
+ * creation; capture owns their native copies once. Geometry is shared. */
+enum {
+    rgnSourceGround = 0,
+    rgnSourceVolume = 1
+};
+/* Acquire an immutable sampling-policy revision for this body. No foreign
+ * resource/graph handle is acquired. Both callbacks and user outlive all
+ * dependent requests/plans. All work is cumulative, with no IO/actuation. */
+typedef RgnStatus (*RgnAcquireGroundSampling)(
+    void* user, uint64_t body, RgnRevision* policy, uint64_t available, uint64_t* work);
+/* READY promises complete output. Never truncate to capacity. Each emitted
+ * record must be fully initialized (reserved=0). Zero states are allowed.
+ * The point is in the Ground/common world frame; policy is the acquired token. */
+typedef RgnStatus (*RgnSampleGroundStates)(void* user,
+                                           uint64_t body,
+                                           const RgnRevision* policy,
+                                           uint32_t polygon,
+                                           const RgnVec3* point,
+                                           RgnState* states,
+                                           uint64_t capacity,
+                                           uint64_t* count,
+                                           uint64_t available,
+                                           uint64_t* work);
+typedef struct RgnGroundSamplingProvider {
+    RgnAcquireGroundSampling acquirePolicy;
+    RgnSampleGroundStates sample;
+    void* user;
+    uint64_t maximumStatesPerSample, maximumConversionBytes;
+} RgnGroundSamplingProvider;
+typedef struct RgnNavigationGroundDomain {
+    const RgnGroundGeometryInput* geometry;
+    const RgnGroundProfileSource* source;
+    const RgnGroundSamplingProvider* sampling;
+    const RgnTriangle* triangles;
+    uint64_t triangleCount;
+    const RgnSteeringKey* movements;
+    uint64_t movementCount;
+} RgnNavigationGroundDomain;
+typedef struct RgnNavigationVolumeDomain {
+    RgnRevision revision;
+    const RgnVolumeRegionInput* geometry;
+    const RgnVolumeVariant* variants;
+    uint64_t variantCount;
+    const RgnSteeringKey* movements;
+    uint64_t movementCount;
+    const RgnMixedFrame* frame;
+    RgnVolumeClassify classify;
+    void* user;
+} RgnNavigationVolumeDomain;
+typedef struct RgnNavigationSourcePort {
+    uint32_t domain, reserved;
+    RgnState state;
+} RgnNavigationSourcePort;
+typedef struct RgnNavigationSourceTransfer {
+    uint64_t from, target;
+    RgnSteeringKey movement;
+    double duration;
+} RgnNavigationSourceTransfer;
+typedef struct RgnNavigationSourceCompositionLimits {
+    uint64_t maximumPorts, maximumTransfers, maximumMovementKeys, maximumKeyBytes;
+    uint64_t maximumRetainedBytes, maximumScratchBytes;
+} RgnNavigationSourceCompositionLimits;
+typedef struct RgnNavigationSourceComposition {
+    const RgnNavigationGroundDomain* ground;
+    const RgnNavigationVolumeDomain* volume;
+    const RgnNavigationSourcePort* ports;
+    const RgnNavigationSourceTransfer* transfers;
+    uint64_t portCount, transferCount;
+    uint32_t initialDomain, terminalDomain;
+    RgnNavigationSourceCompositionLimits limits;
+} RgnNavigationSourceComposition;
+/* Immutable opening statistics, not live memory/RSS. Native controls and
+ * host/provider/sampler controls/payloads retain their separate accounting. */
+typedef struct RgnNavigationSourceCompositionReport {
+    uint64_t work, ports, transfers, retainedBytes, peakRetainedBytes, peakScratchBytes;
+    uint32_t status, reserved;
+} RgnNavigationSourceCompositionReport;
+typedef struct RgnSessionSourcePortsReport {
+    RgnRevision source;
+    uint64_t ports;
+    uint32_t status, reserved;
+} RgnSessionSourcePortsReport;
+RGN_JAVA_API RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition*,
+                                                       const RgnNavigationContextLimits*,
+                                                       RgnNavigationContext**,
+                                                       RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnPlanSourceComposition(const RgnPlan*,
+                                                RgnNavigationSourceCompositionReport*);
+/* IDs borrow no caller memory. Insufficient capacity returns memoryLimit with
+ * required count/source and writes no IDs. No query, repair or hidden retry. */
+RGN_JAVA_API RgnStatus rgnSessionSourcePorts(const RgnPlan*,
+                                             uint64_t* ids,
+                                             uint64_t capacity,
+                                             RgnSessionSourcePortsReport*);
+
 enum {
     rgnAgentCurrentWorld = 0,
     rgnAgentPlanningWorld = 1

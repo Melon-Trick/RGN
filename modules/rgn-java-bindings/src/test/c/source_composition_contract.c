@@ -1,0 +1,589 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CREDITS 10000000
+static void check(int value, int line) {
+    if (!value) {
+        fprintf(stderr, "source composition contract failed at line %d\n", line);
+        exit(1);
+    }
+}
+#define REQUIRE(value) check((value), __LINE__)
+static const RgnRevision worldRevision = {7, 1}, requestRevision = {22, 1};
+static const RgnSessionRevisions revisions = {{23, 1}, {24, 1}};
+static const RgnTriangle triangles[] = {{{0, 0, -3}, {0, 0, 3}, {6, 0, 3}},
+                                        {{0, 0, -3}, {6, 0, 3}, {6, 0, -3}},
+                                        {{12, 0, -3}, {12, 0, 3}, {18, 0, 3}},
+                                        {{12, 0, -3}, {18, 0, 3}, {18, 0, -3}}};
+static const RgnGroundGeometryInput groundGeometry = {.revision = {7, 1},
+                                                      .localBounds = {{-1, -1, -4}, {19, 4, 4}},
+                                                      .up = rgnPositiveY,
+                                                      .cellSize = .5,
+                                                      .cellHeight = .125,
+                                                      .bodyHeight = 1,
+                                                      .bodyRadius = .125,
+                                                      .climb = .25,
+                                                      .inputError = 1e-5,
+                                                      .slopeDegrees = 45,
+                                                      .contourErrorCells = 1.3F,
+                                                      .edgeLengthCells = 12,
+                                                      .verticesPerPolygon = 6,
+                                                      .temporaryBytes = 1 << 24,
+                                                      .retainedBytes = 1 << 22,
+                                                      .cells = 1 << 20};
+static const RgnGroundProfileSource groundSource = {2, 1, 256, 1 << 22};
+static const RgnVolumeRegionInput volumeGeometry = {.origin = {0, 2, -2},
+                                                    .localBounds = {{0, 0, 0}, {16, 4, 4}},
+                                                    .maximumDepth = 3,
+                                                    .temporaryBytes = 1 << 20,
+                                                    .retainedBytes = 1 << 20,
+                                                    .cells = 1024,
+                                                    .sourceBytes = 1 << 22,
+                                                    .sourceScratchBytes = 1 << 22,
+                                                    .proposalsPerState = 128};
+static const RgnVolumeVariant variant = {{0, 0, 0}, 0};
+static const RgnSteeringKey surface = {"surface", 7}, space = {"space", 5},
+                            transfer = {"transfer", 8};
+static const RgnNavigationContextLimits contextLimits = {16, 16, 16, 1 << 20, CREDITS, 65536};
+typedef struct Host {
+    unsigned acquisitions, samples, classifications, validations;
+    unsigned body42, body43, multiple;
+    int malformed, badPolicy, blocked;
+    RgnStatus acquireStatus;
+    RgnNavigationContext* context;
+} Host;
+static RgnStatus
+acquire(void* user, uint64_t body, RgnRevision* policy, uint64_t available, uint64_t* work) {
+    Host* host = user;
+    ++host->acquisitions;
+    REQUIRE(body == 42 || body == 43);
+    if (host->context)
+        REQUIRE(rgnNavigationContextDestroy(host->context) == rgnReentrant);
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    *policy = (RgnRevision){body, host->badPolicy ? 0 : 1};
+    return host->acquireStatus;
+}
+static RgnStatus sample(void* user,
+                        uint64_t body,
+                        const RgnRevision* policy,
+                        uint32_t polygon,
+                        const RgnVec3* point,
+                        RgnState* states,
+                        uint64_t capacity,
+                        uint64_t* count,
+                        uint64_t available,
+                        uint64_t* work) {
+    Host* host = user;
+    (void)polygon;
+    ++host->samples;
+    REQUIRE(policy->identity == body && policy->revision == 1);
+    if (body == 42)
+        ++host->body42;
+    else
+        ++host->body43;
+    REQUIRE(capacity == 2);
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    *count = host->malformed == 1 ? capacity + 1 : 2;
+    states[0] = (RgnState){
+        .position = {point->x, .5, point->z}, .support = point->x < 8 ? 1 : 2, .hasSupport = 1};
+    states[1] = states[0];
+    states[1].velocity.x = .1;
+    if (host->malformed == 2)
+        states[1].reserved = 1;
+    ++host->multiple;
+    return rgnReady;
+}
+static RgnStatus classify(
+    void* user, const RgnBounds* bounds, uint32_t* region, uint64_t available, uint64_t* work) {
+    Host* host = user;
+    ++host->classifications;
+    REQUIRE(bounds->minimum.x == 0 && bounds->maximum.x == 16);
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    *region = rgnVolumeFree;
+    return rgnReady;
+}
+static RgnStatus validate(void* user,
+                          uint64_t body,
+                          const RgnPhase* phase,
+                          const RgnBounds* bounds,
+                          uint64_t available,
+                          uint64_t* work) {
+    Host* host = user;
+    ++host->validations;
+    REQUIRE(body == 42 || body == 43);
+    REQUIRE(rgnPlanDestroy(NULL) == rgnReentrant);
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    if (phase->model.identity == 3)
+        return phase->initial.support == phase->terminal.support ? rgnReady : rgnCollision;
+    if (phase->model.identity == 5) {
+        REQUIRE(!phase->initial.hasSupport && !phase->terminal.hasSupport
+                && bounds->minimum.y >= 2);
+        return rgnReady;
+    }
+    REQUIRE(phase->model.identity == 4);
+    if (phase->initial.hasSupport && (body == 43 || host->blocked) && phase->initial.position.x < 4)
+        return rgnCollision;
+    return rgnReady;
+}
+typedef struct Setup {
+    RgnGroundSamplingProvider sampling;
+    RgnNavigationGroundDomain ground;
+    RgnNavigationVolumeDomain volume;
+    RgnNavigationSourcePort ports[6];
+    RgnNavigationSourceTransfer transfers[3];
+    RgnNavigationSourceComposition input;
+} Setup;
+static void setup(Setup* s, Host* host) {
+    *s = (Setup){0};
+    s->sampling = (RgnGroundSamplingProvider){acquire, sample, host, 2, 2 * sizeof(RgnState)};
+    s->ground = (RgnNavigationGroundDomain){
+        &groundGeometry, &groundSource, &s->sampling, triangles, 4, &surface, 1};
+    s->volume = (RgnNavigationVolumeDomain){.revision = {8, 1},
+                                            .geometry = &volumeGeometry,
+                                            .variants = &variant,
+                                            .variantCount = 1,
+                                            .movements = &space,
+                                            .movementCount = 1,
+                                            .classify = classify,
+                                            .user = host};
+    s->ports[0] = (RgnNavigationSourcePort){
+        rgnSourceGround, 0, {.position = {3, .5, 0}, .support = 1, .hasSupport = 1}};
+    s->ports[1] = (RgnNavigationSourcePort){rgnSourceVolume, 0, {.position = {3, 1, 2}}};
+    s->ports[2] = s->ports[0];
+    s->ports[2].state.position.x = 5;
+    s->ports[3] = s->ports[1];
+    s->ports[3].state.position.x = 5;
+    s->ports[4] = s->ports[1];
+    s->ports[4].state.position.x = 13;
+    s->ports[5] = s->ports[0];
+    s->ports[5].state.position.x = 13;
+    s->ports[5].state.support = 2;
+    s->transfers[0] = (RgnNavigationSourceTransfer){0, 1, transfer, 2};
+    s->transfers[1] = (RgnNavigationSourceTransfer){2, 3, transfer, 2};
+    s->transfers[2] = (RgnNavigationSourceTransfer){4, 5, transfer, 2};
+    s->input = (RgnNavigationSourceComposition){&s->ground,
+                                                &s->volume,
+                                                s->ports,
+                                                s->transfers,
+                                                6,
+                                                3,
+                                                rgnSourceGround,
+                                                rgnSourceGround,
+                                                {16, 16, 16, 1024, 1 << 23, 1 << 23}};
+}
+static RgnNavigationProfile* profile(int alternate) {
+    const RgnNavigationProfileInput input = {.profile = {200, alternate ? 2 : 1},
+                                             .catalogue = {201, 1},
+                                             .strategy = alternate ? rgnDijkstra : rgnAStar,
+                                             .positionError = 1e-6,
+                                             .velocityError = 1e-6,
+                                             .timeError = 1e-6,
+                                             .maximumStep = .125,
+                                             .searchStates = 4096,
+                                             .queueEntries = 8192,
+                                             .searchBytes = 1 << 24,
+                                             .pathBytes = 1 << 20,
+                                             .checkBytes = 1 << 20,
+                                             .sequencePhases = 128,
+                                             .sequenceScratchBytes = 1 << 20,
+                                             .sequenceBytes = 1 << 20,
+                                             .samplingBytes = 65536,
+                                             .work = CREDITS,
+                                             .inputBytes = 8192,
+                                             .movementEntries = 3,
+                                             .movementKeyBytes = 64,
+                                             .catalogueBytes = 8192,
+                                             .selectionBytes = 8192};
+    RgnNamedNavigationMove moves[3] = {0};
+    const RgnSteeringKey keys[] = {surface, space, transfer};
+    for (unsigned i = 0; i < 3; ++i) {
+        moves[i].key = keys[i];
+        moves[i].movement = (RgnMove){.model = {i == 0   ? 3
+                                                : i == 1 ? 5
+                                                         : 4,
+                                                1},
+                                      .speed = 40,
+                                      .acceleration = 100,
+                                      .range = 20,
+                                      .maximumDuration = 2,
+                                      .generationDistance = i == 0   ? 3
+                                                            : i == 1 ? 12
+                                                                     : 0,
+                                      .duration = 2,
+                                      .costPerSecond = 1,
+                                      .metric = rgnSpatial,
+                                      .contact = i == 0 ? rgnContinuousSupport : rgnEndpointSupport,
+                                      .endpoints = i == 0   ? rgnSupportRequired
+                                                   : i == 1 ? rgnSupportForbidden
+                                                            : rgnSupportAny};
+        moves[i].maximumControlAcceleration = 100;
+        moves[i].hasMaximumControlAcceleration = 1;
+    }
+    const RgnNavigationRepairSettings repair = {{202, 1}, rgnLpaStar, 0, 1 << 24, 1024};
+    RgnNavigationProfile* result = NULL;
+    uint64_t work;
+    REQUIRE(rgnNavigationProfileCreateWithRepair(
+                &input, moves, 3, keys, 3, NULL, &repair, &result, &work)
+                == rgnReady
+            && result);
+    return result;
+}
+static RgnAgentRequest*
+agent(RgnNavigationContext* context, Host* host, uint64_t body, int repair, int domain) {
+    RgnAgentRequest* request = NULL;
+    REQUIRE(rgnNavigationContextAgent(context, body, &request) == rgnReady);
+    RgnNavigationProfile* p = profile(body == 43);
+    REQUIRE(rgnAgentRequestUsingProfile(request, p) == rgnReady);
+    REQUIRE(rgnNavigationProfileDestroy(p) == rgnReady);
+    const RgnAgentWorldInput world = {worldRevision, {0, -10, 0}, validate, host};
+    REQUIRE(rgnAgentRequestIn(request, &world) == rgnReady);
+    if (repair)
+        REQUIRE(rgnAgentRequestPlanning(request, &world) == rgnReady);
+    const RgnState start = {
+        .position = {1, domain == rgnSourceVolume ? 1 : .5, domain == rgnSourceVolume ? 2 : 0},
+        .hasSupport = domain == rgnSourceGround,
+        .support = 1};
+    RgnState goal = start;
+    goal.position.x = domain == rgnSourceVolume ? 13 : 15;
+    if (domain == rgnSourceGround)
+        goal.support = 2;
+    REQUIRE(rgnAgentRequestFrom(request, &start) == rgnReady);
+    REQUIRE(rgnAgentRequestGoal(request, &goal) == rgnReady);
+    return request;
+}
+static RgnStatus
+open(RgnAgentRequest* request, int repair, uint64_t work, RgnPlan** plan, RgnPlanReport* report) {
+    if (!repair)
+        return rgnAgentRequestOpen(request, &requestRevision, work, plan, report);
+    RgnSessionReport session;
+    const RgnStatus status =
+        rgnAgentRequestOpenSession(request, &revisions, &requestRevision, work, plan, &session);
+    *report = session.plan;
+    return status;
+}
+static RgnStatus finish(RgnPlan* plan, RgnPlanReport* report, RgnStatus status) {
+    for (unsigned i = 0; status == rgnPlanning && i < 10000; ++i)
+        status = rgnPlanAdvance(plan, 64, report);
+    return status;
+}
+static void release(RgnPlan* plan, RgnAgentRequest* request, RgnNavigationContext* context) {
+    if (plan)
+        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+    REQUIRE(rgnAgentRequestDestroy(request) == rgnReady);
+    REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
+}
+static void journeys(void) {
+    Host host = {0};
+    Setup s;
+    setup(&s, &host);
+    RgnNavigationContext* context;
+    RgnNavigationContextReport created;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+            == rgnReady);
+    const unsigned classified = host.classifications;
+    // Mutate setup arrays after capture: no borrowed DTO table survives creation.
+    s.ports[0].state.position.x = 999;
+    s.transfers[0].movement = (RgnSteeringKey){NULL, 0};
+    for (unsigned body = 42; body < 44; ++body)
+        for (int repair = 0; repair < 2; ++repair) {
+            RgnAgentRequest* request = agent(context, &host, body, repair, rgnSourceGround);
+            RgnPlan* plan;
+            RgnPlanReport report;
+            RgnStatus status = open(request, repair, CREDITS, &plan, &report);
+            status = finish(plan, &report, status);
+            if (status != rgnReady)
+                fprintf(stderr,
+                        "body=%u repair=%d status=%u work=%llu\n",
+                        body,
+                        repair,
+                        status,
+                        (unsigned long long)report.work);
+            REQUIRE(status == rgnReady && report.phases > 2);
+            RgnNavigationSourceCompositionReport stats;
+            REQUIRE(rgnPlanSourceComposition(plan, &stats) == rgnReady && stats.ports == 6
+                    && stats.transfers == 3 && stats.retainedBytes);
+            unsigned departures = 0;
+            for (uint64_t i = 0; i < report.phases; ++i) {
+                RgnPhase phase;
+                REQUIRE(rgnPlanPhase(plan, i, &phase) == rgnReady);
+                if (phase.model.identity == 4 && phase.initial.hasSupport) {
+                    ++departures;
+                    REQUIRE(phase.initial.position.x == (body == 42 ? 3 : 5));
+                    REQUIRE(phase.terminal.position.y == 3 && phase.terminal.position.z == 0);
+                }
+            }
+            REQUIRE(departures == 1 && host.classifications == classified);
+            REQUIRE(rgnPlanDestroy(plan) == rgnReady
+                    && rgnAgentRequestDestroy(request) == rgnReady);
+        }
+    REQUIRE(host.acquisitions == 4 && host.body42 && host.body43 && host.multiple);
+    REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
+}
+static void ownership(void) {
+    Host host = {0};
+    Setup s;
+    setup(&s, &host);
+    RgnNavigationContext* context;
+    RgnNavigationContextReport created;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+            == rgnReady);
+    host.context = context;
+    RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
+    REQUIRE(rgnNavigationContextDestroy(context) == rgnAuthorityUnresolved);
+    RgnPlan* plan;
+    RgnPlanReport report;
+    RgnStatus status = open(request, 0, CREDITS, &plan, &report);
+    REQUIRE(status == rgnPlanning && rgnAgentRequestDestroy(request) == rgnAuthorityUnresolved);
+    REQUIRE(finish(plan, &report, status) == rgnReady);
+    REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+    for (int mode = 0; mode < 4; ++mode) {
+        host.acquireStatus = mode == 0 ? rgnUnsupported : rgnReady;
+        host.badPolicy = mode == 1;
+        host.malformed = mode >= 2 ? mode - 1 : 0;
+        status = open(request, 0, CREDITS, &plan, &report);
+        status = finish(plan, &report, status);
+        REQUIRE(status == (mode == 0 ? rgnUnsupported : rgnCallbackFailure));
+        if (plan)
+            REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+    }
+    release(NULL, request, context);
+}
+static void resources(void) {
+    Host host = {0};
+    Setup s;
+    setup(&s, &host);
+    RgnNavigationContext* context;
+    RgnNavigationContextReport created;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+            == rgnReady);
+    const uint64_t setupWork = created.work, setupBytes = created.peakBytes;
+    RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
+    uint64_t exact = 0;
+    RgnNavigationSourceCompositionReport measured;
+    for (int mode = 0; mode < 3; ++mode) {
+        RgnPlan* plan;
+        RgnPlanReport report;
+        RgnStatus status = open(request, 0, mode ? exact - (mode == 2) : CREDITS, &plan, &report);
+        status = finish(plan, &report, status);
+        if (!mode) {
+            exact = report.work;
+            REQUIRE(rgnPlanSourceComposition(plan, &measured) == rgnReady);
+        }
+        REQUIRE(status == (mode == 2 ? rgnWorkLimit : rgnReady));
+        if (plan)
+            REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+    }
+    release(NULL, request, context);
+    // Verify the two source caps are passed literally, not the old 4/2 DTO caps.
+    for (int kind = 0; kind < 2; ++kind)
+        for (int shortBy = 0; shortBy < 2; ++shortBy) {
+            setup(&s, &host);
+            if (kind == 0)
+                s.input.limits.maximumRetainedBytes = measured.peakRetainedBytes - shortBy;
+            else
+                s.input.limits.maximumScratchBytes = measured.peakScratchBytes - shortBy;
+            REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                    == rgnReady);
+            request = agent(context, &host, 42, 0, rgnSourceGround);
+            RgnPlan* plan;
+            RgnPlanReport report;
+            RgnStatus status = open(request, 0, CREDITS, &plan, &report);
+            REQUIRE(status == (shortBy ? rgnMemoryLimit : rgnPlanning));
+            release(plan, request, context);
+        }
+    setup(&s, &host);
+    RgnNavigationContextLimits cap = contextLimits;
+    cap.work = setupWork;
+    cap.maximumBytes = setupBytes;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnReady);
+    REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
+    cap.work--;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnWorkLimit
+            && !context);
+    cap.work = setupWork;
+    cap.maximumBytes--;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnMemoryLimit
+            && !context);
+    for (int mode = 0; mode < 5; ++mode) {
+        setup(&s, &host);
+        cap = contextLimits;
+        const unsigned classified = host.classifications;
+        if (mode == 0)
+            s.input.limits.maximumTransfers = 2;
+        if (mode == 1)
+            s.input.portCount = UINT64_MAX;
+        if (mode == 2)
+            cap.inputBytes = 0;
+        if (mode == 3)
+            s.sampling.maximumConversionBytes--;
+        if (mode == 4)
+            cap.work = 0;
+        REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created)
+                    == (mode == 4 ? rgnWorkLimit : rgnMemoryLimit)
+                && !context && classified == host.classifications);
+    }
+    printf("composition setup-work=%llu capture-bytes=%llu plan-work=%llu\n",
+           (unsigned long long)setupWork,
+           (unsigned long long)setupBytes,
+           (unsigned long long)exact);
+}
+static void frames(void) {
+    Host host = {0};
+    Setup s;
+    RgnNavigationContext* context;
+    RgnNavigationContextReport created;
+    for (unsigned domain = rgnSourceGround; domain <= rgnSourceVolume; ++domain) {
+        setup(&s, &host);
+        s.input.portCount = s.input.transferCount = 0;
+        s.input.initialDomain = s.input.terminalDomain = domain;
+        if (domain == rgnSourceGround)
+            s.input.volume = NULL;
+        else
+            s.input.ground = NULL;
+        REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnReady);
+        RgnAgentRequest* request = agent(context, &host, 42, 0, domain);
+        if (domain == rgnSourceGround) {
+            RgnState goal = {.position = {5, .5, 0}, .support = 1, .hasSupport = 1};
+            REQUIRE(rgnAgentRequestGoal(request, &goal) == rgnReady);
+        }
+        RgnPlan* plan;
+        RgnPlanReport report;
+        RgnStatus status = open(request, 0, CREDITS, &plan, &report);
+        REQUIRE(finish(plan, &report, status) == rgnReady);
+        RgnPhase phase;
+        REQUIRE(rgnPlanPhase(plan, 0, &phase) == rgnReady);
+        REQUIRE(phase.initial.position.y == (domain == rgnSourceGround ? .5 : 3)
+                && phase.initial.position.z == 0);
+        release(plan, request, context);
+    }
+    const RgnMixedFrame invalid = {0};
+    setup(&s, &host);
+    s.volume.frame = &invalid;
+    unsigned classified = host.classifications;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnInvalid
+            && !context && classified == host.classifications);
+    setup(&s, &host);
+    s.ports[1].state.hasSupport = 1;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnInvalid
+            && !context);
+}
+static void repair(void) {
+    Host host = {0};
+    Setup s;
+    setup(&s, &host);
+    RgnNavigationContext* context;
+    RgnNavigationContextReport created;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+            == rgnReady);
+    RgnAgentRequest* request = agent(context, &host, 42, 1, rgnSourceGround);
+    RgnPlan* plan;
+    RgnPlanReport report;
+    RgnStatus status = open(request, 1, CREDITS, &plan, &report);
+    REQUIRE(finish(plan, &report, status) == rgnReady);
+    const RgnRevision grant = {45, 1};
+    RgnSessionAdmissionReport admission;
+    REQUIRE(rgnSessionAdmit(plan, &grant, CREDITS, &admission) == rgnReady && admission.committed);
+    RgnObservation observed = {.source = worldRevision,
+                               .state = {.position = {1, .5, 0}, .support = 1, .hasSupport = 1},
+                               .body = 42,
+                               .version = 1};
+    RgnExecutionCommand begin;
+    RgnExecutionReport execution;
+    REQUIRE(rgnExecutionPropose(plan, &observed, .125, &begin, &execution) == rgnReady
+            && begin.kind == rgnCommandBegin && begin.sequence);
+    RgnExecutionReceipt receipt = {
+        .execution = grant, .sequence = begin.sequence, .disposition = rgnReceiptUnknown};
+    REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &execution) == rgnReady
+            && execution.authority == rgnAuthorityUnknown);
+    uint64_t ids[6] = {UINT64_MAX, UINT64_MAX, UINT64_MAX, UINT64_MAX, UINT64_MAX, UINT64_MAX};
+    RgnSessionSourcePortsReport ports;
+    REQUIRE(rgnSessionSourcePorts(plan, ids, 5, &ports) == rgnMemoryLimit && ports.ports == 6
+            && ports.source.identity == revisions.source.identity);
+    for (unsigned i = 0; i < 6; ++i)
+        REQUIRE(ids[i] == UINT64_MAX);
+    REQUIRE(rgnSessionSourcePorts(plan, ids, 6, &ports) == rgnReady && ports.source.revision == 1);
+    for (unsigned i = 0; i < 6; ++i)
+        for (unsigned j = 0; j < i; ++j)
+            REQUIRE(ids[i] != ids[j]);
+    host.blocked = 1;
+    const RgnSessionChange change = {.source = {23, 1},
+                                     .fromGraph = {24, 1},
+                                     .toGraph = {24, 2},
+                                     .world = {7, 2},
+                                     .request = {22, 2},
+                                     .work = CREDITS,
+                                     .inputBytes = 1024};
+    RgnRepairReport changed;
+    status = rgnSessionRepair(plan, &change, ids, 6, validate, &host, &changed);
+    REQUIRE(status == rgnReady && changed.committed);
+    REQUIRE(rgnSessionPublishWorld(plan, change.world) == rgnReady);
+    report = changed.session.plan;
+    REQUIRE(finish(plan, &report, report.status) == rgnReady);
+    REQUIRE(rgnSessionSourcePorts(plan, ids, 6, &ports) == rgnReady && ports.source.revision == 1);
+    unsigned departures = 0;
+    for (uint64_t i = 0; i < report.phases; ++i) {
+        RgnPhase phase;
+        REQUIRE(rgnPlanPhase(plan, i, &phase) == rgnReady);
+        if (phase.model.identity == 4 && phase.initial.hasSupport) {
+            ++departures;
+            REQUIRE(phase.initial.position.x == 5);
+        }
+    }
+    REQUIRE(departures == 1);
+    const RgnRevision replacement = {45, 2};
+    REQUIRE(rgnSessionAdmit(plan, &replacement, CREDITS, &admission) == rgnAuthorityUnresolved
+            && !admission.committed);
+    RgnExecutionCommand deferred;
+    REQUIRE(rgnExecutionPropose(plan, &observed, .125, &deferred, &execution) == rgnReady
+            && !deferred.sequence && execution.authority == rgnAuthorityUnknown);
+    observed.owner = grant;
+    observed.hasOwner = 1;
+    ++observed.version;
+    receipt.observation = observed;
+    receipt.hasObservation = 1;
+    receipt.disposition = rgnReceiptApplied;
+    REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &execution) == rgnReady);
+    REQUIRE(rgnExecutionInterrupt(plan, &execution) == rgnReady);
+    observed.source = change.world;
+    REQUIRE(rgnExecutionPropose(plan, &observed, .125, &deferred, &execution) == rgnReady
+            && deferred.kind == rgnCommandInterrupt && deferred.sequence);
+    observed.hasOwner = 0;
+    ++observed.version;
+    receipt.observation = observed;
+    receipt.sequence = deferred.sequence;
+    REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &execution) == rgnReady
+            && execution.authority == rgnAuthorityFree && execution.phase == rgnExecInterrupted);
+    release(plan, request, context);
+}
+int main(int argc, char** argv) {
+    REQUIRE(argc == 2);
+    if (!strcmp(argv[1], "journeys"))
+        journeys();
+    else if (!strcmp(argv[1], "ownership"))
+        ownership();
+    else if (!strcmp(argv[1], "resources"))
+        resources();
+    else if (!strcmp(argv[1], "frames"))
+        frames();
+    else if (!strcmp(argv[1], "repair"))
+        repair();
+    else
+        REQUIRE(0);
+    printf("composition %s: passed\n", argv[1]);
+    return 0;
+}

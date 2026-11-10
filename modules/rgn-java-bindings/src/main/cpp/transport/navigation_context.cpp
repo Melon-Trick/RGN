@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
+#include "navigation_context.h"
 #include "navigation_stop.h"
+#include <limits>
 
 using namespace rgn;
 using namespace rgn_java;
@@ -22,9 +24,20 @@ struct AgentData {
 bool validRevision(RgnRevision value) noexcept {
     return value.identity && value.revision;
 }
-GroundBuildResult groundGeometry(const RgnGroundGeometryInput& input,
-                                 std::span<const RgnTriangle> triangles,
-                                 WorkBudget& work) {
+
+}
+
+struct RgnNavigationContext {
+    const std::thread::id owner = std::this_thread::get_id();
+    std::shared_ptr<const ContextData> data;
+};
+struct RgnAgentRequest {
+    const std::thread::id owner = std::this_thread::get_id();
+    std::shared_ptr<AgentData> data;
+};
+GroundBuildResult rgn_java::buildContextGroundGeometry(const RgnGroundGeometryInput& input,
+                                                       std::span<const RgnTriangle> triangles,
+                                                       WorkBudget& work) {
     // Reuse the sole geometry decoder/builder, without giving this geometry
     // setup a body, endpoints, movement catalogue or navigation policy.
     RgnGroundInput geometry{};
@@ -49,36 +62,12 @@ GroundBuildResult groundGeometry(const RgnGroundGeometryInput& input,
     return buildGroundGeometry(
         geometry, revision(input.revision), triangles, work, *std::pmr::new_delete_resource());
 }
-}
-
-struct RgnNavigationContext {
-    const std::thread::id owner = std::this_thread::get_id();
-    std::shared_ptr<const ContextData> data;
-};
-struct RgnAgentRequest {
-    const std::thread::id owner = std::this_thread::get_id();
-    std::shared_ptr<AgentData> data;
-};
-namespace {
-RgnStatus accessContext(const RgnNavigationContext* context) noexcept {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!context)
-        return rgnInvalid;
-    return context->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
-}
-RgnStatus accessRequest(const RgnAgentRequest* request) noexcept {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!request)
-        return rgnInvalid;
-    return request->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
-}
-RgnStatus capture(NavigationBuilder& builder,
-                  const RgnNavigationContextLimits& limits,
-                  WorkBudget& work,
-                  RgnNavigationContext** output,
-                  RgnNavigationContextReport& report) {
+RgnStatus rgn_java::captureNavigationContext(NavigationBuilder& builder,
+                                             const RgnNavigationContextLimits& limits,
+                                             WorkBudget& work,
+                                             RgnNavigationContext** output,
+                                             RgnNavigationContextReport& report,
+                                             std::size_t extraControlBytes) {
     // One shared pair of built-in registries per captured setup, O(1) owners.
     // Kernel capture accounts V variant payload once; geometry/registry/control
     // allocations and host retirement costs are separate, never per-agent copies.
@@ -96,12 +85,32 @@ RgnStatus capture(NavigationBuilder& builder,
     report.quotaControlBytes = captured.statistics.quotaControlBytes;
     if (!captured.context)
         return wire(captured.problem);
+    constexpr auto controls = sizeof(RgnNavigationContext) + sizeof(ContextData);
+    if (extraControlBytes > std::numeric_limits<uint64_t>::max() - controls)
+        return rgnMemoryLimit;
     auto handle = std::make_unique<RgnNavigationContext>();
     handle->data = std::make_shared<ContextData>(std::move(*captured.context));
-    report.transportControlBytes = sizeof(RgnNavigationContext) + sizeof(ContextData);
+    report.transportControlBytes = controls + extraControlBytes;
     *output = handle.release();
     return rgnReady;
 }
+
+namespace {
+RgnStatus accessContext(const RgnNavigationContext* context) noexcept {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!context)
+        return rgnInvalid;
+    return context->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
+}
+RgnStatus accessRequest(const RgnAgentRequest* request) noexcept {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!request)
+        return rgnInvalid;
+    return request->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
+}
+
 template <class Operation>
 RgnStatus mutate(RgnAgentRequest* request, Operation operation) noexcept {
     if (const auto status = accessRequest(request); status != rgnReady)
@@ -184,7 +193,7 @@ RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
         if (!work.consume(triangleCount))
             status = rgnWorkLimit;
         else {
-            auto built = groundGeometry(*input, {triangles, triangleCount}, work);
+            auto built = buildContextGroundGeometry(*input, {triangles, triangleCount}, work);
             report->geometryRetainedBytes = built.statistics.retainedBytes;
             report->geometryControlBytes = built.statistics.controlBytes;
             if (!built.mesh)
@@ -197,7 +206,7 @@ RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
                                                            RgnVec3{}),
                                {source->edgeSpacing, source->projectionDistance},
                                {source->sourceStates, source->sourceBytes});
-                status = capture(builder, *limits, work, output, *report);
+                status = captureNavigationContext(builder, *limits, work, output, *report);
             }
         }
     } catch (const std::bad_alloc&) {
@@ -255,7 +264,7 @@ RgnStatus rgnNavigationContextVolume(const RgnRevision* source,
                     std::shared_ptr<Volume>(std::move(built.volume)),
                     converted,
                     {input->sourceBytes, input->sourceScratchBytes, input->proposalsPerState});
-                status = capture(builder, *limits, work, output, *report);
+                status = captureNavigationContext(builder, *limits, work, output, *report);
             }
         }
     } catch (const std::bad_alloc&) {

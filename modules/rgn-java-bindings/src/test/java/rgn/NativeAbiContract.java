@@ -6,6 +6,15 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnGroundSamplingProvider;
+import rgn.internal.ffm.RgnNavigationGroundDomain;
+import rgn.internal.ffm.RgnNavigationVolumeDomain;
+import rgn.internal.ffm.RgnNavigationSourcePort;
+import rgn.internal.ffm.RgnNavigationSourceTransfer;
+import rgn.internal.ffm.RgnNavigationSourceCompositionLimits;
+import rgn.internal.ffm.RgnNavigationSourceComposition;
+import rgn.internal.ffm.RgnNavigationSourceCompositionReport;
+import rgn.internal.ffm.RgnSessionSourcePortsReport;
 import rgn.internal.ffm.RgnNavigationProfileAssembly;
 import rgn.internal.ffm.RgnNavigationStopInfo;
 import rgn.internal.ffm.RgnNavigationStopConnector;
@@ -71,7 +80,16 @@ public final class NativeAbiContract {
                           "RgnNavigationStopConnector",
                           "RgnNavigationStopSetupLimits",
                           "RgnNavigationStopSetupReport",
-                          "RgnNavigationProfileAssembly"};
+                          "RgnNavigationProfileAssembly",
+                          "RgnGroundSamplingProvider",
+                          "RgnNavigationGroundDomain",
+                          "RgnNavigationVolumeDomain",
+                          "RgnNavigationSourcePort",
+                          "RgnNavigationSourceTransfer",
+                          "RgnNavigationSourceCompositionLimits",
+                          "RgnNavigationSourceComposition",
+                          "RgnNavigationSourceCompositionReport",
+                          "RgnSessionSourcePortsReport"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -149,7 +167,25 @@ public final class NativeAbiContract {
              RgnNavigationStopSetupReport.status$offset()},
             {RgnNavigationProfileAssembly.sizeof(),
              RgnNavigationProfileAssembly.layout().byteAlignment(),
-             RgnNavigationProfileAssembly.maximumFollowingBytes$offset()}};
+             RgnNavigationProfileAssembly.maximumFollowingBytes$offset()},
+            {RgnGroundSamplingProvider.sizeof(), RgnGroundSamplingProvider.layout().byteAlignment(),
+             RgnGroundSamplingProvider.maximumConversionBytes$offset()},
+            {RgnNavigationGroundDomain.sizeof(), RgnNavigationGroundDomain.layout().byteAlignment(),
+             RgnNavigationGroundDomain.movementCount$offset()},
+            {RgnNavigationVolumeDomain.sizeof(), RgnNavigationVolumeDomain.layout().byteAlignment(),
+             RgnNavigationVolumeDomain.user$offset()},
+            {RgnNavigationSourcePort.sizeof(), RgnNavigationSourcePort.layout().byteAlignment(),
+             RgnNavigationSourcePort.state$offset()},
+            {RgnNavigationSourceTransfer.sizeof(), RgnNavigationSourceTransfer.layout().byteAlignment(),
+             RgnNavigationSourceTransfer.duration$offset()},
+            {RgnNavigationSourceCompositionLimits.sizeof(), RgnNavigationSourceCompositionLimits.layout().byteAlignment(),
+             RgnNavigationSourceCompositionLimits.maximumScratchBytes$offset()},
+            {RgnNavigationSourceComposition.sizeof(), RgnNavigationSourceComposition.layout().byteAlignment(),
+             RgnNavigationSourceComposition.limits$offset()},
+            {RgnNavigationSourceCompositionReport.sizeof(), RgnNavigationSourceCompositionReport.layout().byteAlignment(),
+             RgnNavigationSourceCompositionReport.status$offset()},
+            {RgnSessionSourcePortsReport.sizeof(), RgnSessionSourcePortsReport.layout().byteAlignment(),
+             RgnSessionSourcePortsReport.status$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))

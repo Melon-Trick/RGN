@@ -62,8 +62,8 @@ faux builder, source()/catalogue contourné ou algorithme recopié en Java.
   préliée à un autre corps. Auditer les callbacks/acquisitions et leur propriété
   avant de choisir une représentation C. Sampler immuable, planning snapshot et
   monde courant restent distincts. Un callback ne construit pas un graphe.
-- Callbacks et données étrangères restent valides après fermeture du contexte
-  public tant que requêtes/plans/sessions dérivés les utilisent. Propriété,
+- Callbacks et données étrangères restent valides tant que les dérivés les
+  utilisent ; la fermeture effective du contexte est refusée pendant ce temps. Propriété,
   confinement/réentrance, exceptions, erreurs d'acquisition et retraite explicites,
   sans cycle ni arena de pile retenue. Réutiliser les mécanismes des bindings.
 - from/goal et ports gardent le repère canonique du domaine explicitement choisi :
@@ -101,6 +101,95 @@ au provider natif. Exclure factories de graphes opaques, modèle généré par c
 state machine d'exécution concurrente et duplication de préparation dans Java.
 Les modèles hôtes non exposés demeurent une obligation de T172 ; ne pas annoncer
 leur disponibilité avec cette surface de composition seule.
+
+#### Décision de transport après audit — avant code
+
+Réutiliser les propriétaires ContextData/AgentData/Plan et capture existants.
+Ajouter une entrée C de composition à NavigationContext, puis la façade typée
+Java correspondante ; aucun graphe, solveur ou exécuteur nouveau. Les convertisseurs
+C temporaires ne sont pas des données retenues en parallèle du capture natif.
+
+Descripteurs C : domaines Ground/Volume optionnels (géométrie, source, rôles,
+variantes/frame), table de ports avec domaine/état, table de transferts avec
+indices/clé/durée, domaines initial/terminal et NavigationSourceCompositionLimits
+transmis champ pour champ. Réutiliser RgnGroundGeometryInput, RgnGroundProfileSource,
+RgnVolumeRegionInput, RgnVolumeVariant, RgnMixedFrame et RgnSteeringKey. Pas de tailles
+4/2 ni de somme de caps héritée du DTO historique dans cette nouvelle surface.
+Les caps de capture/setup/wire restent ceux de NavigationContextLimits ; addition,
+produits, pointeurs et reserved sont validés avant les requêtes de géométrie.
+Chaque domaine conserve sa révision géométrique déclarée. Les domaines des endpoints
+restent liés au setup comme dans le contrat natif actuel, pas devinés par Java.
+
+Le GroundStateSampler natif peut émettre plusieurs états, tandis que le callback
+C historique en renvoie un sans corps. Le nouveau provider C contient deux callbacks
+et son user : acquirePolicy(body,available,work) renvoie une révision immuable
+non nulle ; sample(body,policy,polygon,worldPoint,buffer,capacity,count,available,work)
+remplit un lot d'états. Le proxy natif lie corps + révision pour cette ouverture,
+sans cache global ou tableau par agent. Unsupported/missing/stale sont explicites.
+Aucun callback n'est une factory de graphe ni un moteur physique du binding.
+
+Le provider garde deux plafonds publics : maximumStatesPerSample et
+maximumConversionBytes. Le buffer temporaire est PMR, dans le WorkContext donné,
+sous le second plafond et les caps du générateur. Initialisation/validation et
+émission sont chargées ; dépassement de count ou flags/révision invalides sont des
+erreurs de callback, jamais une troncature READY. READY avec zéro état est permis.
+Zéro quota n'est pas un défaut automatique. Les buffers ne sont jamais retenus par
+le sampler ; les petits contrôles standards par contexte/ouverture sont distincts
+des payloads géométrie/source, comme dans les contrats natifs existants.
+
+Le token de politique n'est pas une adresse ou une ressource étrangère acquise.
+L'hôte conserve sa politique immuable et répond pour le couple (body,policy) ; aucun
+release callback ou handle de sampler parallèle n'est nécessaire. Les fonctions et
+user data vivent jusqu'à destruction effective du contexte et des dérivés. Le
+sampler, le planning snapshot et le monde actuel restent trois propriétaires.
+Les modèles sont encore revalidés après acquisition et avant publication native.
+
+L'audit précise la fermeture : les API C/Java actuelles refusent de fermer contexte
+ou requête quand un dérivé les retient. Conserver cette règle testée, plutôt que
+fermer une Arena encore utilisée ou introduire une retraite différée différente.
+Une tentative refusée ne coupe aucun callback. Le C++ conserve son propre partage
+RAII ; ce transport ne change pas les garanties de ses propriétaires.
+
+Ajouter un getter de statistiques de composition basé sur le rapport natif existant
+et une copie bornée des IDs sourcePorts pour les sessions. Ces IDs viennent du
+kernel, avec source qualifiée et ordre de déclaration ; pas de cache de ports C,
+de mapping privé ou de certificat de couverture implicite. Les lectures sont
+synchrones, owner-thread, sous capacités fournies par le demandeur.
+
+La version du contrat passe à ABI 8 pour rejeter une ancienne bibliothèque avant
+navigation avec le nouveau binding. Même si les anciens layouts restent intacts,
+la nouvelle surface requiert des symboles/callbacks nouveaux et le gate actuel ne
+vérifie que rgnAbiCurrent. Mettre à jour header, manifests jextract, probes de
+layout, bibliothèque de mismatch et vérifications C/FFM ensemble. Réutiliser les
+installations jextract/JDK25 et les arbres existants, sans téléchargement ni SDK neuf.
+Les commentaires de preuves ABI 7 historiques ne sont pas réécrits comme preuves 8.
+
+Extraire seulement les déclarations privées de capture/geometry utiles dans un
+header de transport et mettre l'adaptation de composition/callbacks dans un fichier
+cohésif, plutôt que gonfler navigation_context.cpp ou exporter ses détails internes.
+Les méthodes d'agent actuelles restent l'unique chemin d'ouverture statique/session.
+Java possède des records/chaînes, encode les valeurs et conserve les stubs dans
+l'Arena confinée du contexte ; pas de sélection, génération ou dynamique Java.
+
+Sources primaires indépendantes relues le 10 novembre 2026 :
+
+1. [JDK25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+   et [Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+   définissent portée, confinement et stubs d'upcall. Une seule source indépendante,
+   motive la durée de vie explicite et l'absence d'exception échappant à l'upcall.
+2. [C++ Core Guidelines R.1/I.26](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
+   motive propriété RAII et frontière C ; ne prescrit pas nos DTO/caps/version.
+3. [SEI CERT ERR59-CPP](https://cmu-sei.github.io/secure-coding-standards/sei-cert-cpp-coding-standard/rules/exceptions-and-error-handling-err/err59-cpp/)
+   motive les erreurs traduites avant une frontière d'exécution incompatible.
+
+Les sources OMPL/MoveIt/Detour/LPA* déjà liées motivent la séparation setup/query,
+corps/validité et IDs stables ; aucune de ces sources ne prouve ce binding.
+Alternatives écartées : sampler prélié au premier corps, un état imposé par point,
+factory de graphe, cache de politiques par agent, Arena globale non bornée,
+fermeture de stubs encore retenus, ou ajout de champs dans les rapports ABI 7.
+Le contrat final reste celui du natif ; modèles hôtes non exposés et reste du DSL
+restent visibles au backlog. Validation C puis Java, cinq catégories ciblées,
+régressions directes de contexte et probes ABI sur les deux OS.
 
 #### Prochaine action concrète
 
