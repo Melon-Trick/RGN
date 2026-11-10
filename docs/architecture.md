@@ -2915,3 +2915,53 @@ Trois travaux indépendants confrontés au code :
 [Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html).
 Ils cadrent typage/ownership, scopes/ABI et invariants/publication au refus ;
 aucun de ces travaux ne définit notre syntaxe robotique.
+
+
+<a id="native-agent-request"></a>
+## Requête native possédée — T172 P36a
+
+Contexte : AgentPlanRequest ne possédait que body/from/goal, alors que les chaînes
+Java portent déjà profile/world. U19/U25 imposent la définition du DSL en C++.
+NavigationBuilder possède les providers et NavigationSession la réparation et
+au plus une autorité existante ; créer une façade de runtime concurrente serait
+une régression d'architecture.
+
+Décision : usingProfile capture les deux snapshots immuables de NavigationProfile,
+in retient le monde courant, planning retient un snapshot distinct pour session.
+Les extrémités et le corps restent des valeurs. Capture O(1) par partage, sans
+copie de géométrie/table. PMR et modèles externes gardent leurs contraintes ;
+setters sérialisés, les mondes partagés ne deviennent pas thread-safe par magie.
+Le remplacement du profil pinne l'ancien couple jusqu'à publication des deux
+nouveaux membres, puis retire les anciens owners sans état intermédiaire visible.
+
+builder.open sélectionne configuration et retourne le NavigationPlan existant.
+builder.openSession sélectionne repair, ou une configuration principale déjà
+incrémentale, et retourne NavigationSession. Pas d'auto-détection opaque d'un
+owner, de registre par défaut, de nouveau grant ou d'admission à l'ouverture.
+Un profil statique sans repair refuse la session. planning explicite est refusé
+par le terminal statique qui ne saurait utiliser ce monde séparé ; null reste
+une entrée invalide, jamais un retour aux valeurs du builder.
+
+Un AgentScope local garde le builder d'origine, copie son état fixe et applique
+les entrées détenues à cette copie avant de déléguer à build/buildSession. Les
+pins temporaires sont retirés avant le dernier contrôle ; la réentrance du
+builder original refuse la publication du résultat, sans remboursement/retry.
+Aucun résultat ne garde une référence à ce builder temporaire. Les overloads
+empruntés des providers/registries conservent leur durée de vie explicite ; les
+overloads possédés existants retiennent leurs sources dans le résultat.
+
+Alternatives exclues : nouvel objet runtime/autorité, requête durable stockant
+une copie non capturée des spans du builder, union plan/session imposée aux
+consommateurs, résolution Java ou table de configuration copiée par agent.
+Le terminal request.open autonome n'est pas annoncé par ce lot : la capture
+complète de providers/registries et la politique globale de reprise restent
+P36, puis leur parité C/Java. Le profil ne devient pas une permission de
+reconfigurer un MovementSource avancé qui possède déjà ses transitions.
+
+Trois travaux primaires indépendants revérifiés avant code le 10 novembre :
+[C++ Core Guidelines I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
+[WG21 range adaptor objects](https://eel.is/c++draft/range.adaptor.object)
+(détention des arguments liés, comparaison sans import d'une API récente),
+[Abrahams exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
+(publication/invariants au refus). Ces références étayent propriété/composition,
+pas une stratégie de navigation ou une preuve de performance.

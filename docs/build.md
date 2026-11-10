@@ -9446,3 +9446,68 @@ simulateur. Git diff --check conforme ; steering utilisateur inchangé, SHA256
 Les phases programme Java sont qualifiées dans ce périmètre. Le grand DSL
 robotique et ses ouvertures agent/monde/but restent natifs à composer ; backlog
 global 17/22 inchangé, aucune qualification générale du produit déduite ici.
+
+
+<a id="native-agent-request"></a>
+## Composition de la requête native — T172 P36a
+
+Qualification du 10 novembre 2026 : **19/19 tests natifs ciblés passent par OS**,
+Windows/Linux x64. Cinq nouvelles catégories navigation-agent dans le banc
+navigation-session existant, avec ses providers, contacts et intégrateur physique :
+
+- composition : Ground/Volume, direct/détour, plan statique A* et session LPA*,
+  catalogue d'hôte explicitement sélectionné, main/repair et provenance effectives,
+  extrémités possédées, builder d'origine restant non configuré et inchangé ;
+- ownership : profil temporaire, destruction builder/requête/sources, conservation
+  puis libération des vrais mondes/meshes/Volume, copie des durées et modèles du
+  catalogue ; réentrance du builder original refusée avant callback/travail imbriqué,
+  puis absence de publication du résultat externe ;
+- validity : but absent, current/snapshot null explicites, body incompatible,
+  profil statique sans repair, snapshot de session absent, planning explicitement
+  refusé au terminal statique qui ne peut pas l'utiliser ;
+- resources : ouverture avec grant exact puis un crédit de moins, capacité de
+  recherche explicitement nulle restant nulle, aucune croissance implicite ;
+- execution : session Ground/Volume, fermeture/réouverture du monde par changesets
+  et grants explicites, préparation réparée, admission de l'autorité existante,
+  Begin puis interruption et libération après reçu du vrai hôte physique.
+
+Les 14 régressions couvrent navigation selection/validity/resources/journeys,
+session native/selection/ownership/resources/authority/stop-canonical et les
+quatre catégories de profil composition/permissions/ownership/resources.
+
+~~~text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-session-contracts rgn.navigation-contracts rgn.navigation-profile-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]navigation-(agent-|selection$|validity$|resources$|journeys$|session-(native$|selection$|ownership$|resources$|authority$|stop-canonical$)|profile-(composition$|permissions$|ownership$|resources$))"
+~~~
+
+Windows a exécuté les cinq nouvelles catégories et les 14 régressions en deux
+invocations ciblées ; Linux les 19 en une invocation. Le build Linux a passé
+plusieurs minutes en régénération CMake sur /mnt/c (attente p9_client_rpc), puis
+ses 12 étapes de compilation/link ont réussi. Le même handle a été suivi sans
+relance ni nouvelle copie d'arbre. La première fixture avait omis la politique
+de catalogue exigée par le résolveur ; déclaration explicite vide ajoutée au
+banc, sans modifier les permissions du produit.
+
+| Fixture / compteur | Windows et Linux |
+| --- | ---: |
+| Ouverture session Ground, avant toute avance de recherche | 22 crédits |
+| Ouverture session Volume, avant toute avance de recherche | 10 crédits |
+| sizeof AgentPlanRequest / sizeof NavigationBuilder | 264 / 336 octets |
+
+Ces tailles sont des objets de contrôle C++ x64, pas leur mémoire totale,
+RSS ou mesure CPU. Le scope de composition est de taille fixe et ne crée ni
+table de catalogue ni géométrie par agent. Recherche, construction des sources,
+PMR, objets hôte et retrait du dernier owner gardent leurs coûts propres.
+Aucune comparaison de performance ou qualification massive n'est déduite ici.
+
+Format C++ 22.1.8 write/check : 471 fichiers possédés, zéro écart final. Nommage :
+trois chemins changés parsés via deux unités, zéro diagnostic/non parsé ;
+415 autres chemins hors audit ciblé. Git diff --check conforme. Steering
+utilisateur préservé, SHA256
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+Aucun C/ABI/FFM/Java/Studio/Paper modifié ou campagne globale. Arbres réutilisés,
+pas de nouveau SDK/rapport de profilage. [Contrat](kernel.md#native-agent-request),
+[décisions et sources](architecture.md#native-agent-request). La capture des
+providers/registries pour un terminal autonome et la reprise globale restent
+P36 ; le grand DSL T172 et le backlog 17/22 restent ouverts.

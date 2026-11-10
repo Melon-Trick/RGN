@@ -13140,3 +13140,45 @@ transmises par PlanningException/ExecutionException existants.
 Ni algorithme ni C/ABI modifié pour cette façade. Le DSL général agent/monde/but
 et reprise reste une composition native à réaliser. [Décisions et limites](architecture.md#java-steering-program-phases),
 [validation](build.md#java-steering-program-phases).
+
+
+<a id="native-agent-request"></a>
+## Agent, profil et mondes dans la requête C++ — T172 P36a
+
+AgentPlanRequest partage le profil immuable et les mondes et copie ses états.
+Les anciennes requêtes agent(body).from(initial).goal(destination) restent valides
+avec un builder entièrement configuré. La nouvelle composition native permet :
+
+~~~cpp
+auto request = agent(body)
+    .usingProfile(profile)
+    .in(currentWorld)
+    .from(initial)
+    .goal(destination);
+auto plan = staticBuilder.open(request, requestRevision, planWork, memory);
+
+request.planning(planningSnapshot);
+auto session = incrementalBuilder.openSession(
+    request, sessionRevisions, planningWork, memory);
+~~~
+
+Les deux builders sélectionnent leurs registries/providers réels. L'ouverture
+statique utilise profile.configuration ; la session utilise profile.repair ou
+une principale déjà incrémentale. Ce sont les mêmes NavigationPlan et
+NavigationSession, sans wrapper d'exécution. Le builder reste inchangé et la
+requête possède ses inputs même après destruction du profil source. Les grants,
+upstreams et contrats des overloads empruntés restent à charge du consommateur.
+
+Planning et monde courant ne sont pas confondus : la session requiert les deux
+owners et garde les vérifications d'epochs. Le terminal statique refuse planning
+explicite, plutôt que d'ignorer cet input. Un monde explicitement null ou un corps
+différent de celui configuré refusent avant callbacks ; absence hérite du builder
+selon son contrat existant. Le catalogue sélectionné du profil atteint les mêmes
+builders Ground/Volume, sans liste parallèle de mouvements ou activation implicite.
+
+L'ouverture ne recherche pas encore, ne lisse pas automatiquement, n'admet pas
+une autorité et ne donne pas de commande hôte. advance/smooth/admit/follow/
+update et les reçus gardent leurs opérations existantes et grants explicites.
+Le grand terminal autonome, les politiques de reprise et la parité C/Java
+restent ouverts. [Décisions et limites](architecture.md#native-agent-request),
+[preuves](build.md#native-agent-request).

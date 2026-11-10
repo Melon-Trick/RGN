@@ -4013,3 +4013,12 @@ main/repair, plafonds exacts puis insuffisants et exécution/réparation/arrêt 
 Reconstruire navigation-session-contracts et navigation-contracts, régressions
 ciblées navigation selection/validity/resources/journeys, session native/selection/
 ownership/resources/authority/stop et profils ; pas campagne globale ni nouveau SDK.
+
+
+P36a qualifié : cinq catégories navigation-agent et 14 régressions natives
+Windows/Linux, soit 19 tests/OS. Profil/catalogue/worlds/endpoints détenus,
+main/repair, absence/null, réentrance, grants exacts puis insuffisants,
+Ground/Volume réparés et arrêt observé. Format final 471/471, nommage trois
+chemins parsés/zéro diagnostic. Preuves/commandes/exclusions dans
+docs/build.md#native-agent-request ; contexte durable et reprise globale restent
+P36, sans campagne élargie ou qualification C/Java déduite du header natif.
