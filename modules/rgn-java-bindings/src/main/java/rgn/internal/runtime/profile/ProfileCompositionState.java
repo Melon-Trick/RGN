@@ -13,10 +13,14 @@ import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing.Parameters;
 import rgn.motion.smoothing.PlanSmoothing.Strategy;
 import rgn.motion.smoothing.ProfileSmoothing;
+import rgn.motion.steering.ProfileSteering;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.configuration.NavigationSections.Avoidance;
+import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.ProfileComposition.Settings;
@@ -25,7 +29,8 @@ import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 /** Java setup acquisition only. Canonical resolution/physics remain native. */
-final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing, AutoCloseable {
+final class ProfileCompositionState
+    implements ProfileRouting, ProfileSmoothing, ProfileSteering, AutoCloseable {
     final Settings settings;
     private final NativeProfileBuilder parent;
     private final Thread owner = Thread.currentThread();
@@ -36,6 +41,9 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     private Revision repairRevision;
     private Parameters smoothing;
     private NativeSteeringRecipe recipe;
+    private SteeringSettings steering;
+    private Avoidance avoidance;
+    private NativeSteeringRecipe steeringRecipe;
     private boolean sealed, busy, fault;
 
     ProfileCompositionState(NativeProfileBuilder parent, Settings settings) {
@@ -64,7 +72,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
         } catch (RuntimeException | Error failure) {
             sealed = true;
             try {
-                releaseRecipe();
+                releaseRecipes();
             } catch (RuntimeException | Error cleanup) {
                 failure.addSuppressed(cleanup);
             }
@@ -88,7 +96,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     void finishResolve() {
         busy = false;
         try {
-            releaseRecipe();
+            releaseRecipes();
         } finally {
             clearValues();
         }
@@ -99,6 +107,8 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
         searchLimits = null;
         repairRevision = null;
         smoothing = null;
+        steering = null;
+        avoidance = null;
         literalBytes = 0;
     }
     private void releaseRecipe() {
@@ -106,6 +116,27 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
             recipe.close();
             recipe = null;
         }
+    }
+    private void releaseSteeringRecipe() {
+        if (steeringRecipe != null) {
+            steeringRecipe.close();
+            steeringRecipe = null;
+        }
+    }
+    private void releaseRecipes() {
+        // Two structural roles, no growing owner list. Try both retirements even
+        // when the first is refused; an unclosed capability remains owned here.
+        try {
+            releaseRecipe();
+        } catch (RuntimeException | Error first) {
+            try {
+                releaseSteeringRecipe();
+            } catch (RuntimeException | Error second) {
+                first.addSuppressed(second);
+            }
+            throw first;
+        }
+        releaseSteeringRecipe();
     }
     void captureRecipe(NavigationSections value) {
         var selected = value.steeringRecipe().orElse(null);
@@ -119,6 +150,52 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     }
     NativeSteeringRecipe recipe() {
         return recipe;
+    }
+    NativeSteeringRecipe steeringRecipe() {
+        return steeringRecipe;
+    }
+    ProfileSteering steering(SteeringSettings value) {
+        mutate(() -> {
+            if (steering != null)
+                throw new IllegalStateException("Steering is already declared");
+            steering = Objects.requireNonNull(value);
+        });
+        return this;
+    }
+    @Override
+    public ProfileSteering recipe(SteeringRecipe value) {
+        mutate(() -> {
+            requireSteering();
+            var acquired = NativeSteeringRecipe.share(
+                Objects.requireNonNull(value), settings.maximumWireBytes());
+            var previous = steeringRecipe;
+            steeringRecipe = acquired;
+            if (previous != null)
+                previous.close();
+        });
+        return this;
+    }
+    @Override
+    public ProfileSteering avoidance(Avoidance value) {
+        mutate(() -> {
+            requireSteering();
+            avoidance = Objects.requireNonNull(value);
+        });
+        return this;
+    }
+    private void requireSteering() {
+        if (steering == null)
+            throw new IllegalStateException("Steering settings are missing");
+    }
+    private NavigationSections additions() {
+        if (steering == null)
+            return null;
+        var values = NavigationSections.builder().steering(steering);
+        if (steeringRecipe != null)
+            values.steeringRecipe(steeringRecipe);
+        if (avoidance != null)
+            values.steeringAvoidance(avoidance);
+        return values.build();
     }
     long changedStates() {
         return repair == null ? 0 : repairChanged;
@@ -212,7 +289,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     }
     Input input() {
         return new Input(settings, search, searchLimits, repair, repairScratch, repairChanged,
-            repairRevision, smoothing, passes);
+            repairRevision, smoothing, passes, additions());
     }
     @Override
     public NavigationProfile.Builder end() {

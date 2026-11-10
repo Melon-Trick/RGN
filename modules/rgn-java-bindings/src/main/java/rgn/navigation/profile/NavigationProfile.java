@@ -10,6 +10,7 @@ import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.ProfileSmoothing;
+import rgn.motion.steering.ProfileSteering;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.AnchorValidator;
@@ -21,6 +22,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
@@ -138,6 +140,8 @@ public interface NavigationProfile extends AutoCloseable {
 
         public Builder smoothing(PlanSmoothing.Settings value);
         public ProfileSmoothing smoothing(PlanSmoothing.Parameters value);
+        /** Profile-layer steering; current observations are supplied at execution time. */
+        public ProfileSteering steering(SteeringSettings value);
 
         public Builder following(PathFollowing.Settings value);
 

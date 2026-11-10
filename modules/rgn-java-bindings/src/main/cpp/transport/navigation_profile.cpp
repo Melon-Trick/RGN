@@ -90,7 +90,8 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
                          WorkBudget& work,
                          QuotaResource& scratch,
                          std::pmr::memory_resource& durable,
-                         RgnNavigationCompositionReport& report) {
+                         RgnNavigationCompositionReport& report,
+                         const NavigationOverrides* additions) {
     const auto& capture = input.capture;
     auto captured = source.capture({capture.maximumKeyBytes,
                                     capture.maximumPasses,
@@ -188,6 +189,13 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
             chain.then(key);
         }
     }
+    if (additions && additions->steering) {
+        auto steering = builder.steering(*additions->steering);
+        if (additions->steeringRecipe)
+            steering.recipe(*additions->steeringRecipe);
+        if (additions->steeringAvoidance)
+            steering.avoidance(*additions->steeringAvoidance);
+    }
     auto built = builder.build(resolution, work, durable);
     report.movementIssue = movementIssue(built.movementIssue);
     statistics();
@@ -216,7 +224,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   MovementRequestPolicy movementPolicy,
                   const RgnNavigationProfileSections* configuration,
                   const RgnNavigationProfileComposition* composition,
-                  RgnNavigationCompositionReport* compositionReport) {
+                  RgnNavigationCompositionReport* compositionReport,
+                  const RgnNavigationSections* additionalSections) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
@@ -315,6 +324,32 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
             return status;
         maximumKeyBytes = configuration->maximumKeyBytes;
     }
+    NavigationOverrides additions;
+    if (additionalSections) {
+        // Three fixed roles: O(1) conversion/stack, no copied recipe key payload.
+        // The shared reader charges present descriptors; the native subchain
+        // charges its mutations separately under the same enclosing grant.
+        // Standard controls, refcount and upstream retirement are separate.
+        if (!composition)
+            return rgnInvalid;
+        constexpr uint32_t supported = rgnProfileRequestSteering | rgnProfileRequestSteeringRecipe
+                                       | rgnProfileRequestSteeringAvoidance;
+        const auto present = requestedSections(*additionalSections);
+        if (present & ~supported)
+            return rgnUnsupported;
+        if (present && !additionalSections->steering)
+            return rgnInvalid;
+        RgnNavigationResolutionLimits sectionLimits{};
+        sectionLimits.maximumStrategyKeyBytes = composition->maximumStrategyKeyBytes;
+        if (const auto status = readNavigationSections(*additionalSections,
+                                                       sectionLimits,
+                                                       orientation ? revision(orientation->frame)
+                                                                   : SourceRevision{},
+                                                       additions,
+                                                       work);
+            status != rgnReady)
+            return status;
+    }
     if (composition)
         maximumKeyBytes = composition->maximumStrategyKeyBytes;
     limits.maximumBytes = input.selectionBytes;
@@ -358,7 +393,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                               work,
                               scratch,
                               memory,
-                              *compositionReport);
+                              *compositionReport,
+                              additionalSections ? &additions : nullptr);
     auto resolved = builder.resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
@@ -393,7 +429,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         MovementRequestPolicy movementPolicy = {},
                         const RgnNavigationProfileSections* profileSections = nullptr,
                         const RgnNavigationProfileComposition* composition = nullptr,
-                        RgnNavigationCompositionReport* compositionReport = nullptr) {
+                        RgnNavigationCompositionReport* compositionReport = nullptr,
+                        const RgnNavigationSections* additionalSections = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -428,7 +465,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          movementPolicy,
                          profileSections,
                          composition,
-                         compositionReport);
+                         compositionReport,
+                         additionalSections);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
@@ -669,6 +707,30 @@ RgnStatus rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
                                       const RgnNavigationProfileComposition* composition,
                                       RgnNavigationProfile** profile,
                                       RgnNavigationCompositionReport* report) {
+    return rgnNavigationProfileComposeSections(input,
+                                               catalogue,
+                                               catalogueCount,
+                                               selection,
+                                               selectionCount,
+                                               options,
+                                               policy,
+                                               composition,
+                                               nullptr,
+                                               profile,
+                                               report);
+}
+
+RgnStatus rgnNavigationProfileComposeSections(const RgnNavigationProfileInput* input,
+                                              const RgnNamedProfileMove* catalogue,
+                                              uint64_t catalogueCount,
+                                              const RgnSteeringKey* selection,
+                                              uint64_t selectionCount,
+                                              const RgnNavigationProfileOptions* options,
+                                              const RgnMovementRequestPolicy* policy,
+                                              const RgnNavigationProfileComposition* composition,
+                                              const RgnNavigationSections* additions,
+                                              RgnNavigationProfile** profile,
+                                              RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -705,7 +767,8 @@ RgnStatus rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
                         : MovementRequestPolicy{},
         valid ? options->configuration : nullptr,
         valid ? composition : nullptr,
-        report);
+        report,
+        valid ? additions : nullptr);
     report->work = work;
     report->status = status;
     return status;

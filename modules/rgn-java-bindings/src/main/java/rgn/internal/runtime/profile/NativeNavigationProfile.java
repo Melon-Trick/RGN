@@ -128,6 +128,8 @@ public final class NativeNavigationProfile implements NavigationProfile {
         Revision catalogueRevision, SetupLimits setup) {
         var configuration = builder.configuration;
         try (var recipeAccess = NativeSteeringRecipe.borrowOptional(builder.recipe());
+            var steeringAccess = NativeSteeringRecipe.borrowOptional(
+                builder.composition == null ? null : builder.composition.steeringRecipe());
             var call = Arena.ofConfined()) {
             int entryCount = builder.catalogue.size();
             int selectedCount = builder.selection.size();
@@ -199,14 +201,22 @@ public final class NativeNavigationProfile implements NavigationProfile {
             var policy = builder.movementRequestPolicy == null
                 ? MemorySegment.NULL
                 : MovementRequestWire.policy(allocator, builder.movementRequestPolicy);
+            var compositionInput = composition == null ? null : composition.input();
             var compositionWire = composition == null
                 ? MemorySegment.NULL
-                : ProfileCompositionWire.write(wire, composition.input());
+                : ProfileCompositionWire.write(wire, compositionInput);
+            var additions = composition == null
+                ? MemorySegment.NULL
+                : ProfileCompositionWire.additions(wire, compositionInput,
+                      steeringAccess == null ? MemorySegment.NULL : steeringAccess.handle());
             var nativeReport = composition == null ? MemorySegment.NULL
                                                    : RgnNavigationCompositionReport.allocate(wire);
-            int code = composition != null
-                ? RgnNative.rgnNavigationProfileCompose(input, entries, entryCount, keys,
-                      selectedCount, options, policy, compositionWire, result, nativeReport)
+            int code = composition != null ? additions.equals(MemorySegment.NULL)
+                    ? RgnNative.rgnNavigationProfileCompose(input, entries, entryCount, keys,
+                          selectedCount, options, policy, compositionWire, result, nativeReport)
+                    : RgnNative.rgnNavigationProfileComposeSections(input, entries, entryCount,
+                          keys, selectedCount, options, policy, compositionWire, additions, result,
+                          nativeReport)
                 : builder.movementRequestPolicy == null
                 ? RgnNative.rgnNavigationProfileCreateConfigured(
                       input, entries, entryCount, keys, selectedCount, options, result, work)

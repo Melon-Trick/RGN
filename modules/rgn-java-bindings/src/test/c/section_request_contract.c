@@ -516,7 +516,20 @@ static void composed(int category) {
     RgnNavigationProfileSections configuration = {&sectionsValue, 128, 32, 65536};
     RgnNavigationProfile* root = NULL;
     RgnNavigationCompositionReport report;
-    REQUIRE(profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+    if (category == 0) {
+        REQUIRE(
+            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
+                == rgnReady
+            && root);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+    }
+    RgnNavigationSections additions = {.steering = sectionsValue.steering,
+                                       .steeringAvoidance = sectionsValue.steeringAvoidance};
+    sectionsValue.steering = NULL;
+    sectionsValue.steeringAvoidance = NULL;
+    REQUIRE(profileRootComposedSections(
+                0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
                 == rgnReady
             && root && report.status == rgnReady);
     REQUIRE(report.work && report.captureWork && report.compositionWork && report.passes == 2
@@ -544,6 +557,9 @@ static void composed(int category) {
                 && (info.origins.profile & rgnProfileRequestChecks)
                 && (info.origins.profile & rgnProfileRequestStrategy)
                 && (info.origins.profile & rgnProfileRequestSmoothing)
+                && (info.origins.profile & rgnProfileRequestSteering)
+                && (info.origins.profile & rgnProfileRequestSteeringAvoidance)
+                && info.steering.maximumSpeed == 3
                 && !(info.origins.request & rgnProfileRequestChecks));
         REQUIRE(rgnNavigationProfileInspectSections(root, 1, &info) == rgnReady
                 && equalKey(info.strategy, "rgn.dstarlite"));
@@ -571,6 +587,35 @@ static void composed(int category) {
                     && equalKey(pass, "rgn.natural-cubic"));
         }
     } else if (category == 1) {
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        for (unsigned collision = 0; collision < 2; ++collision) {
+            sectionsValue.steering = collision == 0 ? additions.steering : NULL;
+            sectionsValue.steeringAvoidance = collision == 1 ? additions.steeringAvoidance : NULL;
+            REQUIRE(
+                profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
+        }
+        sectionsValue.steering = NULL;
+        sectionsValue.steeringAvoidance = NULL;
+        additions.strategy = &staticStrategy;
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnUnsupported
+                && !root);
+        additions.strategy = NULL;
+        additions.steering = NULL;
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
+        additions.steering = &steering;
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnReady
+                && root);
         RgnNavigationRequest request = {
             .revision = {204, 1}, .repairRevision = {205, 1}, .sections = rgnProfileRequestSearch};
         RgnNavigationResolutionLimits resources = {10000, 128, 2, 64, 2, 32};
@@ -589,47 +634,49 @@ static void composed(int category) {
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         root = NULL;
         sectionsValue.strategy = &staticStrategy;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnInvalid
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
         sectionsValue.strategy = NULL;
         sectionsValue.smoothing = &smoothing;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnInvalid
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
         sectionsValue.smoothing = NULL;
-        REQUIRE(
-            profileRootComposed(0, 1, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnInvalid
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 1, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
         parameters.strategies = passes;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnInvalid
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
         parameters.strategies = NULL;
         chain.passCount = 0;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnInvalid
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
         chain.passCount = 2;
         repair.revision = composition.effective;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnInvalid
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
         repair.revision = (RgnRevision){202, 1};
         RgnNavigationProfileComposition invalid = composition;
         invalid.effective = (RgnRevision){0};
-        REQUIRE(profileRootComposed(0, 0, &configuration, &invalid, &root, &report, 100000, 262144)
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &invalid, &additions, &root, &report, 100000, 262144)
                     == rgnInvalid
                 && !root);
         invalid = composition;
         invalid.common = (RgnRevision){0};
-        REQUIRE(profileRootComposed(0, 0, &configuration, &invalid, &root, &report, 100000, 262144)
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &invalid, &additions, &root, &report, 100000, 262144)
                     == rgnReady
                 && root);
         request.revision = (RgnRevision){204, 1};
@@ -651,19 +698,20 @@ static void composed(int category) {
                (unsigned long long)report.compositionPeakBytes);
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         root = NULL;
-        REQUIRE(profileRootComposed(0, 0, &configuration, &composition, &root, &report, work, bytes)
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, work, bytes)
                     == rgnReady
                 && root);
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         root = NULL;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, work - 1, bytes)
-                == rgnWorkLimit
-            && !root);
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, work, bytes - 1)
-                == rgnMemoryLimit
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, work - 1, bytes)
+                    == rgnWorkLimit
+                && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, work, bytes - 1)
+                    == rgnMemoryLimit
+                && !root);
         for (int bound = 0; bound < 8; ++bound) {
             RgnNavigationProfileComposition limited = composition;
             if (bound == 0)
@@ -682,24 +730,24 @@ static void composed(int category) {
                 limited.capture.maximumKeyBytes = 0;
             if (bound == 7)
                 limited.maximumStrategyKeyBytes = 0;
-            REQUIRE(
-                profileRootComposed(0, 0, &configuration, &limited, &root, &report, 100000, 262144)
-                    == rgnMemoryLimit
-                && !root);
+            REQUIRE(profileRootComposedSections(
+                        0, 0, &configuration, &limited, &additions, &root, &report, 100000, 262144)
+                        == rgnMemoryLimit
+                    && !root);
         }
         parameters.maximumConfigurationBytes =
             sizeof(selectedPasses) + sizeof(first) + sizeof(second) - 2;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnReady
-            && root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnReady
+                && root);
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         root = NULL;
         --parameters.maximumConfigurationBytes;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnMemoryLimit
-            && !root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnMemoryLimit
+                && !root);
         return;
     } else if (category == 4) {
         RgnPlanReport planReport;
@@ -724,10 +772,10 @@ static void composed(int category) {
         drive(plan);
         REQUIRE(rgnPlanDestroy(plan) == rgnReady);
         search.maximumStates = 0;
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnReady
-            && root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnReady
+                && root);
         plan = open(root, &planReport);
         REQUIRE(planReport.status == rgnMemoryLimit);
         if (plan)
@@ -736,10 +784,10 @@ static void composed(int category) {
         root = NULL;
         search.maximumStates = 1024;
         search.strategy = (RgnSteeringKey){"host.search", 11};
-        REQUIRE(
-            profileRootComposed(0, 0, &configuration, &composition, &root, &report, 100000, 262144)
-                == rgnReady
-            && root);
+        REQUIRE(profileRootComposedSections(
+                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnReady
+                && root);
         plan = open(root, &planReport);
         REQUIRE(planReport.status == rgnUnsupported);
         if (plan)

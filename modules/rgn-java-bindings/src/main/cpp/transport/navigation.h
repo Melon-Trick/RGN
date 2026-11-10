@@ -2259,6 +2259,23 @@ rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
                             const RgnNavigationProfileComposition* composition,
                             RgnNavigationProfile** profile,
                             RgnNavigationCompositionReport* report);
+struct RgnNavigationSections;
+/* Same constructor, with typed fluent additions kept separate from captured
+   options.configuration. Currently supports steering/settings, recipe and
+   avoidance; unsupported sections refuse explicitly. Recipe/avoidance require
+   steering parameters. Null/empty adds nothing. All grants/lifetimes are Compose's. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileComposeSections(const RgnNavigationProfileInput* input,
+                                    const RgnNamedProfileMove* catalogue,
+                                    uint64_t catalogueCount,
+                                    const RgnSteeringKey* selection,
+                                    uint64_t selectionCount,
+                                    const RgnNavigationProfileOptions* options,
+                                    const RgnMovementRequestPolicy* policy,
+                                    const RgnNavigationProfileComposition* composition,
+                                    const struct RgnNavigationSections* additions,
+                                    RgnNavigationProfile** profile,
+                                    RgnNavigationCompositionReport* report);
 /* One work budget covers conversion and both snapshots. movementBytes bounds
    the combined NEW movement-table payload peak (including native scratch).
    Controls, navigation values/keys, inherited payloads, allocators and host

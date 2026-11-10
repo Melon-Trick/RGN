@@ -14,7 +14,8 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
                                            const RgnNavigationProfileComposition* composition,
                                            RgnNavigationCompositionReport* report,
                                            uint64_t workLimit,
-                                           uint64_t inputLimit) {
+                                           uint64_t inputLimit,
+                                           const RgnNavigationSections* additions) {
     const RgnNavigationProfileInput input = {.profile = {200, 1},
                                              .catalogue = {201, 1},
                                              .strategy = rgnAStar,
@@ -61,6 +62,18 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
     catalogue[1].entry.movement.model.identity = 4;
     catalogue[1].entry.movement.costPerSecond = 3;
     const RgnSteeringKey selected[] = {catalogue[0].entry.key, catalogue[1].entry.key};
+    if (composition && additions)
+        return rgnNavigationProfileComposeSections(&input,
+                                                   catalogue,
+                                                   2,
+                                                   selected,
+                                                   selectBoth ? 2 : 1,
+                                                   &options,
+                                                   policy,
+                                                   composition,
+                                                   additions,
+                                                   output,
+                                                   report);
     if (composition)
         return rgnNavigationProfileCompose(&input,
                                            catalogue,
@@ -105,7 +118,8 @@ static RgnStatus profileRootConfigured(uint32_t allowed,
                                      NULL,
                                      NULL,
                                      4096,
-                                     4096);
+                                     4096,
+                                     NULL);
 }
 
 static RgnStatus profileRootComposed(uint32_t allowed,
@@ -127,7 +141,32 @@ static RgnStatus profileRootComposed(uint32_t allowed,
                                      composition,
                                      report,
                                      work,
-                                     inputBytes);
+                                     inputBytes,
+                                     NULL);
+}
+
+static RgnStatus profileRootComposedSections(uint32_t allowed,
+                                             int repair,
+                                             const RgnNavigationProfileSections* configuration,
+                                             const RgnNavigationProfileComposition* composition,
+                                             const RgnNavigationSections* additions,
+                                             RgnNavigationProfile** output,
+                                             RgnNavigationCompositionReport* report,
+                                             uint64_t work,
+                                             uint64_t inputBytes) {
+    return profileRootConfiguredImpl(allowed,
+                                     repair,
+                                     NULL,
+                                     0,
+                                     NULL,
+                                     NULL,
+                                     configuration,
+                                     output,
+                                     composition,
+                                     report,
+                                     work,
+                                     inputBytes,
+                                     additions);
 }
 
 static RgnStatus profileRootOptions(uint32_t allowed,

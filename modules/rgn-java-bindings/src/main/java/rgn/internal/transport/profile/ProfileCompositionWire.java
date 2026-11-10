@@ -14,11 +14,13 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.configuration.MovementRequestWire;
+import rgn.internal.transport.configuration.NavigationSectionsWire;
 import rgn.internal.transport.search.NavigationAlgorithmKey;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing.Parameters;
 import rgn.navigation.configuration.NavigationRequest.Search;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.profile.ProfileComposition.Settings;
 import rgn.support.Revision;
@@ -28,10 +30,16 @@ public final class ProfileCompositionWire {
     private ProfileCompositionWire() {}
     public record Input(Settings settings, NavigationAlgorithmKey search, Search searchLimits,
         NavigationAlgorithmKey repair, long repairScratch, long repairChanged,
-        Revision repairRevision, Parameters smoothing, List<NavigationAlgorithmKey> passes) {
+        Revision repairRevision, Parameters smoothing, List<NavigationAlgorithmKey> passes,
+        NavigationSections additions) {
         public Input {
             passes = List.copyOf(passes);
         }
+    }
+    public static MemorySegment additions(SteeringWire wire, Input input, MemorySegment recipe) {
+        return input.additions() == null
+            ? MemorySegment.NULL
+            : NavigationSectionsWire.request(wire, input.additions(), 0, recipe);
     }
     public static MemorySegment write(SteeringWire wire, Input input) {
         var output = RgnNavigationProfileComposition.allocate(wire);

@@ -10,6 +10,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.dsl.VolumeNavigation;
+import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringPhase;
@@ -98,7 +99,53 @@ public final class ProfileCompositionContract {
             repair ? Optional.of(new Revision(205, 1)) : Optional.empty(), Optional.empty(),
             OptionalLong.empty());
     }
+    private static NavigationProfile.Builder resourceChain(ProfileComposition.Settings settings) {
+        return chain(settings)
+            .steering(steeringSettings())
+            .avoidance(new NavigationSections.Avoidance(
+                new Revision(191, 1), new OrientedFollowing.Avoidance(.01, 4, 24)))
+            .end();
+    }
+    private static NavigationSections.SteeringSettings steeringSettings() {
+        return new NavigationSections.SteeringSettings(
+            ProfileSteeringContract.steeringSettings(false), 4, 65536,
+            new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()),
+            Optional.empty());
+    }
+    private static SteeringRecipe recipe(String key) {
+        return SteeringRecipe.builder(new SteeringRecipe.Limits(128, 65536, 4096, 8192))
+            .linear(key)
+            .build()
+            .recipe()
+            .orElseThrow();
+    }
     private static void values() {
+        try (var first = recipe("rgn.seek"); var second = recipe("rgn.arrive");
+            var builder = chain(settings())) {
+            var steering = builder.steering(steeringSettings())
+                               .recipe(first)
+                               .recipe(second)
+                               .avoidance(new NavigationSections.Avoidance(new Revision(191, 1),
+                                   new OrientedFollowing.Avoidance(.01, 0, 24)));
+            require(steering.end() == builder, "steering subchain returns the same parent");
+            first.close();
+            second.close();
+            try (var root = builder.resolve(CATALOGUE);
+                var child = root.forRequest(query(true), NavigationSections.builder().build(),
+                    SectionRequestContract.LIMITS)) {
+                var config =
+                    child.sectionRequestReport().orElseThrow().configuration().orElseThrow();
+                require(config.steering().orElseThrow().settings().maximumSpeed() == 3
+                        && config.steeringRecipe().orElseThrow().linear().orElseThrow().equals(
+                            "rgn.arrive")
+                        && config.steeringAvoidance().orElseThrow().settings().maximumNeighbors()
+                            == 0
+                        && config.origins().profile().containsAll(List.of(
+                            Section.STEERING, Section.STEERING_RECIPE, Section.STEERING_AVOIDANCE)),
+                    "native replacements, explicit zero and three profile origins");
+            }
+            illegal(steering::end);
+        }
         try (var builder = chain(settings())) {
             var routing = builder.routing();
             require(routing.end() == builder, "subchain returns the same parent");
@@ -191,74 +238,124 @@ public final class ProfileCompositionContract {
             illegal(() -> builder.resolve(CATALOGUE));
         }
         for (boolean ground : List.of(true, false)) {
-            var selected = SteeringRecipe.builder(new SteeringRecipe.Limits(128, 65536, 4096, 8192))
-                               .linear("rgn.seek")
-                               .build()
-                               .recipe()
-                               .orElseThrow();
-            var input = ProfileSteeringContract.request(ProfileSteeringContract.initial(ground),
-                ProfileSteeringContract.LIMITS, null, null);
-            var key = input.movement();
-            var sections =
-                NavigationSections.builder()
-                    .checks(new NavigationSections.Checks(65536, .001, .002))
-                    .execution(new NavigationSections.Execution(.01, .02, .003, .125, 65536))
-                    .steering(new NavigationSections.SteeringSettings(
-                        ProfileSteeringContract.steeringSettings(false), 4, 65536,
-                        new Steering.CompositionSettings(
-                            OptionalDouble.empty(), OptionalDouble.empty()),
-                        Optional.empty()))
-                    .steeringRecipe(selected)
-                    .build();
-            try (selected; var builder = builder(settings())) {
-                builder
-                    .movements(List.of(new NavigationProfile.NamedMove(key,
-                                   ProfileSteeringContract.model(ground), OptionalDouble.empty())),
-                        List.of(key))
-                    .configuration(sections, new NavigationProfile.ConfigurationLimits(128, 0, 0));
-                selected.close();
-                try (var profile = builder.resolve(CATALOGUE)) {
-                    var observations = input.composition();
-                    var inherited = new Steering.ExtendedComposition(observations.axes(), null,
-                        null, null, OptionalDouble.empty(), null, null, null, null,
-                        observations.settings());
-                    var request = new SteeringPhase.ProfileRequest(input.world(), input.execution(),
-                        input.observed(), key, input.duration(), input.limits(), inherited, null,
-                        null, null, null);
-                    var prepared =
-                        profile.prepareSteeringPhase(request, new ProfileSteeringContract.Host());
-                    require(prepared.diagnostics().status() == Status.READY,
-                        "independent native recipe acquisition: " + prepared.diagnostics());
-                    try (var phase = prepared.phase().orElseThrow()) {
-                        profile.close();
-                        builder.close();
-                        var driver = new ExecutionDriver(input.observed().body(),
-                            input.world().source(), input.observed().state());
-                        for (int step = 0;
-                            step < 16 && phase.execution().report().arrival().isEmpty(); ++step) {
-                            var command = phase.execution()
-                                              .propose(driver.current, .125)
-                                              .command()
-                                              .orElseThrow();
-                            var receipt = driver.apply(
-                                command, ExecutionDriver.references(phase.execution(), command));
-                            phase.execution().acknowledge(new Receipt(receipt.execution(),
-                                receipt.sequence(), receipt.disposition(), receipt.issue(),
-                                receipt.movement(), receipt.observation(),
-                                receipt.regionalRevision(), receipt.regionalContinuation(),
-                                command.coordination(), command.steeringBoundary()));
+            for (boolean avoiding : List.of(false, true)) {
+                var selected =
+                    SteeringRecipe.builder(new SteeringRecipe.Limits(128, 65536, 4096, 8192))
+                        .linear("rgn.seek")
+                        .build()
+                        .recipe()
+                        .orElseThrow();
+                var input = ProfileSteeringContract.request(ProfileSteeringContract.initial(ground),
+                    ProfileSteeringContract.LIMITS, null, null);
+                var key = input.movement();
+                var sections =
+                    NavigationSections.builder()
+                        .checks(new NavigationSections.Checks(65536, .001, .002))
+                        .execution(new NavigationSections.Execution(.01, .02, .003, .125, 65536))
+                        .build();
+                try (selected; var builder = builder(settings())) {
+                    builder
+                        .movements(
+                            List.of(new NavigationProfile.NamedMove(key,
+                                ProfileSteeringContract.model(ground), OptionalDouble.empty())),
+                            List.of(key))
+                        .configuration(
+                            sections, new NavigationProfile.ConfigurationLimits(128, 0, 0));
+                    var steering = builder.steering(steeringSettings()).recipe(selected);
+                    if (avoiding)
+                        steering.avoidance(new NavigationSections.Avoidance(
+                            input.world().frame(), new OrientedFollowing.Avoidance(.01, 4, 24)));
+                    selected.close();
+                    try (var profile = builder.resolve(CATALOGUE); var population = avoiding
+                            ? ProfileSteeringContract.snapshot(
+                                  input.observed(), true, input.world().source())
+                            : null) {
+                        var observations = input.composition();
+                        var inherited = new Steering.ExtendedComposition(observations.axes(), null,
+                            null, null, OptionalDouble.empty(), null, null, null, null,
+                            observations.settings());
+                        var request = new SteeringPhase.ProfileRequest(input.world(),
+                            input.execution(), input.observed(), key, input.duration(),
+                            input.limits(), inherited, null, null, null, null);
+                        var host = new ProfileSteeringContract.Host();
+                        if (avoiding) {
+                            require(
+                                profile.prepareSteeringPhase(request, host).diagnostics().status()
+                                        == Status.MISSING_DATA
+                                    && host.resolves == 0,
+                                "fluent avoidance requires current observations before effects");
+                            request = new SteeringPhase.ProfileRequest(request.world(),
+                                request.execution(), request.observed(), request.movement(),
+                                request.duration(), request.limits(), inherited, null, null, null,
+                                new SteeringPhase.LocalAvoidance(population, 0, true, null));
                         }
-                        require(driver.effects > 1 && driver.current.state().position().x() > 0
-                                && phase.execution().report().arrival().orElseThrow().equals(
-                                    driver.current)
-                                && phase.execution().report().authority() == Authority.FREE,
-                            "observed physical execution outlives all setup owners");
+                        var prepared = profile.prepareSteeringPhase(request, host);
+                        require(prepared.diagnostics().status() == Status.READY,
+                            "independent native recipe acquisition: " + prepared.diagnostics());
+                        require(avoiding ? host.speed > 0 && host.speed < 3 : host.speed == 3,
+                            "native avoidance modifies the physical velocity selected by the fluent profile");
+                        try (var phase = prepared.phase().orElseThrow()) {
+                            profile.close();
+                            builder.close();
+                            var driver = new ExecutionDriver(input.observed().body(),
+                                input.world().source(), input.observed().state());
+                            for (int step = 0;
+                                step < 16 && phase.execution().report().arrival().isEmpty();
+                                ++step) {
+                                var command = phase.execution()
+                                                  .propose(driver.current, .125)
+                                                  .command()
+                                                  .orElseThrow();
+                                var receipt = driver.apply(command,
+                                    ExecutionDriver.references(phase.execution(), command));
+                                phase.execution().acknowledge(new Receipt(receipt.execution(),
+                                    receipt.sequence(), receipt.disposition(), receipt.issue(),
+                                    receipt.movement(), receipt.observation(),
+                                    receipt.regionalRevision(), receipt.regionalContinuation(),
+                                    command.coordination(), command.steeringBoundary()));
+                            }
+                            require(driver.effects > 1 && driver.current.state().position().x() > 0
+                                    && phase.execution().report().arrival().orElseThrow().equals(
+                                        driver.current)
+                                    && phase.execution().report().authority() == Authority.FREE,
+                                "observed physical execution outlives all setup owners");
+                        }
                     }
                 }
             }
         }
     }
     private static void permissions(GroundPlanner planner) {
+        for (int collision = 0; collision < 3; ++collision) {
+            try (var selected = recipe("rgn.seek"); var builder = builder(settings())) {
+                var existing = NavigationSections.builder();
+                var avoiding = new NavigationSections.Avoidance(
+                    new Revision(191, 1), new OrientedFollowing.Avoidance(.01, 4, 24));
+                if (collision == 0)
+                    existing.steering(steeringSettings());
+                if (collision == 1)
+                    existing.steeringRecipe(selected);
+                if (collision == 2)
+                    existing.steeringAvoidance(avoiding);
+                builder.configuration(
+                    existing.build(), new NavigationProfile.ConfigurationLimits(128, 0, 0));
+                var steering = builder.steering(steeringSettings());
+                if (collision == 1)
+                    steering.recipe(selected);
+                if (collision == 2)
+                    steering.avoidance(avoiding);
+                selected.close();
+                var failure = refused(() -> builder.resolve(CATALOGUE), Status.INVALID);
+                require(failure.compositionReport().isPresent(),
+                    "the native resolver refuses equal captured/additional fields");
+                illegal(steering::end);
+            }
+        }
+        try (var builder = builder(settings())) {
+            var steering = builder.steering(steeringSettings());
+            illegal(() -> builder.steering(steeringSettings()));
+            illegal(steering::end);
+        }
         try (var builder = chain(settings()); var root = builder.resolve(CATALOGUE)) {
             var override =
                 new NavigationRequest(new Revision(206, 1), Optional.of(new Revision(207, 1)),
@@ -294,7 +391,45 @@ public final class ProfileCompositionContract {
             }
         }
     }
+    private static void nestedCloseFailure() {
+        var failure = new AtomicReference<Throwable>();
+        try (var active = ProfileSteeringContract.profile(true, false, 0, false);
+            var selected = recipe("rgn.seek"); var nested = builder(settings())) {
+            nested
+                .configuration(NavigationSections.builder().steeringRecipe(selected).build(),
+                    new NavigationProfile.ConfigurationLimits(128, 0, 0))
+                .steering(steeringSettings())
+                .recipe(selected);
+            selected.close();
+            var host = new ProfileSteeringContract.Host();
+            host.duringValidation = () -> {
+                try (var unexpected = nested.resolve(CATALOGUE)) {
+                    failure.set(new AssertionError("Nested native composition succeeded"));
+                } catch (Throwable refused) {
+                    failure.set(refused);
+                }
+            };
+            var prepared = active.prepareSteeringPhase(
+                ProfileSteeringContract.request(ProfileSteeringContract.initial(true),
+                    ProfileSteeringContract.LIMITS, null, null),
+                host);
+            require(prepared.diagnostics().status() == Status.READY,
+                "outer phase survives nested cleanup refusal");
+            try (var phase = prepared.phase().orElseThrow()) {
+                require(failure.get() instanceof PlanningException
+                        && ((PlanningException) failure.get()).report().status()
+                            == Status.REENTRANT,
+                    "cleanup cannot mask the original native refusal: " + failure.get());
+                var suppressed = failure.get().getSuppressed();
+                require(suppressed.length == 1 && suppressed[0].getSuppressed().length == 1,
+                    "both setup acquisitions attempt retirement and retain their refusal causes");
+                nested.close(); // Explicit retirement after the enclosing native callback returns.
+                illegal(() -> nested.resolve(CATALOGUE));
+            }
+        }
+    }
     private static void resources() {
+        nestedCloseFailure();
         var callback = new AtomicReference<Throwable>();
         try (var active = ProfileSteeringContract.profile(true, false, 0, false)) {
             var host = new ProfileSteeringContract.Host();
@@ -322,10 +457,10 @@ public final class ProfileCompositionContract {
             }
         }
         ProfileComposition.Report measured;
-        try (var builder = chain(settings()); var root = builder.resolve(CATALOGUE)) {
+        try (var builder = resourceChain(settings()); var root = builder.resolve(CATALOGUE)) {
             measured = root.compositionReport().orElseThrow();
         }
-        try (var builder = chain(
+        try (var builder = resourceChain(
                  settings(measured.work(), measured.conversionPeakBytes(), measured.wireBytes()));
             var root = builder.resolve(CATALOGUE)) {
             require(
@@ -335,7 +470,7 @@ public final class ProfileCompositionContract {
             var limits = settings(measured.work() - (bound == 0 ? 1 : 0),
                 measured.conversionPeakBytes() - (bound == 1 ? 1 : 0),
                 measured.wireBytes() - (bound == 2 ? 1 : 0));
-            try (var builder = chain(limits)) {
+            try (var builder = resourceChain(limits)) {
                 var failure = refused(()
                                           -> builder.resolve(CATALOGUE),
                     bound == 0 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT);

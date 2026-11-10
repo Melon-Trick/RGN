@@ -3817,3 +3817,10 @@ composition de sections sans changer les layouts ABI 5 ; génération FFM sur
 Windows/Linux, 23 C et les 17 tâches JVM de compatibilité directement concernées,
 en direct/paquet réutilisé. Aucun nouveau contrat de garde durable ni replay
 complet du kernel ou lancement Studio/Paper.
+
+P34 raccord de sections qualifié : 23/23 C et 17 tâches JVM distinctes par OS,
+FFM généré/compilé Windows/Linux, cinq catégories étendues avec exécution sol/
+volume et évitement observé, fermeture des deux acquisitions et refus primaire
+conservé. Formats/imports et nommage ciblé conformes ; preuves/commandes/limites
+dans docs/build.md#fluent-profile-sections-binding. Les gardes durables et le
+DSL complet restent ouverts ; aucun nouveau résultat Studio/Paper/FlameGraph.

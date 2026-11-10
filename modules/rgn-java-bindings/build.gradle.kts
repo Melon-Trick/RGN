@@ -105,7 +105,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationProfileSmoothingKey", "rgnNavigationProfilePrepareSteeringPhase",
             "rgnSteeringContinueProfilePhase",
             "rgnNavigationProfileCreateWithMovementPolicy", "rgnNavigationProfileResolveMovementRequest",
-            "rgnNavigationProfileCompose", "rgnNavigationProfileCreateConfigured", "rgnNavigationProfileResolveRequest",
+            "rgnNavigationProfileCompose", "rgnNavigationProfileComposeSections", "rgnNavigationProfileCreateConfigured", "rgnNavigationProfileResolveRequest",
             "rgnNavigationProfileCreate", "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
             "rgnNavigationProfileCreateWithRepair",
             "rgnNavigationProfileOpenGroundSessionWithOrientation", "rgnNavigationProfileOpenVolumeSessionWithOrientation",

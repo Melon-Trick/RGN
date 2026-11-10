@@ -8495,3 +8495,106 @@ Cette correction de lecture ne qualifie pas le raccord de steering C/Java en
 cours. Elle préserve le contrat C de sorties intactes sur réentrance, l'ABI et
 les algorithmes natifs ; aucun résultat de performance ou nouvelle qualification
 Studio/Paper n'en découle.
+
+
+<a id="fluent-profile-sections-binding"></a>
+
+## Sous-chaîne de steering C++ exposée en C/Java — T172 P34
+
+La sous-chaîne native est reflétée par NavigationProfile.Builder.steering,
+ProfileSteering.recipe/avoidance/end. Les réglages utilisent les records existants
+NavigationSections.SteeringSettings et Avoidance ; aucune copie d'algorithme,
+projection ORCA ou validation physique n'est ajoutée en Java.
+[Décisions avant code, alternatives et trois travaux indépendants](architecture.md#fluent-profile-sections-binding).
+
+L'export additif rgnNavigationProfileComposeSections reçoit RgnNavigationSections
+pour les ajouts fluents, en plus de la capture options.configuration. Il réutilise
+createProfile/resolve/composeProfile et readNavigationSections, puis appelle le
+proxy C++ avant son terminal. Aucun merge Java n'efface une collision. Les
+familles d'ajouts non raccordées sont UNSUPPORTED, recette/évitement sans settings
+sont INVALID, null/vide n'ajoute rien. Les DTO et layouts ABI 5 restent inchangés.
+Compose historique délègue au même calcul, et Java continue à l'utiliser quand
+aucun ajout n'est demandé. Aucun fallback sur un ancien comportement si le nouveau
+symbole manque ; les entrées historiques restent utilisées et qualifiées.
+
+Fragment, avec tous les réglages, ressources et mouvements fournis par l'hôte :
+
+~~~java
+try (var builder = NavigationProfile.profile(compositionSettings)) {
+    builder.movements(catalogue, selection)
+        .routing(commonSearch)
+        .execution(commonExecution)
+        .limits(commonLimits);
+    var steering = builder.steering(profileSteering)
+        .recipe(hostRecipe)
+        .avoidance(profileAvoidance);
+    hostRecipe.close(); // Le builder détient déjà une acquisition native indépendante.
+    try (var explorer = steering.end().resolve(catalogueRevision)) {
+        // Préparer une phase avec les observations courantes et l'hôte physique.
+    }
+}
+~~~
+
+Le builder conserve au plus deux acquisitions fixes : recette capturée et recette
+fluente, même lorsqu'elles causeront ensuite une collision native. Remplacement =
+acquisition avant publication et retrait de la précédente. Utilisateur, builder,
+profil et phase ont leurs durées de vie indépendantes ; aucune nouvelle table
+ou copie de clés du payload partagé. Chaque capacité est empruntée pendant tout
+l'encodage/appel. Les deux retraits sont tentés à la faute, au terminal ou à close.
+Une fermeture refusée conserve son propriétaire pour close explicite. La cause
+initiale reste primaire, les fermetures refusées sont rattachées comme exceptions
+secondaires ; un
+résultat publié avant une faute de fermeture est retiré avant propagation.
+
+**Windows/Linux x64 : 23 contrôles C et 17 tâches JVM distinctes par OS**, après
+rebuild des sept cibles C directement concernées et génération FFM sur les deux
+OS. Les tâches JVM sont les quinze régressions de P33 (sections/requêtes/owners/
+recettes/steering et parités Ground/Volume/mixte), plus ProfileCompositionContract
+en direct et paquet. Les paquets existants sont réinstallés à leur place ; aucune
+copie SDK, campagne générale ou lancement Studio/Paper.
+
+Les cinq catégories existantes sont enrichies :
+
+- Valeurs/couches : remplacement de recette, voisin zéro, retour au même parent,
+  trois origines profile, versions et héritage inchangés. Le C garde aussi un
+  passage par Compose historique pour le même ensemble de champs capturés.
+- Propriété : fermeture de la recette source juste après setter, profils et
+  builders fermés avant exécution, deux capacités indépendantes conservées.
+- Permissions/collisions : trois blocs égaux déclarés dans les deux entrées
+  restent INVALID ; aucune autorisation de requête n'est créée. C refuse aussi
+  les autres familles d'ajouts et les combinaisons incomplètes, sans les ignorer.
+- Ressources/refus : quotas exacts puis une unité de moins, wire des nouveaux
+  descripteurs inclus dans le même allocator agrégé, faute de setup scellée.
+  Dans un callback natif, deux fermetures sont refusées : le refus initial reste
+  REENTRANT, les deux causes sont conservées, puis close explicite réussit hors
+  callback sans rouvrir le builder ou renouveler le grant.
+- Réalisation : quatre cas sol/volume avec/sans voisin préparent des phases
+  physiques. L'absence d'observation requise refuse avant effet ; un voisin
+  indépendant réduit réellement la vitesse admise. L'hôte intègre et confirme
+  l'arrivée après fermeture des propriétaires de setup. Routing et smoothing
+  continuent aussi à préparer leurs plans Ground/Volume.
+
+Témoin Java routing/réparation + deux passes + steering/évitement : **223 crédits
+natifs, 6 158 octets au pic de conversion, 1 262 octets wire**, identiques dans
+les quatre exécutions direct/paquet Windows/Linux. Le témoin C composé donne
+**333 crédits, pic agrégé 6 414, capture 4 872, setup 918 octets** sur les deux OS.
+Ces compteurs décrivent leurs fixtures et phases distinctes, hors métadonnées
+standard/VM, payloads déjà partagés et coût hôte ; ni RSS ni budget recommandé.
+Aucun gain CPU/RSS ou diminution d'allocations n'est annoncé.
+
+Reproduction : commandes C/FFM des unités précédentes, puis les 17 tâches JVM
+listées dans java-profile-subchains avec les mêmes exclusions de rebuild déjà
+fait ; inclure generateFfm après changement d'export, avec l'outil 25 local.
+Les arbres Windows/Linux existants sont réutilisés. Le warning Linux de chargement
+du JAR provient toujours du test négatif de package, pas d'une correction ELF.
+
+Format C++ clang-format 22.1.8 write/check : 463 fichiers, zéro écart. Java : sept
+fichiers changés sélectionnés, cinq formatés, idempotence/tokens et imports vérifiés.
+Nommage clang-tidy 22 : trois unités, cinq chemins changés parsés, zéro diagnostic,
+aucun changé non parsé ; 421 autres chemins hors de cet audit. Les algorithmes
+kernel n'ont pas changé dans ce raccord ; ses 28 contrôles P34 natifs ne sont pas
+rejoués. Steering utilisateur, intégrations, licences et FlameGraph préservés.
+
+Les gardes persistantes du profil, les autres chaînes et les contrôles avancés
+U25 restent ouverts. Le test de conditions existantes ne transforme pas les
+spans d'observations en programme durable. Le backlog global reste 17/22.

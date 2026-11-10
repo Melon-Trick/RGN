@@ -12687,7 +12687,8 @@ Le parent nommé et la ressource upstream de la recette survivent aux utilisateu
 de leurs vues/partages. Aucun voisin, observation, programme de garde emprunté ou
 mouvement n'est retenu par ces setters. Le steering calcule une préférence ; les
 modèles hôtes, le corps, le monde courant et l'autorité existante valident/réalisent
-les phases. Les gardes durables et la nouvelle façade C/Java restent ouvertes.
+les phases. Les gardes durables restent ouvertes ; la [façade de cette
+sous-chaîne C/Java](build.md#fluent-profile-sections-binding) est maintenant qualifiée.
 
 [Exemple C++, 28 contrôles par OS, compteurs et exclusions](build.md#native-profile-steering-subchain),
 [décisions, alternatives et quatre travaux indépendants](architecture.md#native-profile-steering-subchain).

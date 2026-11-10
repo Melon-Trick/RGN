@@ -294,10 +294,10 @@ static RgnNavigationProfile* makeConfiguredProfile(void) {
     const RgnNavigationSteering steering = {3, 8, .1, 1, 4, 65536};
     const RgnNavigationChecks checks = {65536, .001, .002};
     const RgnNavigationExecution executionSettings = {.01, .02, .003, .125, 65536};
-    const RgnNavigationSections sections = {.checks = &checks,
-                                            .execution = &executionSettings,
-                                            .steering = &steering,
-                                            .steeringRecipe = recipe};
+    RgnNavigationSections sections = {.checks = &checks,
+                                      .execution = &executionSettings,
+                                      .steering = &steering,
+                                      .steeringRecipe = recipe};
     RgnNavigationProfileSections caps = {.values = &sections};
     RgnNavigationProfile* profile = NULL;
     REQUIRE(profileRootConfigured(
@@ -311,16 +311,20 @@ static RgnNavigationProfile* makeConfiguredProfile(void) {
                                                          .setup = {4096, 8, 65536},
                                                          .maximumStrategyKeyBytes = 128};
     RgnNavigationCompositionReport compositionReport;
-    REQUIRE(profileRootComposed(rgnProfileRequestSteeringRecipe,
-                                0,
-                                &caps,
-                                &composition,
-                                &profile,
-                                &compositionReport,
-                                100000,
-                                262144)
+    const RgnNavigationSections additions = {.steering = &steering, .steeringRecipe = recipe};
+    sections.steering = NULL;
+    sections.steeringRecipe = NULL;
+    REQUIRE(profileRootComposedSections(rgnProfileRequestSteeringRecipe,
+                                        0,
+                                        &caps,
+                                        &composition,
+                                        &additions,
+                                        &profile,
+                                        &compositionReport,
+                                        100000,
+                                        262144)
                 == rgnReady
-            && profile);
+            && profile && compositionReport.compositionWork >= 3);
     REQUIRE(rgnSteeringRecipeDestroy(recipe) == rgnReady);
     RgnNavigationSectionInfo info;
     REQUIRE(rgnNavigationProfileInspectSections(profile, 0, &info) == rgnReady);

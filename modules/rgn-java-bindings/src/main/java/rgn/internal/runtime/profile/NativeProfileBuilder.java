@@ -10,11 +10,13 @@ import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.ProfileSmoothing;
+import rgn.motion.steering.ProfileSteering;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.ConfigurationLimits;
 import rgn.navigation.profile.NavigationProfile.Limits;
@@ -123,6 +125,11 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         return composition.smoothing(value);
     }
     @Override
+    public ProfileSteering steering(SteeringSettings value) {
+        requireComposition();
+        return composition.steering(value);
+    }
+    @Override
     public NativeProfileBuilder following(PathFollowing.Settings value) {
         return change(() -> {
             following = Objects.requireNonNull(value);
@@ -196,6 +203,7 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         Revision profile, Revision catalogueRevision, SetupLimits setup) {
         composition.beginResolve();
         NavigationProfile result = null;
+        Throwable primary = null;
         try {
             if (!Objects.equals(profile, composition.settings.revisions().profile())
                 || !Objects.equals(setup, composition.settings.setup()))
@@ -206,14 +214,30 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
             composition.checkFault();
             return result;
         } catch (RuntimeException | Error failure) {
-            if (result != null)
-                result.close();
+            primary = failure;
+            retireFailedResult(result, failure);
             throw failure;
         } finally {
             try {
                 composition.finishResolve();
+            } catch (RuntimeException | Error cleanup) {
+                if (primary != null)
+                    primary.addSuppressed(cleanup);
+                else {
+                    retireFailedResult(result, cleanup);
+                    throw cleanup;
+                }
             } finally {
                 clearData();
+            }
+        }
+    }
+    private static void retireFailedResult(NavigationProfile result, Throwable failure) {
+        if (result != null) {
+            try {
+                result.close();
+            } catch (RuntimeException | Error cleanup) {
+                failure.addSuppressed(cleanup);
             }
         }
     }
