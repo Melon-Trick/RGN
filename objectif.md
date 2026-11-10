@@ -94,6 +94,82 @@ silencieusement. Aucun choix de transport nouveau n'est décidé par ce constat.
    nommage via bases existantes, unités non parsées annoncées. Commenter les coûts
    des optimisations et mesurer toute affirmation CPU/RSS.
 
+#### Décision documentée avant code — P36e3
+
+Remplacer les trois endpoints Compose/ComposeSections/ComposeSteering par
+rgnNavigationProfileAssemble(assembly, output, report), avec un DTO agrégé de
+setup (entrées existantes, options/politique, composition, blocs communs typés,
+additions et choix steering commun/profil/composition). Retirer le DTO spécialisé
+RgnNavigationSteeringLayers et l'API Java commonSteering après migration des
+consommateurs trouvés : fixture C, deux contrats C++, Volume/contexte C et
+ProfileProgramContract/NativeNavigationProfile Java. Pas de wrappers morts.
+Les autres Create/Resolve encore consommés gardent leur chemin partagé existant.
+
+ABI **7 explicite**, car des symboles sont retirés ; aucune compatibilité ABI 6
+n'est annoncée. Ne pas élargir silencieusement un DTO existant. Régénérer FFM,
+probes et consommateurs sur les deux OS. C'est un SDK en refonte non publié ;
+ni anciens paquets ni changement de licence/visibilité. Alternatives écartées :
+endpoint commonExecution puis autres par bloc (prolifération), nouveau moteur de
+configuration/owner (duplique le kernel), élargissement non versionné (dangereux),
+conserver les wrappers sans appelant après migration (code mort).
+
+Java common(NavigationSections, ConfigurationLimits) acquiert les valeurs et
+partage le choix dans l'owner actuel, composé seulement comme commonSteering
+jusqu'ici. Il remplace entièrement la sélection commune précédente ; les champs
+absents viennent des entrées legacy du même bloc commun, sans dépendance à l'ordre
+des setters legacy. C'est la construction d'UNE valeur NavigationSettings avant
+NavigationConfigurationBuilder.common, pas une nouvelle couche de résolution.
+Les blocs entiers sélectionnés remplacent leurs données legacy ; ces dernières
+ne sont alors pas des valeurs actives fournies au résolveur. La validation de
+toutes les couches réellement fournies (common/profile/request) reste native,
+même si l'une est ensuite masquée. Profil/requête ne changent pas leurs permissions.
+
+Le lecteur de sections existant convertit les données. L'assemblage C++ copie
+les blocs communs complets dans NavigationSettings avant capture ; pas de merge
+Java ni origine profil fabriquée. strategy/incremental communs sont exclusifs :
+incremental convertit sa famille et ses ressources vers les champs natifs communs,
+sans créer une réparation. Routing.repair garde la sélection/révision et les
+ressources explicites de la vue réparable. Choisir une clé incrémentale commune
+sans sélectionner une stratégie statique pour la vue statique ne fabrique pas
+un solveur compatible : l'ouverture garde son refus réel. Les callbacks/observations
+n'entrent jamais dans les profils. Les extensions/contexts non exposés restent ouverts.
+
+Les bornes de résolution Following deviennent explicites dans l'assembly et
+ProfileComposition.Settings (maximumFollowingCandidates/maximumFollowingBytes),
+au lieu de dépendre implicitement du bloc gagnant. Zéro est littéral, pas une
+croissance de grant. Les limites de chaque bloc préflitent sa conversion ; le
+résolveur natif valide les couches avec le cap global et publie le bloc choisi
+sous min(cap global, cap de publication sélectionné). Capture/staging/policy/wire
+restent distincts. Les consommateurs/factories de tests choisissent leurs caps ;
+Java ne déduit pas un max de toutes les couches. Le choix des origines/priorités
+reste exclusivement dans le résolveur C++ existant.
+
+K caractères, W poids, P passes : conversion/capture O(K+W+P), état supplémentaire
+O(1) pour le DTO/rôles fixes, payloads possédés sous les quotas existants. Aucun
+index par agent, historique de snapshots, nouveau grant ou effet physique. Les
+allocations standard/VM et le coût hôte restent séparés des compteurs PMR ; aucun
+gain CPU/RSS n'est revendiqué. Toute nouvelle optimisation porte ces limites au code.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+- [ROS 2 Parameter API design](https://design.ros2.org/articles/ros_parameters.html) :
+  groupes atomiques, validation et propriété explicite. Appuie les blocs typés
+  et leur propriétaire ; c'est un document de conception, pas une preuve de notre
+  implémentation, et ni ROS ni un blackboard ne sont ajoutés au runtime.
+- [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants, absence de fuite et distinction de garanties. Appuie acquisition
+  puis publication/retirement des ressources ; un effet natif publié n'est pas
+  annulé fictivement si une observation ou un consommateur échoue ensuite.
+- [C++ Core Guidelines R.1/R.34](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii) :
+  RAII et partage explicite, réutilisation des owners. Ne prouve pas les quotas,
+  la validité physique ou une origine de configuration.
+- [Libabigail overview](https://sourceware.org/libabigail/manual/libabigail-overview.html) :
+  symboles/layouts exportés appartiennent à l'ABI. Justifie ABI 7 lors de ces
+  suppressions et probes indépendantes ; le document concerne ELF, pas PE,
+  donc la validation Windows reste indispensable.
+
+Cinq catégories avant tests dans tools/test/DEVELOPMENT.md ; toutes les suppressions
+viennent avec leurs migrations/registrations. Une unité ne clôt pas T172.
+
 #### Frontières à conserver
 
 - Le DSL et les services sont d'abord C++. Une option Java ne qualifie pas une

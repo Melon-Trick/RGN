@@ -4178,3 +4178,25 @@ nuls. C++ format 478 fichiers, nommage 8/8 chemins touchés parsés/0 diagnostic
 432 hors périmètre. Java neuf fichiers : tokens conservés/idempotence et pas
 de types qualifiés hors imports. Check contient les cinq StopRestart et ABI,
 dépendances constatées par dry-run, aucune campagne globale exécutée.
+
+
+### P36e3 — assemblage commun typé et composition unique
+
+Cinq catégories avant implémentation :
+
+1. Valeurs/provenances : common complet dont recovery, copies principal/réparable,
+   substitutions entières profil/requête et zéros littéraux ; aucune origine fabriquée.
+2. Permissions/validation : blocs invalides même masqués, stratégie/famille, refus
+   non autorisés, pas de capacité physique ajoutée par coût/préférence.
+3. Ownership : source/choix fermés, remplacement/GC, setter consommé au terminal,
+   réentrance et absence de fuite à l'échec dans les owners actuels.
+4. Ressources : caps explicites de capture/staging/résolution/wire, exact puis
+   moins un, zéro ; aucune allocation/charge de tableau hors cap sélectionné.
+5. Physique : Ground/Volume × statique/réparable, déviation/arrêt depuis mouvement
+   sous politique commune, reçus inconnus/appliqués et diagnostics d'origine.
+
+C++/C/JVM et seuls consommateurs migrés/régressions directes, Windows/Linux.
+ABI 7 explicite, quatre probes/exports à adapter si nécessaires ; vérifier
+l'absence des anciennes variantes Compose et du DTO spécialisé dans les sources,
+builds, whitelists et tests. Archives historiques docs conservées comme preuves
+anciennes, sans annoncer compatibilité de release. Pas de Studio/Paper global.
