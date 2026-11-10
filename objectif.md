@@ -263,6 +263,11 @@ collisions, quotas/erreurs/réentrance, réalisation Ground/Volume. Générer FF
 les deux OS, réutiliser les paquets et régressions directement concernées ; pas
 de nouveau SDK/campagne kernel/Studio/Paper ni affirmation sur les gardes durables.
 
+Le [refus précoce de réentrance](docs/build.md#profile-composition-reentrancy)
+est maintenant transmis sans décoder un rapport non écrit. Pour le raccord à
+deux acquisitions, préserver aussi la cause initiale si une fermeture est refusée,
+et retirer un profil publié avant une faute de fermeture plutôt que le perdre.
+
 ### Critères de fin et suite de T172
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs

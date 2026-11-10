@@ -215,6 +215,10 @@ public final class NativeNavigationProfile implements NavigationProfile {
             var handle = result.get(ADDRESS, 0);
             try {
                 var status = NativeStatus.decode(code);
+                // The C entry rejects nested calls before touching any output.
+                // Its zero-initialized report is not a native READY result.
+                if (status == Status.REENTRANT)
+                    throw failure(status, 0);
                 var details = composition == null
                     ? Optional.<ProfileComposition.Report>empty()
                     : Optional.of(ProfileCompositionWire.read(nativeReport, wire.used()));

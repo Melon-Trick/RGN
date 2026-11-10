@@ -295,6 +295,32 @@ public final class ProfileCompositionContract {
         }
     }
     private static void resources() {
+        var callback = new AtomicReference<Throwable>();
+        try (var active = ProfileSteeringContract.profile(true, false, 0, false)) {
+            var host = new ProfileSteeringContract.Host();
+            host.duringValidation = () -> {
+                try (var nested = builder(settings()); var unexpected = nested.resolve(CATALOGUE)) {
+                    callback.set(new AssertionError("Nested native composition succeeded"));
+                } catch (Throwable failure) {
+                    callback.set(failure);
+                }
+            };
+            var prepared = active.prepareSteeringPhase(
+                ProfileSteeringContract.request(ProfileSteeringContract.initial(true),
+                    ProfileSteeringContract.LIMITS, null, null),
+                host);
+            require(prepared.diagnostics().status() == Status.READY,
+                "outer native callback remains valid");
+            try (var phase = prepared.phase().orElseThrow()) {
+                require(callback.get() instanceof PlanningException
+                        && ((PlanningException) callback.get()).report().status()
+                            == Status.REENTRANT,
+                    "early native refusal must not decode an unwritten report: " + callback.get());
+                var refused = (PlanningException) callback.get();
+                require(refused.report().work() == 0 && refused.compositionReport().isEmpty(),
+                    "an unwritten native report grants no invented counters");
+            }
+        }
         ProfileComposition.Report measured;
         try (var builder = chain(settings()); var root = builder.resolve(CATALOGUE)) {
             measured = root.compositionReport().orElseThrow();

@@ -8468,3 +8468,30 @@ ses choix et observations par appel : aucun programme durable de profil n'est
 prétendu ici. Les gardes, les autres chaînes et le contrôle complet restent dans
 T172 ; backlog global 17/22. Aucun changement de layout C/FFM ou d'ABI Java dans
 ce premier raccord, et aucun résultat Java P33 n'est réinterprété comme sa preuve.
+
+
+<a id="profile-composition-reentrancy"></a>
+
+## Rapport de composition non écrit après réentrance — correction P34
+
+Un appel Compose depuis un callback natif est refusé par CallGuard avant de
+modifier les sorties. La façade Java lisait pourtant le rapport initialisé à
+zéro et comparait son statut READY au retour REENTRANT, transformant le refus
+attendu en LinkageError. Le défaut est reproduit dans ProfileCompositionContract :
+une validation de phase rappelle le terminal d'un autre builder et conserve
+l'exception ; l'assertion attendue échoue avec « RGN composition status/report mismatch ».
+
+NativeNavigationProfile traite désormais REENTRANT avant de décoder le rapport.
+La PlanningException expose ce statut avec zéro crédit natif et aucun rapport
+de composition inventé ; la phase extérieure reste valide. Le même témoin
+conserve ses cinq catégories de valeurs/propriété/permissions/ressources/physique.
+Deux tâches ciblées par OS, testProfileCompositionJava et
+testProfileCompositionPackage, passent sur Windows/Linux avec les produits
+natifs déjà construits, sans rebuild kernel/FFM ni nouvelle copie SDK. Les
+répertoires de paquets existants sont réutilisés. Format Java clang-format 22.1.8
+sur les deux fichiers changés, tokens conservés et résultat idempotent.
+
+Cette correction de lecture ne qualifie pas le raccord de steering C/Java en
+cours. Elle préserve le contrat C de sorties intactes sur réentrance, l'ABI et
+les algorithmes natifs ; aucun résultat de performance ou nouvelle qualification
+Studio/Paper n'en découle.
