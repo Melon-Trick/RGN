@@ -103,6 +103,16 @@ public non-sealed interface SteeringProgram extends SteeringChoice {
     SteeringProgram share(long maximumWireBytes);
     Evaluation compose(Input input, ObservationSource source);
     Evaluation compose(Input input, ObservationSource source, SpringSettings spring);
+    /** Opens one native physical authority; the request must carry an Acquired intent. */
+    default SteeringPhase.Preparation preparePhase(SteeringPhase.Request request,
+                                                   SteeringPhase.Host host) {
+        return preparePhase(request, host, null);
+    }
+    default SteeringPhase.Preparation preparePhase(SteeringPhase.Request request,
+                                                   SteeringPhase.Host host,
+                                                   SteeringPhase.Boundary boundary) {
+        return SteeringPhase.prepareProgram(this, request, host, boundary);
+    }
     @Override void close();
 
     /** Use try-with-resources, including on failed or abandoned builds. when/otherwise

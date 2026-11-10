@@ -340,7 +340,7 @@ public final class SteeringRecipePhaseContract {
         var builder = SteeringRecipe.builder(SETUP);
         return (drive ? builder.drive(key) : builder.linear(key)).build().recipe().orElseThrow();
     }
-    private static ProfileRequest request(boolean ground, ProfileLimits limits) {
+    static ProfileRequest request(boolean ground, ProfileLimits limits) {
         var base = ProfileSteeringContract.request(ProfileSteeringContract.initial(ground), limits,
                                                    null, null);
         var axes = base.composition().axes();
@@ -357,7 +357,7 @@ public final class SteeringRecipePhaseContract {
                                   request.movement(), request.duration(), request.limits(),
                                   composition, null, null, null, null);
     }
-    private static Request standalone(boolean ground) {
+    static Request standalone(boolean ground) {
         var input = request(ground, LIMITS);
         return new Request(
             input.world(), input.observed().body(), input.execution(), new Revision(197, 1),
@@ -395,19 +395,19 @@ public final class SteeringRecipePhaseContract {
             a.minimum().y() - r <= b.maximum().y() && a.maximum().y() + r >= b.minimum().y() &&
             a.minimum().z() - r <= b.maximum().z() && a.maximum().z() + r >= b.minimum().z();
     }
-    private static SteeringPhase ready(SteeringPhase.Preparation prepared) {
+    static SteeringPhase ready(SteeringPhase.Preparation prepared) {
         require(prepared.diagnostics().status() == Status.READY,
                 "ready phase " + prepared.diagnostics());
         return prepared.phase().orElseThrow();
     }
-    private static void apply(SteeringPhase phase, ExecutionDriver driver, Command command) {
+    static void apply(SteeringPhase phase, ExecutionDriver driver, Command command) {
         var receipt = driver.apply(command, ExecutionDriver.references(phase.execution(), command));
         phase.execution().acknowledge(new Receipt(
             receipt.execution(), receipt.sequence(), receipt.disposition(), receipt.issue(),
             receipt.movement(), receipt.observation(), receipt.regionalRevision(),
             receipt.regionalContinuation(), command.coordination(), command.steeringBoundary()));
     }
-    private static void drive(SteeringPhase phase, ExecutionDriver driver, boolean retained) {
+    static void drive(SteeringPhase phase, ExecutionDriver driver, boolean retained) {
         int effects = 0;
         while (effects++ < 16) {
             if (retained && phase.frontier().status() == Status.READY)
@@ -423,7 +423,7 @@ public final class SteeringRecipePhaseContract {
         }
         throw new AssertionError("bounded phase did not finish");
     }
-    private static void arrival(SteeringPhase phase, ExecutionDriver driver, boolean ground) {
+    static void arrival(SteeringPhase phase, ExecutionDriver driver, boolean ground) {
         var reported = phase.execution().report().arrival().orElseThrow();
         require(reported.equals(driver.current) && reported.owner().isEmpty() &&
                     reported.state().position().x() > 0 && driver.effects > 1,

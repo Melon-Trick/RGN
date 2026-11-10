@@ -318,7 +318,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContrac
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
-    "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
+    "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringProgramPhaseContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
     "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java")
@@ -458,6 +458,8 @@ val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRo
 bindingTest("testRegionalRoutePackage", "rgn.RegionalRouteContract", packaged = true)
 val testSteeringRecipePhaseJava = bindingTest("testSteeringRecipePhaseJava", "rgn.SteeringRecipePhaseContract")
 bindingTest("testSteeringRecipePhasePackage", "rgn.SteeringRecipePhaseContract", packaged = true)
+bindingTest("testSteeringProgramPhaseJava", "rgn.SteeringProgramPhaseContract")
+bindingTest("testSteeringProgramPhasePackage", "rgn.SteeringProgramPhaseContract", packaged = true)
 val testSteeringProgramJava = bindingTest("testSteeringProgramJava", "rgn.SteeringProgramContract")
 bindingTest("testSteeringProgramPackage", "rgn.SteeringProgramContract", packaged = true)
 val testSteeringRecipeJava = bindingTest("testSteeringRecipeJava", "rgn.SteeringRecipeContract")
