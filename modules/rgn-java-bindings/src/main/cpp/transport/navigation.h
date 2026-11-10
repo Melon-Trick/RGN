@@ -421,6 +421,21 @@ typedef struct RgnSteeringProgramObservations {
     RgnAcquireSteeringObservation acquire;
     uint64_t choiceCount;
 } RgnSteeringProgramObservations;
+/* Additive source contract: no caller table/cardinality. The configured native
+ * program supplies its actual choice count. selectedRecipe is a borrowed view
+ * valid only through acquire; copy any metadata that must outlive that scope.
+ * Output buffers/context still live through the enclosing downcall. */
+typedef RgnStatus (*RgnAcquireSteeringData)(void* user,
+                                            uint64_t branch,
+                                            const RgnSteeringRecipeInfo* selectedRecipe,
+                                            uint64_t remainingWork,
+                                            uint64_t* spent,
+                                            RgnSteeringIssue* issue,
+                                            RgnSteeringExtendedComposition* output);
+typedef struct RgnSteeringDataSource {
+    void* user;
+    RgnAcquireSteeringData acquire;
+} RgnSteeringDataSource;
 typedef struct RgnSteeringTargetLimits {
     uint64_t maximumEntries, maximumConversionBytes, work;
 } RgnSteeringTargetLimits;
@@ -1191,6 +1206,11 @@ RGN_JAVA_API RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram*,
                                                  const RgnSteeringProgramObservations*,
                                                  const RgnSteeringSpringSettings*,
                                                  RgnSteeringSelectionReport*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramComposeSource(const RgnSteeringProgram*,
+                                                       const RgnSteeringInput*,
+                                                       const RgnSteeringDataSource*,
+                                                       const RgnSteeringSpringSettings*,
+                                                       RgnSteeringSelectionReport*);
 RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);
 /* Only canonical absent keys {NULL,0} inherit from the recipe. Explicit keys
  * must match it; normal/facing/drive observation blocks are never fabricated.
@@ -3327,6 +3347,14 @@ RGN_JAVA_API RgnStatus rgnSteeringProgramPreparePhase(const RgnSteeringProgram*,
                                                       const RgnSteeringBoundary*,
                                                       RgnPlan**,
                                                       RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramPrepareSourcePhase(const RgnSteeringProgram*,
+                                                            const RgnSteeringPhaseInput*,
+                                                            const RgnSteeringDataSource*,
+                                                            const RgnSteeringResponseSettings*,
+                                                            const RgnSteeringPhaseHost*,
+                                                            const RgnSteeringBoundary*,
+                                                            RgnPlan**,
+                                                            RgnSteeringSelectedPhaseReport*);
 RGN_JAVA_API RgnStatus
 rgnNavigationProfilePrepareSteeringProgramPhase(const RgnNavigationProfile*,
                                                 const RgnProfileSteeringPhaseInput*,
@@ -3337,6 +3365,16 @@ rgnNavigationProfilePrepareSteeringProgramPhase(const RgnNavigationProfile*,
                                                 const RgnSteeringBoundary*,
                                                 RgnPlan**,
                                                 RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus
+rgnNavigationProfilePrepareSteeringProgramSourcePhase(const RgnNavigationProfile*,
+                                                      const RgnProfileSteeringPhaseInput*,
+                                                      const RgnSteeringDataSource*,
+                                                      const RgnSteeringPhaseHost*,
+                                                      const RgnSnapshotPoseHost*,
+                                                      const RgnAvoidanceAttempt*,
+                                                      const RgnSteeringBoundary*,
+                                                      RgnPlan**,
+                                                      RgnSteeringSelectedPhaseReport*);
 RGN_JAVA_API RgnStatus rgnSteeringProgramContinuePhase(RgnPlan*,
                                                        const RgnSteeringNextPhase*,
                                                        const RgnSteeringProgramObservations*,
@@ -3345,6 +3383,14 @@ RGN_JAVA_API RgnStatus rgnSteeringProgramContinuePhase(RgnPlan*,
                                                        RgnExecutionCommand*,
                                                        RgnRevision* permit,
                                                        RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramContinueSourcePhase(RgnPlan*,
+                                                             const RgnSteeringNextPhase*,
+                                                             const RgnSteeringDataSource*,
+                                                             const RgnSteeringPhaseHost*,
+                                                             const RgnSteeringBoundary*,
+                                                             RgnExecutionCommand*,
+                                                             RgnRevision* permit,
+                                                             RgnSteeringSelectedPhaseReport*);
 RGN_JAVA_API RgnStatus rgnSteeringProgramContinueProfilePhase(RgnPlan*,
                                                               const RgnProfileSteeringNextPhase*,
                                                               const RgnSteeringProgramObservations*,
@@ -3354,6 +3400,16 @@ RGN_JAVA_API RgnStatus rgnSteeringProgramContinueProfilePhase(RgnPlan*,
                                                               RgnExecutionCommand*,
                                                               RgnRevision* permit,
                                                               RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus
+rgnSteeringProgramContinueSourceProfilePhase(RgnPlan*,
+                                             const RgnProfileSteeringNextPhase*,
+                                             const RgnSteeringDataSource*,
+                                             const RgnSteeringPhaseHost*,
+                                             const RgnAvoidanceAttempt*,
+                                             const RgnSteeringBoundary*,
+                                             RgnExecutionCommand*,
+                                             RgnRevision* permit,
+                                             RgnSteeringSelectedPhaseReport*);
 // Exactly one intent. Null boundary makes the phase final. Missing avoidance
 // input when configured fails; peer permits currently return UNSUPPORTED.
 RGN_JAVA_API RgnStatus

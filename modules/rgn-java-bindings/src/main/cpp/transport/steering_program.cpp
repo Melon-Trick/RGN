@@ -40,8 +40,48 @@ RgnStatus borrowProgram(const RgnSteeringProgram* handle, const SteeringProgram*
     output = &handle->value;
     return rgnReady;
 }
+ProgramSource::ProgramSource(const RgnSteeringProgramObservations* value) noexcept {
+    if (value)
+        value_ = *value;
+}
+ProgramSource::ProgramSource(const RgnSteeringDataSource* value) noexcept {
+    if (value)
+        value_ = *value;
+}
+ProgramSource::operator bool() const noexcept {
+    return value_.index() != 0;
+}
+bool ProgramSource::validCount() const noexcept {
+    const auto* legacy = std::get_if<RgnSteeringProgramObservations>(&value_);
+    return !legacy || legacy->choiceCount <= SIZE_MAX;
+}
+bool ProgramSource::callable() const noexcept {
+    if (const auto* legacy = std::get_if<RgnSteeringProgramObservations>(&value_))
+        return legacy->acquire != nullptr;
+    const auto* source = std::get_if<RgnSteeringDataSource>(&value_);
+    return source && source->acquire;
+}
+std::size_t ProgramSource::choices(const SteeringProgram& program) const noexcept {
+    const auto* legacy = std::get_if<RgnSteeringProgramObservations>(&value_);
+    return legacy ? static_cast<std::size_t>(legacy->choiceCount) : program.statistics().choices;
+}
+RgnStatus ProgramSource::acquire(std::size_t branch,
+                                 const SteeringRecipe& recipe,
+                                 std::uint64_t remaining,
+                                 std::uint64_t* spent,
+                                 RgnSteeringIssue* issue,
+                                 RgnSteeringExtendedComposition* output) const {
+    if (const auto* legacy = std::get_if<RgnSteeringProgramObservations>(&value_))
+        return legacy->acquire(legacy->user, branch, remaining, spent, issue, output);
+    const auto& source = std::get<RgnSteeringDataSource>(value_);
+    // Six fixed axes: O(1) borrowed metadata/stack, no second branch lookup,
+    // owner acquisition, key scan or allocation. Keys remain native-owned;
+    // user work, selected decoding and kernel/physics costs are separate.
+    const auto selected = recipeInfo(recipe);
+    return source.acquire(source.user, branch, &selected, remaining, spent, issue, output);
+}
 ProgramObservations::ProgramObservations(const RgnSteeringInput& input,
-                                         RgnSteeringProgramObservations source,
+                                         ProgramSource source,
                                          const SteeringSettings* expected) noexcept
     : input_(input), source_(source), expectedSettings_(expected) {}
 const RgnSteeringExtendedComposition& ProgramObservations::current() const noexcept {
@@ -66,7 +106,7 @@ SteeringStatus callbackStatus(RgnStatus status, RgnSteeringIssue issue) noexcept
 SteeringRecipeBinding
 ProgramObservations::acquire(std::size_t branch, const SteeringRecipe& recipe, WorkBudget& work) {
     const auto before = work.used();
-    if (!source_.acquire)
+    if (!source_.callable())
         return {SteeringStatus::invalidInput, {}, 0};
     if (!work.consume(1))
         return {SteeringStatus::workLimit, {}, 0};
@@ -75,8 +115,8 @@ ProgramObservations::acquire(std::size_t branch, const SteeringRecipe& recipe, W
     current_ = {};
     RgnStatus status;
     try {
-        status = source_.acquire(
-            source_.user, branch, work.limit() - work.used(), &spent, &issue, &current_);
+        status =
+            source_.acquire(branch, recipe, work.limit() - work.used(), &spent, &issue, &current_);
     } catch (...) {
         if (!work.consume(spent))
             return {SteeringStatus::workLimit, {}, work.used() - before};

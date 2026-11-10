@@ -800,11 +800,12 @@ extern "C" RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe* handle,
         output);
 }
 
-extern "C" RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram* handle,
-                                               const RgnSteeringInput* input,
-                                               const RgnSteeringProgramObservations* observations,
-                                               const RgnSteeringSpringSettings* spring,
-                                               RgnSteeringSelectionReport* output) {
+namespace {
+RgnStatus composeProgram(const RgnSteeringProgram* handle,
+                         const RgnSteeringInput* input,
+                         ProgramSource observations,
+                         const RgnSteeringSpringSettings* spring,
+                         RgnSteeringSelectionReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output)
@@ -813,18 +814,17 @@ extern "C" RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram* handle,
     const SteeringProgram* program{};
     if (const auto status = borrowProgram(handle, program); status != rgnReady)
         return status;
-    if (!observations || !observations->acquire || observations->choiceCount > SIZE_MAX)
+    if (!observations || !observations.callable() || !observations.validCount())
         return rgnInvalid;
     const CallGuard guard;
     return call(
         input,
         &output->selected.preference,
         [&](const auto& value, auto& work, auto&) -> SteeringEvaluation {
-            ProgramObservations source(value, *observations);
-            auto bound = program->bind(
-                SteeringProgramQuery{static_cast<std::size_t>(observations->choiceCount), source},
-                state(value.observed),
-                work);
+            ProgramObservations source(value, observations);
+            auto bound = program->bind(SteeringProgramQuery{observations.choices(*program), source},
+                                       state(value.observed),
+                                       work);
             if (bound.branch) {
                 output->branch = *bound.branch;
                 output->hasBranch = 1;
@@ -838,4 +838,24 @@ extern "C" RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram* handle,
             return result;
         },
         &output->selected);
+}
+
+}
+extern "C" RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram* handle,
+                                               const RgnSteeringInput* input,
+                                               const RgnSteeringProgramObservations* observations,
+                                               const RgnSteeringSpringSettings* spring,
+                                               RgnSteeringSelectionReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    return composeProgram(handle, input, observations, spring, output);
+}
+extern "C" RgnStatus rgnSteeringProgramComposeSource(const RgnSteeringProgram* handle,
+                                                     const RgnSteeringInput* input,
+                                                     const RgnSteeringDataSource* observations,
+                                                     const RgnSteeringSpringSettings* spring,
+                                                     RgnSteeringSelectionReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    return composeProgram(handle, input, observations, spring, output);
 }
