@@ -96,6 +96,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   maintenant de sous-chaînes bornées sur le profil ; leur [transport C/FFM](docs/build.md#native-profile-composition-transport)
   est disponible, avec la [façade Java ciblée](docs/build.md#java-profile-subchains)
   et ses acquisitions natives détenues. Le grand DSL reste ouvert.
+  Le [steering fluent natif](docs/build.md#native-profile-steering-subchain) complète
+  ses trois blocs dans le même propriétaire ; nouvelle façade et gardes durables
+  restent à qualifier, sans fermeture de cette obligation globale.
   La [complétion des sections capturées](docs/build.md#captured-profile-completion)
   conserve leurs douze blocs et origines dans le même propriétaire natif. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics

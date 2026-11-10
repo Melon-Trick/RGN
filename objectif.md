@@ -148,107 +148,54 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Capture native disponible ; vocabulaire de famille à composer |
 | Routing/réparation | NavigationProfile et registres/NavigationBuilder | ProfileRouting et sessions | Sous-chaîne native et façade ciblée C/Java qualifiées ; composition générale restante |
 | Smoothing | SmoothingSettings.chain et SmoothingRegistry | Parameters/ProfileSmoothing et Settings | Sous-chaîne native then et façade ciblée C/Java qualifiées |
-| Steering/gardes | SteeringRecipeBuilder, SteeringGuardBuilder, Composition et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Choix fixe C++/C/Java qualifié ; chaînage possédé global et gardes durables restant |
+| Steering/gardes | NavigationProfileBuilder::Steering, SteeringRecipeBuilder, SteeringGuardBuilder et sélecteur | SteeringRecipe, SteeringGuard, SteeringPhase | Trois blocs fluents natifs qualifiés ; nouvelle façade et gardes durables restantes |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P34 : steering/gardes du profil, C++ en premier
+### Action courante — P34 : façade de steering et gardes durables
 
-Contexte : les [sous-chaînes routing/smoothing natives et leur façade Java](docs/build.md#java-profile-subchains)
-sont qualifiées avec acquisitions de recette, diagnostics et consommateurs
-physiques. Les décisions P33 sont archivées dans [leur propriétaire](docs/architecture.md#java-profile-subchains).
-Le périmètre T172 reste le grand chaînage natif complet et sa parité Java ;
-aucune nouvelle case globale n'est fermée par ce seul raccord (17/22).
-
-Écart à traiter : SteeringRecipeBuilder et SteeringGuardBuilder sont déjà natifs,
-mais leur composition détenue avec les réglages du profil et l'observation
-courante reste distincte des sous-chaînes routing/smoothing. Une recette fixe
-capturée ne prouve pas des gardes durables ni un programme de contrôle complet.
-Ne pas déplacer le prochain choix dans Java avant son contrat C++.
+Contexte : le [premier raccord natif de steering](docs/build.md#native-profile-steering-subchain)
+complète les trois blocs existants dans NavigationProfileBuilder. Le contrat,
+ses alternatives et ses sources sont dans [l'architecture](docs/architecture.md#native-profile-steering-subchain).
+Routing/smoothing et leurs façades restent qualifiés dans leur périmètre P33.
+P34 et T172 ne sont pas clos : une recette fixe n'est pas un programme de
+sélection durable, et un champ Java existant ne prouve pas la nouvelle sous-chaîne.
 
 Prochaine réalisation :
-1. Cartographier NavigationProfileBuilder/ProfileComposition,
-   NavigationConfigurationInput/Overrides, SteeringRecipe/SteeringGuards et les
-   ouvertures prepareSteeringPhase/continuation. Distinguer programme immuable,
-   observations par appel, permissions et unique autorité physique.
-2. Choisir le plus petit raccord natif possédé vers les propriétaires existants :
-   sous-chaîne de famille et/ou valeurs déjà capturées. Ne pas recopier les axes,
-   l'évaluateur de gardes, le résolveur ou les mécanismes d'autorité. Éviter les
-   fichiers qui ne font qu'aliaser une factory. Les entrées nécessaires ne sont
-   pas obsolètes parce que le vocabulaire fluent n'est pas terminé.
-3. Avant code, documenter chaque choix, alternatives, limites et trois travaux
-   primaires indépendants pertinents, revérifiés. Préciser capacités, dimensions,
-   références/lifetimes, travail/PMR, fautes et partage. Une garde choisit une
-   préférence ; le corps, la géométrie, le monde courant et l'admission la vérifient.
-4. Déclarer trois à cinq catégories ciblées dans tools/test/DEVELOPMENT.md :
-   composition/ordre/couches, conditions et capacités, propriété/temporaires,
-   ressources/refus/réentrance, réalisation Ground/Volume et continuité observée.
-   Implémenter et qualifier d'abord le C++, puis adapter le même contrat C/Java.
-5. Archiver les preuves dans les documents propriétaires, actualiser couverture
-   et backlog uniquement avec les résultats observés, commit/push segmentés,
-   puis poursuivre corps/mouvements/domaines, évitement/reprise et agent/monde/but.
+1. Lire rgnNavigationProfileCompose, ses options/sections et les codecs Java.
+   Comparer le raccord des DTO déjà présents et un descripteur C additionnel :
+   mêmes collisions, origines, quotas/work, diagnostics et acquisition des recettes.
+   Ne pas contourner un quota de capture/setup ou reproduire le résolveur en Java.
+   Justifier le choix par au moins trois travaux indépendants avant code.
+2. Exposer un contrat de famille Java de steering qui reflète le C++ qualifié,
+   réutilise NativeProfileBuilder et la capture partagée existante, conserve les
+   limites publiques et libère toutes acquisitions à la faute/au terminal/close.
+   Ne pas créer un owner/transport/registre concurrent ni une fonction C par helper.
+3. Instruire les gardes durables côté C++ avant leur nouvelle façade :
+   SteeringGuards possède le programme, SteeringSelection emprunte encore
+   choices/observations. Distinguer programme stable, recettes et réglages
+   immuables, observations fraîches par appel, permissions et unique autorité.
+   Ne jamais conserver ces spans/pointeurs comme programme de profil.
+4. Choisir le plus petit raccord entre les propriétaires existants ; décrire
+   capacités, dimensions, durées de vie, travail/PMR, fautes et partage, avec
+   alternatives/limites et trois sources primaires revérifiées avant modification.
+   Les gardes choisissent une préférence, le corps/monde courant et l'admission
+   doivent encore vérifier la faisabilité. Aucune IA générale parallèle.
+5. Déclarer trois à cinq catégories ciblées avant les tests : composition/ordre/
+   couches, conditions/capacités, propriété/temporaires, ressources/refus/réentrance,
+   réalisation Ground/Volume et continuité observée. Qualifier le nouveau contrat
+   natif d'abord, puis le même comportement C/Java, direct et paquet réutilisé.
 
-Première action : examiner les sources/propriétaires ci-dessus et leurs tests
-existants, puis consigner une décision concrète sourcée avant de modifier leur
-contrat. Réutiliser arbres, caches et paquets ; aucune campagne générale ni copie
-SDK implicite. Le steering utilisateur, les intégrations et FlameGraph restent
-préservés. Continuer sans nouvelle validation d'architecture dans le produit autorisé.
+Première action : cartographier les entrées du transport vers steering/settings,
+recipe et avoidance du proxy natif ; vérifier les coûts des phases et la durée
+de vie d'une recette capturée avant de coder l'adaptation. Archiver chaque unité
+terminée dans les documents propriétaires, retirer les chemins réellement remplacés
+avec leurs consommateurs, puis poursuivre corps/mouvements/domaines, évitement/
+reprise et agent/monde/but. Continuer sans nouvelle validation d'architecture.
 
-### P34 — décision native avant code
-
-Audit source : NavigationSettings/Overrides possèdent déjà steering,
-steeringRecipe et steeringAvoidance. NavigationConfigurationInput::resolveProfile
-assemble des blocs disjoints dans la même couche. Le storage privé
-ProfileComposition ne possède actuellement que routing/réparation/smoothing.
-SteeringSettings et AvoidancePhaseSettings sont des valeurs fixes ; SteeringRecipe
-est une poignée immuable partagée. SteeringGuards possède le programme, mais
-SteeringSelection emprunte encore ses choix/observations et son view de gardes.
-Cette dernière vue n'est pas un programme de profil durable.
-
-Réaliser d'abord le raccord natif des trois blocs existants par
-builder.steering(settings).recipe(recipe).avoidance(settings).end().build(...).
-Proxy par valeur dans NavigationProfileBuilder, même parent nommé, accès rvalue
-interdit comme routing/smoothing. Settings est déclaré une seule fois ; recette
-et évitement peuvent être remplacés avant terminal. Les setters copient leurs
-valeurs/poignées immédiatement sous la garde et le grant de composition existants.
-Pas de nouveau registre, résolveur, protocole d'autorité ou fichier d'alias.
-
-Le storage PMR conserve au plus une valeur de chaque bloc ; sa taille fixe est
-comptée dans maximumBytes. Aucun nouveau caractère de clé n'est copié par recipe :
-son payload existant et son upstream gardent leur durée de vie et leurs compteurs
-propres. Chaque mutation et adaptation terminale consomme un crédit structurel ;
-O(1) temps/stockage nouveau hors refcount, allocateur et retrait du payload partagé.
-Le terminal passe ces trois blocs à resolveProfile, qui refuse les collisions
-avec la capture, même si les valeurs sont égales, et conserve origines/politiques.
-Les validateurs natifs existants restent seuls responsables des valeurs physiques.
-
-Alternatives écartées : ajouter un second builder de profils (protocole dupliqué),
-reconstruire les axes de recette (copie/pas de nouvelle capacité), conserver des
-références de settings (dangling), ou recopier ces valeurs dans Java avant leur
-contrat C++. Persister SteeringSelection tel quel est aussi exclu : il contient
-des spans/pointeurs sur observations courantes. Les gardes durables restent à
-composer ensuite avec leurs propriétaires ; ce premier raccord ne les prétend pas
-réalisées et ne clôt ni P34 ni T172. La faisabilité/admission demeure observée.
-
-Quatre travaux indépendants revérifiés avant code :
-- [C++ Core Guidelines I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
-  types de rôle et détention explicite ; motive le proxy typé sans nouveau moteur.
-- [WG21 shared_ptr](https://eel.is/c++draft/util.smartptr.shared) :
-  copie du propriétaire partagé, pas duplication du payload. Ne possède pas
-  automatiquement la ressource upstream utilisée par un objet alloué en PMR.
-- [David Abrahams, Exception-Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  invariants et publication sous faute. Le grant consommé n'est pas remboursé ;
-  les callbacks d'allocateur/désallocation restent couverts par la garde existante.
-- [Craig Reynolds, Steering Behaviors, GDC 1999](https://www.red3d.com/cwr/steer/gdc99/) :
-  distinction sélection, steering et locomotion. Motive les observations par appel
-  et la validation physique séparée ; ne prouve pas notre sûreté ni un algorithme ORCA.
-
-Portée préalable : étendre les cinq catégories navigation-profile-fluent dans
-le témoin existant : valeurs/couches, propriété/temporaires, permissions/collisions,
-ressources/réentrance et consommateurs physiques Ground/Volume. Régressions
-profil/capture et steering-recette directement concernées, deux OS/arbre réutilisé.
-Aucun nouveau binding/ABI avant qualification native ; publier ensuite le même
-contrat, sans l'annoncer déjà couvert par les tests Java P33.
+Arbres/caches/paquets et FlameGraph sont réutilisés ; aucune campagne générale ou
+copie SDK implicite. Préserver steering utilisateur et intégrations. Le compteur
+global reste 17/22 tant que ses cinq obligations ouvertes ne sont pas prouvées.
 
 ### Critères de fin et suite de T172
 

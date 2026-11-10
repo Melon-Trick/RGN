@@ -18,6 +18,8 @@ A*/Dijkstra, providers Ground/Volume, mouvements déclaratifs, préparation mult
 autorité observée et [builder commun/configuration résolue](docs/kernel.md#navigation-composition).
 La [première composition fluide native de profils](docs/kernel.md#native-profile-subchains)
 relie routing/réparation et passes de smoothing sous quotas explicites.
+Le [raccord fluent natif du steering](docs/build.md#native-profile-steering-subchain)
+compose aussi les réglages, la recette et l'évitement dans ce même profil.
 Son [transport C borné](docs/build.md#native-profile-composition-transport) et sa
 [façade Java de profils](docs/build.md#java-profile-subchains) sont disponibles.
 Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
