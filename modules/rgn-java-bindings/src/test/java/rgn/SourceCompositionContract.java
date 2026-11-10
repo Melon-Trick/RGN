@@ -13,6 +13,8 @@ import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnState;
 import rgn.movement.Contact;
+import rgn.movement.GravityTransfer;
+import rgn.movement.GravityTransfer.Interval;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
@@ -91,7 +93,8 @@ public final class SourceCompositionContract {
     private static final class Host
         implements GroundSamplingProvider, VolumeHost.Classifier, MovementValidator {
         long acquisitions, samples, classifications, body42, body43;
-        boolean blocked, tooMany, invalidPolicy;
+        boolean blocked, tooMany, invalidPolicy, rejectVelocityChange;
+        boolean sawVelocityChange;
         Status acquireStatus = Status.READY;
         RuntimeException acquireError, sampleError;
         Runnable reenter;
@@ -147,6 +150,11 @@ public final class SourceCompositionContract {
                 return new Validation(Status.READY, 1);
             }
             require(model == 4, "declared transfer");
+            if (phase.initialVelocityChange().y() > 0) {
+                sawVelocityChange = true;
+                if (rejectVelocityChange)
+                    return new Validation(Status.COLLISION, 1);
+            }
             return new Validation(phase.initial().support().isPresent() &&
                                           (body == 43 || blocked) &&
                                           phase.initial().position().x() < 4
@@ -211,7 +219,7 @@ public final class SourceCompositionContract {
             Domain.GROUND,
             SOURCE_LIMITS);
     }
-    private static NavigationProfile profile(long body) {
+    private static NavigationProfile profile(long body, Optional<GravityTransfer> gravity) {
         var keys = List.of("surface", "space", "transfer");
         var moves = new ArrayList<NamedMove>();
         for (int i = 0; i < 3; ++i)
@@ -237,7 +245,7 @@ public final class SourceCompositionContract {
                                   i == 0   ? EndpointSupport.REQUIRED
                                   : i == 1 ? EndpointSupport.FORBIDDEN
                                            : EndpointSupport.ANY),
-                OptionalDouble.of(100)));
+                OptionalDouble.of(100), false, i == 2 ? gravity : Optional.empty()));
         try (var builder = NavigationProfile.profile()) {
             return builder.movements(moves, keys)
                 .routing(body == 43 ? SearchStrategy.DIJKSTRA : SearchStrategy.A_STAR)
@@ -253,8 +261,12 @@ public final class SourceCompositionContract {
     }
     private static AgentPlanRequest
     request(NavigationContext context, Host host, long body, boolean repair) {
+        return request(context, host, body, repair, Optional.empty());
+    }
+    private static AgentPlanRequest request(NavigationContext context, Host host, long body,
+                                            boolean repair, Optional<GravityTransfer> gravity) {
         var request = context.agent(body, new AgentPlanRequest.Limits(4096));
-        try (var profile = profile(body)) {
+        try (var profile = profile(body, gravity)) {
             request.usingProfile(profile)
                 .in(new World(WORLD, new Vec3(0, -10, 0), host))
                 .from(floor(1, 1))
@@ -278,7 +290,7 @@ public final class SourceCompositionContract {
         require(report.status() == Status.READY, report.toString());
         return report;
     }
-    private static void journeys() {
+    private static void journeys(Optional<GravityTransfer> gravity) {
         var host = new Host();
         var setup = setup(host);
         try (var context = NavigationContext.composition(setup, LIMITS)) {
@@ -286,7 +298,7 @@ public final class SourceCompositionContract {
             setup.ports().clear();
             setup.transfers().clear();
             for (long body = 42; body < 44; ++body) {
-                try (var request = request(context, host, body, false);
+                try (var request = request(context, host, body, false, gravity);
                      var plan = request.open(REQUEST, WORK)) {
                     var report = ready(plan);
                     var stats = plan.sourceComposition().orElseThrow();
@@ -297,6 +309,13 @@ public final class SourceCompositionContract {
                         if (phase.model().identity() == 4 &&
                             phase.initial().support().isPresent()) {
                             ++departures;
+                            double departureChange = gravity.isPresent() ? 11.25 : 0;
+                            double arrivalChange = gravity.isPresent() ? 8.75 : 0;
+                            require(phase.initialVelocityChange().y() == departureChange &&
+                                    phase.terminalVelocityChange().y() == arrivalChange &&
+                                    phase.initial().velocity().y() == 0 &&
+                                    phase.terminal().velocity().y() == 0,
+                                    "native effects preserve canonical endpoint velocities");
                             require(phase.initial().position().x() == (body == 42 ? 3 : 5),
                                     "body changes feasible transfer");
                         }
@@ -329,10 +348,40 @@ public final class SourceCompositionContract {
                             "observed full journey");
                 }
             }
+            require(host.sawVelocityChange == gravity.isPresent(), "validator sees phase effects");
             require(host.body42 > 0 && host.body43 > 0 && host.acquisitions == 2,
                     "isolated policy per body");
         }
     }
+    private static GravityTransfer gravityTransfer() {
+        return new GravityTransfer(new Interval(0, 16), new Interval(-16, 0),
+                                   new Interval(0, 16), new Interval(0, 16));
+    }
+
+    private static void gravityRefusals() {
+        var valid = gravityTransfer();
+        var invalid = new GravityTransfer(new Interval(Double.NaN, 16), valid.arrivalVelocity(),
+                                          valid.initialChange(), valid.terminalChange());
+        refuses(Status.INVALID, () -> profile(42, Optional.of(invalid)).close());
+        var narrow = new GravityTransfer(new Interval(0, 1), valid.arrivalVelocity(),
+                                         valid.initialChange(), valid.terminalChange());
+        var host = new Host();
+        try (var context = NavigationContext.composition(setup(host), LIMITS)) {
+            for (var transfer : List.of(narrow, valid)) {
+                host.rejectVelocityChange = true;
+                try (var request = request(context, host, 42, false, Optional.of(transfer));
+                     var plan = request.open(REQUEST, WORK)) {
+                    var report = plan.report();
+                    for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
+                        report = plan.advance(64);
+                    require(report.status() == Status.NO_PATH, "physical refusal excludes the transfer");
+                    require(host.sawVelocityChange == (transfer == valid),
+                            "host checks follow native launch bounds");
+                }
+            }
+        }
+    }
+
     private static void ownership() {
         var host = new Host();
         try (var context = NavigationContext.composition(setup(host), LIMITS);
@@ -553,7 +602,9 @@ public final class SourceCompositionContract {
         require(args.length == 2, "library/category");
         NavigationContext.load(Path.of(args[0]));
         switch (args[1]) {
-        case "journeys" -> journeys();
+        case "journeys" -> journeys(Optional.empty());
+        case "gravity" -> journeys(Optional.of(gravityTransfer()));
+        case "gravityRefusals" -> gravityRefusals();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "frames" -> frames();

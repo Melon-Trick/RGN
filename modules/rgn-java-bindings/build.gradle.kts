@@ -147,7 +147,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationProfileSmoothingKey", "rgnNavigationProfilePrepareSteeringPhase",
             "rgnSteeringContinueProfilePhase",
             "rgnNavigationProfileResolveMovementRequest",
-            "rgnNavigationProfileAssemble", "rgnNavigationProfileResolveRequest",
+            "rgnNavigationProfileAssemble", "rgnNavigationProfileAssembleWithGravityTransfers", "rgnNavigationProfileResolveRequest",
             "rgnNavigationContextGround", "rgnNavigationContextVolume", "rgnNavigationContextDestroy",
             "rgnNavigationContextComposition", "rgnPlanSourceComposition", "rgnSessionSourcePorts",
             "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
@@ -237,7 +237,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
             "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
             "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput", "RgnAgentWorldBindings",
-            "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
+            "RgnVelocityInterval", "RgnProfileGravityTransfer", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
             "RgnNavigationSourcePort", "RgnNavigationSourceTransfer", "RgnNavigationSourceCompositionLimits",
             "RgnNavigationSourceComposition", "RgnNavigationSourceCompositionReport", "RgnSessionSourcePortsReport",
             "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
@@ -497,7 +497,7 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
-val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair").map { category ->
+val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "gravity", "gravityRefusals").map { category ->
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceCompositionContract", category = category)
 }

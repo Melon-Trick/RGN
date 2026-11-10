@@ -183,7 +183,13 @@ static void setup(Setup* s, Host* host) {
                                                 rgnSourceGround,
                                                 {16, 16, 16, 1024, 1 << 23, 1 << 23}};
 }
-static RgnNavigationProfile* profile(int alternate) {
+static RgnStatus assembleProfile(int alternate,
+                                 const RgnProfileGravityTransfer* transfers,
+                                 uint64_t count,
+                                 uint64_t bytes,
+                                 uint64_t work,
+                                 RgnNavigationProfile** result,
+                                 RgnNavigationCompositionReport* report) {
     const RgnNavigationProfileInput input = {.profile = {200, alternate ? 2 : 1},
                                              .catalogue = {201, 1},
                                              .strategy = alternate ? rgnDijkstra : rgnAStar,
@@ -200,45 +206,82 @@ static RgnNavigationProfile* profile(int alternate) {
                                              .sequenceScratchBytes = 1 << 20,
                                              .sequenceBytes = 1 << 20,
                                              .samplingBytes = 65536,
-                                             .work = CREDITS,
-                                             .inputBytes = 8192,
+                                             .work = work,
+                                             .inputBytes = bytes,
                                              .movementEntries = 3,
                                              .movementKeyBytes = 64,
                                              .catalogueBytes = 8192,
                                              .selectionBytes = 8192};
-    RgnNamedNavigationMove moves[3] = {0};
+    RgnNamedProfileMove moves[3] = {0};
     const RgnSteeringKey keys[] = {surface, space, transfer};
     for (unsigned i = 0; i < 3; ++i) {
-        moves[i].key = keys[i];
-        moves[i].movement = (RgnMove){.model = {i == 0   ? 3
-                                                : i == 1 ? 5
-                                                         : 4,
-                                                1},
-                                      .speed = 40,
-                                      .acceleration = 100,
-                                      .range = 20,
-                                      .maximumDuration = 2,
-                                      .generationDistance = i == 0   ? 3
-                                                            : i == 1 ? 12
-                                                                     : 0,
-                                      .duration = 2,
-                                      .costPerSecond = 1,
-                                      .metric = rgnSpatial,
-                                      .contact = i == 0 ? rgnContinuousSupport : rgnEndpointSupport,
-                                      .endpoints = i == 0   ? rgnSupportRequired
-                                                   : i == 1 ? rgnSupportForbidden
-                                                            : rgnSupportAny};
-        moves[i].maximumControlAcceleration = 100;
-        moves[i].hasMaximumControlAcceleration = 1;
+        moves[i].entry.key = keys[i];
+        moves[i].entry.movement =
+            (RgnMove){.model = {i == 0   ? 3
+                                : i == 1 ? 5
+                                         : 4,
+                                1},
+                      .speed = 40,
+                      .acceleration = 100,
+                      .range = 20,
+                      .maximumDuration = 2,
+                      .generationDistance = i == 0   ? 3
+                                            : i == 1 ? 12
+                                                     : 0,
+                      .duration = 2,
+                      .costPerSecond = 1,
+                      .metric = rgnSpatial,
+                      .contact = i == 0 ? rgnContinuousSupport : rgnEndpointSupport,
+                      .endpoints = i == 0   ? rgnSupportRequired
+                                   : i == 1 ? rgnSupportForbidden
+                                            : rgnSupportAny};
+        moves[i].entry.maximumControlAcceleration = 100;
+        moves[i].entry.hasMaximumControlAcceleration = 1;
     }
     const RgnNavigationRepairSettings repair = {{202, 1}, rgnLpaStar, 0, 1 << 24, 1024};
+    const RgnNavigationProfileOptions options = {.repair = &repair};
+    const RgnNavigationProfileAssembly assembly = {.input = &input,
+                                                   .catalogue = moves,
+                                                   .catalogueCount = 3,
+                                                   .selection = keys,
+                                                   .selectionCount = 3,
+                                                   .options = &options};
+    return rgnNavigationProfileAssembleWithGravityTransfers(
+        &assembly, transfers, count, result, report);
+}
+static RgnNavigationProfile* profile(int alternate) {
     RgnNavigationProfile* result = NULL;
-    uint64_t work;
-    REQUIRE(rgnNavigationProfileCreateWithRepair(
-                &input, moves, 3, keys, 3, NULL, &repair, &result, &work)
-                == rgnReady
+    RgnNavigationCompositionReport report;
+    REQUIRE(assembleProfile(alternate, NULL, 0, 8192, CREDITS, &result, &report) == rgnReady
             && result);
     return result;
+}
+static void gravityTable(void) {
+    RgnProfileGravityTransfer transfer = {2, {0, 16}, {-16, 0}, {0, 16}, {0, 16}};
+    RgnNavigationProfile* profile = NULL;
+    RgnNavigationCompositionReport report;
+    REQUIRE(assembleProfile(0, &transfer, 1, 8192, CREDITS, &profile, &report) == rgnReady
+            && profile);
+    const uint64_t exact = report.work;
+    REQUIRE(rgnNavigationProfileDestroy(profile) == rgnReady && exact > 0);
+    REQUIRE(assembleProfile(0, &transfer, 1, 8192, exact, &profile, &report) == rgnReady);
+    REQUIRE(rgnNavigationProfileDestroy(profile) == rgnReady);
+    REQUIRE(assembleProfile(0, &transfer, 1, 8192, exact - 1, &profile, &report) == rgnWorkLimit
+            && !profile);
+    REQUIRE(assembleProfile(0, &transfer, 1, sizeof(transfer) - 1, CREDITS, &profile, &report)
+                == rgnMemoryLimit
+            && !profile && report.work == 0);
+    REQUIRE(assembleProfile(0, NULL, 1, 8192, CREDITS, &profile, &report) == rgnInvalid
+            && !profile);
+    RgnProfileGravityTransfer invalid[] = {transfer, transfer};
+    REQUIRE(assembleProfile(0, invalid, 2, 8192, CREDITS, &profile, &report) == rgnInvalid
+            && !profile);
+    invalid[1].catalogueIndex = 1;
+    REQUIRE(assembleProfile(0, invalid, 2, 8192, CREDITS, &profile, &report) == rgnInvalid
+            && !profile);
+    transfer.catalogueIndex = 3;
+    REQUIRE(assembleProfile(0, &transfer, 1, 8192, CREDITS, &profile, &report) == rgnInvalid
+            && !profile);
 }
 static RgnAgentRequest*
 agent(RgnNavigationContext* context, Host* host, uint64_t body, int repair, int domain) {
@@ -607,6 +650,8 @@ int main(int argc, char** argv) {
         resources();
     else if (!strcmp(argv[1], "frames"))
         frames();
+    else if (!strcmp(argv[1], "gravity-table"))
+        gravityTable();
     else if (!strcmp(argv[1], "repair"))
         repair();
     else

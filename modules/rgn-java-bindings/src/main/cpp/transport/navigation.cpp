@@ -62,7 +62,9 @@ RgnPhase wire(const MovementCandidate& candidate) noexcept {
             request.duration,
             program.cost,
             static_cast<uint32_t>(contact),
-            0};
+            0,
+            wire(program.initialVelocityChange),
+            wire(program.terminalVelocityChange)};
 }
 
 RgnStatus wire(SearchSourceStatus value) noexcept {

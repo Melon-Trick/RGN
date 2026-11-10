@@ -18,6 +18,7 @@ import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringChoice;
 import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
+import rgn.movement.GravityTransfer;
 import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.Report;
@@ -46,7 +47,13 @@ import rgn.support.Revision;
 public interface NavigationProfile extends AutoCloseable {
     /** An empty acceleration limit leaves that bound to the host validator. */
     public record NamedMove(String key, CubicMovement movement,
-                            OptionalDouble maximumControlAcceleration, boolean poseFromWorld) {
+                            OptionalDouble maximumControlAcceleration, boolean poseFromWorld,
+                            Optional<GravityTransfer> gravityTransfer) {
+        public NamedMove(String key, CubicMovement movement,
+                         OptionalDouble maximumControlAcceleration, boolean poseFromWorld) {
+            this(key, movement, maximumControlAcceleration, poseFromWorld, Optional.empty());
+        }
+
         public NamedMove(String key, CubicMovement movement,
                          OptionalDouble maximumControlAcceleration) {
             this(key, movement, maximumControlAcceleration, false);
@@ -56,6 +63,7 @@ public interface NavigationProfile extends AutoCloseable {
             Objects.requireNonNull(key);
             Objects.requireNonNull(movement);
             Objects.requireNonNull(maximumControlAcceleration);
+            Objects.requireNonNull(gravityTransfer);
         }
     }
 

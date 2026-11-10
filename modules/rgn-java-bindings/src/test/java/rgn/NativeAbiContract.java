@@ -5,6 +5,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import rgn.internal.ffm.RgnVelocityInterval;
+import rgn.internal.ffm.RgnProfileGravityTransfer;
+import rgn.internal.ffm.RgnPhase;
+import rgn.internal.ffm.RgnSmoothingPhase;
+import rgn.internal.ffm.RgnExecutionCommand;
+import rgn.internal.ffm.RgnExecutionProposalDetails;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
 import rgn.internal.ffm.RgnNavigationGroundDomain;
@@ -89,7 +95,13 @@ public final class NativeAbiContract {
                           "RgnNavigationSourceCompositionLimits",
                           "RgnNavigationSourceComposition",
                           "RgnNavigationSourceCompositionReport",
-                          "RgnSessionSourcePortsReport"};
+                          "RgnSessionSourcePortsReport",
+                          "RgnVelocityInterval",
+                          "RgnProfileGravityTransfer",
+                          "RgnPhase",
+                          "RgnSmoothingPhase",
+                          "RgnExecutionCommand",
+                          "RgnExecutionProposalDetails"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -185,7 +197,19 @@ public final class NativeAbiContract {
             {RgnNavigationSourceCompositionReport.sizeof(), RgnNavigationSourceCompositionReport.layout().byteAlignment(),
              RgnNavigationSourceCompositionReport.status$offset()},
             {RgnSessionSourcePortsReport.sizeof(), RgnSessionSourcePortsReport.layout().byteAlignment(),
-             RgnSessionSourcePortsReport.status$offset()}};
+             RgnSessionSourcePortsReport.status$offset()},
+            {RgnVelocityInterval.sizeof(), RgnVelocityInterval.layout().byteAlignment(),
+             RgnVelocityInterval.maximum$offset()},
+            {RgnProfileGravityTransfer.sizeof(), RgnProfileGravityTransfer.layout().byteAlignment(),
+             RgnProfileGravityTransfer.terminalChange$offset()},
+            {RgnPhase.sizeof(), RgnPhase.layout().byteAlignment(),
+             RgnPhase.terminalVelocityChange$offset()},
+            {RgnSmoothingPhase.sizeof(), RgnSmoothingPhase.layout().byteAlignment(),
+             RgnSmoothingPhase.begin$offset()},
+            {RgnExecutionCommand.sizeof(), RgnExecutionCommand.layout().byteAlignment(),
+             RgnExecutionCommand.execution$offset()},
+            {RgnExecutionProposalDetails.sizeof(), RgnExecutionProposalDetails.layout().byteAlignment(),
+             RgnExecutionProposalDetails.coordination$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))

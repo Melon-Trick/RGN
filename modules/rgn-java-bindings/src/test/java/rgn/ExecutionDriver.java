@@ -72,8 +72,14 @@ final class ExecutionDriver {
             return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
                                Issue.MOVEMENT_FAILURE, Status.UNSUPPORTED, Optional.of(current));
         }
-        case BEGIN -> check(current.owner().isEmpty(), "begin with free owner");
-        case TRANSITION -> check(current.owner().equals(owner), "transition keeps owner");
+        case BEGIN -> {
+            check(current.owner().isEmpty(), "begin with free owner");
+            state = changeVelocity(state, command.phase().initialVelocityChange());
+        }
+        case TRANSITION -> {
+            check(current.owner().equals(owner), "transition keeps owner");
+            state = changeVelocity(state, command.phase().initialVelocityChange());
+        }
         case ADVANCE -> {
             check(current.owner().equals(owner), "advance uses same owner");
             double dt = command.end() - command.begin();
@@ -83,6 +89,8 @@ final class ExecutionDriver {
             var position = add(add(state.position(), scale(state.velocity(), dt)),
                                scale(add(scale(a, 2), b), dt * dt / 6));
             var velocity = add(state.velocity(), scale(add(a, b), dt / 2));
+            if (command.phaseFinal())
+                velocity = add(velocity, command.phase().terminalVelocityChange());
             state = observeContact.apply(
                 new State(position, velocity, state.support(), state.hostState()));
             time += dt;
@@ -105,6 +113,10 @@ final class ExecutionDriver {
         return new Receipt(command.execution(), command.sequence(), Disposition.APPLIED, Issue.NONE,
                            Status.READY, Optional.of(current), command.regionalRevision(),
                            command.regionalContinuation());
+    }
+
+    private static State changeVelocity(State state, Vec3 change) {
+        return new State(state.position(), add(state.velocity(), change), state.support(), state.hostState());
     }
 
     record Braking(State start) {

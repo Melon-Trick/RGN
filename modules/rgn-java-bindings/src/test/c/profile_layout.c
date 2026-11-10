@@ -52,6 +52,12 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationSourceComposition, limits);
     COMPOSITION_LAYOUT(RgnNavigationSourceCompositionReport, status);
     COMPOSITION_LAYOUT(RgnSessionSourcePortsReport, status);
+    COMPOSITION_LAYOUT(RgnVelocityInterval, maximum);
+    COMPOSITION_LAYOUT(RgnProfileGravityTransfer, terminalChange);
+    COMPOSITION_LAYOUT(RgnPhase, terminalVelocityChange);
+    COMPOSITION_LAYOUT(RgnSmoothingPhase, begin);
+    COMPOSITION_LAYOUT(RgnExecutionCommand, execution);
+    COMPOSITION_LAYOUT(RgnExecutionProposalDetails, coordination);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

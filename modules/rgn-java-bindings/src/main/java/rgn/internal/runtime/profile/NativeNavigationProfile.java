@@ -9,6 +9,9 @@ import java.util.Optional;
 import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNamedProfileMove;
+import rgn.internal.ffm.RgnProfileGravityTransfer;
+import rgn.internal.ffm.RgnVelocityInterval;
+import rgn.movement.GravityTransfer.Interval;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
@@ -124,6 +127,11 @@ public final class NativeNavigationProfile implements NavigationProfile {
         return new NativeProfileBuilder(Objects.requireNonNull(settings));
     }
 
+    private static void writeInterval(MemorySegment output, Interval interval) {
+        RgnVelocityInterval.minimum(output, interval.minimum());
+        RgnVelocityInterval.maximum(output, interval.maximum());
+    }
+
     static NavigationProfile resolve(NativeProfileBuilder builder, Revision profile,
                                      Revision catalogueRevision, SetupLimits setup) {
         var configuration = builder.configuration;
@@ -146,6 +154,16 @@ public final class NativeNavigationProfile implements NavigationProfile {
             boolean oriented = builder.orientation != null;
             var entries = RgnNamedProfileMove.allocateArray(entryCount, wire);
             var keys = RgnSteeringKey.allocateArray(selectedCount, wire);
+            // C catalogue rows and T transfer declarations take O(C + T)
+            // work and O(T) extra wire bytes. The table is borrowed for assembly
+            // and shares the existing wire quota.
+            int transferCount = 0;
+            for (var entry : builder.catalogue)
+                if (entry.gravityTransfer().isPresent())
+                    ++transferCount;
+            var transfers = transferCount == 0 ? MemorySegment.NULL
+                : RgnProfileGravityTransfer.allocateArray(transferCount, wire);
+            int transferIndex = 0;
             for (int index = 0; index < entryCount; ++index) {
                 var entry = builder.catalogue.get(index);
                 if (entry.poseFromWorld() && !oriented) {
@@ -153,6 +171,19 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 }
                 var named = RgnNamedProfileMove.asSlice(entries, index);
                 RgnNamedProfileMove.poseFromWorld(named, entry.poseFromWorld() ? 1 : 0);
+                if (entry.gravityTransfer().isPresent()) {
+                    var transfer = entry.gravityTransfer().get();
+                    var output = RgnProfileGravityTransfer.asSlice(transfers, transferIndex++);
+                    RgnProfileGravityTransfer.catalogueIndex(output, index);
+                    writeInterval(RgnProfileGravityTransfer.departureVelocity(output),
+                                  transfer.departureVelocity());
+                    writeInterval(RgnProfileGravityTransfer.arrivalVelocity(output),
+                                  transfer.arrivalVelocity());
+                    writeInterval(RgnProfileGravityTransfer.initialChange(output),
+                                  transfer.initialChange());
+                    writeInterval(RgnProfileGravityTransfer.terminalChange(output),
+                                  transfer.terminalChange());
+                }
                 var target = RgnNamedProfileMove.entry(named);
                 wire.writeProfileKey(RgnNamedNavigationMove.key(target), entry.key());
                 MovementWire.write(RgnNamedNavigationMove.movement(target), entry.movement());
@@ -255,7 +286,8 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 }
             }
             var nativeReport = RgnNavigationCompositionReport.allocate(allocator);
-            int code = RgnNative.rgnNavigationProfileAssemble(assembly, result, nativeReport);
+            int code = RgnNative.rgnNavigationProfileAssembleWithGravityTransfers(
+                assembly, transfers, transferCount, result, nativeReport);
             var handle = result.get(ADDRESS, 0);
             try {
                 var status = NativeStatus.decode(code);

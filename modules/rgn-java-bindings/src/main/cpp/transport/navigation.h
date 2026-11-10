@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 8
+    rgnAbiCurrent = 9
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -697,6 +697,7 @@ typedef struct RgnPhase {
     RgnRevision model;
     double duration, cost;
     uint32_t contact, reserved;
+    RgnVec3 initialVelocityChange, terminalVelocityChange;
 } RgnPhase;
 typedef struct RgnPlanReport {
     uint64_t work, phases;
@@ -2469,6 +2470,23 @@ typedef struct RgnNavigationProfileAssembly {
 RGN_JAVA_API RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly*,
                                                     RgnNavigationProfile**,
                                                     RgnNavigationCompositionReport*);
+
+typedef struct RgnVelocityInterval {
+    double minimum, maximum;
+} RgnVelocityInterval;
+typedef struct RgnProfileGravityTransfer {
+    uint64_t catalogueIndex;
+    RgnVelocityInterval departureVelocity, arrivalVelocity, initialChange, terminalChange;
+} RgnProfileGravityTransfer;
+/* Borrowed for this call. Entries are strictly ordered by catalogueIndex.
+ * Velocities and their changes are signed along the axis opposite gravity.
+ * The table consumes inputBytes and one setup credit per entry. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileAssembleWithGravityTransfers(const RgnNavigationProfileAssembly*,
+                                                 const RgnProfileGravityTransfer*,
+                                                 uint64_t transferCount,
+                                                 RgnNavigationProfile**,
+                                                 RgnNavigationCompositionReport*);
 
 typedef struct RgnNavigationSectionLimits {
     RgnMovementResolutionLimits movement;

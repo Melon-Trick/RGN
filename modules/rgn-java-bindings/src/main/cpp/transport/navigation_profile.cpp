@@ -252,7 +252,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   const RgnNavigationProfileSections* configuration,
                   const RgnNavigationProfileComposition* composition,
                   RgnNavigationCompositionReport* compositionReport,
-                  const RgnNavigationProfileAssembly* assembly) {
+                  const RgnNavigationProfileAssembly* assembly,
+                  std::span<const RgnProfileGravityTransfer> transfers) {
     const auto* additionalSections = assembly ? assembly->additions : nullptr;
     const auto* common = assembly ? assembly->common : nullptr;
     const auto strategy = strategyKey(input.strategy);
@@ -265,10 +266,12 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         && (repair->reserved || repairStrategy.empty() || !repair->revision.identity
             || !repair->revision.revision || revision(repair->revision) == revision(input.profile)))
         return rgnInvalid;
-    // Conversion uses O(C + S) temporary storage and work for C declarations
-    // and S selected keys. Bytes and durations stay borrowed until the two
-    // quota-backed kernel builders own them. Kernel lookup/copy work is separate.
-    if (!work.consume(catalogue.size()) || !work.consume(selection.size()))
+    // C catalogue entries, S selected keys, T transfer records: O(C + S + T)
+    // work and O(C + S) scratch. Walk the ordered transfer table once. The
+    // fixed-size interval values are copied into declarations, and keys and
+    // durations remain borrowed until the kernel builders own them.
+    if (!work.consume(catalogue.size()) || !work.consume(selection.size())
+        || !work.consume(transfers.size()))
         return rgnWorkLimit;
     std::pmr::vector<MovementCatalogueInput> entries(&scratch);
     entries.reserve(catalogue.size());
@@ -278,16 +281,29 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         if (const auto status = profileKey(fields.key, input.movementKeyBytes, key);
             status != rgnReady)
             return status;
-        const auto model = declaration(entry);
+        auto model = declaration(entry);
         if (!model)
             return rgnInvalid;
         if (model->poseFromWorld && !orientation)
             return rgnUnsupported;
+        if (!transfers.empty() && transfers.front().catalogueIndex == entries.size()) {
+            const auto& transfer = transfers.front();
+            const auto interval = [](RgnVelocityInterval value) {
+                return MovementInterval{value.minimum, value.maximum};
+            };
+            model->velocityTransfer = GravityTransfer{interval(transfer.departureVelocity),
+                                                      interval(transfer.arrivalVelocity),
+                                                      interval(transfer.initialChange),
+                                                      interval(transfer.terminalChange)};
+            transfers = transfers.subspan(1);
+        }
         entries.push_back({key,
                            revision(fields.movement.model),
                            *model,
                            {fields.movement.generationDistance, {&fields.movement.duration, 1}}});
     }
+    if (!transfers.empty())
+        return rgnInvalid;
     std::pmr::vector<std::string_view> keys(&scratch);
     keys.resize(selection.size());
     for (std::size_t index = 0; index < selection.size(); ++index) {
@@ -547,7 +563,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         const RgnNavigationProfileSections* profileSections = nullptr,
                         const RgnNavigationProfileComposition* composition = nullptr,
                         RgnNavigationCompositionReport* compositionReport = nullptr,
-                        const RgnNavigationProfileAssembly* assembly = nullptr) {
+                        const RgnNavigationProfileAssembly* assembly = nullptr,
+                        std::span<const RgnProfileGravityTransfer> transfers = {}) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -562,9 +579,11 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
         || catalogueCount > PTRDIFF_MAX / sizeof(Entry)
         || selectionCount > PTRDIFF_MAX / sizeof(RgnSteeringKey))
         return rgnMemoryLimit;
+    if (transfers.size_bytes() > input->inputBytes)
+        return rgnMemoryLimit;
     const CallGuard call;
     auto& memory = *std::pmr::new_delete_resource();
-    QuotaResource scratch(input->inputBytes, memory);
+    QuotaResource scratch(input->inputBytes - transfers.size_bytes(), memory);
     WorkBudget work(input->work);
     RgnStatus status;
     try {
@@ -583,7 +602,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          profileSections,
                          composition,
                          compositionReport,
-                         assembly);
+                         assembly,
+                         transfers);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
@@ -817,6 +837,15 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
 RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly* assembly,
                                        RgnNavigationProfile** profile,
                                        RgnNavigationCompositionReport* report) {
+    return rgnNavigationProfileAssembleWithGravityTransfers(assembly, nullptr, 0, profile, report);
+}
+
+RgnStatus
+rgnNavigationProfileAssembleWithGravityTransfers(const RgnNavigationProfileAssembly* assembly,
+                                                 const RgnProfileGravityTransfer* transfers,
+                                                 uint64_t transferCount,
+                                                 RgnNavigationProfile** profile,
+                                                 RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -829,6 +858,16 @@ RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly* assem
         if (profile)
             *profile = nullptr;
         return report->status = rgnInvalid;
+    }
+    if ((transferCount && !transfers) || transferCount > assembly->catalogueCount) {
+        if (profile)
+            *profile = nullptr;
+        return report->status = rgnInvalid;
+    }
+    if (transferCount > PTRDIFF_MAX / sizeof(RgnProfileGravityTransfer)) {
+        if (profile)
+            *profile = nullptr;
+        return report->status = rgnMemoryLimit;
     }
     const auto* options = assembly->options;
     const auto* policy = assembly->policy;
@@ -866,7 +905,8 @@ RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly* assem
         valid ? options->configuration : nullptr,
         valid ? composition : nullptr,
         report,
-        valid ? assembly : nullptr);
+        valid ? assembly : nullptr,
+        {transfers, transferCount});
     report->work = work;
     return report->status = status;
 }

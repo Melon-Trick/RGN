@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P36f4, sélectionner `rgn.java-composition-gravity-table` et les régressions
+`rgn.java-composition-journeys`, `rgn.java-composition-repair`,
+`rgn.java-context-journeys` et `rgn.java-mixed-contract`. Le contrat C vérifie
+la structure de la table, les crédits exacts et le refus avant conversion.
+Les tâches `testSourceCompositionGravityJava` et `testSourceCompositionGravityRefusalsJava`
+exercent les effets jusqu’aux reçus et les refus de profil, de lancement et du
+host. Ajouter `testNativeAbiJava`, `testMixedJava` et `testNaturalCubicJava`
+pour les lecteurs des phases et des commandes. Utiliser les arbres Windows et
+Linux existants ainsi que la génération FFM locale.
+
+
 Pour P36f3, cibler les cinq C `^rgn[.]java-composition-` : journeys,
 ownership, resources, frames et repair. Trois transferts dirigés, six ports,
 deux corps/politiques, échantillons multiples, tables capturées, fermeture et
