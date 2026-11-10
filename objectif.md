@@ -78,6 +78,64 @@ contrat de l'hôte. Chercher une capacité réelle de raccord, pas supprimer ce 
    tout gain avec complexité et preuves comparables ; aucun benchmark global
    ni artefact disque implicite pour cette tranche.
 
+#### Décision avant code — P36c3
+
+- D1 : ajouter rejoinDuringPhase, faux sans opt-in, à NavigationRecoverySettings.
+  La section execution du profil reste propriétaire. Réutiliser l'échantillon de
+  comparaison pour l'enveloppe position/vitesse, à l'instant confirmé, sans second
+  sampling pour classer, seuil caché ou renouvellement du budget.
+- D2 : commande retarget distincte de transition : begin contient l'ancien elapsed,
+  end=0, owner/modèle/corps/endpoint complet inchangés, durée restante exactement.
+  Préparer physiquement depuis l'état observé, sans sauter de phase/fence/événement.
+- D3 : capacité pure O(1) MovementModel::permitsRetarget(active,elapsed,replacement),
+  refusée par défaut. L'interpréteur stateless sans transfert impulsionnel, takeoff
+  ou pose peut l'attester ; modèle opaque/discret/pose reste opt-in. Ajouter
+  MovementPhasePolicy::permitRetarget refusé par défaut. Following partage sa
+  recherche de modèles autorisés, sans franchir de jonction. Le target vérifie
+  cette opération à l'application ou refuse avant effets ; le profil ne lui
+  confère pas une capacité d'actuation.
+- D4 : seul le reçu appliqué remplace le candidat et décale son origine locale ;
+  movementIndex/deadline restent inchangés. Inconnu conserve candidat précédent,
+  commande et autorité inconnue, sans resubmit ; refus conserve l'ancien mouvement
+  et demande stop. Une interruption pendant le reçu vise le mouvement réellement
+  appliqué ensuite. Une erreur après effets ne peut prétendre annuler les effets.
+- D5 : ForceHost réutilise ses forces/contrôles existants pour cette transaction,
+  sans seconde physique ni nouvelle impulsion initiale. Refuser régional/coordonné/
+  local/groupe, passivité, pose, contacts ou modèles non supportés. Ajouter le kind
+  aux catalogues de transport et à l'enum Java, sans changer les layouts C. L'option
+  de profil reste native jusqu'au raccord fluent C/Java ; pas d'activation implicite.
+
+Calcul dans algorithms/phase_retarget.cpp, mécanismes partagés dans detail/ et
+mêmes owners. Une tentative, espace retenu O(1), scratch physique borné ; permission
+indexée O(log M), hors coûts modèle/monde comptés au même grant. Pas de copie du
+guide/recherche. Continuité depuis position/vitesse observées, pas promesse de
+continuité en accélération/jerk que les modèles actuels ne décrivent pas tous.
+
+Alternatives rejetées : élargir silencieusement transition ; publier avant reçu ;
+inférer la capacité d'un nom ou des seuls endpoints d'un modèle opaque ; recalculer
+tout le chemin ; nouveau contrôleur de reprise. Les capacités absentes gardent le
+repli arrêt, sans les retirer du périmètre restant.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+
+1. [ROS 2 Control, Trajectory Replacement, rolling](https://control.ros.org/master/doc/ros2_controllers/joint_trajectory_controller/doc/trajectory.html#trajectory-replacement) :
+   ancrage temporel et préfixe exécuté. Documentation de développement, sans
+   garantie sur les contacts/corps RGN ; aucune dépendance ROS ajoutée.
+2. [Berscheid et Kröger, RSS 2021](https://arxiv.org/pdf/2105.04830) : génération
+   depuis l'état courant sous contraintes. Son modèle accélération/jerk n'est pas
+   importé ; aucune optimalité ou régularité d'ordre trois revendiquée.
+3. [Fox, Burgard et Thrun, 1997](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) :
+   atteignabilité, préférence et repli physique restent distincts. Le modèle
+   synchro-drive ne valide pas les mouvements génériques RGN.
+4. [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+   invariants de publication/refus ; validation et effets inconnus ne sont pas
+   un rollback de l'autorité.
+
+Qualification avant tests : cinq catégories retarget-{journeys,capabilities,
+receipts,resources,epochs}, perturbations Ground/Volume, endpoint/deadline,
+physique/événements/target refusés, inconnu/interruption, quotas exacts/insuffisants,
+versions. Régressions directes recovery-policy/following/ForceHost et commande.
+
 #### Frontières de suite à conserver
 
 - La session conserve sa configuration sélectionnée, souvent repair, sans

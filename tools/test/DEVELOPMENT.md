@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P36c3, cibler `^rgn[.]navigation-retarget-` : journeys, capabilities,
+receipts, resources et epochs. Tester les petites perturbations en phase sur
+Ground/Volume, endpoint/deadline et continuité position/vitesse observées ; les
+capacités, événements, refus physiques et budgets ; les reçus inconnus/refusés,
+l'interruption et les versions modèle/monde/observation. Régressions directes
+recovery-policy/following, ForceHost et transport de commande. Reprendre les
+cibles correspondantes Windows/Linux dans les arbres existants ; option native
+explicitement activée, aucun paquet SDK supplémentaire.
+
 Pour P36c2, cibler `^rgn[.]navigation-recovery-policy-` : cinq catégories
 configuration, junctions, refusals, resources et authority. Elles vérifient
 la politique possédée par la chaîne native execution/recovery, les couches et
