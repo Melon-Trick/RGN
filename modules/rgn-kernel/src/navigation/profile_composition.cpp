@@ -4,10 +4,24 @@
 #include "../support/shared_resource_allocator.h"
 #include "../motion/smoothing/detail/settings.h"
 #include <limits>
+#include <array>
 #include <type_traits>
 
 namespace rgn {
 namespace navigation_detail {
+struct FollowingComposition {
+    FollowingComposition(const PathFollowingSettings& parameters,
+                         std::size_t policyBytes,
+                         std::pmr::memory_resource& memory)
+        : settings{parameters, {}, policyBytes, {}}, strategy(&memory),
+          axes{std::pmr::string(&memory), std::pmr::string(&memory), std::pmr::string(&memory)},
+          weights(&memory) {}
+    NavigationFollowingSettings settings;
+    std::pmr::string strategy;
+    std::array<std::pmr::string, 3> axes;
+    std::pmr::vector<double> weights;
+    bool linearSpecified{}, weightsSpecified{}, axesSpecified{};
+};
 struct ProfileComposition {
     explicit ProfileComposition(std::pmr::memory_resource& memory)
         : search(&memory), repair(&memory), passes(&memory) {}
@@ -19,6 +33,7 @@ struct ProfileComposition {
     std::optional<SteeringSettings> steering;
     std::optional<SteeringChoice> steeringChoice;
     std::optional<AvoidancePhaseSettings> steeringAvoidance;
+    std::shared_ptr<FollowingComposition> following;
     std::pmr::vector<std::pmr::string> passes;
     std::size_t keyBytes{};
 };
@@ -103,12 +118,13 @@ void NavigationProfileBuilder::compositionAllocationFailure() noexcept {
                              ? ConfigurationStatus::memoryLimit
                              : ConfigurationStatus::allocationFailure;
 }
-bool NavigationProfileBuilder::routeKey(bool incremental, std::string_view value) noexcept {
-    if (value.empty() || !value.data()) {
+bool NavigationProfileBuilder::compositionKey(std::pmr::string& key,
+                                              std::string_view value,
+                                              bool allowEmpty) noexcept {
+    if ((!allowEmpty && value.empty()) || (!value.empty() && !value.data())) {
         compositionStatus_ = ConfigurationStatus::invalidSettings;
         return false;
     }
-    auto& key = incremental ? composition_->repair : composition_->search;
     const auto remaining = composition_->keyBytes - key.size();
     if (value.size() > compositionLimits_.maximumKeyBytes - remaining) {
         compositionStatus_ = ConfigurationStatus::keyLimit;
@@ -117,7 +133,7 @@ bool NavigationProfileBuilder::routeKey(bool incremental, std::string_view value
     if (!chargeComposition() || !chargeComposition(value.size()))
         return false;
     try {
-        // K new characters: O(K) charged replacement, one of two fixed roles.
+        // K new characters: O(K) charged replacement of a fixed key role.
         // Peak includes old+new capacities; allocator/callback/refcount costs
         // and externally retained input blocks are separate.
         key.assign(value);
@@ -129,6 +145,9 @@ bool NavigationProfileBuilder::routeKey(bool incremental, std::string_view value
         compositionStatus_ = ConfigurationStatus::callbackFailure;
     }
     return false;
+}
+bool NavigationProfileBuilder::routeKey(bool incremental, std::string_view value) noexcept {
+    return compositionKey(incremental ? composition_->repair : composition_->search, value);
 }
 void NavigationProfileBuilder::selectSearch(std::string_view key, SearchLimits limits) noexcept {
     if (!enterComposition())
@@ -280,13 +299,130 @@ NavigationProfileBuilder::Smoothing::then(std::string_view key) noexcept {
 NavigationProfileBuilder& NavigationProfileBuilder::Smoothing::end() const noexcept {
     return owner_;
 }
+NavigationProfileBuilder::Following
+NavigationProfileBuilder::following(const PathFollowingSettings& settings,
+                                    std::size_t maximumPolicyBytes) & noexcept {
+    if (enterComposition()) {
+        CompositionScope scope{*this};
+        if (composition_->following || !settings.strategy.empty())
+            compositionStatus_ = ConfigurationStatus::invalidSettings;
+        else if (chargeComposition()) {
+            try {
+                // One selected family block, not inline key/vector shells in
+                // every profile. All new control/payload uses the existing PMR.
+                composition_->following =
+                    std::allocate_shared<navigation_detail::FollowingComposition>(
+                        detail::SharedResourceAllocator<navigation_detail::FollowingComposition>(
+                            compositionMemory_),
+                        settings,
+                        maximumPolicyBytes,
+                        *compositionMemory_);
+            } catch (const std::bad_alloc&) {
+                compositionAllocationFailure();
+            } catch (...) {
+                compositionStatus_ = ConfigurationStatus::callbackFailure;
+            }
+        }
+    }
+    return Following(*this);
+}
+void NavigationProfileBuilder::selectFollowingStrategy(std::string_view key) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->following || composition_->following->linearSpecified)
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (compositionKey(composition_->following->strategy, key))
+        composition_->following->linearSpecified = true;
+}
+void NavigationProfileBuilder::selectFollowingWeights(std::span<const double> weights) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->following || composition_->following->weightsSpecified) {
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+        return;
+    }
+    if (weights.size() > compositionLimits_.maximumFollowingWeights) {
+        compositionStatus_ = ConfigurationStatus::collectionLimit;
+        return;
+    }
+    if (!chargeComposition() || !chargeComposition(weights.size()))
+        return;
+    try {
+        auto& selected = *composition_->following;
+        // W input weights: O(W) copy/time and retained PMR payload once.
+        // Shape/order validation and output-table publication remain in the
+        // existing native resolver; allocator/retirement costs are separate.
+        selected.weights.assign(weights.begin(), weights.end());
+        selected.settings.weights = selected.weights;
+        selected.weightsSpecified = true;
+    } catch (const std::bad_alloc&) {
+        compositionAllocationFailure();
+    } catch (...) {
+        compositionStatus_ = ConfigurationStatus::callbackFailure;
+    }
+}
+void NavigationProfileBuilder::selectFollowingAxes(PathSteeringAxes axes) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->following || composition_->following->axesSpecified) {
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+        return;
+    }
+    auto& selected = *composition_->following;
+    const std::array<std::string_view, 3> keys{axes.radial, axes.tangential, axes.facing};
+    for (std::size_t index = 0; index < keys.size(); ++index)
+        if (!compositionKey(selected.axes[index], keys[index], true))
+            return;
+    axes.radial = selected.axes[0];
+    axes.tangential = selected.axes[1];
+    axes.facing = selected.axes[2];
+    selected.settings.oriented = axes;
+    selected.axesSpecified = true;
+}
+void NavigationProfileBuilder::selectGuideRecovery(std::size_t maximumPhases) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->following)
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition())
+        composition_->following->settings.selection.maximumRecoveryPhases = maximumPhases;
+}
+NavigationProfileBuilder::Following
+NavigationProfileBuilder::Following::linear(std::string_view key) noexcept {
+    owner_.selectFollowingStrategy(key);
+    return *this;
+}
+NavigationProfileBuilder::Following
+NavigationProfileBuilder::Following::weights(std::span<const double> values) noexcept {
+    owner_.selectFollowingWeights(values);
+    return *this;
+}
+NavigationProfileBuilder::Following
+NavigationProfileBuilder::Following::axes(PathSteeringAxes axes) noexcept {
+    owner_.selectFollowingAxes(axes);
+    return *this;
+}
+NavigationProfileBuilder::Following
+NavigationProfileBuilder::Following::guideRecovery(std::size_t maximumPhases) noexcept {
+    owner_.selectGuideRecovery(maximumPhases);
+    return *this;
+}
+NavigationProfileBuilder& NavigationProfileBuilder::Following::end() const noexcept {
+    return owner_;
+}
+
 NavigationCompositionStatistics NavigationProfileBuilder::compositionStatistics() const noexcept {
     return {compositionWorkUsed_,
             composition_ ? composition_->keyBytes : 0,
             composition_ ? composition_->passes.size() : 0,
             compositionMemory_ ? compositionMemory_->resident() : 0,
             compositionMemory_ ? compositionMemory_->peak() : 0,
-            compositionMemory_ ? sizeof(QuotaResource) : 0};
+            compositionMemory_ ? sizeof(QuotaResource) : 0,
+            composition_ && composition_->following ? composition_->following->weights.size() : 0};
 }
 
 NavigationProfileBuilder::CompositionPreparation
@@ -312,7 +448,8 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
         // K key characters, P passes: O(K+P+1) charged standard adaptation, then
         // the SAME native layer resolver. Standard capacities/publication and
         // callback/model costs are not composition-PMR bytes or a RSS claim.
-        // Fixed steering values/one recipe handle add O(1) copies; no current
+        // Following weight/axis views and fixed steering/recipe handles add
+        // O(1) binding; following's linear key uses the charged key adapter. No current
         // observation or physical authority is retained by these setup blocks.
         charge();
         NavigationOverrides changes;
@@ -338,6 +475,16 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
         if (composition_->steeringAvoidance) {
             charge();
             changes.steeringAvoidance = composition_->steeringAvoidance;
+        }
+        if (composition_->following) {
+            charge();
+            const auto& following = *composition_->following;
+            changes.following = following.settings;
+            if (following.linearSpecified)
+                changes.following->selection.strategy = copied(following.strategy);
+            // Axis/weight views borrow this pinned setup block only through
+            // synchronous resolveProfile. Its native resolver copies/validates
+            // their payload under the same terminal grant and output limits.
         }
         std::optional<NavigationRepairSettings> repair;
         if (composition_->repairLimits)

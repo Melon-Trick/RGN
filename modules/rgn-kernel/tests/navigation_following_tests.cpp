@@ -78,6 +78,30 @@ config(const NavigationSettings& s, WorkBudget& work, std::pmr::memory_resource&
     require(bool(result.configuration), "owned effective following configuration");
     return std::move(*result.configuration);
 }
+NavigationConfiguration fluentConfig(const NavigationSettings& settings,
+                                     WorkBudget& work,
+                                     std::pmr::memory_resource& memory) {
+    auto common = settings;
+    common.following.reset();
+    auto captured = NavigationConfigurationBuilder()
+                        .common(common, {60, 1})
+                        .requestPolicy({})
+                        .capture({8192, 16, 32, 32, 64, 1 << 20}, work, memory);
+    require(bool(captured.input), "fluent following common input");
+    NavigationProfileBuilder builder(
+        *captured.input, {63, 1}, {61, 1}, {4096, 0, 65536, 8}, work, memory);
+    auto parameters = settings.following->selection;
+    parameters.strategy.clear();
+    auto chain = builder.following(parameters, settings.following->maximumPolicyBytes)
+                     .linear(settings.following->selection.strategy)
+                     .weights(settings.following->weights)
+                     .guideRecovery(settings.following->selection.maximumRecoveryPhases);
+    if (settings.following->oriented)
+        chain.axes(*settings.following->oriented);
+    auto result = builder.build(limits, work, memory);
+    require(bool(result.profile), "fluent following physical profile");
+    return std::move(result.profile->configuration);
+}
 struct Chain final : MovementSource {
     std::array<MovementState, 5> states{{{{0, 2, 0}, {}, {}, 0},
                                          {{2, 2, 0}, {}, {}, 0},
@@ -167,7 +191,8 @@ struct Fixture {
                      bool vertical = false,
                      std::size_t goal = 4,
                      ForceCoordination* coordination = nullptr,
-                     std::size_t recoveryPhases = 0)
+                     std::size_t recoveryPhases = 0,
+                     bool fluent = false)
         : options([&] {
               auto s = settings(persistent);
               s.following->maximumPolicyBytes = policyBytes;
@@ -176,7 +201,8 @@ struct Fixture {
               s.following->selection.maximumRecoveryPhases = recoveryPhases;
               return s;
           }()),
-          configuration(config(options, setup, memory)),
+          configuration(fluent ? fluentConfig(options, setup, memory)
+                               : config(options, setup, memory)),
           source(std::make_shared<Chain>(ground, vertical)),
           world(std::make_shared<SceneWorld>(
               BoxBodyWorld{
@@ -606,10 +632,18 @@ void composition() {
                     "static preparation grant does not replace original execution grant");
     }
 }
-void recoveryOnSmoothedGuide() {
+void recoveryOnSmoothedGuide(bool fluent = false) {
     for (const auto persistent : {false, true}) {
-        Fixture f(
-            persistent, 65536, steeringAlgorithms::seek, {}, !persistent, false, 4, nullptr, 1);
+        Fixture f(persistent,
+                  65536,
+                  steeringAlgorithms::seek,
+                  {},
+                  !persistent,
+                  false,
+                  4,
+                  nullptr,
+                  1,
+                  fluent);
         const auto original = f.prepared()->revision();
         const std::array<std::size_t, 1> retained{1};
         WorkBudget smooth(credits), prepare(credits);
@@ -3493,6 +3527,8 @@ int main(int argc, char** argv) {
             configuration();
         else if (c == "composition")
             composition();
+        else if (c == "fluent-recovery")
+            recoveryOnSmoothedGuide(true);
         else if (c == "recovery")
             recoveryOnSmoothedGuide();
         else if (c == "transactions")

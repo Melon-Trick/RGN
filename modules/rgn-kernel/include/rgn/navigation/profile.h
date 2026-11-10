@@ -60,10 +60,13 @@ struct NavigationProfileBuild {
 };
 struct NavigationCompositionLimits {
     std::size_t maximumKeyBytes, maximumPasses, maximumBytes;
+    // Zero disables new weight capture; inherited following is unchanged.
+    std::size_t maximumFollowingWeights{};
 };
 struct NavigationCompositionStatistics {
     std::uint64_t work{};
     std::size_t keyBytes{}, passes{}, residentBytes{}, peakBytes{}, quotaControlBytes{};
+    std::size_t followingWeights{};
 };
 namespace navigation_detail {
 struct ProfileComposition;
@@ -112,6 +115,20 @@ public:
         explicit Steering(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
         NavigationProfileBuilder& owner_;
     };
+    class Following {
+    public:
+        Following linear(std::string_view) noexcept;
+        Following weights(std::span<const double>) noexcept;
+        Following axes(PathSteeringAxes) noexcept;
+        // Existing guide bridge cap only, not a global replan policy.
+        Following guideRecovery(std::size_t maximumPhases) noexcept;
+        NavigationProfileBuilder& end() const noexcept;
+
+    private:
+        friend class NavigationProfileBuilder;
+        explicit Following(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
+        NavigationProfileBuilder& owner_;
+    };
     NavigationProfileBuilder() = default;
     // Input contains common and optionally the SAME profile revision (catalogue/
     // selection allowed). Subchains must be disjoint from captured profile
@@ -137,6 +154,10 @@ public:
     // view or execution is retained. All inherited upstreams outlive all owners.
     Steering steering(const SteeringSettings&) & noexcept;
     Steering steering(const SteeringSettings&) && = delete;
+    // Parameters have an empty strategy. Keys/weights/axes are copied by the
+    // subchain; following remains one whole native resolver section.
+    Following following(const PathFollowingSettings&, std::size_t maximumPolicyBytes) & noexcept;
+    Following following(const PathFollowingSettings&, std::size_t) && = delete;
     NavigationCompositionStatistics compositionStatistics() const noexcept;
     // Legacy snapshots keep their original resolution contract. Composition
     // resolves input and repair under the same work/table limits. A published
@@ -154,7 +175,12 @@ private:
     void leaveComposition() noexcept;
     bool chargeComposition(std::size_t = 1) noexcept;
     void compositionAllocationFailure() noexcept;
+    bool compositionKey(std::pmr::string&, std::string_view, bool allowEmpty = false) noexcept;
     bool routeKey(bool incremental, std::string_view) noexcept;
+    void selectFollowingStrategy(std::string_view) noexcept;
+    void selectFollowingWeights(std::span<const double>) noexcept;
+    void selectFollowingAxes(PathSteeringAxes) noexcept;
+    void selectGuideRecovery(std::size_t) noexcept;
     void selectSearch(std::string_view, SearchLimits) noexcept;
     void selectRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
     void appendSmoothing(std::string_view) noexcept;

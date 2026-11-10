@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <utility>
 #include <type_traits>
+#include <tuple>
 
 namespace {
 using namespace rgn;
@@ -30,6 +31,12 @@ template <class Builder>
 constexpr bool temporarySteering = requires(Builder&& value, const SteeringSettings& settings) {
     std::move(value).steering(settings);
 };
+template <class Builder>
+constexpr bool temporaryFollowing =
+    requires(Builder&& value, const PathFollowingSettings& settings) {
+        std::move(value).following(settings, std::size_t{});
+    };
+static_assert(!temporaryFollowing<NavigationProfileBuilder>);
 static_assert(!temporaryRouting<NavigationProfileBuilder>
               && !temporarySmoothing<NavigationProfileBuilder>
               && !temporarySteering<NavigationProfileBuilder>);
@@ -923,6 +930,200 @@ void consumers() {
                                memory);
     require(!rejected.plan, "unknown search explicitly rejected by its real registry");
 }
+constexpr NavigationCompositionLimits followingComposeLimits{4096, 8, 65536, 8};
+const std::array<double, 3> followingWeights{1, .5, 0};
+PathFollowingSettings followingParameters() {
+    return {"", 1, 1000, 8, 8, 32, 8, 512, 65536};
+}
+void configureFollowing(NavigationProfileBuilder& builder) {
+    builder.steering(localSettings())
+        .end()
+        .following(followingParameters(), 65536)
+        .linear(steeringAlgorithms::seek)
+        .weights(followingWeights)
+        .guideRecovery(2)
+        .end();
+}
+void followingValues() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget capture(credits), setup(credits), terminal(credits);
+    NavigationProfileBuilder builder(
+        input(capture, memory), {2, 1}, {3, 1}, followingComposeLimits, setup, memory);
+    configureFollowing(builder);
+    builder.routing().repair(searchAlgorithms::dStarLite, {65536, 32}, {5, 1});
+    auto result = builder.build(limits, terminal, memory);
+    require(result.profile && result.profile->repair, "fluent following snapshots");
+    const auto& value = *result.profile->configuration.values().following;
+    require(value.selection.strategy == steeringAlgorithms::seek && value.weights.size() == 3
+                && value.weights[1] == .5 && value.selection.maximumRecoveryPhases == 2
+                && value.maximumPolicyBytes == 65536,
+            "owned following values reach the common resolver");
+    require(result.profile->configuration.origins().following == ConfigurationOrigin::profile
+                && result.profile->repair->followingStatistics().sharedTable,
+            "whole section origin and shared repair table");
+    require(builder.compositionStatistics().followingWeights == 3,
+            "weights measured separately from passes");
+    auto steering = localSettings();
+    steering.facing = SteeringFacingSettings{1, 4, 8};
+    NavigationProfileBuilder oriented(
+        input(capture, memory), {2, 2}, {3, 2}, followingComposeLimits, setup, memory);
+    auto parameters = followingParameters();
+    parameters.lookAheadDistance = 0;
+    parameters.maximumLookAheadPhases = 0;
+    std::string radial(steeringAlgorithms::seek), facing(steeringAlgorithms::faceTarget);
+    oriented.steering(steering).end().following(parameters, 65536).axes({radial, {}, facing}).end();
+    radial.assign("changed");
+    facing.clear();
+    auto axes = oriented.build(limits, terminal, memory);
+    require(axes.profile
+                && axes.profile->configuration.values().following->oriented->radial
+                       == steeringAlgorithms::seek
+                && axes.profile->configuration.values().following->oriented->facing
+                       == steeringAlgorithms::faceTarget,
+            "oriented axis keys owned even without a linear strategy");
+}
+void followingOwnership() {
+    rgn_tests::TrackingResource outputMemory;
+    WorkBudget terminal(credits);
+    std::optional<NavigationProfile> result;
+    {
+        rgn_tests::TrackingResource setupMemory;
+        {
+            WorkBudget capture(credits), setup(credits);
+            NavigationProfileBuilder builder(input(capture, setupMemory),
+                                             {2, 1},
+                                             {3, 1},
+                                             followingComposeLimits,
+                                             setup,
+                                             setupMemory);
+            std::vector<double> weights{1, .5, 0};
+            std::string key(steeringAlgorithms::seek);
+            builder.steering(localSettings())
+                .end()
+                .following(followingParameters(), 65536)
+                .linear(key)
+                .weights(weights)
+                .guideRecovery(1);
+            key.clear();
+            weights.assign(128, -1);
+            weights.clear();
+            weights.shrink_to_fit();
+            result = std::move(builder.build(limits, terminal, outputMemory).profile);
+        }
+        require(result && setupMemory.live == 0,
+                "published following owns data beyond setup PMR and temporaries");
+    }
+    require(result->configuration.values().following->weights[1] == .5
+                && result->configuration.values().following->selection.strategy
+                       == steeringAlgorithms::seek,
+            "no source key or weight span survives in the result");
+}
+void followingValidity() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget capture(credits), setup(credits), terminal(credits);
+    auto source = input(capture, memory);
+    for (unsigned fault = 0; fault < 5; ++fault) {
+        NavigationProfileBuilder builder(
+            source, {2, 1}, {3, 1}, followingComposeLimits, setup, memory);
+        builder.steering(localSettings());
+        auto parameters = followingParameters();
+        if (fault == 0)
+            parameters.strategy = std::string(steeringAlgorithms::seek);
+        auto chain = builder.following(parameters, 65536);
+        chain.linear(steeringAlgorithms::seek).weights(followingWeights);
+        if (fault == 1)
+            chain.weights(followingWeights);
+        if (fault == 2)
+            chain.linear(steeringAlgorithms::seek);
+        if (fault == 3)
+            builder.following(followingParameters(), 65536);
+        if (fault == 4)
+            chain.guideRecovery(1).axes({{}, {}, steeringAlgorithms::faceTarget});
+        require(builder.build(limits, terminal, memory).status
+                    == ConfigurationStatus::invalidSettings,
+                "duplicate/misconfigured following input never publishes a profile");
+    }
+    NavigationProfileBuilder invalid(source, {2, 1}, {3, 1}, followingComposeLimits, setup, memory);
+    const std::array<double, 2> unordered{.25, .5};
+    invalid.steering(localSettings())
+        .end()
+        .following(followingParameters(), 65536)
+        .linear(steeringAlgorithms::seek)
+        .weights(unordered);
+    require(invalid.build(limits, terminal, memory).status == ConfigurationStatus::invalidSettings,
+            "canonical native weight validation not duplicated or bypassed");
+    auto deniedInput = input(capture, memory, {});
+    NavigationProfileBuilder denied(
+        deniedInput, {2, 1}, {3, 1}, followingComposeLimits, setup, memory);
+    configureFollowing(denied);
+    auto profile = denied.build(limits, terminal, memory);
+    require(bool(profile.profile),
+            "trusted profile section is distinct from future request permission");
+    NavigationOverrides changes;
+    changes.following = profile.profile->configuration.values().following;
+    require(profile.profile->request({changes, {6, 1}}, limits, terminal, memory).status
+                == ConfigurationStatus::forbiddenOverride,
+            "following chain never grants request replacement permission");
+}
+void followingResources() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget capture(credits);
+    auto source = input(capture, memory);
+    auto run = [&](NavigationCompositionLimits caps,
+                   std::uint64_t setupCredits,
+                   std::uint64_t terminalCredits,
+                   NavigationResolutionLimits outputCaps) {
+        WorkBudget setup(setupCredits), terminal(terminalCredits);
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, caps, setup, memory);
+        configureFollowing(builder);
+        const auto statistics = builder.compositionStatistics();
+        auto result = builder.build(outputCaps, terminal, memory);
+        return std::tuple{std::move(result), statistics, terminal.used()};
+    };
+    auto [measured, statistics, terminalWork] =
+        run(followingComposeLimits, credits, credits, limits);
+    require(bool(measured.profile), "following resource baseline");
+    auto exact = followingComposeLimits;
+    exact.maximumBytes = statistics.peakBytes;
+    exact.maximumKeyBytes = statistics.keyBytes;
+    exact.maximumFollowingWeights = statistics.followingWeights;
+    auto output = limits;
+    output.maximumFollowingBytes = measured.memory.followingPeakBytes;
+    auto [pass, same, used] = run(exact, statistics.work, terminalWork, output);
+    require(pass.profile && used == terminalWork && same.peakBytes == statistics.peakBytes,
+            "setup/output bytes, key/weight counts and both work grants exact");
+    for (unsigned fault = 0; fault < 6; ++fault) {
+        auto cap = exact;
+        auto out = output;
+        auto setupWork = statistics.work, runtimeWork = terminalWork;
+        if (fault == 0)
+            --cap.maximumBytes;
+        if (fault == 1)
+            --cap.maximumKeyBytes;
+        if (fault == 2)
+            --cap.maximumFollowingWeights;
+        if (fault == 3)
+            --setupWork;
+        if (fault == 4)
+            --runtimeWork;
+        if (fault == 5)
+            --out.maximumFollowingBytes;
+        auto [refused, ignored, spent] = run(cap, setupWork, runtimeWork, out);
+        require(!refused.profile
+                    && (refused.status == ConfigurationStatus::memoryLimit
+                        || refused.status == ConfigurationStatus::keyLimit
+                        || refused.status == ConfigurationStatus::collectionLimit
+                        || refused.status == ConfigurationStatus::workLimit),
+                "each insufficient public resource refuses atomically");
+    }
+    std::printf(
+        "fluent following setupWork=%llu setupPeak=%zu terminalWork=%llu followingPeak=%zu\n",
+        static_cast<unsigned long long>(statistics.work),
+        statistics.peakBytes,
+        static_cast<unsigned long long>(terminalWork),
+        measured.memory.followingPeakBytes);
+}
+
 }
 namespace rgn_tests {
 void profileFluent(std::string_view category) {
@@ -940,5 +1141,23 @@ void profileFluent(std::string_view category) {
         require(false, "unknown fluent category");
     std::printf(
         "native profile fluent %.*s: passed\n", static_cast<int>(category.size()), category.data());
+}
+}
+
+namespace rgn_tests {
+void profileFollowing(std::string_view category) {
+    if (category == "values")
+        followingValues();
+    else if (category == "ownership")
+        followingOwnership();
+    else if (category == "validity")
+        followingValidity();
+    else if (category == "resources")
+        followingResources();
+    else
+        require(false, "unknown fluent following category");
+    std::printf("native following chain %.*s: passed\n",
+                static_cast<int>(category.size()),
+                category.data());
 }
 }
