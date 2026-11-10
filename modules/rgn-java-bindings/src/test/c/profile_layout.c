@@ -62,7 +62,8 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnHostMovementPrediction, extension);
     COMPOSITION_LAYOUT(RgnHostMovementCandidate, priority);
     COMPOSITION_LAYOUT(RgnHostMovementSample, hasContact);
-    COMPOSITION_LAYOUT(RgnHostMovementDefinition, user);
+    COMPOSITION_LAYOUT(RgnHostMovementCubicReference, controls);
+    COMPOSITION_LAYOUT(RgnHostMovementDefinition, retarget);
     COMPOSITION_LAYOUT(RgnProfileHostMovement, duration);
     COMPOSITION_LAYOUT(RgnProfileMovementExtensions, modelCount);
 #undef COMPOSITION_LAYOUT

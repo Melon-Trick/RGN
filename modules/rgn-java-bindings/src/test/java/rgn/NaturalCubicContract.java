@@ -10,17 +10,37 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.following.ProfileFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.movement.Contact;
+import rgn.movement.HostMovementModel;
+import rgn.movement.HostMovementModel.Callbacks;
+import rgn.movement.HostMovementModel.Candidate;
+import rgn.movement.HostMovementModel.Capabilities;
+import rgn.movement.HostMovementModel.CubicReference;
+import rgn.movement.HostMovementModel.Program;
+import rgn.movement.HostMovementModel.Request;
+import rgn.movement.HostMovementModel.Result;
+import rgn.movement.HostMovementModel.Sample;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator.Validation;
+import rgn.movement.Observation;
+import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.context.AgentPlanRequest;
+import rgn.navigation.context.NavigationContext;
 import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.NavigationRecovery;
+import rgn.navigation.execution.NavigationRecovery.Continuation;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.NavigationProfile.HostedMove;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumePlanner;
@@ -31,6 +51,9 @@ import rgn.support.Status;
 public final class NaturalCubicContract {
     private static final double ERROR = 1e-6;
     private static final long WORK = 1 << 22;
+    private static final Vec3 ZERO = new Vec3(0, 0, 0);
+    private static final Revision HOST_MODEL = new Revision(3, 1);
+    private static final long HOST_CUBIC_PROGRAM = 271;
     private static final PlanSmoothing.Natural NATURAL = new PlanSmoothing.Natural(4, ERROR);
     private static final PlanSmoothing.Limits LIMITS =
         new PlanSmoothing.Limits(2, 4096, 64, 32, 1, 4, 1 << 20, 1 << 20);
@@ -47,6 +70,8 @@ public final class NaturalCubicContract {
         resources(planner);
         compositionAndBorrow(planner);
         invalidBorrow(planner);
+        hostedReferences();
+        hostedRetarget();
         System.out.println(
             "PASS natural cubic: mathematics/execution, refusals, profiles, resources, composition/borrow");
     }
@@ -116,6 +141,224 @@ public final class NaturalCubicContract {
                     <= ERROR,
                 "C2 physical-time join");
         }
+    }
+
+    private static final class HostedCubic implements Callbacks {
+        @Override
+        public Result<Program> predict(Request request, Vec3 gravity, long available) {
+            return new Result<>(Status.READY,
+                new Program(ZERO, ZERO, 1, 7, Contact.ENDPOINT_SUPPORT, HOST_CUBIC_PROGRAM), 1);
+        }
+
+        CubicReference reference(Candidate candidate) {
+            require(candidate.phase().model().equals(HOST_MODEL)
+                    && candidate.phase().extension() == HOST_CUBIC_PROGRAM
+                    && candidate.priority() == 7 && candidate.body() == 42,
+                "capability sees the prepared program and its identity");
+            var phase = candidate.phase();
+            var displacement = add(phase.terminal().position(), scale(phase.initial().position(), -1));
+            double third = phase.duration() / 3;
+            return new CubicReference(ZERO, scale(phase.initial().velocity(), third),
+                add(displacement, scale(phase.terminal().velocity(), -third)), displacement);
+        }
+
+        @Override
+        public Result<Sample> sample(Candidate candidate, double elapsed, long available) {
+            var phase = candidate.phase();
+            double duration = phase.duration();
+            double t = elapsed / duration;
+            var start = phase.initial();
+            var end = phase.terminal();
+            var d = add(end.position(), scale(start.position(), -1));
+            var a = add(scale(d, -2), scale(add(start.velocity(), end.velocity()), duration));
+            var b = add(scale(d, 3), scale(add(scale(start.velocity(), 2), end.velocity()), -duration));
+            var position = add(start.position(), add(scale(a, t * t * t),
+                add(scale(b, t * t), scale(start.velocity(), elapsed))));
+            var velocity = add(start.velocity(), scale(add(scale(a, 3 * t * t), scale(b, 2 * t)), 1 / duration));
+            var acceleration = scale(add(scale(a, 6 * t), scale(b, 2)), 1 / (duration * duration));
+            // Use the exact endpoints of the same polynomial. Evaluation at
+            // t=1 can otherwise cancel past a zero-width face of the hull.
+            var state = elapsed == 0 ? start : elapsed == duration ? end
+                : new State(position, velocity, start.support(), start.hostState());
+            return new Result<>(Status.READY,
+                new Sample(state, acceleration, false), 1);
+        }
+
+        @Override
+        public Result<Bounds> bounds(Candidate candidate, double begin, double end, long available) {
+            // The full control hull conservatively encloses any subinterval.
+            var curve = reference(candidate);
+            var origin = candidate.phase().initial().position();
+            var lower = origin;
+            var upper = origin;
+            for (var control : List.of(curve.first(), curve.second(), curve.end())) {
+                var point = add(origin, control);
+                lower = new Vec3(Math.min(lower.x(), point.x()), Math.min(lower.y(), point.y()), Math.min(lower.z(), point.z()));
+                upper = new Vec3(Math.max(upper.x(), point.x()), Math.max(upper.y(), point.y()), Math.max(upper.z(), point.z()));
+            }
+            return new Result<>(Status.READY, new Bounds(lower, upper), 1);
+        }
+    }
+
+    private static NavigationContext hostedContext(VolumeRequest fixture, Host host) {
+        var limits = fixture.limits();
+        var setup = new NavigationContext.Volume(fixture.world(), fixture.domain(), fixture.variants(),
+            new NavigationContext.VolumeSource(limits.sourceBytes(), limits.sourceScratchBytes(), limits.proposalsPerState()),
+            new NavigationContext.GeometryLimits(limits.volumeTemporaryBytes(), limits.volumeRetainedBytes(), limits.volumeCells()));
+        return NavigationContext.volume(setup, host::classify,
+            new NavigationContext.Limits(1, 1, 1, 65536, WORK, 8192, 8192));
+    }
+
+    private static AgentPlanRequest hostedRequest(NavigationContext context, Host host,
+                                                   VolumeRequest fixture, HostMovementModel model) {
+        var recovery = new NavigationRecovery(Optional.of(new NavigationRecovery.DeviationLimits(.125, .125)),
+            Continuation.STOP, Continuation.STOP, true);
+        var settings = NavigationContextContract.chainSettings(WORK, 65536, 16, 8192);
+        try (var builder = NavigationProfile.profile(settings);
+             var profile = builder.movements(List.of(new HostedMove("host.cubic", model, 100, 2)), List.of("host.cubic"))
+                 .routing(fixture.settings().strategy())
+                 .execution(fixture.settings().execution())
+                 .limits(new NavigationProfile.Limits(1024, 2048, 1 << 22, 1 << 20, 1 << 20, 128,
+                     1 << 20, 1 << 20, 65536))
+                 .smoothing(natural())
+                 .steering(ProfileCompositionContract.steeringSettings()).end()
+                 .following(new ProfileFollowing.Parameters(
+                     1, 64, new ProfileFollowing.Limits(2, 4, 8, 3, 128, 65536, 65536), Optional.empty()))
+                 .linear("rgn.seek").weights(List.of(1., .5, 0.)).guideRecovery(4).end()
+                 .execution(new NavigationSections.Execution(ERROR, ERROR, ERROR, .125, 65536, Optional.of(recovery)))
+                 .end()
+                 .resolve(new Revision(201, 1))) {
+            return context.agent(fixture.body(), new AgentPlanRequest.Limits(4096))
+                .usingProfile(profile)
+                .in(new AgentPlanRequest.World(fixture.world(), fixture.gravity(), host))
+                .from(fixture.start()).goal(fixture.goal());
+        } catch (PlanningException failure) {
+            throw new AssertionError("hosted profile " + failure.compositionReport(), failure);
+        }
+    }
+
+    private enum ReferenceResponse { ABSENT, EXACT, BAD_ENDPOINT, NONFINITE, THROWS }
+
+    private static void hostedReferences() {
+        var fixture = VolumeContract.fixture(4096, 1 << 20, VolumeContract.GOAL);
+        var host = new Host();
+        var callbacks = new HostedCubic();
+        try (var context = hostedContext(fixture, host)) {
+            for (var response : ReferenceResponse.values()) {
+                var calls = new int[1];
+                var capabilities = response == ReferenceResponse.ABSENT ? Capabilities.NONE
+                    : new Capabilities(candidate -> {
+                        ++calls[0];
+                        require(candidate.source().equals(fixture.world()), "reference source revision");
+                        var exact = callbacks.reference(candidate);
+                        return switch (response) {
+                            case EXACT -> exact;
+                            case BAD_ENDPOINT -> new CubicReference(ZERO, exact.first(), exact.second(), ZERO);
+                            case NONFINITE -> new CubicReference(ZERO, new Vec3(Double.NaN, 0, 0), exact.second(), exact.end());
+                            case THROWS -> throw new IllegalStateException("host reference failure");
+                            case ABSENT -> throw new AssertionError("no stub for absent capability");
+                        };
+                    }, null);
+                try (var model = HostMovementModel.create(HOST_MODEL, false, 4096, callbacks, capabilities);
+                     var request = hostedRequest(context, host, fixture, model);
+                     var plan = request.open(fixture.request(), WORK)) {
+                    var report = NavigationContextContract.ready(plan);
+                    require(report.phases() >= 2 && report.phases() <= LIMITS.maximumSpan(), "hosted multi-phase path");
+                    var result = plan.smooth(input(plan, WORK));
+                    require(result.status() == Status.READY && result.committed(), "hosted smoothing " + result);
+                    require(result.changed() == (response == ReferenceResponse.EXACT), "hosted reference " + response);
+                    require((calls[0] > 0) == (response != ReferenceResponse.ABSENT), "capability dispatch " + response);
+                    if (result.changed())
+                        checkNatural(phases(plan));
+                }
+            }
+        }
+    }
+
+    private enum RetargetResponse { PERMIT, REFUSE, THROWS }
+
+    private static void hostedRetarget() {
+        var fixture = VolumeContract.fixture(4096, 1 << 20, VolumeContract.GOAL);
+        var host = new Host();
+        var callbacks = new HostedCubic();
+        try (var context = hostedContext(fixture, host)) {
+            for (var response : RetargetResponse.values()) {
+                var requests = new ArrayList<Candidate>();
+                var capabilities = new Capabilities(null, (active, elapsed, replacement) -> {
+                    requests.add(replacement);
+                    require(active.body() == fixture.body() && active.source().equals(fixture.world())
+                            && replacement.source().equals(active.source())
+                            && replacement.phase().model().equals(active.phase().model())
+                            && replacement.phase().extension() == active.phase().extension()
+                            && replacement.phase().terminal().equals(active.phase().terminal())
+                            && elapsed > 0 && replacement.phase().duration() == active.phase().duration() - elapsed,
+                        "candidate pair preserves program and deadline");
+                    if (response == RetargetResponse.THROWS)
+                        throw new IllegalStateException("host retarget failure");
+                    return response == RetargetResponse.PERMIT;
+                });
+                try (var model = HostMovementModel.create(HOST_MODEL, false, 4096, callbacks, capabilities);
+                     var request = hostedRequest(context, host, fixture, model);
+                     var plan = request.open(fixture.request(), WORK)) {
+                    NavigationContextContract.ready(plan);
+                    driveRetarget(fixture, plan, response, requests);
+                }
+            }
+        }
+    }
+
+    private static void driveRetarget(VolumeRequest fixture, NavigationPlan plan, RetargetResponse response,
+                                      List<Candidate> requests) {
+        var guide = plan.followingGuide().orElseThrow();
+        var executionRevision = new Revision(67, 1);
+        var permissions = new PathFollowing.Permissions(guide, new Revision(65, 1), List.of(0L), List.of());
+        var admission = plan.follow(new PathFollowing.Request(permissions, new Revision(66, 1),
+            executionRevision, 65536, 4096, WORK));
+        require(admission.committed(), "hosted following " + admission);
+        var execution = admission.execution().orElseThrow();
+        var driver = new ExecutionDriver(fixture.body(), fixture.world(), fixture.start());
+        driver.acceptRetarget = true;
+        var begin = execution.propose(driver.current, .125).command().orElseThrow();
+        require(begin.kind() == CommandKind.BEGIN, "begin hosted phase");
+        execution.acknowledge(driver.apply(begin, null));
+        var step = execution.propose(driver.current, .125).command().orElseThrow();
+        require(step.kind() == CommandKind.ADVANCE && !step.phaseFinal(), "advance inside hosted phase");
+        execution.acknowledge(driver.apply(step, ExecutionDriver.references(execution, step)));
+
+        var prior = driver.current;
+        var state = prior.state();
+        var displaced = new State(state.position(), add(state.velocity(), new Vec3(0, 0, .01)),
+            state.support(), state.hostState());
+        driver.current = new Observation(prior.body(), prior.source(), prior.version() + 1, prior.time(),
+            displaced, prior.owner());
+        var proposal = execution.propose(driver.current, .125);
+        require(requests.size() == 1 && requests.getFirst().phase().initial().equals(displaced),
+            "native recovery consults the model with the actual observed state: " + requests + ", " + proposal);
+        if (response != RetargetResponse.PERMIT) {
+            require(proposal.command().isEmpty() && proposal.report().authority() == Authority.OWNED
+                    && proposal.report().interruptionRequested(), "model refusal retains authority " + proposal);
+            var stop = execution.propose(driver.current, .125).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT, "retarget refusal schedules a stop");
+            require(execution.acknowledge(driver.apply(stop, null)).authority() == Authority.FREE,
+                "observed stop releases the original authority");
+            return;
+        }
+        var replacement = proposal.command().orElseThrow();
+        require(replacement.kind() == CommandKind.RETARGET && replacement.execution().equals(executionRevision)
+                && replacement.phase().equals(requests.getFirst().phase()),
+            "prepared suffix reaches the original authority");
+        require(execution.acknowledge(driver.apply(replacement, null)).authority() == Authority.OWNED
+                && driver.current.state().equals(displaced) && driver.current.time() == prior.time(),
+            "applied retarget preserves observed time, state and owner");
+        var advance = execution.propose(driver.current, .125).command().orElseThrow();
+        require(advance.kind() == CommandKind.ADVANCE && advance.begin() == 0
+                && advance.phase().equals(replacement.phase()), "advance starts the replacement local clock");
+        execution.acknowledge(driver.apply(advance, ExecutionDriver.references(execution, advance)));
+        execution.requestInterruption();
+        var stop = execution.propose(driver.current, .125).command().orElseThrow();
+        require(stop.kind() == CommandKind.INTERRUPT
+                && execution.acknowledge(driver.apply(stop, null)).authority() == Authority.FREE,
+            "the original owner releases after the stop receipt");
     }
     private static void mathematicsAndExecution(VolumePlanner planner) {
         var request = VolumeContract.fixture(4096, 1 << 20, VolumeContract.GOAL);

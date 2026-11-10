@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 10
+    rgnAbiCurrent = 11
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -750,6 +750,21 @@ typedef RgnStatus (*RgnHostMovementEnclose)(void*,
                                             uint64_t* work);
 /* Optional constant-time predicate. Return 1 to accept an advance interval. */
 typedef uint32_t (*RgnHostMovementAdvance)(void*, double begin, double end);
+typedef struct RgnHostMovementCubicReference {
+    RgnVec3 controls[4];
+} RgnHostMovementCubicReference;
+/* Optional pure, constant-time queries. Return exactly 1 to attest a capability.
+   Controls are finite Bézier offsets from the candidate's initial position
+   along the request axes, from zero to the terminal displacement. The model
+   uses the same curve in sampling and interval bounds. Retarget permits only
+   a compatible suffix under the existing authority. Pointers are call-local. */
+typedef uint32_t (*RgnHostMovementCubic)(void*,
+                                         const RgnHostMovementCandidate*,
+                                         RgnHostMovementCubicReference*);
+typedef uint32_t (*RgnHostMovementRetarget)(void*,
+                                            const RgnHostMovementCandidate* active,
+                                            double elapsed,
+                                            const RgnHostMovementCandidate* replacement);
 typedef struct RgnHostMovementDefinition {
     RgnRevision model;
     RgnHostMovementPredict predict;
@@ -758,6 +773,8 @@ typedef struct RgnHostMovementDefinition {
     RgnHostMovementAdvance advance;
     void* user;
     uint32_t passiveTranslation, reserved;
+    RgnHostMovementCubic cubic;
+    RgnHostMovementRetarget retarget;
 } RgnHostMovementDefinition;
 /* Copies the definition. Functions and user data remain valid through successful
    destruction. Owner-thread calls only. The byte count excludes allocator metadata. */

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.function.UnaryOperator;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -27,8 +28,10 @@ final class ExecutionDriver {
 
     Observation current;
     int effects;
+    boolean acceptRetarget;
     private Revision lastExecution;
     private long lastSequence;
+    private MovementPhase replacement;
 
     ExecutionDriver(long body, Revision world, State start) {
         current = new Observation(body, world, 1, 0, start, Optional.empty());
@@ -66,11 +69,15 @@ final class ExecutionDriver {
         var owner = Optional.of(command.execution());
         switch (command.kind()) {
         case RETARGET -> {
-            // This test host has no replacement actuator. Consume the
-            // ordered message, preserving the physical state and owner.
-            lastSequence = command.sequence();
-            return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
-                               Issue.MOVEMENT_FAILURE, Status.UNSUPPORTED, Optional.of(current));
+            if (!acceptRetarget) {
+                lastSequence = command.sequence();
+                return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
+                                   Issue.MOVEMENT_FAILURE, Status.UNSUPPORTED, Optional.of(current));
+            }
+            check(current.owner().equals(owner) && command.phase().initial().equals(state)
+                      && command.phase().initialVelocityChange().equals(REST) && command.end() == 0,
+                  "replacement installs without changing the observed body");
+            replacement = command.phase();
         }
         case BEGIN -> {
             check(current.owner().isEmpty(), "begin with free owner");
@@ -78,10 +85,12 @@ final class ExecutionDriver {
         }
         case TRANSITION -> {
             check(current.owner().equals(owner), "transition keeps owner");
+            replacement = null;
             state = changeVelocity(state, command.phase().initialVelocityChange());
         }
         case ADVANCE -> {
             check(current.owner().equals(owner), "advance uses same owner");
+            check(replacement == null || replacement.equals(command.phase()), "advance uses accepted suffix");
             double dt = command.end() - command.begin();
             var a = references.begin().acceleration();
             var b = references.end().acceleration();
@@ -96,10 +105,12 @@ final class ExecutionDriver {
             time += dt;
             if (command.finalAdvance()) {
                 owner = Optional.empty();
+                replacement = null;
             }
         }
         case INTERRUPT -> {
             check(current.owner().equals(owner), "braking uses same owner");
+            replacement = null;
             var braking = new Braking(state);
             state = braking.terminal();
             time += braking.duration();

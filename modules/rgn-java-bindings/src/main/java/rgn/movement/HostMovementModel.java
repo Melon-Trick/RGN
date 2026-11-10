@@ -13,6 +13,26 @@ public interface HostMovementModel extends AutoCloseable {
 
     record Candidate(MovementPhase phase, Revision source, long body, int priority) {}
 
+    /** Bézier controls in request axes, relative to the phase's initial position. */
+    record CubicReference(Vec3 start, Vec3 first, Vec3 second, Vec3 end) {}
+
+    @FunctionalInterface
+    interface CubicReferenceProvider {
+        /** Pure, constant-time attestation of the curve used by sample and bounds. Null declines. */
+        CubicReference reference(Candidate candidate);
+    }
+
+    @FunctionalInterface
+    interface RetargetPermission {
+        /** Pure, constant-time check of the suffix's compatibility with this active program. */
+        boolean permits(Candidate active, double elapsed, Candidate replacement);
+    }
+
+    /** Null entries disable the corresponding capability. */
+    record Capabilities(CubicReferenceProvider cubic, RetargetPermission retarget) {
+        public static final Capabilities NONE = new Capabilities(null, null);
+    }
+
     record Program(Vec3 initialVelocityChange, Vec3 terminalVelocityChange, double cost,
                    int priority, Contact contact, long extension) {}
 
@@ -39,7 +59,13 @@ public interface HostMovementModel extends AutoCloseable {
     /** The native byte cap excludes allocator metadata and the host's storage. */
     static HostMovementModel create(Revision model, boolean passiveTranslation,
                                     long maximumBytes, Callbacks callbacks) {
-        return NativeHostMovementModel.create(model, passiveTranslation, maximumBytes, callbacks);
+        return create(model, passiveTranslation, maximumBytes, callbacks, Capabilities.NONE);
+    }
+
+    /** Capabilities are bound for the lifetime of this native model. */
+    static HostMovementModel create(Revision model, boolean passiveTranslation, long maximumBytes,
+                                    Callbacks callbacks, Capabilities capabilities) {
+        return NativeHostMovementModel.create(model, passiveTranslation, maximumBytes, callbacks, capabilities);
     }
 
     long retainedBytes();

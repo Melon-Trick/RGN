@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour les capacités hôtes P36f5, rejouer `NaturalCubicContract` et
+`NativeAbiContract` sur Windows et Linux. Le contrat cubique exerce une
+référence exacte en origine décalée, les références absentes ou invalides,
+l’autorisation du suffixe, ses refus, le reçu de reciblage et le prochain
+pas sous la même autorité. Rejouer `FollowingOwnersContract`,
+`NavigationContextContract chain-epochs` et `SourceCompositionContract`
+`hostJourney` et `hostRefusals` pour les propriétaires et le fallback.
+CTest cible `rgn.java-composition-host-table`, `rgn.java-composition-gravity-table`,
+`rgn.java-composition-journeys`, `rgn.java-composition-repair`,
+`rgn.java-context-journeys` et `rgn.java-mixed-contract`. Les cinq
+`rgn.navigation-retarget-*` vérifient la sémantique native consommée.
+Génération FFM locale et arbres existants uniquement.
+
 Pour les modèles hôtes P36f4, sélectionner `rgn.java-composition-host-table`,
 `rgn.java-composition-gravity-table`, `rgn.java-composition-journeys`,
 `rgn.java-composition-repair`, `rgn.java-context-journeys` et `rgn.java-mixed-contract`.

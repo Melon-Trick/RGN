@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "host_movement.h"
+#include <algorithm>
 #include <limits>
 
 namespace {
@@ -23,6 +24,52 @@ public:
     SourceRevision revision() const noexcept override {
         return rgn_java::revision(definition_.model);
     }
+
+    std::optional<MovementCubicReference>
+    cubicReference(const MovementCandidate& candidate) const noexcept override {
+        if (!definition_.cubic || owner_ != std::this_thread::get_id())
+            return std::nullopt;
+        // O(1) time and stack for four controls and one wire candidate.
+        // No allocation or retained candidate storage. Host work is separate
+        // and must be pure and constant-time under the native capability contract.
+        const auto input = encodeCandidate(candidate);
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        RgnHostMovementCubicReference result{
+            {{nan, nan, nan}, {nan, nan, nan}, {nan, nan, nan}, {nan, nan, nan}}};
+        try {
+            if (definition_.cubic(definition_.user, &input, &result) != 1)
+                return std::nullopt;
+        } catch (...) {
+            return std::nullopt;
+        }
+        const MovementCubicReference reference{{vector(result.controls[0]),
+                                                vector(result.controls[1]),
+                                                vector(result.controls[2]),
+                                                vector(result.controls[3])}};
+        const auto& request = candidate.request();
+        if (!std::ranges::all_of(reference.controls, &Vec3::finite)
+            || reference.controls.front() != Vec3{}
+            || reference.controls.back() != request.terminal.position - request.initial.position)
+            return std::nullopt;
+        return reference;
+    }
+
+    bool permitsRetarget(const MovementCandidate& active,
+                         double elapsed,
+                         const MovementCandidate& replacement) const noexcept override {
+        if (!definition_.retarget || owner_ != std::this_thread::get_id())
+            return false;
+        // Two fixed wire candidates, O(1) time and stack, no retained data.
+        // The caller owns physical validation and the authority transaction.
+        const auto current = encodeCandidate(active);
+        const auto next = encodeCandidate(replacement);
+        try {
+            return definition_.retarget(definition_.user, &current, elapsed, &next) == 1;
+        } catch (...) {
+            return false;
+        }
+    }
+
     bool passiveTranslation() const noexcept override {
         return definition_.passiveTranslation != 0;
     }

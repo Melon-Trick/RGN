@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 import rgn.internal.ffm.RgnHostMovementRequest;
 import rgn.internal.ffm.RgnHostMovementPrediction;
 import rgn.internal.ffm.RgnHostMovementCandidate;
+import rgn.internal.ffm.RgnHostMovementCubicReference;
 import rgn.internal.ffm.RgnHostMovementSample;
 import rgn.internal.ffm.RgnHostMovementDefinition;
 import rgn.internal.ffm.RgnProfileHostMovement;
@@ -113,6 +114,7 @@ public final class NativeAbiContract {
                           "RgnHostMovementPrediction",
                           "RgnHostMovementCandidate",
                           "RgnHostMovementSample",
+                          "RgnHostMovementCubicReference",
                           "RgnHostMovementDefinition",
                           "RgnProfileHostMovement",
                           "RgnProfileMovementExtensions"};
@@ -232,8 +234,10 @@ public final class NativeAbiContract {
              RgnHostMovementCandidate.priority$offset()},
             {RgnHostMovementSample.sizeof(), RgnHostMovementSample.layout().byteAlignment(),
              RgnHostMovementSample.hasContact$offset()},
+            {RgnHostMovementCubicReference.sizeof(), RgnHostMovementCubicReference.layout().byteAlignment(),
+             RgnHostMovementCubicReference.controls$offset()},
             {RgnHostMovementDefinition.sizeof(), RgnHostMovementDefinition.layout().byteAlignment(),
-             RgnHostMovementDefinition.user$offset()},
+             RgnHostMovementDefinition.retarget$offset()},
             {RgnProfileHostMovement.sizeof(), RgnProfileHostMovement.layout().byteAlignment(),
              RgnProfileHostMovement.duration$offset()},
             {RgnProfileMovementExtensions.sizeof(), RgnProfileMovementExtensions.layout().byteAlignment(),

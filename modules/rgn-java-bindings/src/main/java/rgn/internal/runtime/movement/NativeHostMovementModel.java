@@ -7,12 +7,15 @@ import java.util.Objects;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnHostMovementAdvance;
 import rgn.internal.ffm.RgnHostMovementCandidate;
+import rgn.internal.ffm.RgnHostMovementCubic;
+import rgn.internal.ffm.RgnHostMovementCubicReference;
 import rgn.internal.ffm.RgnHostMovementDefinition;
 import rgn.internal.ffm.RgnHostMovementEnclose;
 import rgn.internal.ffm.RgnHostMovementEvaluate;
 import rgn.internal.ffm.RgnHostMovementPredict;
 import rgn.internal.ffm.RgnHostMovementPrediction;
 import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnHostMovementRetarget;
 import rgn.internal.ffm.RgnHostMovementSample;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVec3;
@@ -40,10 +43,11 @@ public final class NativeHostMovementModel implements HostMovementModel {
         this.retainedBytes = retainedBytes;
     }
 
-    public static HostMovementModel create(Revision revision, boolean passive,
-                                           long maximumBytes, Callbacks callbacks) {
+    public static HostMovementModel create(Revision revision, boolean passive, long maximumBytes,
+                                           Callbacks callbacks, Capabilities capabilities) {
         Objects.requireNonNull(revision);
         Objects.requireNonNull(callbacks);
+        Objects.requireNonNull(capabilities);
         if (maximumBytes < 0)
             throw new IllegalArgumentException("Negative movement model byte limit");
         var lifetime = Arena.ofConfined();
@@ -54,6 +58,7 @@ public final class NativeHostMovementModel implements HostMovementModel {
             GeometryWire.write(RgnHostMovementDefinition.model(definition), revision);
             RgnHostMovementDefinition.passiveTranslation(definition, passive ? 1 : 0);
             bind(definition, lifetime, callbacks);
+            bindCapabilities(definition, lifetime, capabilities);
             var output = call.allocate(ADDRESS);
             var bytes = call.allocate(JAVA_LONG);
             check(RgnNative.rgnHostMovementModelCreate(definition, maximumBytes, output, bytes));
@@ -184,5 +189,39 @@ public final class NativeHostMovementModel implements HostMovementModel {
                     return 0;
                 }
             }, lifetime));
+    }
+
+    private static void bindCapabilities(MemorySegment definition, Arena lifetime, Capabilities capabilities) {
+        var cubic = capabilities.cubic();
+        if (cubic != null) {
+            RgnHostMovementDefinition.cubic(definition, RgnHostMovementCubic.allocate(
+                (user, input, output) -> {
+                    try {
+                        var value = cubic.reference(candidate(input));
+                        if (value == null)
+                            return 0;
+                        var target = output.reinterpret(RgnHostMovementCubicReference.sizeof());
+                        var controls = RgnHostMovementCubicReference.controls(target);
+                        GeometryWire.write(RgnVec3.asSlice(controls, 0), value.start());
+                        GeometryWire.write(RgnVec3.asSlice(controls, 1), value.first());
+                        GeometryWire.write(RgnVec3.asSlice(controls, 2), value.second());
+                        GeometryWire.write(RgnVec3.asSlice(controls, 3), value.end());
+                        return 1;
+                    } catch (Throwable failure) {
+                        return 0;
+                    }
+                }, lifetime));
+        }
+        var retarget = capabilities.retarget();
+        if (retarget != null) {
+            RgnHostMovementDefinition.retarget(definition, RgnHostMovementRetarget.allocate(
+                (user, active, elapsed, replacement) -> {
+                    try {
+                        return retarget.permits(candidate(active), elapsed, candidate(replacement)) ? 1 : 0;
+                    } catch (Throwable failure) {
+                        return 0;
+                    }
+                }, lifetime));
+        }
     }
 }

@@ -526,8 +526,8 @@ public final class NavigationContextContract {
                     "synchronous classifier exception retained");
         }
     }
-    private static ProfileComposition.Settings chainSettings(long work, long wire, long weights,
-                                                             long stagingBytes) {
+    static ProfileComposition.Settings chainSettings(long work, long wire, long weights,
+                                                     long stagingBytes) {
         return new ProfileComposition.Settings(
             new ProfileComposition.Revisions(new Revision(190, 1), new Revision(200, 1),
                                              new Revision(200, 2)),
