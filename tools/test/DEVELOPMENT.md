@@ -3889,3 +3889,12 @@ guard/recipe/program natifs, steering-recipe C, guards/steering/sections/profils
 phases C existants, génération FFM et comparaison des nouveaux layouts/downcalls
 Windows/Linux. Réutiliser arbres/paquets, aucune qualification profil programme
 C/Java ou Studio/Paper déduite de ce premier transport fonctionnel.
+
+P35c2a qualifié Windows/Linux : 57 natifs, 35 C, 22 tâches JVM distinctes par OS,
+FFM régénéré, quatre nouveaux layouts/29 offsets et vrai upcall de données
+direct/paquet ; layouts ABI 5 antérieurs conservés. Write/check 469 fichiers,
+nommage neuf chemins changés parsés, zéro diagnostic. Sondes temporaires retirées,
+arbres/paquets réutilisés. Scope et exclusions détaillés dans
+docs/build.md#steering-program-transport ; façade/programme de profil C/Java
+et réalisation physique acquise encore ouverts. Ne pas élargir en campagne
+générale pour la suite : cibler le nouveau raccord et ses consommateurs directs.

@@ -2,6 +2,7 @@
 #include <rgn/motion/steering_guard.h>
 #include "support/tracking_resource.h"
 #include <array>
+#include <algorithm>
 #include <cstdio>
 #include <limits>
 #include <stdexcept>
@@ -198,10 +199,14 @@ void resources() {
     struct ReentrantResource final : std::pmr::memory_resource {
         TrackingResource& upstream;
         SteeringGuardBuilder* target{};
+        bool failAfterReentry{};
         explicit ReentrantResource(TrackingResource& value) : upstream(value) {}
         void* do_allocate(std::size_t bytes, std::size_t alignment) override {
-            if (auto* builder = std::exchange(target, nullptr))
+            if (auto* builder = std::exchange(target, nullptr)) {
                 builder->test(airborne);
+                if (failAfterReentry)
+                    throw std::bad_alloc();
+            }
             return upstream.allocate(bytes, alignment);
         }
         void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
@@ -212,6 +217,17 @@ void resources() {
         }
     } reentrant(memory);
     {
+        const std::array<SteeringGuardNode, 1> nodes{
+            {{SteeringGuardKind::predicate, 0, 1, supported}}};
+        SteeringGuardBuilder builder(limits, work, reentrant);
+        reentrant.target = &builder;
+        reentrant.failAfterReentry = true;
+        const auto rejected = builder.forest(nodes, 1).build();
+        require(rejected.status == SteeringStatus::invalidInput && !rejected.guards,
+                "forest preserves the first reentrance refusal when allocation also throws");
+        reentrant.failAfterReentry = false;
+    }
+    {
         SteeringGuardBuilder builder(limits, work, reentrant);
         reentrant.target = &builder;
         auto rejected = builder.test(supported).build();
@@ -219,6 +235,101 @@ void resources() {
                 "allocator reentrancy cannot publish partial syntax");
     }
     require(memory.live == 0, "reentrant failure releases controller and nodes");
+}
+void captured(std::string_view category) {
+    TrackingResource sourceMemory;
+    WorkBudget sourceWork{10000};
+    auto original = example(sourceWork, sourceMemory);
+    std::array<SteeringGuardNode, 5> nodes;
+    std::copy(
+        original.guards->view().nodes.begin(), original.guards->view().nodes.end(), nodes.begin());
+    TrackingResource memory;
+    WorkBudget work{10000};
+    const auto create =
+        [&](SteeringGuardLimits cap, WorkBudget& grant, std::pmr::memory_resource& resource) {
+            return SteeringGuardBuilder(cap, grant, resource).forest(nodes, 2).build();
+        };
+    if (category == "logic") {
+        auto result = create(limits, work, memory);
+        require(result.guards && result.guards->conditions() == 2, "capture complete forest");
+        for (const bool ground : {false, true})
+            for (const double speed : {0., .5, 1.})
+                require(
+                    selectSteeringBranch(result.guards->view(), 2, 2, state(ground, speed), work)
+                            .branch
+                        == selectSteeringBranch(
+                               original.guards->view(), 2, 2, state(ground, speed), work)
+                               .branch,
+                    "captured and fluent forests share the exact same truth table");
+    } else if (category == "validity") {
+        for (unsigned fault = 0; fault < 3; ++fault) {
+            const auto saved = nodes[0];
+            if (fault == 0)
+                nodes[0].parent = 1;
+            if (fault == 1)
+                nodes[0].end = 99;
+            if (fault == 2)
+                nodes[0].kind = static_cast<SteeringGuardKind>(99);
+            require(create(limits, work, memory).status == SteeringStatus::invalidInput,
+                    "capture uses the canonical structural validator");
+            nodes[0] = saved;
+        }
+        require(!SteeringGuardBuilder(limits, work, memory)
+                     .test(supported)
+                     .forest(nodes, 2)
+                     .build()
+                     .guards,
+                "forest capture requires an empty builder");
+        require(!SteeringGuardBuilder(limits, work, memory).forest(nodes, 1).build().guards,
+                "declared root count is validated, never inferred as a fallback");
+    } else if (category == "ownership") {
+        SteeringGuardBuilder builder(limits, work, memory);
+        builder.forest(nodes, 2);
+        original.guards.reset();
+        nodes.fill({SteeringGuardKind::predicate, 0, 0, {}});
+        auto result = builder.build();
+        require(
+            result.guards
+                && selectSteeringBranch(result.guards->view(), 2, 2, state(true, 1), work).branch
+                       == 0,
+            "capture owns every record before source retirement and terminal publication");
+    } else if (category == "resources") {
+        auto baseline = create(limits, work, memory);
+        const auto used = baseline.statistics.work;
+        const auto peak = baseline.statistics.peakBytes;
+        WorkBudget exact{used}, shortWork{used - 1};
+        auto cap = limits;
+        cap.maximumBytes = peak;
+        require(create(cap, exact, memory).guards.has_value(), "exact forest work and bytes fit");
+        require(create(cap, shortWork, memory).status == SteeringStatus::workLimit,
+                "one capture credit less refuses");
+        --cap.maximumBytes;
+        require(create(cap, work, memory).status == SteeringStatus::memoryLimit,
+                "one capture byte less refuses");
+        for (std::size_t failure = 0; failure < 3; ++failure) {
+            TrackingResource failed;
+            failed.successfulLimit = failure;
+            WorkBudget grant{10000};
+            require(create(limits, grant, failed).status == SteeringStatus::allocationFailure,
+                    "every capture allocation can refuse without publication");
+            require(failed.live == 0, "failed capture releases all owned allocations");
+        }
+        std::printf("captured guards nodes=5 work=%llu peak=%zu\n",
+                    static_cast<unsigned long long>(used),
+                    peak);
+    } else if (category == "composition") {
+        auto cap = limits;
+        cap.maximumConditions = 3;
+        auto result = SteeringGuardBuilder(cap, work, memory)
+                          .forest(nodes, 2)
+                          .test({SteeringSupportCondition::any, 100})
+                          .build();
+        require(
+            result.guards && result.guards->conditions() == 3
+                && selectSteeringBranch(result.guards->view(), 3, 3, state(true, .25), work).branch
+                       == 2,
+            "captured roots compose with the same fluent builder and selector");
+    }
 }
 void composition() {
     TrackingResource memory;
@@ -251,6 +362,7 @@ int main(int argc, char** argv) {
         if (argc != 2)
             return 2;
         const std::string_view name = argv[1];
+        captured(name);
         if (name == "logic")
             logic();
         else if (name == "validity")

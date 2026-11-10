@@ -371,6 +371,43 @@ typedef struct RgnSteeringSelectionReport {
     uint64_t branch;
     uint32_t hasBranch;
 } RgnSteeringSelectionReport;
+
+/* Immutable native program; creating-thread access and no use after destroy.
+ * Inputs borrow until Create returns. Recipes are shared, never copied by key.
+ * The final choice is the explicit fallback. Limits are independent requested
+ * allocation caps; inherited recipes and fixed handle/controller bytes are separate. */
+typedef struct RgnSteeringProgram RgnSteeringProgram;
+typedef struct RgnSteeringProgramInput {
+    const RgnSteeringGuardNode* nodes;
+    const RgnSteeringRecipe* const* choices;
+    uint64_t nodeCount, choiceCount, maximumConditions, maximumNodes, maximumDepth;
+    uint64_t maximumGuardBytes, maximumChoices, maximumBytes, maximumConversionBytes, work;
+} RgnSteeringProgramInput;
+typedef struct RgnSteeringProgramReport {
+    uint64_t work, guardResidentBytes, guardPeakBytes, programResidentBytes, programPeakBytes;
+    uint64_t conversionPeakBytes, quotaControlBytes, handleBytes;
+    RgnSteeringIssue issue;
+    uint32_t reserved;
+} RgnSteeringProgramReport;
+typedef struct RgnSteeringProgramInfo {
+    uint64_t choices, conditions, nodes, maximumKeyBytes;
+} RgnSteeringProgramInfo;
+/* Called only for the kernel-selected branch. Fill spent even on failure.
+ * status/issue use the same pairs as steering reports; unknown pairs refuse.
+ * Do not throw across a foreign upcall. Output pointers stay valid until the
+ * enclosing Compose/phase call returns, not merely until this callback returns.
+ * The host reports its external work honestly; overspend latches exhaustion. */
+typedef RgnStatus (*RgnAcquireSteeringObservation)(void* user,
+                                                   uint64_t branch,
+                                                   uint64_t remainingWork,
+                                                   uint64_t* spent,
+                                                   RgnSteeringIssue* issue,
+                                                   RgnSteeringExtendedComposition* output);
+typedef struct RgnSteeringProgramObservations {
+    void* user;
+    RgnAcquireSteeringObservation acquire;
+    uint64_t choiceCount;
+} RgnSteeringProgramObservations;
 typedef struct RgnSteeringTargetLimits {
     uint64_t maximumEntries, maximumConversionBytes, work;
 } RgnSteeringTargetLimits;
@@ -1120,6 +1157,27 @@ RGN_JAVA_API RgnStatus rgnSteeringRecipeInspect(const RgnSteeringRecipe*, RgnSte
 /* One independent owner-thread handle, same immutable C++ payload. Fixed handle
    allocation only; no new key/table, work grant or execution authority. */
 RGN_JAVA_API RgnStatus rgnSteeringRecipeShare(const RgnSteeringRecipe*, RgnSteeringRecipe**);
+/* Additive ABI 5 program operations. Reentrant refusal leaves outputs untouched.
+ * Inspect/Choice keys borrow the live program; Guard copies its node by value.
+ * Out-of-range inspections return rgnAbsent. Compose creates no movement authority. */
+RGN_JAVA_API RgnStatus rgnSteeringProgramCreate(const RgnSteeringProgramInput*,
+                                                RgnSteeringProgram**,
+                                                RgnSteeringProgramReport*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramInspect(const RgnSteeringProgram*,
+                                                 RgnSteeringProgramInfo*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramChoice(const RgnSteeringProgram*,
+                                                uint64_t,
+                                                RgnSteeringRecipeInfo*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramGuard(const RgnSteeringProgram*,
+                                               uint64_t,
+                                               RgnSteeringGuardNode*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramShare(const RgnSteeringProgram*, RgnSteeringProgram**);
+RGN_JAVA_API RgnStatus rgnSteeringProgramDestroy(RgnSteeringProgram*);
+RGN_JAVA_API RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram*,
+                                                 const RgnSteeringInput*,
+                                                 const RgnSteeringProgramObservations*,
+                                                 const RgnSteeringSpringSettings*,
+                                                 RgnSteeringSelectionReport*);
 RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);
 /* Only canonical absent keys {NULL,0} inherit from the recipe. Explicit keys
  * must match it; normal/facing/drive observation blocks are never fabricated.

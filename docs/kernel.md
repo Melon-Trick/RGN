@@ -12812,3 +12812,49 @@ nouveau rôle C++ prépare leur raccord sans déplacement de calcul vers Java.
 
 [Décision, alternatives et sources](architecture.md#steering-observation-acquisition),
 [preuves ciblées et limites](build.md#steering-observation-acquisition).
+
+
+<a id="steering-program-transport"></a>
+## Capture de gardes et programme C — T172 P35c2a
+
+U06/U19/U25 : les expressions ont leur propriétaire C++ avant leur exposition.
+SteeringGuardBuilder.forest(span, conditions) capture immédiatement une forêt
+préordonnée sur builder vide, sous ses limites de nœuds/conditions/octets et
+son grant. Le terminal build garde l'unique validation de structure/profondeur.
+Les entrées peuvent disparaître avant build ; les copies publiées partagent
+le payload. Une nouvelle racine fluide peut suivre une forêt complète capturée.
+Le premier refus reste conservé même si un upstream réentre puis lève.
+
+Le C possède maintenant RgnSteeringProgram : Create capture les gardes et partage
+les recettes natives, dont le dernier choix est le fallback explicite ; Inspect,
+Choice et Guard inspectent compteurs/axes/nœuds ; Share crée un handle partageant
+les mêmes payloads ; Destroy respecte le thread créateur. Le setup distingue
+quotas de conversion, gardes et programme, tailles de handles/contrôleurs et
+recettes héritées. Aucun pointeur vers les descripteurs d'entrée n'est conservé.
+
+RgnSteeringProgramCompose prend un source de données : le programme natif
+sélectionne une fois, puis ProgramObservations.acquire décode et lie uniquement
+la composition choisie avec la recette reçue et le même grant. Le callback reçoit
+le crédit restant et déclare son coût externe ; ce coût est débité au succès,
+au refus et à l'exception. Une erreur ne sélectionne pas une autre branche.
+L'index reste disponible si le refus intervient avant publication d'un epoch.
+La préférence réutilise les calculs natifs ; elle ne prouve aucune faisabilité
+physique et ne crée pas d'autorité de mouvement.
+
+Les données pointées par l'observation C doivent vivre jusqu'au retour du
+downcall. Le C interdit réentrance/destruction de l'owner actif et laisse les
+sorties réentrantes intactes. Un callback étranger contient ses exceptions ;
+les exceptions C++ sont contenues par le programme natif. Le travail externe
+reste déclaré honnêtement par l'hôte, pas mesuré automatiquement.
+
+Complexités hors allocateur/source/registre/physique : capture O(N) temps et
+stockage ; setup C O(N+C) et buffer temporaire O(N) ; runtime sélection O(N),
+une acquisition et décodage/liaison O(K) caractères, stockage propre fixe O(1).
+Pas de lecture des observations inactives, d'AST/évaluateur concurrent ou
+d'augmentation implicite de budget. Les optimisations/mécanismes sont commentés
+à leur implémentation. [Décisions et sources](architecture.md#steering-program-transport),
+[qualification et limites](build.md#steering-program-transport).
+
+La façade Java de programme, les couches/profils C/Java et leur réalisation
+physique acquise restent à raccorder. Le grand chaînage complet et le backlog
+global ne sont pas terminés par ce transport.

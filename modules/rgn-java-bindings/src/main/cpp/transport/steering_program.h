@@ -1,0 +1,21 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "steering_recipe.h"
+
+namespace rgn_java::steering_wire {
+RgnStatus borrowProgram(const RgnSteeringProgram*, const rgn::SteeringProgram*&) noexcept;
+// Per-call transport adapter: no selection/authority or persistent observation.
+// Wire records and callback/context remain owned by the caller through the call.
+class ProgramObservations final : public rgn::SteeringObservationSource {
+public:
+    ProgramObservations(const RgnSteeringInput&, RgnSteeringProgramObservations) noexcept;
+    rgn::SteeringRecipeBinding
+    acquire(std::size_t, const rgn::SteeringRecipe&, rgn::WorkBudget&) override;
+    const RgnSteeringExtendedComposition& current() const noexcept;
+
+private:
+    const RgnSteeringInput& input_;
+    RgnSteeringProgramObservations source_;
+    RgnSteeringExtendedComposition current_{};
+};
+} // namespace rgn_java::steering_wire

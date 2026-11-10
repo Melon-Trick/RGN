@@ -81,6 +81,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringRecipePreparePhase", "rgnNavigationProfilePrepareSteeringRecipePhase",
             "rgnSteeringRecipeContinuePhase", "rgnSteeringRecipeContinueProfilePhase",
             "rgnSteeringRecipeShare", "rgnNavigationBuiltinKey", "rgnSteeringRecipeCreate", "rgnSteeringRecipeInspect", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
+            "rgnSteeringProgramCreate", "rgnSteeringProgramInspect", "rgnSteeringProgramChoice", "rgnSteeringProgramGuard", "rgnSteeringProgramShare", "rgnSteeringProgramDestroy", "rgnSteeringProgramCompose",
             "rgnSteeringFollowVectorField", "rgnSteeringFollowSurfaceFlow", "rgnSteeringFollowSurface",
             "rgnSteeringFollowTerrain", "rgnSteeringClimbDirection",
             "rgnDestinationFieldGround", "rgnDestinationFieldVolume", "rgnDestinationFieldShare",
@@ -142,6 +143,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnSteeringRecipeInput", "RgnSteeringRecipeReport", "RgnSteeringRecipeInfo",
+            "RgnSteeringProgramInput", "RgnSteeringProgramReport", "RgnSteeringProgramInfo", "RgnSteeringProgramObservations", "RgnAcquireSteeringObservation",
             "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
             "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
             "RgnSteeringInput", "RgnSteeringFacingObservation", "RgnSteeringDisplacement", "RgnSteeringFacing",

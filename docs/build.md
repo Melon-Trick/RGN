@@ -8850,3 +8850,101 @@ tests. L'appelant maintient sources/upstreams vivants et respecte leur contrat
 de sérialisation/travail/mémoire. Les gardes Java restent des données, pas un
 handle natif. Transport/owners/exposition des programmes toujours ouverts ;
 objectif global et backlog 17/22 inchangés.
+
+
+<a id="steering-program-transport"></a>
+## Owner C du programme et préférence acquise — T172 P35c2a
+
+U06/U19/U25 : exposer le programme C++ déjà possédé sans réimplémenter son
+évaluation en Java. [Contrat](kernel.md#steering-program-transport),
+[décisions, alternatives et quatre sources indépendantes](architecture.md#steering-program-transport).
+Les types/symboles du programme sont additifs ; ABI 5 et ses anciens layouts
+restent inchangés. Les bibliothèques ABI 5 plus anciennes ne fournissent pas
+nécessairement les nouveaux symboles.
+
+Qualification Windows et Linux du 10 novembre 2026, mêmes arbres et paquets
+réutilisés : **57/57 natifs, 35/35 C et 22 tâches JVM distinctes par OS passent**.
+Les cinq catégories C nouvelles sont :
+
+- axes : compteurs/axes/nœuds inspectés, absence indexée, fallback seul ;
+- acquisition : branches conditionnelles dans l'ordre, un seul callback,
+  même préférence que la composition native explicite, réentrance refusée ;
+- validity : forêt incorrecte, cardinalité et recette contradictoires, erreurs
+  status/issue exactes et index conservé même avant epoch, statut inconnu ;
+- resources : quatre plafonds setup exacts puis un de moins, grant runtime
+  exact puis insuffisant, coût externe excessif et deux familles d'exceptions ;
+- ownership : recettes et nœuds sources retirés, partage puis fermeture de
+  l'owner original, calcul restant valide et refus sur thread étranger.
+
+Les cinq catégories existantes de steering-guard-builder sont étendues pour
+forest/capture : même table de vérité, capture immédiate avant build, validation
+commune, ajout fluide après une forêt, exact/insuffisant, trois injections
+d'allocation avec libération totale et réentrance suivie d'exception.
+Les 52 autres natifs ciblent les consommateurs directs : programmes/recettes,
+profils/captures, autorité/continuations et consommateur public. Les 30 autres C
+couvrent recettes, guards/steering/phases, sections/profils/requêtes et ouvertures
+Ground/Volume/mixte. Pas de campagne globale Studio/Paper.
+
+Commandes (CMake/CTest configurés et PATH du compilateur MinGW sous Windows) :
+
+~~~text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-profile-contracts rgn.configuration-capture-contracts rgn.navigation-steering-recipe-contracts rgn.steering-program-contracts rgn.steering-recipe-contracts rgn.steering-guard-builder-contracts rgn.steering-execution-contracts rgn.steering-axes-contracts rgn.kernel-build-contract
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.](navigation-profile-|configuration-capture-|navigation-steering-recipe-|steering-(program-|recipe-|guard-builder-|axes-configuration$|execution-(owned-program|configured-recipe|continuation-(ground|volume|refusals|receipts|permits))$)|kernel-build-contract$)"
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_steering_program_contract rgn_java_steering_recipe_contract rgn_java_steering_contract rgn_java_steering_phase_contract rgn_java_profile_steering_contract rgn_java_section_request_contract rgn_java_profile_request_contract rgn_java_movement_request_contract rgn_java_contract rgn_java_volume_contract rgn_java_mixed_contract rgn_java_profile_layout
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]java-(steering-(program-|recipe-|contract$|phase-contract$)|profile-steering-|section-request-|profile-request-|movement-request-|ground-contract$|volume-contract$|mixed-contract$)"
+~~~
+
+FFM régénéré puis compileJava sur les deux OS avec jextract/JDK 25 locaux,
+offline, sans buildNative implicite. Les 22 tâches JVM sont les 17 de
+steering-observation-acquisition, plus testSteeringRecipeJava/Package,
+testSteeringCompositionJava/Package et testSteeringJava. Cette dernière est
+l'entrée existante plus large de steering ; aucun passage général du projet
+n'est déduit de cet agrégateur. Les commandes Gradle excluent buildNative
+kernel/binding et generateFfm uniquement après leurs exécutions explicites.
+Le même installBindingNative/packageBinding remet à jour le paquet existant,
+sans copie SDK par essai. Le warning Linux du JAR reste son chargement
+négatif délibéré décrit précédemment.
+
+Sondes temporaires C11/Java compilées puis nettoyées sous build/gradle/validation,
+chemins canoniques contrôlés avant retrait : comparaison de **tous les 29 offsets**,
+tailles et alignements des quatre nouveaux records, direct ET paquet sur les
+deux OS. Résultats identiques :
+
+| Record | Taille | Alignement | Offsets dans l'ordre déclaré |
+| --- | ---: | ---: | --- |
+| RgnSteeringProgramInput | 96 | 8 | 0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88 |
+| RgnSteeringProgramReport | 72 | 8 | 0, 8, 16, 24, 32, 40, 48, 56, 64, 68 |
+| RgnSteeringProgramInfo | 32 | 8 | 0, 8, 16, 24 |
+| RgnSteeringProgramObservations | 24 | 8 | 0, 8, 16 |
+
+Les downcalls générés créent deux recettes puis le programme, ferment les recettes,
+mutent les nœuds d'entrée, partagent le programme et ferment son premier handle.
+Un vrai upcall FFM reçoit alternativement les branches natives support/fallback
+et le crédit, fournit leurs données seek/arrive et retourne un refus missing-data
+avec issue exacte. Préférences réelles, un appel choisi, index au refus et
+destruction réentrante refusée sont vérifiés ; toutes les exceptions Java restent
+contenues dans l'upcall. Sous Windows, la JVM du paquet n'a que System32 au PATH.
+Ce test brut de transport n'est pas la future façade publique Java du programme.
+
+Les sondes des layouts ABI 5 antérieurs et des sept records de composition
+conservent leurs valeurs ; le downcall existant de composition refuse un input
+invalide avec sorties remises à zéro, direct/paquet Windows/Linux.
+
+Compteurs comparables, identiques sur les deux OS : fixture C à trois choix/deux
+racines, setup **18 crédits**, pics gardes **240 octets**, programme **224**,
+conversion **96**, handle fixe **24** ; préférence choisie **34 crédits** incluant
+les trois crédits externes déclarés du callback. La capture native de cinq nœuds
+consomme **13 crédits**, pic **384 octets**. Ces valeurs n'incluent pas les
+recettes héritées, métadonnées allocateur, stockage/CPU hôte ni RSS. Aucune
+amélioration CPU/débit globale ou borne sur un callback arbitraire n'est revendiquée.
+
+clang-format 22.1.8 write/check : **469 fichiers possédés, zéro écart**.
+Nommage clang-tidy 22 : cinq unités, **neuf chemins changés parsés**, zéro
+diagnostic et aucun changé non parsé ; **420 autres chemins** hors audit ciblé.
+git diff --check conforme. Steering utilisateur conservé avec SHA256
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+La façade Java du programme, ses couches/profils C/Java et leur préparation/
+continuation physique acquise restent ouverts dans P35c2. Pas de nouvelle
+qualification GUI/Paper/sanitizers/FlameGraph ou du DSL complet déduite de ce lot.
+Objectif global actif ; backlog 17/22 inchangé.

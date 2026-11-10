@@ -26,7 +26,8 @@ Son [transport C borné](docs/build.md#native-profile-composition-transport) et 
 Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
-Son exposition C/Java reste ouverte.
+Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)
+sont qualifiés ; sa façade Java et son raccord aux profils C/Java restent ouverts.
 L'[acquisition native à la demande](docs/kernel.md#steering-observation-acquisition)
 fournit seulement les observations de la branche choisie, dans le même profil.
 

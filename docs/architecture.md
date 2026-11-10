@@ -2395,3 +2395,80 @@ La première qualification concerne le contrat natif et les consommateurs C/Java
 existants reconstruits ; wire, handles du programme et façade Java restent à
 définir/qualifier. [Contrat](kernel.md#steering-observation-acquisition),
 [preuves](build.md#steering-observation-acquisition).
+
+
+<a id="steering-program-transport"></a>
+## Programme de steering : owner C et acquisition — T172 P35c2a
+
+
+Audit : les handles de recette portent déjà owner-thread/share/close et les
+rapports de sélection conservent index/hasBranch. Le C des gardes ne possède
+que des descripteurs empruntés ; le convertisseur de steering.cpp et le builder
+natif doivent rester les seuls traducteur et validateur. Le source natif acquis
+existe, mais ne possède encore aucun adaptateur C. U06/U19/U25 exigent ce raccord.
+
+Décision : owner opaque RgnSteeringProgram, créé avec forêt de RgnSteeringGuardNode
+et tableau de handles de recettes (dernier = fallback). Quotas distincts pour
+conversion temporaire, gardes possédées, choix possédés, cardinalité/profondeur
+et grant. Rapports distinguent ces payloads, contrôleurs et handle ; recettes
+héritées exclues. Inspect retourne compteurs, axes d'un choix et copie d'un
+nœud, share un nouveau handle partageant le payload, close sur son thread.
+Nouveaux symboles/types seulement : aucun layout ABI 5 existant ne change.
+
+Le convertisseur de nœuds est partagé avec la sélection C actuelle. Ajouter au
+builder C++ une capture forest(span, conditions), propriétaire immédiate dans
+ses quotas, permise sur builder vide. Le terminal garde l'unique validation
+structurelle complète ; ne pas recopier son parcours dans le transport.
+Coût O(N) copie/validation et O(N) stockage, work débité avant copie ; erreurs
+et réentrance conservent le premier refus. La conversion C possède son propre
+buffer O(N), retiré après capture, sans AST parallèle ni pointeur persistant.
+
+RgnSteeringProgramObservations fournit count, callback et contexte. Le callback
+reçoit l'index choisi et le crédit restant, remplit un ExtendedComposition et
+retourne le couple status/issue de steering ainsi que son coût externe déclaré.
+Les pointeurs de données restent valides jusqu'au retour du downcall. L'adaptateur
+C dérive de SteeringObservationSource, réserve son crédit de conversion, appelle
+une fois, débite spent même au refus/exception, décode cette seule composition
+et bind la recette reçue. Aucun callback Java de décision, resélection, index
+fourni par l'appelant ou retry. Le coût déclaré externe reste une obligation de
+l'hôte, pas une mesure automatique de son CPU ; dépassement/exhaustion refusés.
+
+Le nouveau Compose réutilise call/evaluate/writePreference et le rapport
+RgnSteeringSelectionReport : index préservé même au refus avant epoch, mêmes
+settings/spring/quotas, mêmes calculs C++. Il ne crée aucune autorité physique.
+Les status/issue du callback se lisent depuis le catalogue reportStatus existant,
+sans seconde taxonomie ; couple inconnu refusé. CallGuard et thread contrôlés
+avant mutation des sorties en réentrance. Le callback ne peut détruire l'owner
+actif via le C. C++ garde le pin de payload et le snapshot possédé existants.
+
+Alternatives : champs réservés/agrandissement silencieux ABI exclus ; registre
+ou arbre de gardes dupliqué exclu ; import ordinal réinterprété sans conversion
+C/C++ exclu ; refaire tous les builders dans Java ou décoder les branches inactives
+exclu. Le helper de capture et le convertisseur partagé sont des mécanismes
+communs, sans algorithme/owner d'exécution supplémentaire. Travail O(N+C) au
+setup, payload O(N+C) hors recettes héritées ; runtime une sélection O(N), une
+acquisition et O(K) caractères décodés/liés, scratch propre O(1) hors source/registre.
+
+Sources primaires indépendantes revérifiées avant code le 10 novembre :
+- [WG21 N4861, span](https://timsong-cpp.github.io/cppwp/n4861/views.span) : vue
+  empruntée ; la capture et les upstreams doivent être possédés explicitement.
+- [Stroustrup/Sutter I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés ; aucune implication de layout compatible C/C++.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication atomique, injection et invariants ; crédits non remboursés.
+- [Oracle 25, Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  ABI, upcalls et scopes ; génération/layouts réels obligatoires avant façade.
+
+Le protocole est réalisé dans transport/steering_program.cpp, adaptateur du
+programme C++ et de SteeringObservationSource. Le convertisseur de gardes
+commun reste dans steering.cpp ; l'export Compose consomme le même
+call/evaluate/writePreference que les préférences existantes. Aucun calcul
+ou sélection n'est ajouté en Java. Les callbacks ne donnent qu'une observation
+de la branche fournie par le kernel, et non une décision de branche.
+
+Limites de cette tranche : préférence standalone seulement. Le profil C conserve
+sa recette fixe ; la façade publique Java du programme, sa composition dans les
+couches/profils et le raccord physique acquis C/Java restent ouverts dans P35c2.
+Une sonde FFM générée exerce réellement downcalls/upcall ; ce n'est pas une
+façade DSL terminée. [Contrat](kernel.md#steering-program-transport),
+[preuves et coûts](build.md#steering-program-transport).

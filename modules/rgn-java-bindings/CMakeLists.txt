@@ -8,6 +8,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_recipe.cpp
+    src/main/cpp/transport/steering_program.cpp
     src/main/cpp/transport/flock.cpp
     src/main/cpp/transport/queue.cpp
     src/main/cpp/transport/yield.cpp
@@ -178,6 +179,16 @@ if(BUILD_TESTING)
     add_test(NAME rgn.java-regional-route-contract COMMAND rgn_java_regional_route_contract)
     find_package(Threads REQUIRED)
     add_executable(rgn_java_steering_recipe_contract src/test/cpp/steering_recipe_contract.cpp)
+    add_executable(rgn_java_steering_program_contract src/test/cpp/steering_program_contract.cpp)
+    target_compile_features(rgn_java_steering_program_contract PRIVATE cxx_std_20)
+    target_link_libraries(rgn_java_steering_program_contract PRIVATE rgn_java Threads::Threads)
+    if(MINGW)
+        target_link_options(rgn_java_steering_program_contract PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+    foreach(category axes acquisition validity resources ownership)
+        add_test(NAME "rgn.java-steering-program-${category}"
+            COMMAND rgn_java_steering_program_contract "${category}")
+    endforeach()
     target_compile_features(rgn_java_steering_recipe_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_steering_recipe_contract PRIVATE rgn_java Threads::Threads)
     if(MINGW)

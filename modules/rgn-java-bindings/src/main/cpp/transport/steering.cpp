@@ -2,6 +2,7 @@
 #include "plan.h"
 #include "steering_wire.h"
 #include "steering_recipe.h"
+#include "steering_program.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
 #include <cmath>
@@ -616,26 +617,11 @@ SteeringBranchSelection selectGuards(const RgnSteeringInput& input,
         return {SteeringStatus::termLimit, {}};
     if (count > input.maximumConversionBytes / sizeof(SteeringGuardNode))
         return {SteeringStatus::memoryLimit, {}};
-    if (!work.consume(count))
-        return {SteeringStatus::workLimit, {}};
-    constexpr std::array kinds{SteeringGuardKind::predicate,
-                               SteeringGuardKind::all,
-                               SteeringGuardKind::any,
-                               SteeringGuardKind::negate};
-    // O(N) conversion work and quota-backed temporary bytes for N wire
-    // nodes. The validated kernel walk needs no separate evaluation scratch.
     std::pmr::vector<SteeringGuardNode> nodes(&conversion);
-    nodes.reserve(count);
-    for (const auto& wire : std::span{selection.nodes, count}) {
-        const auto condition = readCondition(wire.predicate);
-        if (wire.reserved || wire.kind >= kinds.size() || !condition || wire.parent >= count
-            || wire.end > count)
-            return {SteeringStatus::invalidInput, {}};
-        nodes.push_back({kinds[wire.kind],
-                         static_cast<std::size_t>(wire.parent),
-                         static_cast<std::size_t>(wire.end),
-                         *condition});
-    }
+    const auto status =
+        readGuardNodes({selection.nodes, static_cast<std::size_t>(count)}, nodes, work);
+    if (status != SteeringStatus::ready)
+        return {status, {}};
     return selectSteeringBranch({nodes, selection.maximumNodes, selection.maximumDepth},
                                 conditions,
                                 selection.maximumConditions,
@@ -643,6 +629,35 @@ SteeringBranchSelection selectGuards(const RgnSteeringInput& input,
                                 work);
 }
 } // namespace
+
+namespace rgn_java::steering_wire {
+SteeringStatus readGuardNodes(std::span<const RgnSteeringGuardNode> input,
+                              std::pmr::vector<SteeringGuardNode>& nodes,
+                              WorkBudget& work) {
+    const auto count = input.size();
+    if (!work.consume(count))
+        return SteeringStatus::workLimit;
+    nodes.clear();
+    constexpr std::array kinds{SteeringGuardKind::predicate,
+                               SteeringGuardKind::all,
+                               SteeringGuardKind::any,
+                               SteeringGuardKind::negate};
+    // O(N) conversion work and quota-backed temporary bytes for N wire
+    // nodes. The validated kernel walk needs no separate evaluation scratch.
+    nodes.reserve(count);
+    for (const auto& wire : input) {
+        const auto condition = readCondition(wire.predicate);
+        if (wire.reserved || wire.kind >= kinds.size() || !condition || wire.parent >= count
+            || wire.end > count)
+            return SteeringStatus::invalidInput;
+        nodes.push_back({kinds[wire.kind],
+                         static_cast<std::size_t>(wire.parent),
+                         static_cast<std::size_t>(wire.end),
+                         *condition});
+    }
+    return SteeringStatus::ready;
+}
+} // namespace rgn_java::steering_wire
 
 SteeringBranchSelection
 rgn_java::steering_wire::selectComposition(const RgnSteeringInput& input,
@@ -774,4 +789,44 @@ extern "C" RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe* handle,
             return evaluate(value, {}, &composition, work, observations, spring);
         },
         output);
+}
+
+extern "C" RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram* handle,
+                                               const RgnSteeringInput* input,
+                                               const RgnSteeringProgramObservations* observations,
+                                               const RgnSteeringSpringSettings* spring,
+                                               RgnSteeringSelectionReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const SteeringProgram* program{};
+    if (const auto status = borrowProgram(handle, program); status != rgnReady)
+        return status;
+    if (!observations || !observations->acquire || observations->choiceCount > SIZE_MAX)
+        return rgnInvalid;
+    const CallGuard guard;
+    return call(
+        input,
+        &output->selected.preference,
+        [&](const auto& value, auto& work, auto&) -> SteeringEvaluation {
+            ProgramObservations source(value, *observations);
+            auto bound = program->bind(
+                SteeringProgramQuery{static_cast<std::size_t>(observations->choiceCount), source},
+                state(value.observed),
+                work);
+            if (bound.branch) {
+                output->branch = *bound.branch;
+                output->hasBranch = 1;
+            }
+            if (!bound.composition)
+                return SteeringEvaluation{bound.status, {}};
+            const auto composition = bound.composition->view();
+            auto result = evaluate(value, {}, &composition, work, &source.current(), spring);
+            result.branch = bound.branch;
+            result.statistics.work += bound.work;
+            return result;
+        },
+        &output->selected);
 }

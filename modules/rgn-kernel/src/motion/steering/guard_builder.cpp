@@ -44,8 +44,9 @@ bool SteeringGuardBuilder::charge(std::size_t count) noexcept {
     return true;
 }
 void SteeringGuardBuilder::allocationFailure() noexcept {
-    status_ = memory_ && memory_->exhausted() ? SteeringStatus::memoryLimit
-                                              : SteeringStatus::allocationFailure;
+    if (status_ == SteeringStatus::ready)
+        status_ = memory_ && memory_->exhausted() ? SteeringStatus::memoryLimit
+                                                  : SteeringStatus::allocationFailure;
 }
 SteeringGuardBuilder::SteeringGuardBuilder(SteeringGuardLimits limits,
                                            WorkBudget& work,
@@ -63,7 +64,8 @@ SteeringGuardBuilder::SteeringGuardBuilder(SteeringGuardLimits limits,
     } catch (const std::bad_alloc&) {
         allocationFailure();
     } catch (...) {
-        status_ = SteeringStatus::callbackFailure;
+        if (status_ == SteeringStatus::ready)
+            status_ = SteeringStatus::callbackFailure;
     }
 }
 bool SteeringGuardBuilder::enter() noexcept {
@@ -112,7 +114,8 @@ SteeringGuardBuilder& SteeringGuardBuilder::append(SteeringGuardKind kind,
     } catch (const std::bad_alloc&) {
         allocationFailure();
     } catch (...) {
-        status_ = SteeringStatus::callbackFailure;
+        if (status_ == SteeringStatus::ready)
+            status_ = SteeringStatus::callbackFailure;
     }
     return *this;
 }
@@ -127,6 +130,36 @@ SteeringGuardBuilder& SteeringGuardBuilder::negate() noexcept {
 }
 SteeringGuardBuilder& SteeringGuardBuilder::test(SteeringCondition value) noexcept {
     return append(SteeringGuardKind::predicate, value);
+}
+SteeringGuardBuilder& SteeringGuardBuilder::forest(std::span<const SteeringGuardNode> nodes,
+                                                   std::size_t conditions) noexcept {
+    if (!enter())
+        return *this;
+    Leave leave{busy_};
+    if (!data_->nodes.empty() || parent_ || conditions_) {
+        status_ = SteeringStatus::invalidInput;
+        return *this;
+    }
+    if (nodes.size() > limits_.maximumNodes || conditions > limits_.maximumConditions) {
+        status_ = SteeringStatus::termLimit;
+        return *this;
+    }
+    if (!charge() || !charge(nodes.size()))
+        return *this;
+    try {
+        // N records: O(N) charged copy, O(N) retained bytes under the same quota.
+        // No borrowed node/recursive AST survives; terminal validation is shared
+        // with fluent construction. Allocator/refcount costs are additional.
+        if (!nodes.empty())
+            data_->nodes.assign(nodes.begin(), nodes.end());
+        conditions_ = conditions;
+    } catch (const std::bad_alloc&) {
+        allocationFailure();
+    } catch (...) {
+        if (status_ == SteeringStatus::ready)
+            status_ = SteeringStatus::callbackFailure;
+    }
+    return *this;
 }
 SteeringGuardBuilder& SteeringGuardBuilder::end() noexcept {
     if (!enter())

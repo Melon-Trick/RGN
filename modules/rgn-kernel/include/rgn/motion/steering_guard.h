@@ -50,6 +50,10 @@ public:
     SteeringGuardBuilder& any() noexcept;
     SteeringGuardBuilder& negate() noexcept;
     SteeringGuardBuilder& test(SteeringCondition) noexcept;
+    // Copy a complete preorder forest on an empty builder. Publication performs
+    // the same full validation as fluent construction; no source view is retained.
+    SteeringGuardBuilder& forest(std::span<const SteeringGuardNode>,
+                                 std::size_t conditions) noexcept;
     SteeringGuardBuilder& end() noexcept;
     SteeringGuardBuild build() noexcept;
 
