@@ -3940,3 +3940,13 @@ arrêt observé, diagnostics avant epoch. Format 471 fichiers, nommage sept chem
 changés parsés/zéro diagnostic. Kernel inchangé : aucune campagne native globale.
 Preuves et exclusions dans docs/build.md#steering-program-phase-transport.
 Façade publique Java et grand DSL entier encore ouverts.
+
+T172 P35c2d1 : cinq catégories du contrat Java SteeringProgram (values,
+acquisition, ownership, validity, resources), owner/build/close/share natif et
+préférence acquise. Sources de recettes fermées avant build, snapshot après close,
+fallback/ordre natifs, une acquisition choisie, débit refus/exception/overspend,
+callback scope/thread/reentrance, exact puis insuffisant setup/wire/runtime.
+Direct et paquet Windows/Linux. Régressions Java recettes et compositions de
+gardes directement affectées. Aucun changement C++/ABI/FFM : réutiliser les
+binaires générés et arbres/packages, pas de campagne C/native globale.
+Profils/chaînes et physique Java du programme restent dans P35c2d après ce lot.

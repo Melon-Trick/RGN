@@ -221,6 +221,67 @@ Prochaine réalisation :
    Une capacité présente dans FFM interne ne suffit pas à qualifier son contrat
    Java public. Ne pas réduire T172 ou le backlog au seul programme de steering.
 
+#### Première unité P35c2d1 — owner Java et préférence acquise
+
+P35c2d entier reste owner/couches/chaînes/physique ; cette unité fournit un vrai
+programme Java utilisable en préférence avant de migrer ses consommateurs.
+SteeringProgram vit dans motion/steering, NativeSteeringProgram possède ses
+handles dans internal/transport/steering et SteeringProgramWire encode ses appels.
+Aucun algorithme, évaluation de garde, FFM public ou nouvelle autorité Java.
+
+Le builder apparie guard/recipe en données et compose les deux builders natifs
+déjà disponibles (capture de forêt puis programme). when/otherwise acquièrent
+immédiatement une recette partagée native ; fermer la source ne détruit pas
+l'entrée capturée. Limites publiques gardes/choix/octets conversion/wire/travail,
+même grant de setup pour acquisition et capture puis Create C. Snapshot Java
+immuable d'axes/gardes, inspection valide après close et partage du programme
+sans reconstruire ses recettes. Les sources originales restent indépendantes.
+
+Le builder est AutoCloseable car il possède des captures natives avant build.
+Succès terminal : programme indépendant puis captures libérées immédiatement.
+Échec/abandon : close explicite sur le même thread ; une fermeture réentrante
+refusée conserve les captures encore possédées pour fermeture après l'appel,
+sans file globale de cleanup ni Cleaner sur un thread étranger. Le premier
+refus de setup est conservé ; pas de retry implicite ou grant réinitialisé.
+Montrer try-with-resources dans les exemples/tests.
+
+Les données par branche viennent d'ObservationSource.acquire(Acquisition).
+Acquisition est une vue limitée au callback/thread : index choisi, axes possédés
+et crédit externe restant, avec consume. Ce crédit déclare le coût hôte, pas une
+mesure CPU. Un dépassement ignoré par le source empoisonne le débit envoyé au C,
+donc le grant natif refuse quand même. spent est envoyé aussi au refus/exception.
+Le source retourne observations ou status/issue ; la recette est imposée en C++.
+
+SteeringProgramWire reçoit le même SteeringWire borné pendant tout le downcall,
+encode seulement la composition choisie et garde les buffers jusqu'au retour.
+Toutes les exceptions d'upcall sont contenues. Evaluation conserve rapport natif,
+branche et cause optionnelle sans pointeur emprunté. Les règles C de couple
+status/issue inconnu restent autoritaires. Réutiliser le catalogue d'issues
+existant dans les deux sens, pas un second catalogue.
+
+La forêt de gardes est encodée par un helper commun extrait de guardSelection :
+parcours itératif O(N), état transitoire O(D), pas d'évaluation Java ni tableau
+d'observations inactives. Setup Java conserve O(C) captures/snapshots et les
+expressions immuables bornées ; les VM headers/refcounts/allocateurs sont exclus
+des octets wire/payload et documentés. Travail de setup adapté facturé avant
+capture et transmis en restant au C ; encoding VM runtime reste hors crédits
+natifs, borné par les limites wire/clés comme les codecs existants.
+
+Alternatives : garder des handles empruntés jusqu'à build exclu ; copie de clés
+reconstruisant des recettes exclue ; Cleaner/thread GC exclu pour owner-thread ;
+décoder toutes les branches ou choisir en Java exclu ; façade sans calcul natif
+ou méthodes physiques factices exclues. Les interfaces de profils/phases seront
+raccordées ensuite dans P35c2d, sans prétendre ce contrôle déjà public.
+
+Sources primaires indépendantes revérifiées le 10 novembre avant code :
+- [Oracle 25 Linker et scopes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  ABI et exceptions contenues dans les upcalls ; [AutoCloseable](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/AutoCloseable.html)
+  précise le retrait explicite. Ces pages forment un même travail documentaire.
+- [Stroustrup/Sutter I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés et propriétaires, pas d'équivalent Java à un propriétaire emprunté.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication atomique, refus et libération des captures sans rembourser les crédits.
+
 ### Critères de fin et suite de T172
 
 Le périmètre demeure corps/mouvements/domaines, recherche/réparation, smoothing,
