@@ -9,6 +9,7 @@
 #include <charconv>
 #include <cstdio>
 #include <vector>
+#include <limits>
 
 namespace {
 using namespace rgn;
@@ -1860,6 +1861,289 @@ void agentExecution() {
     }
 }
 
+constexpr NavigationContextLimits contextLimits{4, 16, 8, 1 << 20};
+NavigationBuilder contextBuilder(Fixture& fixture) {
+    return agentBuilder(fixture)
+        .search(std::make_shared<SearchRegistry>())
+        .repair(std::make_shared<IncrementalSearchRegistry>());
+}
+NavigationContext context(Fixture& fixture) {
+    WorkBudget setup(credits);
+    auto result = contextBuilder(fixture).capture(contextLimits, setup, fixture.memory);
+    require(bool(result.context), "captured native navigation context");
+    return std::move(*result.context);
+}
+AgentPlanRequest
+contextRequest(const NavigationContext& navigation, Fixture& fixture, bool session) {
+    auto request = navigation.agent({1})
+                       .usingProfile(agentProfile(fixture))
+                       .in(fixture.current)
+                       .from(fixture.initial)
+                       .goal(fixture.terminal);
+    if (session)
+        request.planning(fixture.snapshot);
+    return request;
+}
+void contextComposition() {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight, true);
+        auto navigation = context(fixture);
+        auto profile = agentProfile(fixture);
+        for (std::size_t count : {1, 16, 128}) {
+            const auto allocations = fixture.memory.allocations;
+            std::vector<AgentPlanRequest> requests;
+            requests.reserve(count);
+            for (std::size_t index = 0; index < count; ++index)
+                requests.push_back(navigation.agent({index + 1}).usingProfile(profile));
+            require(fixture.memory.allocations == allocations,
+                    "request handles never recopy tables or allocate on the captured PMR");
+        }
+        WorkBudget staticWork(credits), sessionWork(credits);
+        auto planned =
+            contextRequest(navigation, fixture, false).open({22, 1}, staticWork, fixture.memory);
+        auto incremental =
+            contextRequest(navigation, fixture, true)
+                .openSession({{22, 1}, {40, 1}, {41, 1}}, sessionWork, fixture.memory);
+        require(planned.plan && incremental.session,
+                "both autonomous terminals use the real owners");
+        finish(*planned.plan);
+        ready(*incremental.session);
+        require(planned.plan->configuration().values().strategy == searchAlgorithms::aStar
+                    && incremental.session->configuration().values().strategy
+                           == searchAlgorithms::lpaStar,
+                "owned search and repair families stay distinct");
+        WorkBudget setup(credits), rawWork(credits);
+        auto raw = agentBuilder(fixture)
+                       .configuration(fixture.config)
+                       .movements(fixture.choices)
+                       .search(std::make_shared<IncrementalSearchRegistry>())
+                       .capture(contextLimits, setup, fixture.memory);
+        require(raw.context && raw.statistics.choices == 1 && raw.statistics.durations == 2
+                    && raw.statistics.variants == (flight ? 1 : 0),
+                "raw tables copied once under caps");
+        fixture.durations = {0, 0};
+        fixture.choices[0].model.reset();
+        fixture.variants[0].velocity.x = std::numeric_limits<double>::quiet_NaN();
+        auto captured = raw.context->agent({1})
+                            .in(fixture.current)
+                            .planning(fixture.snapshot)
+                            .from(fixture.initial)
+                            .goal(fixture.terminal)
+                            .openSession({{22, 1}, {40, 1}, {41, 1}}, rawWork, fixture.memory);
+        require(bool(captured.session), "captured durations/choices/variants survive source edits");
+        raw.context.reset();
+        ready(*captured.session);
+    }
+    MobileFixture advanced;
+    WorkBudget setup(credits), planning(credits);
+    auto captured = NavigationBuilder()
+                        .configuration(advanced.config)
+                        .source(advanced.source, {0}, {2})
+                        .search(std::make_shared<IncrementalSearchRegistry>())
+                        .capture(contextLimits, setup, advanced.memory);
+    require(bool(captured.context), "owned advanced source is captured without reconfiguration");
+    auto result = captured.context->agent({1})
+                      .in(advanced.current)
+                      .planning(advanced.snapshot)
+                      .from(advanced.source->states[0])
+                      .goal(advanced.source->states[2])
+                      .openSession({{22, 1}, {40, 1}, {41, 1}}, planning, advanced.memory);
+    require(bool(result.session), "advanced provider keeps its canonical endpoints and models");
+    ready(*result.session);
+}
+void contextOwnership() {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight);
+        std::weak_ptr<const SearchRegistry> staticRegistry;
+        std::weak_ptr<const IncrementalSearchRegistry> repairRegistry;
+        WorkBudget setup(credits), work(credits);
+        std::optional<NavigationContext> navigation;
+        {
+            auto search = std::make_shared<SearchRegistry>();
+            auto repair = std::make_shared<IncrementalSearchRegistry>();
+            staticRegistry = search;
+            repairRegistry = repair;
+            auto result = agentBuilder(fixture).search(search).repair(repair).capture(
+                contextLimits, setup, fixture.memory);
+            navigation = std::move(result.context);
+        }
+        require(navigation.has_value(), "setup registry handles retained");
+        std::optional<AgentPlanRequest> request = contextRequest(*navigation, fixture, true);
+        navigation.reset();
+        require(!staticRegistry.expired() && !repairRegistry.expired(),
+                "request pins shared context");
+        auto result = request->openSession({{22, 1}, {40, 1}, {41, 1}}, work, fixture.memory);
+        require(bool(result.session), "context-free original setup still opens");
+        request.reset();
+        require(staticRegistry.expired() && repairRegistry.expired(),
+                "queries own algorithms without pinning unused setup");
+        ready(*result.session);
+    }
+    Fixture fixture(false);
+    WorkBudget setup(credits), work(credits);
+    std::optional<NavigationContext> navigation = context(fixture);
+    std::optional<AgentPlanRequest> request = contextRequest(*navigation, fixture, true);
+    navigation.reset();
+    fixture.sampler->callback = [&] { request.reset(); };
+    auto result = request->openSession({{22, 1}, {40, 1}, {41, 1}}, work, fixture.memory);
+    require(result.session && !request, "outer opening pins context/request data across callbacks");
+    ready(*result.session);
+}
+struct ContextResource final : std::pmr::memory_resource {
+    rgn_tests::TrackingResource tracked;
+    std::function<void()> onAllocate;
+    bool armed{};
+    void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+        if (armed && onAllocate) {
+            armed = false;
+            onAllocate();
+        }
+        return tracked.allocate(bytes, alignment);
+    }
+    void do_deallocate(void* value, std::size_t bytes, std::size_t alignment) override {
+        tracked.deallocate(value, bytes, alignment);
+    }
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+        return this == &other;
+    }
+};
+void contextValidity() {
+    Fixture fixture(false);
+    WorkBudget work(credits);
+    auto reject = [&](NavigationBuilder builder, NavigationIssue issue) {
+        const auto before = work.used();
+        auto result = builder.capture(contextLimits, work, fixture.memory);
+        require(!result.context && result.problem.issue == issue && work.used() == before,
+                "borrowed/missing setup refused before capture work");
+    };
+    SearchRegistry borrowed;
+    reject(agentBuilder(fixture).search(borrowed), NavigationIssue::unsupported);
+    reject(NavigationBuilder()
+               .search(std::make_shared<SearchRegistry>())
+               .ground(*fixture.mesh, *fixture.sampler, {8, 1}, {128, 1 << 20}),
+           NavigationIssue::unsupported);
+    reject(contextBuilder(fixture).body({1}, *fixture.current), NavigationIssue::unsupported);
+    reject(NavigationBuilder().search(std::make_shared<SearchRegistry>()),
+           NavigationIssue::invalidSettings);
+    reject(agentBuilder(fixture), NavigationIssue::invalidSettings);
+    auto missing = agent({1}).in(fixture.current).from(fixture.initial).goal(fixture.terminal);
+    require(missing.open({22, 1}, work, fixture.memory).problem.issue
+                == NavigationIssue::invalidSettings,
+            "standalone request cannot invent a context");
+    ContextResource memory;
+    auto builder = contextBuilder(fixture);
+    WorkBudget nested(credits);
+    memory.onAllocate = [&] {
+        auto result = builder.capture(contextLimits, nested, memory);
+        require(!result.context && result.problem.issue == NavigationIssue::invalidInput
+                    && nested.used() == 0,
+                "reentrant capture refuses without allocation/work");
+    };
+    memory.armed = true;
+    auto result = builder.capture(contextLimits, work, memory);
+    require(!result.context && result.problem.issue == NavigationIssue::invalidInput
+                && memory.tracked.live == 0,
+            "outer reentry publishes no context or retained allocation");
+}
+void contextResources() {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight);
+        auto builder = contextBuilder(fixture).movements(fixture.choices);
+        WorkBudget setup(credits);
+        auto measured = builder.capture(contextLimits, setup, fixture.memory);
+        require(bool(measured.context), "context resource baseline");
+        const auto stats = measured.statistics;
+        require(stats.work == 1 + stats.choices + stats.durations + stats.variants,
+                "explicit linear setup work ledger");
+        measured.context.reset();
+        auto exact = contextLimits;
+        exact.maximumBytes = stats.peakBytes;
+        WorkBudget exactWork(stats.work), lessWork(stats.work - 1), memoryWork(credits);
+        auto passed = builder.capture(exact, exactWork, fixture.memory);
+        require(passed.context && passed.statistics.peakBytes == stats.peakBytes,
+                "exact setup grant and payload cap");
+        auto refused = builder.capture(exact, lessWork, fixture.memory);
+        require(!refused.context && refused.problem.issue == NavigationIssue::workLimit,
+                "one less setup credit");
+        --exact.maximumBytes;
+        refused = builder.capture(exact, memoryWork, fixture.memory);
+        require(!refused.context && refused.problem.issue == NavigationIssue::memoryLimit,
+                "one less captured payload byte");
+        auto count = contextLimits;
+        count.maximumDurations = 1;
+        refused = builder.capture(count, memoryWork, fixture.memory);
+        require(!refused.context && refused.problem.issue == NavigationIssue::memoryLimit,
+                "duration count cap precedes copying");
+        count = contextLimits;
+        count.maximumChoices = 0;
+        require(!builder.capture(count, memoryWork, fixture.memory).context,
+                "choice count zero preserved");
+        if (flight) {
+            count = contextLimits;
+            count.maximumVariants = 0;
+            require(!builder.capture(count, memoryWork, fixture.memory).context,
+                    "variant count zero preserved");
+        }
+        const auto live = fixture.memory.live;
+        fixture.memory.refuse = true;
+        auto allocation = builder.capture(contextLimits, memoryWork, fixture.memory);
+        fixture.memory.refuse = false;
+        require(!allocation.context
+                    && allocation.problem.issue == NavigationIssue::allocationFailure
+                    && fixture.memory.live == live,
+                "upstream allocation failure atomic");
+        std::printf("context %s work=%llu payload=%zu peak=%zu quotaControl=%zu\n",
+                    flight ? "Volume" : "Ground",
+                    static_cast<unsigned long long>(stats.work),
+                    stats.residentBytes,
+                    stats.peakBytes,
+                    stats.quotaControlBytes);
+    }
+}
+void contextExecution() {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight);
+        auto navigation = context(fixture);
+        WorkBudget firstWork(credits), secondWork(credits), repair(credits), authority(credits),
+            physics(credits);
+        auto request = contextRequest(navigation, fixture, true);
+        auto first = request.openSession({{22, 1}, {40, 1}, {41, 1}}, firstWork, fixture.memory);
+        auto second = request.openSession({{22, 1}, {40, 1}, {41, 1}}, secondWork, fixture.memory);
+        require(first.session && second.session, "independent sessions share one immutable setup");
+        ready(*first.session);
+        ready(*second.session);
+        const auto untouched = secondWork.used();
+        auto blocked = fixture.world(2, true);
+        fixture.publish(2, true);
+        auto changes = fixture.changes({40, 1}, {40, 2});
+        require(first.session->update(blocked, changes, {41, 2}, repair).accepted(),
+                "first explicit repair");
+        require(finish(*first.session).phase == NavigationSessionPhase::noPath
+                    && second.session->report().phase == NavigationSessionPhase::ready
+                    && secondWork.used() == untouched,
+                "another query retains its solver and grant");
+        WorkBudget reopen(credits);
+        auto fresh = fixture.world(3, false);
+        fixture.publish(3, false);
+        auto opened = fixture.changes({40, 2}, {40, 3});
+        require(first.session->update(fresh, opened, {41, 3}, reopen).accepted(),
+                "same session explicit reopen");
+        ready(*first.session);
+        Contacts contacts(flight);
+        ForceHost host(*fixture.current, contacts, {1}, fixture.initial, forceSettings(flight));
+        WorkContext physical{physics, fixture.memory};
+        require(first.session->admit({42, 1}, authority).status == NavigationAdmissionStatus::ready,
+                "captured setup delegates existing authority");
+        auto begin = first.session->propose(host.observe({1}, physical), .125);
+        require(begin && begin->command, "captured setup produces real Begin");
+        first.session->acknowledge(host.submit(*begin->command, physical));
+        first.session->requestInterruption();
+        run(*first.session, host, physical, ExecutionPhase::interrupted);
+        require(!host.snapshot().owner && secondWork.used() == untouched,
+                "observed release never renews another grant");
+    }
+}
+
 }
 int main(int argc, char** argv) {
     try {
@@ -1882,7 +2166,17 @@ int main(int argc, char** argv) {
             return 0;
         }
         require(argc == 2, "one session category");
-        if (category == "agent-composition")
+        if (category == "context-composition")
+            contextComposition();
+        else if (category == "context-ownership")
+            contextOwnership();
+        else if (category == "context-validity")
+            contextValidity();
+        else if (category == "context-resources")
+            contextResources();
+        else if (category == "context-execution")
+            contextExecution();
+        else if (category == "agent-composition")
             agentComposition();
         else if (category == "agent-ownership")
             agentOwnership();

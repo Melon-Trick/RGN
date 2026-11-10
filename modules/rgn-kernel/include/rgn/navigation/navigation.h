@@ -296,6 +296,21 @@ struct SteeringExecutionContinuation {
     SteeringExecutionBuild preparation;
     ExecutionProposal proposal;
 };
+namespace navigation_detail {
+struct Context;
+}
+class NavigationContext;
+struct NavigationContextLimits {
+    std::size_t maximumChoices, maximumDurations, maximumVariants, maximumBytes;
+};
+// New context/control allocation and table payload only. Inherited geometry,
+// registries, models and configuration are excluded. Quota owner/control and
+// upstream metadata remain separate; these counters are neither RSS nor CPU.
+struct NavigationContextStatistics {
+    std::uint64_t work{};
+    std::size_t choices{}, durations{}, variants{}, residentBytes{}, peakBytes{},
+        quotaControlBytes{};
+};
 // Transferable request values: endpoints are copied, profile snapshots/worlds
 // are shared owners. PMR and external model lifetimes still apply. Setters are
 // serialized; opening applies no host effect and creates no second authority.
@@ -327,9 +342,16 @@ public:
         goal_ = state;
         return *this;
     }
+    // Autonomous terminal only for requests created by a captured context.
+    // Still opens the existing plan/session, without advance/admission/effects.
+    NavigationBuild open(SourceRevision, WorkBudget&, std::pmr::memory_resource&) const;
+    NavigationSessionBuild
+    openSession(NavigationSessionRevisions, WorkBudget&, std::pmr::memory_resource&) const;
 
 private:
     friend class NavigationBuilder;
+    friend class NavigationContext;
+    std::shared_ptr<const navigation_detail::Context> context_;
     MovementBody body_;
     std::optional<MovementState> initial_, goal_;
     std::optional<NavigationProfile> profile_;
@@ -340,6 +362,25 @@ private:
 [[nodiscard]] inline AgentPlanRequest agent(MovementBody body) noexcept {
     return AgentPlanRequest(body);
 }
+
+// Immutable setup, no graph/agent/execution state. Shares source geometry and
+// registries; captured tables/PMR outlive all copies and created requests.
+// Host inputs/registries remain immutable or externally serialized as required.
+class NavigationContext {
+public:
+    AgentPlanRequest agent(MovementBody) const noexcept;
+
+private:
+    friend class NavigationBuilder;
+    explicit NavigationContext(std::shared_ptr<const navigation_detail::Context> data) noexcept
+        : data_(std::move(data)) {}
+    std::shared_ptr<const navigation_detail::Context> data_;
+};
+struct NavigationContextBuild {
+    NavigationProblem problem;
+    std::optional<NavigationContext> context;
+    NavigationContextStatistics statistics;
+};
 
 // Setup spans/config/registries are borrowed through build. Owned overloads pin
 // their inputs in the result; borrowed overloads retain their old lifetime rules.
@@ -360,6 +401,16 @@ public:
     NavigationBuilder& configuration(const NavigationConfiguration&) noexcept;
     NavigationBuilder& search(const SearchRegistry&) noexcept;
     NavigationBuilder& search(const IncrementalSearchRegistry&) noexcept;
+    // Owned equivalents preserve the exclusive search-family selection.
+    NavigationBuilder& search(std::shared_ptr<const SearchRegistry>) noexcept;
+    NavigationBuilder& search(std::shared_ptr<const IncrementalSearchRegistry>) noexcept;
+    // Add an explicit repair registry without replacing the static family.
+    NavigationBuilder& repair(std::shared_ptr<const IncrementalSearchRegistry>) noexcept;
+    // Shares owned inputs and copies spans under public setup caps. Borrowed
+    // providers/registries/worlds are refused; inherited payloads are excluded.
+    // Setup work is not retained; upstream outlives all contexts/requests.
+    NavigationContextBuild
+    capture(NavigationContextLimits, WorkBudget&, std::pmr::memory_resource&) const noexcept;
     // Stateless preference only. Requires configured steering, no source/body/
     // search selection or world callback. Never alters a plan or authority.
     SteeringEvaluation steer(const SteeringRegistry&,
@@ -521,6 +572,10 @@ public:
 
 private:
     struct AgentScope;
+    NavigationBuilder& selectSearch(const SearchRegistry*,
+                                    const IncrementalSearchRegistry*,
+                                    std::shared_ptr<const SearchRegistry>,
+                                    std::shared_ptr<const IncrementalSearchRegistry>) noexcept;
     struct PreparedSteeringPhase {
         std::shared_ptr<const MovementModel> model;
         std::optional<MovementCandidate> candidate{};
@@ -597,6 +652,8 @@ private:
     std::shared_ptr<const Volume> volumeOwner_;
     std::shared_ptr<MovementSource> sourceOwner_;
     const IncrementalSearchRegistry* incremental_{};
+    std::shared_ptr<const SearchRegistry> searchOwner_;
+    std::shared_ptr<const IncrementalSearchRegistry> incrementalOwner_;
     mutable bool busy_{}, fault_{};
 };
 } // namespace rgn

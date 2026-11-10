@@ -628,19 +628,44 @@ NavigationBuilder& NavigationBuilder::configuration(const NavigationConfiguratio
     configuration_ = value;
     return *this;
 }
-NavigationBuilder& NavigationBuilder::search(const SearchRegistry& value) noexcept {
+NavigationBuilder& NavigationBuilder::selectSearch(
+    const SearchRegistry* search,
+    const IncrementalSearchRegistry* incremental,
+    std::shared_ptr<const SearchRegistry> searchOwner,
+    std::shared_ptr<const IncrementalSearchRegistry> incrementalOwner) noexcept {
     if (!configuring())
         return *this;
-    search_ = &value;
-    incremental_ = nullptr;
+    busy_ = true;
+    Leave leave{busy_};
+    // O(1) pins/publication. Retire old factories only after the full pair is
+    // installed and under the same guard. Factory/model destructor costs excluded.
+    auto previousSearch = std::move(searchOwner_);
+    auto previousIncremental = std::move(incrementalOwner_);
+    search_ = search;
+    incremental_ = incremental;
+    searchOwner_ = std::move(searchOwner);
+    incrementalOwner_ = std::move(incrementalOwner);
     return *this;
 }
+NavigationBuilder& NavigationBuilder::search(const SearchRegistry& value) noexcept {
+    return selectSearch(&value, nullptr, {}, {});
+}
 NavigationBuilder& NavigationBuilder::search(const IncrementalSearchRegistry& value) noexcept {
-    if (!configuring())
-        return *this;
-    incremental_ = &value;
-    search_ = nullptr;
-    return *this;
+    return selectSearch(nullptr, &value, {}, {});
+}
+NavigationBuilder& NavigationBuilder::search(std::shared_ptr<const SearchRegistry> value) noexcept {
+    const auto* pointer = value.get();
+    return selectSearch(pointer, nullptr, std::move(value), {});
+}
+NavigationBuilder&
+NavigationBuilder::search(std::shared_ptr<const IncrementalSearchRegistry> value) noexcept {
+    const auto* pointer = value.get();
+    return selectSearch(nullptr, pointer, {}, std::move(value));
+}
+NavigationBuilder&
+NavigationBuilder::repair(std::shared_ptr<const IncrementalSearchRegistry> value) noexcept {
+    const auto* pointer = value.get();
+    return selectSearch(search_, pointer, searchOwner_, std::move(value));
 }
 NavigationBuilder& NavigationBuilder::movements(std::span<const MovementChoice> value) noexcept {
     if (!configuring())
