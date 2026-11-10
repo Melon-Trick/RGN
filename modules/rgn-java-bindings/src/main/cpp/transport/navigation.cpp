@@ -382,6 +382,12 @@ RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
                      : MovementChecks{input.checkBytes, input.positionError, input.velocityError}) {
 }
 
+RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
+                 uint64_t maximumWork,
+                 const NavigationConfiguration& profile)
+    : worldStorage(std::move(world)), work(maximumWork),
+      executionSettings(profile.values().execution), checks(profile.values().checks) {}
+
 const MovementSequence* RgnPlan::prepared() const noexcept {
     if (incremental)
         return incremental->session->prepared();

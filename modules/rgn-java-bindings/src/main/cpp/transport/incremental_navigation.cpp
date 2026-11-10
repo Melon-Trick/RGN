@@ -26,6 +26,24 @@ RgnStatus rgn_java::wire(const NavigationSessionReport& value) noexcept {
     return rgnNativeFailure;
 }
 
+RgnStatus rgn_java::wire(const NavigationSessionBuild& value) noexcept {
+    if (value.problem.issue == NavigationIssue::strategy) {
+        switch (value.strategy) {
+            case IncrementalCreationStatus::unknownStrategy:
+                return rgnUnsupported;
+            case IncrementalCreationStatus::invalidInput:
+                return rgnInvalid;
+            case IncrementalCreationStatus::allocationFailure:
+                return rgnAllocationFailure;
+            case IncrementalCreationStatus::callbackFailure:
+                return rgnCallbackFailure;
+            default:
+                return rgnNativeFailure;
+        }
+    }
+    return value.problem.issue == NavigationIssue::none ? rgnNativeFailure : wire(value.problem);
+}
+
 namespace {
 RgnRevision wireRevision(SourceRevision value) noexcept {
     return {value.identity, value.revision};
@@ -244,8 +262,7 @@ RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,
                           plan.work,
                           *std::pmr::new_delete_resource());
     if (!built.session)
-        return built.problem.issue == NavigationIssue::none ? rgnNativeFailure
-                                                            : wire(built.problem);
+        return wire(built);
     owner->session = std::move(built.session);
     plan.incremental = std::move(owner);
     return wire(plan.incremental->session->report());

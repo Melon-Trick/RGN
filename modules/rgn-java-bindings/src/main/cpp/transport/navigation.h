@@ -3624,6 +3624,80 @@ RGN_JAVA_API RgnStatus rgnSteeringRecipeContinueProfilePhase(const RgnSteeringRe
                                                              RgnRevision*,
                                                              RgnSteeringSelectedPhaseReport*);
 
+/* Captured native setup. Geometry is built once; profiles supply movements.
+ * All handles are owner-thread confined and reject reentrant calls. */
+typedef struct RgnNavigationContext RgnNavigationContext;
+typedef struct RgnAgentRequest RgnAgentRequest;
+typedef struct RgnNavigationContextLimits {
+    uint64_t maximumChoices, maximumDurations, maximumVariants, maximumBytes;
+    uint64_t work, inputBytes;
+} RgnNavigationContextLimits;
+typedef struct RgnGroundGeometryInput {
+    RgnRevision revision;
+    RgnVec3 origin;
+    RgnBounds localBounds;
+    uint32_t up, reserved;
+    double cellSize, cellHeight, bodyHeight, bodyRadius, climb, inputError;
+    float slopeDegrees, contourErrorCells;
+    int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
+    uint64_t temporaryBytes, retainedBytes, cells;
+} RgnGroundGeometryInput;
+typedef struct RgnNavigationContextReport {
+    uint64_t work, captureWork, residentBytes, peakBytes, quotaControlBytes;
+    uint64_t geometryRetainedBytes, geometryControlBytes, transportControlBytes;
+    uint32_t status, reserved;
+} RgnNavigationContextReport;
+typedef struct RgnAgentWorldInput {
+    RgnRevision revision;
+    RgnVec3 gravity;
+    RgnValidatePhase validate;
+    void* user;
+} RgnAgentWorldInput;
+/* Ground sampler/user remain borrowed through all requests/plans using the
+ * context. Triangle/input pointers are consumed synchronously. Volume classify
+ * and user are borrowed only during creation. Geometry has its own quotas. */
+RGN_JAVA_API RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput*,
+                                                  const RgnGroundProfileSource*,
+                                                  const RgnTriangle*,
+                                                  uint64_t triangleCount,
+                                                  RgnGroundSample,
+                                                  void*,
+                                                  const RgnNavigationContextLimits*,
+                                                  RgnNavigationContext**,
+                                                  RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnNavigationContextVolume(const RgnRevision*,
+                                                  const RgnVolumeRegionInput*,
+                                                  const RgnVolumeVariant*,
+                                                  uint64_t variantCount,
+                                                  RgnVolumeClassify,
+                                                  void*,
+                                                  const RgnNavigationContextLimits*,
+                                                  RgnNavigationContext**,
+                                                  RgnNavigationContextReport*);
+/* Destroy refuses with authorityUnresolved while a dependent request exists. */
+RGN_JAVA_API RgnStatus rgnNavigationContextDestroy(RgnNavigationContext*);
+RGN_JAVA_API RgnStatus rgnNavigationContextAgent(const RgnNavigationContext*,
+                                                 uint64_t body,
+                                                 RgnAgentRequest**);
+/* Setters publish native request values atomically. World callbacks/user remain
+ * borrowed until request destruction. Mutations/destruction refuse while a plan
+ * depends on the request; independent repeated opens are allowed. Profiles are
+ * copied native snapshots and can be closed after usingProfile returns. */
+RGN_JAVA_API RgnStatus rgnAgentRequestUsingProfile(RgnAgentRequest*, const RgnNavigationProfile*);
+RGN_JAVA_API RgnStatus rgnAgentRequestIn(RgnAgentRequest*, const RgnAgentWorldInput*);
+RGN_JAVA_API RgnStatus rgnAgentRequestPlanning(RgnAgentRequest*, const RgnAgentWorldInput*);
+RGN_JAVA_API RgnStatus rgnAgentRequestFrom(RgnAgentRequest*, const RgnState*);
+RGN_JAVA_API RgnStatus rgnAgentRequestGoal(RgnAgentRequest*, const RgnState*);
+RGN_JAVA_API RgnStatus rgnAgentRequestOpen(
+    const RgnAgentRequest*, const RgnRevision*, uint64_t work, RgnPlan**, RgnPlanReport*);
+RGN_JAVA_API RgnStatus rgnAgentRequestOpenSession(const RgnAgentRequest*,
+                                                  const RgnSessionRevisions*,
+                                                  const RgnRevision* request,
+                                                  uint64_t work,
+                                                  RgnPlan**,
+                                                  RgnSessionReport*);
+RGN_JAVA_API RgnStatus rgnAgentRequestDestroy(RgnAgentRequest*);
+
 #ifdef __cplusplus
 }
 #endif

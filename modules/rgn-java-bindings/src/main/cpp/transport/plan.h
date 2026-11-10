@@ -94,6 +94,7 @@ RgnStatus wire(rgn::SearchSourceStatus value) noexcept;
 RgnStatus wire(const rgn::NavigationProblem& value) noexcept;
 RgnStatus wire(const rgn::NavigationReport& value) noexcept;
 RgnStatus wire(const rgn::NavigationSessionReport& value) noexcept;
+RgnStatus wire(const rgn::NavigationSessionBuild&) noexcept;
 rgn::MovementCreation
 makeModel(const RgnMove&,
           std::optional<double> controlAcceleration = std::nullopt,
@@ -231,7 +232,12 @@ struct RgnPlan {
             const RgnSteeringPhaseInput& input,
             const rgn::NavigationConfiguration* profile = nullptr);
 
+    RgnPlan(std::shared_ptr<rgn_java::HostWorld>,
+            uint64_t work,
+            const rgn::NavigationConfiguration&);
     const std::thread::id owner = std::this_thread::get_id();
+    // Retired last, after native plans/executions/worlds that borrow setup callbacks.
+    std::shared_ptr<const void> navigationInputs;
     std::variant<rgn_java::HostWorld,
                  std::shared_ptr<rgn_java::HostWorld>,
                  std::shared_ptr<rgn::SteeringMovementWorld>>
