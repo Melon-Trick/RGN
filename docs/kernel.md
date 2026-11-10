@@ -13182,3 +13182,51 @@ update et les reçus gardent leurs opérations existantes et grants explicites.
 Le grand terminal autonome, les politiques de reprise et la parité C/Java
 restent ouverts. [Décisions et limites](architecture.md#native-agent-request),
 [preuves](build.md#native-agent-request).
+
+
+<a id="native-navigation-context"></a>
+## Grand terminal C++ sur contexte capturé — T172 P36b
+
+La base du chaînage est native. Un setup déjà propriétaire de ses providers et
+registries peut produire un NavigationContext, puis des requêtes durables :
+
+~~~cpp
+auto captured = NavigationBuilder()
+    .ground(mesh, sampler, groundSettings, groundLimits)
+    .search(staticRegistry)
+    .repair(incrementalRegistry)
+    .capture(contextLimits, setupWork, memory);
+auto navigation = std::move(captured.context).value();
+
+auto opened = navigation.agent(body)
+    .usingProfile(profile)
+    .in(currentWorld)
+    .planning(planningSnapshot)
+    .from(initial)
+    .goal(destination)
+    .openSession(revisions, planningWork, memory);
+~~~
+
+mesh/sampler et les deux registries ci-dessus sont les shared_ptr possédés
+acceptés par ces overloads. Les réglages/quotas et le profil sont fournis par le
+consommateur. Volume utilise le même capture et les mêmes requêtes ; ses variants
+sont copiés sous caps. Une source avancée possédée conserve ses IDs/transitions.
+Le terminal statique open utilise sa révision simple et refuse planning explicite.
+Le terminal de session utilise les trois révisions source/graph/request et le
+snapshot de réparation du profil. Aucun type de résultat opaque ou auto-choisi.
+
+La capture copie les tables empruntées et partage les autres inputs ; les anciennes
+API empruntées ne deviennent pas possédées silencieusement. Les entrées de setup
+restent stables pendant capture, les modèles restent immuables et les upstreams
+survivent aux handles qu'ils servent. Une capture réussie prouve cette détention,
+pas la faisabilité d'un trajet ou la sûreté concurrente d'un adaptateur hôte.
+
+Les requêtes pinent le contexte pendant chaque ouverture, même si l'intégration
+retire son handle de setup dans un callback. Chaque tentative conserve son
+builder/solveur/grant distinct. Les plans et sessions existants retiennent ensuite
+les inputs nécessaires ; advance/smooth/admit/follow/update et leurs effets/reçus
+restent explicites. Le contexte ne duplique pas leurs protocoles et ne conserve
+aucune autorité. Reprise globale et exposition C/Java restent ouvertes.
+
+[Décisions/alternatives/sources](architecture.md#native-navigation-context),
+[preuves et coûts](build.md#native-navigation-context).

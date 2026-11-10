@@ -9511,3 +9511,73 @@ pas de nouveau SDK/rapport de profilage. [Contrat](kernel.md#native-agent-reques
 [décisions et sources](architecture.md#native-agent-request). La capture des
 providers/registries pour un terminal autonome et la reprise globale restent
 P36 ; le grand DSL T172 et le backlog 17/22 restent ouverts.
+
+
+<a id="native-navigation-context"></a>
+## Contexte capturé et terminaux autonomes C++ — T172 P36b
+
+Qualification du 10 novembre 2026 : **24/24 tests natifs ciblés passent par OS**,
+Windows/Linux x64. Cinq nouvelles catégories navigation-context et les 19
+régressions directes de la requête/builder/session/profil P36a. Après le dernier
+renforcement de durée de vie, les cinq nouvelles catégories sont revérifiées
+sur chaque OS, sans élargir la campagne.
+
+- composition : Ground/Volume et détour, terminaux statique A*/session LPA*,
+  profil/catalogue natif ; 1/16/128 requêtes sans allocation supplémentaire sur
+  le PMR capturé ; copie des M choix/D durées/V variants avant modification des
+  sources, puis fermeture du contexte avant avance ; source avancée possédée
+  avec ses IDs/transitions et D* Lite existants, sans reconfiguration ;
+- ownership : destruction des handles de registries et setup, requête pinant le
+  contexte, résultat restant utilisable après retrait de la requête/contexte,
+  registries inutiles libérés, et retrait de la dernière requête dans un callback
+  Ground pendant l'ouverture sans invalider les entrées déjà capturées ;
+- validity : registry/provider/world présents mais empruntés refusés avant travail,
+  provider/registry manquant, requête autonome sans contexte, capture réentrante
+  depuis l'allocator refusée et absence de publication/allocation retenue externe ;
+- resources : crédit 1+M+D+V, grant/payload exacts puis un crédit/octet de moins,
+  limites de nombres de choix/durées/variants et échec upstream conservés,
+  publication atomique et travail consommé non remboursé ;
+- execution : deux sessions partageant un contexte avec états/grants indépendants,
+  modification du monde et réparation explicite de l'une sans modifier la recherche
+  de l'autre, réouverture puis Begin/interruption/reçu et libération par l'hôte
+  physique existant. Ceci qualifie l'isolation, pas une coordination multi-agent.
+
+~~~text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-session-contracts rgn.navigation-contracts rgn.navigation-profile-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]navigation-(context-|agent-|selection$|validity$|resources$|journeys$|session-(native$|selection$|ownership$|resources$|authority$|stop-canonical$)|profile-(composition$|permissions$|ownership$|resources$))"
+~~~
+
+Arbres existants réutilisés ; Linux a terminé la régénération CMake sur /mnt/c,
+puis 13 étapes de compilation/link. Le même handle a été suivi pendant l'attente
+p9_client_rpc, sans relance ni copie de SDK. Le renforcement final ne recompile
+que le banc navigation-session avant ses cinq catégories.
+
+| Capture de fixture, un choix/deux durées | Crédits setup | Payload résident/pic | QuotaResource hors payload |
+| --- | ---: | ---: | ---: |
+| Ground, aucun variant Volume | 4 | 552 / 552 octets | 48 octets |
+| Volume, un variant | 5 | 584 / 584 octets | 48 octets |
+
+Mesures identiques sur Windows/Linux. Le payload couvre le nouveau bloc de
+contexte/contrôle et les tables PMR, pas les registres, géométries, modèles hôtes,
+configurations héritées ou metadata upstream. Le contrôle standard du quota et
+les objets de l'hôte restent aussi séparés. Les requêtes prennent des handles,
+pas ces tables ; le vecteur de requêtes du banc a sa propre allocation hôte,
+hors PMR capturé. Ces chiffres ne sont ni RSS, ni temps CPU, ni une borne de
+mémoire totale de navigation.
+
+La fixture P36a conserve 22/10 crédits d'ouverture Ground/Volume. Les nouveaux
+handles font passer sizeof AgentPlanRequest/NavigationBuilder à 280/368 octets
+sur ces deux plateformes x64, sans copie de registry ou table par agent. Aucun
+gain de vitesse revendiqué, aucun flamegraph ou rapport produit implicitement.
+
+Style : clang-format 22.1.8 write/check, 472 fichiers possédés, zéro écart final.
+Nommage : quatre chemins changés parsés via trois unités, zéro diagnostic et
+zéro changé non parsé ; 414 autres chemins hors audit ciblé. Diff whitespace
+conforme. Steering utilisateur préservé, SHA256
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+[Contrat/exemple natif](kernel.md#native-navigation-context),
+[décisions/alternatives/sources](architecture.md#native-navigation-context).
+Aucun C/ABI/FFM/Java/Studio/Paper modifié ou campagne globale. Le grand chaînage
+et ses politiques de reprise/parité restent T172/P36 ; backlog global 17/22
+inchangé, aucun nouveau runtime ou propriétaire de mouvement.

@@ -4032,3 +4032,11 @@ emprunts refusés, exact/insuffisant, publication au refus et effets observés.
 Reconstruire navigation-session-contracts/navigation-contracts/navigation-profile-contracts ;
 régressions P36a navigation-agent et les 14 régressions natives directes précédentes.
 Pas de campagne globale C/Java/Studio/Paper, SDK neuf ou profilage implicite.
+
+
+P36b qualifié : 24 tests natifs/OS, dont cinq catégories navigation-context,
+plus cinq tests contexte revérifiés après fermeture renforcée de ses tables
+avant avance. Arbres Windows/Linux réutilisés, format 472/472, nommage quatre
+chemins parsés/zéro diagnostic. Preuves et compteurs dans
+docs/build.md#native-navigation-context. Suite P36 : suivi/reprise natifs puis
+parité C/Java, sans campagne élargie au motif que le contexte est qualifié.

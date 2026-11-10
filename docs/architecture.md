@@ -2965,3 +2965,58 @@ Trois travaux primaires indépendants revérifiés avant code le 10 novembre :
 [Abrahams exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
 (publication/invariants au refus). Ces références étayent propriété/composition,
 pas une stratégie de navigation ou une preuve de performance.
+
+
+<a id="native-navigation-context"></a>
+## Contexte natif capturé — T172 P36b
+
+Contexte : la requête possède son profil et ses mondes, mais stocker un builder
+à spans empruntés dans une chaîne durable créerait des références pendantes.
+NavigationContext est donc une valeur de setup immuable partagée, sans graphe,
+solveur, scheduling ou autorité. Elle se construit par NavigationBuilder.capture.
+
+La capture copie une seule fois M choix de mouvements, D durées et V variants
+Volume sous NavigationContextLimits : maximumChoices, maximumDurations,
+maximumVariants et maximumBytes. Les autres sections sont des handles de
+configuration/monde/provider. Les registries doivent être possédés explicitement :
+search(shared static) ou search(shared incremental) conserve la sélection
+exclusive historique ; repair(shared incremental) ajoute la famille de réparation
+sans remplacer la famille statique. Une entrée présente mais empruntée est
+refusée avant travail/allocation, pas clonée ou renommée propriétaire.
+
+Le stockage PMR utilise le QuotaResource et SharedResourceAllocator existants :
+le contrôle de shared_ptr conserve la ressource jusqu'à son dernier weak owner.
+Le prototype est détruit avant les tables auxquelles ses spans se réfèrent.
+Publication atomique du contexte, travail consommé conservé au refus, aucun IO.
+Le remplacement de registries publie les deux pointeurs/owners avant retrait
+sous garde : leurs destructeurs ne voient pas un demi-couple de familles.
+
+NavigationContext.agent produit la même AgentPlanRequest. Les terminaux autonomes
+open/openSession pinent le contexte, copient son prototype fixe dans un builder
+local et délèguent aux opérations P36a. Aucun busy/fault, solveur ou grant mutable
+n'est partagé entre requêtes. Aucune table/registry/géométrie n'est copiée par
+agent. Les résultats conservent leurs inputs réels selon leurs contrats natifs ;
+les factories doivent toujours transférer le contexte nécessaire à leurs queries.
+Le contexte entier n'est pas retenu artificiellement par un résultat autonome.
+
+Complexités : O(M+D+V) temps/payload à la capture, 1+M+D+V crédits logiques,
+O(1) état/handles par requête et par adaptation d'ouverture. Le payload du contexte
+inclut son allocation de contrôle et les tables ; QuotaResource/son contrôle,
+registres, géométrie, configurations, modèles hôte et metadata upstream hérités
+restent séparés. Ces bornes ne mesurent ni RSS ni CPU. Les snapshots/durées copiés
+n'enlèvent pas les règles de concurrence : registries, hôte et PMR doivent être
+stables/sérialisés selon leurs contrats. shared/const ne crée pas cette garantie.
+
+Alternatives exclues : clonage de registry par agent, closures retenant des
+références invisibles, copie permanente des mondes, nouveau runtime/autorité,
+requêtes gardant un builder non capturé. Les overloads empruntés encore consommés
+restent valides pour leurs usages synchrones. Capturer une source avancée ne
+donne pas permission de lui imposer un catalogue de transitions ; son refus
+existant reste intact. Reprise globale et parité C/Java restent dans P36.
+
+Trois travaux primaires indépendants revérifiés avant code le 10 novembre :
+[C++ Core Guidelines R.34/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r34-take-a-shared_ptrwidget-parameter-to-express-shared-ownership),
+[WG21 allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
+[Abrahams exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html).
+Ils cadrent le partage, l'allocator rebind/conservé et les invariants/publication,
+pas un nouveau choix de solveur ou une certification de concurrence hôte.

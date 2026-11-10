@@ -72,115 +72,58 @@ vrais contrats, pas devenir une façade vide. Java n'est pas la base du DSL.
    callbacks, inspections et durées de vie qualifiés. Une simple syntaxe fluide
    Java ne remplace pas la détention native ou la physique.
 
-Le raccord de requête est archivé ci-dessous ; le mécanisme du contexte durable
-reste à choisir. L'analyse et la décision sourcée précèdent son implémentation ;
-les owners existants restent le point de départ.
+Requête et contexte durable sont archivés ci-dessous. Les prochains choix de
+composition du suivi/reprise partent des mêmes owners ; l'analyse et la décision
+sourcée précèdent leur implémentation.
 
-#### Unité courante — P36b — contexte capturé pour le terminal natif autonome
+#### Unité courante — P36c — suivi et politiques de reprise natifs
 
-La [requête native possédée](docs/kernel.md#native-agent-request) compose maintenant
-profil/corps/monde/but et ouvre les owners statique ou réparable existants.
-[Décisions/alternatives/sources](docs/architecture.md#native-agent-request) et
-[preuves ciblées](docs/build.md#native-agent-request) sont archivées.
-Cela ne prouve pas une requête autonome qui survivrait à son environnement setup.
+La [requête native](docs/kernel.md#native-agent-request) et le
+[contexte capturé](docs/kernel.md#native-navigation-context) relient maintenant
+profil/corps/monde/but aux terminaux autonomes C++ open/openSession. Les
+[preuves](docs/build.md#native-navigation-context) et
+[décisions/sources](docs/architecture.md#native-navigation-context) sont archivées.
+Le contexte partage les owners et capture ses tables une fois ; il ne conserve
+aucun solveur, grant actif ou autorité. Ces résultats ne prouvent pas encore la
+composition du suivi, des politiques globales de reprise ou leur parité Java.
 
-Le point à résoudre est la capture des providers et registries. Le builder
-actuel conserve aussi des spans et overloads empruntés : le copier dans une
-requête durable serait une fausse détention. Ground retient déjà mesh/sampler,
-Volume le volume mais pas la table de variants ; movements peut être une liste
-empruntée alors que le profil résolu possède déjà son catalogue sélectionné.
-Les registries sont sélectionnés par référence et les mondes ont des owners
-explicites ; les anciennes durées de vie ne doivent pas changer silencieusement.
+Prochaine action concrète : auditer les contrats réels de PathFollowingSettings,
+PathFollowingBuilder, NavigationPlan/NavigationSession follow,
+MovementExecution et reanchorFromStop. Cartographier petites déviations,
+grandes déviations et monde périmé vers les mécanismes existants, les diagnostics
+et leurs réglages publics. maximumRecoveryPhases est déjà un cap de recovery du
+guide, pas à lui seul une politique globale. Ne pas confondre tolérances de
+validation physique et décision comportementale de reprise.
 
-Prochaine action : auditer ces entrées et les résultats qui les retiennent,
-puis comparer un contexte de composition immuable partagé et une capture
-bornée dans le builder existant. Définir quels inputs appartiennent au contexte
-partagé, au profil, à la requête et au grant d'ouverture, en évitant clones de
-registries/tableaux par agent. Le contexte ne doit être ni un nouveau runtime
-ni une deuxième autorité. Consigner les décisions/alternatives/limites et trois
-sources indépendantes pertinentes ici avant code.
+Définir ensuite la composition native du profil et des demandes : suivi configuré,
+conditions de reprise sur observations fraîches, propriété des données et sélection
+des services. Le but reste de composer rejoinPath/stopThenReplan/waitForObservation
+sur des opérations réellement disponibles. Le vocabulaire exact vient de leurs
+contrats, sans deuxième machine d'autorité, callbacks d'action opaques, cycle de
+replanification systématique ou réglages implicites. Les algorithmes restent dans
+leurs familles/algorithms et les builders à leur racine.
 
-Le résultat visé reste navigation.agent(body).usingProfile(profile).in(world)
-.from(initial).goal(destination), puis terminal explicite ouvrant les propriétaires
-actuels. La syntaxe doit suivre des entrées réellement possédées, sans defaults
-comportementaux, allocations cachées non bornées ou registre global. Profil
-statique et configuration de réparation gardent leurs sélections/provenances.
-Une requête ne remplace pas les snapshots/grants d'une autorité engagée.
+Consigner avant code chaque décision avec exigences, justification, alternatives,
+limites et trois travaux primaires indépendants pertinents. Comparer réutilisation
+des réglages/snapshots existants et expression typée d'une politique ; ne pas
+multiplier les interfaces/headers par preset. Examiner les APIs physiques et les
+refus avant d'ajouter une méthode fluent. Aucune approbation d'architecture
+supplémentaire n'est requise dans le produit déjà délégué.
 
-Les politiques de reprise globale (petite/grande déviation, monde périmé), le
-raccord des autres familles et la parité C/Java restent dans P36/T172. Le
-MovementSource avancé conserve sa limitation explicite : son contrat ne permet
-pas encore d'appliquer le catalogue d'un profil à ses transitions possédées.
-Ne pas contourner ce refus ou déclarer le domaine mixte qualifié par Ground/Volume.
-Les overloads empruntés encore consommés ne sont pas du code mort à supprimer.
+Les invariants restent exacts : une autorité, corps/mondes et modèles hôte réels,
+données fraîches sans réhorodatage, interruption puis reçu observé avant reprise
+qui remplace une autorité, grants distincts explicites et aucun renouvellement
+caché. Planning/current restent séparés. Le catalogue n'est pas appliqué à une
+source avancée qui ne sait pas le consommer ; conserver son refus plutôt que
+prétendre qualifier le domaine mixte avec les seuls cas Ground/Volume.
 
-Avant tests, déclarer les trois à cinq catégories du nouveau comportement dans
-tools/test/DEVELOPMENT.md ; cibler contexte/requête et régressions directes,
-Windows/Linux dans les arbres existants. Pas de campagne globale, nouveau SDK
-ou validation utilisateur d'une architecture déjà déléguée.
-
-#### Décision P36b — contexte immuable et terminaux autonomes
-
-NavigationContext est une valeur de composition partagée, pas un runtime ou une
-autorité. NavigationBuilder.capture(limits, setupWork, upstream) capture un état
-fixe et les seules tables empruntées de setup : M MovementChoice, D durées et V
-variants Volume. Mesh/sampler/Volume/source, mondes et snapshots de configuration
-restent des owners partagés. Le profil peut rester propre à chaque requête.
-Aucune copie de registre/forêt/géométrie par agent.
-
-Ajouter des overloads search(shared_ptr<const SearchRegistry>) et
-search(shared_ptr<const IncrementalSearchRegistry>) avec la même sélection
-exclusive que leurs homologues empruntés ; repair(shared incremental) conserve
-la sélection statique et ajoute explicitement sa famille. Le remplacement de
-registries publie les deux pointeurs/owners avant retrait sous garde. Les aliases
-hôtes doivent garder les registries stables et sérialiser leurs opérations selon
-leur contrat ; const/shared ne garantit pas la sûreté des callbacks externes.
-
-Capture refuse les registries/providers/mondes présents mais empruntés : elle
-ne peut pas les cloner ou prétendre les posséder. Les overloads historiques
-restent consommés, sans changement de durée de vie. Les entrées absentes qui
-appartiennent à la requête (corps/monde/profil) restent absentes, pas des defaults.
-Le provider sélectionné et au moins un registry possédé sont nécessaires. Une
-capture réussie certifie la détention, pas la faisabilité d'un trajet.
-
-NavigationContext.agent(body) produit AgentPlanRequest et pinne cet état.
-request.open(...) et openSession(...) pinne le contexte pendant l'appel, copie
-son prototype fixe dans un builder local puis délègue aux terminaux P36a.
-Aucun état busy/fault partagé entre requêtes, graphe/solveur/exécution commun ou
-renouvellement de grant. Les requêtes sont des valeurs réutilisables ; sources,
-mondes, registries et upstreams gardent leurs restrictions de concurrence.
-Les résultats retiennent les vrais inputs dont ils ont besoin, pas obligatoirement
-le contexte entier : les factories d'extension gardent leur obligation d'ownership.
-
-Les limites publiques maximumChoices/maximumDurations/maximumVariants/maximumBytes
-s'appliquent avant copie. Crédit de capture : 1 + M + D + V, sans mesurer CPU ou
-les callbacks d'allocation. Payload PMR borné, contrôle QuotaResource séparé ;
-utiliser SharedResourceAllocator existant pour garder le PMR jusqu'au dernier
-weak_ptr du bloc. O(M+D+V) copie/temps/payload une fois, O(1) handles/état fixe
-par requête ; recherche/source/physique, registres/géométrie hérités, modèles hôtes,
-allocator metadata et retrait final exclus de ces coûts. Refus atomique, travail
-consommé conservé, pas d'artefact disque.
-
-Alternatives exclues : std::function/closures retenant des références implicites,
-clonage des registries par requête, nouvel Engine ou copie permanente des mondes,
-requête ne retenant qu'un builder à spans pendants, suppression des anciens
-contrats encore utilisés. Le contexte conserve uniquement des choix réels ;
-les politiques de reprise globale et le binding C/Java restent P36.
-
-Trois sources primaires indépendantes revérifiées avant code le 10 novembre :
-[C++ Core Guidelines R.34/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r34-take-a-shared_ptrwidget-parameter-to-express-shared-ownership)
-(partage explicite, pointeurs et contrats),
-[WG21 allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create)
-(allocator conservé/rebind et publication sans effet en cas d'exception),
-[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
-(invariants/ressources après refus). Ces travaux soutiennent le mécanisme, pas
-un nouveau solveur ou une certification de concurrence du monde hôte.
-
-Cinq catégories à qualifier : composition Ground/Volume + entrées explicites,
-ownership après retrait des sources/contexte, validité/absence/emprunts,
-ressources exactes puis insuffisantes, exécution/réparation et isolation des
-requêtes. Scope ciblé dans tools/test/DEVELOPMENT.md avant tests. Arbres/paquets
-réutilisés, aucun C/Java/Studio/Paper modifié dans cette unité native.
+Avant tests, déclarer trois à cinq catégories ciblées dans tools/test/DEVELOPMENT.md :
+composition/valeurs, propriété/concurrence, validité/substitution, ressources
+exactes/insuffisantes et réalisation/reprise/arrêt observé. Réutiliser les hôtes
+physiques natifs et arbres Windows/Linux, pas de campagne globale ou SDK neuf.
+Puis exposer contexte/suivi/reprise en C/Java depuis les mêmes contrats C++, avec
+choix, limites, callbacks, diagnostics et durées de vie équivalents. Le grand DSL
+et les autres familles restent dans T172 ; ne pas fermer l'objectif sur ce lot.
 
 #### Invariants à conserver
 
