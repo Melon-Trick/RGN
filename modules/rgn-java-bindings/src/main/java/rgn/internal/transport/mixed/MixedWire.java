@@ -3,6 +3,7 @@ package rgn.internal.transport.mixed;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SegmentAllocator;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedHost;
 import rgn.internal.ffm.RgnMixedInput;
@@ -46,7 +47,7 @@ public final class MixedWire {
         return output;
     }
 
-    public static MemorySegment writeFrame(Arena call, Frame frame) {
+    public static MemorySegment writeFrame(SegmentAllocator call, Frame frame) {
         if (frame == null) {
             return MemorySegment.NULL;
         }

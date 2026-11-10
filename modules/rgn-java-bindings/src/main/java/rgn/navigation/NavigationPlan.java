@@ -11,6 +11,7 @@ import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.support.Revision;
+import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.support.Status;
 
 /** Owner-thread prepared plan, with one observed execution authority at most. */
@@ -67,6 +68,8 @@ public interface NavigationPlan extends AutoCloseable {
         }
     }
 
+    /** Empty for sources outside native composition. Counters describe opening only. */
+    public Optional<Statistics> sourceComposition();
     public Report report();
     public Report advance(long maximumExpansions);
     /** Cancel preparation before admission, leaving this handle open for inspection. */

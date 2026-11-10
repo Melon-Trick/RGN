@@ -13,6 +13,7 @@ import rgn.internal.ffm.RgnVolumeVariant;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.context.ContextWire;
+import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.internal.transport.context.ContextWire.Payload;
 import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.navigation.HostCallbacks;
@@ -21,6 +22,7 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.NavigationSourceComposition;
 import rgn.navigation.ground.GroundHost.Sampler;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.support.Status;
@@ -120,6 +122,17 @@ public final class NativeNavigationContext implements NavigationContext {
                 return RgnNative.rgnNavigationContextVolume(
                     revision, geometry, variants, variants.byteSize() / RgnVolumeVariant.sizeof(),
                     classify, MemorySegment.NULL, caps, output, report);
+            }
+        });
+    }
+    public static NavigationContext composition(NavigationSourceComposition setup, Limits limits) {
+        Objects.requireNonNull(setup);
+        return create(limits, (wire, lifetime, callbacks, output, report) -> {
+            try (var call = Arena.ofConfined()) {
+                var input = SourceCompositionWire.write(wire, lifetime, call, callbacks, setup,
+                                                         limits.maximumWireBytes());
+                return RgnNative.rgnNavigationContextComposition(input, ContextWire.limits(wire, limits),
+                                                                  output, report);
             }
         });
     }

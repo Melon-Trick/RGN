@@ -359,6 +359,26 @@ static void ownership(void) {
             REQUIRE(rgnPlanDestroy(plan) == rgnReady);
     }
     release(NULL, request, context);
+    for (int mode = 0; mode < 2; ++mode) {
+        Host untouched = {0};
+        setup(&s, &untouched);
+        const RgnSteeringKey unknown = {"unknown", 7};
+        s.ground.movements = &unknown;
+        if (mode)
+            s.ground.movementCount = 0;
+        REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnReady);
+        request = agent(context, &untouched, 42, 0, rgnSourceGround);
+        RgnStatus status = open(request, 0, CREDITS, &plan, &report);
+        if (!mode)
+            REQUIRE(status == rgnInvalid && !plan && !untouched.acquisitions && !untouched.samples);
+        else {
+            // Empty role means no intra-Ground movement, never catalogue activation.
+            REQUIRE(status == rgnPlanning && plan);
+            REQUIRE(finish(plan, &report, status) == rgnNoPath && untouched.acquisitions == 1);
+        }
+        release(plan, request, context);
+    }
 }
 static void resources(void) {
     Host host = {0};
@@ -491,6 +511,10 @@ static void repair(void) {
     REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
             == rgnReady);
     RgnAgentRequest* request = agent(context, &host, 42, 1, rgnSourceGround);
+    Host initialSnapshot = {0};
+    const RgnAgentWorldInput initialWorld = {
+        worldRevision, {0, -10, 0}, validate, &initialSnapshot};
+    REQUIRE(rgnAgentRequestPlanning(request, &initialWorld) == rgnReady);
     RgnPlan* plan;
     RgnPlanReport report;
     RgnStatus status = open(request, 1, CREDITS, &plan, &report);
@@ -520,7 +544,9 @@ static void repair(void) {
     for (unsigned i = 0; i < 6; ++i)
         for (unsigned j = 0; j < i; ++j)
             REQUIRE(ids[i] != ids[j]);
-    host.blocked = 1;
+    // Never mutate a retained planning snapshot. Publish a distinct validator,
+    // then separately update the observed live world after adoption succeeds.
+    Host closed = {.blocked = 1};
     const RgnSessionChange change = {.source = {23, 1},
                                      .fromGraph = {24, 1},
                                      .toGraph = {24, 2},
@@ -529,8 +555,9 @@ static void repair(void) {
                                      .work = CREDITS,
                                      .inputBytes = 1024};
     RgnRepairReport changed;
-    status = rgnSessionRepair(plan, &change, ids, 6, validate, &host, &changed);
+    status = rgnSessionRepair(plan, &change, ids, 6, validate, &closed, &changed);
     REQUIRE(status == rgnReady && changed.committed);
+    host.blocked = 1;
     REQUIRE(rgnSessionPublishWorld(plan, change.world) == rgnReady);
     report = changed.session.plan;
     REQUIRE(finish(plan, &report, report.status) == rgnReady);

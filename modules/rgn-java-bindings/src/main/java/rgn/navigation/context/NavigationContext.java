@@ -83,6 +83,10 @@ public interface NavigationContext extends AutoCloseable {
     static NavigationContext volume(Volume setup, Classifier classifier, Limits limits) {
         return NativeNavigationContext.volume(setup, classifier, limits);
     }
+    /** Native shared source composition. No limit of two transfers; roles remain profile-selected. */
+    static NavigationContext composition(NavigationSourceComposition setup, Limits limits) {
+        return NativeNavigationContext.composition(setup, limits);
+    }
     Report report();
     AgentPlanRequest agent(long body, AgentPlanRequest.Limits limits);
     void close();

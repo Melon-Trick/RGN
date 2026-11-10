@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P36f3, cibler les cinq C `^rgn[.]java-composition-` : journeys,
+ownership, resources, frames et repair. Trois transferts dirigés, six ports,
+deux corps/politiques, échantillons multiples, tables capturées, fermeture et
+réentrance, erreurs de callbacks, quotas exacts/moins un, domaines uniques/mixte,
+repères et réparation par IDs fournis par la session. Régressions directes :
+les cinq `java-context-*`, `java-mixed-contract` et layout/ABI C/FFM ; puis les cinq JVM
+`:rgn-java-bindings:testSourceComposition{Journeys,Ownership,Resources,Frames,Repair}Java`.
+Inclure des reçus exécutés par le host et une autorité inconnue conservée pendant réparation. Arbres existants Windows/Linux,
+aucune campagne générale, Studio/Paper ou nouvelle copie SDK.
+
+
 Pour P36f2d, cibler C `^rgn[.]java-mixed-(contract|parity-native)$` et JVM
 `:rgn-java-bindings:testMixedJava` / `testMixedParityJava`, puis cinq catégories
 natives `navigation-source-*` directement consommées. Cinq catégories : parcours

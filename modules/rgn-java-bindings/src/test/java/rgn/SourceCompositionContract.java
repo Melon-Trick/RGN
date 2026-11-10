@@ -1,0 +1,565 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
+import rgn.geometry.Bounds;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
+import rgn.internal.ffm.RgnState;
+import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
+import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator;
+import rgn.movement.State;
+import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.context.AgentPlanRequest;
+import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
+import rgn.navigation.context.AgentPlanRequest.World;
+import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.NavigationContext.CreationException;
+import rgn.navigation.context.NavigationContext.GeometryLimits;
+import rgn.navigation.context.NavigationContext.VolumeSource;
+import rgn.navigation.context.NavigationSourceComposition;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
+import rgn.navigation.context.NavigationSourceComposition.Ground;
+import rgn.navigation.context.NavigationSourceComposition.Port;
+import rgn.navigation.context.NavigationSourceComposition.Transfer;
+import rgn.navigation.context.NavigationSourceComposition.Volume;
+import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSamplingProvider;
+import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.profile.NavigationProfile.NamedMove;
+import rgn.navigation.profile.NavigationProfile.RepairSettings;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.session.NavigationSession;
+import rgn.navigation.session.NavigationSession.Change;
+import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Real native contexts through FFM; geometry/policies and execution remain host-owned. */
+public final class SourceCompositionContract {
+    private static final Vec3 ZERO = new Vec3(0, 0, 0);
+    private static final Revision WORLD = new Revision(7, 1), REQUEST = new Revision(22, 1);
+    private static final long WORK = 10000000;
+    private static final NavigationContext.Limits LIMITS =
+        new NavigationContext.Limits(16, 16, 16, 1 << 20, WORK, 65536, 65536);
+    private static final NavigationSourceComposition.Limits SOURCE_LIMITS =
+        new NavigationSourceComposition.Limits(16, 16, 16, 1024, 1 << 23, 1 << 23);
+    private static final SessionRevisions REVISIONS =
+        new SessionRevisions(new Revision(23, 1), new Revision(24, 1), REQUEST);
+    private static State floor(double x, long support) {
+        return new State(new Vec3(x, .5, 0), ZERO, OptionalLong.of(support), 0);
+    }
+    private static State air(double x) {
+        return new State(new Vec3(x, 1, 2), ZERO, OptionalLong.empty(), 0);
+    }
+    private static void require(boolean value, String text) {
+        if (!value)
+            throw new AssertionError(text);
+    }
+    private static void refuses(Status status, Runnable action) {
+        try {
+            action.run();
+            throw new AssertionError("Expected " + status);
+        } catch (PlanningException error) {
+            require(error.report().status() == status, error.toString());
+        } catch (CreationException error) {
+            require(error.report().status() == status, error.toString());
+        }
+    }
+    private static final class Host
+        implements GroundSamplingProvider, VolumeHost.Classifier, MovementValidator {
+        long acquisitions, samples, classifications, body42, body43;
+        boolean blocked, tooMany, invalidPolicy;
+        Status acquireStatus = Status.READY;
+        RuntimeException acquireError, sampleError;
+        Runnable reenter;
+        public Acquisition acquire(long body, long available) {
+            ++acquisitions;
+            if (reenter != null) {
+                var action = reenter;
+                reenter = null;
+                action.run();
+            }
+            if (acquireError != null)
+                throw acquireError;
+            return new Acquisition(acquireStatus, new Revision(body, invalidPolicy ? 0 : 1), 1);
+        }
+        public Samples
+        sample(long body, Revision policy, int polygon, Vec3 point, long capacity, long available) {
+            ++samples;
+            require(policy.equals(new Revision(body, 1)) && capacity == 2,
+                    "body-bound policy and capacity");
+            if (body == 42)
+                ++body42;
+            else if (body == 43)
+                ++body43;
+            else
+                throw new AssertionError("body");
+            if (sampleError != null)
+                throw sampleError;
+            var first = new State(new Vec3(point.x(), .5, point.z()),
+                                  ZERO,
+                                  OptionalLong.of(point.x() < 8 ? 1 : 2),
+                                  0);
+            var second = new State(first.position(), new Vec3(.1, 0, 0), first.support(), 0);
+            return new Samples(
+                Status.READY, tooMany ? List.of(first, second, first) : List.of(first, second), 1);
+        }
+        public VolumeHost.Classification classify(Bounds bounds, long available) {
+            ++classifications;
+            require(bounds.minimum().equals(ZERO) && bounds.maximum().equals(new Vec3(16, 4, 4)),
+                    "local classifier");
+            return new VolumeHost.Classification(Status.READY, VolumeHost.Region.FREE, 1);
+        }
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
+            require(body == 42 || body == 43, "host body");
+            long model = phase.model().identity();
+            if (model == 3)
+                return new Validation(phase.initial().support().equals(phase.terminal().support())
+                                          ? Status.READY
+                                          : Status.COLLISION,
+                                      1);
+            if (model == 5) {
+                require(phase.initial().support().isEmpty() && bounds.minimum().y() >= 2,
+                        "world Volume physics");
+                return new Validation(Status.READY, 1);
+            }
+            require(model == 4, "declared transfer");
+            return new Validation(phase.initial().support().isPresent() &&
+                                          (body == 43 || blocked) &&
+                                          phase.initial().position().x() < 4
+                                      ? Status.COLLISION
+                                      : Status.READY,
+                                  1);
+        }
+    }
+    private static NavigationSourceComposition setup(Host host) {
+        var triangles =
+            List.of(new Triangle(new Vec3(0, 0, -3), new Vec3(0, 0, 3), new Vec3(6, 0, 3)),
+                    new Triangle(new Vec3(0, 0, -3), new Vec3(6, 0, 3), new Vec3(6, 0, -3)),
+                    new Triangle(new Vec3(12, 0, -3), new Vec3(12, 0, 3), new Vec3(18, 0, 3)),
+                    new Triangle(new Vec3(12, 0, -3), new Vec3(18, 0, 3), new Vec3(18, 0, -3)));
+        var mesh = new GroundRequest.Mesh(triangles,
+                                          ZERO,
+                                          GroundRequest.Up.POSITIVE_Y,
+                                          new Bounds(new Vec3(-1, -1, -4), new Vec3(19, 4, 4)),
+                                          .5,
+                                          .125,
+                                          1,
+                                          .125,
+                                          .25,
+                                          1e-5,
+                                          45,
+                                          1.3F,
+                                          12,
+                                          0,
+                                          0,
+                                          6);
+        var g =
+            new Ground(new NavigationContext.Ground(WORLD,
+                                                    mesh,
+                                                    new GroundSource(2, 1, 256, 1 << 22),
+                                                    new GeometryLimits(1 << 24, 1 << 22, 1 << 20)),
+                       host,
+                       new GroundSamplingProvider.Limits(2, 2 * RgnState.sizeof()),
+                       List.of("surface"));
+        var v = new Volume(new NavigationContext.Volume(
+                               new Revision(8, 1),
+                               new VolumeRequest.Domain(
+                                   new Vec3(0, 2, -2), new Bounds(ZERO, new Vec3(16, 4, 4)), 3),
+                               List.of(new VolumeRequest.Variant(ZERO, 0)),
+                               new VolumeSource(1 << 22, 1 << 22, 128),
+                               new GeometryLimits(1 << 20, 1 << 20, 1024)),
+                           host,
+                           List.of("space"),
+                           Optional.empty());
+        return new NavigationSourceComposition(
+            Optional.of(g),
+            Optional.of(v),
+            new ArrayList<>(List.of(new Port(Domain.GROUND, floor(3, 1)),
+                                    new Port(Domain.VOLUME, air(3)),
+                                    new Port(Domain.GROUND, floor(5, 1)),
+                                    new Port(Domain.VOLUME, air(5)),
+                                    new Port(Domain.VOLUME, air(13)),
+                                    new Port(Domain.GROUND, floor(13, 2)))),
+            new ArrayList<>(List.of(new Transfer(0, 1, "transfer", 2),
+                                    new Transfer(2, 3, "transfer", 2),
+                                    new Transfer(4, 5, "transfer", 2))),
+            Domain.GROUND,
+            Domain.GROUND,
+            SOURCE_LIMITS);
+    }
+    private static NavigationProfile profile(long body) {
+        var keys = List.of("surface", "space", "transfer");
+        var moves = new ArrayList<NamedMove>();
+        for (int i = 0; i < 3; ++i)
+            moves.add(new NamedMove(
+                keys.get(i),
+                new CubicMovement(new Revision(i == 0   ? 3
+                                               : i == 1 ? 5
+                                                        : 4,
+                                               1),
+                                  40,
+                                  100,
+                                  20,
+                                  2,
+                                  i == 0   ? 3
+                                  : i == 1 ? 12
+                                           : 0,
+                                  2,
+                                  1,
+                                  0,
+                                  0,
+                                  MovementMetric.SPATIAL,
+                                  i == 0 ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
+                                  i == 0   ? EndpointSupport.REQUIRED
+                                  : i == 1 ? EndpointSupport.FORBIDDEN
+                                           : EndpointSupport.ANY),
+                OptionalDouble.of(100)));
+        try (var builder = NavigationProfile.profile()) {
+            return builder.movements(moves, keys)
+                .routing(body == 43 ? SearchStrategy.DIJKSTRA : SearchStrategy.A_STAR)
+                .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
+                .limits(new NavigationProfile.Limits(
+                    4096, 8192, 1 << 24, 1 << 20, 1 << 20, 128, 1 << 20, 1 << 20, 65536))
+                .repair(new RepairSettings(
+                    new Revision(202, 1), IncrementalStrategy.LPA_STAR, 1 << 24, 1024))
+                .resolve(new Revision(200, body == 43 ? 2 : 1),
+                         new Revision(201, 1),
+                         new NavigationProfile.SetupLimits(WORK, 8192, 3, 64, 8192, 8192));
+        }
+    }
+    private static AgentPlanRequest
+    request(NavigationContext context, Host host, long body, boolean repair) {
+        var request = context.agent(body, new AgentPlanRequest.Limits(4096));
+        try (var profile = profile(body)) {
+            request.usingProfile(profile)
+                .in(new World(WORLD, new Vec3(0, -10, 0), host))
+                .from(floor(1, 1))
+                .goal(floor(15, 2));
+            if (repair)
+                request.planning(new World(WORLD, new Vec3(0, -10, 0), new Host()));
+        }
+        return request;
+    }
+    private static NavigationPlan.Report ready(NavigationPlan plan) {
+        var report = plan.report();
+        for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
+            report = plan.advance(64);
+        require(report.status() == Status.READY, report.toString());
+        return report;
+    }
+    private static NavigationPlan.Report ready(NavigationSession session) {
+        var report = session.report().plan();
+        for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
+            report = session.advance(64).plan();
+        require(report.status() == Status.READY, report.toString());
+        return report;
+    }
+    private static void journeys() {
+        var host = new Host();
+        var setup = setup(host);
+        try (var context = NavigationContext.composition(setup, LIMITS)) {
+            long classifications = host.classifications;
+            setup.ports().clear();
+            setup.transfers().clear();
+            for (long body = 42; body < 44; ++body) {
+                try (var request = request(context, host, body, false);
+                     var plan = request.open(REQUEST, WORK)) {
+                    var report = ready(plan);
+                    var stats = plan.sourceComposition().orElseThrow();
+                    require(stats.ports() == 6 && stats.transfers() == 3, "native general capture");
+                    int departures = 0;
+                    for (long i = 0; i < report.phases(); ++i) {
+                        var phase = plan.phase(i).orElseThrow();
+                        if (phase.model().identity() == 4 &&
+                            phase.initial().support().isPresent()) {
+                            ++departures;
+                            require(phase.initial().position().x() == (body == 42 ? 3 : 5),
+                                    "body changes feasible transfer");
+                        }
+                    }
+                    require(departures == 1 && host.classifications == classifications,
+                            "shared geometry");
+                    var execution = plan.admit(new Revision(45, 1));
+                    var driver = new ExecutionDriver(body, WORLD, floor(1, 1));
+                    MovementExecution.Report executed = null;
+                    for (int tick = 0; tick < 1000; ++tick) {
+                        var command =
+                            execution.propose(driver.current, .125).command().orElseThrow();
+                        var receipt = driver.apply(
+                            command,
+                            ExecutionDriver.references(execution, command),
+                            state
+                            -> new State(state.position(),
+                                         state.velocity(),
+                                         Math.abs(state.position().y() - .5) < 1e-6
+                                             ? OptionalLong.of(state.position().x() < 8 ? 1 : 2)
+                                             : OptionalLong.empty(),
+                                         state.hostState()));
+                        executed = execution.acknowledge(receipt);
+                        if (executed.phase() == MovementExecution.Phase.COMPLETED)
+                            break;
+                    }
+                    require(executed != null &&
+                                executed.phase() == MovementExecution.Phase.COMPLETED &&
+                                executed.authority() == Authority.FREE,
+                            "observed full journey");
+                }
+            }
+            require(host.body42 > 0 && host.body43 > 0 && host.acquisitions == 2,
+                    "isolated policy per body");
+        }
+    }
+    private static void ownership() {
+        var host = new Host();
+        try (var context = NavigationContext.composition(setup(host), LIMITS);
+             var request = request(context, host, 42, false)) {
+            refuses(Status.AUTHORITY_UNRESOLVED, context::close);
+            host.reenter = () -> refuses(Status.REENTRANT, context::close);
+            try (var plan = request.open(REQUEST, WORK)) {
+                refuses(Status.AUTHORITY_UNRESOLVED, request::close);
+                ready(plan);
+            }
+            var marker = new IllegalStateException("host policy failed");
+            for (int i = 0; i < 2; ++i) {
+                host.acquireError = i == 0 ? marker : null;
+                host.sampleError = i == 1 ? marker : null;
+                try (var plan = request.open(REQUEST, WORK)) {
+                    throw new AssertionError("callback exception");
+                } catch (PlanningException error) {
+                    require(error.report().status() == Status.CALLBACK_FAILURE &&
+                                error.getCause() == marker,
+                            "original callback cause retained");
+                }
+            }
+            host.sampleError = null;
+            host.tooMany = true;
+            refuses(Status.CALLBACK_FAILURE, () -> request.open(REQUEST, WORK));
+            host.tooMany = false;
+            host.invalidPolicy = true;
+            refuses(Status.CALLBACK_FAILURE, () -> request.open(REQUEST, WORK));
+            host.invalidPolicy = false;
+            host.acquireStatus = Status.UNSUPPORTED;
+            refuses(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
+        }
+        for (var movements : List.of(List.of("unknown"), List.<String>of())) {
+            var untouched = new Host();
+            var original = setup(untouched);
+            var ground = original.ground().orElseThrow();
+            var invalid = new NavigationSourceComposition(
+                Optional.of(
+                    new Ground(ground.setup(), untouched, ground.samplingLimits(), movements)),
+                original.volume(),
+                original.ports(),
+                original.transfers(),
+                original.initialDomain(),
+                original.terminalDomain(),
+                original.limits());
+            try (var context = NavigationContext.composition(invalid, LIMITS);
+                 var request = request(context, untouched, 42, false)) {
+                if (!movements.isEmpty()) {
+                    refuses(Status.INVALID, () -> request.open(REQUEST, WORK));
+                    require(untouched.acquisitions == 0 && untouched.samples == 0,
+                            "unknown role rejected before sampling");
+                } else
+                    try (var plan = request.open(REQUEST, WORK)) {
+                        var report = plan.report();
+                        for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
+                            report = plan.advance(64);
+                        require(report.status() == Status.NO_PATH && untouched.acquisitions == 1,
+                                "empty role never activates catalogue movements");
+                    }
+            }
+        }
+    }
+    private static void resources() {
+        var host = new Host();
+        var setup = setup(host);
+        long wire, work, peak;
+        try (var context = NavigationContext.composition(setup, LIMITS)) {
+            wire = context.report().wireBytes();
+            work = context.report().work();
+            peak = context.report().peakBytes();
+        }
+        var exact = new NavigationContext.Limits(16, 16, 16, peak, work, 65536, wire);
+        try (var context = NavigationContext.composition(setup, exact);
+             var request = request(context, host, 42, false)) {
+            long credits;
+            try (var plan = request.open(REQUEST, WORK)) {
+                credits = ready(plan).work();
+            }
+            try (var plan = request.open(REQUEST, credits)) {
+                ready(plan);
+            }
+            try (var plan = request.open(REQUEST, credits - 1)) {
+                var report = plan.report();
+                for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
+                    report = plan.advance(64);
+                require(report.status() == Status.WORK_LIMIT, "plan credit one short");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.WORK_LIMIT, "opening credit");
+            }
+        }
+        refuses(
+            Status.WORK_LIMIT,
+            ()
+                -> NavigationContext.composition(
+                    setup, new NavigationContext.Limits(16, 16, 16, peak, work - 1, 65536, wire)));
+        refuses(
+            Status.MEMORY_LIMIT,
+            ()
+                -> NavigationContext.composition(
+                    setup, new NavigationContext.Limits(16, 16, 16, peak - 1, work, 65536, wire)));
+        long classifications = host.classifications;
+        refuses(
+            Status.MEMORY_LIMIT,
+            ()
+                -> NavigationContext.composition(
+                    setup, new NavigationContext.Limits(16, 16, 16, peak, work, 65536, wire - 1)));
+        require(classifications == host.classifications, "wire refusal before native callbacks");
+    }
+    private static void frames() {
+        var host = new Host();
+        var original = setup(host);
+        for (var domain : Domain.values()) {
+            var volume = original.volume().get();
+            var rotated = new Volume(volume.setup(),
+                                     host,
+                                     volume.movements(),
+                                     Optional.of(new Frame(0, new Vec3(0, 1, 0), 0, 0)));
+            var only = new NavigationSourceComposition(
+                domain == Domain.GROUND ? original.ground() : Optional.empty(),
+                domain == Domain.VOLUME ? Optional.of(rotated) : Optional.empty(),
+                List.of(),
+                List.of(),
+                domain,
+                domain,
+                SOURCE_LIMITS);
+            try (var context = NavigationContext.composition(only, LIMITS);
+                 var request = request(context, host, 42, false)) {
+                request.from(domain == Domain.GROUND ? floor(1, 1) : air(1))
+                    .goal(domain == Domain.GROUND ? floor(5, 1) : air(13));
+                try (var plan = request.open(REQUEST, WORK)) {
+                    ready(plan);
+                    var start = plan.phase(0).orElseThrow().initial().position();
+                    require(start.equals(domain == Domain.GROUND ? new Vec3(1, .5, 0)
+                                                                 : new Vec3(-1, 3, -4)),
+                            "explicit rotated/local endpoint");
+                }
+            }
+        }
+    }
+    private static void repair() {
+        var host = new Host();
+        try (var context = NavigationContext.composition(setup(host), LIMITS);
+             var request = request(context, host, 42, true);
+             var session = request.openSession(REVISIONS, WORK)) {
+            ready(session);
+            require(session.sourceComposition().orElseThrow().transfers() == 3,
+                    "shared session composition");
+            var shortIds = new long[5];
+            Arrays.fill(shortIds, -1);
+            var shortCopy = session.copySourcePorts(shortIds, 4096);
+            require(shortCopy.status() == Status.MEMORY_LIMIT && shortCopy.ports() == 6 &&
+                        Arrays.stream(shortIds).allMatch(id -> id == -1),
+                    "no partial port copy");
+            var ids = new long[6];
+            Arrays.fill(ids, -1);
+            require(session.copySourcePorts(ids, 0).status() == Status.MEMORY_LIMIT &&
+                        Arrays.stream(ids).allMatch(id -> id == -1),
+                    "explicit wire quota");
+            var copied = session.copySourcePorts(ids, 4096);
+            require(copied.status() == Status.READY && copied.source().equals(REVISIONS.source()) &&
+                        Arrays.stream(ids).distinct().count() == 6,
+                    "native qualified IDs");
+            var grant = new Revision(45, 1);
+            require(session.admit(grant, WORK).committed(), "one session authority");
+            var driver = new ExecutionDriver(42, WORLD, floor(1, 1));
+            var begin = session.propose(driver.current, .125).command().orElseThrow();
+            var applied =
+                driver.apply(begin, ExecutionDriver.references(session.execution(), begin));
+            require(session.acknowledge(new Receipt(grant,
+                                                    begin.sequence(),
+                                                    Disposition.UNKNOWN,
+                                                    Issue.NONE,
+                                                    Status.READY,
+                                                    Optional.empty()))
+                            .authority() == Authority.UNKNOWN,
+                    "unknown fence");
+            // The old planning snapshot remains immutable; the new validator is a distinct host.
+            var closed = new Host();
+            closed.blocked = true;
+            var changedWorld = new Revision(7, 2);
+            var changed = session.repair(new Change(copied.source(),
+                                                    REVISIONS.graph(),
+                                                    new Revision(24, 2),
+                                                    new Revision(22, 2),
+                                                    changedWorld,
+                                                    WORK,
+                                                    4096),
+                                         ids,
+                                         closed);
+            require(changed.committed(), changed.toString());
+            host.blocked = true;
+            require(session.publishWorld(changedWorld) == Status.READY,
+                    "publish observed world separately");
+            var report = ready(session);
+            int departures = 0;
+            for (long i = 0; i < report.phases(); ++i) {
+                var phase = session.phase(i).orElseThrow();
+                if (phase.model().identity() == 4 && phase.initial().support().isPresent()) {
+                    ++departures;
+                    require(phase.initial().position().x() == 5, "alternative declared transfer");
+                }
+            }
+            require(departures == 1 && session.admit(new Revision(45, 2), WORK).status() ==
+                                           Status.AUTHORITY_UNRESOLVED,
+                    "repair never replaces authority");
+            require(session.propose(driver.current, .125).command().isEmpty(), "no unknown replay");
+            session.acknowledge(applied);
+            session.requestInterruption();
+            driver.revise();
+            var stop = session.propose(driver.current, .125).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT, "same authority stop");
+            var stopped = session.acknowledge(
+                driver.apply(stop, ExecutionDriver.references(session.execution(), stop)));
+            require(stopped.authority() == Authority.FREE, "observed stop frees authority");
+        }
+    }
+    public static void main(String[] args) throws Exception {
+        require(args.length == 2, "library/category");
+        NavigationContext.load(Path.of(args[0]));
+        switch (args[1]) {
+        case "journeys" -> journeys();
+        case "ownership" -> ownership();
+        case "resources" -> resources();
+        case "frames" -> frames();
+        case "repair" -> repair();
+        default -> throw new IllegalArgumentException(args[1]);
+        }
+        System.out.println("PASS source composition " + args[1]);
+    }
+}

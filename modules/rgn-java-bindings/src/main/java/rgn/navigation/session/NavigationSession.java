@@ -16,6 +16,8 @@ import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.SampleResult;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
+import rgn.navigation.context.NavigationSourceComposition.Statistics;
+import rgn.navigation.context.NavigationSourceComposition.PortCopy;
 import rgn.support.Status;
 
 /** Owner-thread planning repair and observed execution; one existing movement authority. */
@@ -64,6 +66,11 @@ public interface NavigationSession extends AutoCloseable {
 
     public record Admission(Status status, boolean committed,
         Optional<MovementExecution.Report> execution, Optional<Throwable> callbackFailure) {}
+
+    /** Empty for sources outside native composition. Counters describe opening only. */
+    public Optional<Statistics> sourceComposition();
+    /** Copy declared port IDs in source order. Refusal writes no IDs and never retries. */
+    public PortCopy copySourcePorts(long[] ids, long maximumWireBytes);
 
     public Report report();
 

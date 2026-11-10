@@ -20,6 +20,9 @@ import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.context.SourceCompositionWire;
+import rgn.navigation.context.NavigationSourceComposition.Statistics;
+import rgn.navigation.context.NavigationSourceComposition.PortCopy;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
@@ -107,6 +110,14 @@ public class NativeNavigationSession implements NavigationSession {
                 snapshot.close();
             }
         }
+    }
+
+    public Optional<Statistics> sourceComposition() {
+        return SourceCompositionWire.statistics(plan);
+    }
+
+    public PortCopy copySourcePorts(long[] ids, long maximumWireBytes) {
+        return SourceCompositionWire.ports(plan, ids, maximumWireBytes);
     }
 
     public Report report() {

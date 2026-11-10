@@ -15,6 +15,8 @@ import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSmoothingReport;
 import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.context.SourceCompositionWire;
+import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
@@ -108,6 +110,10 @@ public final class NativePlan implements NavigationPlan {
         this.reportBuffer = reportBuffer;
         phaseBuffer = RgnPhase.allocate(lifetime);
         this.report = report;
+    }
+
+    public Optional<Statistics> sourceComposition() {
+        return SourceCompositionWire.statistics(this);
     }
 
     public Report report() {
