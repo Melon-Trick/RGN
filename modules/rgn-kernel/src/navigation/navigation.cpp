@@ -2,6 +2,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/navigation/regional_route.h>
 #include "path_preparation.h"
+#include "detail/source_preparation.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -198,7 +199,7 @@ public:
     void retire() noexcept {
         query_.reset();
         space_.reset();
-        ownedSource_.reset();
+        generatedSourceOwner_.reset();
         source_ = nullptr;
         std::pmr::vector<SearchPathStep> empty(&pathMemory_);
         path_.swap(empty);
@@ -577,7 +578,7 @@ public:
     std::pmr::memory_resource& upstream_;
     QuotaResource pathMemory_;
     std::pmr::vector<SearchPathStep> path_;
-    std::unique_ptr<MovementSource> ownedSource_;
+    std::shared_ptr<MovementSource> generatedSourceOwner_;
     MovementSource* source_{};
     std::optional<MovementSearchSpace> space_;
     std::unique_ptr<SearchQuery> query_;
@@ -686,6 +687,7 @@ NavigationBuilder& NavigationBuilder::ground(const GroundMesh& mesh,
     if (!configuring())
         return *this;
     ground_ = GroundInput{&mesh, &sampler, settings, limits};
+    composition_.reset();
     volume_.reset();
     source_.reset();
     meshOwner_.reset();
@@ -701,6 +703,7 @@ NavigationBuilder& NavigationBuilder::ground(std::shared_ptr<const GroundMesh> m
     if (!configuring())
         return *this;
     ground_ = GroundInput{mesh.get(), sampler.get(), settings, limits};
+    composition_.reset();
     volume_.reset();
     source_.reset();
     meshOwner_ = std::move(mesh);
@@ -715,6 +718,7 @@ NavigationBuilder& NavigationBuilder::volume(const Volume& volume,
     if (!configuring())
         return *this;
     volume_ = VolumeInput{&volume, variants, limits};
+    composition_.reset();
     ground_.reset();
     source_.reset();
     meshOwner_.reset();
@@ -729,6 +733,7 @@ NavigationBuilder& NavigationBuilder::volume(std::shared_ptr<const Volume> volum
     if (!configuring())
         return *this;
     volume_ = VolumeInput{volume.get(), variants, limits};
+    composition_.reset();
     ground_.reset();
     source_.reset();
     volumeOwner_ = std::move(volume);
@@ -743,6 +748,7 @@ NavigationBuilder& NavigationBuilder::source(MovementSource& source,
     if (!configuring())
         return *this;
     source_ = SourceInput{&source, initial, terminal};
+    composition_.reset();
     ground_.reset();
     volume_.reset();
     meshOwner_.reset();
@@ -757,6 +763,7 @@ NavigationBuilder& NavigationBuilder::source(std::shared_ptr<MovementSource> sou
     if (!configuring())
         return *this;
     source_ = SourceInput{source.get(), initial, terminal};
+    composition_.reset();
     ground_.reset();
     volume_.reset();
     sourceOwner_ = std::move(source);
@@ -823,6 +830,11 @@ public:
             configured_->body(request.body_, *request.current_);
         if (request.snapshot_)
             configured_->planning(*request.snapshot_);
+        if (request.stopped_ && !request.initial_ && configured_->composition_
+            && configured_->composition_->initialDomain == NavigationSourceDomain::volume) {
+            problem_.issue = NavigationIssue::unsupported;
+            return;
+        }
         if (request.stopped_) {
             const auto& input = *request.stopped_;
             stopped_.emplace(StoppedDeparture{input.observation,
@@ -947,9 +959,10 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
     try {
         require(!fault_, NavigationIssue::invalidInput);
         require(body_ && world_ && configuration_ && search_
-                    && (ground_ || volume_ || source_ || regional),
+                    && (ground_ || volume_ || composition_ || source_ || regional),
                 NavigationIssue::invalidSettings);
-        require(!regional || (!ground_ && !volume_ && !source_), NavigationIssue::invalidSettings);
+        require(!regional || (!ground_ && !volume_ && !composition_ && !source_),
+                NavigationIssue::invalidSettings);
         if (regional) {
             require(regional->endpoints().request.body.value == body_->value,
                     NavigationIssue::invalidInput);
@@ -988,50 +1001,26 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         require((!ground_ || (ground_->mesh && ground_->sampler)) && (!volume_ || volume_->volume)
                     && (!source_ || source_->source),
                 NavigationIssue::invalidSettings);
-        const auto choices = resolvedMovements ? plan->configuration_.movementChoices() : choices_;
+
         SearchState start, goal;
         const auto& settings = plan->configuration_.values();
-        if (ground_) {
-            require(movementsSelected_ || resolvedMovements, NavigationIssue::invalidSettings);
-            const std::array anchors{initial, terminal};
-            auto built = buildGroundMovementSource(*ground_->mesh,
-                                                   *ground_->sampler,
-                                                   choices,
-                                                   *body_,
-                                                   ground_->settings,
-                                                   ground_->limits,
-                                                   revision,
-                                                   work,
-                                                   upstream,
-                                                   anchors);
-            sourceStatus(built.status);
-            require(bool(built.source), NavigationIssue::invalidInput);
-            plan->report_.sourceResidentBytes = built.statistics.residentBytes;
-            plan->report_.sourceControlBytes = built.statistics.controlBytes;
-            plan->report_.sourcePeakBytes = built.statistics.peakBytes;
-            plan->ownedSource_ = std::move(built.source);
-            start = {0};
-            goal = initial == terminal ? SearchState{0} : SearchState{1};
-        } else if (volume_) {
-            require(movementsSelected_ || resolvedMovements, NavigationIssue::invalidSettings);
-            auto built = buildVolumeMovementSource(*volume_->volume,
-                                                   initial,
-                                                   terminal,
-                                                   volume_->variants,
-                                                   choices,
-                                                   *body_,
-                                                   volume_->limits,
-                                                   revision,
-                                                   work,
-                                                   upstream);
-            sourceStatus(built.status);
-            require(bool(built.source), NavigationIssue::invalidInput);
-            plan->report_.sourceResidentBytes = built.statistics.residentBytes;
-            plan->report_.sourceControlBytes = built.statistics.controlBytes;
-            plan->report_.sourcePeakBytes = built.statistics.peakBytes;
-            plan->ownedSource_ = std::move(built.source);
-            start = built.initialState;
-            goal = built.goalState;
+        if (ground_ || volume_ || composition_) {
+            auto prepared = prepareSource(initial, terminal, revision, work, upstream);
+            plan->report_.sourceResidentBytes = prepared.residentBytes;
+            plan->report_.sourcePeakBytes = prepared.peakBytes;
+            plan->report_.sourceControlBytes = prepared.controlBytes;
+            plan->report_.sourceComposition = prepared.composition;
+            plan->generatedSourceOwner_ = std::move(prepared.source);
+            if (composition_) {
+                plan->meshOwner_ = composition_->ground ? composition_->ground->mesh : nullptr;
+                plan->volumeOwner_ = composition_->volume ? composition_->volume->volume : nullptr;
+                plan->samplerOwner_ = prepared.sampler;
+            }
+            start = prepared.initial;
+            goal = prepared.terminal;
+            initial = prepared.initialState;
+            terminal = prepared.terminalState;
+            plan->request_ = {initial, terminal, *body_};
         } else if (regional) {
             plan->regional_ = std::move(regional);
             plan->source_ = &plan->regional_->source();
@@ -1043,8 +1032,8 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
             start = source_->initial;
             goal = source_->terminal;
         }
-        if (plan->ownedSource_)
-            plan->source_ = plan->ownedSource_.get();
+        if (plan->generatedSourceOwner_)
+            plan->source_ = plan->generatedSourceOwner_.get();
         plan->sourceRevision_ = plan->source_->revision();
         scratch.emplace(settings.sequence.maximumScratchBytes, upstream);
         WorkContext context{work, *scratch};

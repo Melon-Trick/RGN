@@ -13594,3 +13594,57 @@ statique/réparable communes. Elle ne résout pas encore la sélection de modèl
 pour le grand chaînage natif des providers ni sa parité C/Java.
 [Décisions et sources](architecture.md#native-volume-ports),
 [preuves et limites](build.md#native-volume-ports).
+
+<a id="native-source-composition"></a>
+## Composition native des sources sous le profil résolu
+
+NavigationBuilder::composition(NavigationSourceComposition) déclare des domaines
+Ground/Volume possédés, leurs rôles de mouvements, des ports et transferts entre
+domaines, les frames/endpoints et les quotas. Les autres sélections de source
+la remplacent ; la composition remplace ces sélections. Les choix de modèles
+explicites movements() sont exclusifs avec ce chemin de profil résolu.
+
+Le service privé prepareSource est commun aux ouvertures statique/session et aux
+anciens générateurs Ground/Volume. Il conserve la configuration effective ; aucune
+projection withoutMovementSelection n'est nécessaire dans ce chemin natif. Les
+clés, modèles, paramètres, coûts/priorités et durées sont ceux du catalogue résolu,
+y compris les surcharges. Les clés absentes/non sélectionnées, doublons de rôle,
+durées interdites et révisions de modèle périmées sont refusés. Un transfert
+explicitement fourni garde la physique complète de son modèle ; le rayon de
+génération automatique n'est pas une limite physique implicite de ce lien.
+
+GroundSamplerProvider::acquire(body, context) est un contrat hôte ciblé : un
+sampler possédé, cohérent pour le corps demandé, ou un refus. L'acquisition et les
+requêtes de sampling restent synchrones, sans actuation ni IO ; leur scratch
+n'est pas un allocateur pour des objets retenus. L'hôte possède et borne son
+sampler/payload, qui restent séparés des compteurs de tables du kernel.
+
+Les états des ports sont canoniques dans leur source enfant : le sampler Ground
+fournit le repère commun, Volume fournit le repère local. Les domaines initial
+et terminal explicitement choisis donnent le même sens aux états from/goal du
+builder composé. Le join effectue le transport vers le repère commun avant la
+séquence physique. Aucun inverse/forward imprécis ou snap n'est ajouté au but.
+Les rotations générales gardent les deux bornes d'erreur exigées par le join.
+Un afterStop sans from explicite est refusé pour un départ local Volume : une
+observation commune ne devient pas une coordonnée locale par interprétation.
+
+Le contexte capture possède ports, transferts, variantes et octets de clés sous
+son quota ; les requêtes partagent ce setup et sa géométrie. Une nouvelle source
+privée est préparée par ouverture sous les limites supplémentaires des enfants
+et le cap agrégé de composition. Les rapports sourceComposition séparent work,
+octets/pic retenus et pic de scratch ; somme de pics n'est pas un échantillon RSS.
+Les propriétaires/contrôles standards et payloads hôtes/modèles restent déclarés
+séparément. Les tables et IDs sont fixes pour cette source et sa révision.
+
+NavigationSession::sourcePorts() donne les IDs immuables des ports dans l'ordre
+de leur déclaration, empruntés jusqu'à destruction de la session. Le publisher
+peut identifier les endpoints d'un transfert modifié sans deviner les IDs du
+source compilé. Il reste responsable de toutes les incidences affectées par un
+changement ; cette vue ne produit pas automatiquement un delta géométrique.
+La réparation utilise update(snapshot, changes, revision, grant) et l'autorité
+existante. Aucun nouveau propriétaire d'exécution ni renouvellement implicite.
+
+[Décisions et sources](architecture.md#native-source-composition),
+[preuves ciblées et limites](build.md#native-source-composition).
+Le transport mixte C et la façade Java doivent encore migrer vers ce raccord ;
+les sources avancées/régionales sous catalogue restent explicitement refusées.

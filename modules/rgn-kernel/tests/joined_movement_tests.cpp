@@ -11,6 +11,8 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <functional>
+#include <vector>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -35,6 +37,8 @@ struct Host final : GroundStateSampler, MovementWorld {
     SourceRevision version{53, 1};
     bool blocked;
     std::size_t blockedLinks{};
+    MovementBody acceptedBody{body};
+    std::optional<SourceRevision> transferOverride;
 
     Host(Vec3 origin, bool blocked) : origin(origin), blocked(blocked) {}
 
@@ -82,7 +86,7 @@ struct Host final : GroundStateSampler, MovementWorld {
         if (!context.work.consume(1))
             return answer(MovementStatus::workLimit);
         const auto& request = candidate.request();
-        if (request.body.value != body.value || request.initial.hostState != 0
+        if (request.body.value != acceptedBody.value || request.initial.hostState != 0
             || request.terminal.hostState != 0)
             return answer(MovementStatus::unsupported, MovementRefusal::capability);
         const auto from = request.initial.position - origin;
@@ -97,7 +101,8 @@ struct Host final : GroundStateSampler, MovementWorld {
             if (request.initial.support != request.terminal.support
                 || request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{})
                 return answer(MovementStatus::refused, MovementRefusal::support);
-        } else if (candidate.modelRevision() == linkModel) {
+        } else if (candidate.modelRevision() == linkModel
+                   || candidate.modelRevision() == transferOverride) {
             if (bool(request.initial.support) == bool(request.terminal.support) || from.x != to.x
                 || from.z != to.z)
                 return answer(MovementStatus::refused, MovementRefusal::capability);
@@ -118,7 +123,8 @@ struct Host final : GroundStateSampler, MovementWorld {
         if (low.y < -1e-7 || box(low, high).overlaps(box({6, 0, 0}, {10, 2, 8})))
             return answer(MovementStatus::refused, MovementRefusal::collision);
         if (blocked && box(low, high).overlaps(box({3.5, 1.5, 3.5}, {4.5, 2, 4.5}))) {
-            if (candidate.modelRevision() == linkModel)
+            if (candidate.modelRevision() == linkModel
+                || candidate.modelRevision() == transferOverride)
                 ++blockedLinks;
             return answer(MovementStatus::refused, MovementRefusal::collision);
         }
@@ -126,18 +132,19 @@ struct Host final : GroundStateSampler, MovementWorld {
     }
 };
 
+MovementBuilder declaredModel(EndpointSupport support, double maximumDuration) {
+    return MovementBuilder()
+        .kinematics({24, 64, 16, maximumDuration}, MovementMetric::spatial)
+        .objective({1, 0, 0})
+        .contacts(support == EndpointSupport::required ? MovementContact::continuousSupport
+                                                       : MovementContact::endpointSupport,
+                  support)
+        .velocityTransfer(std::nullopt)
+        .controlAcceleration(72);
+}
 std::shared_ptr<const MovementModel>
 model(SourceRevision revision, EndpointSupport support, double maximumDuration = 2) {
-    auto result =
-        MovementBuilder()
-            .kinematics({24, 64, 16, maximumDuration}, MovementMetric::spatial)
-            .objective({1, 0, 0})
-            .contacts(support == EndpointSupport::required ? MovementContact::continuousSupport
-                                                           : MovementContact::endpointSupport,
-                      support)
-            .velocityTransfer(std::nullopt)
-            .controlAcceleration(72)
-            .build(revision);
+    auto result = declaredModel(support, maximumDuration).build(revision);
     require(bool(result.model), "declared movement model");
     return std::move(result.model);
 }
@@ -1182,6 +1189,614 @@ void resources() {
                 && !plan.plan->prepared() && work.exhausted(),
             "both sources and validation share a single exhausted grant");
 }
+// Fault injection at the external-model boundary; the valid initial model is
+// unchanged mathematically. Only its declared version changes during acquire.
+struct EpochModel final : MovementModel {
+    std::shared_ptr<const MovementModel> base;
+    SourceRevision version;
+    explicit EpochModel(std::shared_ptr<const MovementModel> model)
+        : base(std::move(model)), version(base->revision()) {}
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+    MovementPrediction
+    predict(const MovementRequest& request, Vec3 gravity, WorkContext& context) const override {
+        return base->predict(request, gravity, context);
+    }
+    MovementSampleResult
+    sample(const MovementCandidate& candidate, double time, WorkContext& context) const override {
+        return base->sample(candidate, time, context);
+    }
+    MovementBoundsResult bounds(const MovementCandidate& candidate,
+                                double first,
+                                double last,
+                                WorkContext& context) const override {
+        return base->bounds(candidate, first, last, context);
+    }
+};
+struct NativeSamplers final : GroundSamplerProvider {
+    std::shared_ptr<Host> first, second;
+    std::function<void(WorkContext&)> callback;
+    std::size_t calls{};
+    GroundSamplerAcquisition acquire(MovementBody requested, WorkContext& context) override {
+        ++calls;
+        if (!context.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        if (callback)
+            callback(context);
+        if (requested.value == first->acceptedBody.value)
+            return {SearchSourceStatus::ready, first};
+        if (second && requested.value == second->acceptedBody.value)
+            return {SearchSourceStatus::ready, second};
+        return {SearchSourceStatus::unsupported, {}};
+    }
+};
+struct NativeSetup {
+    rgn_tests::TrackingResource memory;
+    std::shared_ptr<Fixture> scene;
+    std::shared_ptr<Host> world, otherWorld;
+    std::shared_ptr<NativeSamplers> samplers;
+    std::shared_ptr<SearchRegistry> registry = std::make_shared<SearchRegistry>();
+    std::shared_ptr<IncrementalSearchRegistry> repairRegistry =
+        std::make_shared<IncrementalSearchRegistry>();
+    std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
+    std::array<std::string_view, 1> groundKeys{"surface"}, volumeKeys{"space"};
+    std::vector<NavigationSourcePort> ports;
+    std::vector<NavigationSourceTransfer> transfers;
+    explicit NativeSetup(Vec3 origin = {}, SceneVariant variant = {})
+        : scene(std::make_shared<Fixture>(origin, variant)),
+          world(std::make_shared<Host>(origin, variant.blocked)),
+          otherWorld(std::make_shared<Host>(origin, false)),
+          samplers(std::make_shared<NativeSamplers>()) {
+        // Sampling geometry/policy stays immutable when live collision epochs
+        // change. A planning snapshot is a separate owner as well.
+        samplers->first = std::shared_ptr<Host>(scene, &scene->host);
+        otherWorld->acceptedBody = {42};
+        samplers->second = std::make_shared<Host>(origin, false);
+        samplers->second->acceptedBody = {42};
+        WorkBudget work(credits);
+        WorkContext context{work, memory};
+        const auto from = scene->air->state(scene->volumeLocalStart, context);
+        const auto to = scene->air->state(scene->volumeLocalEnd, context);
+        require(from.state && to.state, "fixture local Volume ports");
+        ports = {{NavigationSourceDomain::ground, scene->floor[1]},
+                 {NavigationSourceDomain::volume, *from.state},
+                 {NavigationSourceDomain::volume, *to.state},
+                 {NavigationSourceDomain::ground, scene->floor[2]}};
+        transfers = {{0, 1, "transfer", 2},
+                     {1, 0, "transfer", 2},
+                     {2, 3, "transfer", 2},
+                     {3, 2, "transfer", 2}};
+        if (!variant.rotated && !variant.nonCardinal) {
+            auto extra = scene->airStart;
+            extra.position = origin + Vec3{2, 4, 4};
+            extra.velocity = {};
+            extra.position = extra.position - scene->volume->origin();
+            ports.push_back({NavigationSourceDomain::ground, scene->floor[0]});
+            ports.push_back({NavigationSourceDomain::volume, extra});
+            transfers.push_back({4, 5, "transfer", 4});
+            transfers.push_back({5, 4, "transfer", 4});
+        }
+    }
+    NavigationSourceComposition input() const {
+        return {NavigationGroundDomain{std::shared_ptr<const GroundMesh>(scene, scene->mesh.get()),
+                                       samplers,
+                                       {2, .5},
+                                       {128, 1 << 18},
+                                       groundKeys},
+                NavigationVolumeDomain{std::shared_ptr<const Volume>(scene, scene->volume.get()),
+                                       variants,
+                                       {1 << 18, 1 << 18, 128},
+                                       volumeKeys,
+                                       scene->volume->origin(),
+                                       scene->volumeRotation,
+                                       scene->positionError,
+                                       scene->velocityError},
+                ports,
+                transfers,
+                NavigationSourceDomain::ground,
+                NavigationSourceDomain::ground,
+                {16, 16, 16, 1024, 1 << 21, 1 << 20}};
+    }
+    NavigationProfile profile(bool overrideCost = false) {
+        WorkBudget work(credits);
+        const std::array<double, 1> groundTime{1}, airTime{2};
+        const std::array<double, 2> transferTime{2, 4};
+        const std::array<MovementCatalogueInput, 3> entries{
+            {{"surface",
+              groundModel,
+              *declaredModel(EndpointSupport::required, 2).description(),
+              {3, groundTime}},
+             {"space",
+              airModel,
+              *declaredModel(EndpointSupport::forbidden, 2).description(),
+              {12, airTime}},
+             {"transfer",
+              linkModel,
+              *declaredModel(EndpointSupport::any, 4).description(),
+              {0, transferTime}}}};
+        auto catalogue = MovementCatalogueBuilder().entries(entries).build(
+            {70, 1}, {8, 1024, 16, 1 << 20}, work, memory);
+        require(bool(catalogue.catalogue), "native declaration catalogue");
+        const std::array<std::string_view, 3> selected{"surface", "space", "transfer"};
+        const std::array<MovementOverride, 1> overrides{
+            {{"transfer", {}, MovementObjectiveOverride{{2, 0, 0}, {51, 9}}, {}}}};
+        auto values = Fixture::configuration(searchAlgorithms::aStar).values();
+        auto resolved =
+            NavigationConfigurationBuilder()
+                .common(values, {71, 1})
+                .requestPolicy({.strategy = true, .incremental = true})
+                .movements(*catalogue.catalogue,
+                           selected,
+                           {72, overrideCost ? 2U : 1U},
+                           overrideCost ? std::span<const MovementOverride>{overrides}
+                                        : std::span<const MovementOverride>{})
+                .movementRequestPolicy({true, true, true})
+                .resolve({73, overrideCost ? 3U : 1U}, {256, {8, 1024, 16, 1 << 20}}, work, memory);
+        require(bool(resolved.configuration), "resolved native composition profile");
+        auto built = NavigationProfileBuilder()
+                         .configuration(*resolved.configuration)
+                         .repair({std::string(searchAlgorithms::lpaStar),
+                                  {1 << 18, 32},
+                                  {73, overrideCost ? 4U : 2U}})
+                         .build({256, {8, 1024, 16, 1 << 20}}, work, memory);
+        require(bool(built.profile), "native profile owner supplies static and repair snapshots");
+        if (overrideCost) {
+            world->transferOverride = SourceRevision{51, 9};
+            otherWorld->transferOverride = SourceRevision{51, 9};
+            ++world->version.revision;
+            ++otherWorld->version.revision;
+        }
+        return *built.profile;
+    }
+    std::uint64_t nextRequest{1};
+    NavigationBuilder contextBuilder(const NavigationProfile& profile) {
+        return NavigationBuilder()
+            .configuration(profile.configuration)
+            .search(std::shared_ptr<const SearchRegistry>(registry))
+            .repair(std::shared_ptr<const IncrementalSearchRegistry>(repairRegistry))
+            .composition(input());
+    }
+    NavigationBuilder builder(const NavigationProfile& profile) {
+        return contextBuilder(profile).body(body, world);
+    }
+    NavigationBuild plan(const NavigationProfile& profile, WorkBudget& work) {
+        return builder(profile).build(
+            scene->floor.front(), scene->floor.back(), {74, nextRequest++}, work, memory);
+    }
+};
+NavigationReport finish(NavigationPlan& plan) {
+    NavigationReport report;
+    do {
+        report = plan.advance(32);
+    } while (report.phase == NavigationPhase::planning);
+    return report;
+}
+void nativeComposition() {
+    NativeSetup setup;
+    const auto profile = setup.profile();
+    WorkBudget work(credits);
+    auto plan = setup.plan(profile, work);
+    require(plan.plan && finish(*plan.plan).phase == NavigationPhase::ready
+                && plan.plan->prepared(),
+            "native builder composes generated providers under resolved profile");
+    require(plan.plan->configuration().hasMovements()
+                && plan.plan->configuration().movementChoices().size() == 3,
+            "composition retains resolved movement contract instead of stripping selection");
+    const auto report = plan.plan->report();
+    require(report.sourceComposition && report.sourceComposition->ports == 6
+                && report.sourceComposition->transfers == 6 && setup.samplers->calls == 1,
+            "more than two directed transfers and one body acquisition");
+    constexpr std::array models{groundModel, linkModel, airModel, linkModel, groundModel};
+    auto execution = plan.plan->execution({75, 1});
+    require(bool(execution), "native composed admission");
+    const auto observed =
+        observeJourney(*setup.scene, *execution, setup.scene->floor.front(), models);
+    require(observed.state == setup.scene->floor.back(),
+            "native composed route reaches observed ground goal");
+    const auto overridden = setup.profile(true);
+    WorkBudget changed(credits);
+    auto cost = setup.plan(overridden, changed);
+    require(cost.plan && finish(*cost.plan).phase == NavigationPhase::ready
+                && cost.plan->report().search.cost > report.search.cost,
+            "resolved objective override changes actual transferred models/cost");
+    bool found = false;
+    for (const auto& phase : cost.plan->prepared()->phases())
+        found = found || phase.candidate.modelRevision() == SourceRevision{51, 9};
+    require(found, "override is used by physical sequence, not only metadata");
+    const std::array<double, 1> duration{1};
+    const std::array<MovementOverride, 1> generation{
+        {{"surface", {}, {}, MovementGeneration{0, duration}}}};
+    const MovementRequestOverrides requested{{}, generation};
+    const NavigationOverrides unchanged;
+    const auto limited =
+        profile.request({unchanged, {80, 1}, NavigationRepairRequest{{80, 2}, {}}, &requested},
+                        {256, {8, 1024, 16, 1 << 20}},
+                        work,
+                        setup.memory);
+    require(bool(limited.profile),
+            "typed generation request resolved through native profile owner");
+    WorkBudget limitedWork(credits);
+    auto restricted = setup.plan(*limited.profile, limitedWork);
+    require(restricted.plan && finish(*restricted.plan).search.status == SearchStatus::noPath
+                && !restricted.plan->prepared(),
+            "request generation horizon changes actual source connectivity without adding physics");
+
+    auto input = setup.input();
+    std::array<std::string_view, 1> missing{"forbidden"};
+    input.ground->movements = missing;
+    const auto calls = setup.samplers->calls;
+    auto refused = setup.builder(profile).composition(input).build(
+        setup.scene->floor.front(), setup.scene->floor.back(), {74, 2}, work, setup.memory);
+    require(!refused.plan && refused.problem.issue == NavigationIssue::invalidSettings
+                && setup.samplers->calls == calls,
+            "unselected role refused before host sampler");
+    auto competing = setup.builder(profile).movements({}).build(
+        setup.scene->floor.front(), setup.scene->floor.back(), {74, 3}, work, setup.memory);
+    require(!competing.plan && competing.problem.issue == NavigationIssue::invalidSettings,
+            "explicit movements cannot compete with composed profile");
+    std::array<std::string_view, 2> duplicate{"surface", "surface"};
+    input = setup.input();
+    input.ground->movements = duplicate;
+    require(
+        !setup.builder(profile)
+             .composition(input)
+             .build(
+                 setup.scene->floor.front(), setup.scene->floor.back(), {74, 4}, work, setup.memory)
+             .plan,
+        "duplicate role models refused");
+    MovementRequestOverrides disabled{std::span<const std::string_view>{}, {}};
+    auto empty = NavigationConfigurationBuilder()
+                     .base(profile.configuration)
+                     .movementRequest(disabled, {76, 1})
+                     .resolve({73, 10}, {256, {8, 1024, 16, 1 << 20}}, work, setup.memory);
+    require(empty.configuration && empty.configuration->hasMovements(), "explicit empty profile");
+    require(
+        !setup.builder(profile)
+             .configuration(*empty.configuration)
+             .build(
+                 setup.scene->floor.front(), setup.scene->floor.back(), {74, 5}, work, setup.memory)
+             .plan,
+        "empty selection does not revive referenced role/link models");
+}
+void nativeOwnership() {
+    NativeSetup setup;
+    auto profile = setup.profile();
+    WorkBudget work(credits);
+    auto draft = setup.contextBuilder(profile);
+    NavigationContextBuild captured;
+    {
+        std::string surface = "surface", space = "space", transfer = "transfer";
+        std::array<std::string_view, 1> a{surface}, b{space};
+        auto ports = setup.ports;
+        auto transfers = setup.transfers;
+        for (auto& value : transfers)
+            value.movement = transfer;
+        auto input = setup.input();
+        input.ground->movements = a;
+        input.volume->movements = b;
+        input.ports = ports;
+        input.transfers = transfers;
+        captured = draft.composition(input).capture({32, 32, 32, 1 << 20}, work, setup.memory);
+        require(captured.context.has_value(), "composition captured with owned tables");
+        surface.assign(surface.size(), 'x');
+        space.assign(space.size(), 'x');
+        transfer.assign(transfer.size(), 'x');
+        ports.clear();
+        transfers.clear();
+    }
+    auto first = captured.context->agent(body)
+                     .usingProfile(profile)
+                     .in(setup.world)
+                     .from(setup.scene->floor.front())
+                     .goal(setup.scene->floor.back());
+    auto second = captured.context->agent({42})
+                      .usingProfile(profile)
+                      .in(setup.otherWorld)
+                      .from(setup.scene->floor.front())
+                      .goal(setup.scene->floor.back());
+    profile.repair.reset(); // requests own their snapshots already.
+    auto one = first.open({74, 1}, work, setup.memory);
+    auto two = second.open({74, 2}, work, setup.memory);
+    captured.context.reset();
+    require(one.plan && two.plan && finish(*one.plan).phase == NavigationPhase::ready
+                && finish(*two.plan).phase == NavigationPhase::ready && setup.samplers->calls == 2,
+            "captured setup survives table owners, isolates two bodies and requests");
+    const auto calls = setup.samplers->calls;
+    auto refused =
+        setup.builder(profile)
+            .body({43}, setup.world)
+            .build(
+                setup.scene->floor.front(), setup.scene->floor.back(), {74, 3}, work, setup.memory);
+    require(!refused.plan && refused.problem.source == SearchSourceStatus::unsupported
+                && setup.samplers->calls == calls + 1,
+            "body-specific acquisition refuses unknown body");
+    auto input = setup.input();
+    input.ground->samplers.reset();
+    require(!setup.builder(profile)
+                 .composition(input)
+                 .capture({32, 32, 32, 1 << 20}, work, setup.memory)
+                 .context,
+            "missing owned provider refused during capture");
+    const auto selected = profile.configuration.movements();
+    const auto choice = [&](std::string_view key) {
+        const auto found = std::find_if(selected.begin(), selected.end(), [&](const auto& value) {
+            return value.entry->key() == key;
+        });
+        require(found != selected.end(), "fixture selected key");
+        return found->entry->choice();
+    };
+    const auto a = choice("surface"), b = choice("space"), c = choice("transfer");
+    auto model = std::make_shared<EpochModel>(c.model);
+    const std::array<MovementCatalogueInput, 3> entries{
+        {{"surface", a.model->revision(), a.model, {a.maximumDistance, a.durations}},
+         {"space", b.model->revision(), b.model, {b.maximumDistance, b.durations}},
+         {"transfer", model->revision(), model, {c.maximumDistance, c.durations}}}};
+    auto catalogue = MovementCatalogueBuilder().entries(entries).build(
+        {81, 1}, {8, 1024, 16, 1 << 20}, work, setup.memory);
+    require(bool(catalogue.catalogue), "external-model catalogue created");
+    const std::array<std::string_view, 3> keys{"surface", "space", "transfer"};
+    auto values = profile.configuration.values();
+    auto configuration = NavigationConfigurationBuilder()
+                             .common(values, {82, 1})
+                             .requestPolicy({})
+                             .movements(*catalogue.catalogue, keys, {83, 1})
+                             .movementRequestPolicy({})
+                             .resolve({84, 1}, {256, {8, 1024, 16, 1 << 20}}, work, setup.memory);
+    require(bool(configuration.configuration),
+            "external model snapshot resolved before acquisition");
+    NavigationProfile external{*configuration.configuration, {}};
+    setup.samplers->callback = [&](WorkContext&) { ++model->version.revision; };
+    const auto stale = setup.plan(external, work);
+    require(!stale.plan && stale.problem.source == SearchSourceStatus::stale,
+            "host acquisition cannot publish a model newer than the resolved profile snapshot");
+}
+void nativeResources() {
+    NativeSetup setup;
+    const auto profile = setup.profile();
+    WorkBudget measure(credits);
+    auto built = setup.plan(profile, measure);
+    require(bool(built.plan), "resource baseline open");
+    const auto measured = built.plan->report();
+    require(measured.sourceComposition.has_value(), "native source resource report");
+    const auto stats = *measured.sourceComposition;
+    const auto opening = measure.used();
+    built.plan.reset();
+    for (bool exact : {true, false}) {
+        auto input = setup.input();
+        input.limits.maximumRetainedBytes = stats.peakRetainedBytes - (exact ? 0 : 1);
+        WorkBudget work(credits);
+        auto plan = setup.builder(profile).composition(input).build(
+            setup.scene->floor.front(), setup.scene->floor.back(), {74, 1}, work, setup.memory);
+        require(bool(plan.plan) == exact
+                    && (exact || plan.problem.issue == NavigationIssue::memoryLimit),
+                "aggregate retained cap exact/one byte short");
+    }
+    for (bool exact : {true, false}) {
+        auto input = setup.input();
+        input.limits.maximumScratchBytes = stats.peakScratchBytes - (exact ? 0 : 1);
+        WorkBudget work(credits);
+        auto plan = setup.builder(profile).composition(input).build(
+            setup.scene->floor.front(), setup.scene->floor.back(), {74, 1}, work, setup.memory);
+        require(bool(plan.plan) == exact
+                    && (exact || plan.problem.issue == NavigationIssue::memoryLimit),
+                "composition scratch exact/one byte short");
+    }
+    for (bool exact : {true, false}) {
+        WorkBudget work(opening - (exact ? 0 : 1));
+        auto plan = setup.plan(profile, work);
+        require(bool(plan.plan) == exact && (exact || work.exhausted()),
+                "full opening work exact/one credit short");
+    }
+    WorkBudget work(credits);
+    const std::array<std::size_t NavigationSourceCompositionLimits::*, 4> fields{
+        &NavigationSourceCompositionLimits::maximumPorts,
+        &NavigationSourceCompositionLimits::maximumTransfers,
+        &NavigationSourceCompositionLimits::maximumMovementKeys,
+        &NavigationSourceCompositionLimits::maximumKeyBytes};
+    std::size_t keyBytes{};
+    for (auto key : setup.groundKeys)
+        keyBytes += key.size();
+    for (auto key : setup.volumeKeys)
+        keyBytes += key.size();
+    for (const auto& transfer : setup.transfers)
+        keyBytes += transfer.movement.size();
+    const std::array<std::size_t, 4> counts{setup.ports.size(),
+                                            setup.transfers.size(),
+                                            setup.groundKeys.size() + setup.volumeKeys.size()
+                                                + setup.transfers.size(),
+                                            keyBytes};
+    for (std::size_t index = 0; index < fields.size(); ++index)
+        for (bool exact : {true, false}) {
+            auto input = setup.input();
+            input.limits.*fields[index] = counts[index] - (exact ? 0 : 1);
+            WorkBudget grant(credits);
+            auto limited = setup.builder(profile).composition(input).build(
+                setup.scene->floor.front(),
+                setup.scene->floor.back(),
+                {74, 100 + index * 2 + std::size_t(exact)},
+                grant,
+                setup.memory);
+            require(bool(limited.plan) == exact
+                        && (exact || limited.problem.issue == NavigationIssue::memoryLimit),
+                    "ports/transfers/key-reference/key-byte caps exact and one short");
+        }
+    auto context = setup.builder(profile).capture({32, 32, 32, 1 << 20}, work, setup.memory);
+    require(context.context.has_value(), "capture resource baseline");
+    const auto bytes = context.statistics.peakBytes;
+    context.context.reset();
+    for (bool exact : {true, false}) {
+        auto captured = setup.builder(profile).capture(
+            {32, 32, 32, bytes - (exact ? 0 : 1)}, work, setup.memory);
+        require(bool(captured.context) == exact, "captured keys/tables exact/one byte short");
+    }
+    auto builder = setup.builder(profile);
+    const auto calls = setup.samplers->calls;
+    WorkBudget zero(0);
+    require(!builder.build(setup.scene->floor.front(),
+                           setup.scene->floor.back(),
+                           {74, 1},
+                           zero,
+                           setup.memory)
+                    .plan
+                && setup.samplers->calls == calls,
+            "zero grant invokes no host sampler");
+    const auto resident = setup.memory.live;
+    setup.memory.refuse = true;
+    const auto refused = setup.plan(profile, work);
+    setup.memory.refuse = false;
+    require(!refused.plan && setup.memory.live == resident,
+            "upstream failure leaves no partial source");
+    setup.samplers->callback = [](WorkContext&) { throw std::runtime_error("host sampler"); };
+    const auto failure = setup.plan(profile, work);
+    require(!failure.plan && failure.problem.issue == NavigationIssue::callbackFailure,
+            "host acquisition exception transported without fallback");
+    setup.samplers->callback = {};
+    builder = setup.builder(profile);
+    setup.samplers->callback = [&](WorkContext&) { builder.movements({}); };
+    const auto recursive = builder.build(
+        setup.scene->floor.front(), setup.scene->floor.back(), {74, 1}, work, setup.memory);
+    require(!recursive.plan && recursive.problem.issue == NavigationIssue::invalidInput,
+            "ignored builder reentry prevents source publication");
+    std::printf(
+        "native composition retained-peak=%zu scratch-peak=%zu source-work=%llu open-work=%llu\n",
+        stats.peakRetainedBytes,
+        stats.peakScratchBytes,
+        static_cast<unsigned long long>(stats.work),
+        static_cast<unsigned long long>(opening));
+}
+void nativeFrames() {
+    for (auto variant :
+         {SceneVariant{}, SceneVariant{.rotated = true}, SceneVariant{.nonCardinal = true}}) {
+        NativeSetup setup({1024, -2048, 4096}, variant);
+        const auto profile = setup.profile();
+        WorkBudget work(credits);
+        auto both = setup.plan(profile, work);
+        require(
+            both.plan && finish(*both.plan).phase == NavigationPhase::ready,
+            "Ground common frame and Volume local ports compose under cardinal/general rotation");
+        auto input = setup.input();
+        input.initialDomain = NavigationSourceDomain::volume;
+        input.terminalDomain = NavigationSourceDomain::ground;
+        auto mixed = setup.builder(profile).composition(input).build(
+            setup.ports[1].state, setup.scene->floor.back(), {74, 2}, work, setup.memory);
+        require(mixed.plan && finish(*mixed.plan).phase == NavigationPhase::ready
+                    && mixed.plan->prepared()->request().initial == setup.scene->airStart,
+                "Volume request endpoint is transported once before physical preparation");
+        input.ground.reset();
+        input.ports = {};
+        input.transfers = {};
+        input.terminalDomain = NavigationSourceDomain::volume;
+        const auto calls = setup.samplers->calls;
+        auto air = setup.builder(profile).composition(input).build(
+            setup.ports[1].state, setup.ports[2].state, {74, 3}, work, setup.memory);
+        require(air.plan && finish(*air.plan).phase == NavigationPhase::ready
+                    && setup.samplers->calls == calls,
+                "Volume-only composition has no fabricated Ground anchor or acquisition");
+        input = setup.input();
+        input.volume->maximumPositionRoundTripError = -1;
+        require(!setup.builder(profile)
+                     .composition(input)
+                     .build(setup.scene->floor.front(),
+                            setup.scene->floor.back(),
+                            {74, 4},
+                            work,
+                            setup.memory)
+                     .plan,
+                "invalid frame bounds refused");
+    }
+}
+void nativeRepair() {
+    NativeSetup setup;
+    const auto profile = setup.profile();
+    WorkBudget planning(credits), work(credits);
+    auto builder = setup.builder(profile);
+    auto context = builder.capture({32, 32, 32, 1 << 20}, planning, setup.memory);
+    require(bool(context.context), "captured source composition for repair");
+    auto snapshot = std::make_shared<Host>(setup.world->origin, false);
+    auto request = context.context->agent(body)
+                       .usingProfile(profile)
+                       .in(setup.world)
+                       .planning(snapshot)
+                       .from(setup.scene->floor.front())
+                       .goal(setup.scene->floor.back());
+    auto opened = request.openSession({{74, 1}, {77, 1}, {78, 1}}, planning, setup.memory);
+    require(bool(opened.session), "same composed native session terminal");
+    auto& session = *opened.session;
+    const auto settle = [&] {
+        NavigationSessionReport r;
+        do {
+            r = session.advance(16);
+        } while (r.phase == NavigationSessionPhase::planning);
+        return r;
+    };
+    const auto initial = settle();
+    require(initial.phase == NavigationSessionPhase::ready && session.prepared(),
+            "composed LPA* sequence prepared");
+    constexpr SourceRevision authority{79, 1};
+    require(session.admit(authority, work).status == NavigationAdmissionStatus::ready,
+            "one explicit source-composed authority");
+    MovementObservation observation{
+        body, setup.world->revision(), 1, 0, setup.scene->floor.front(), {}};
+    const auto begin = session.propose(observation, step);
+    require(begin && begin->command, "composed begin proposal");
+    const auto sequence = begin->command->sequence();
+    require(session.acknowledge({authority, sequence, ExecutionReceiptStatus::unknown, {}, {}})
+                    ->report.authority
+                == ExecutionAuthority::unknown,
+            "unknown receipt preserves authority fence");
+    // The shutter is below all Volume states/curves and above Ground motion.
+    // Only the two vertical transfer arcs at x=4 cross it. Publish BOTH endpoints
+    // using actual exported port IDs; no guessed dense source/leaf enumeration.
+    const auto ids = session.sourcePorts();
+    require(ids.size() == setup.ports.size(), "owned declared port IDs");
+    const std::array changed{ids[0], ids[1]};
+    auto closed = std::make_shared<Host>(setup.world->origin, true);
+    closed->version.revision = 2;
+    WorkBudget producer(credits), refreshed(credits);
+    auto delta = SearchChangeSetBuilder().states(changed).build(
+        initial.search.graph, {77, 2}, {32, 1 << 16}, producer, setup.memory);
+    require(bool(delta.changes), "complete transfer-only incidence update");
+    setup.world->version = closed->version;
+    setup.world->blocked = true;
+    const auto update = session.update(closed, *delta.changes, {78, 2}, refreshed);
+    const auto repaired = update.committed ? settle() : session.report();
+    if (!update.committed || repaired.phase != NavigationSessionPhase::ready
+        || closed->blockedLinks == 0 || !session.prepared())
+        std::fprintf(stderr,
+                     "native repair committed=%d update=%d issue=%d source=%d phase=%d search=%d "
+                     "blocked=%zu work=%llu states=%zu\n",
+                     update.committed,
+                     int(update.search.status),
+                     int(update.committed ? repaired.problem.issue : update.problem.issue),
+                     int(update.committed ? repaired.problem.source : update.problem.source),
+                     int(repaired.phase),
+                     int(repaired.search.search.status),
+                     closed->blockedLinks,
+                     static_cast<unsigned long long>(refreshed.used()),
+                     repaired.search.search.statistics.states);
+    require(update.committed && repaired.phase == NavigationSessionPhase::ready
+                && closed->blockedLinks > 0 && session.prepared(),
+            "same composed source repairs around the actually blocked transfer");
+    require(session.pending() && session.pending()->sequence() == sequence
+                && session.admit({79, 2}, work).status
+                       == NavigationAdmissionStatus::authorityUnresolved,
+            "planning repair does not replace an unknown engaged execution");
+    ++observation.version;
+    observation.owner = authority;
+    session.acknowledge({authority, sequence, ExecutionReceiptStatus::applied, {}, observation});
+    session.requestInterruption();
+    observation.source = setup.world->revision();
+    const auto stop = session.propose(observation, step);
+    require(stop && stop->command && stop->command->kind() == MovementCommandKind::interrupt,
+            "same authority produces the stop");
+    observation.owner.reset();
+    ++observation.version;
+    session.acknowledge(
+        {authority, stop->command->sequence(), ExecutionReceiptStatus::applied, {}, observation});
+    require(session.stopped() && !session.arrival(),
+            "only applied stop releases composed authority");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1231,7 +1846,17 @@ int main(int argc, char** argv) {
                 revisableJourney(strategy, false);
         } else if (category == "revisable-authority") {
             revisableJourney(searchAlgorithms::dStarLite, true);
-        } else {
+        } else if (category == "native-composition")
+            nativeComposition();
+        else if (category == "native-ownership")
+            nativeOwnership();
+        else if (category == "native-resources")
+            nativeResources();
+        else if (category == "native-frames")
+            nativeFrames();
+        else if (category == "native-repair")
+            nativeRepair();
+        else {
             return 2;
         }
         std::printf("PASS joined movement %s\n", argv[1]);

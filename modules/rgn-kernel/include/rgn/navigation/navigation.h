@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/navigation/configuration.h>
 #include <rgn/navigation/profile.h>
+#include <rgn/navigation/source_composition.h>
 #include <rgn/navigation/steering_execution.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_movement.h>
@@ -113,6 +114,7 @@ struct NavigationReport {
     // These are stage snapshots, not summed current RSS after retirement.
     std::size_t peakPathBytes{}, peakAssemblyBytes{}, sourceResidentBytes{}, sourcePeakBytes{},
         sourceControlBytes{}, controlBytes{};
+    std::optional<NavigationSourceCompositionStatistics> sourceComposition;
     std::optional<SmoothingReport> smoothing; // last published stage, not live validity
 };
 // One planning attempt, not a scheduler/actuator or another search engine.
@@ -205,6 +207,7 @@ struct NavigationSessionReport {
     std::size_t peakPathBytes{}, peakAssemblyBytes{}, sourceResidentBytes{}, sourcePeakBytes{},
         sourceControlBytes{}, graphControlBytes{}, controlBytes{}, peakUpdateBytes{};
     std::uint64_t planningWork{};
+    std::optional<NavigationSourceCompositionStatistics> sourceComposition;
     std::optional<SmoothingReport> smoothing; // reset on a new planning episode
     std::optional<double> stopConnectorCost;  // outside the canonical search cost
     // Dense IDs [0, count) under source. Only populated by a provider that
@@ -285,6 +288,12 @@ public:
     // borrowed immutable proposal until the next mutation/admission, NOT proof
     // of future validity. copyPath uses the current planning grant, no new grant.
     virtual SearchCopyStatus copyPath(std::span<SearchPathStep>) noexcept = 0;
+    // Immutable declared composition ports in input order, borrowed through
+    // this session's lifetime. Empty for sources without declared port metadata.
+    // Helps publishers identify incident changes; never proves delta coverage.
+    virtual std::span<const SearchState> sourcePorts() const noexcept {
+        return {};
+    }
     virtual const MovementSequence* prepared() const noexcept = 0;
     // Transforms only the future proposal, even while an old authority is
     // unresolved. Registry/permissions/grant are borrowed through this call.
@@ -359,6 +368,8 @@ public:
         snapshot_ = std::move(snapshot);
         return *this;
     }
+    // Composed sources use their explicitly selected endpoint domain frames;
+    // the resulting physical sequence/admission uses the common frame.
     AgentPlanRequest& from(MovementState state) noexcept {
         initial_ = state;
         return *this;
@@ -545,6 +556,10 @@ public:
     NavigationBuilder& volume(std::shared_ptr<const Volume>,
                               std::span<const VolumeMovementVariant>,
                               VolumeMovementLimits) noexcept;
+    // Generated composition, resolved against the effective movement profile.
+    // Exclusive with ground/volume/source and explicit movements(). Endpoints
+    // use input.initialDomain/terminalDomain frames, output uses common frame.
+    NavigationBuilder& composition(const NavigationSourceComposition&) noexcept;
     // Advanced sources own their transitions/models and are not reconfigured.
     // Resolved movement profiles require an application contract not supplied
     // by these source overloads; builds report unsupported before callbacks.
@@ -610,6 +625,13 @@ public:
 
 private:
     struct AgentScope;
+    struct PreparedSource;
+    PreparedSource prepareSource(MovementState,
+                                 MovementState,
+                                 SourceRevision,
+                                 WorkBudget&,
+                                 std::pmr::memory_resource&) const;
+
     NavigationBuilder& selectSearch(const SearchRegistry*,
                                     const IncrementalSearchRegistry*,
                                     std::shared_ptr<const SearchRegistry>,
@@ -690,6 +712,7 @@ private:
     std::optional<GroundInput> ground_;
     std::optional<VolumeInput> volume_;
     std::optional<SourceInput> source_;
+    std::optional<NavigationSourceComposition> composition_;
     std::shared_ptr<MovementWorld> worldOwner_, snapshot_;
     std::shared_ptr<const GroundMesh> meshOwner_;
     std::shared_ptr<GroundStateSampler> samplerOwner_;

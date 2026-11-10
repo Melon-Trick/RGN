@@ -3936,3 +3936,118 @@ factory/provider n'est choisi par cette extension.
 
 [Contrat natif](kernel.md#native-volume-ports),
 [qualification ciblée](build.md#native-volume-ports).
+
+<a id="native-source-composition"></a>
+## Préparation commune des sources natives — T172 P36f2b
+
+Définir NavigationSourceComposition comme un input typé de NavigationBuilder,
+sans factory de graphe opaque : domaines Ground/Volume possédés et optionnels,
+rôles de mouvements par clés, ports exacts, transferts dirigés entre domaines,
+frame du Volume, domaines des deux endpoints et quotas de tables explicites.
+composition(input) remplace les sélections ground/volume/source ; ces setters
+la remplacent aussi. Les spans restent empruntés jusqu'à build/capture comme
+les inputs actuels ; capture copie leurs tables/clés une fois sous son quota,
+puis partage le setup entre requêtes. Pas d'événement ou owner d'exécution nouveau.
+
+Un unique prepareSource privé génère les sources des deux terminaux. Il reprend
+également les branches Ground/Volume existantes, leur petit root d'ownership et
+leurs IDs historiques ; supprimer le Proposals local à Session et l'orchestration
+dupliquée correspondante. Le nouveau chemin résout ses clés contre la configuration
+effective conservée par le plan/session. Une source avancée reste refusée sous
+catalogue ; aucune utilisation de withoutMovementSelection dans ce chemin.
+
+Pour les corps, GroundSamplerProvider::acquire(body, WorkContext&) est un petit
+contrat hôte : une acquisition explicite par ouverture, retournant un sampler
+possédé dont la politique/révision couvre le corps demandé. Il peut partager un
+sampler compatible ou en produire un autre, ou refuser ; aucune table kernel
+par instance d'agent ni déduction d'une physique inconnue. L'hôte garde ses données
+synchronisées/immuables selon le contrat owner-thread. Les providers/inputs sont
+retenus par les sources possédées ; validation physique inchangée et toujours
+nécessaire. Les anciens ground() préliés gardent leur contrat de lifetime/corps.
+
+Chaque port possède un domaine et un état dans le repère canonique de son enfant :
+Ground fournit déjà ses états physiques dans le repère commun via son sampler,
+Volume les fournit dans son repère local. Le choix explicite des domaines initial
+et terminal donne ce même sens aux états from/goal de la requête composée. Le
+join existant les transporte une seule fois vers le repère commun ; les endpoints
+physiques du plan/session sont ceux transportés, sans inverse/forward approximatif
+ni comparaison à des coordonnées locales comme si elles étaient mondiales. Les
+bounds d'erreur de position/vitesse et exigences de rotation restent ceux du join.
+Un afterStop sans from explicite ne peut interpréter son observation commune comme
+un état local Volume : refuser ce cas ; avec from local explicite, le connector
+et l'arrêt restent vérifiés dans le repère commun. Pas de snap ou faux arrêt.
+
+Les ancres de requête précèdent les ports dans chaque enfant. Un seul domaine
+utilisé ne fabrique aucune ancre/faux lien dans l'autre ; réutiliser la vue simple
+du join. Deux domaines utilisent son join réparable et un index incoming trié.
+La topologie, les IDs taggés et l'ordre des tables sont fixes pour cette source ;
+profils/corps/frames/ports modifiés impliquent nouvelle source/révision et restart,
+sans mapping deviné. Pas de solveur par domaine, matrice de connexions ou retry.
+
+Les révisions des modèles utilisés doivent encore correspondre aux entrées
+résolues après l'acquisition hôte et avant publication ; ne pas adopter une
+mutation de modèle opaque entre sélection et génération. Réutiliser la lookup
+bornée plutôt qu'un cache de versions/owner parallèle. Cela ne rend pas autorisée
+la mutation ultérieure de modèles publiés, qui restent immuables par contrat.
+
+Les rôles refusent clés absentes/non sélectionnées et doublons de modèles. Un
+transfert référence deux ports de domaines différents et une clé résolue ; sa
+durée appartient aux durées résolues. Le maximumDistance de génération filtre
+les propositions automatiques, comme aujourd'hui ; un lien explicite est une
+proposition utilisateur distincte, pas la preuve d'une capacité physique. Son
+modèle sélectionné, sa cinématique, ses endpoints et la validation du corps restent
+obligatoires. Ne pas transformer ce horizon de génération en limite physique cachée.
+La session expose en lecture les IDs immuables des ports déclarés, dans l'ordre
+des inputs, tant qu'elle vit. Le publisher peut ainsi décrire les endpoints de
+transferts réellement modifiés sans deviner des IDs privés. Cette vue n'est ni
+un delta complet automatique pour une modification géométrique quelconque ni
+un droit de muter la source ; le publisher reste responsable de toutes les
+incidences affectées. Pas de méthode refresh de session inventée pour contourner
+le contrat update/snapshot/changes/grant existant.
+
+La sélection vide ne reçoit aucun modèle par défaut et les références interdites
+ne disparaissent pas silencieusement. Les overrides sont ceux déjà résolus.
+
+Les tables de ports/transferts/clés ont des limites publiques de nombres, d'octets
+retenus et de scratch ; le cap retenu agrège tables du join et payloads des enfants,
+qui gardent leurs caps de génération additionnels. Le rapport natif donne séparément
+pics retenu/scratch et work de composition, sans les confondre avec le RSS.
+Pas de copie de géométrie/registry par requête. Charge cumulative des éléments,
+comparaisons/tri et callbacks ; mémoire des callbacks bornée par leur WorkContext,
+contrôles standard/upstreams déclarés séparément. Erreurs explicites, pas de source
+partielle publiée, nettoyage RAII et latch de réentrance du builder préservé.
+
+Alternatives écartées : continuer l'assemblage C (DSL natif incomplet), accepter
+une factory opaque qui promettrait seulement appliquer le profil (pas de contrôle
+central de sélection/overrides), dupliquer par terminal ou mouvement hôte, ou
+préparer toutes les paires de ports/corps (mémoire/identités). Une fabrique générale
+de graphes et des domaines arbitraires au-delà des providers existants ne sont
+pas nécessaires pour ce raccord. Les extensions existantes restent explicites ;
+les contrats de leurs capacités non exposées demeurent au backlog.
+
+Sources primaires indépendantes relues le 10 novembre 2026 :
+
+1. [OMPL API overview](https://ompl.kavrakilab.org/api_overview.html) sépare setup,
+   requête, états/contrôles et validité spécifique au problème. Motive le partage
+   des inputs et l'acquisition hôte ; ne prescrit ni notre factory ni nos quotas.
+2. [MoveIt Planning Scene](https://moveit.picknik.ai/main/doc/examples/planning_scene/planning_scene_tutorial.html)
+   relie modèle du robot, état et contrôles de collision/contraintes. Motive un
+   sampler adapté au corps et une validation distincte de la connectivité ; ce
+   tutoriel n'est pas une preuve de sûreté continue pour RGN.
+3. [Detour dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) sépare
+   navmesh, query et filtre ; [off-mesh connections](https://recastnav.com/structdtOffMeshConnection.html)
+   donne des endpoints utilisateur explicites. Même projet, une source indépendante,
+   pas deux ; ses floats, rayons et objectifs ne sont pas repris.
+4. [Lifelong Planning A*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf) réutilise
+   les informations du même graphe après modifications déclarées. Motive les
+   incidences entrantes originales et IDs stables, sans inverser les contrôles
+   physiques ni légitimer un remesh sans mapping.
+
+Les révisions de planning et du monde courant doivent être cohérentes avant
+préparation physique ; un sampler partagé doit conserver sa propre politique
+immuable. Ce sont trois propriétaires distincts, même si une scène immuable peut
+partager leurs données. Le fixture de réparation ne doit pas mettre à jour le
+sampler en mutant le monde live, ni présenter un ancien snapshot comme courant.
+
+[Contrat de composition](kernel.md#native-source-composition),
+[qualification et limites](build.md#native-source-composition).

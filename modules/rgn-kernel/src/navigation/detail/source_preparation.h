@@ -1,0 +1,24 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/navigation/navigation.h>
+namespace rgn {
+namespace navigation_detail {
+struct CompositionInputStatistics {
+    std::size_t movementKeys{}, keyBytes{};
+};
+CompositionInputStatistics checkComposition(const NavigationSourceComposition&, WorkBudget&);
+}
+
+// Common result for both terminals; source alias pins all child dependencies,
+// even if a registered solver retains it after the navigation owner retires.
+struct NavigationBuilder::PreparedSource {
+    std::shared_ptr<MovementSource> source;
+    std::shared_ptr<GroundStateSampler> sampler;
+    SearchState initial, terminal;
+    MovementState initialState, terminalState;
+    std::size_t residentBytes{}, peakBytes{}, controlBytes{};
+    std::optional<std::uint64_t> canonicalStateCount;
+    std::optional<NavigationSourceCompositionStatistics> composition;
+    std::span<const SearchState> ports;
+};
+}

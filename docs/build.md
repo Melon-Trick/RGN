@@ -10611,3 +10611,85 @@ sur de vrais nombres de ports. La composition native sous le profil résolu, sa
 capture/copie bornée, les modèles hôtes non exposés et la migration C/Java restent
 ouverts. Backlog global inchangé 17/22. Licences, FlameGraph, Foxglove et steering
 utilisateur préservés ; aucun ancien runtime, stub ou nouveau fichier par situation.
+
+<a id="native-source-composition"></a>
+## Composition native sous profil résolu — T172 P36f2b
+
+Le 10 novembre 2026, NavigationBuilder::composition prépare les domaines et
+transferts par un seul service natif, commun aux plans et sessions. Les branches
+Ground/Volume et leur ownership sont aussi centralisés ; le Proposals de Session
+et les deux assemblages dupliqués disparaissent. Le contexte capture possède
+les tables/variantes/clés une fois sous quota, puis partage providers et géométrie.
+[Contrat](kernel.md#native-source-composition),
+[décisions, alternatives et quatre sources indépendantes](architecture.md#native-source-composition).
+
+Cinq catégories navigation-source passent sur Windows et Linux :
+
+- composition : véritable parcours Ground/Volume/Ground à six ports et six liens,
+  préparation physique puis arrivée par intégration des commandes existantes.
+  Un override de modèle/coût est effectivement sélectionné ; un horizon nul
+  supprime les voisins automatiques et produit noPath. Sélection vide, clés
+  inconnues/non sélectionnées, doublons et choix explicites concurrents refusés.
+- ownership : capture après destruction/mutation des tables et clés originales,
+  configuration conservée, deux corps avec leurs samplers distincts, fermeture
+  du contexte et refus d'un corps inconnu. Une mutation de révision de modèle
+  pendant acquire est reproduite avant correction : le plan était publié malgré
+  un profil résolu antérieur. Les clés référencées sont maintenant revalidées
+  après acquisition et avant publication ; le même contre-exemple est refusé.
+  Les modèles publiés restent immuables par contrat, sans cache de versions.
+- resources : work d'ouverture et caps agrégés retenu/scratch exacts puis moins un,
+  nombres de ports/transferts/références et octets de clés, mémoire de capture,
+  zéro work sans callback, échec upstream et nettoyage complet. Exceptions hôtes
+  et réentrance ignorée sont transportées sans publier de résultat partiel.
+  Le petit témoin à six ports retient un pic de **3 824 octets**, utilise un pic
+  de scratch de **1 232 octets**, **760 crédits** de préparation de source et
+  **764 crédits** d'ouverture sur les deux OS. Géométrie, modèles, payloads hôtes,
+  contrôles standards et recherche sont séparés ; ce n'est pas une mesure RSS
+  ni une revendication d'accélération.
+- frames : rotation cardinale puis générale et translation du Volume, endpoints
+  locaux transportés une seule fois, départ Volume et parcours Volume seul sans
+  acquisition Ground inutile ; bornes de round-trip invalides refusées.
+- repair : IDs des ports publiés en lecture, LPA* réparant un transfert fermé
+  vers un autre passage sous nouveau snapshot et incidences déclarées. Une
+  commande UNKNOWN conserve l'ancienne autorité ; seul l'arrêt appliqué permet
+  une nouvelle admission. Aucune reprise ou augmentation de budget implicite.
+
+Le fixture de réparation distingue désormais sampler immuable, snapshot de
+planning et monde courant : le solveur trouvait déjà le détour en 13 518 crédits,
+mais le fixture présentait planning 2/current 1 à la préparation physique. La
+permission incrémentale doit aussi être explicitement donnée au profil. Corriger
+ces inputs ne relâche aucune validation de production et n'augmente aucun cap.
+
+Les **73 contrôles ciblés par OS passent** : 66 natifs (cinq nouveaux, 61
+régressions directes navigation/session/context/agent/restart/snapshot,
+JoinedMovement et consommateur C++), puis sept contrats C Ground/Volume/contexte
+reliés au noyau courant. Les cinq nouvelles catégories passent aussi sous Linux
+avec AddressSanitizer, UndefinedBehaviorSanitizer et detect_leaks=1, zéro diagnostic.
+Les consommateurs C sont des régressions du noyau ; ils n'exposent pas encore
+la nouvelle composition. Pas de changement d'ABI C, ni qualification Java déduite.
+
+Reproduction dans les arbres natifs existants :
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.joined-movement-contracts rgn.navigation-contracts rgn.navigation-session-contracts rgn.kernel-build-contract
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R '^rgn[.](navigation-source-.*|joined-movement-.*|navigation-(configuration|selection|journeys|validity|resources|repaired-preparation|session-.*|context-.*|agent-.*|restart-.*|snapshot-.*)|kernel-build-contract)$'
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_contract rgn_java_volume_contract rgn_java_navigation_context_contract
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure -R '^rgn[.]java-(ground-contract|volume-contract|context-.*)$'
+```
+
+Sous Linux, construire rgn.joined-movement-sanitized et exécuter native-composition,
+native-ownership, native-resources, native-frames et native-repair avec
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 et
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Sous Windows, le PATH du lancement
+direct inclut le MinGW configuré. Aucun nouveau SDK, paquet ou arbre de build.
+
+Formatter 22.1.8 : --write puis --check, **481 fichiers**, aucun écart final.
+Nommage ciblé : **8 chemins C++ modifiés parsés sur 8**, zéro diagnostic/non-parsé,
+428 autres chemins hors périmètre. Steering utilisateur inchangé (SHA-256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae), licences,
+Foxglove, FlameGraph et références préservés.
+
+Limites : hôte déterministe et graphe discret, sans qualification gameplay
+Studio/Paper ni complétude physique continue. La migration du transport mixte
+C/Java, les modèles hôtes non exposés et les sources avancées/régionales sous
+catalogue restent ouverts. Backlog **17/22**, T172 et objectif global ouverts.

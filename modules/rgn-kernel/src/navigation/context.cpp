@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
 #include <rgn/support/quota_resource.h>
+#include "detail/source_preparation.h"
+#include "path_preparation.h"
 #include "../support/shared_resource_allocator.h"
 #include <vector>
 
@@ -8,12 +10,17 @@ namespace rgn {
 namespace navigation_detail {
 struct Context {
     explicit Context(std::pmr::memory_resource& memory)
-        : variants(&memory), durations(&memory), choices(&memory) {}
+        : variants(&memory), durations(&memory), choices(&memory), ports(&memory),
+          transfers(&memory), groundKeys(&memory), volumeKeys(&memory), keys(&memory) {}
     // Prototype is destroyed first; every referenced span remains valid until
     // its retirement has finished. The allocator pins PMR through weak owners.
     std::pmr::vector<VolumeMovementVariant> variants;
     std::pmr::vector<double> durations;
     std::pmr::vector<MovementChoice> choices;
+    std::pmr::vector<NavigationSourcePort> ports;
+    std::pmr::vector<NavigationSourceTransfer> transfers;
+    std::pmr::vector<std::string_view> groundKeys, volumeKeys;
+    std::pmr::vector<char> keys;
     NavigationBuilder prototype;
 };
 }
@@ -57,22 +64,29 @@ NavigationBuilder::capture(NavigationContextLimits limits,
                     && (!incremental_ || incrementalOwner_.get() == incremental_)
                     && (!world_ || worldOwner_.get() == world_),
                 NavigationIssue::unsupported);
-        require(ground_ || volume_ || source_, NavigationIssue::invalidSettings);
+        require(ground_ || volume_ || composition_ || source_, NavigationIssue::invalidSettings);
         require((!ground_
                  || (meshOwner_ && samplerOwner_ && meshOwner_.get() == ground_->mesh
                      && samplerOwner_.get() == ground_->sampler))
                     && (!volume_ || (volumeOwner_ && volumeOwner_.get() == volume_->volume))
                     && (!source_ || (sourceOwner_ && sourceOwner_.get() == source_->source)),
                 NavigationIssue::unsupported);
-        require(!source_ || !movementsSelected_, NavigationIssue::invalidSettings);
-        const auto variants =
-            volume_ ? volume_->variants : std::span<const VolumeMovementVariant>{};
+        require((!source_ && !composition_) || !movementsSelected_,
+                NavigationIssue::invalidSettings);
+        navigation_detail::CompositionInputStatistics composed;
+        if (composition_)
+            composed = navigation_detail::checkComposition(*composition_, work);
+        const auto variants = volume_ ? volume_->variants
+                              : composition_ && composition_->volume
+                                  ? composition_->volume->variants
+                                  : std::span<const VolumeMovementVariant>{};
         require(choices_.size() <= limits.maximumChoices
+                    && composed.movementKeys <= limits.maximumChoices - choices_.size()
                     && variants.size() <= limits.maximumVariants,
                 NavigationIssue::memoryLimit);
         require(work.consume(1) && work.consume(choices_.size()) && work.consume(variants.size()),
                 NavigationIssue::workLimit);
-        statistics.choices = choices_.size();
+        statistics.choices = choices_.size() + composed.movementKeys;
         statistics.variants = variants.size();
         for (const auto& choice : choices_) {
             require(choice.durations.size() <= limits.maximumDurations - statistics.durations,
@@ -116,6 +130,48 @@ NavigationBuilder::capture(NavigationContextLimits limits,
         prototype.choices_ = captured->choices;
         if (prototype.volume_)
             prototype.volume_->variants = captured->variants;
+        if (prototype.composition_) {
+            auto& composition = *prototype.composition_;
+            // P ports, T transfers, R key references, K key bytes and V variants:
+            // O(P+T+R+K+V) setup payload/copy once, under the context quota.
+            // Inputs were charged by checkComposition; providers/geometry/profile
+            // payloads and standard owner/allocator retirement costs are separate.
+            // All key bytes are allocated before creating any borrowed view.
+            require(composed.keyBytes <= captured->keys.max_size()
+                        && composition.ports.size() <= captured->ports.max_size()
+                        && composition.transfers.size() <= captured->transfers.max_size(),
+                    NavigationIssue::memoryLimit);
+            captured->keys.resize(composed.keyBytes);
+            std::size_t offset{};
+            const auto ownKey = [&](std::string_view key) {
+                auto* target = captured->keys.data() + offset;
+                std::copy(key.begin(), key.end(), target);
+                offset += key.size();
+                return std::string_view(target, key.size());
+            };
+            captured->ports.assign(composition.ports.begin(), composition.ports.end());
+            captured->transfers.reserve(composition.transfers.size());
+            if (composition.ground) {
+                captured->groundKeys.reserve(composition.ground->movements.size());
+                for (auto key : composition.ground->movements)
+                    captured->groundKeys.push_back(ownKey(key));
+                composition.ground->movements = captured->groundKeys;
+            }
+            if (composition.volume) {
+                captured->volumeKeys.reserve(composition.volume->movements.size());
+                for (auto key : composition.volume->movements)
+                    captured->volumeKeys.push_back(ownKey(key));
+                composition.volume->movements = captured->volumeKeys;
+                composition.volume->variants = captured->variants;
+            }
+            for (const auto& input : composition.transfers) {
+                auto transfer = input;
+                transfer.movement = ownKey(input.movement);
+                captured->transfers.push_back(transfer);
+            }
+            composition.ports = captured->ports;
+            composition.transfers = captured->transfers;
+        }
         require(!fault_, NavigationIssue::invalidInput);
         require(!work.exhausted(), NavigationIssue::workLimit);
         require(!memory->exhausted(), NavigationIssue::memoryLimit);
@@ -125,6 +181,8 @@ NavigationBuilder::capture(NavigationContextLimits limits,
         statistics.peakBytes = memory->peak();
         statistics.quotaControlBytes = sizeof(QuotaResource);
         return {{}, NavigationContext(std::move(captured)), statistics};
+    } catch (navigation_detail::Failure failure) {
+        return failed(failure.problem.issue);
     } catch (CaptureFailure failure) {
         return failed(failure.issue);
     } catch (const std::bad_alloc&) {

@@ -3,6 +3,7 @@
 #include <rgn/planning/movement_graph.h>
 #include "detail/stopped_observation.h"
 #include "path_preparation.h"
+#include "detail/source_preparation.h"
 #include <array>
 
 namespace rgn {
@@ -24,16 +25,6 @@ bool terminal(ExecutionPhase p) {
     return p == ExecutionPhase::completed || p == ExecutionPhase::interrupted
            || p == ExecutionPhase::failed;
 }
-// Standard aliasing pins the native dependencies even if a registered solver
-// retains a graph beyond the navigation owner. Source is destroyed FIRST.
-// O(1) ownership/control; source config/state generation and host storage are
-// separate. No forwarding implementation, per-agent mesh copy or inverse graph.
-struct Proposals {
-    std::shared_ptr<const GroundMesh> mesh;
-    std::shared_ptr<GroundStateSampler> sampler;
-    std::shared_ptr<const Volume> volume;
-    std::unique_ptr<MovementSource> source;
-};
 class Session final : public NavigationSession {
     friend class rgn::NavigationBuilder;
     struct StoppedDeparture {
@@ -56,6 +47,9 @@ public:
         report_.source = revisions.source;
         report_.graphControlBytes = sizeof(MovementSearchGraph);
         report_.controlBytes = sizeof(Session);
+    }
+    std::span<const SearchState> sourcePorts() const noexcept override {
+        return sourcePorts_;
     }
     const NavigationConfiguration& configuration() const noexcept override {
         return configuration_;
@@ -759,6 +753,7 @@ public:
     NavigationConfiguration configuration_;
     std::shared_ptr<MovementWorld> current_;
     std::shared_ptr<MovementSource> source_;
+    std::span<const SearchState> sourcePorts_;
     std::shared_ptr<MovementWorld> snapshot_;
     MovementSequenceRequest request_;
     NavigationSessionRevisions revisions_;
@@ -800,7 +795,7 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
     try {
         require(!fault_, NavigationIssue::invalidInput);
         require(body_ && configuration_ && incremental_ && owned(worldOwner_) && owned(snapshot_)
-                    && (ground_ || volume_ || source_),
+                    && (ground_ || volume_ || composition_ || source_),
                 NavigationIssue::invalidSettings);
         require(configuration_->values().incremental.has_value(), NavigationIssue::invalidSettings);
         const bool resolved = configuration_->hasMovements();
@@ -821,62 +816,23 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
                                                  work,
                                                  upstream);
         session->snapshot_ = snapshot_;
-        const auto choices = resolved ? session->configuration_.movementChoices() : choices_;
+
         SearchState start, goal;
         const auto& settings = session->configuration_.values();
-        if (ground_ || volume_) {
-            require(movementsSelected_ || resolved, NavigationIssue::invalidSettings);
-            auto root = std::make_shared<Proposals>();
-            root->mesh = meshOwner_;
-            root->sampler = samplerOwner_;
-            root->volume = volumeOwner_;
-            if (ground_) {
-                const std::array anchors{initial, terminal};
-                auto built = buildGroundMovementSource(*root->mesh,
-                                                       *root->sampler,
-                                                       choices,
-                                                       *body_,
-                                                       ground_->settings,
-                                                       ground_->limits,
-                                                       revisions.source,
-                                                       work,
-                                                       upstream,
-                                                       anchors);
-                sourceStatus(built.status);
-                require(bool(built.source), NavigationIssue::invalidInput);
-                session->report_.sourceResidentBytes = built.statistics.residentBytes;
-                session->report_.sourcePeakBytes = built.statistics.peakBytes;
-                session->report_.sourceControlBytes =
-                    built.statistics.controlBytes + sizeof(Proposals);
-                // The generated Ground table assigns consecutive IDs. Read
-                // its O(1) span size without scanning, allocating or offering
-                // states. This metadata persists across same-source repairs.
-                session->report_.canonicalStateCount = built.source->states().size();
-                root->source = std::move(built.source);
-                start = {0};
-                goal = initial == terminal ? SearchState{0} : SearchState{1};
-            } else {
-                auto built = buildVolumeMovementSource(*root->volume,
-                                                       initial,
-                                                       terminal,
-                                                       volume_->variants,
-                                                       choices,
-                                                       *body_,
-                                                       volume_->limits,
-                                                       revisions.source,
-                                                       work,
-                                                       upstream);
-                sourceStatus(built.status);
-                require(bool(built.source), NavigationIssue::invalidInput);
-                session->report_.sourceResidentBytes = built.statistics.residentBytes;
-                session->report_.sourcePeakBytes = built.statistics.peakBytes;
-                session->report_.sourceControlBytes =
-                    built.statistics.controlBytes + sizeof(Proposals);
-                root->source = std::move(built.source);
-                start = built.initialState;
-                goal = built.goalState;
-            }
-            session->source_ = std::shared_ptr<MovementSource>(root, root->source.get());
+        if (ground_ || volume_ || composition_) {
+            auto prepared = prepareSource(initial, terminal, revisions.source, work, upstream);
+            session->report_.sourceResidentBytes = prepared.residentBytes;
+            session->report_.sourcePeakBytes = prepared.peakBytes;
+            session->report_.sourceControlBytes = prepared.controlBytes;
+            session->report_.sourceComposition = prepared.composition;
+            session->report_.canonicalStateCount = prepared.canonicalStateCount;
+            session->source_ = std::move(prepared.source);
+            session->sourcePorts_ = prepared.ports;
+            start = prepared.initial;
+            goal = prepared.terminal;
+            initial = prepared.initialState;
+            terminal = prepared.terminalState;
+            session->request_ = {initial, terminal, *body_};
         } else {
             session->source_ = sourceOwner_;
             start = source_->initial;

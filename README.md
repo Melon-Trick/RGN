@@ -48,8 +48,11 @@ expose aussi la reprise commune avec **ABI 7**, sous les mêmes owners et quotas
 natifs. Les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds)
 exposent les services de pose/suivi live et de snapshot sous les mêmes owners.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) peuvent
-être composés par le join et réparés sur la même source. Le raccord mixte sous
-profil résolu et les modèles hôtes non exposés restent ouverts.
+être composés par le join et réparés sur la même source. La
+[composition native sous profil résolu](docs/build.md#native-source-composition)
+prépare maintenant Ground/Volume et leurs transferts par le même service pour
+les plans et sessions. Sa migration C/Java et les modèles hôtes non exposés
+restent ouverts.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)

@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P36f2b, cibler `^rgn[.]navigation-source-` : composition, ownership,
+resources, frames et repair. Le fixture physique existant JoinedMovement est
+réutilisé : catalogue résolu, rôles/overrides, plus de deux transferts, acquisition
+par corps, capture possédée, quotas exacts/moins un, poses de chaque domaine et
+repères cardinal/général. Exercer le même builder statique/session, réparer sous
+source stable et conserver l'autorité en cas de commande inconnue. Régressions
+navigation/context/agent/restart et JoinedMovement directement touchées, plus
+transport C Ground/Volume concerné après recompilation. Arbres existants des deux
+OS ; aucun check global, campagne Studio/Paper ou nouveau paquet SDK. Ce lot natif
+ne qualifie pas encore le raccord mixte C/Java, qui doit migrer vers ce service.
+
 Pour P36f2a, étendre le générateur Volume commun avec cinq catégories
 `^rgn[.]volume-movement-ports-(values|incidence|routes|resources|epochs)$`.
 Vérifier les tables d'ancres possédées et états complets, toutes les incidences
