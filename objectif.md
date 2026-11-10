@@ -17,109 +17,118 @@ configurations communes/par profil et ressources bornées ; U20 garde les mouvem
 et requêtes physiques chez l'hôte. Le produit complet et le backlog 17/22 restent
 la cible : cinq obligations globales ouvertes, aucune réduction aux témoins.
 
-Le [DSL natif de profils](docs/kernel.md#native-profile-following-chain), les
-[requêtes possédées](docs/kernel.md#native-agent-request), le
-[contexte capturé](docs/kernel.md#native-navigation-context) et la
+Les propriétaires à consommer sont le [DSL natif de profils](docs/kernel.md#native-profile-following-chain),
+les [requêtes possédées](docs/kernel.md#native-agent-request), le
+[contexte capturé](docs/kernel.md#native-navigation-context), la
 [composition native des sources sous profil résolu](docs/kernel.md#native-source-composition)
-sont les propriétaires à consommer. Leurs décisions et preuves se trouvent dans
-[architecture](docs/architecture.md#native-source-composition) et
-[build](docs/build.md#native-source-composition). Ils ne prouvent pas encore la
-parité des capacités du transport C et de Java, ni la clôture de T172.
+et son [raccord aux ouvertures mixtes à profil C/Java](docs/kernel.md#profile-composition-transport).
+Leurs décisions et preuves sont dans docs/architecture.md et docs/build.md.
+Le reste du DSL, la surface générale à ports/contexte dans les bindings et les
+modèles hôtes non exposés gardent T172 ouvert ; ce ne sont pas des capacités
+prouvées par les ouvertures historiques à deux transferts.
 
-### Action courante — P36f2c — transport de la composition native
+### Action courante — P36f2d — supprimer l'assemblage mixte sans profil
 
-#### Écart à corriger
+#### Écart actuel
 
-mixed_navigation.cpp sélectionne les modèles du profil, construit ses sources
-Ground/Volume, ses deux liens, son incoming et son join ; puis enlève la sélection
-avec withoutMovementSelection. L'ouverture native fournit désormais ces services.
-Ce code de transport doit convertir et retenir les inputs, callbacks et rapports,
-puis déléguer au même propriétaire natif, sans orchestration de graphe concurrente.
-Le témoin mixed_parity.cpp assemble aussi ce graphe à la main : sa référence doit
-consommer le DSL public plutôt que perpétuer le chemin retiré.
+mixed_navigation.cpp conserve MixedSource, join et build pour les entrées raw
+rgnMixedPlan/InFrame/WithSmoothing. Ces entrées n'ont pas de catalogue nommé :
+elles transmettent directement les descriptions et paramètres de génération des
+mouvements. Elles construisent encore les enfants Ground/Volume et leur join.
+Ces classes restent utilisées ; les retirer avant leur migration casserait les
+consommateurs C/Java. Les ouvertures à profil et le témoin de parité utilisent
+au contraire déjà NavigationBuilder::composition avec la sélection complète.
 
-La surface mixed historique ne transporte que départ/arrivée et deux transferts.
-Préserver ses consommateurs pendant la migration ne suffit pas à exposer les ports
-arbitraires ou les compositions capturées. Ne pas annoncer la parité complète avec
-cette seule étape. Les modèles hôtes non exposés restent une obligation distincte.
+Il faut normaliser les entrées raw vers les propriétaires natifs existants,
+puis retirer leur assemblage de graphe et les helpers/classes/imports devenus
+inutiles. Aucun nouveau runner, Engine ou orchestration Java. La surface raw
+reste une adaptation de représentation, pas un deuxième produit.
 
-#### Principes acquis et audit requis avant implémentation
+#### Contraintes et questions d'implémentation à résoudre avant code
 
-- Le C conserve seulement DTO/validation de mémoire étrangère, conversion, handles,
-  confinement/réentrance, callbacks, publication et traduction d'erreurs. Le natif
-  conserve résolution des rôles/durées, génération, join et séquence physique.
-- Ne pas retirer le garde source avancée/catalogue. La configuration effective
-  complète doit être conservée par la nouvelle ouverture, surcharges comprises.
-- Les inputs raw sans profil doivent rejoindre le même service après construction
-  d'une configuration/catalogue natifs cohérents ; aucun modèle/capacité ajouté
-  implicitement. Les générateurs et propriétaires déjà existants restent communs.
-- GroundSamplerProvider doit retenir le sampler et son corps/politique immuable,
-  distinct du validator live et du snapshot remplaçable. Pas d'alias vers un RgnPlan
-  détruit, ni de cycle entre owner de plan et source. Les géométries restent partagées.
-- Les ports de réparation publiés viennent de sourcePorts(), dans l'ordre déclaré,
-  pas d'un calcul C dépendant de la numérotation privée des enfants. Les incidents
-  et changements restent ceux du publisher ; aucune preuve automatique ajoutée.
-- Auditer les plafonds sourceBytes/sourceScratchBytes/inputBytes et leur sémantique
-  avant de choisir le mapping. Tout stockage nouveau doit avoir une limite publique
-  et un refus explicite, sans budget de secours ou augmentation cachée. Si un DTO
-  public doit évoluer, faire évoluer probes/génération/consommateurs ensemble.
-- Les appels statiques/réparables, orientés/non orientés, avec/sans smoothing et
-  leurs receipts partagent la même préparation. Protéger les transferts n'autorise
-  ni raccourci physiquement absent ni disparition de la sélection résolue.
-- Les coordonnées suivent les contrats natifs et wire déclarés ; Volume local,
-  Ground commun, bornes de rotation conservées. Pas de projection/snap implicite.
+- Lire les consommateurs C/Java, smoothing et leurs fixtures, builds, scripts,
+  CI et documentation. Préserver entrées, états, frames, coûts, contrôles et
+  reçus utiles ; ne conserver aucun enregistrement mort après migration.
+- Les conversions RgnMove/RgnVolumeMove doivent réutiliser movementBuilder et
+  sa description native, ou les owners déjà configurés si leur contrat l'exige.
+  MovementCatalogueBuilder et NavigationConfigurationBuilder possèdent validation,
+  partage et résolution ; le binding ne copie pas leurs lois.
+- Définir des références de rôles privées à l'adaptation raw, sans noms d'actions
+  réservés dans le kernel ni mouvement par défaut. Les mouvements fournis et leurs
+  choix de génération restent la sélection explicite de cet appel, pas une
+  activation automatique d'un catalogue commun.
+- Auditer les révisions identiques avec descriptions différentes et les modèles
+  partagés : ne pas contourner revisionConflict pour garder une entrée ambiguë.
+  Les durées et horizons de génération restent distincts des limites physiques.
+- Définir les plafonds de conversion/catalogue/résolution/source, leur agrégation
+  et les lifetimes PMR avant code. Les quotas publics sont littéraux ; overflow,
+  zéro, mémoire pleine et upstream refusé ont une erreur explicite. Aucun seuil
+  de secours, cache/SDK nouveau par ouverture ou budget accru après échec.
+- Les durées/clés doivent être possédées après retour de l'appel C. Un PMR local
+  ne peut être emprunté par un catalogue/configuration retenu. Réutiliser les
+  owners existants ; pas de cycle plan/source ni de copie de géométrie par agent.
+- Utiliser le même précontrôle natif avant les callbacks lorsque la sélection
+  peut être refusée, puis l'ouverture native complète. Le précontrôle ne certifie
+  pas les révisions après callbacks, la physique ou une admission.
+- Le sampler lié au corps reste immuable et séparé du monde live/snapshot. Les
+  tableaux de ports et les transferts respectent le repère canonique de chaque
+  domaine. Ne pas déduire des IDs privés ou reconstruire un incoming dans C.
+- Garder la protection des transferts du lissage manuel sans dupliquer la
+  sélection de navigation ni deviner les transferts par un booléen support.
 
-Sources primaires indépendantes consultées le 10 novembre 2026 :
+#### Sources et alternatives de départ
 
-1. [C++ Core Guidelines I.26 et R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
-   motivent la surface C pour l'ABI et la gestion RAII derrière cette frontière.
-   Ne prescrivent ni nos handles ni nos politiques de quotas.
-2. [SEI CERT ERR59-CPP](https://wiki.sei.cmu.edu/confluence/spaces/flyingpdf/pdfpageexport.action?pageId=88046406)
-   motive la traduction des erreurs avant de franchir une frontière d'exécution
-   incompatible. Ne garantit pas qu'un callback étranger respecte son propre contrat.
-3. [SWIG, C target](https://www.swig.org/Doc4.3/C.html) décrit conversions, wrappers
-   et transport d'erreurs C/C++. Sert de référence pour la séparation binding/service,
-   sans introduire SWIG, son état global d'exception ou des wrappers C++ concurrents.
+Les [décisions sourcées du transport à profil](docs/architecture.md#profile-composition-transport)
+(C++ Core Guidelines I.26/R.1, SEI CERT ERR59-CPP et SWIG C target) motivent la
+frontière C/RAII/erreurs. OMPL, MoveIt, Detour et LPA* motivent la
+[préparation native commune](docs/architecture.md#native-source-composition).
+Les contrats T13 du [catalogue/profil](docs/navigation.md) sont déjà approuvés.
+Relire leurs implémentations et les sources primaires adaptées au choix précis
+avant de l'inscrire ici et de coder. Trois sources indépendantes pertinentes
+minimum par décision, avec alternatives, limites et exigences utilisateur séparées.
 
-Alternatives : conserver l'assemblage C maintient deux produits ; déplacer cet
-assemblage en Java contredit U25 ; retirer le catalogue contourne U04 ; remplacer
-les callbacks par une factory opaque retire les contrôles centraux. Préférer le
-service natif et des adaptations de représentation. Les choix précis de DTO et
-ressources doivent être consignés ici après audit, avant leur code.
+Alternatives à examiner : catalogue déclaratif transitoire possédé, partage des
+modèles configurés avec références privées, ou retrait explicite d'une surface
+réellement obsolète après migration de tous ses consommateurs. Conserver un join
+parallèle, retirer une sélection, recopier la physique en Java ou gonfler des caps
+pour faire passer un fixture ne constitue pas une solution. Aucun choix de
+nouveau DTO général/ABI n'est acquis par cette liste d'options.
 
 #### Prochaine action concrète
 
-1. Inspecter mixed_navigation, les entrées raw/profil/session, les owners Plan/World,
-   les acquisitions de samplers, les caps et tous les consommateurs C/Java/Studio,
-   builds, probes et scripts concernés. Lire les tests de parité et leurs hypothèses.
-2. Fixer ici le mapping wire vers NavigationSourceComposition, les durées/clés et
-   bornes, lifetimes et erreurs. Compléter les sources primaires pertinentes si un
-   nouveau contrat public est nécessaire ; pas d'approbation d'architecture répétée.
-3. Déléguer les ouvertures au service natif et retirer leurs branches redondantes
-   lorsqu'aucun consommateur ne les utilise. Migrer aussi la référence native de
-   parité ; ne garder aucun helper/fichier/registration mort.
-4. Qualifier trois à cinq catégories : composition/sélection, ownership/epochs,
-   ressources, frames et recherche/réparation/autorité. Consommateurs directs seuls,
-   arbres existants Windows/Linux. Raccorder les capacités exposées à Java sans y
-   copier les algorithmes ; ports arbitraires/contexte et modèles non exposés restent
-   visibles tant qu'ils ne sont pas réellement disponibles et qualifiés.
+1. Auditer la branche raw, movementBuilder::description, le catalogue (partage,
+   conflits, allocations/quotas), la résolution native et les owners Plan. Relever
+   les budgets déjà publics et les demandes exactes des consommateurs.
+2. Consigner le mapping minimal avec références privées, révisions, plafonds,
+   erreurs et lifetimes, ses sources et alternatives, avant implémentation.
+3. Déléguer au même service composition/configuration puis supprimer MixedSource,
+   join et les parties de conversion/génération désormais inutilisées, après
+   recherche de tous leurs consommateurs. Conserver les API utiles ou migrer
+   leurs références ensemble ; aucun launcher ou test ne doit viser un ancien code.
+4. Qualifier trois à cinq catégories : parcours/profil, ownership/epochs,
+   ressources exactes/moins un, frames et physique/autorité. C mixed, parité C++,
+   Java Mixed/parité et régressions natives directement touchées seulement, deux
+   OS, arbres existants. Aucun check global, campagne Studio/Paper ou package neuf.
+5. Après archivage et commit/push de cette unité, raccorder la surface générale
+   à ports arbitraires et contexte C/Java, puis les modèles hôtes non exposés et
+   les autres capacités du grand chaînage. Ne pas réduire T172 au DTO historique.
 
 #### Frontières et critères de fin
 
-Pas de runtime ancien, nouveaux modèles d'actions hôtes du kernel, doubles owners
-d'exécution, retry, faux succès, budget renouvelé ou contrôle physique affaibli.
-UNKNOWN conserve l'autorité ; snapshot de planning, monde courant et sampler sont
-distincts. Préserver contrats de stop/restart/admission, unités, concurrence et IDs.
-Formatter --write puis --check sans compiler pendant write ; nommage via bases
-existantes et non-parsés explicites. Commenter les optimisations avec complexités,
-hypothèses/exclusions et mesures pour tout gain annoncé. Java : types qualifiés
-seulement dans imports, bindings sur services natifs, intégrations hors modules core.
+Une seule recherche et préparation physiques, mêmes providers et autorité native,
+configurations complètes et inputs possédés sous plafonds explicites. Aucun retry,
+faux succès, snap, budget renouvelé ou contrôle physique affaibli. UNKNOWN conserve
+l'autorité ; stop/restart/admission et mondes distincts gardent leurs contrats.
 
-Réutiliser les builds, sans paquet/SDK/cache par tentative, ni campagne Studio/Paper
-ou globale. Préserver steering utilisateur, Foxglove, licences, FlameGraph et inputs
-utiles. Ne supprimer que les objets devenus inutiles après audit des consommateurs.
+Formatter --write puis --check sans compilation pendant write ; nommage via bases
+existantes avec fichiers non parsés explicites. Commenter les optimisations :
+tailles, temps/mémoire, hypothèses/exclusions et mesures pour tout gain annoncé.
+Java : types qualifiés seulement dans imports, bindings sur services natifs,
+intégrations hors modules core. Réutiliser builds/outils, borner les outputs,
+vérifier les chemins canoniques avant suppression ; pas de SDK/cache par retry.
+Préserver steering utilisateur, Foxglove, licences, FlameGraph et inputs utiles.
 
-T172 conserve le grand chaînage natif et sa parité Java complète, modèles hôtes,
-réalisations physiques et ressources. À chaque unité achevée, archiver dans docs/
-contexte/décisions/sources/preuves, commiter/pousser puis remplacer entièrement le
-bloc courant. Aucun journal de tâches closes ici. L'objectif global reste actif.
+À chaque unité achevée, archiver dans docs/ contexte/décisions/sources/preuves,
+commiter/pousser puis remplacer entièrement le bloc courant. Aucun journal de
+tâches closes ici. T172 et l'objectif global restent actifs jusqu'à démonstration
+de toutes leurs exigences ; le backlog global demeure 17/22.
