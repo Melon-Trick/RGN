@@ -132,10 +132,11 @@ public interface MovementExecution {
             this(execution, sequence, disposition, issue, movement, observation, Optional.empty());
         }
     }
-    public record Report(Event event, Phase phase, Authority authority, Issue issue,
-                         Status movement, long work, long movementIndex, long pendingSequence,
-                         double elapsed, double movementElapsed, boolean interruptionRequested,
-                         Optional<Observation> arrival) {}
+    public record
+        Report(Event event, Phase phase, Authority authority, Issue issue, Status movement,
+               long work, long movementIndex, long pendingSequence, double elapsed,
+               double movementElapsed, boolean interruptionRequested, Optional<Observation> arrival,
+               Optional<NavigationRecovery.Report> recovery) {}
     public record Proposal(Report report, Optional<Command> command) {}
     public record
         CoordinatedProposal(Proposal proposal, long conversionWork, long conversionPeakBytes) {}

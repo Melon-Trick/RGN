@@ -17,6 +17,7 @@ import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringChoice;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.execution.NavigationRecovery;
 import rgn.support.Revision;
 
 /** Whole native request sections. Absence inherits; zero remains explicit. */
@@ -74,10 +75,17 @@ public record
             requireNonnegative(phases, scratchBytes, bytes);
         }
     }
-    public record Execution(double positionError, double velocityError, double timeError,
-                            double maximumStep, long samplingBytes) {
+    public record
+        Execution(double positionError, double velocityError, double timeError, double maximumStep,
+                  long samplingBytes, Optional<NavigationRecovery> recovery) {
+        public Execution(double positionError, double velocityError, double timeError,
+                         double maximumStep, long samplingBytes) {
+            this(positionError, velocityError, timeError, maximumStep, samplingBytes,
+                 Optional.empty());
+        }
         public Execution {
             requireNonnegative(samplingBytes);
+            Objects.requireNonNull(recovery);
         }
     }
     public record Incremental(IncrementalStrategy strategy, long scratchBytes, long changedStates) {

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport.configuration;
 
+import rgn.internal.transport.execution.RecoveryWire;
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
@@ -173,7 +175,11 @@ public final class NavigationSectionReportWire {
                                   RgnNavigationExecution.velocityError(execution),
                                   RgnNavigationExecution.timeError(execution),
                                   RgnNavigationExecution.maximumStep(execution),
-                                  RgnNavigationExecution.samplingBytes(execution)),
+                                  RgnNavigationExecution.samplingBytes(execution),
+                                  RgnNavigationExecution.hasRecovery(execution) == 0
+                                      ? Optional.empty()
+                                      : Optional.of(RecoveryWire.read(
+                                            RgnNavigationExecution.recovery(execution)))),
                     origin.present().contains(Section.INCREMENTAL)
                         ? Optional.of(new IncrementalResources(
                               RgnNavigationSectionInfo.incrementalScratchBytes(input),

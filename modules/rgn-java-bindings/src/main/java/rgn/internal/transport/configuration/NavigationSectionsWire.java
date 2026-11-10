@@ -18,6 +18,7 @@ import rgn.internal.ffm.RgnNavigationSequence;
 import rgn.internal.ffm.RgnNavigationSteering;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
+import rgn.internal.transport.execution.RecoveryWire;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.search.SearchWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
@@ -83,6 +84,10 @@ public final class NavigationSectionsWire {
             RgnNavigationExecution.timeError(fields, value.timeError());
             RgnNavigationExecution.maximumStep(fields, value.maximumStep());
             RgnNavigationExecution.samplingBytes(fields, value.samplingBytes());
+            value.recovery().ifPresent(policy -> {
+                RgnNavigationExecution.hasRecovery(fields, 1);
+                RecoveryWire.write(RgnNavigationExecution.recovery(fields), policy);
+            });
             RgnNavigationSections.execution(output, fields);
         });
         input.incremental().ifPresent(value -> {

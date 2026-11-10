@@ -39,7 +39,12 @@ public final class ProfileCompositionWire {
     public static MemorySegment additions(SteeringWire wire, Input input) {
         return input.additions() == null
             ? MemorySegment.NULL
-            : NavigationSectionsWire.request(wire, input.additions(), 0);
+            : NavigationSectionsWire.request(
+                  wire, input.additions(),
+                  input.additions()
+                      .following()
+                      .map(NavigationSections.Following::maximumCandidates)
+                      .orElse(0L));
     }
     public static MemorySegment write(SteeringWire wire, Input input) {
         var output = RgnNavigationProfileComposition.allocate(wire);
@@ -60,6 +65,8 @@ public final class ProfileCompositionWire {
         RgnNavigationCompositionLimits.maximumKeyBytes(setup, settings.staging().maximumKeyBytes());
         RgnNavigationCompositionLimits.maximumPasses(setup, settings.staging().maximumPasses());
         RgnNavigationCompositionLimits.maximumBytes(setup, settings.staging().maximumBytes());
+        RgnNavigationCompositionLimits.maximumFollowingWeights(
+            setup, settings.staging().maximumFollowingWeights());
         RgnNavigationProfileComposition.maximumStrategyKeyBytes(output,
                                                                 settings.maximumStrategyKeyBytes());
         if (input.search() != null) {
@@ -115,7 +122,8 @@ public final class ProfileCompositionWire {
                 RgnNavigationCompositionReport.passes(value),
                 RgnNavigationCompositionReport.compositionResidentBytes(value),
                 RgnNavigationCompositionReport.compositionPeakBytes(value),
-                RgnNavigationCompositionReport.compositionQuotaControlBytes(value)),
+                RgnNavigationCompositionReport.compositionQuotaControlBytes(value),
+                RgnNavigationCompositionReport.followingWeights(value)),
             new ProfileComposition.TableStatistics(
                 RgnNavigationCompositionReport.movementResidentBytes(value),
                 RgnNavigationCompositionReport.movementPeakBytes(value),

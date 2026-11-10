@@ -17,21 +17,27 @@ public final class ProfileComposition {
             Objects.requireNonNull(effective);
         }
     }
-    public record CaptureLimits(long maximumKeyBytes, long maximumPasses, long maximumWeights,
-        long maximumMovementItems, long maximumDurations, long maximumBytes) {
+    public record
+        CaptureLimits(long maximumKeyBytes, long maximumPasses, long maximumWeights,
+                      long maximumMovementItems, long maximumDurations, long maximumBytes) {
         public CaptureLimits {
             nonnegative(maximumKeyBytes, maximumPasses, maximumWeights, maximumMovementItems,
-                maximumDurations, maximumBytes);
+                        maximumDurations, maximumBytes);
         }
     }
-    public record StagingLimits(long maximumKeyBytes, long maximumPasses, long maximumBytes) {
+    public record StagingLimits(long maximumKeyBytes, long maximumPasses, long maximumBytes,
+                                long maximumFollowingWeights) {
+        public StagingLimits(long maximumKeyBytes, long maximumPasses, long maximumBytes) {
+            this(maximumKeyBytes, maximumPasses, maximumBytes, 0);
+        }
         public StagingLimits {
-            nonnegative(maximumKeyBytes, maximumPasses, maximumBytes);
+            nonnegative(maximumKeyBytes, maximumPasses, maximumBytes, maximumFollowingWeights);
         }
     }
     /** Native grants and Java wire have separate, explicit bounds; VM overhead is excluded. */
-    public record Settings(Revisions revisions, SetupLimits setup, CaptureLimits capture,
-        StagingLimits staging, long maximumStrategyKeyBytes, long maximumWireBytes) {
+    public record
+        Settings(Revisions revisions, SetupLimits setup, CaptureLimits capture,
+                 StagingLimits staging, long maximumStrategyKeyBytes, long maximumWireBytes) {
         public Settings {
             Objects.requireNonNull(revisions);
             Objects.requireNonNull(setup);
@@ -40,17 +46,18 @@ public final class ProfileComposition {
             nonnegative(maximumStrategyKeyBytes, maximumWireBytes);
         }
     }
-    public record
-        CaptureStatistics(long work, long keyBytes, long passes, long weights, long movementItems,
-            long durations, long residentBytes, long peakBytes, long quotaControlBytes) {}
+    public record CaptureStatistics(long work, long keyBytes, long passes, long weights,
+                                    long movementItems, long durations, long residentBytes,
+                                    long peakBytes, long quotaControlBytes) {}
     public record StagingStatistics(long work, long keyBytes, long passes, long residentBytes,
-        long peakBytes, long quotaControlBytes) {}
+                                    long peakBytes, long quotaControlBytes, long followingWeights) {
+    }
     public record TableStatistics(long movementResidentBytes, long movementPeakBytes,
-        long followingResidentBytes, long followingPeakBytes) {}
+                                  long followingResidentBytes, long followingPeakBytes) {}
     /** Phase counters, not RSS or live capture residency after return. */
     public record Report(Status status, MovementRequest.Issue movementIssue, long work,
-        long wireBytes, long conversionPeakBytes, CaptureStatistics capture,
-        StagingStatistics staging, TableStatistics tables) {}
+                         long wireBytes, long conversionPeakBytes, CaptureStatistics capture,
+                         StagingStatistics staging, TableStatistics tables) {}
     private static void nonnegative(long... values) {
         for (long value : values)
             if (value < 0)

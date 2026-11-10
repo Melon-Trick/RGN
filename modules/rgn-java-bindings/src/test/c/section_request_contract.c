@@ -795,13 +795,140 @@ static void composed(int category) {
     }
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
 }
+static void recoverySections(int category) {
+    char key[] = "rgn.seek";
+    double weightsValue[] = {1, .5, 0};
+    RgnNavigationFollowing selected = following;
+    selected.strategy = (RgnSteeringKey){key, sizeof(key) - 1};
+    selected.weights = weightsValue;
+    selected.maximumRecoveryPhases = 4;
+    RgnNavigationExecution settings = execution;
+    settings.hasRecovery = 1;
+    settings.recovery =
+        (RgnNavigationRecovery){1, rgnRecoveryReplan, rgnRecoveryWaitForObservation, 1, .2, .3};
+    RgnNavigationSections additions = {
+        .steering = &steering, .following = &selected, .execution = &settings};
+    RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                   .effective = {200, 2},
+                                                   .capture = {8192, 16, 32, 32, 64, 65536},
+                                                   .setup = {4096, 8, 65536, 3},
+                                                   .maximumStrategyKeyBytes = 128};
+    RgnNavigationProfile* root = NULL;
+    RgnNavigationCompositionReport report;
+    REQUIRE(profileRootComposedSections(rgnProfileRequestExecution,
+                                        1,
+                                        NULL,
+                                        &composition,
+                                        &additions,
+                                        &root,
+                                        &report,
+                                        100000,
+                                        262144)
+                == rgnReady
+            && root);
+    const uint64_t work = report.work, peak = report.compositionPeakBytes;
+    REQUIRE(report.followingWeights == 3 && peak && report.followingResidentBytes);
+    if (category == 0 || category == 3) {
+        if (category == 3) {
+            key[0] = 'X';
+            weightsValue[0] = 99;
+            settings.recovery.afterDeviation = rgnRecoveryStop;
+        }
+        for (uint32_t repair = 0; repair < 2; ++repair) {
+            RgnNavigationSectionInfo info;
+            REQUIRE(rgnNavigationProfileInspectSections(root, repair, &info) == rgnReady);
+            REQUIRE(info.execution.hasRecovery && info.execution.recovery.hasRejoin
+                    && info.execution.recovery.maximumPositionError == .2
+                    && info.execution.recovery.maximumVelocityError == .3
+                    && info.execution.recovery.afterDeviation == rgnRecoveryReplan
+                    && info.execution.recovery.afterStaleInput == rgnRecoveryWaitForObservation
+                    && info.execution.recovery.rejoinDuringPhase == 1
+                    && (info.origins.profile & rgnProfileRequestExecution)
+                    && (info.origins.profile & rgnProfileRequestFollowing)
+                    && info.following.maximumRecoveryPhases == 4
+                    && equalKey(info.following.strategy, "rgn.seek")
+                    && info.following.weights[0] == 1);
+        }
+    } else if (category == 1) {
+        navigation.repairRevision = (RgnRevision){204, 1};
+        RgnNavigationSections replacement = {.execution = &execution};
+        RgnNavigationProfile* child = NULL;
+        accepted(root, &replacement, &child);
+        RgnNavigationSectionInfo info;
+        REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady
+                && !info.execution.hasRecovery
+                && (info.origins.request & rgnProfileRequestExecution));
+        REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+        replacement.following = &selected;
+        refused(root, &replacement, rgnRefused);
+        navigation.repairRevision = (RgnRevision){0};
+    } else if (category == 4) {
+        RgnPlanReport planReport;
+        RgnPlan* plan = open(root, &planReport);
+        REQUIRE(planReport.status == rgnReady && planReport.phases);
+        drive(plan);
+        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+    }
+    REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+    if (category == 2) {
+        root = NULL;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, work, 262144)
+                    == rgnReady
+                && root);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, work - 1, 262144)
+                    == rgnWorkLimit
+                && !root);
+        composition.setup.maximumBytes = peak;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnReady
+                && root);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = NULL;
+        composition.setup.maximumBytes = peak - 1;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnMemoryLimit
+                && !root);
+        composition.setup.maximumBytes = 65536;
+        composition.setup.maximumFollowingWeights = 2;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnMemoryLimit
+                && !root);
+        composition.setup.maximumFollowingWeights = 3;
+        settings.hasRecovery = 2;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
+        settings.hasRecovery = 1;
+        settings.recovery.afterDeviation = 99;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
+        settings.recovery.afterDeviation = rgnRecoveryReplan;
+        settings.recovery.maximumVelocityError = NAN;
+        REQUIRE(profileRootComposedSections(
+                    0, 1, NULL, &composition, &additions, &root, &report, 100000, 262144)
+                    == rgnInvalid
+                && !root);
+    }
+}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
     const char* categories[] = {
         "resolution", "permissions", "resources", "lifetime", "integration"};
     for (int category = 0; category < 5; ++category)
-        if (!strcmp(argv[1], categories[category]))
+        if (!strcmp(argv[1], categories[category])) {
             composed(category);
+            recoverySections(category);
+        }
     if (!strcmp(argv[1], "resolution"))
         resolution();
     else if (!strcmp(argv[1], "permissions"))

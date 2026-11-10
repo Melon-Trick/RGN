@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 5
+    rgnAbiCurrent = 6
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1919,6 +1919,25 @@ typedef struct RgnExecutionReceipt {
     RgnRevision regionalRevision;     // Applied effects echo the checked window revision.
     RgnRevision regionalContinuation; // Applied transfers echo the checked permit.
 } RgnExecutionReceipt;
+/* ABI 6. Continuations describe intent after a proved stop, not a new plan. */
+enum {
+    rgnRecoveryStop,
+    rgnRecoveryReplan,
+    rgnRecoveryWaitForObservation
+};
+enum {
+    rgnRecoveryRejoinPath,
+    rgnRecoveryActionStop,
+    rgnRecoveryStopThenReplan,
+    rgnRecoveryActionWaitForObservation
+};
+typedef struct RgnNavigationRecovery {
+    uint32_t hasRejoin, afterDeviation, afterStaleInput, rejoinDuringPhase;
+    double maximumPositionError, maximumVelocityError;
+} RgnNavigationRecovery;
+typedef struct RgnExecutionRecoveryReport {
+    uint32_t present, action, stopObserved, reserved;
+} RgnExecutionRecoveryReport;
 typedef struct RgnExecutionReport {
     RgnObservation arrival;
     uint64_t work, movementIndex, pendingSequence;
@@ -1926,6 +1945,7 @@ typedef struct RgnExecutionReport {
     uint32_t event, phase, authority, issue;
     RgnStatus movement;
     uint32_t interruptionRequested, hasArrival, reserved;
+    RgnExecutionRecoveryReport recovery;
 } RgnExecutionReport;
 typedef struct RgnRegionalExecutionFrontier {
     RgnRevision permit;
@@ -2158,6 +2178,7 @@ typedef struct RgnNavigationCaptureLimits {
 } RgnNavigationCaptureLimits;
 typedef struct RgnNavigationCompositionLimits {
     uint64_t maximumKeyBytes, maximumPasses, maximumBytes;
+    uint64_t maximumFollowingWeights;
 } RgnNavigationCompositionLimits;
 typedef struct RgnNavigationSearchSelection {
     RgnSteeringKey strategy;
@@ -2191,7 +2212,7 @@ typedef struct RgnNavigationCompositionReport {
     uint64_t captureWork, captureKeyBytes, capturePasses, captureWeights, captureMovementItems;
     uint64_t captureDurations, captureResidentBytes, capturePeakBytes, captureQuotaControlBytes;
     uint64_t compositionWork, keyBytes, passes, compositionResidentBytes, compositionPeakBytes;
-    uint64_t compositionQuotaControlBytes;
+    uint64_t compositionQuotaControlBytes, followingWeights;
     uint64_t movementResidentBytes, movementPeakBytes, followingResidentBytes, followingPeakBytes;
     RgnStatus status;
     uint32_t movementIssue; /* rgnMovementIssue*, no implicit conversion to status. */
@@ -2356,9 +2377,10 @@ rgnNavigationProfileCompose(const RgnNavigationProfileInput* input,
                             RgnNavigationCompositionReport* report);
 struct RgnNavigationSections;
 /* Same constructor, with typed fluent additions kept separate from captured
-   options.configuration. Currently supports steering/settings, recipe and
-   avoidance; unsupported sections refuse explicitly. Recipe/avoidance require
-   steering parameters. Null/empty adds nothing. All grants/lifetimes are Compose's. */
+   options.configuration. Supports steering/settings, recipe, avoidance,
+   following and whole execution/recovery. Other sections refuse explicitly.
+   Recipe/steering avoidance require steering parameters. Following owns its
+   candidate/publication caps; setup.maximumFollowingWeights bounds new weights. Null/empty adds nothing. All grants/lifetimes are Compose's. */
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileComposeSections(const RgnNavigationProfileInput* input,
                                     const RgnNamedProfileMove* catalogue,
@@ -2397,6 +2419,8 @@ typedef struct RgnNavigationSequence {
 typedef struct RgnNavigationExecution {
     double positionError, velocityError, timeError, maximumStep;
     uint64_t samplingBytes;
+    uint32_t hasRecovery, reserved;
+    RgnNavigationRecovery recovery;
 } RgnNavigationExecution;
 /* Replaces the existing repair choice and resources; never creates a repair
    mode on a static root. strategy uses rgnLpaStar/rgnDStarLite/rgnDStar. */

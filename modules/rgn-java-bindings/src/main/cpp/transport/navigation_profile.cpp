@@ -113,13 +113,15 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
     report.captureQuotaControlBytes = captured.statistics.quotaControlBytes;
     if (!captured.input)
         return configurationStatus(captured.status);
-    NavigationProfileBuilder builder(
-        std::move(*captured.input),
-        revision,
-        rgn_java::revision(input.effective),
-        {input.setup.maximumKeyBytes, input.setup.maximumPasses, input.setup.maximumBytes},
-        work,
-        scratch);
+    NavigationProfileBuilder builder(std::move(*captured.input),
+                                     revision,
+                                     rgn_java::revision(input.effective),
+                                     {input.setup.maximumKeyBytes,
+                                      input.setup.maximumPasses,
+                                      input.setup.maximumBytes,
+                                      input.setup.maximumFollowingWeights},
+                                     work,
+                                     scratch);
     const auto statistics = [&] {
         const auto used = builder.compositionStatistics();
         report.compositionWork = used.work;
@@ -128,6 +130,7 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
         report.compositionResidentBytes = used.residentBytes;
         report.compositionPeakBytes = used.peakBytes;
         report.compositionQuotaControlBytes = used.quotaControlBytes;
+        report.followingWeights = used.followingWeights;
     };
     const auto failed = [&](RgnStatus status) {
         statistics();
@@ -200,6 +203,24 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
         }
         if (additions->steeringAvoidance)
             steering.avoidance(*additions->steeringAvoidance);
+    }
+    if (additions && additions->following) {
+        const auto& selected = *additions->following;
+        auto parameters = selected.selection;
+        parameters.strategy.clear();
+        auto chain = builder.following(parameters, selected.maximumPolicyBytes);
+        if (!selected.selection.strategy.empty())
+            chain.linear(selected.selection.strategy);
+        chain.weights(selected.weights).guideRecovery(selected.selection.maximumRecoveryPhases);
+        if (selected.oriented)
+            chain.axes(*selected.oriented);
+    }
+    if (additions && additions->execution) {
+        auto parameters = *additions->execution;
+        parameters.recovery.reset();
+        auto chain = builder.execution(parameters);
+        if (additions->execution->recovery)
+            chain.recovery(*additions->execution->recovery);
     }
     auto built = builder.build(resolution, work, durable);
     report.movementIssue = movementIssue(built.movementIssue);
@@ -362,16 +383,20 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         if (!composition)
             return rgnInvalid;
         constexpr uint32_t supported = rgnProfileRequestSteering | rgnProfileRequestSteeringRecipe
-                                       | rgnProfileRequestSteeringAvoidance;
+                                       | rgnProfileRequestSteeringAvoidance
+                                       | rgnProfileRequestFollowing | rgnProfileRequestExecution;
         const RgnNavigationSections empty{};
         const auto& sections = additionalSections ? *additionalSections : empty;
         const auto present = requestedSections(sections, compositionChoice);
         if (present & ~supported)
             return rgnUnsupported;
-        if (present && !sections.steering)
+        if ((present & (rgnProfileRequestSteeringRecipe | rgnProfileRequestSteeringAvoidance))
+            && !sections.steering)
             return rgnInvalid;
         RgnNavigationResolutionLimits sectionLimits{};
         sectionLimits.maximumStrategyKeyBytes = composition->maximumStrategyKeyBytes;
+        sectionLimits.followingCandidates =
+            sections.following ? sections.following->maximumCandidates : 0;
         if (const auto status = readNavigationSections(sections,
                                                        sectionLimits,
                                                        orientation ? revision(orientation->frame)
@@ -389,10 +414,13 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     const NavigationResolutionLimits resolution{
         maximumKeyBytes,
         limits,
-        configuration ? configuration->maximumFollowingCandidates
-                      : (following ? following->maximumCandidates : 0),
-        configuration ? configuration->maximumFollowingBytes
-                      : (following ? following->maximumConfigurationBytes : 0)};
+        additions.following ? additions.following->selection.maximumCandidates
+                            : (configuration ? configuration->maximumFollowingCandidates
+                                             : (following ? following->maximumCandidates : 0)),
+        additions.following
+            ? additions.following->maximumPolicyBytes
+            : (configuration ? configuration->maximumFollowingBytes
+                             : (following ? following->maximumConfigurationBytes : 0))};
     auto builder =
         NavigationConfigurationBuilder()
             .common(values, composition ? revision(composition->common) : profileRevision)

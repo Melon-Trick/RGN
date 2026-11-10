@@ -6,6 +6,10 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnNavigationRecovery;
+import rgn.internal.ffm.RgnNavigationExecution;
+import rgn.internal.ffm.RgnExecutionRecoveryReport;
+import rgn.internal.ffm.RgnExecutionReport;
 import rgn.internal.ffm.RgnNavigationContextLimits;
 import rgn.internal.ffm.RgnGroundGeometryInput;
 import rgn.internal.ffm.RgnNavigationContextReport;
@@ -51,7 +55,11 @@ public final class NativeAbiContract {
                           "RgnNavigationContextLimits",
                           "RgnGroundGeometryInput",
                           "RgnNavigationContextReport",
-                          "RgnAgentWorldInput"};
+                          "RgnAgentWorldInput",
+                          "RgnNavigationRecovery",
+                          "RgnNavigationExecution",
+                          "RgnExecutionRecoveryReport",
+                          "RgnExecutionReport"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -104,7 +112,16 @@ public final class NativeAbiContract {
              RgnNavigationContextReport.layout().byteAlignment(),
              RgnNavigationContextReport.status$offset()},
             {RgnAgentWorldInput.sizeof(), RgnAgentWorldInput.layout().byteAlignment(),
-             RgnAgentWorldInput.user$offset()}};
+             RgnAgentWorldInput.user$offset()},
+            {RgnNavigationRecovery.sizeof(), RgnNavigationRecovery.layout().byteAlignment(),
+             RgnNavigationRecovery.maximumVelocityError$offset()},
+            {RgnNavigationExecution.sizeof(), RgnNavigationExecution.layout().byteAlignment(),
+             RgnNavigationExecution.recovery$offset()},
+            {RgnExecutionRecoveryReport.sizeof(),
+             RgnExecutionRecoveryReport.layout().byteAlignment(),
+             RgnExecutionRecoveryReport.stopObserved$offset()},
+            {RgnExecutionReport.sizeof(), RgnExecutionReport.layout().byteAlignment(),
+             RgnExecutionReport.recovery$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))

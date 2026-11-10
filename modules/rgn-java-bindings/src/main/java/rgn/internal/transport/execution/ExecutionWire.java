@@ -58,12 +58,12 @@ public final class ExecutionWire {
             write(RgnExecutionReceipt.observation(output), value.observation().get());
         }
         writeRevision(RgnExecutionReceipt.regionalRevision(output), value.regionalRevision());
-        writeRevision(
-            RgnExecutionReceipt.regionalContinuation(output), value.regionalContinuation());
+        writeRevision(RgnExecutionReceipt.regionalContinuation(output),
+                      value.regionalContinuation());
     }
 
     private static void writeRevision(MemorySegment output, Optional<Revision> revision) {
-        output.fill((byte) 0);
+        output.fill((byte)0);
         revision.ifPresent(value -> GeometryWire.write(output, value));
     }
 
@@ -80,9 +80,10 @@ public final class ExecutionWire {
         return command(value, coordination, Optional.empty());
     }
 
-    public static Command command(
-        MemorySegment value, Optional<Revision> coordination, Optional<Revision> boundary) {
-        return new Command(GeometryWire.revision(RgnExecutionCommand.execution(value)),
+    public static Command command(MemorySegment value, Optional<Revision> coordination,
+                                  Optional<Revision> boundary) {
+        return new Command(
+            GeometryWire.revision(RgnExecutionCommand.execution(value)),
             RgnExecutionCommand.sequence(value),
             decode(RgnExecutionCommand.kind(value), KINDS, KIND_CODES),
             observation(RgnExecutionCommand.before(value)),
@@ -95,57 +96,74 @@ public final class ExecutionWire {
 
     public static Report report(MemorySegment value) {
         var arrival = RgnExecutionReport.hasArrival(value) == 0
-            ? Optional.<Observation>empty()
-            : Optional.of(observation(RgnExecutionReport.arrival(value)));
-        return new Report(decode(RgnExecutionReport.event(value), EVENTS, EVENT_CODES),
+                          ? Optional.<Observation>empty()
+                          : Optional.of(observation(RgnExecutionReport.arrival(value)));
+        return new Report(
+            decode(RgnExecutionReport.event(value), EVENTS, EVENT_CODES),
             decode(RgnExecutionReport.phase(value), PHASES, PHASE_CODES),
             decode(RgnExecutionReport.authority(value), AUTHORITIES, AUTHORITY_CODES),
             decode(RgnExecutionReport.issue(value), ISSUES, ISSUE_CODES),
             NativeStatus.decode(RgnExecutionReport.movement(value)), RgnExecutionReport.work(value),
             RgnExecutionReport.movementIndex(value), RgnExecutionReport.pendingSequence(value),
             RgnExecutionReport.elapsed(value), RgnExecutionReport.movementElapsed(value),
-            RgnExecutionReport.interruptionRequested(value) != 0, arrival);
+            RgnExecutionReport.interruptionRequested(value) != 0, arrival,
+            RecoveryWire.report(RgnExecutionReport.recovery(value)));
     }
 
     public static SampleResult samples(MemorySegment value, Status status) {
-        var references = status == Status.READY
-            ? Optional.of(new References(reference(RgnExecutionSamples.begin(value)),
-                  reference(RgnExecutionSamples.end(value))))
-            : Optional.<References>empty();
+        var references =
+            status == Status.READY
+                ? Optional.of(new References(reference(RgnExecutionSamples.begin(value)),
+                                             reference(RgnExecutionSamples.end(value))))
+                : Optional.<References>empty();
         return new SampleResult(status, RgnExecutionSamples.work(value), references);
     }
 
     public static Reference reference(MemorySegment value) {
         return new Reference(GeometryWire.point(RgnReferenceSample.position(value)),
-            GeometryWire.point(RgnReferenceSample.velocity(value)),
-            GeometryWire.point(RgnReferenceSample.acceleration(value)),
-            RgnReferenceSample.hostState(value));
+                             GeometryWire.point(RgnReferenceSample.velocity(value)),
+                             GeometryWire.point(RgnReferenceSample.acceleration(value)),
+                             RgnReferenceSample.hostState(value));
     }
 
     // For S closed values: O(S) decode time, O(1) temporary space and O(S)
     // retained catalogue arrays initialized once. Ordinals index Java entries
     // only; every native protocol code is an explicit C constant.
-    private static final int[] PHASE_CODES = {RgnNative.rgnExecReady(), RgnNative.rgnExecActive(),
+    private static final int[] PHASE_CODES = {
+        RgnNative.rgnExecReady(),           RgnNative.rgnExecActive(),
         RgnNative.rgnExecAwaitingReceipt(), RgnNative.rgnExecNeedsInterruption(),
-        RgnNative.rgnExecCompleted(), RgnNative.rgnExecInterrupted(), RgnNative.rgnExecFailed()};
+        RgnNative.rgnExecCompleted(),       RgnNative.rgnExecInterrupted(),
+        RgnNative.rgnExecFailed()};
     private static final int[] AUTHORITY_CODES = {RgnNative.rgnAuthorityFree(),
-        RgnNative.rgnAuthorityOwned(), RgnNative.rgnAuthorityUnknown()};
+                                                  RgnNative.rgnAuthorityOwned(),
+                                                  RgnNative.rgnAuthorityUnknown()};
     private static final int[] KIND_CODES = {
         RgnNative.rgnCommandBegin(), RgnNative.rgnCommandAdvance(), RgnNative.rgnCommandInterrupt(),
         RgnNative.rgnCommandTransition(), RgnNative.rgnCommandRetarget()};
     private static final int[] DISPOSITION_CODES = {RgnNative.rgnReceiptApplied(),
-        RgnNative.rgnReceiptDeclined(), RgnNative.rgnReceiptUnknown()};
+                                                    RgnNative.rgnReceiptDeclined(),
+                                                    RgnNative.rgnReceiptUnknown()};
     private static final int[] ISSUE_CODES = {RgnNative.rgnIssueNone(),
-        RgnNative.rgnIssueInvalidSettings(), RgnNative.rgnIssueInvalidInput(),
-        RgnNative.rgnIssueStaleObservation(), RgnNative.rgnIssueDeviation(),
-        RgnNative.rgnIssueOwnership(), RgnNative.rgnIssueOutcomeUnknown(),
-        RgnNative.rgnIssueInvalidReceipt(), RgnNative.rgnIssueMovementFailure(),
-        RgnNative.rgnIssueDeclined()};
+                                              RgnNative.rgnIssueInvalidSettings(),
+                                              RgnNative.rgnIssueInvalidInput(),
+                                              RgnNative.rgnIssueStaleObservation(),
+                                              RgnNative.rgnIssueDeviation(),
+                                              RgnNative.rgnIssueOwnership(),
+                                              RgnNative.rgnIssueOutcomeUnknown(),
+                                              RgnNative.rgnIssueInvalidReceipt(),
+                                              RgnNative.rgnIssueMovementFailure(),
+                                              RgnNative.rgnIssueDeclined()};
     private static final int[] EVENT_CODES = {RgnNative.rgnEventNone(),
-        RgnNative.rgnEventCommandReady(), RgnNative.rgnEventAwaitingReceipt(),
-        RgnNative.rgnEventBegan(), RgnNative.rgnEventAdvanced(), RgnNative.rgnEventCompleted(),
-        RgnNative.rgnEventInterruptionRequested(), RgnNative.rgnEventInterrupted(),
-        RgnNative.rgnEventDeclined(), RgnNative.rgnEventFailed(), RgnNative.rgnEventIgnored()};
+                                              RgnNative.rgnEventCommandReady(),
+                                              RgnNative.rgnEventAwaitingReceipt(),
+                                              RgnNative.rgnEventBegan(),
+                                              RgnNative.rgnEventAdvanced(),
+                                              RgnNative.rgnEventCompleted(),
+                                              RgnNative.rgnEventInterruptionRequested(),
+                                              RgnNative.rgnEventInterrupted(),
+                                              RgnNative.rgnEventDeclined(),
+                                              RgnNative.rgnEventFailed(),
+                                              RgnNative.rgnEventIgnored()};
 
     private static <T> T decode(int code, T[] values, int[] codes) {
         if (values.length != codes.length)

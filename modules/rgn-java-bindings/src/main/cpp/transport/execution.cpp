@@ -184,7 +184,25 @@ void rgn_java::executionReport(RgnExecutionReport& output,
               wire(current.problem.movement),
               current.interruptionRequested ? 1U : 0U,
               arrival ? 1U : 0U,
-              0};
+              0,
+              {}};
+    if (current.recovery) {
+        uint32_t action = rgnRecoveryActionStop;
+        switch (current.recovery->action) {
+            case RecoveryAction::rejoinPath:
+                action = rgnRecoveryRejoinPath;
+                break;
+            case RecoveryAction::stop:
+                break;
+            case RecoveryAction::stopThenReplan:
+                action = rgnRecoveryStopThenReplan;
+                break;
+            case RecoveryAction::waitForObservation:
+                action = rgnRecoveryActionWaitForObservation;
+                break;
+        }
+        output.recovery = {1, action, current.recovery->stopObserved ? 1U : 0U, 0};
+    }
 }
 
 RgnStatus rgn_java::writeExecutionProposal(const RgnPlan& plan,

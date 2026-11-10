@@ -33,6 +33,10 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnGroundGeometryInput, cells);
     COMPOSITION_LAYOUT(RgnNavigationContextReport, status);
     COMPOSITION_LAYOUT(RgnAgentWorldInput, user);
+    COMPOSITION_LAYOUT(RgnNavigationRecovery, maximumVelocityError);
+    COMPOSITION_LAYOUT(RgnNavigationExecution, recovery);
+    COMPOSITION_LAYOUT(RgnExecutionRecoveryReport, stopObserved);
+    COMPOSITION_LAYOUT(RgnExecutionReport, recovery);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

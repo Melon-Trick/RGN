@@ -186,11 +186,38 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
     }
     if (input.execution) {
         const auto& value = *input.execution;
+        if (value.reserved || value.hasRecovery > 1)
+            return rgnInvalid;
+
         output.execution = MovementExecutionSettings{value.positionError,
                                                      value.velocityError,
                                                      value.timeError,
                                                      value.maximumStep,
                                                      value.samplingBytes};
+        if (value.hasRecovery) {
+            const auto& policy = value.recovery;
+            if (policy.hasRejoin > 1 || policy.rejoinDuringPhase > 1
+                || policy.afterDeviation > rgnRecoveryWaitForObservation
+                || policy.afterStaleInput > rgnRecoveryWaitForObservation)
+                return rgnInvalid;
+            const auto continuation = [](uint32_t action) {
+                switch (action) {
+                    case rgnRecoveryReplan:
+                        return RecoveryContinuation::replan;
+                    case rgnRecoveryWaitForObservation:
+                        return RecoveryContinuation::waitForObservation;
+                    default:
+                        return RecoveryContinuation::stop;
+                }
+            };
+            output.execution->recovery = NavigationRecoverySettings{
+                policy.hasRejoin ? std::optional{RecoveryDeviationLimits{
+                                       policy.maximumPositionError, policy.maximumVelocityError}}
+                                 : std::nullopt,
+                continuation(policy.afterDeviation),
+                continuation(policy.afterStaleInput),
+                policy.rejoinDuringPhase != 0};
+        }
     }
     if (input.incremental
         && (input.incremental->reserved
@@ -386,6 +413,27 @@ void writeSections(const NavigationConfiguration& config,
                         values.execution.timeTolerance,
                         values.execution.maximumStep,
                         values.execution.maximumSamplingBytes};
+    if (values.execution.recovery) {
+        const auto& policy = *values.execution.recovery;
+        const auto continuation = [](RecoveryContinuation action) -> uint32_t {
+            switch (action) {
+                case RecoveryContinuation::replan:
+                    return rgnRecoveryReplan;
+                case RecoveryContinuation::waitForObservation:
+                    return rgnRecoveryWaitForObservation;
+                default:
+                    return rgnRecoveryStop;
+            }
+        };
+        output.execution.hasRecovery = 1;
+        output.execution.recovery = {policy.rejoin ? 1U : 0U,
+                                     continuation(policy.afterDeviation),
+                                     continuation(policy.afterStaleInput),
+                                     policy.rejoinDuringPhase ? 1U : 0U,
+                                     policy.rejoin ? policy.rejoin->maximumPositionError : 0,
+                                     policy.rejoin ? policy.rejoin->maximumVelocityError : 0};
+    }
+
     if (values.incremental) {
         output.incrementalScratchBytes = values.incremental->maximumScratchBytes;
         output.incrementalChangedStates = values.incremental->maximumChangedStates;
