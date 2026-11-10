@@ -80,6 +80,7 @@ RgnStatus access(const RgnPlan* plan) noexcept;
 rgn::SourceRevision revision(RgnRevision value) noexcept;
 bool valid(RgnState value) noexcept;
 bool valid(const RgnObservation&) noexcept;
+std::optional<rgn::NavigationStop> executionStop(const RgnPlan&) noexcept;
 rgn::MovementState state(RgnState value) noexcept;
 rgn::MovementObservation observation(const RgnObservation&) noexcept;
 RgnObservation wireObservation(const rgn::MovementObservation&) noexcept;

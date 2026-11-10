@@ -4,7 +4,7 @@ project(RGNJavaNative LANGUAGES C CXX)
 find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/navigation_request.cpp
-    src/main/cpp/transport/navigation_context.cpp
+    src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
     src/main/cpp/transport/navigation_sections.cpp
     src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
@@ -181,6 +181,10 @@ if(BUILD_TESTING)
     foreach(category values ownership journeys resources epochs)
         add_test(NAME "rgn.java-context-${category}" COMMAND rgn_java_navigation_context_contract "${category}")
         set_tests_properties("rgn.java-context-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    foreach(category proof ownership journeys resources epochs)
+        add_test(NAME "rgn.java-stop-${category}" COMMAND rgn_java_navigation_context_contract "stop-${category}")
+        set_tests_properties("rgn.java-stop-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_regional_route_contract src/test/c/regional_route_contract.c)
     target_compile_features(rgn_java_regional_route_contract PRIVATE c_std_11)

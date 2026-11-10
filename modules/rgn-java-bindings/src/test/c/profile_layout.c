@@ -37,6 +37,10 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationExecution, recovery);
     COMPOSITION_LAYOUT(RgnExecutionRecoveryReport, stopObserved);
     COMPOSITION_LAYOUT(RgnExecutionReport, recovery);
+    COMPOSITION_LAYOUT(RgnNavigationStopInfo, retainedBytes);
+    COMPOSITION_LAYOUT(RgnNavigationStopConnector, duration);
+    COMPOSITION_LAYOUT(RgnNavigationStopSetupLimits, maximumKeyBytes);
+    COMPOSITION_LAYOUT(RgnNavigationStopSetupReport, status);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

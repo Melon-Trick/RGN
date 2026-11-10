@@ -144,6 +144,12 @@ NavigationSession* session(const RgnPlan& plan) noexcept {
 
 } // namespace
 
+std::optional<NavigationStop> rgn_java::executionStop(const RgnPlan& plan) noexcept {
+    if (const auto* owner = session(plan))
+        return owner->stopped();
+    return plan.execution ? NavigationStop::capture(*plan.execution) : std::nullopt;
+}
+
 const MovementCommand* rgn_java::pendingExecution(const RgnPlan& plan) noexcept {
     if (const auto* current = session(plan))
         return current->pending();

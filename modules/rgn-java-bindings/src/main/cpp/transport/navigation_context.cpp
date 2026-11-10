@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
+#include "navigation_stop.h"
 
 using namespace rgn;
 using namespace rgn_java;
@@ -303,6 +304,68 @@ RgnStatus rgnAgentRequestFrom(RgnAgentRequest* request, const RgnState* input) {
         data.value.from(state(*input));
         return rgnReady;
     });
+}
+RgnStatus rgnAgentRequestAfterStop(RgnAgentRequest* request,
+                                   const RgnNavigationStop* proof,
+                                   const RgnObservation* observed,
+                                   const RgnNavigationStopConnector* connector,
+                                   const RgnNavigationStopSetupLimits* limits,
+                                   RgnNavigationStopSetupReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!report)
+        return rgnInvalid;
+    *report = {};
+    if (proof) {
+        if (const auto status = access(proof); status != rgnReady)
+            return report->status = status;
+    }
+    if (connector) {
+        if (const auto status = access(connector->profile); status != rgnReady)
+            return report->status = status;
+    }
+    if (!observed || !valid(*observed) || !limits)
+        return report->status = rgnInvalid;
+    WorkBudget work(limits->work);
+    const auto status = mutate(request, [&](AgentData& data) -> RgnStatus {
+        std::optional<NavigationStopConnector> selected;
+        if (connector) {
+            if (!std::isfinite(connector->duration) || connector->duration <= 0)
+                return rgnInvalid;
+            std::string_view key;
+            if (const auto status = profileKey(connector->movement, limits->maximumKeyBytes, key);
+                status != rgnReady)
+                return status;
+            // M selected entries, K key bytes: O(M + M*K) worst-case lookup,
+            // O(1) temporary state and one shared model. Charge one metadata
+            // comparison, then K before each equal-length content comparison.
+            // No index/history retained; model retirement/host costs excluded.
+            for (const auto& movement : connector->profile->value.configuration.movements()) {
+                if (!work.consume(1))
+                    return rgnWorkLimit;
+                const auto candidate = movement.entry->key();
+                if (candidate.size() != key.size())
+                    continue;
+                if (!work.consume(key.size()))
+                    return rgnWorkLimit;
+                if (candidate == key) {
+                    selected = NavigationStopConnector{movement.entry->choice().model,
+                                                       connector->duration};
+                    break;
+                }
+            }
+            if (!selected)
+                return rgnUnsupported;
+        }
+        if (!work.consume(1))
+            return rgnWorkLimit;
+        data.value.afterStop(proof ? std::optional{proof->value} : std::nullopt,
+                             observation(*observed),
+                             std::move(selected));
+        return rgnReady;
+    });
+    report->work = work.used();
+    return report->status = status;
 }
 RgnStatus rgnAgentRequestGoal(RgnAgentRequest* request, const RgnState* input) {
     return mutate(request, [&](AgentData& data) {

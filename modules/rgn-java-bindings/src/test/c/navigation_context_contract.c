@@ -313,8 +313,7 @@ integrateAxis(double* position, double* velocity, double first, double last, dou
     *position += *velocity * duration + (2 * first + last) * duration * duration / 6;
     *velocity += (first + last) * duration / 2;
 }
-static void drive(RgnPlan* plan, int flying, int repair) {
-    const RgnRevision grant = {45, 1};
+static void driveFrom(RgnPlan* plan, int repair, RgnObservation observed, RgnRevision grant) {
     RgnExecutionReport report;
     if (repair) {
         RgnSessionAdmissionReport admission;
@@ -323,8 +322,7 @@ static void drive(RgnPlan* plan, int flying, int repair) {
         report = admission.execution;
     } else
         REQUIRE(rgnExecutionAdmit(plan, &grant, &report) == rgnReady);
-    RgnObservation observed = {
-        .source = worldRevision, .state = initial(flying), .body = 42, .version = 1};
+
     for (unsigned tick = 0; tick < 10000 && report.phase != rgnExecCompleted; ++tick) {
         RgnExecutionCommand command;
         REQUIRE(rgnExecutionPropose(plan, &observed, .125, &command, &report) == rgnReady
@@ -367,6 +365,11 @@ static void drive(RgnPlan* plan, int flying, int repair) {
     REQUIRE(report.phase == rgnExecCompleted && report.hasArrival && !report.arrival.hasOwner
             && fabs(report.arrival.state.position.x - 7) < 1e-6
             && fabs(report.arrival.state.velocity.x) < 1e-6);
+}
+static void drive(RgnPlan* plan, int flying, int repair) {
+    const RgnObservation observed = {
+        .source = worldRevision, .state = initial(flying), .body = 42, .version = 1};
+    driveFrom(plan, repair, observed, (RgnRevision){45, 1});
 }
 static void journeys(void) {
     for (int flying = 0; flying < 2; ++flying)
@@ -489,8 +492,278 @@ static void epochs(void) {
                 && rgnNavigationContextDestroy(context) == rgnReady);
     }
 }
+typedef struct StoppedJourney {
+    Host host;
+    RgnNavigationContext* context;
+    RgnAgentRequest* request;
+    RgnPlan* plan;
+    RgnNavigationStop* proof;
+    RgnNavigationStopInfo info;
+    RgnObservation observed;
+} StoppedJourney;
+static void stopPrepare(StoppedJourney* journey, int flying, int repair) {
+    RgnNavigationContextReport contextReport;
+    REQUIRE(create(flying, &journey->host, &limits, &journey->context, &contextReport) == rgnReady);
+    journey->request = agent(journey->context, &journey->host, flying, repair);
+    if (repair) {
+        RgnSessionReport report;
+        REQUIRE(
+            rgnAgentRequestOpenSession(
+                journey->request, &revisions, &requestRevision, CREDITS, &journey->plan, &report)
+            == rgnPlanning);
+        readySession(journey->plan, report);
+    } else {
+        RgnPlanReport report;
+        REQUIRE(rgnAgentRequestOpen(
+                    journey->request, &requestRevision, CREDITS, &journey->plan, &report)
+                == rgnPlanning);
+        readyPlan(journey->plan, report);
+    }
+    REQUIRE(rgnExecutionCaptureStop(journey->plan, 65536, &journey->proof, &journey->info)
+                == rgnAbsent
+            && !journey->proof);
+    const RgnRevision grant = {45, 1};
+    RgnExecutionReport report;
+    if (repair) {
+        RgnSessionAdmissionReport admission;
+        REQUIRE(rgnSessionAdmit(journey->plan, &grant, CREDITS, &admission) == rgnReady
+                && admission.committed);
+    } else
+        REQUIRE(rgnExecutionAdmit(journey->plan, &grant, &report) == rgnReady);
+    journey->observed = (RgnObservation){
+        .source = worldRevision, .state = initial(flying), .body = 42, .version = 1};
+    RgnExecutionCommand command;
+    REQUIRE(rgnExecutionPropose(journey->plan, &journey->observed, .125, &command, &report)
+                == rgnReady
+            && command.kind == rgnCommandBegin);
+    journey->observed.owner = grant;
+    journey->observed.hasOwner = 1;
+    ++journey->observed.version;
+    RgnExecutionReceipt receipt = {.observation = journey->observed,
+                                   .execution = grant,
+                                   .sequence = command.sequence,
+                                   .disposition = rgnReceiptApplied,
+                                   .hasObservation = 1};
+    REQUIRE(rgnExecutionAcknowledge(journey->plan, &receipt, &report) == rgnReady);
+    REQUIRE(rgnExecutionPropose(journey->plan, &journey->observed, .125, &command, &report)
+                == rgnReady
+            && command.kind == rgnCommandAdvance);
+    RgnExecutionSamples samples;
+    REQUIRE(rgnExecutionSample(journey->plan, command.sequence, &worldRevision, 64, &samples)
+            == rgnReady);
+    const double step = command.end - command.begin;
+    integrateAxis(&journey->observed.state.position.x,
+                  &journey->observed.state.velocity.x,
+                  samples.begin.acceleration.x,
+                  samples.end.acceleration.x,
+                  step);
+    integrateAxis(&journey->observed.state.position.y,
+                  &journey->observed.state.velocity.y,
+                  samples.begin.acceleration.y,
+                  samples.end.acceleration.y,
+                  step);
+    integrateAxis(&journey->observed.state.position.z,
+                  &journey->observed.state.velocity.z,
+                  samples.begin.acceleration.z,
+                  samples.end.acceleration.z,
+                  step);
+    journey->observed.time += step;
+    ++journey->observed.version;
+    REQUIRE(journey->observed.state.velocity.x > 0);
+    receipt.observation = journey->observed;
+    receipt.sequence = command.sequence;
+    REQUIRE(rgnExecutionAcknowledge(journey->plan, &receipt, &report) == rgnReady);
+    REQUIRE(rgnExecutionInterrupt(journey->plan, &report) == rgnReady);
+    REQUIRE(rgnExecutionPropose(journey->plan, &journey->observed, .125, &command, &report)
+                == rgnReady
+            && command.kind == rgnCommandInterrupt);
+    receipt.sequence = command.sequence;
+    receipt.disposition = rgnReceiptUnknown;
+    receipt.hasObservation = 0;
+    REQUIRE(rgnExecutionAcknowledge(journey->plan, &receipt, &report) == rgnReady);
+    REQUIRE(rgnExecutionCaptureStop(journey->plan, 65536, &journey->proof, &journey->info)
+                == rgnAbsent
+            && !journey->proof);
+    REQUIRE(rgnPlanDestroy(journey->plan) == rgnAuthorityUnresolved);
+    // This deterministic host brakes the observed X velocity with its declared
+    // fixture acceleration; it never copies the planner's terminal into a receipt.
+    const double velocity = journey->observed.state.velocity.x, acceleration = 6;
+    journey->observed.state.position.x += velocity * velocity / (2 * acceleration);
+    journey->observed.time += velocity / acceleration;
+    journey->observed.state.velocity = (RgnVec3){0, 0, 0};
+    journey->observed.hasOwner = 0;
+    ++journey->observed.version;
+    receipt.observation = journey->observed;
+    receipt.disposition = rgnReceiptApplied;
+    receipt.hasObservation = 1;
+    REQUIRE(rgnExecutionAcknowledge(journey->plan, &receipt, &report) == rgnReady
+            && report.phase == rgnExecInterrupted);
+    REQUIRE(rgnExecutionCaptureStop(journey->plan, 65536, &journey->proof, &journey->info)
+                == rgnReady
+            && journey->proof);
+    REQUIRE(journey->info.execution.identity == grant.identity
+            && journey->info.observation.body == 42 && !journey->info.observation.hasOwner
+            && journey->info.observation.state.position.x == journey->observed.state.position.x);
+}
+static void stopRetireOld(StoppedJourney* journey) {
+    REQUIRE(rgnPlanDestroy(journey->plan) == rgnReady);
+    journey->plan = NULL;
+    REQUIRE(rgnAgentRequestDestroy(journey->request) == rgnReady);
+    journey->request = NULL;
+}
+static void stopClose(StoppedJourney* journey) {
+    if (journey->proof)
+        REQUIRE(rgnNavigationStopDestroy(journey->proof) == rgnReady);
+    if (journey->plan)
+        stopRetireOld(journey);
+    REQUIRE(rgnNavigationContextDestroy(journey->context) == rgnReady);
+}
+typedef struct StopThreadCheck {
+    RgnNavigationStop* proof;
+    RgnStatus status;
+} StopThreadCheck;
+#ifdef _WIN32
+static DWORD WINAPI stopWrongThread(LPVOID argument) {
+#else
+static void* stopWrongThread(void* argument) {
+#endif
+    StopThreadCheck* check = argument;
+    check->status = rgnNavigationStopDestroy(check->proof);
+#ifdef _WIN32
+    return 0;
+#else
+    return NULL;
+#endif
+}
+static void stopCases(int category) {
+    for (int flying = 0; flying < (category == 2 ? 2 : 1); ++flying)
+        for (int repair = 0; repair < (category == 2 ? 2 : 1); ++repair)
+            for (int connectorEnabled = 0; connectorEnabled < (category == 2 ? 2 : 1);
+                 ++connectorEnabled) {
+                StoppedJourney journey = {0};
+                stopPrepare(&journey, flying, repair);
+                if (category == 1) {
+                    StopThreadCheck threadResult = {journey.proof, rgnReady};
+#ifdef _WIN32
+                    HANDLE thread = CreateThread(NULL, 0, stopWrongThread, &threadResult, 0, NULL);
+                    REQUIRE(thread && WaitForSingleObject(thread, 5000) == WAIT_OBJECT_0);
+                    REQUIRE(CloseHandle(thread));
+#else
+                    pthread_t thread;
+                    REQUIRE(pthread_create(&thread, NULL, stopWrongThread, &threadResult) == 0);
+                    REQUIRE(pthread_join(thread, NULL) == 0);
+#endif
+                    REQUIRE(threadResult.status == rgnWrongThread);
+                }
+                if (category == 0) {
+                    stopClose(&journey);
+                    continue;
+                }
+                if (category == 3) {
+                    RgnNavigationStop* extra = NULL;
+                    RgnNavigationStopInfo info;
+                    REQUIRE(rgnExecutionCaptureStop(journey.plan, 0, &extra, &info)
+                                == rgnMemoryLimit
+                            && !extra);
+                    REQUIRE(rgnExecutionCaptureStop(
+                                journey.plan, journey.info.retainedBytes - 1, &extra, &info)
+                                == rgnMemoryLimit
+                            && !extra);
+                    REQUIRE(rgnExecutionCaptureStop(
+                                journey.plan, journey.info.retainedBytes, &extra, &info)
+                                == rgnReady
+                            && extra);
+                    REQUIRE(rgnNavigationStopDestroy(extra) == rgnReady);
+                }
+                stopRetireOld(&journey);
+                RgnAgentRequest* request = agent(journey.context, &journey.host, flying, repair);
+                RgnState anchor = connectorEnabled ? initial(flying) : journey.observed.state;
+                REQUIRE(rgnAgentRequestFrom(request, &anchor) == rgnReady);
+                RgnNavigationProfile* connectorProfile = profile(flying, 0);
+                const RgnNavigationStopConnector connector = {
+                    connectorProfile, {"host.custom", 11}, 2};
+                RgnNavigationStopSetupLimits setup = {13, 11};
+                RgnNavigationStopSetupReport setupReport;
+                if (category == 3) {
+                    setup.work = 0;
+                    REQUIRE(
+                        rgnAgentRequestAfterStop(
+                            request, journey.proof, &journey.observed, NULL, &setup, &setupReport)
+                        == rgnWorkLimit);
+                    setup.work = 12;
+                    REQUIRE(rgnAgentRequestAfterStop(request,
+                                                     journey.proof,
+                                                     &journey.observed,
+                                                     &connector,
+                                                     &setup,
+                                                     &setupReport)
+                            == rgnWorkLimit);
+                    setup.work = 13;
+                    setup.maximumKeyBytes = 10;
+                    REQUIRE(rgnAgentRequestAfterStop(request,
+                                                     journey.proof,
+                                                     &journey.observed,
+                                                     &connector,
+                                                     &setup,
+                                                     &setupReport)
+                            == rgnMemoryLimit);
+                    setup.maximumKeyBytes = 11;
+                }
+                REQUIRE(
+                    rgnAgentRequestAfterStop(request,
+                                             category == 4 ? NULL : journey.proof,
+                                             &journey.observed,
+                                             connectorEnabled || category == 3 ? &connector : NULL,
+                                             &setup,
+                                             &setupReport)
+                    == rgnReady);
+                REQUIRE(setupReport.work == (connectorEnabled || category == 3 ? 13 : 1));
+                REQUIRE(rgnNavigationProfileDestroy(connectorProfile) == rgnReady);
+                REQUIRE(rgnNavigationStopDestroy(journey.proof) == rgnReady);
+                journey.proof = NULL;
+                RgnPlan* plan = NULL;
+                const RgnRevision fresh = {22, 2};
+                if (category == 4) {
+                    RgnPlanReport report;
+                    REQUIRE(rgnAgentRequestOpen(request, &fresh, CREDITS, &plan, &report)
+                                == rgnInvalid
+                            && !plan);
+                } else if (repair) {
+                    const RgnSessionRevisions versions = {{23, 2}, {24, 2}};
+                    RgnSessionReport report;
+                    REQUIRE(rgnAgentRequestOpenSession(
+                                request, &versions, &fresh, CREDITS, &plan, &report)
+                                == rgnPlanning
+                            && plan);
+                    readySession(plan, report);
+                    driveFrom(plan, repair, journey.observed, (RgnRevision){55, 1});
+                } else {
+                    RgnPlanReport report;
+                    REQUIRE(rgnAgentRequestOpen(request, &fresh, CREDITS, &plan, &report)
+                                == rgnPlanning
+                            && plan);
+                    readyPlan(plan, report);
+                    driveFrom(plan, repair, journey.observed, (RgnRevision){55, 1});
+                }
+                if (plan)
+                    REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+                REQUIRE(rgnAgentRequestDestroy(request) == rgnReady);
+                stopClose(&journey);
+            }
+}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    if (!strncmp(argv[1], "stop-", 5)) {
+        const char* categories[] = {"proof", "ownership", "journeys", "resources", "epochs"};
+        int found = 0;
+        for (int category = 0; category < 5; ++category)
+            if (!strcmp(argv[1] + 5, categories[category])) {
+                stopCases(category);
+                found = 1;
+            }
+        REQUIRE(found);
+        return 0;
+    }
     if (!strcmp(argv[1], "values"))
         values();
     else if (!strcmp(argv[1], "ownership"))

@@ -23,6 +23,7 @@ enum {
 };
 
 typedef struct RgnPlan RgnPlan;
+typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnGroundProfile RgnGroundProfile;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
 typedef struct RgnRegionalRoute RgnRegionalRoute;
@@ -3707,6 +3708,46 @@ RGN_JAVA_API RgnStatus rgnNavigationContextAgent(const RgnNavigationContext*,
  * borrowed until request destruction. Mutations/destruction refuse while a plan
  * depends on the request; independent repeated opens are allowed. Profiles are
  * copied native snapshots and can be closed after usingProfile returns. */
+/* Additive ABI 6. Only an applied interruption can produce this opaque proof.
+ * It owns fixed facts, never the old plan/session/world or a movement grant.
+ * ABSENT publishes no handle. maximumBytes bounds the owner payload (allocator
+ * metadata excluded). All operations are confined to the capturing OS thread.
+ * Reentrant refusals leave output buffers untouched, as other C entries. */
+typedef struct RgnNavigationStopInfo {
+    RgnObservation observation;
+    RgnRevision execution;
+    uint64_t retainedBytes;
+} RgnNavigationStopInfo;
+RGN_JAVA_API RgnStatus rgnExecutionCaptureStop(const RgnPlan*,
+                                               uint64_t maximumBytes,
+                                               RgnNavigationStop**,
+                                               RgnNavigationStopInfo*);
+RGN_JAVA_API RgnStatus rgnNavigationStopDestroy(RgnNavigationStop*);
+/* One selected model from the explicit profile, shared without keeping its
+ * catalogue. duration is caller supplied, not its generation table's lifetime. */
+typedef struct RgnNavigationStopConnector {
+    const RgnNavigationProfile* profile;
+    RgnSteeringKey movement;
+    double duration;
+} RgnNavigationStopConnector;
+typedef struct RgnNavigationStopSetupLimits {
+    uint64_t work, maximumKeyBytes;
+} RgnNavigationStopSetupLimits;
+typedef struct RgnNavigationStopSetupReport {
+    uint64_t work;
+    RgnStatus status;
+    uint32_t reserved;
+} RgnNavigationStopSetupReport;
+/* Copies proof/model into the native request; their handles may close on return.
+ * Null proof explicitly stages native nullopt: subsequent opening refuses,
+ * never silently opens an ordinary request. Physical checks remain at open /
+ * admission. Invalid data or exhausted setup grants publish no new value. */
+RGN_JAVA_API RgnStatus rgnAgentRequestAfterStop(RgnAgentRequest*,
+                                                const RgnNavigationStop*,
+                                                const RgnObservation*,
+                                                const RgnNavigationStopConnector*,
+                                                const RgnNavigationStopSetupLimits*,
+                                                RgnNavigationStopSetupReport*);
 RGN_JAVA_API RgnStatus rgnAgentRequestUsingProfile(RgnAgentRequest*, const RgnNavigationProfile*);
 RGN_JAVA_API RgnStatus rgnAgentRequestIn(RgnAgentRequest*, const RgnAgentWorldInput*);
 RGN_JAVA_API RgnStatus rgnAgentRequestPlanning(RgnAgentRequest*, const RgnAgentWorldInput*);
