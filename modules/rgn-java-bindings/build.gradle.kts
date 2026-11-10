@@ -322,7 +322,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java",
+    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java", "rgn/StopRestartContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
@@ -464,6 +464,10 @@ val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resour
         "rgn.NavigationContextContract", category = "chain-$category")
 }
 
+val stopRestartContracts = listOf("proof", "ownership", "journeys", "resources", "epochs").map { category ->
+    bindingTest("testStopRestart${category.replaceFirstChar { it.uppercase() }}Java", "rgn.StopRestartContract", category = category)
+}
+
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")
@@ -510,7 +514,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(contextContracts, profileRecoveryContracts, testNativeAbiJava)
+    dependsOn(contextContracts, profileRecoveryContracts, stopRestartContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,

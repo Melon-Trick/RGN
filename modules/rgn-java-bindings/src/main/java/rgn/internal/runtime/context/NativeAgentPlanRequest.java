@@ -5,6 +5,16 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.Reference;
 import java.util.Objects;
+import java.util.Optional;
+import rgn.internal.ffm.RgnObservation;
+import rgn.internal.ffm.RgnNavigationStopConnector;
+import rgn.internal.ffm.RgnNavigationStopSetupLimits;
+import rgn.internal.ffm.RgnNavigationStopSetupReport;
+import rgn.internal.runtime.navigation.NativeNavigationStop;
+import rgn.internal.transport.execution.ExecutionWire;
+import rgn.internal.transport.steering.SteeringWire;
+import rgn.movement.Observation;
+import rgn.navigation.execution.NavigationStop;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnAgentWorldInput;
 import rgn.internal.ffm.RgnRevision;
@@ -14,6 +24,7 @@ import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.internal.transport.GeometryWire;
+import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.context.ContextWire;
 import rgn.internal.transport.context.ContextWire.Payload;
@@ -36,6 +47,7 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
     private Arena current, planning;
     private long changedStates;
     private boolean busy;
+    private Optional<NavigationStop.SetupReport> stopSetup = Optional.empty();
 
     NativeAgentPlanRequest(NativeNavigationContext context, MemorySegment handle, Limits limits) {
         this.context = context;
@@ -137,6 +149,68 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
     @Override
     public AgentPlanRequest goal(State state) {
         return endpoint(state, true);
+    }
+    @Override
+    public AgentPlanRequest afterStop(Optional<NavigationStop> proof, Observation observed,
+                                      Optional<NavigationStop.Connector> connector,
+                                      NavigationStop.SetupLimits setup) {
+        Objects.requireNonNull(proof);
+        Objects.requireNonNull(observed);
+        Objects.requireNonNull(connector);
+        Objects.requireNonNull(setup);
+        enter();
+        try (var borrowed =
+                 proof.isEmpty() ? null : NativeNavigationStop.borrow(proof.orElseThrow());
+             var profile = connector.isEmpty()
+                               ? null
+                               : ProfileAccess.borrow(connector.orElseThrow().profile());
+             var call = Arena.ofConfined()) {
+            var wire = new Payload(call, limits.maximumWireBytes());
+            var input = RgnObservation.allocate(wire);
+            ExecutionWire.write(input, observed);
+            var caps = RgnNavigationStopSetupLimits.allocate(wire);
+            RgnNavigationStopSetupLimits.work(caps, setup.maximumWork());
+            RgnNavigationStopSetupLimits.maximumKeyBytes(caps, setup.maximumKeyBytes());
+            var report = RgnNavigationStopSetupReport.allocate(wire);
+            var model = MemorySegment.NULL;
+            if (connector.isPresent()) {
+                var selected = connector.orElseThrow();
+                model = RgnNavigationStopConnector.allocate(wire);
+                RgnNavigationStopConnector.profile(model, profile.handle());
+                RgnNavigationStopConnector.duration(model, selected.duration());
+                // K UTF-8 bytes: O(K) validation before encoding, no temporary
+                // key array. The UTF-16 lower bound refuses before any scan;
+                // aggregate wire and native key caps stay independent. JDK
+                // encoder/VM controls and native lookup have separate costs.
+                long remaining = limits.maximumWireBytes() - wire.used();
+                if (selected.movement().length() > Math.min(setup.maximumKeyBytes(), remaining))
+                    throw BindingFailures.inputLimit();
+                long keyBytes = SteeringWire.keyBytes(selected.movement(), Long.MAX_VALUE);
+                if (keyBytes > setup.maximumKeyBytes() || keyBytes > remaining)
+                    throw BindingFailures.inputLimit();
+                new SteeringWire(wire, limits.maximumWireBytes(), setup.maximumKeyBytes())
+                    .writeProfileKey(RgnNavigationStopConnector.movement(model),
+                                     selected.movement());
+            }
+            var status = NativeStatus.decode(RgnNative.rgnAgentRequestAfterStop(
+                handle, borrowed == null ? MemorySegment.NULL : borrowed.handle(), input, model,
+                caps, report));
+            long used = status == Status.REENTRANT ? 0 : RgnNavigationStopSetupReport.work(report);
+            stopSetup = Optional.of(new NavigationStop.SetupReport(status, used, wire.used()));
+            if (status != Status.READY)
+                throw new NavigationPlan.PlanningException(
+                    new NavigationPlan.Report(status, used, 0, 0, 0), callbacks.failure());
+            return this;
+        } catch (SteeringWire.Failure failure) {
+            throw NativeNavigationContext.failure(failure.status, callbacks);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public Optional<NavigationStop.SetupReport> stopSetupReport() {
+        owner();
+        return stopSetup;
     }
     @Override
     public NavigationPlan open(Revision revision, long maximumWork) {

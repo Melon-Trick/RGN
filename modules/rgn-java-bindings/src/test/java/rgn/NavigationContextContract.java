@@ -89,15 +89,15 @@ public final class NavigationContextContract {
         if (!valid)
             throw new AssertionError(text);
     }
-    private static State initial(boolean flying) {
+    static State initial(boolean flying) {
         return new State(new Vec3(1, flying ? 2 : .5, 1), ZERO,
                          flying ? OptionalLong.empty() : OptionalLong.of(1), 0);
     }
-    private static State terminal(boolean flying) {
+    static State terminal(boolean flying) {
         var state = initial(flying);
         return new State(new Vec3(7, state.position().y(), 1), ZERO, state.support(), 0);
     }
-    private static final class Host
+    static final class Host
         implements MovementValidator, GroundHost.Sampler, VolumeHost.Classifier {
         long samples, classifications, validations;
         Status validation = Status.READY;
@@ -133,12 +133,11 @@ public final class NavigationContextContract {
             return new Validation(validation, 1);
         }
     }
-    private static NavigationContext context(boolean flying, Host host,
-                                             NavigationContext.Limits limits) {
+    static NavigationContext context(boolean flying, Host host, NavigationContext.Limits limits) {
         return flying ? NavigationContext.volume(VOLUME, host, limits)
                       : NavigationContext.ground(GROUND, host, limits);
     }
-    private static NavigationProfile profile(boolean flying) {
+    static NavigationProfile profile(boolean flying) {
         var motion = new CubicMovement(
             new Revision(3, 1), 100, 100, 100, 10, 100, 2, 1, 0, 0, MovementMetric.SPATIAL,
             flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
@@ -157,7 +156,7 @@ public final class NavigationContextContract {
                          new NavigationProfile.SetupLimits(WORK, 8192, 1, 64, 8192, 8192));
         }
     }
-    private static World world(boolean flying, Host host) {
+    static World world(boolean flying, Host host) {
         return new World(WORLD, new Vec3(0, flying ? 0 : -10, 0), host);
     }
     private static AgentPlanRequest request(NavigationContext context, Host host, boolean flying,
@@ -178,7 +177,7 @@ public final class NavigationContextContract {
                 request.close();
         }
     }
-    private static NavigationPlan.Report ready(NavigationPlan plan) {
+    static NavigationPlan.Report ready(NavigationPlan plan) {
         var report = plan.report();
         for (int tick = 0; tick < 10000 && report.status() == Status.PLANNING; ++tick)
             report = plan.advance(64);
@@ -186,7 +185,7 @@ public final class NavigationContextContract {
                 "real static path prepared: " + report);
         return report;
     }
-    private static NavigationSession.Report ready(NavigationSession session) {
+    static NavigationSession.Report ready(NavigationSession session) {
         var report = session.report();
         for (int tick = 0; tick < 10000 && report.plan().status() == Status.PLANNING; ++tick)
             report = session.advance(64);
@@ -291,7 +290,7 @@ public final class NavigationContextContract {
             }
         }
     }
-    private static void drive(MovementExecution execution, ExecutionDriver host) {
+    static void drive(MovementExecution execution, ExecutionDriver host) {
         for (int tick = 0;
              tick < 10000 && execution.report().phase() != MovementExecution.Phase.COMPLETED;
              ++tick) {

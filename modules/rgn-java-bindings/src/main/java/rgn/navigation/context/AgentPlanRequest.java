@@ -2,6 +2,9 @@
 package rgn.navigation.context;
 
 import java.util.Objects;
+import java.util.Optional;
+import rgn.movement.Observation;
+import rgn.navigation.execution.NavigationStop;
 import rgn.geometry.Vec3;
 import rgn.movement.MovementValidator;
 import rgn.movement.State;
@@ -41,6 +44,12 @@ public interface AgentPlanRequest extends AutoCloseable {
     AgentPlanRequest planning(World snapshot);
     AgentPlanRequest from(State initial);
     AgentPlanRequest goal(State destination);
+    /** Copies the native proof/model; empty proof explicitly stages an invalid stop origin. */
+    AgentPlanRequest afterStop(Optional<NavigationStop> proof, Observation observed,
+                               Optional<NavigationStop.Connector> connector,
+                               NavigationStop.SetupLimits limits);
+    /** Last native setup result; a Java preflight refusal leaves it unchanged. */
+    Optional<NavigationStop.SetupReport> stopSetupReport();
     NavigationPlan open(Revision request, long maximumWork);
     NavigationSession openSession(SessionRevisions revisions, long maximumWork);
     void close();

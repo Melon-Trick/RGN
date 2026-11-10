@@ -11,6 +11,7 @@ import rgn.internal.ffm.RgnAvoidanceVelocityPlane;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnExecutionProposalDetails;
 import rgn.internal.ffm.RgnExecutionReceipt;
+import rgn.navigation.execution.NavigationStop;
 import rgn.internal.ffm.RgnExecutionReport;
 import rgn.internal.ffm.RgnExecutionSamples;
 import rgn.internal.ffm.RgnNative;
@@ -72,6 +73,15 @@ public final class NativeExecution implements MovementExecution {
         return report;
     }
 
+    @Override
+    public Optional<NavigationStop> stopped(NavigationStop.Limits limits) {
+        plan.enterNative();
+        try {
+            return NativeNavigationStop.capture(handle, limits);
+        } finally {
+            plan.leaveNative();
+        }
+    }
     public Report report() {
         plan.requireOpen();
         return report;
@@ -91,35 +101,38 @@ public final class NativeExecution implements MovementExecution {
      * whole oriented phase relative to the body's reference point.
      */
     public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
-        long selfIndex, boolean selfHullCoversPhase) {
+                                    long selfIndex, boolean selfHullCoversPhase) {
         return proposeAvoiding(current, step, snapshot, selfIndex, selfHullCoversPhase, null);
     }
 
     /** Restrict the proposed terminal velocity to an optional host capability plane. */
     public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
-        long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane) {
+                                    long selfIndex, boolean selfHullCoversPhase,
+                                    AvoidancePlane plane) {
         return propose(current, step, NativeAvoidanceSnapshot.handle(snapshot), selfIndex,
-            selfHullCoversPhase, plane, MemorySegment.NULL);
+                       selfHullCoversPhase, plane, MemorySegment.NULL);
     }
 
     /** Prepare one phase using applied peer programs. The host protects the permit before applying an effect. */
     public CoordinatedProposal proposeCoordinated(Observation current, double step,
-        AvoidanceSnapshot snapshot, long selfIndex, boolean selfHullCoversPhase,
-        AvoidancePlane plane, Permit permit) {
+                                                  AvoidanceSnapshot snapshot, long selfIndex,
+                                                  boolean selfHullCoversPhase, AvoidancePlane plane,
+                                                  Permit permit) {
         plan.requireOpen();
         var population = NativeAvoidanceSnapshot.handle(snapshot);
         try (var call = Arena.ofConfined()) {
             var input = ExecutionWire.writePermit(call, permit);
             var proposal =
                 propose(current, step, population, selfIndex, selfHullCoversPhase, plane, input);
-            return new CoordinatedProposal(proposal,
-                RgnExecutionProposalDetails.conversionWork(proposalDetails),
+            return new CoordinatedProposal(
+                proposal, RgnExecutionProposalDetails.conversionWork(proposalDetails),
                 RgnExecutionProposalDetails.conversionPeakBytes(proposalDetails));
         }
     }
 
     private Proposal propose(Observation current, double step, MemorySegment snapshot,
-        long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane, MemorySegment permit) {
+                             long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane,
+                             MemorySegment permit) {
         if (selfIndex < 0) {
             throw new IllegalArgumentException("Avoidance actor index must be nonnegative");
         }
@@ -135,16 +148,17 @@ public final class NativeExecution implements MovementExecution {
                 RgnAvoidanceAttempt.permit(attempt, permit);
                 RgnAvoidanceAttempt.velocityPlane(attempt, MemorySegment.NULL);
                 if (plane != null) {
-                    GeometryWire.write(
-                        RgnAvoidanceVelocityPlane.normal(velocityPlane), plane.normal());
+                    GeometryWire.write(RgnAvoidanceVelocityPlane.normal(velocityPlane),
+                                       plane.normal());
                     RgnAvoidanceVelocityPlane.offset(velocityPlane, plane.offset());
-                    RgnAvoidanceVelocityPlane.maximumResidual(
-                        velocityPlane, plane.maximumResidual());
+                    RgnAvoidanceVelocityPlane.maximumResidual(velocityPlane,
+                                                              plane.maximumResidual());
                     RgnAvoidanceAttempt.velocityPlane(attempt, velocityPlane);
                 }
             }
-            return finishProposal(RgnNative.rgnExecutionProposeWithBoundary(handle, observation,
-                                      step, attempt, proposalDetails, boundaryRevision, output),
+            return finishProposal(
+                RgnNative.rgnExecutionProposeWithBoundary(
+                    handle, observation, step, attempt, proposalDetails, boundaryRevision, output),
                 ExecutionWire.readRevision(
                     RgnExecutionProposalDetails.coordination(proposalDetails)),
                 ExecutionWire.readRevision(boundaryRevision));
@@ -215,18 +229,18 @@ public final class NativeExecution implements MovementExecution {
         return finishProposal(status, Optional.empty(), Optional.empty());
     }
 
-    private Proposal finishProposal(
-        int status, Optional<Revision> coordination, Optional<Revision> boundary) {
+    private Proposal finishProposal(int status, Optional<Revision> coordination,
+                                    Optional<Revision> boundary) {
         var update = finish(status);
         var issued = RgnExecutionCommand.sequence(command) == 0
-            ? Optional.<Command>empty()
-            : Optional.of(ExecutionWire.command(command, coordination, boundary));
+                         ? Optional.<Command>empty()
+                         : Optional.of(ExecutionWire.command(command, coordination, boundary));
         return new Proposal(update, issued);
     }
 
     /** Stage one successor. READY transfers its window and closes the consumed plan. */
-    public Status stageRegional(
-        NavigationPlan successor, Revision permit, long maximumRegionalBytes) {
+    public Status stageRegional(NavigationPlan successor, Revision permit,
+                                long maximumRegionalBytes) {
         Objects.requireNonNull(successor);
         Objects.requireNonNull(permit);
         if (maximumRegionalBytes < 0) {
@@ -290,8 +304,8 @@ public final class NativeExecution implements MovementExecution {
                 GeometryWire.write(boundaryRevision, result.steeringBoundary().orElseThrow());
                 boundary = boundaryRevision;
             }
-            return finish(RgnNative.rgnExecutionAcknowledgeWithBoundary(
-                handle, receipt, permit, boundary, output));
+            return finish(RgnNative.rgnExecutionAcknowledgeWithBoundary(handle, receipt, permit,
+                                                                        boundary, output));
         } finally {
             plan.leaveNative();
         }

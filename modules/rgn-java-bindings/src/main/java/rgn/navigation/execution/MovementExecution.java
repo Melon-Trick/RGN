@@ -162,6 +162,8 @@ public interface MovementExecution {
 
     public record AvoidancePlane(Vec3 normal, double offset, double maximumResidual) {}
     public Report report();
+    /** ABSENT until an applied interruption has settled the native authority. */
+    public Optional<NavigationStop> stopped(NavigationStop.Limits limits);
     public Proposal propose(Observation current, double step);
     /**
      * Borrow a population for phase preparation. The self envelope must cover the
