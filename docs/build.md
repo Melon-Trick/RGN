@@ -10775,3 +10775,92 @@ exposée par ce lot. Le join raw sans profil reste actif jusqu'à sa normalisati
 native ; ses classes encore utilisées ne sont pas supprimées prématurément.
 Les modèles hôtes non exposés et le reste du grand DSL gardent T172 et l'objectif
 ouverts, backlog global **17/22**. Aucun produit complet déclaré qualifié.
+
+<a id="raw-composition-transport"></a>
+## Entrées mixtes sans profil unifiées — T172 P36f2d
+
+Le 10 novembre 2026, les API rgnMixedPlan/InFrame/WithSmoothing normalisent leurs
+descriptions dans un catalogue/configuration natifs et utilisent le même décodage
+et NavigationBuilder::composition que les ouvertures à profil. MixedSource,
+MixedPort/MixedPorts, join et les générateurs directs sont supprimés du transport
+mixte, avec l'include JoinedMovementSource. Aucun export C ou consommateur utile
+n'est supprimé ; ABI **7**, DTO/layouts et génération FFM inchangés.
+[Contrat](kernel.md#raw-composition-transport),
+[décisions et sources](architecture.md#raw-composition-transport).
+
+La normalisation partage un modèle immuable pour une révision seulement si les
+descriptions canoniques sont exactement égales. Les générations restent distinctes
+et bornées, sans produire de couples horizon/durée absents de l'entrée. Les durées
+et clés sont possédées après retour, les temporaires PMR retirés et tous les caps
+appliqués littéralement. Pas de copie de physique ou de recherche en Java.
+
+Cinq catégories significatives dans le contrat C existant :
+
+- parcours raw/profil et lissage : phases préparées physiquement, arrivée, refus
+  d'utiliser un transfert comme modèle de lissage, protection des jonctions,
+  collisions et sortie inchangée sur refus ;
+- identités/propriété : départ/arrivée partageant un modèle avec durées 2 et 1,5,
+  horizon de génération nul du lien explicite, cinq phases de durée totale 9,5.
+  Les requêtes originales modifiées après ouverture n'affectent pas les phases ;
+  une révision commune avec descriptions différentes est refusée avant callbacks ;
+- ressources : grant d'ouverture exact puis un crédit de moins, frontière inputBytes
+  exacte puis un octet de moins, overflow des caps et épuisement pendant setup/tri,
+  zéro résultat partiel. Le témoin alias mesure **270 029 crédits** d'ouverture et
+  un minimum **1 952 octets** pour le plafond local inputBytes, sur chaque OS.
+  Ce plafond borne séparément conversion/catalogue/résolution ; ni RSS, ni coût
+  d'une scène réelle, ni revendication de performance ne sont déduits ;
+- générations/frames : deux choix du même modèle, (horizon 4,durée 2) et (2,1),
+  gardent un parcours de durée 9 avec un segment de distance 3. Le couple (4,1)
+  n'est pas inventé ; l'ajouter explicitement donne une durée 8. Les générations
+  exactement identiques restent refusées avant requêtes hôtes. Translation et
+  rotations cardinales/générales conservent leurs oracles d'états/vitesses ;
+- physique/autorité : corps/contacts validés, receipt inconnu conservant l'autorité,
+  arrêt/réconciliation et réparation sous source stable. Les cinq catégories
+  natives du service partagé restent vertes.
+
+GDB isole le premier échec du lissage dans journey(translated, smoothing=1) :
+l'ancien fixture donnait (4,1) au transfert et au modèle Volume, malgré des limites,
+contacts et contrôle différents. La production conserve son refus générique. Ce
+cas ambigu devient un test négatif avant callbacks ; le parcours valide utilise
+Volume (5,2), avec sa nouvelle révision pour les limites de lissage modifiées,
+aussi dans le fixture Java. Les contrôles de protection, quotas, physique et
+arrivée restent exercés ; aucun garde n'est retiré pour faire passer le test.
+
+Les **neuf contrôles ciblés par OS passent** : cinq navigation-source-*, contrat C,
+témoin natif mixed-parity, testMixedJava et testMixedParityJava. Les traces des
+trois frames C++/Java concordent sur modèles, états, coût/durée, commandes et arrivée.
+Les cinq catégories natives passent aussi sous Linux ASan/UBSan avec detect_leaks=1,
+zéro diagnostic. Memcheck 3.22.0 sur le contrat C Linux : **0 erreur**, **0 octet / 0
+bloc à la sortie**, **9 809 allocations / 9 809 libérations**, aucune suppression.
+C'est une preuve ciblée du transport et de ses cas, pas de tout le produit.
+
+Reproduction après construction réelle des arbres existants :
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.joined-movement-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R '^rgn[.]navigation-source-'
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_mixed_contract rgn_java_mixed_parity
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure -R '^rgn[.]java-mixed-(contract|parity-native)$'
+./gradlew --offline --no-daemon :rgn-java-bindings:testMixedJava :rgn-java-bindings:testMixedParityJava -x :rgn-kernel:buildNative -x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm
+valgrind --leak-check=full --show-leak-kinds=definite,indirect,possible --errors-for-leak-kinds=definite,indirect,possible --error-exitcode=91 build/gradle/products/rgn-java-bindings/native/Linux/rgn_java_mixed_contract
+```
+
+Windows : gradlew.bat, JDK25 et MinGW configuré dans PATH. Linux : JDK25 et
+project-cache-dir build/gradle/root/cache. Exclusions Gradle seulement après builds
+réussis ; le header C n'a pas changé. Sanitizers : cible existante
+rgn.joined-movement-sanitized puis native-{composition,ownership,resources,frames,repair},
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 et
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Memcheck écrit seulement sur la
+sortie de commande, sans rapport/paquet/SDK/arbre supplémentaire.
+
+Formatter 22.1.8 --write puis --check : **481 fichiers**, zéro écart final. Nommage :
+**six chemins C++/C modifiés parsés sur six**, zéro diagnostic/non-parsé, 432 autres
+chemins hors périmètre. Trois lignes du fixture Java sont adaptées dans son style
+existant, sans type qualifié hors imports. Diff whitespace et liens documentaires
+contrôlés, steering utilisateur, Foxglove, licences, références et FlameGraph
+préservés. Pas de campagne Studio/Paper ou de check global.
+
+La surface générale à ports arbitraires/contexte et les modèles hôtes non exposés
+restent à raccorder dans les bindings. T172 et l'objectif global restent ouverts,
+backlog **17/22**. L'ancien DTO à deux transferts n'est pas présenté comme toute
+la composition native ; aucune qualification de gameplay ou complétude continue.

@@ -189,12 +189,12 @@ public final class MixedContract {
         journey(planner, stop, mode, false);
     }
 
-    private static MixedRequest smoothingFixture(MixedRequest request, boolean resolved) {
+    private static MixedRequest smoothingFixture(MixedRequest request) {
         var air = request.volume();
         var original = air.moves().getFirst();
         var move = original.movement();
         // The two generated legs may merge into one four-second phase.
-        var model = resolved ? move.model() : request.departure().transfer().model();
+        var model = new Revision(move.model().identity(), move.model().revision() + 1);
         var boundedLeg = new CubicMovement(model, move.speed(), move.acceleration(), move.range(),
             4, 6, move.duration(), move.costPerSecond(), move.fixedCost(), move.priority(),
             move.metric(), move.contact(), move.endpoints());
@@ -260,7 +260,7 @@ public final class MixedContract {
                                   boolean resolved) {
         var request = orient(fixture(4096, 4_000_000, 4), mode);
         if (smoothing) {
-            request = smoothingFixture(request, resolved);
+            request = smoothingFixture(request);
         }
         var ground = request.ground();
         var world = new Host();

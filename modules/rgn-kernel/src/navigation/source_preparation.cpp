@@ -75,19 +75,32 @@ void select(std::span<const std::string_view> keys,
             std::pmr::vector<MovementChoice>& choices,
             WorkBudget& work) {
     choices.reserve(keys.size());
-    // R role keys, M selected entries, K key bytes: O(R*M*K + R²) charged
-    // comparisons and O(R) scratch. No inherited index or per-agent key copy.
+    // R role keys, M selected entries, K compared key bytes, D durations:
+    // O(R*M*K + R²*D) charged comparisons, O(R) scratch. Distinct ordered
+    // generations may share one immutable model. Never union distances and
+    // durations: that would create proposals the caller did not declare.
     // Model/entry/allocator callbacks and their storage are separate.
     for (const auto key : keys) {
         const auto choice = lookup(profile, key, work);
-        charge(work, choices.size());
-        require(std::none_of(choices.begin(),
-                             choices.end(),
-                             [&](const auto& used) { return used.model == choice.model; }),
+        for (const auto& used : choices) {
+            charge(work);
+            if (used.model != choice.model)
+                continue;
+            charge(work);
+            if (used.maximumDistance != choice.maximumDistance)
+                continue;
+            charge(work);
+            if (used.durations.size() != choice.durations.size())
+                continue;
+            charge(work, choice.durations.size());
+            require(
+                !std::equal(used.durations.begin(), used.durations.end(), choice.durations.begin()),
                 NavigationIssue::invalidSettings);
+        }
         choices.push_back(choice);
     }
 }
+
 MovementChoice transferChoice(const NavigationConfiguration& profile,
                               const NavigationSourceTransfer& transfer,
                               WorkBudget& work) {
@@ -390,8 +403,8 @@ NavigationProblem checkNavigationSourceSelection(const NavigationConfiguration& 
     try {
         static_cast<void>(selectionShape(input, work));
         require(profile.hasMovements(), NavigationIssue::invalidSettings);
-        // R role/transfer references, M entries, K compared bytes: the shared
-        // selection kernels charge O(R*M*K + R²) work. O(R) temporary choices
+        // R role/transfer references, M entries, K compared bytes, D durations:
+        // shared selection kernels charge O(R*M*K + R²*D) work. O(R) temporary choices
         // under the explicit scratch quota, zero retained payload. Geometry,
         // models, allocator metadata and the later opening are separate.
         std::pmr::vector<MovementChoice> choices(&scratch);

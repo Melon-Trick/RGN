@@ -4121,3 +4121,83 @@ OMPL, MoveIt, Detour et LPA* restent les motivations de
 références de binding ; elles ne constituent pas des preuves de notre code.
 [Contrat](kernel.md#profile-composition-transport),
 [validation ciblée et limites](build.md#profile-composition-transport).
+
+<a id="raw-composition-transport"></a>
+## Entrées mixtes sans profil sur le service commun — T172 P36f2d
+
+U04/U07/U19/U20/U25 imposent un seul kernel avec configurations et ressources
+explicites, mouvements hôtes et bindings issus du C++. Les entrées raw historiques
+sont conservées comme adaptations de données : descriptions reçues → catalogue et
+configuration natifs possédés → même openComposition que les entrées à profil →
+précontrôle puis NavigationBuilder::composition. MixedSource/MixedPort/MixedPorts,
+join et les appels de génération Ground/Volume sont retirés du transport mixte.
+Le fichier et ses registrations restent utiles pour les API C/Java existantes.
+
+Les références privées sont les ordinaux décimaux des descriptions : rôles Ground,
+rôles Volume, départ et arrivée. Aucun nom d'action réservé ni mouvement par défaut.
+Les clés/durées sont possédées par les propriétaires natifs après ouverture. Le
+sampler reste lié au corps et indépendant des validators live/snapshot, sans copie
+de géométrie ni protocole d'autorité ajouté.
+
+movementBuilder::description valide/canonise les données. Un index temporaire trié
+par révision/ordinal partage un modèle immuable seulement pour des descriptions
+canoniques exactement égales. Même identité/révision et descriptions différentes :
+refus. Les records natifs ont une égalité typée, sans memcmp/padding ou epsilon.
+Le catalogue garde son garde de conflits entre objets différents ; aucune révision
+n'est fabriquée dans la production. Les générations sont propres aux références.
+
+La conversion utilise des vecteurs PMR réservés sous inputBytes. Le préflight
+borne séparément wire et payloads convertis, avec clés/ordres/descriptions/vues,
+triangles, variantes et ports/liens fixes. N références et D octets de clés :
+O(N log N + D) travail chargé, O(N+D) temporaire ; tri interrompu à l'épuisement
+sans stable_sort à buffer non borné. Les lignes/sort indices sont libérés avant
+la préparation de géométrie. Catalogue et résolution ont chacun leur cap local
+inputBytes, sous propriétaires natifs et upstream new_delete survivant aux plans.
+Ces trois plafonds locaux ne sont pas un plafond RSS global. Contrôles standards,
+metadata d'allocateur et au plus movementChoices modèles de taille structurelle
+restent déclarés séparément. Aucun PMR de pile n'est retenu par la configuration.
+Les géométries/sources ont leurs caps additionnels, et la composition conserve la
+somme vérifiée des deux sourceBytes et inputBytes avec scratch Volume.
+
+GDB a identifié une ancienne ambiguïté du fixture de lissage : (4,1) décrivait à
+la fois un transfert et un modèle Volume de limites/support différents. L'entrée
+ambiguë devient un refus explicite avant callbacks. Le parcours valide utilise
+Volume (5,2) pour ses limites de lissage modifiées, aussi dans Java. Les refus de
+lisser avec le transfert, les caps et protections physiques restent exercés.
+Ne pas contourner un garde de production pour conserver une identité incohérente.
+
+L'audit révèle aussi un cas à conserver : plusieurs générations distinctes du
+même modèle dans un rôle. Le select natif accepte maintenant ces choix séparés,
+avec IDs/ordinaux propres ; il refuse le même modèle + même maximumDistance + même
+liste ordonnée de durées. Ne jamais fusionner horizon maximal et liste de durées,
+ce qui créerait des couples non fournis. R références, M entrées, K octets et D
+durées : O(R*M*K + R²*D) comparaisons chargées, O(R) scratch. Aucun cache retenu.
+Ce calcul commun sert au précontrôle et à la préparation. Il remplace la règle
+antérieure plus stricte qui refusait tout modèle répété dans un rôle.
+
+Sources primaires indépendantes relues le 10 novembre 2026 :
+
+1. [SWIG C target](https://www.swig.org/Doc4.3/C.html) motive la conversion des
+   inputs et la délégation C→C++, sans solveur dans le binding.
+2. [C++ Core Guidelines R.1/I.26](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
+   motive RAII et frontière ABI, sans prescrire nos valeurs de plafond.
+3. [Boost.Flyweight key/value](https://www.boost.org/doc/libs/master/libs/flyweight/doc/tutorial/key_value.html)
+   motive le partage d'une valeur immuable pour une identité ; pas de Boost,
+   factory statique ou cache global introduit. Partage local à la normalisation.
+4. [SEI CERT ERR59-CPP](https://cmu-sei.github.io/secure-coding-standards/sei-cert-cpp-coding-standard/rules/exceptions-and-error-handling-err/err59-cpp/)
+   motive les erreurs traduites avant la frontière d'exécution incompatible.
+
+Pour les générations : Boost motive le modèle partagé,
+[OMPL StatePropagator](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html)
+relie contrôle et durée, et [NetworkX MultiDiGraph](https://networkx.org/documentation/stable/reference/classes/multidigraph.html)
+conserve des arêtes dirigées parallèles avec leurs clés/attributs. Ces trois
+références motivent par inférence la séparation modèle/génération/arête, sans
+prouver nos coûts ou notre validation physique. Aucune dépendance ajoutée.
+
+Alternatives écartées : continuer le join C, recopier la physique en Java, fabriquer
+une révision par référence, accepter des objets incohérents dans le catalogue,
+refuser les générations déjà représentables, former leur produit cartésien ou
+augmenter un cap après échec. La surface générale à ports arbitraires/contexte et
+les modèles hôtes non exposés restent au backlog.
+[Contrat](kernel.md#raw-composition-transport),
+[validation et limites](build.md#raw-composition-transport).

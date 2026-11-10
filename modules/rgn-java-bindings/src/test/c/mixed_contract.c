@@ -256,7 +256,8 @@ static RgnStatus openSmoothed(const RgnMixedInput* input,
                               RgnPlan** plan,
                               RgnPlanReport* report) {
     const RgnMove ground = motion(3, rgnContinuousSupport, rgnSupportRequired, 4);
-    RgnVolumeMove volume = {motion(4, rgnEndpointSupport, rgnSupportForbidden, 10), 40};
+    RgnVolumeMove volume = {motion(5, rgnEndpointSupport, rgnSupportForbidden, 10), 40};
+    volume.movement.model.revision = 2;
     // Search legs have a shorter generation reach than the model's actual
     // capabilities. Smoothing may combine the two air legs into one.
     volume.movement.generationDistance = 6;
@@ -292,12 +293,11 @@ static void smoothMixed(RgnPlan* plan, Host* host, RgnPlanReport* planning) {
     require(planning->phases == 6 && planning->duration == 12,
             "two eligible air legs before smoothing");
     RgnPhase takeoff, landing, firstAir;
-    require(rgnPlanPhase(plan, 1, &takeoff) == rgnReady
-                && rgnPlanPhase(plan, 4, &landing) == rgnReady
-                && rgnPlanPhase(plan, 2, &firstAir) == rgnReady
-                && takeoff.model.identity == firstAir.model.identity
-                && takeoff.model.revision == firstAir.model.revision,
-            "capture both declared transfers");
+    require(
+        rgnPlanPhase(plan, 1, &takeoff) == rgnReady && rgnPlanPhase(plan, 4, &landing) == rgnReady
+            && rgnPlanPhase(plan, 2, &firstAir) == rgnReady
+            && takeoff.model.identity != firstAir.model.identity && firstAir.model.revision == 2,
+        "capture both declared transfers");
     RgnRevision sequence;
     require(rgnPlanSmoothingRevision(plan, &sequence) == rgnReady,
             "read the mixed proposal version");
@@ -373,7 +373,7 @@ static void journey(int interrupt, enum FrameCase mode, int smoothing) {
             "five exact mixed phases");
     for (uint64_t i = 0; i < planning.phases; ++i) {
         RgnPhase phase;
-        const uint64_t expectedModel = i == 4 ? 3 : (i == 2 && smoothing ? 4 : i + 3);
+        const uint64_t expectedModel = i == 4 ? 3 : i + 3;
         require(rgnPlanPhase(plan, i, &phase) == rgnReady && phase.model.identity == expectedModel,
                 "path uses ground, both declared ports, and Volume in order");
         if (i == 2 && mode != translated) {
@@ -721,7 +721,159 @@ static void mixedSession(void) {
     require(rgnPlanDestroy(plan) == rgnReady, "mixed session destroys after no-path");
 }
 
+static void rawNormalization(void) {
+    RgnMixedInput input = fixture();
+    input.arrival.transfer = input.departure.transfer;
+    input.arrival.transfer.duration = 1.5;
+    input.arrival.transfer.generationDistance = 0;
+    Host host = {.localBounds = input.volume.localBounds};
+    const RgnMixedHost callbacks = {sample, classify, validate, &host};
+    RgnPlan* plan = NULL;
+    RgnPlanReport report;
+    RgnStatus status = prepare(&input, NULL, &callbacks, &plan, &report);
+    require(status == rgnPlanning && plan, "raw aliases share one immutable model identity");
+    const uint64_t openingWork = report.work;
+    status = finish(plan, &report, status);
+    RgnPhase leaving, entering;
+    require(status == rgnReady && report.phases == 5 && report.duration == 9.5
+                && rgnPlanPhase(plan, 1, &leaving) == rgnReady
+                && rgnPlanPhase(plan, 3, &entering) == rgnReady
+                && leaving.model.identity == entering.model.identity
+                && leaving.model.revision == entering.model.revision && leaving.duration == 2
+                && entering.duration == 1.5,
+            "shared raw model keeps separate transfer durations and generation horizons");
+    require(rgnPlanDestroy(plan) == rgnReady, "release normalized model owners after preparation");
+    input.ground.work = openingWork;
+    require(prepare(&input, NULL, &callbacks, &plan, &report) == rgnPlanning && plan
+                && report.work == openingWork,
+            "raw normalization accepts exact opening credits");
+    require(rgnPlanDestroy(plan) == rgnReady, "retire exact raw opening");
+    --input.ground.work;
+    require(prepare(&input, NULL, &callbacks, &plan, &report) == rgnWorkLimit && !plan,
+            "raw normalization refuses one opening credit short");
+    input.ground.work = fixture().ground.work;
+    uint64_t lower = 0, upper = input.ground.inputBytes;
+    while (upper - lower > 1) {
+        const uint64_t middle = lower + (upper - lower) / 2;
+        input.ground.inputBytes = middle;
+        const RgnStatus tested = prepare(&input, NULL, &callbacks, &plan, &report);
+        require(tested == rgnPlanning || tested == rgnMemoryLimit,
+                "raw input-cap boundary has explicit outcomes");
+        if (tested == rgnPlanning) {
+            require(plan && rgnPlanDestroy(plan) == rgnReady, "release bounded raw probe");
+            upper = middle;
+        } else {
+            require(!plan, "memory-limited raw probe publishes no plan");
+            lower = middle;
+        }
+    }
+    input.ground.inputBytes = upper;
+    require(prepare(&input, NULL, &callbacks, &plan, &report) == rgnPlanning && plan,
+            "raw input cap exact boundary");
+    require(rgnPlanDestroy(plan) == rgnReady, "release exact raw input-cap opening");
+    input.ground.inputBytes = upper - 1;
+    require(prepare(&input, NULL, &callbacks, &plan, &report) == rgnMemoryLimit && !plan,
+            "raw input cap one byte short");
+    input.ground.inputBytes = fixture().ground.inputBytes;
+    for (unsigned scenario = 0; scenario < 3; ++scenario) {
+        RgnMixedInput refused = input;
+        RgnStatus expected = rgnInvalid;
+        if (scenario == 0)
+            refused.arrival.transfer.speed -= 1;
+        else if (scenario == 1) {
+            refused.ground.sourceBytes = UINT64_MAX;
+            expected = rgnMemoryLimit;
+        } else {
+            refused.ground.work = 20;
+            expected = rgnWorkLimit;
+        }
+        Host untouched = {.localBounds = input.volume.localBounds};
+        const RgnMixedHost refusing = {sample, classify, validate, &untouched};
+        require(prepare(&refused, NULL, &refusing, &plan, &report) == expected && !plan
+                    && !untouched.samples && !untouched.classifications && !untouched.validations,
+                "raw conflicts, overflow and exhausted setup refuse before host queries");
+    }
+    // The retired smoothing fixture aliased (4,1) across incompatible
+    // transfer and free-space declarations. Refuse it before world queries.
+    const RgnMixedInput ambiguous = fixture();
+    const RgnMove groundMove = motion(3, rgnContinuousSupport, rgnSupportRequired, 4);
+    const RgnVolumeMove different = {motion(4, rgnEndpointSupport, rgnSupportForbidden, 10), 40};
+    Host untouched = {.localBounds = ambiguous.volume.localBounds};
+    const RgnMixedHost rejected = {sample, classify, validate, &untouched};
+    require(rgnMixedPlan(&ambiguous,
+                         platforms,
+                         4,
+                         &groundMove,
+                         1,
+                         &variant,
+                         1,
+                         &different,
+                         1,
+                         &rejected,
+                         &plan,
+                         &report)
+                    == rgnInvalid
+                && !plan && !untouched.samples && !untouched.classifications
+                && !untouched.validations,
+            "incompatible declarations cannot share a model revision across domains");
+    RgnMixedInput variantsInput = fixture();
+    variantsInput.ground.initial.position.x = .5;
+    variantsInput.departure.ground.position.x = 3.5;
+    variantsInput.ground.movementChoices = 5;
+    RgnMove choices[] = {groundMove, groundMove};
+    choices[1].generationDistance = 2;
+    choices[1].duration = 1;
+    const RgnVolumeMove air = {motion(5, rgnEndpointSupport, rgnSupportForbidden, 10), 40};
+    Host variantsHost = {.localBounds = variantsInput.volume.localBounds};
+    const RgnMixedHost shared = {sample, classify, validate, &variantsHost};
+    status = rgnMixedPlan(
+        &variantsInput, platforms, 4, choices, 2, &variant, 1, &air, 1, &shared, &plan, &report);
+    require(status == rgnPlanning && plan, "distinct raw generations may share one model");
+    require(finish(plan, &report, status) == rgnReady && report.duration == 9,
+            "separate horizon-duration pairs exclude an invented shorter route");
+    for (uint64_t i = 0; i < report.phases; ++i) {
+        RgnPhase phase;
+        require(rgnPlanPhase(plan, i, &phase) == rgnReady, "read generation provenance witness");
+        if (phase.model.identity == 3 && phase.duration == 1) {
+            const double dx = phase.terminal.position.x - phase.initial.position.x;
+            const double dz = phase.terminal.position.z - phase.initial.position.z;
+            require(dx * dx + dz * dz <= 4, "one-second generation retains its two-unit horizon");
+        }
+    }
+    require(rgnPlanDestroy(plan) == rgnReady, "release variant generations");
+    choices[1].generationDistance = choices[0].generationDistance;
+    status = rgnMixedPlan(
+        &variantsInput, platforms, 4, choices, 2, &variant, 1, &air, 1, &shared, &plan, &report);
+    require(status == rgnPlanning && plan && finish(plan, &report, status) == rgnReady
+                && report.duration == 8,
+            "a distinct one-second duration at the same horizon remains explicitly available");
+    require(rgnPlanDestroy(plan) == rgnReady, "release duration-only variant");
+    choices[1] = choices[0];
+    Host repeatedHost = {.localBounds = variantsInput.volume.localBounds};
+    const RgnMixedHost repeated = {sample, classify, validate, &repeatedHost};
+    require(rgnMixedPlan(&variantsInput,
+                         platforms,
+                         4,
+                         choices,
+                         2,
+                         &variant,
+                         1,
+                         &air,
+                         1,
+                         &repeated,
+                         &plan,
+                         &report)
+                    == rgnInvalid
+                && !plan && !repeatedHost.samples && !repeatedHost.classifications
+                && !repeatedHost.validations,
+            "identical generation aliases remain a refusal before host queries");
+    printf("raw normalization opening-work=%llu minimum-input-bytes=%llu\n",
+           (unsigned long long)openingWork,
+           (unsigned long long)upper);
+}
+
 int main(void) {
+    rawNormalization();
     mixedSession();
     journey(0, translated, 0);
     journey(1, translated, 0);

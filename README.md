@@ -52,8 +52,10 @@ Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) peuvent
 [composition native sous profil résolu](docs/build.md#native-source-composition)
 prépare maintenant Ground/Volume et leurs transferts par le même service pour
 les plans et sessions. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
-utilisent ce même service natif. Les entrées historiques sans profil, la surface
-générale à ports/contexte et les modèles hôtes non exposés restent ouverts.
+utilisent ce même service natif, comme les [entrées historiques sans profil](docs/build.md#raw-composition-transport).
+Le transport mixte ne construit plus de graphe ; les modèles immuables partagés
+gardent leurs générations distinctes. La surface générale à ports/contexte et
+les modèles hôtes non exposés restent ouverts.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)

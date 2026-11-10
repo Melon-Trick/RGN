@@ -7,10 +7,13 @@ dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#jav
 ABI **7** explicite. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
 possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
-utilisent ce service ; les anciennes entrées sans profil, la surface générale à
-ports/contexte, les modèles hôtes non exposés et le reste du grand DSL restent ouverts.
+utilisent ce service, comme les [entrées historiques sans profil](docs/build.md#raw-composition-transport),
+sans générateur/join dans le transport mixte. Les générations distinctes d'un même
+modèle sont conservées. La surface générale à ports/contexte, les modèles hôtes
+non exposés et le reste du grand DSL restent ouverts.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
-qualifiés (52 contrôles ciblés par OS), sans fermer le raccord mixte sous profil.
+qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
+sont décrits ci-dessus.
 Le compteur global reste **17/22**.
 
 État du 10 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).

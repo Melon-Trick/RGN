@@ -13608,8 +13608,10 @@ Le service privé prepareSource est commun aux ouvertures statique/session et au
 anciens générateurs Ground/Volume. Il conserve la configuration effective ; aucune
 projection withoutMovementSelection n'est nécessaire dans ce chemin natif. Les
 clés, modèles, paramètres, coûts/priorités et durées sont ceux du catalogue résolu,
-y compris les surcharges. Les clés absentes/non sélectionnées, doublons de rôle,
-durées interdites et révisions de modèle périmées sont refusés. Un transfert
+y compris les surcharges. Les clés absentes/non sélectionnées, générations
+identiques dans un rôle, durées interdites et révisions de modèle périmées sont
+refusées. Des générations distinctes du même modèle gardent leurs propres couples
+horizon/durées, sans les fusionner. Un transfert
 explicitement fourni garde la physique complète de son modèle ; le rayon de
 génération automatique n'est pas une limite physique implicite de ce lien.
 
@@ -13647,8 +13649,8 @@ existante. Aucun nouveau propriétaire d'exécution ni renouvellement implicite.
 [Décisions et sources](architecture.md#native-source-composition),
 [preuves ciblées et limites](build.md#native-source-composition).
 Les sources avancées/régionales sous catalogue restent explicitement refusées.
-Les ouvertures mixtes à profil passent maintenant par ce raccord ; le transport
-raw et la surface générale C/Java restent à migrer/exposer.
+Les ouvertures mixtes à profil et les [entrées raw](#raw-composition-transport)
+passent par ce raccord ; la surface générale C/Java reste à exposer.
 
 <a id="profile-composition-transport"></a>
 ### Précontrôle de sélection et ouvertures mixtes à profil
@@ -13675,3 +13677,29 @@ directement, avec ses ports/contexte, sans prétendre que ce DTO les expose déj
 
 [Décisions et trois sources indépendantes](architecture.md#profile-composition-transport),
 [preuves et limites](build.md#profile-composition-transport).
+
+<a id="raw-composition-transport"></a>
+### Normalisation des entrées mixtes historiques
+
+rgnMixedPlan/InFrame/WithSmoothing normalisent leurs descriptions vers le catalogue
+et la configuration natifs, puis utilisent le même service de composition que les
+ouvertures à profil. Aucune source/join n'est construit dans le transport mixte.
+Les mouvements reçus et leurs générations restent la sélection explicite de cet
+appel. Clés et durées sont possédées après retour ; le PMR temporaire est retiré.
+
+Une révision réutilisée exige la même description canonique et le même modèle
+immuable partagé ; une différence de physique/coût/support est refusée avant les
+requêtes hôtes. Les générations distinctes peuvent partager ce modèle dans un
+rôle. Elles restent des choix distincts : aucune union d'horizons/durées ne crée
+de proposition. Seule une génération exactement identique (modèle, distance,
+liste ordonnée des durées) est refusée comme doublon. Le précontrôle et l'ouverture
+appliquent ce même calcul sous les plafonds explicites et la validation physique.
+
+La conversion, le catalogue et la résolution disposent chacun d'un cap local
+inputBytes : trois propriétaires, pas une promesse RSS. Modèles/contrôles standards,
+providers et sources ont leurs bornes séparées déclarées. Pas d'augmentation
+implicite, de retry ou de second propriétaire d'exécution ; ABI C inchangée.
+La surface générale à ports arbitraires/contexte et les modèles hôtes non exposés
+restent à raccorder dans les bindings.
+[Décisions et sources](architecture.md#raw-composition-transport),
+[preuves et limites](build.md#raw-composition-transport).

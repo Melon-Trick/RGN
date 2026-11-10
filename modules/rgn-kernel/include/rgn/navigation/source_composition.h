@@ -71,6 +71,8 @@ struct NavigationSourceCompositionStatistics {
 // Transfers are cross-domain directed proposals using resolved catalogue keys
 // and allowed durations. Generation distance applies to automatic neighbors;
 // explicit transfer physics still requires the common model/body validator.
+// Distinct role generations may share an immutable model; identical model +
+// distance + ordered durations are refused. No distance/duration union.
 struct NavigationSourceComposition {
     std::optional<NavigationGroundDomain> ground;
     std::optional<NavigationVolumeDomain> volume;

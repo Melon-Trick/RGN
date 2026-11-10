@@ -15,21 +15,25 @@ enum class EndpointSupport {
 };
 struct MovementLimits {
     double maximumSpeed, maximumAcceleration, maximumRange, maximumDuration;
+    bool operator==(const MovementLimits&) const noexcept = default;
 };
 struct MovementObjective {
     double costPerSecond, fixedCost;
     int priority;
+    bool operator==(const MovementObjective&) const noexcept = default;
 };
 // Signed axis quantities; infinite bounds explicitly mean unbounded. Observed
 // values must still be finite. NaN/reversed intervals are invalid configuration.
 struct MovementInterval {
     double minimum, maximum;
+    bool operator==(const MovementInterval&) const noexcept = default;
 };
 struct GravityTransfer {
     // Axis points against the world's uniform gravity. Velocity intervals bound
     // actual departure/arrival speeds, NOT just impulse deltas. Changes are
     // separate constraints; the host must approve/apply their physical effects.
     MovementInterval departureVelocity, arrivalVelocity, initialChange, terminalChange;
+    bool operator==(const GravityTransfer&) const noexcept = default;
 };
 struct MovementDescription {
     MovementLimits limits;
@@ -47,6 +51,7 @@ struct MovementDescription {
     // A changing hostState needs the pose service of the current physical
     // view. Equal endpoint identities retain the constant-state segment.
     bool poseFromWorld{};
+    bool operator==(const MovementDescription&) const noexcept = default;
 };
 struct MovementCreation {
     MovementStatus status;

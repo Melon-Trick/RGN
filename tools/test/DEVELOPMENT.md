@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P36f2d, cibler C `^rgn[.]java-mixed-(contract|parity-native)$` et JVM
+`:rgn-java-bindings:testMixedJava` / `testMixedParityJava`, puis cinq catégories
+natives `navigation-source-*` directement consommées. Cinq catégories : parcours
+raw/profil et lissage ; identités partagées/conflits et données possédées ; quotas
+et grants exacts/moins un, overflow et tri épuisé ; frames ; physique/autorité.
+Le contrat C réutilise son fixture pour deux transferts de même modèle/révision,
+durées et horizons distincts, conflit de description avant callbacks, bornes
+explicites de mémoire et de travail. Aucune campagne générale ni nouveau SDK.
+
 Pour P36f2c, cibler `^rgn[.]java-mixed-(contract|parity-native)$`, les tâches JVM
 `:rgn-java-bindings:testMixedJava` et `:rgn-java-bindings:testMixedParityJava`,
 plus les cinq `navigation-source-*` du service natif consommé. Le contrat C garde
