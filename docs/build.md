@@ -10519,3 +10519,25 @@ Limites : corpus hôte déterministe, pas une qualification Minecraft ni de tout
 physique/forme de corps. La composition mixte native avec catalogue résolu,
 les modèles hôtes non exposés et le reste du grand DSL restent ouverts. Aucun
 pourcentage de maturité ou clôture d'une obligation globale n'est déduit de ce lot.
+
+<a id="volume-exact-prefix-oracle"></a>
+## Oracle des préfixes de coût géométriques Volume
+
+Le 10 novembre 2026, la régression ciblée volume-search-routes retrouve une
+assertion antérieure incompatible avec les coûts exacts déjà utilisés par la
+recherche : le test additionne les doubles en arrondissant après chaque arête,
+alors que les préfixes publiés arrondissent leur somme exacte une seule fois.
+Au préfixe 14 : valeur publiée 19.916079783099615, somme itérative
+19.916079783099619. Aucun coût/algorithme de production n'est corrigé pour cela.
+
+Le défaut est reproduit en compilant le header VolumeSearchSpace, son source et
+le test depuis HEAD 3505eaea3, liés au même noyau de recherche inchangé. Le petit
+répertoire temporaire du témoin sous l'arbre Windows existant est vérifié puis
+supprimé ; aucun second SDK ou arbre de build n'est conservé.
+
+Le test emploie maintenant le CostOracle bitset indépendant déjà utilisé par les
+tests search/cost. Il vérifie chaque préfixe et le coût final par égalité exacte
+après un seul arrondi, sans epsilon ajouté ni calcul de production réutilisé.
+Les cinq catégories volume-search (routes, anchors, availability, validity,
+resources) passent sur Windows et Linux dans les arbres existants, comme les
+consommateurs directs sélectionnés lors du travail sur les ports Volume.

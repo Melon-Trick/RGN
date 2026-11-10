@@ -2,6 +2,7 @@
 #include <rgn/planning/volume_search.h>
 #include <rgn/planning/search_registry.h>
 #include "support/tracking_resource.h"
+#include "support/cost_oracle.h"
 #include "support/volume_scene.h"
 #include <algorithm>
 #include <array>
@@ -134,19 +135,21 @@ Route route(VolumeSearchSpace& source, WorkBudget& work, Memory& memory, std::ui
     std::vector<SearchPathStep> path(result.report.pathSize);
     require(search->copyPath(path) == SearchCopyStatus::copied, "whole graph path copy");
     WorkContext context{work, memory};
-    double cost = 0;
+    rgn_tests::CostOracle cost(0);
     for (std::size_t i = 0; i < path.size(); ++i) {
         const auto point = source.position(path[i].state, context);
         require(point.status == SearchSourceStatus::ready && point.position, "path state position");
         if (i) {
             require(path[i].action == SearchAction{path[i].state.value},
                     "action enters its target state");
-            cost += (*point.position - result.points.back()).length();
+            cost = cost + rgn_tests::CostOracle((*point.position - result.points.back()).length());
         }
-        require(path[i].cost == cost, "cost follows exact anchor/center positions");
+        require(path[i].cost == cost.rounded(),
+                "prefix rounds the independent exact sum of anchor/center edge costs once");
         result.points.push_back(*point.position);
     }
-    require(path.front().state == VolumeSearchSpace::initialState() && cost == result.report.cost,
+    require(path.front().state == VolumeSearchSpace::initialState()
+                && cost.rounded() == result.report.cost,
             "complete path cost/start");
     return result;
 }
