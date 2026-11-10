@@ -141,7 +141,7 @@ d'exécution dans le `PATH` comme pour les tests du kernel.
 cmake -S modules/rgn-kernel/tests/bindings -B <banc> -G Ninja -DRGNKernel_DIR=<export-kernel> -DCMAKE_BUILD_TYPE=Release
 cmake --build <banc>
 ctest --test-dir <banc> --output-on-failure -V
-python modules/rgn-kernel/tests/bindings/run.py --probe-dir <banc> --jdk <jdk25> --jdk21 <jdk21> --jextract <jextract25> --measure
+python modules/rgn-kernel/tests/bindings/run.py --probe-dir <banc> --jdk <jdk25> --jdk21 <jdk21> --jextract <jextract 25> --measure
 ```
 
 Le générateur d'essai est jextract `25-jextract+2-4`, compilé
@@ -9944,8 +9944,8 @@ Qualification C dans rgn_java_navigation_context_contract :
 Deux régressions C directes : rgn.java-ground-contract et rgn.java-volume-contract,
 qui exercent aussi les anciens terminaux de session. Les mêmes arbres existants
 Windows/Linux sont conservés, sans nouveau package SDK. Les signatures/records
-C sont additifs, aucun layout existant ni numéro ABI 5 changé. La liste jextract
-et la façade Java de ces nouveaux owners restent à exposer ; ne pas confondre
+C sont additifs, aucun layout existant ni numéro ABI 5 changé. Le [raccord Java P36d2](#java-native-context-chain) expose ensuite ces owners ;
+au terme de cette seule tranche C, ne pas confondre
 ces contrats C avec une qualification JVM du nouveau chaînage.
 
 ```text
@@ -9981,3 +9981,124 @@ actifs. Ne les retirer qu'avec leur migration effective et les registrations.
 Le grand DSL et la parité complète restent ouverts. following/recovery/afterStop,
 orientation et contexte mixte gardent leurs écarts de transport explicites.
 remaining.md demeure 17/22 ; aucune obligation large n'est cochée par ces sept tests.
+
+<a id="java-native-context-chain"></a>
+## Chaîne Java des contextes/requêtes natifs — P36d2
+
+[Décision, alternatives et sources](architecture.md#java-native-context-chain).
+NavigationContext et AgentPlanRequest sous rgn.navigation.context exposent les
+owners C++ par les fonctions C qualifiées. Implémentations sous
+internal.runtime.context, encodage sous internal.transport.context. Aucun
+algorithme Java ni nouveau NativePlan/session. Le chargement explicite de la
+bibliothèque ne requiert plus d'instancier un planner Ground pour ce chaînage.
+
+```java
+NavigationContext.load(library);
+try (var navigation = NavigationContext.ground(groundSetup, sampler, setupLimits);
+     var request = navigation.agent(body, requestLimits)) {
+    try (var profile = configuredProfile()) {
+        request.usingProfile(profile);
+    }
+    request.in(currentWorld).planning(planningWorld).from(initial).goal(destination);
+    try (var session = request.openSession(revisions, planningWork)) {
+        // advance, admission explicite, puis commandes/reçus existants.
+    }
+}
+```
+
+L'hôte fournit Ground (mesh/frame/source/quotas) ou Volume (domaine/variantes/
+source/quotas), sampler/classify, corps et validateurs. Les données géométriques
+sont consommées une fois, puis partagées par le contexte natif. Le classify n'est
+pas retenu après création ; le sampler Ground reste dans une scope jusqu'à la
+fermeture du contexte et de ses dépendants. Le profil est réellement copié en
+snapshot C++ lors de usingProfile : son wrapper Java peut être fermé avant open.
+
+Les setters in/planning ont chacun une scope remplaçable. Les records sont copiés
+par C, les stubs restent empruntés : publier la nouvelle scope seulement après
+succès C, retirer l'ancienne ensuite, libérer la remplaçante sur refus. Au plus
+deux scopes retenues, ancien+nouveau pendant une publication, sans historique.
+Les nouveaux stubs ne sont même pas créés si le record dépasse maximumWireBytes.
+
+Un NativePlan retient explicitement la requête Java, qui retient le contexte.
+La racine est retirée après destruction C réussie, avec reachabilityFence en fin
+de scope native, y compris refus de fermeture. Une fermeture refusée garde toutes
+les arenas. Le nouveau NativeNavigationSession réutilise cet owner et le même
+protocole de snapshot/remplacement déjà présent. Aucun Cleaner/GC ne remplace
+close : plans/sessions puis requête puis contexte. Le test sous GC vérifie la
+présence de la racine avec les appels physiques suivants ; ce seul passage GC
+ne constituerait pas une preuve suffisante sans le champ et les fences relus.
+
+HostCallbacks conserve ses comportements existants avec parent nul. La nouvelle
+requête utilise un parent unique pour les erreurs du sampler capturé. Deux sinks,
+lookup/reset O(1), nettoyage avant appel et erreurs de current/planning/sampler
+remontées avec leur cause Java. Le confinement owner-thread et CallGuard C restent
+les barrières finales ; création réentrante respecte les sorties C inchangées et
+rend le statut REENTRANT, pas un faux rapport READY.
+
+maximumWireBytes borne les records/arrays de conversion, séparément des grants,
+geometry/input/capture/search/sequence/sampling natifs. Les contrôles fixes des
+owners et le code/métadata des stubs JDK sont exclus du payload logique, ainsi que
+padding, VM et RSS. Profil et géométrie ne sont pas copiés par plan. Les sources
+commentent O(T) triangles, O(V) variantes et O(1) racines/scopes ; aucune nouvelle
+revendication de gain CPU ou RSS, FlameGraph conservé.
+
+jextract 25 local régénère les deux plateformes avec les douze nouvelles signatures
+et quatre records. La sonde profile_layout/NativeAbiContract vérifie aussi leurs
+tailles/alignements et offsets sélectionnés : ContextLimits.inputBytes,
+GroundGeometryInput.cells, ContextReport.status et AgentWorldInput.user. Les
+checks de layouts antérieurs et le refus d'une bibliothèque ABI incompatible
+restent en place. ABI 5 inchangée, additions seules. Pas de copie manuelle de layout.
+
+Cinq catégories JVM NavigationContextContract :
+
+- values : snapshots de profil après fermeture, endpoints/monde et deux plans
+  sur un setup ; aucune nouvelle classification Volume à l'ouverture.
+- ownership : refus de fermeture/mutation sous dépendance, thread, réentrance
+  depuis la validation et création imbriquée, racine Java gardée sous GC,
+  256 remplacements de chaque monde puis arrivée avec les derniers callbacks.
+- journeys : Ground/Volume × statique/LPA*, mêmes versions, admission distincte
+  et commandes intégrées par ExecutionDriver, sans affecter l'endpoint aux reçus.
+- resources : setup/wire/grant exact puis moins un, statique et session, zéro,
+  quotas de records du setter et aucun budget relevé implicitement.
+- epochs : exceptions current/planning et sampler avec leur cause, nouvelle
+  demande explicite après erreur sans contamination, refus physique noPath,
+  snapshot ancien et classify synchrone refusé.
+
+Régressions Java directes GroundContract, GroundSessionContract et VolumeContract,
+avec leurs parcours, physique, trois stratégies incrémentales, reçus et reprises.
+Deux anciennes fixtures réutilisaient le builder consommé au premier terminal :
+correction ciblée en recréant explicitement un builder, sans changer la production
+ni retirer les assertions WORK_LIMIT/accélération/noPath. Les cinq C du contexte
+sont rejoués. Résultat du 10 novembre 2026 : **14 entrées distinctes par OS**,
+Windows/Linux : cinq nouveaux JVM + NativeAbi + trois régressions JVM + cinq C.
+Les répétitions de vérification ne gonflent pas ce compteur.
+
+```text
+./gradlew --offline --no-daemon :rgn-java-bindings:generateFfm -Prgn.jextract=<distribution25-locale>
+cmake --build <bindings> --parallel 2 --target rgn_java_profile_layout rgn_java_abi_mismatch
+ctest --test-dir <bindings> --output-on-failure --parallel 2 -R "^rgn[.]java-context-"
+./gradlew --offline --no-daemon :rgn-java-bindings:testNavigationContextValuesJava :rgn-java-bindings:testNavigationContextOwnershipJava :rgn-java-bindings:testNavigationContextJourneysJava :rgn-java-bindings:testNavigationContextResourcesJava :rgn-java-bindings:testNavigationContextEpochsJava :rgn-java-bindings:testNativeAbiJava :rgn-java-bindings:testGroundJava :rgn-java-bindings:testGroundSessionJava :rgn-java-bindings:testVolumeJava -x :rgn-kernel:buildNative -x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm
+```
+
+Sous Windows : gradlew.bat/JDK25. Sous Linux : JDK25 et project-cache-dir
+build/gradle/root/cache. Exclusions seulement après construction réelle des
+prérequis ; jextract, arbres et paquets existants réutilisés. Aucun paquet ajouté
+ou essai Studio/Paper pour ce lot. Mesures identiques sur les deux OS :
+
+| Cas | Setup natif (crédits) | Wire Java setup (octets) | Plan statique (crédits) | LPA* (crédits) |
+| --- | ---: | ---: | ---: | ---: |
+| Ground | 127966 | 496 | 756 | 46363 |
+| Volume uniforme | 5 | 304 | 126 | 496 |
+
+Ce sont des compteurs de ces cas, pas une comparaison CPU ni une borne générale.
+Les limites exactes puis insuffisantes sont qualifiées séparément pour ces champs.
+Formatage Java clang-format 22 idempotent et tokens conservés sur douze fichiers
+modifiés (anciennes fixtures limitées à leurs méthodes) ; C/C++ 476 conformes.
+Nommage clang-tidy 22 : sonde C seule parsée, zéro diagnostic, 474 fichiers hors
+audit ; ne pas en déduire une revue de toutes les branches/propriétaires.
+
+Les profils orientés, afterStop et le contexte mixte ne sont pas encore exposés
+par cette nouvelle chaîne. Les services Java directs déjà disponibles restent
+actifs. Les sous-chaînes following/execution/recovery natives et la parité complète
+restent à raccorder ; ce lot ne ferme ni T172 ni les cinq obligations globales
+(remaining 17/22). Steering utilisateur, licences et intégrations conservés.

@@ -3361,3 +3361,88 @@ retenu : un SVO uniforme a légitimement zéro table dynamique, sans être un mo
 sont partagés/copieurs de valeurs pour les rapports ; le choix de planification
 et sa validation restent ceux de AgentPlanRequest.
 [Contrat, commandes et preuves ciblées](build.md#native-context-transport).
+
+<a id="java-native-context-chain"></a>
+## Façade Java des contextes et requêtes C++ — P36d2
+
+Le transport du contexte possède déjà les vrais owners du kernel. U19/U25 demandent
+leur exposition fluide en Java, avec les mêmes snapshots, quotas, erreurs et
+mondes courant/planning. La façade doit protéger les callbacks empruntés sans
+copier la navigation, ni transformer une arena en propriétaire natif implicite.
+
+### Décision enregistrée avant code
+
+L'audit trouve NativePlan/NativeNavigationSession, ProfileAccess et les adaptateurs
+GroundHostWire/VolumeHostWire déjà utilisés. Les réutiliser. Le seul allocator
+borné actuel (SteeringWire) mélange aussi les clés/arbres de steering ; la nouvelle
+conversion n'en dépendra pas pour un simple comptage de payload.
+
+- D1 : contrats publics sous navigation.context : NavigationContext, requête
+  AgentPlanRequest fluide et leurs valeurs de setup/monde/quota/rapport. Types de
+  géométrie, profil, états et validateurs existants réutilisés ; implémentations
+  sous internal.runtime.context et conversion sous internal.transport.context.
+  Les records C sont générés depuis les signatures existantes, jamais recopiés.
+- D2 : chaque setter appelle son owner C. usingProfile emprunte ProfileAccess,
+  transmet le snapshot puis libère l'emprunt ; aucun wrapper de profil fermé
+  retenu. in/planning préparent chacun une arena de stub remplaçante, publient
+  seulement après succès C et ferment l'ancienne ; refus ferme la remplaçante.
+  Deux emplacements au maximum, sans liste de stubs historiques ni GC comme protocole.
+- D3 : un plan retient explicitement la requête Java ; celle-ci retient le
+  contexte. La racine du plan est retirée seulement après destruction C réussie.
+  Réutiliser NativePlan/NativeNavigationSession avec cette racine et le sink de
+  callbacks existant. Une reachabilityFence de la racine termine les scopes
+  d’appel pour empêcher son retrait anticipé par le JIT. Le sink de requête a au plus un parent (sampler du contexte)
+  pour remonter les exceptions et effacer les deux niveaux avant chaque appel.
+  Le confinement et CallGuard C restent la barrière finale de réentrance ; une
+  fermeture refusée garde toutes les arenas valides. Aucun second contrôleur.
+- D4 : payload de conversion compté par un petit SegmentAllocator local à la
+  famille, partagé par ses encodeurs contexte/requête. maximumWireBytes est public,
+  distinct des quotas C natifs. Les octets logiques des records/arrays sont comptés,
+  pas le padding/metadata VM ou la mémoire machine des stubs JDK. Le nombre de
+  stubs retenus est structurellement borné ; les contrôles fixes de NativePlan/
+  NativeNavigationSession gardent leur compte existant séparé. Zéro reste zéro.
+- D5 : génération jextract locale épinglée, whitelist des nouvelles signatures,
+  probe C/Java étendue aux tailles/alignements/offsets des nouveaux records. Pas
+  de changement des layouts existants ni du numéro ABI pour ces seules additions.
+  Les contextes orientés/mixtes et afterStop demeurent des écarts explicitement
+  ouverts ; les nouveaux terminaux n'inventent aucune capacité manquante.
+
+Temps/mémoire : O(T) encodage triangles ou O(V) variantes une fois au setup,
+aucune copie de géométrie/profil par ouverture. Setters et racines O(1), au plus
+ancien+nouveau stub lors d'un remplacement ; coûts d'upcall/JDK/host exclus et
+aucune affirmation RSS/CPU. Les ouvertures exécutent les solveurs natifs sous
+leurs grants explicites ; le payload Java ne relève pas le budget de recherche.
+
+Alternatives écartées : mini-planner Java, conserver un wrapper de profil au lieu
+du snapshot, arena globale, GC pour autoriser les callbacks, accumulation de
+stubs à chaque setter, nouveau NativePlan/session, réutiliser les clés de steering
+pour limiter des octets de géométrie. Les racines et scopes remplacent un nouveau
+framework de leases, sans changer le protocole C de fermeture sous dépendance.
+
+Sources primaires consultées le 10 novembre 2026 (trois travaux indépendants) :
+
+1. [Oracle/OpenJDK, Arena JDK25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+   et [Linker JDK25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+   confinement, invalidation à close et durée des stubs upcall. La
+   [Reference.reachabilityFence JDK25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ref/Reference.html#reachabilityFence(java.lang.Object))
+   fonde la conservation explicite de la racine pendant l'appel. Ces deux pages
+   constituent une seule source ; elles ne bornent pas les allocations de RGN.
+2. [C++ Core Guidelines R.34](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptrparam-owner) :
+   ownership effectivement partagé et distinction de pointeur emprunté ; un
+   propriétaire C++ ne conserve pas automatiquement une arena Java.
+3. [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+   invariants conservés après refus et publication d'une acquisition remplaçante.
+   Aucun rollback d'effet physique n'est déduit de ce principe.
+
+Cinq catégories JVM avant tests : values, ownership, journeys, resources, epochs.
+Les deux domaines et deux terminaux sont exercés ; ancienne et nouvelle API
+NativePlan/session en régression directe, layout/ABI et cinq contrats C du contexte.
+Pas de campagne globale Studio/Paper, ni nouveau paquet/copieur de SDK.
+
+La qualification directe retrouve deux fixtures antérieures incompatibles avec
+le contrat existant du builder consommé au premier terminal : GroundSessionContract
+réutilisait un builder après refus de budget ; VolumeContract le mutait après
+resolve. NativeProfileBuilder est resté inchangé. Les fixtures créent désormais
+un nouveau builder explicite, conservent WORK_LIMIT et les refus physiques,
+et vérifient aussi le refus de réutilisation du builder consommé.
+[Contrat, exemple et preuves ciblées](build.md#java-native-context-chain).

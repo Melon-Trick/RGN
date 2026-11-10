@@ -99,8 +99,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [requête native agent/profil/monde/but](docs/build.md#native-agent-request)
   ouvre maintenant les plans et sessions existants. Le [contexte capturé C++](docs/build.md#native-navigation-context)
   permet leurs terminaux autonomes. Son [transport C](docs/build.md#native-context-transport)
-  partage le setup Ground/Volume et possède les requêtes ; la façade Java reste
-  ouverte. Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
+  partage le setup Ground/Volume et possède les requêtes ; la [façade Java](docs/build.md#java-native-context-chain)
+  raccorde ces mêmes owners et leurs durées de vie. Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue
   les seuils de raccord des tolérances physiques et conserve l'arrêt observé
