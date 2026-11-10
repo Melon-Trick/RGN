@@ -13838,3 +13838,39 @@ modèle. L’absence, l’exception ou une réponse malformée refusent la
 capacité. ABI 11 versionne la définition C du modèle avec ses deux
 pointeurs de fonction.
 [Décisions sourcées](architecture.md#host-movement-capabilities-binding) et [validation](build.md#host-movement-capabilities-binding).
+
+<a id="agent-endpoint-domains"></a>
+### Choisir le domaine de chaque extrémité
+
+Le contexte peut fournir à plusieurs demandes les mêmes providers Ground
+et Volume, les mêmes ports et les mêmes transferts. Chaque demande peut
+préciser le domaine et l’état de départ ou d’arrivée ensemble.
+
+```cpp
+auto request = context.agent(body)
+    .usingProfile(profile)
+    .in(currentWorld)
+    .from(rgn::NavigationSourceDomain::ground, start)
+    .goal(rgn::NavigationSourceDomain::volume, localGoal);
+auto opened = request.open(requestRevision, planningWork, memory);
+```
+
+Avec un instantané de planification, la même demande utilise
+`planning(snapshot).openSession(revisions, planningWork, memory)`.
+Côté Java, les mêmes surcharges prennent `Domain.GROUND` ou
+`Domain.VOLUME`. Les états suivent le cadre de leur provider.
+La préparation commune applique la transformation Volume une fois
+et publie les phases physiques dans le repère commun.
+
+Un appel sans domaine rétablit le défaut du contexte pour l’extrémité
+concernée. Le noyau refuse un domaine indisponible avant les appels
+hôtes et la génération. Le tag choisit le provider de l’ancre. La
+configuration et les mouvements du profil continuent de définir les
+capacités du parcours. La reprise depuis un arrêt garde le repère
+de l’observation et les exigences de l’ancre Volume explicite.
+
+Les deux symboles C sont additifs sous ABI 11. Le setter C/Java copie
+toujours un seul état et le tag scalaire passe par valeur. L’ouverture
+conserve seulement deux tags dans la demande et modifie la copie
+locale du descripteur. Les tables du contexte restent partagées.
+[Décisions](architecture.md#agent-endpoint-domains) et [validation](build.md#agent-endpoint-domains).

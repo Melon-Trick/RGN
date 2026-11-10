@@ -4431,3 +4431,47 @@ de taille et d’alignement suivent le modèle de données de la plateforme.
   [Oracle, Linker JDK 25, layouts et durée des upcalls](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
 
 [Contrat](kernel.md#host-movement-capabilities-binding) et [validation](build.md#host-movement-capabilities-binding).
+
+<a id="agent-endpoint-domains"></a>
+## Extrémités typées dans le contexte partagé
+
+
+La composition du profil utilise déjà `routing().search(...).repair(...).end()`,
+`smoothing(...).then(...).end()`, `steering(...).program(...).end()` et
+`execution(...).recovery(...).end()`. Le corps est celui de la requête.
+Le catalogue et les programmes conditionnels sont capturés avant le profil.
+Le contexte possède les providers, les ports, les transferts et leur cadre.
+Avant ce lot, il fixait aussi les domaines des deux extrémités de chaque
+demande. Deux agents qui utilisaient les mêmes providers avec des extrémités
+dans des domaines différents devaient donc dupliquer la capture. Les choix
+de domaines autorisés en route et le vocabulaire de composition des
+expressions restent des sujets distincts de cette première action.
+
+- Associer le domaine et l’état dans chaque setter `from`/`goal` du contrat
+  natif. La surcharge sans domaine revient au défaut du contexte. Refuser
+  un domaine absent avant génération ou appel hôte. Les providers et la
+  politique du profil restent partagés. Le tag utilise les domaines déjà
+  publics. Il ne déduit pas le cadre d’une position ou d’un contact.
+  [OMPL, état et but appartenant à la demande](https://ompl.kavrakilab.org/classompl_1_1base_1_1ProblemDefinition.html).
+- Garder la résolution des ancres et la conversion dans la préparation de
+  source existante. En composition, Ground est déjà dans le repère commun
+  et Volume reste local jusqu’au join. Une origine d’arrêt observée reste
+  en repère commun. Une reprise vers une ancre Volume requiert l’ancre
+  locale explicite quand le contrat de reprise la demande.
+  [Detour, références d’extrémité explicites dans la requête](https://recastnav.com/classdtNavMeshQuery.html),
+  [ROS, pose et repère explicite](https://raw.githubusercontent.com/ros2/common_interfaces/rolling/geometry_msgs/msg/PoseStamped.msg).
+- Modifier la copie de travail bornée de la composition à l’ouverture.
+  Aucun port, provider ou registre n’est recopié. Le coût supplémentaire
+  est O(1) en travail et stockage pour deux tags. Un contexte par paire
+  dupliquerait les tables et les quotas. Déduire le domaine ou convertir
+  dans le binding ajouterait une résolution divergente. Un provider direct
+  Ground ou Volume accepte seulement son propre tag. Une source opaque
+  ne déclare pas ce vocabulaire et refuse une demande taguée.
+- Exposer les mêmes surcharges Java et deux symboles C additifs. ABI 11
+  conserve les layouts publics et les anciens symboles. Les nouveaux
+  appels nécessitent la bibliothèque qui les exporte. Les valeurs sont
+  copiées sous le plafond wire existant et la mutation garde les contrôles
+  de propriétaire, de dépendances et de réentrance.
+  [Oracle, Linker FFM et signatures](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
+
+[Contrat](kernel.md#agent-endpoint-domains) et [validation](build.md#agent-endpoint-domains).

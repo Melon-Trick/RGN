@@ -58,3 +58,21 @@ Les descriptions et la physique viennent de l’hôte. Une capacité
 non disponible produit un diagnostic explicite. Les chaînes sont
 composables sous quotas et leurs appels gardent un ordre de publication
 explicite. Préserver les fichiers utilisateur, les fixtures et FlameGraph.
+
+#### P37b — domaines de routage du profil
+
+Les demandes disposent d’extrémités typées sous un contexte commun.
+L’exemple utilisateur compose aussi les domaines autorisés dans le
+profil. Auditer les restrictions possibles dans le résolveur, le
+préflight et la préparation des sources, y compris les usages directs
+et la réparation. Définir l’interaction avec les mouvements choisis,
+les ports, les transferts et les refus de domaine. Consigner trois
+sources primaires indépendantes, les alternatives et les limites
+avant d’ajouter le contrat.
+
+Qualifier la même configuration sous C++ et Java avec une demande
+sol, une demande Volume et une demande mixte. Vérifier le refus des
+extrémités interdites, la persistance des identités et des quotas
+et l’absence de provider inutilisé dans une préparation restreinte.
+Continuer ensuite le chaînage des expressions et sa qualification
+de bout en bout.

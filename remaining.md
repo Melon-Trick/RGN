@@ -118,7 +118,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et ses acquisitions natives détenues. Le grand DSL reste ouvert.
   La [requête native agent/profil/monde/but](docs/build.md#native-agent-request)
   ouvre maintenant les plans et sessions existants. Le [contexte capturé C++](docs/build.md#native-navigation-context)
-  permet leurs terminaux autonomes. Son [transport C](docs/build.md#native-context-transport)
+  permet leurs terminaux autonomes. Les [extrémités typées](docs/build.md#agent-endpoint-domains)
+  choisissent leurs domaines par demande en C++ et Java sous la même capture.
+  Son [transport C](docs/build.md#native-context-transport)
   partage le setup Ground/Volume et possède les requêtes ; la [façade Java](docs/build.md#java-native-context-chain)
   raccorde ces mêmes owners et leurs durées de vie. Les
   [mondes orientés de requête C/Java](docs/build.md#java-oriented-context-worlds)

@@ -11049,3 +11049,37 @@ trois fichiers C/C++ modifiés, avec zéro diagnostic. Les 483 autres
 fichiers sont hors de cet audit. [Sélections](../tools/test/DEVELOPMENT.md).
 
 Le grand chaînage U25 reste en cours, avec un backlog global à **17/22**.
+
+<a id="agent-endpoint-domains"></a>
+## Extrémités typées dans le contexte partagé
+
+Windows et Linux x64 passent chacun **36 validations ciblées**. Douze
+CTest C++ couvrent les repères, la réparation de source, les cinq
+contrats de contexte et les cinq de redémarrage. Douze CTest C et douze
+lancements JVM couvrent les repères et la réparation de composition,
+les cinq catégories de contexte et les cinq d’origine d’arrêt.
+[Commandes et sélections](../tools/test/DEVELOPMENT.md).
+
+- Une seule capture alimente des requêtes aux extrémités Ground et
+  Volume dans les deux sens. Les plans restent utilisables ensemble
+  et les remplacements d’extrémité rétablissent le défaut attendu.
+- Les variantes C++ translatées, tournées et non cardinales comparent
+  les états publiés aux états physiques communs. Les essais Java
+  ouvrent un plan mixte et une session à départ Volume.
+- Les tests refusent le domaine absent avant l’acquisition du sampler
+  et un tag C invalide préserve la valeur précédente. Un plan dérivé
+  empêche la mutation C et Java. Le setter Java passe au plafond exact
+  d’un état et refuse un octet de moins.
+- Les contrats de contexte direct Ground et Volume incluent l’admission
+  et la trajectoire observée pour les ouvertures statique et réparable.
+  Les régressions de reprise conservent la preuve d’arrêt et l’autorité.
+
+Les arbres existants ont servi aux compilations natives, à jextract et
+à JDK 25. L’ABI C reste à 11 et les deux symboles sont additifs. Le
+formatage épinglé couvre 486 fichiers. L’audit de nommage couvre les
+huit fichiers C/C++ modifiés, tous analysés, sans diagnostic. Les
+478 autres fichiers étaient hors de cet audit.
+[Contrat](kernel.md#agent-endpoint-domains) et [décisions sourcées](architecture.md#agent-endpoint-domains).
+
+Le choix des domaines autorisés au routage par profil et la composition
+complète U25 restent en cours. Backlog global **17/22**.
