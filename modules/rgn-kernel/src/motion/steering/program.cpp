@@ -37,12 +37,27 @@ std::optional<SteeringRecipe> SteeringProgram::choice(std::size_t index) const n
 SteeringProgramBinding SteeringProgram::bind(std::span<const SteeringComposition> inputs,
                                              const MovementState& observed,
                                              WorkBudget& work) const noexcept {
+    return bindInput(inputs, nullptr, observed, work);
+}
+SteeringProgramBinding SteeringProgram::bind(const SteeringProgramQuery& query,
+                                             const MovementState& observed,
+                                             WorkBudget& work) const noexcept {
+    return bindInput({}, &query, observed, work);
+}
+SteeringProgramBinding SteeringProgram::bindInput(std::span<const SteeringComposition> inputs,
+                                                  const SteeringProgramQuery* query,
+                                                  const MovementState& observed,
+                                                  WorkBudget& work) const noexcept {
     const auto before = work.used();
-    if (!data_ || inputs.size() != data_->choices.size())
+    // O(1) local ownership pin: acquisition may retire the calling program's
+    // other owners. No payload/table copy or allocation; refcount costs extra.
+    const auto data = data_;
+    const auto count = query ? query->choices : inputs.size();
+    if (!data || count != data->choices.size())
         return {SteeringStatus::invalidInput, {}, {}, 0};
     if (!work.consume(1))
         return {SteeringStatus::workLimit, {}, {}, 0};
-    const auto& guards = data_->guards;
+    const auto& guards = data->guards;
     const auto selected = selectSteeringBranch(
         guards.view(), guards.conditions(), guards.conditions(), observed, work);
     if (!selected.branch)
@@ -52,7 +67,34 @@ SteeringProgramBinding SteeringProgram::bind(std::span<const SteeringComposition
     // The canonical selector validates every guard; only one recipe snapshots
     // its observation records. Inherited refcount work, later strategy work and
     // physical admission/execution are excluded. No per-agent table/AST copy.
-    auto bound = data_->choices[*selected.branch].bind(inputs[*selected.branch], work);
+    const auto& recipe = data->choices[*selected.branch];
+    SteeringRecipeBinding bound{SteeringStatus::ready, {}, 0};
+    if (query) {
+        const auto failed = [&](SteeringStatus status) {
+            return SteeringProgramBinding{status, selected.branch, {}, work.used() - before};
+        };
+        if (!work.consume(1))
+            return failed(SteeringStatus::workLimit);
+        try {
+            // One chosen acquisition, O(1) dispatch/identity check and scratch.
+            // No C-choice snapshot table. Source work/allocations are additional:
+            // it must use this grant and its own explicitly bounded memory.
+            bound = query->source.get().acquire(*selected.branch, recipe, work);
+        } catch (const std::bad_alloc&) {
+            bound = {SteeringStatus::allocationFailure, {}, 0};
+        } catch (...) {
+            bound = {SteeringStatus::callbackFailure, {}, 0};
+        }
+        if (work.exhausted())
+            return failed(SteeringStatus::workLimit);
+        if (static_cast<unsigned>(bound.status)
+                > static_cast<unsigned>(SteeringStatus::insufficientTrail)
+            || bool(bound.composition) != (bound.status == SteeringStatus::ready)
+            || (bound.composition && bound.composition->data_ != recipe.data_))
+            return failed(SteeringStatus::invalidInput);
+    } else {
+        bound = recipe.bind(inputs[*selected.branch], work);
+    }
     return {bound.status, selected.branch, std::move(bound.composition), work.used() - before};
 }
 bool SteeringProgramBuilder::charge() noexcept {
@@ -195,6 +237,9 @@ SteeringProgramBinding bindSteeringChoice(const SteeringChoice& choice,
         return {bound.status, {}, std::move(bound.composition), bound.work};
     }
     const auto* program = std::get_if<SteeringProgram>(&choice);
+    if (const auto* query = std::get_if<SteeringProgramQuery>(&request))
+        return program ? program->bind(*query, observed, work)
+                       : SteeringProgramBinding{SteeringStatus::invalidInput, {}, {}, 0};
     const auto* input = std::get_if<SteeringProgramInput>(&request);
     return program && input ? program->bind(input->choices, observed, work)
                             : SteeringProgramBinding{SteeringStatus::invalidInput, {}, {}, 0};

@@ -48,6 +48,187 @@ struct Fixture {
         return *made.program;
     }
 };
+struct ObservationSource final : SteeringObservationSource {
+    std::function<SteeringRecipeBinding(std::size_t, const SteeringRecipe&, WorkBudget&)> callback;
+    std::size_t calls{};
+    SteeringRecipeBinding
+    acquire(std::size_t branch, const SteeringRecipe& recipe, WorkBudget& work) override {
+        ++calls;
+        return callback(branch, recipe, work);
+    }
+};
+void queryOrder() {
+    Fixture f;
+    const auto program = f.program();
+    ObservationSource source;
+    const std::array<SteeringComposition, 3> inputs{SteeringComposition{.target = {{9, 0, 0}}},
+                                                    SteeringComposition{.target = {{0, 0, 9}}},
+                                                    SteeringComposition{.target = {{-9, 0, 0}}}};
+    for (const auto [ground, speed, expected] :
+         {std::tuple{true, 0., 0u}, {false, 2., 1u}, {false, 2.01, 2u}}) {
+        f.body.support = ground ? std::optional{MovementSupport{1}} : std::nullopt;
+        f.body.velocity = {speed, 0, 0};
+        source.callback = [&](std::size_t branch, const SteeringRecipe& recipe, WorkBudget& work) {
+            require(branch == expected, "inactive branch observations must never be requested");
+            return recipe.bind(inputs[branch], work);
+        };
+        const auto calls = source.calls;
+        const auto allocations = f.memory.allocations;
+        auto table = program.bind(inputs, f.body, f.work);
+        auto queried = program.bind(SteeringProgramQuery{inputs.size(), source}, f.body, f.work);
+        require(
+            queried.composition && queried.branch == expected && source.calls == calls + 1
+                && queried.work == table.work + 1 && f.memory.allocations == allocations,
+            "one canonical selection and one charged acquisition, no snapshot table allocation");
+        auto reference = f.registry.compose(
+            table.composition->view(), f.body, .25, f.settings, f.work, f.memory);
+        auto result = f.registry.compose(
+            queried.composition->view(), f.body, .25, f.settings, f.work, f.memory);
+        require(result.status == SteeringStatus::ready && result.velocity == reference.velocity,
+                "query and table use the same selected recipe and real calculation");
+    }
+    require(program.bind(SteeringProgramQuery{2, source}, f.body, f.work).status
+                    == SteeringStatus::invalidInput
+                && source.calls == 3,
+            "wrong declared cardinality never invokes acquisition");
+    f.body.position.x = std::numeric_limits<double>::quiet_NaN();
+    auto invalid = program.bind(SteeringProgramQuery{3, source}, f.body, f.work);
+    require(invalid.status == SteeringStatus::invalidInput && !invalid.branch && source.calls == 3,
+            "invalid agent observation never becomes a false branch or host callback");
+}
+void queryValidity() {
+    Fixture f;
+    const auto program = f.program();
+    ObservationSource source;
+    const SteeringProgramQuery query{3, source};
+    const auto foreign = f.recipe();
+    source.callback = [&](std::size_t, const SteeringRecipe&, WorkBudget& work) {
+        return foreign.bind(SteeringComposition{}, work);
+    };
+    auto invalid = program.bind(query, f.body, f.work);
+    require(invalid.status == SteeringStatus::invalidInput && invalid.branch == 0
+                && !invalid.composition && source.calls == 1,
+            "a foreign payload is refused even with identical keys, without fallback");
+    source.callback = [](std::size_t, const SteeringRecipe&, WorkBudget&) {
+        return SteeringRecipeBinding{SteeringStatus::ready, {}, 0};
+    };
+    require(program.bind(query, f.body, f.work).status == SteeringStatus::invalidInput,
+            "ready requires an owned binding");
+    source.callback = [](std::size_t, const SteeringRecipe& recipe, WorkBudget& work) {
+        auto result = recipe.bind(SteeringComposition{}, work);
+        result.status = SteeringStatus::missingTargetMotion;
+        return result;
+    };
+    require(program.bind(query, f.body, f.work).status == SteeringStatus::invalidInput,
+            "refusal cannot publish a binding");
+    source.callback = [](std::size_t, const SteeringRecipe&, WorkBudget&) {
+        return SteeringRecipeBinding{static_cast<SteeringStatus>(-1), {}, 0};
+    };
+    require(program.bind(query, f.body, f.work).status == SteeringStatus::invalidInput,
+            "unknown callback status is rejected");
+    source.callback = [](std::size_t, const SteeringRecipe&, WorkBudget&) {
+        return SteeringRecipeBinding{SteeringStatus::missingFacingObservation, {}, 0};
+    };
+    auto missing = program.bind(query, f.body, f.work);
+    require(missing.status == SteeringStatus::missingFacingObservation && missing.branch == 0
+                && !missing.composition && source.calls == 5,
+            "selected data failure propagates with its branch, never another acquisition");
+    const SteeringChoice fixed = foreign;
+    require(bindSteeringChoice(fixed, SteeringRequest{query}, f.body, f.work).status
+                    == SteeringStatus::invalidInput
+                && source.calls == 5,
+            "a query cannot replace a configured fixed recipe");
+}
+void queryOwnership() {
+    Fixture f;
+    auto built = SteeringProgramBuilder(f.guards(), limits, f.work, f.memory)
+                     .when(f.recipe(steeringAlgorithms::pursue))
+                     .otherwise(f.recipe())
+                     .build();
+    auto retained = std::move(built.program);
+    ObservationSource source;
+    source.callback = [&](std::size_t branch, const SteeringRecipe& recipe, WorkBudget& work) {
+        require(branch == 0, "expected current branch");
+        SteeringTargetMotion motion{{1, 2, 3}, {1, 1}, {2, 1}, 2, 3};
+        const auto copy = recipe;
+        retained.reset();
+        // Both input and pointee die at callback return. The kernel must retain
+        // its program payload through identity checks and return only a snapshot.
+        return copy.bind(SteeringComposition{.target = {{9, 0, 0}, &motion}}, work);
+    };
+    auto result = retained->bind(SteeringProgramQuery{2, source}, f.body, f.work);
+    require(result.composition && result.branch == 0 && !retained,
+            "acquisition survives retirement of all calling program owners");
+    auto copied = *result.composition;
+    result.composition.reset();
+    require(copied.view().target.motion->velocity == Vec3{1, 2, 3}
+                && copied.view().target.motion->sampledAt == 2,
+            "returned observation and shared recipe survive callback temporaries and moves");
+    f.settings.prediction = SteeringPredictionSettings{1, 4};
+    auto stale = f.registry.compose(
+        copied.view(), f.body, .25, f.settings, f.work, f.memory, SteeringEpoch{{1, 1}, 4});
+    require(stale.status == SteeringStatus::staleTarget,
+            "acquisition never refreshes or physically certifies the stored observation");
+}
+void queryResources() {
+    Fixture f;
+    const auto program = f.program();
+    ObservationSource source;
+    source.callback = [](std::size_t, const SteeringRecipe& recipe, WorkBudget& work) {
+        auto bound = recipe.bind(SteeringComposition{}, work);
+        bound.work = std::numeric_limits<std::uint64_t>::max();
+        return bound;
+    };
+    const SteeringProgramQuery query{3, source};
+    WorkBudget measured{1000};
+    auto made = program.bind(query, f.body, measured);
+    const std::array<SteeringComposition, 3> inputs{};
+    auto direct = program.bind(inputs, f.body, f.work);
+    require(made.composition && made.work == measured.used() && made.work == direct.work + 1,
+            "source work report is ignored; only actual grant consumption is reported");
+    WorkBudget exact{made.work}, shortBind{made.work - 1}, shortDispatch{made.work - 2};
+    f.memory.refuse = true;
+    require(program.bind(query, f.body, exact).composition.has_value(),
+            "exact query grant fits without allocation from inherited upstreams");
+    auto refused = program.bind(query, f.body, shortBind);
+    require(refused.status == SteeringStatus::workLimit && refused.branch == 0
+                && !refused.composition && refused.work == shortBind.used(),
+            "one less credit refuses the chosen binding with no grant renewal");
+    const auto calls = source.calls;
+    refused = program.bind(query, f.body, shortDispatch);
+    require(refused.status == SteeringStatus::workLimit && refused.branch == 0
+                && source.calls == calls,
+            "dispatch is reserved before invoking the source");
+    source.callback = [](std::size_t, const SteeringRecipe& recipe, WorkBudget& work) {
+        auto result = recipe.bind(SteeringComposition{}, work);
+        const auto ignored = work.consume(work.limit());
+        (void)ignored;
+        return result;
+    };
+    refused = program.bind(query, f.body, f.work);
+    require(refused.status == SteeringStatus::workLimit && !refused.composition
+                && refused.branch == 0 && f.work.exhausted(),
+            "ignored source exhaustion still invalidates an otherwise ready binding");
+    for (const bool allocation : {false, true}) {
+        WorkBudget work{1000};
+        source.callback = [allocation](std::size_t,
+                                       const SteeringRecipe&,
+                                       WorkBudget& grant) -> SteeringRecipeBinding {
+            require(grant.consume(1), "exception fixture credit");
+            if (allocation)
+                throw std::bad_alloc();
+            throw std::runtime_error("source failure");
+        };
+        auto failed = program.bind(query, f.body, work);
+        require(failed.status
+                        == (allocation ? SteeringStatus::allocationFailure
+                                       : SteeringStatus::callbackFailure)
+                    && failed.branch == 0 && !failed.composition && failed.work == work.used(),
+                "source exception is contained and reports its real debit and chosen branch");
+    }
+    std::printf("query binding work=%llu allocations=0; source payload/work costs are additional\n",
+                static_cast<unsigned long long>(made.work));
+}
 void composition() {
     Fixture f;
     const auto program = f.program();
@@ -192,7 +373,8 @@ void ownership() {
     }
     auto copy = *retained;
     auto moved = std::optional{std::move(copy)};
-    require(!copy.guards() && !copy.choice(0) && !copy.bind({}, body, work).composition,
+    require(!copy.guards() && !copy.choice(0)
+                && !copy.bind(std::span<const SteeringComposition>{}, body, work).composition,
             "moved-from program safely refuses and has empty inspections");
     auto inspectedRecipe = moved->choice(0);
     auto inspectedGuards = std::move(*moved).guards();
@@ -314,7 +496,15 @@ int main(int argc, char** argv) {
     try {
         require(argc == 2, "choose one contract category");
         const std::string_view category(argv[1]);
-        if (category == "composition")
+        if (category == "query-order")
+            queryOrder();
+        else if (category == "query-validity")
+            queryValidity();
+        else if (category == "query-ownership")
+            queryOwnership();
+        else if (category == "query-resources")
+            queryResources();
+        else if (category == "composition")
             composition();
         else if (category == "conditions")
             conditions();

@@ -102,6 +102,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   est qualifié dans son périmètre ; le [choix typé natif du profil](docs/kernel.md#profile-steering-program)
   impose maintenant recette ou programme à l'ouverture/continuation. Son
   exposition C/Java reste à réaliser, sans fermeture de cette obligation globale.
+  L'[acquisition native de la seule branche choisie](docs/kernel.md#steering-observation-acquisition)
+  prépare ce transport, sans deuxième sélection ni observations inactives imposées.
   La [complétion des sections capturées](docs/build.md#captured-profile-completion)
   conserve leurs douze blocs et origines dans le même propriétaire natif. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics

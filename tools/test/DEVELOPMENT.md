@@ -3874,3 +3874,9 @@ directement concernées ; source de données sans nouveau solveur/autorité.
 Le type C++ d'entrée change : rebuild du transport et mêmes 23 C/17 JVM ciblés
 existants par OS, direct/paquet réutilisé. Wire ABI 5 et FFM inchangés, aucune
 exposition Java du programme ni campagne générale Studio/Paper/sanitizers.
+
+P35c1 qualifié : 57 natifs distincts, 23 C et 17 tâches JVM par OS, cinq catégories
+avec acquisition de la seule branche choisie et effets/continuation Ground/Volume.
+Format 466 fichiers et nommage six chemins C++/headers : conformes. Sources,
+compteurs, commandes et exclusions dans docs/build.md#steering-observation-acquisition.
+Wire/owners/façade C/Java du programme restent à définir et qualifier.

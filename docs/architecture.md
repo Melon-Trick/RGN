@@ -2344,3 +2344,54 @@ Sources primaires indépendantes revérifiées avant code :
 
 [Contrat natif](kernel.md#profile-steering-program),
 [preuves ciblées et exclusions](build.md#profile-steering-program).
+
+<a id="steering-observation-acquisition"></a>
+### Acquisition native après sélection — T172 P35c1
+
+Audit du 10 novembre, U06/U19/U25 : les gardes Java sont des arbres de données
+immuables. Le C reçoit leur forêt empruntée ; decodePhaseComposition sélectionne
+une fois avant de décoder sa branche. Ce fonctionnement ad hoc ne peut être
+réutilisé tel quel pour un programme imposé par le profil : celui-ci doit décider
+dans son chemin canonique, sans refaire la sélection ni accepter un index hôte.
+
+Choix : `SteeringObservationSource`, rôle C++ d'acquisition synchrone, retourne
+un binding possédé obtenu avec la recette choisie. `SteeringProgramQuery` ajoute
+sa cardinalité et une référence au source aux entrées fraîches existantes ; le
+choix immuable et les owners de configuration/exécution restent identiques.
+La même sélection charge ses nœuds, réserve un crédit de dispatch, acquiert une
+branche, contrôle l'identité de son payload et publie son snapshot. Un pin local
+maintient le programme si ses autres owners sont retirés pendant le callback.
+
+Décoder toutes les branches demanderait des données inutilisées et O(C) records.
+Sélectionner au transport puis au kernel doublerait travail et protocole. Un
+index/certificat choisi à l'extérieur ajouterait une frontière de confiance.
+Un callback retournant une composition empruntée pourrait rendre des pointeurs
+vers son stack ; le binding possédé existant évite ce nouveau type d'observation.
+Aucun AST/framework parallèle ou source de décision hôte n'est nécessaire.
+
+Le coût assumé est un dispatch virtuel et un pin de partage par bind, O(1) en
+mémoire temporaire, hors refcounts et acquisition propre. Le programme ne possède
+pas le source ni ses upstreams. Chaque source/grant est sérialisé ou distinct ;
+pas de réentrance de son propre acquire. Les owners existants refusent toujours
+leur réentrance et conservent l'autorité. Le kernel vérifie l'épuisement latched
+et rapporte la consommation réelle, traduit les exceptions et refuse les formes/
+statuts/recettes étrangers. Aucun retry, retimestamp, nouvelle allocation de clés
+ou seconde tentative physique. Un callback qui ignore volontairement le contrat
+de travail/mémoire n'est pas rendu intrinsèquement borné par cette interface.
+
+Sources primaires indépendantes revérifiées avant code :
+
+- [WG21 N4861, virtual functions](https://timsong-cpp.github.io/cppwp/n4861/class.virtual) :
+  substitution d'un rôle ; budgets et durée de vie demeurent des obligations RGN.
+- [Stroustrup/Sutter, I.4 et F.53](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrat typé et absence de références échappant à leur durée de vie.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants de callbacks et refus atomique, sans remboursement de crédits.
+- [Oracle 25, Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  downcalls/upcalls et ABI ; le futur transport devra préserver scopes/pins et
+  contenir ses erreurs. Cela ne prouve aucun programme Java déjà implémenté.
+
+La première qualification concerne le contrat natif et les consommateurs C/Java
+existants reconstruits ; wire, handles du programme et façade Java restent à
+définir/qualifier. [Contrat](kernel.md#steering-observation-acquisition),
+[preuves](build.md#steering-observation-acquisition).

@@ -551,8 +551,8 @@ struct Fixture {
                                               host,
                                               model,
                                               registry,
-                                              programInput ? SteeringRequest{*programInput}
-                                                           : SteeringRequest{composition},
+                                              programRequest ? SteeringRequest{*programRequest}
+                                                             : SteeringRequest{composition},
                                               host.current,
                                               duration,
                                               id,
@@ -577,7 +577,7 @@ struct Fixture {
     Host host;
     SteeringFacingObservation face;
     SteeringComposition composition;
-    std::optional<SteeringProgramInput> programInput;
+    std::optional<SteeringRequest> programRequest;
     std::shared_ptr<AngularRamp> ramp = std::make_shared<AngularRamp>();
     std::shared_ptr<const MovementModel> model = ramp;
     SteeringRegistry registry;
@@ -1640,8 +1640,8 @@ SteeringExecutionContinuation continueLocal(Fixture& f,
                                                f.host,
                                                f.model,
                                                f.registry,
-                                               f.programInput ? SteeringRequest{*f.programInput}
-                                                              : SteeringRequest{f.composition},
+                                               f.programRequest ? SteeringRequest{*f.programRequest}
+                                                                : SteeringRequest{f.composition},
                                                observation,
                                                .5,
                                                input,
@@ -3708,7 +3708,22 @@ void configureChoice(Fixture& f, const SteeringChoice& choice) {
     f.builder.body(f.host.current.body, f.host).configuration(*f.configuration);
 }
 
-void ownedProgram() {
+struct PhaseObservationSource final : SteeringObservationSource {
+    explicit PhaseObservationSource(std::span<const SteeringComposition> values) : inputs(values) {}
+    std::span<const SteeringComposition> inputs;
+    std::size_t calls{};
+    std::optional<std::size_t> last;
+    std::function<void()> onAcquire;
+    SteeringRecipeBinding
+    acquire(std::size_t branch, const SteeringRecipe& recipe, WorkBudget& work) override {
+        ++calls;
+        last = branch;
+        if (onAcquire)
+            onAcquire();
+        return recipe.bind(inputs[branch], work);
+    }
+};
+void ownedProgram(bool useQuery) {
     const auto makeProgram = [](Fixture& f) {
         auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, f.work, f.memory)
                           .test({SteeringSupportCondition::any, 0})
@@ -3737,10 +3752,13 @@ void ownedProgram() {
         require(adHoc.phase.status == MovementStatus::invalidInput && !adHoc.branch && !f.execution
                     && f.host.resolutions == 0,
                 "ad hoc conditions cannot select a different branch for the profile program");
-        f.programInput = SteeringProgramInput{inputs};
+        auto source = std::optional{PhaseObservationSource{inputs}};
+        f.programRequest = useQuery ? SteeringRequest{SteeringProgramQuery{2, *source}}
+                                    : SteeringRequest{SteeringProgramInput{inputs}};
         program.reset();
         const auto first = retainLocalPhase(f);
-        require(first.preference.branch == 0, "profile selects first branch on rest observation");
+        require(first.preference.branch == 0 && source->calls == (useQuery ? 1 : 0),
+                "profile selects once and acquires only the initial branch");
         const auto confirmed = f.host.current;
         const auto before = f.work.used();
         inputs[0] = {};
@@ -3751,7 +3769,10 @@ void ownedProgram() {
                 && next.preparation.preference.branch == 1
                 && next.proposal.command->execution() == grant && f.work.used() > before,
             "owned program feeds existing continuation with same authority and cumulative grant");
-        f.programInput.reset();
+        require(source->calls == (useQuery ? 2 : 0) && (!useQuery || source->last == 1),
+                "continuation acquires exactly one fresh fallback observation");
+        f.programRequest.reset();
+        source.reset();
         f.configuration.reset();
         f.builder = NavigationBuilder{};
         f.settle(*next.proposal.command, ExecutionEvent::began);
@@ -3767,7 +3788,9 @@ void ownedProgram() {
         const auto deniedProgram = makeProgram(blocked);
         configureChoice(blocked, deniedProgram);
         inputs[0].target.position = cross(blocked.host.axis, blocked.host.arm) * 8;
-        blocked.programInput = SteeringProgramInput{inputs};
+        PhaseObservationSource blockedSource(inputs);
+        blocked.programRequest = useQuery ? SteeringRequest{SteeringProgramQuery{2, blockedSource}}
+                                          : SteeringRequest{SteeringProgramInput{inputs}};
         blocked.host.wall = .99;
         const auto refused = blocked.build();
         std::printf("program collision ground=%d status=%d refusal=%d sweeps=%zu\n",
@@ -3784,9 +3807,12 @@ void ownedProgram() {
         Fixture conflict(ground);
         configureChoice(conflict, makeProgram(conflict));
         inputs[0].target.position = {8, 0, 0};
-        conflict.programInput = SteeringProgramInput{inputs};
+        PhaseObservationSource conflictSource(inputs);
+        conflict.programRequest = useQuery
+                                      ? SteeringRequest{SteeringProgramQuery{2, conflictSource}}
+                                      : SteeringRequest{SteeringProgramInput{inputs}};
         retainLocalPhase(conflict);
-        conflict.programInput.reset();
+        conflict.programRequest.reset();
         const auto resolutions = conflict.host.resolutions;
         const auto incompatible = continueLocal(conflict, conflict.host.current);
         require(incompatible.preparation.status == MovementStatus::invalidInput
@@ -3794,6 +3820,36 @@ void ownedProgram() {
                     && conflict.host.current.owner == grant,
                 "single-input continuation cannot bypass program or release its engaged authority");
         checkBoundaryStop(conflict);
+        if (useQuery) {
+            Fixture reentrant(ground);
+            configureChoice(reentrant, makeProgram(reentrant));
+            PhaseObservationSource nested(inputs);
+            reentrant.programRequest = SteeringProgramQuery{2, nested};
+            nested.onAcquire = [&] {
+                const auto inner = reentrant.builder.composeSteering(reentrant.registry,
+                                                                     *reentrant.programRequest,
+                                                                     reentrant.host.current.state,
+                                                                     .5,
+                                                                     reentrant.work,
+                                                                     reentrant.memory);
+                require(inner.status == SteeringStatus::invalidInput,
+                        "existing builder guard rejects acquisition reentrance");
+            };
+            const auto refused = reentrant.build();
+            require(refused.status == MovementStatus::invalidInput && !reentrant.execution
+                        && reentrant.host.resolutions == 0 && nested.calls == 1,
+                    "latched reentrance cannot publish an endpoint, owner or retry");
+
+            Fixture stale(ground);
+            configureChoice(stale, makeProgram(stale));
+            PhaseObservationSource changesWorld(inputs);
+            stale.programRequest = SteeringProgramQuery{2, changesWorld};
+            changesWorld.onAcquire = [&] { ++stale.host.source.revision; };
+            const auto changed = stale.build();
+            require(changed.status == MovementStatus::stale && !stale.execution
+                        && stale.host.resolutions == 0 && changesWorld.calls == 1,
+                    "world changes during observation acquisition refuse before physical effects");
+        }
     }
 }
 void configuredRecipe() {
@@ -3892,9 +3948,10 @@ int main(int argc, char** argv) {
     try {
         require(argc == 2, "choose one contract category");
         const std::string_view category(argv[1]);
-        if (category == "owned-program")
-            ownedProgram();
-        else if (category == "configured-recipe")
+        if (category == "owned-program") {
+            ownedProgram(false);
+            ownedProgram(true);
+        } else if (category == "configured-recipe")
             configuredRecipe();
         else if (category == "ground") {
             drive(true);

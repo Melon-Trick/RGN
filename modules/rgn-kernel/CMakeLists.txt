@@ -289,7 +289,7 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-guard-builder-contracts tests/steering_guard_tests.cpp)
     add_executable(rgn.steering-program-contracts tests/steering_program_tests.cpp)
     target_link_libraries(rgn.steering-program-contracts PRIVATE RGN::Kernel)
-    foreach(category composition conditions ownership resources)
+    foreach(category composition conditions ownership resources query-order query-validity query-ownership query-resources)
         add_test(NAME "rgn.steering-program-${category}"
             COMMAND rgn.steering-program-contracts "${category}")
         set_tests_properties("rgn.steering-program-${category}" PROPERTIES TIMEOUT 30)

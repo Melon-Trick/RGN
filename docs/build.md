@@ -8771,3 +8771,82 @@ fichiers possédés, zéro écart après formatage.
 Pas de sanitizer/Studio/Paper/FlameGraph ou qualification générale du DSL dans
 ce lot de composition. Transport du programme, autres chaînes et backlog global
 17/22 restent ouverts.
+
+<a id="steering-observation-acquisition"></a>
+### Acquisition de la seule branche choisie — T172 P35c1
+
+Le 10 novembre 2026, U06/U19/U25 : SteeringObservationSource et
+SteeringProgramQuery complètent le contrat natif avant le transport du programme.
+[Contrat](kernel.md#steering-observation-acquisition),
+[décision et quatre sources indépendantes](architecture.md#steering-observation-acquisition).
+Le source reçoit la recette choisie après une seule sélection et retourne son
+binding possédé ; le kernel vérifie identité/forme, erreurs et consommation réelle.
+
+**57 contrôles natifs distincts passent par OS**, Windows et Linux, dont cinq
+catégories de ce lot :
+
+1. `steering-program-query-order` : une seule acquisition de la première branche
+   vraie ou du fallback, seuil inclusif, même vitesse que l'entrée par table et
+   vrais calculs seek/arrive. Métadonnée de cardinalité/observation invalide :
+   aucun callback, aucune lecture/demande d'une branche inactive.
+2. `...-query-validity` : recette étrangère avec les mêmes clés, ready sans
+   binding, refus avec binding, statut inconnu et données choisies manquantes
+   refusés avec index conservé. Une query ne remplace pas une recette fixe.
+3. `...-query-ownership` : programme source retiré pendant acquire, input et
+   targetMotion sur le stack du callback, copie/move du résultat après retour.
+   Le snapshot survit ; son observation expirée reste refusée, sans retimestamp.
+4. `...-query-resources` : rapport de travail du source volontairement faux,
+   grant exact puis un de moins, dispatch réservé avant appel, épuisement ignoré
+   malgré un binding ready, exceptions bad_alloc/autre contenues et débitées.
+   Le chemin avec source de test n'alloue pas sur l'upstream refusant.
+5. `steering-execution-owned-program` : mêmes profils Ground/Volume, entrée par
+   table ET par source, une acquisition initiale puis une en continuation sur
+   une autre branche, même grant/autorité et arrivée observée. Le source est
+   détruit avant règlement de la phase préparée. Collision/sélection ad hoc/
+   contournement isolé restent refusés ; réentrance du builder et monde changé
+   pendant acquire ne publient ni endpoint ni owner ni retry.
+
+Les 52 autres catégories sont les régressions directement concernées du lot
+précédent : profils/captures, recette/programme/guard de famille, préférences via
+configuration, continuations et consommateur C++ public. Le scope demeure ciblé,
+pas une campagne générale du kernel/Studio/Paper.
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-profile-contracts rgn.configuration-capture-contracts rgn.navigation-steering-recipe-contracts rgn.steering-program-contracts rgn.steering-recipe-contracts rgn.steering-guard-builder-contracts rgn.steering-execution-contracts rgn.steering-axes-contracts rgn.kernel-build-contract
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R "^rgn[.](navigation-profile-|configuration-capture-|navigation-steering-recipe-|steering-(program-|recipe-|guard-builder-|axes-configuration$|execution-(owned-program|configured-recipe|continuation-(ground|volume|refusals|receipts|permits))$)|kernel-build-contract$)" --output-on-failure --parallel 2
+```
+
+Le type d'entrée C++ consommé par le transport change, sans changer le header
+public C, ABI 5, ses layouts/symboles ou Java. Les mêmes produits ont été
+reconstruits : **23/23 C et 17 tâches JVM distinctes par OS passent**, direct et
+paquet réutilisé. FFM existant réutilisé ; exclusions buildNative/generateFfm
+après build C++ explicite, caches/JDK 25 existants et mode offline. Commandes et
+liste des tâches : profile-steering-program/java-profile-subchains. Le warning
+Linux de chargement du JAR est le contrôle négatif de package déjà décrit.
+
+Compteurs identiques Windows/Linux : fixture query à trois choix/deux racines,
+première branche, **6 crédits réels**, dont le crédit de dispatch additionnel
+par rapport à la table correspondante ; **zéro allocation** par cette acquisition
+de test. Son bind de recette est inclus dans les crédits, contrairement aux
+coûts arbitraires d'un autre source qui devront être débités en plus. Le fixture
+précédent à deux choix/une racine conserve **4 crédits** au bind par table,
+programme **160 octets résidents / 176 au pic**, setup 4 crédits/quatre allocations.
+La compatibilité JVM conserve **223 crédits, pic natif 6190, wire 1262** dans les
+quatre exécutions de composition (direct/paquet Windows/Linux). Ces chiffres ne bornent
+pas tous les payloads hérités ni le code d'un source externe ; pas de gain CPU/RSS
+ou de débit revendiqué sans mesure comparative.
+
+clang-format 22.1.8 write/check : 466 fichiers possédés, zéro écart. Nommage
+clang-tidy 22 : trois unités, **six chemins C++/headers changés parsés**, zéro
+diagnostic, aucun changé non parsé ; **425 autres chemins** hors audit ciblé.
+Le dernier commentaire du contrat public a été formaté sans changer les tokens
+C++ du runtime. Répertoire temporaire d'audit vérifié avant nettoyage.
+Steering utilisateur conservé avec SHA256
+`611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE`.
+
+Pas de nouveau contrat C/Java du programme, d'upcall Java de ce source, de
+qualification GUI/Paper/sanitizers/FlameGraph ou de DSL complet déduits de ces
+tests. L'appelant maintient sources/upstreams vivants et respecte leur contrat
+de sérialisation/travail/mémoire. Les gardes Java restent des données, pas un
+handle natif. Transport/owners/exposition des programmes toujours ouverts ;
+objectif global et backlog 17/22 inchangés.

@@ -27,6 +27,8 @@ Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son exposition C/Java reste ouverte.
+L'[acquisition native à la demande](docs/kernel.md#steering-observation-acquisition)
+fournit seulement les observations de la branche choisie, dans le même profil.
 
 
 [Studio](docs/studio.md#volume-studio) utilise ces services pour des parcours

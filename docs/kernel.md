@@ -12771,3 +12771,44 @@ vérifier le plafond en O(1), même avant un grant, sans parcourir les branches.
 
 [Décision, sources et limites](architecture.md#profile-steering-program),
 [qualification et coûts mesurés](build.md#profile-steering-program).
+
+<a id="steering-observation-acquisition"></a>
+### Acquérir seulement les observations choisies — T172 P35c1
+
+`SteeringObservationSource::acquire(index, recipe, work)` reçoit la recette que
+le kernel a choisie et retourne un `SteeringRecipeBinding` possédé. Le source
+acquiert ses données et utilise cette recette pour les lier ; ses temporaires
+peuvent disparaître au retour. `SteeringProgramQuery{choices, source}` indique
+la cardinalité complète (fallback compris) sans évaluer/décoder les branches
+inactives. Cette entrée de `SteeringRequest` est acceptée par les mêmes méthodes
+de préférence, préparation et continuation d'un profil conditionnel.
+
+Le programme valide sa forme et sélectionne une fois avec le même sélecteur que
+l'entrée par table. Il réserve un crédit avant l'unique acquisition, puis
+vérifie statut/forme et identité du payload de recette du binding. Même des clés
+identiques ne permettent pas de fournir une autre recette. Il rapporte les
+crédits réellement consommés, pas le compteur fourni par le source. Épuisement
+ignoré, exception ou résultat incohérent ne publient aucun binding ; l'index
+choisi reste inspectable, sans seconde tentative ni fallback implicite.
+
+Un pin local du programme maintient conditions et recettes pendant le callback,
+même si ses autres owners sont retirés. Le programme ne conserve pas le source,
+sa table ou les observations. L'appelant maintient source et upstreams vivants,
+sérialise leur usage ou fournit des sources/grants distincts avec upstreams
+synchronisés. Le source ne réentre pas son propre acquire ; il n'existe aucun
+busy flag global du programme. Navigation/exécution gardent leurs protections.
+
+Le dispatch est O(1), sans allocation ni copie de C snapshots pour C choix.
+La validation/sélection garde son coût O(N), pour N nœuds, et la liaison lit K
+caractères explicites en O(K), avec un snapshot inline O(1). Les coûts propres
+du source sont additionnels, mais son travail doit utiliser le même grant et sa
+mémoire rester bornée par son propriétaire. La frontière ne borne pas un
+callback arbitraire qui violerait ce contrat. Fraîcheur, capacités et faisabilité
+restent aux validations existantes ; le source n'est ni une IA ni une autorité.
+
+Le transport/DSL Java du programme reste ouvert. À ce stade Java possède des
+expressions de gardes en données, pas un handle de `SteeringGuards` natif. Le
+nouveau rôle C++ prépare leur raccord sans déplacement de calcul vers Java.
+
+[Décision, alternatives et sources](architecture.md#steering-observation-acquisition),
+[preuves ciblées et limites](build.md#steering-observation-acquisition).

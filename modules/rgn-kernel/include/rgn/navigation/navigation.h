@@ -347,7 +347,8 @@ public:
                              WorkBudget&,
                              std::pmr::memory_resource&,
                              std::optional<SteeringEpoch> = {}) const noexcept;
-    // A recipe binds one composition; a program selects from a fresh input table.
+    // A recipe binds one composition; a program selects from a fresh input table
+    // or acquires the chosen observations through a synchronous data source.
     // Weighted terms/single inputs cannot bypass a program. No choice preserves
     // direct composition input. Selection never certifies physical feasibility.
     SteeringEvaluation composeSteering(const SteeringRegistry&,
