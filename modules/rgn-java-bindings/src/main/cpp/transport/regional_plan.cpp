@@ -248,7 +248,7 @@ RgnStatus refine(RgnRegionalRoute* route,
     try {
         std::optional<RegionalStopOrigin> departure;
         if (stoppedInput) {
-            std::optional<RegionalStopConnector> connector;
+            std::optional<NavigationStopConnector> connector;
             if (stoppedInput->connector) {
                 const auto model = makeModel(*stoppedInput->connector);
                 if (!model.model)

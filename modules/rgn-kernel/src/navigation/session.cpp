@@ -35,9 +35,11 @@ struct Proposals {
     std::unique_ptr<MovementSource> source;
 };
 class Session final : public NavigationSession {
+    friend class rgn::NavigationBuilder;
     struct StoppedDeparture {
         MovementObservation observation;
         std::optional<PreparedMovementPhase> connector;
+        std::optional<SourceRevision> previousExecution{};
     };
 
 public:
@@ -564,7 +566,10 @@ public:
             return {NavigationAdmissionStatus::notReady, {}};
         if (navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return {NavigationAdmissionStatus::refused, {NavigationIssue::invalidSettings}};
-        if (lastExecution_ == identity)
+        if (lastExecution_ == identity
+            || (departure_ && departure_->previousExecution
+                && (!identity.identity || !identity.revision
+                    || identity.identity == departure_->previousExecution->identity)))
             return {NavigationAdmissionStatus::refused, {NavigationIssue::invalidInput}};
         try {
             physical();
@@ -619,7 +624,10 @@ public:
             result.status = NavigationAdmissionStatus::notReady;
             return result;
         }
-        if (lastExecution_ == identity) {
+        if (lastExecution_ == identity
+            || (departure_ && departure_->previousExecution
+                && (!identity.identity || !identity.revision
+                    || identity.identity == departure_->previousExecution->identity))) {
             result.problem.issue = NavigationIssue::invalidInput;
             return result;
         }
@@ -700,6 +708,9 @@ public:
     std::optional<MovementObservation> arrival() const noexcept override {
         return execution_ ? execution_->arrival() : std::nullopt;
     }
+    std::optional<NavigationStop> stopped() const noexcept override {
+        return !busy_ && execution_ ? NavigationStop::capture(*execution_) : std::nullopt;
+    }
     std::optional<MovementEngagement> engagement() const noexcept override {
         return !busy_ && execution_ ? execution_->engagement() : std::nullopt;
     }
@@ -770,6 +781,15 @@ NavigationSessionBuild NavigationBuilder::buildSession(MovementState initial,
                                                        NavigationSessionRevisions revisions,
                                                        WorkBudget& work,
                                                        std::pmr::memory_resource& upstream) const {
+    return buildSessionImpl(initial, terminal, revisions, work, upstream, nullptr);
+}
+NavigationSessionBuild
+NavigationBuilder::buildSessionImpl(MovementState initial,
+                                    MovementState terminal,
+                                    NavigationSessionRevisions revisions,
+                                    WorkBudget& work,
+                                    std::pmr::memory_resource& upstream,
+                                    const StoppedDeparture* departure) const {
     if (busy_) {
         fault_ = true;
         return {{NavigationIssue::invalidInput}, {}};
@@ -873,6 +893,10 @@ NavigationSessionBuild NavigationBuilder::buildSession(MovementState initial,
             session->health();
             require(!scratch->exhausted(), NavigationIssue::memoryLimit);
             require(!scratch->allocationFailed(), NavigationIssue::allocationFailure);
+            if (departure)
+                require(world_->revision() == departure->observation.source
+                            && snapshot_->revision() == departure->observation.source,
+                        NavigationIssue::stale);
             require(!fault_, NavigationIssue::invalidInput);
         };
         const auto from = session->source_->state(start, context);
@@ -883,6 +907,41 @@ NavigationSessionBuild NavigationBuilder::buildSession(MovementState initial,
         sourceStatus(to.status);
         require(from.state && to.state && *from.state == initial && *to.state == terminal,
                 NavigationIssue::invalidInput);
+        if (departure) {
+            require(departure->observation.source == world_->revision()
+                        && departure->observation.source == snapshot_->revision(),
+                    NavigationIssue::stale);
+            Session::StoppedDeparture stopped{
+                departure->observation, {}, departure->previousExecution};
+            if (departure->connectorModel) {
+                // One optional prefix uses the existing physical preparer and
+                // scratch/grant. O(1) retained metadata, excluding model/world
+                // callbacks and their bounded preparation work/temporary memory.
+                const auto prepared = prepareMovement(
+                    *departure->connectorModel,
+                    {departure->observation.state, initial, *body_, departure->connectorDuration},
+                    *world_,
+                    settings.checks,
+                    work,
+                    *scratch);
+                healthy();
+                require(world_->revision() == departure->observation.source,
+                        NavigationIssue::stale);
+                if (prepared.status != MovementStatus::ready)
+                    throw Failure{
+                        navigation_detail::movementProblem(prepared.status, prepared.refusal)};
+                require(bool(prepared.candidate), NavigationIssue::invalidInput);
+                stopped.connector.emplace(PreparedMovementPhase{departure->connectorModel,
+                                                                *prepared.candidate,
+                                                                0,
+                                                                departure->connectorDuration});
+            } else if (departure->observation.state != initial) {
+                throw Failure{navigation_detail::movementProblem(MovementStatus::unsupported,
+                                                                 MovementRefusal::endpoint)};
+            }
+            session->departure_ = std::make_unique<Session::StoppedDeparture>(std::move(stopped));
+            session->report_.controlBytes += sizeof(Session::StoppedDeparture);
+        }
         const auto resources = *settings.incremental;
         auto created = incremental_->create(settings.strategy,
                                             session->graph_,

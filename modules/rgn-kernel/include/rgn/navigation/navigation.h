@@ -44,6 +44,28 @@ struct NavigationProblem {
     MovementStatus movement{MovementStatus::ready};
     MovementRefusal refusal{MovementRefusal::none};
 };
+struct NavigationStopConnector {
+    std::shared_ptr<const MovementModel> model;
+    double duration;
+};
+// Immutable facts from an applied interruption, not a transferable movement
+// grant. Host state IDs retain their external lifetime/epoch contract.
+class NavigationStop {
+public:
+    static std::optional<NavigationStop> capture(const MovementExecution&) noexcept;
+    const MovementObservation& observation() const noexcept {
+        return observation_;
+    }
+    SourceRevision executionRevision() const noexcept {
+        return execution_;
+    }
+
+private:
+    NavigationStop(MovementObservation observation, SourceRevision execution) noexcept
+        : observation_(observation), execution_(execution) {}
+    MovementObservation observation_;
+    SourceRevision execution_;
+};
 enum class NavigationAdmissionStatus {
     ready,
     notReady,
@@ -279,6 +301,9 @@ public:
     virtual std::optional<MovementObservation> arrival() const noexcept {
         return std::nullopt;
     }
+    virtual std::optional<NavigationStop> stopped() const noexcept {
+        return std::nullopt;
+    }
     virtual std::optional<MovementEngagement> engagement() const noexcept = 0;
     virtual std::optional<ExecutionProposal>
     propose(const MovementObservation&, double step, const AvoidancePhaseInput* = nullptr) = 0;
@@ -338,6 +363,12 @@ public:
         initial_ = state;
         return *this;
     }
+    // Copies checked stop metadata, no reference to the previous owner. A
+    // missing proof is an explicit invalid request. from selects a new canonical
+    // anchor; when absent the observed stopped state supplies the initial value.
+    AgentPlanRequest& afterStop(std::optional<NavigationStop>,
+                                MovementObservation,
+                                std::optional<NavigationStopConnector> = {}) noexcept;
     AgentPlanRequest& goal(MovementState state) noexcept {
         goal_ = state;
         return *this;
@@ -357,6 +388,13 @@ private:
     std::optional<NavigationProfile> profile_;
     // Engaged null is an explicit invalid input, never inheritance.
     std::optional<std::shared_ptr<MovementWorld>> current_, snapshot_;
+    struct StoppedInput {
+        NavigationProblem problem;
+        MovementObservation observation;
+        SourceRevision previousExecution;
+        std::optional<NavigationStopConnector> connector;
+    };
+    std::optional<StoppedInput> stopped_;
 };
 
 [[nodiscard]] inline AgentPlanRequest agent(MovementBody body) noexcept {
@@ -591,7 +629,7 @@ private:
                                                 std::pmr::memory_resource&,
                                                 const AvoidancePhaseInput*,
                                                 std::optional<SourceRevision>) const;
-    struct RegionalDeparture {
+    struct StoppedDeparture {
         MovementObservation observation;
         SourceRevision previousExecution;
         std::shared_ptr<const MovementModel> connectorModel;
@@ -600,14 +638,20 @@ private:
     NavigationProblem checkRegionalStop(const RegionalStopOrigin&,
                                         SourceRevision worldRevision,
                                         WorkBudget&,
-                                        RegionalDeparture&) const noexcept;
+                                        StoppedDeparture&) const noexcept;
+    NavigationSessionBuild buildSessionImpl(MovementState,
+                                            MovementState,
+                                            NavigationSessionRevisions,
+                                            WorkBudget&,
+                                            std::pmr::memory_resource&,
+                                            const StoppedDeparture*) const;
     NavigationBuild buildStatic(MovementState initial,
                                 MovementState terminal,
                                 SourceRevision,
                                 WorkBudget&,
                                 std::pmr::memory_resource&,
                                 std::optional<RegionalMovementWindow>,
-                                const RegionalDeparture* = nullptr) const;
+                                const StoppedDeparture* = nullptr) const;
     SteeringEvaluation evaluateSteering(const SteeringRegistry&,
                                         std::span<const SteeringTerm>,
                                         const SteeringRequest*,

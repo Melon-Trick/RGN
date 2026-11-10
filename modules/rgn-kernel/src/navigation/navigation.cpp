@@ -452,8 +452,12 @@ public:
             result.status = NavigationAdmissionStatus::notReady;
             return result;
         }
-        if (departure_) {
+        if (departure_ && regional_) {
             result.problem.issue = NavigationIssue::unsupported;
+            return result;
+        }
+        if (!distinctIdentity(identity)) {
+            result.problem.issue = NavigationIssue::invalidInput;
             return result;
         }
         busy_ = true;
@@ -487,7 +491,8 @@ public:
                                         work_,
                                         upstream_,
                                         std::move(prepared.policy),
-                                        std::exchange(regional_, std::nullopt));
+                                        std::exchange(regional_, std::nullopt),
+                                        retireDeparture());
                     result.committed = true;
                     result.status = NavigationAdmissionStatus::ready;
                 }
@@ -783,9 +788,13 @@ public:
         }
         owner_.busy_ = true;
         entered_ = true;
-        if (owner_.fault_ || !request.initial_ || !request.goal_
+        if (owner_.fault_ || (!request.initial_ && !request.stopped_) || !request.goal_
             || (owner_.body_ && owner_.body_->value != request.body_.value)) {
             problem_.issue = NavigationIssue::invalidInput;
+            return;
+        }
+        if (request.stopped_ && request.stopped_->problem.issue != NavigationIssue::none) {
+            problem_ = request.stopped_->problem;
             return;
         }
         if ((request.current_ && !*request.current_)
@@ -797,7 +806,7 @@ public:
             problem_.issue = NavigationIssue::unsupported;
             return;
         }
-        initial_ = *request.initial_;
+        initial_ = request.initial_ ? *request.initial_ : request.stopped_->observation.state;
         terminal_ = *request.goal_;
         configured_.emplace(owner_);
         configured_->busy_ = false;
@@ -814,10 +823,18 @@ public:
             configured_->body(request.body_, *request.current_);
         if (request.snapshot_)
             configured_->planning(*request.snapshot_);
+        if (request.stopped_) {
+            const auto& input = *request.stopped_;
+            stopped_.emplace(StoppedDeparture{input.observation,
+                                              input.previousExecution,
+                                              input.connector ? input.connector->model : nullptr,
+                                              input.connector ? input.connector->duration : 0});
+        }
     }
     ~AgentScope() {
         // Retire local pins under the original owner's guard. No object that
         // survives return borrows this copied builder.
+        stopped_.reset();
         configured_.reset();
         if (entered_)
             owner_.busy_ = false;
@@ -834,7 +851,27 @@ public:
     MovementState terminal() const noexcept {
         return terminal_;
     }
+    const StoppedDeparture* stopped() const noexcept {
+        return stopped_ ? &*stopped_ : nullptr;
+    }
+    NavigationProblem prepareStop(bool session, WorkBudget& work) const noexcept {
+        if (!stopped_)
+            return {};
+        const auto& builder = *configured_;
+        if (!builder.world_ || (builder.worldOwner_ && builder.worldOwner_.use_count() == 0)
+            || (session && (!builder.snapshot_ || builder.snapshot_.use_count() == 0)))
+            return {NavigationIssue::invalidSettings};
+        if (builder.world_->revision() != stopped_->observation.source
+            || (session && builder.snapshot_->revision() != stopped_->observation.source))
+            return {NavigationIssue::stale, SearchSourceStatus::stale};
+        if (owner_.fault_)
+            return {NavigationIssue::invalidInput};
+        if (!work.consume(1))
+            return {NavigationIssue::workLimit};
+        return {};
+    }
     NavigationProblem finish() noexcept {
+        stopped_.reset();
         configured_.reset();
         if (owner_.fault_)
             problem_.issue = NavigationIssue::invalidInput;
@@ -844,6 +881,7 @@ public:
 private:
     const NavigationBuilder& owner_;
     std::optional<NavigationBuilder> configured_;
+    std::optional<StoppedDeparture> stopped_;
     NavigationProblem problem_{};
     MovementState initial_{}, terminal_{};
     bool entered_{};
@@ -855,8 +893,10 @@ NavigationBuild NavigationBuilder::open(const AgentPlanRequest& request,
     AgentScope scope(*this, request, false);
     if (scope.problem().issue != NavigationIssue::none)
         return {scope.problem(), {}};
-    auto result =
-        scope.builder().build(scope.initial(), scope.terminal(), revision, work, upstream);
+    if (const auto problem = scope.prepareStop(false, work); problem.issue != NavigationIssue::none)
+        return {problem, {}};
+    auto result = scope.builder().buildStatic(
+        scope.initial(), scope.terminal(), revision, work, upstream, std::nullopt, scope.stopped());
     if (const auto problem = scope.finish(); problem.issue != NavigationIssue::none) {
         result.plan.reset();
         result.problem = problem;
@@ -870,8 +910,10 @@ NavigationSessionBuild NavigationBuilder::openSession(const AgentPlanRequest& re
     AgentScope scope(*this, request, true);
     if (scope.problem().issue != NavigationIssue::none)
         return {scope.problem(), {}};
-    auto result =
-        scope.builder().buildSession(scope.initial(), scope.terminal(), revisions, work, upstream);
+    if (const auto problem = scope.prepareStop(true, work); problem.issue != NavigationIssue::none)
+        return {problem, {}};
+    auto result = scope.builder().buildSessionImpl(
+        scope.initial(), scope.terminal(), revisions, work, upstream, scope.stopped());
     if (const auto problem = scope.finish(); problem.issue != NavigationIssue::none) {
         result.session.reset();
         result.problem = problem;
@@ -894,7 +936,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                                                WorkBudget& work,
                                                std::pmr::memory_resource& upstream,
                                                std::optional<RegionalMovementWindow> regional,
-                                               const RegionalDeparture* departure) const {
+                                               const StoppedDeparture* departure) const {
     if (busy_) {
         fault_ = true;
         return {{NavigationIssue::invalidInput}, {}};
@@ -1021,7 +1063,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                 NavigationIssue::invalidInput);
         if (departure) {
             require(departure->observation.source == plan->worldRevision_, NavigationIssue::stale);
-            require(!navigation_detail::requiresFollowingPolicy(settings),
+            require(!plan->regional_ || !navigation_detail::requiresFollowingPolicy(settings),
                     NavigationIssue::unsupported);
             require(work.consume(1), NavigationIssue::workLimit);
             Plan::StoppedDeparture stopped{

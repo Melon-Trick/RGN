@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <vector>
 #include <limits>
+#include <type_traits>
 
 namespace {
 using namespace rgn;
@@ -107,7 +108,7 @@ struct Fixture {
     std::array<MovementChoice, 1> choices;
     std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
     std::vector<SearchState> changed;
-    explicit Fixture(bool flying = true, bool around = false)
+    explicit Fixture(bool flying = true, bool around = false, std::uint64_t generation = 1)
         : flight(flying), detour(around),
           initial{{1, flight ? 2. : 0., 1},
                   {},
@@ -131,13 +132,13 @@ struct Fixture {
             rgn_tests::BoxVolumeGeometry geometry;
             if (detour)
                 geometry.solids.push_back(obstacle());
-            auto result =
-                SparseVolumeBuilder().build(geometry,
-                                            {rgn_tests::box({0, 0, 0}, {8, 8, 8}), {}, {31, 1}},
-                                            VolumeSettings(2),
-                                            {1 << 20, 1 << 22, 1024},
-                                            build,
-                                            memory);
+            auto result = SparseVolumeBuilder().build(
+                geometry,
+                {rgn_tests::box({0, 0, 0}, {8, 8, 8}), {}, {31, generation}},
+                VolumeSettings(2),
+                {1 << 20, 1 << 22, 1024},
+                build,
+                memory);
             require(bool(result.volume), "native Volume fixture");
             volume = std::move(result.volume);
             changed = {{0}, {1}};
@@ -161,7 +162,7 @@ struct Fixture {
                 RecastGroundBuilder().build({floor,
                                              {{}, GroundUpAxis::positiveY},
                                              rgn_tests::box({-1, -1, -1}, {9, 3, 9}),
-                                             {21, 1}},
+                                             {21, generation}},
                                             {.5, .25, 1, .2, .5, 45, 1.3F, 12, 0, 0, 6, .0001},
                                             {1 << 22, 1 << 20, 1024},
                                             build,
@@ -1602,7 +1603,7 @@ void mobileComposition() {
                 && session.session->report().phase == NavigationSessionPhase::cancelled,
             "post-commit owner retirement adopts canonical start before cancellation");
 }
-NavigationProfile agentProfile(Fixture& fixture, bool repair = true) {
+NavigationProfile agentProfile(Fixture& fixture, bool repair = true, bool following = false) {
     WorkBudget setup(credits);
     const std::array<MovementCatalogueInput, 1> entries{{{"host.custom",
                                                           fixture.choices[0].model->revision(),
@@ -1615,18 +1616,27 @@ NavigationProfile agentProfile(Fixture& fixture, bool repair = true) {
     auto values = settings();
     values.strategy = searchAlgorithms::aStar;
     values.incremental.reset();
-    auto config = NavigationConfigurationBuilder()
-                      .common(values, {60, 1})
-                      .requestPolicy({.strategy = true, .incremental = true})
-                      .movements(*catalogue.catalogue, selected, {71, 1})
-                      .movementRequestPolicy({})
-                      .resolve({61, 1}, {256, {4, 128, 16, 1 << 20}}, setup, fixture.memory);
+    static const std::array<double, 1> guideOnly{0};
+    if (following) {
+        values.steering = SteeringSettings{.5, 100, 0, 100, 1, 65536};
+        values.following = NavigationFollowingSettings{
+            {std::string(steeringAlgorithms::seek), 1, 1000, 8, 8, 32, 8, 128, 65536},
+            guideOnly,
+            65536};
+    }
+    auto config =
+        NavigationConfigurationBuilder()
+            .common(values, {60, 1})
+            .requestPolicy({.strategy = true, .incremental = true})
+            .movements(*catalogue.catalogue, selected, {71, 1})
+            .movementRequestPolicy({})
+            .resolve({61, 1}, {256, {4, 128, 16, 1 << 20}, 8, 65536}, setup, fixture.memory);
     require(bool(config.configuration), "agent primary profile");
     NavigationProfileBuilder builder;
     builder.configuration(*config.configuration);
     if (repair)
         builder.repair({std::string(searchAlgorithms::lpaStar), {1 << 20, 128}, {62, 1}});
-    auto result = builder.build({256, {4, 128, 16, 1 << 20}}, setup, fixture.memory);
+    auto result = builder.build({256, {4, 128, 16, 1 << 20}, 8, 65536}, setup, fixture.memory);
     require(bool(result.profile), "agent main/repair snapshots");
     return std::move(*result.profile);
 }
@@ -2144,6 +2154,338 @@ void contextExecution() {
     }
 }
 
+NavigationStop initialStop(Fixture& f,
+                           const NavigationContext& navigation,
+                           ForceHost& host,
+                           WorkContext& physical) {
+    WorkBudget planning(credits), execution(credits);
+    auto made = contextRequest(navigation, f, true)
+                    .openSession({{22, 1}, {40, 1}, {41, 1}}, planning, f.memory);
+    require(bool(made.session), "initial stop session");
+    ready(*made.session);
+    require(made.session->admit({42, 1}, execution).committed, "initial stop authority");
+    const auto begin = made.session->propose(host.observe({1}, physical), .125);
+    made.session->acknowledge(host.submit(*begin->command, physical));
+    made.session->requestInterruption();
+    run(*made.session, host, physical, ExecutionPhase::interrupted);
+    const auto proof = made.session->stopped();
+    require(bool(proof), "applied stop can be captured before retiring the old owner");
+    return *proof;
+}
+AgentPlanRequest restartRequest(const NavigationContext& navigation,
+                                Fixture& f,
+                                const NavigationStop& stop,
+                                MovementObservation observation) {
+    return navigation.agent({1})
+        .usingProfile(agentProfile(f))
+        .in(f.current)
+        .planning(f.snapshot)
+        .afterStop(stop, observation)
+        .goal(f.terminal);
+}
+void restartValues() {
+    static_assert(!std::is_default_constructible_v<NavigationStop>);
+    static_assert(std::is_copy_constructible_v<NavigationStop>);
+    for (const bool flight : {false, true}) {
+        Fixture f(flight);
+        std::optional<NavigationContext> navigation{context(f)};
+        Contacts contacts(flight);
+        ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(flight));
+        WorkBudget physics(credits), work(credits);
+        WorkContext physical{physics, f.memory};
+        const auto proof = initialStop(f, *navigation, host, physical);
+        auto observation = host.snapshot();
+        auto request = restartRequest(*navigation, f, proof, observation);
+        const auto allocations = f.memory.allocations;
+        request.afterStop(proof, observation);
+        auto copied = request;
+        observation.state.position.x = 999;
+        navigation.reset();
+        require(f.memory.allocations == allocations, "copying stop/request has no PMR allocation");
+        auto made = copied.openSession({{23, 1}, {50, 1}, {51, 1}}, work, f.memory);
+        require(bool(made.session), "new session survives old owner/context closure");
+        ready(*made.session);
+        require(made.session->prepared()->request().initial == proof.observation().state
+                    && made.session->report().search.episode == 1 && !made.session->execution(),
+                "omitted from uses the owned stopped state and opens a real fresh query");
+        WorkBudget denied(0);
+        auto missing = copied.afterStop({}, host.snapshot())
+                           .openSession({{24, 1}, {52, 1}, {53, 1}}, denied, f.memory);
+        require(!missing.session && missing.problem.issue == NavigationIssue::invalidInput
+                    && denied.used() == 0 && !denied.exhausted(),
+                "explicit missing proof cannot silently become an ordinary opening");
+    }
+}
+void restartAuthority() {
+    Fixture f;
+    auto navigation = context(f);
+    WorkBudget planning(credits), execution(credits), physics(credits), restart(credits),
+        next(credits);
+    auto made = contextRequest(navigation, f, true)
+                    .openSession({{22, 1}, {40, 1}, {41, 1}}, planning, f.memory);
+    ready(*made.session);
+    require(!made.session->stopped(), "a free body alone is no interruption proof");
+    Contacts contacts(true);
+    ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(true));
+    WorkContext physical{physics, f.memory};
+    require(made.session->admit({42, 1}, execution).committed, "initial live owner");
+    auto begin = made.session->propose(host.observe({1}, physical), .125);
+    made.session->acknowledge(host.submit(*begin->command, physical));
+    require(!made.session->stopped(), "an engaged owner has no stop proof");
+    made.session->requestInterruption();
+    const auto stop = made.session->propose(host.observe({1}, physical), .125);
+    made.session->acknowledge(host.submit(*stop->command, physical));
+    for (unsigned tick = 0; tick < 100 && host.stopping(); ++tick)
+        host.safetyTick(.125, physical);
+    require(!host.snapshot().owner && !made.session->stopped(),
+            "physical release without reconciliation is still an unknown command");
+    WorkBudget denied(0);
+    auto blocked = navigation.agent({1})
+                       .usingProfile(agentProfile(f))
+                       .in(f.current)
+                       .planning(f.snapshot)
+                       .afterStop(made.session->stopped(), host.snapshot())
+                       .goal(f.terminal)
+                       .openSession({{23, 1}, {50, 1}, {51, 1}}, denied, f.memory);
+    require(!blocked.session && denied.used() == 0, "unknown stop cannot open a replacement");
+    made.session->acknowledge(
+        host.reconcile(stop->command->execution(), stop->command->sequence(), physical));
+    auto proof = made.session->stopped();
+    require(bool(proof), "reconciled stop proof");
+    auto request = restartRequest(navigation, f, *proof, host.snapshot());
+    made.session.reset();
+    auto replacement = request.openSession({{23, 1}, {50, 1}, {51, 1}}, restart, f.memory);
+    require(bool(replacement.session), "replacement query created from independent inputs");
+    ready(*replacement.session);
+    require(!replacement.session->admit({42, 2}, next).committed && next.used() == 0,
+            "a restarted owner cannot reuse the previous execution identity");
+    require(replacement.session->admit({43, 1}, next).committed, "distinct explicit admission");
+    run(*replacement.session, host, physical, ExecutionPhase::completed);
+}
+void restartJourneys() {
+    for (const bool flight : {false, true})
+        for (const bool persistent : {false, true})
+            for (const bool offAnchor : {false, true}) {
+                Fixture old(flight, true);
+                auto oldContext = context(old);
+                WorkBudget planning(credits), authority(credits), physics(credits), repair(credits),
+                    restart(credits), admission(credits);
+                auto first = contextRequest(oldContext, old, true)
+                                 .openSession({{22, 1}, {40, 1}, {41, 1}}, planning, old.memory);
+                ready(*first.session);
+                const auto point = departure(*first.session);
+                Contacts contacts(flight);
+                ForceHost host(*old.current, contacts, {1}, old.initial, forceSettings(flight));
+                WorkContext physical{physics, old.memory};
+                require(first.session->admit({42, 1}, authority).committed, "moving LPA authority");
+                prefix(*first.session, host, physical, point);
+                if (offAnchor)
+                    host.impulse({.01, 0, 0});
+                first.session->requestInterruption();
+                const auto stopped = confirmStop(*first.session, host, physical, point.id);
+                const auto rejected =
+                    first.session->reanchorFromStop({stopped, point.id, {}}, {41, 2}, repair);
+                require(rejected.search.status == IncrementalUpdateStatus::requiresRestart
+                            && !rejected.accepted(),
+                        "fixed-start LPA honestly requires a new query");
+                const auto proof = first.session->stopped();
+                require(bool(proof), "stopped old canonical departure");
+                first.session.reset();
+                // A new mesh/SVO generation has no ID mapping to the old directory.
+                // Only the physical anchor is supplied; no old SearchState is reused.
+                Fixture fresh(flight, true, 2);
+                auto navigation = context(fresh);
+                auto profile = agentProfile(fresh, true, true);
+                const auto canonical = point.state;
+                auto makeRequest = [&](bool connector) {
+                    auto request = navigation.agent({1})
+                                       .usingProfile(profile)
+                                       .in(fresh.current)
+                                       .from(canonical)
+                                       .afterStop(*proof,
+                                                  host.snapshot(),
+                                                  connector ? std::optional{NavigationStopConnector{
+                                                                  fresh.choices[0].model, 2}}
+                                                            : std::nullopt)
+                                       .goal(fresh.terminal);
+                    if (persistent)
+                        request.planning(fresh.snapshot);
+                    return request;
+                };
+                if (offAnchor) {
+                    WorkBudget missing(credits);
+                    if (persistent) {
+                        const auto refused = makeRequest(false).openSession(
+                            {{23, 1}, {50, 1}, {51, 1}}, missing, fresh.memory);
+                        require(!refused.session
+                                    && refused.problem.issue == NavigationIssue::unsupported
+                                    && refused.problem.refusal == MovementRefusal::endpoint,
+                                "off-anchor restart cannot invent a connector");
+                    } else {
+                        const auto refused =
+                            makeRequest(false).open({23, 1}, missing, fresh.memory);
+                        require(!refused.plan
+                                    && refused.problem.issue == NavigationIssue::unsupported
+                                    && refused.problem.refusal == MovementRefusal::endpoint,
+                                "static restart cannot invent a connector");
+                    }
+                }
+                auto input = makeRequest(offAnchor);
+                const std::array<std::shared_ptr<const MovementModel>, 1> allowed{
+                    fresh.choices[0].model};
+                auto steering = std::make_shared<SteeringRegistry>();
+                if (persistent) {
+                    auto made =
+                        input.openSession({{23, 1}, {50, 1}, {51, 1}}, restart, fresh.memory);
+                    require(bool(made.session), "fresh generated repair context");
+                    ready(*made.session);
+                    require(made.session->report().source == SourceRevision{23, 1}
+                                && made.session->report().search.episode == 1,
+                            "new identities and fresh LPA workspace, no invented delta");
+                    auto guide = made.session->prepared()->revision();
+                    NavigationFollowingInput following{
+                        steering, {{80, 1}, guide, allowed, {}}, {81, 1}};
+                    require(made.session->follow({43, 1}, following, admission).committed,
+                            "same following owner accepts a confirmed restart");
+                    run(*made.session, host, physical, ExecutionPhase::completed);
+                } else {
+                    auto made = input.open({23, 1}, restart, fresh.memory);
+                    require(bool(made.plan), "fresh generated static context");
+                    finish(*made.plan);
+                    std::optional<MovementExecution> execution;
+                    NavigationFollowingInput following{
+                        steering,
+                        {{80, 1}, made.plan->prepared()->revision(), allowed, {}},
+                        {81, 1}};
+                    require(!made.plan->follow(execution, {42, 2}, following, admission).committed,
+                            "static following keeps the same identity barrier");
+                    require(made.plan->follow(execution, {43, 1}, following, admission).committed,
+                            "static following composes the stopped origin");
+                    for (unsigned tick = 0;
+                         tick < 10000 && execution->report().phase != ExecutionPhase::completed;
+                         ++tick) {
+                        const auto command = execution->propose(host.observe({1}, physical), .125);
+                        require(bool(command.command), "restarted static command");
+                        execution->acknowledge(host.submit(*command.command, physical));
+                    }
+                    require(execution->report().phase == ExecutionPhase::completed
+                                && !host.snapshot().owner,
+                            "restarted static following arrives and releases");
+                }
+                require((host.snapshot().state.position - fresh.terminal.position).length() < 1e-6,
+                        "new Ground/Volume problem physically reaches its goal");
+            }
+}
+void restartResources() {
+    Fixture f;
+    auto navigation = context(f);
+    Contacts contacts(true);
+    ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(true));
+    WorkBudget physics(credits);
+    WorkContext physical{physics, f.memory};
+    const auto proof = initialStop(f, navigation, host, physical);
+    auto request = restartRequest(navigation, f, proof, host.snapshot());
+    std::uint64_t exact{};
+    for (unsigned mode = 0; mode < 3; ++mode) {
+        WorkBudget work(mode == 0 ? credits : exact - (mode == 2 ? 1 : 0));
+        auto result = request.openSession({{23, 1}, {50, 1}, {51, 1}}, work, f.memory);
+        require(bool(result.session), "restart creates its real query under the supplied grant");
+        for (unsigned tick = 0;
+             tick < 10000 && result.session->report().phase == NavigationSessionPhase::planning;
+             ++tick)
+            result.session->advance(64);
+        if (mode == 0) {
+            exact = work.used();
+            std::printf("restart work=%llu control_bytes=%zu source_bytes=%zu\n",
+                        static_cast<unsigned long long>(exact),
+                        result.session->report().controlBytes,
+                        result.session->report().sourceResidentBytes);
+        }
+        if (mode < 2)
+            require(result.session->report().phase == NavigationSessionPhase::ready
+                        && !work.exhausted(),
+                    "exact measured restart grant suffices");
+        else
+            require(result.session->report().phase == NavigationSessionPhase::failed
+                        && work.exhausted() && !result.session->prepared()
+                        && !result.session->execution(),
+                    "one missing credit cannot publish success or grow the grant");
+    }
+    WorkBudget none(0);
+    const auto allocations = f.memory.allocations;
+    auto refused = request.openSession({{23, 1}, {50, 1}, {51, 1}}, none, f.memory);
+    require(!refused.session && refused.problem.issue == NavigationIssue::workLimit
+                && f.memory.allocations == allocations,
+            "zero grant refuses before source allocation");
+    f.memory.refuse = true;
+    WorkBudget allocation(credits);
+    auto failed = request.openSession({{23, 1}, {50, 1}, {51, 1}}, allocation, f.memory);
+    f.memory.refuse = false;
+    require(!failed.session
+                && (failed.problem.issue == NavigationIssue::allocationFailure
+                    || failed.problem.source == SearchSourceStatus::allocationFailure),
+            "upstream failure never returns a replacement session");
+}
+void restartEpochs() {
+    for (const bool flight : {false, true}) {
+        Fixture f(flight);
+        auto navigation = context(f);
+        Contacts contacts(flight);
+        ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(flight));
+        WorkBudget physics(credits), next(credits), authority(credits);
+        WorkContext physical{physics, f.memory};
+        const auto proof = initialStop(f, navigation, host, physical);
+        auto old = host.snapshot();
+        --old.version;
+        WorkBudget denied(0);
+        require(!restartRequest(navigation, f, proof, old)
+                        .openSession({{23, 1}, {50, 1}, {51, 1}}, denied, f.memory)
+                        .session
+                    && denied.used() == 0,
+                "an older observation cannot use the stop proof");
+        require(host.canPublishScene(), "only a released stopped body can change world");
+        f.publish(2, false);
+        host.publishedScene(proof.observation().state.support, forceSettings(flight));
+        auto fresh = host.snapshot();
+        auto request = restartRequest(navigation, f, proof, fresh);
+        require(!request.openSession({{23, 1}, {50, 1}, {51, 1}}, denied, f.memory).session
+                    && denied.used() == 0,
+                "new epoch requires a physical connector");
+        request.afterStop(proof, fresh, NavigationStopConnector{f.choices[0].model, 2});
+        require(!request.openSession({{23, 1}, {50, 1}, {51, 1}}, denied, f.memory).session
+                    && denied.used() == 0,
+                "a stale planning snapshot still refuses before work");
+        f.snapshot = f.world(2, false);
+        request.planning(f.snapshot);
+        for (const bool planningEdit : {false, true}) {
+            auto current = f.world(2, false), snapshot = f.world(2, false);
+            auto* edited = planningEdit ? snapshot.get() : current.get();
+            bool changed = false;
+            current->hook = [edited, &changed](const MovementCandidate&,
+                                               MovementTrajectory&,
+                                               WorkContext&) -> std::optional<MovementBodyCheck> {
+                changed = true;
+                ++edited->version.revision;
+                return std::nullopt;
+            };
+            auto contested = request;
+            contested.in(current).planning(snapshot);
+            WorkBudget mutation(credits);
+            const auto refused =
+                contested.openSession({{23, 1}, {50, 1}, {51, 1}}, mutation, f.memory);
+            current->hook = {};
+            require(changed && !refused.session && refused.problem.issue == NavigationIssue::stale,
+                    "world edits during connector validation cannot publish a restart");
+        }
+        auto made = request.openSession({{23, 1}, {50, 1}, {51, 1}}, next, f.memory);
+        require(bool(made.session), "fresh worlds and explicit connector form a new problem");
+        ready(*made.session);
+        require(made.session->report().stopConnectorCost.has_value(),
+                "stationary connector after world edit is physically prepared and reported");
+        require(made.session->admit({43, 1}, authority).committed, "new epoch admission");
+        run(*made.session, host, physical, ExecutionPhase::completed);
+    }
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -2166,7 +2508,17 @@ int main(int argc, char** argv) {
             return 0;
         }
         require(argc == 2, "one session category");
-        if (category == "context-composition")
+        if (category == "restart-values")
+            restartValues();
+        else if (category == "restart-authority")
+            restartAuthority();
+        else if (category == "restart-journeys")
+            restartJourneys();
+        else if (category == "restart-resources")
+            restartResources();
+        else if (category == "restart-epochs")
+            restartEpochs();
+        else if (category == "context-composition")
             contextComposition();
         else if (category == "context-ownership")
             contextOwnership();

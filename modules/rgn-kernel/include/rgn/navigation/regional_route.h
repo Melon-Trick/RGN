@@ -13,14 +13,10 @@ struct RegionalRefinementLimits {
     std::size_t maximumLookupBytes, maximumLoadBytes;
 };
 
-struct RegionalStopConnector {
-    std::shared_ptr<const MovementModel> model;
-    double duration;
-};
 struct RegionalStopOrigin {
     const MovementExecution& previous;
     MovementObservation observation;
-    std::optional<RegionalStopConnector> connector;
+    std::optional<NavigationStopConnector> connector;
 };
 
 // Borrow the interrupted execution only for refinement creation. The caller
@@ -33,7 +29,7 @@ struct RegionalStoppedDeparture {
     const MovementExecution& previous;
     MovementObservation observation;
     SearchState anchor, destination;
-    std::optional<RegionalStopConnector> connector;
+    std::optional<NavigationStopConnector> connector;
 };
 
 // Query-local view. The topology, world, grant and caller-owned exclusion

@@ -1762,7 +1762,7 @@ MovingMetrics resumeStoppedRoute(Domain domain,
         "an already applied brake remains unresolved until its applied receipt arrives");
 
     RegionalStoppedDeparture departure{
-        *outgoing, host.observed, {1}, {count}, RegionalStopConnector{atlas.movement, duration}};
+        *outgoing, host.observed, {1}, {count}, NavigationStopConnector{atlas.movement, duration}};
     const auto beforeRecovery = work.used();
     const auto loads = atlas.loads;
     if (!restored) {

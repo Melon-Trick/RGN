@@ -252,7 +252,7 @@ struct RegionalJourney::Attempt {
                                          host.snapshot(),
                                          start,
                                          destination,
-                                         RegionalStopConnector{model, settings.volume->duration}}}
+                                         NavigationStopConnector{model, settings.volume->duration}}}
                                    : std::nullopt;
         auto first = builder.refineRegional(
             repair,

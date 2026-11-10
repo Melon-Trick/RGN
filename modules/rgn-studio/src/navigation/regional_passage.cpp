@@ -936,7 +936,7 @@ bool RegionalPassage::Run::loadLeg(std::size_t member, std::size_t leg) {
     }
     const auto* previous = needsDeparture ? &*actor.route : nullptr;
     const auto connector = physicalRecovery()
-                               ? std::optional{RegionalStopConnector{model, demo.phaseDuration}}
+                               ? std::optional{NavigationStopConnector{model, demo.phaseDuration}}
                                : std::nullopt;
     const auto departure = previous
                                ? std::optional{RegionalStoppedDeparture{*previous,
