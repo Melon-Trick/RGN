@@ -102,6 +102,71 @@ sourcer puis inscrire le choix C/Java avant code.
    audité avec bases existantes et unités non parsées annoncées. Pas de gain CPU/RSS
    sans mesure comparable ; commenter les coûts des optimisations à l'implémentation.
 
+#### Décision documentée avant code — P36e2
+
+Preuve C opaque, immuable et confinée au thread, contenant NavigationStop par
+valeur et aucune racine vers ancien plan/session/monde/callback. La capture part
+du véritable owner d'exécution C++ (session ou exécution statique), renvoie ABSENT
+avant un arrêt prouvé et publie une info par valeur (observation, ancienne identité,
+bytes du owner). MaximumBytes borne sizeof(owner) avant allocation ; contrôles
+allocateur/VM restent exclus. Java possède le handle et une info copiée, ferme
+explicitement ; l'ancienne façade d'exécution ne doit pas être retenue par la preuve.
+Un booléen ou une implémentation Java étrangère ne crée pas une preuve native.
+
+Le setter afterStop emprunte cette preuve puis copie sa valeur dans le véritable
+AgentPlanRequest. L'absence explicite transmet nullopt : le kernel conserve son
+problème et refuse l'ouverture, jamais un redémarrage ordinaire silencieux.
+La preuve peut être fermée dès ce setter. Données mal formées/owner invalide,
+réentrance, mauvais thread ou ressources insuffisantes refusent avant publication.
+La validité physique/canonique et les révisions restent vérifiées à l'ouverture
+et à l'admission, comme en C++. Aucune exécution ni grant nouveau dans le setter.
+
+Connector : référence explicite à un modèle déjà résolu dans un profil hôte,
+choisi par clé et durée. Partager le modèle sélectionné dans NavigationStopConnector,
+puis ne retenir ni handle de profil ni catalogue/ancien plan. Cela réutilise les
+modèles et leur préparateur commun, sans factory spécifique cubic/dash/jump ni
+copie d'algorithme Java. Le contrat accepte les modèles que le profil peut
+réellement contenir ; l'ajout futur d'autres modèles au catalogue ne requiert
+pas une nouvelle famille d'endpoints afterStop. Les modèles opaques non encore
+exposables dans les profils C/Java demeurent un écart global, pas une capacité
+inventée par ce setter. Les IDs d'état hôte gardent leur durée de vie externe.
+
+Lookup sérialisé sous maximumWork/maximumKeyBytes explicites, avec rapport de
+setup travail/status et wire côté Java. Pour M modèles et K octets de clé :
+O(M + M*K) pire cas chargé, O(1) temporaire et un partage modèle retenu ; chaque
+comparaison de longueur coûte un crédit et les comparaisons de contenu chargent
+K crédits avant lecture. Une unité finale charge la publication de la copie.
+Pas d'index permanent supplémentaire pour ce setup froid. Unknown key =>
+UNSUPPORTED, aucun scan au-delà du grant, aucun retry/renouvellement automatique.
+MaximumWireBytes de la requête borne records et clé encodée ; le profil/proof
+sont empruntés via leurs gardes existantes et ne restent pas racines JVM après appel.
+
+Alternatives : DTO de preuve réinscriptible rejeté (permet de fabriquer les faits),
+ancien plan retenu rejeté (rétention/autorité inutiles), modèle cubic dédié rejeté
+(rétrécit le contrat et double ses factories), owner public de modèle supplémentaire
+non retenu ici (le profil possède déjà cette ressource), index par agent rejeté
+(coût retenu pour un lookup de setup). Trois fonctions C additives : capture,
+destruction, afterStop ; nouveaux records seulement, layouts ABI 6 existants
+inchangés. FFM et probes sont régénérés/vérifiés sur chaque OS.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+- [ROS 2 Actions](https://design.ros2.org/articles/actions.html) distingue demande,
+  exécution/canceling et états terminaux. Appuie la séparation requête/résultat ;
+  n'est pas une preuve de freinage physique. Notre preuve dépend exclusivement
+  des reçus et invariants du kernel, pas d'un état ROS ou d'un booléen Java.
+- [C++ Core Guidelines R.34](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptrparam-owner)
+  rend le partage de propriété explicite. Appuie la copie de faits et le partage
+  du modèle déjà résolu, pas le maintien d'une exécution ou d'un catalogue entier.
+  Ne garantit ni source fraîche ni respect des contraintes de mouvement.
+- [JDK 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+  définit durée de vie et confinement des segments. Appuie arènes temporaires,
+  copie de métadonnées et fermeture explicite des handles ; une portée JVM ne
+  certifie pas un reçu ni la propriété physique d'un corps.
+
+Cinq catégories définies avant tests dans tools/test/DEVELOPMENT.md. Les refus
+et limites sont aussi des preuves ; aucune déclaration de DSL/produit complet
+ne découle d'une façade ajoutée.
+
 #### Frontières à conserver
 
 - C++ définit le DSL, possède la logique et compose les services. Java n'ajoute

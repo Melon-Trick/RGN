@@ -4144,3 +4144,26 @@ vitesse mesurée non nulle, puis perturbent l'observation et intègrent son frei
 Le dernier renforcement de ces deux catégories est requalifié seul sur chaque
 OS ; il ne déclenche pas une répétition de campagne globale. Check inclut les
 cinq nouvelles catégories et NativeAbi (dépendances vérifiées par dry-run).
+
+
+### P36e2 — preuve possédée et requête afterStop C/Java
+
+Cinq catégories avant implémentation :
+
+1. Preuve : absent avant admission/avant arrêt, UNKNOWN n'est pas une preuve,
+   capture seulement après interruption appliquée, métadonnées originales.
+2. Ownership : ancien plan/session détruit après capture, preuve fermée après
+   setter, profil connector fermé, GC, mauvais thread/réentrance et refus de
+   fermeture conservant les ressources.
+3. Parcours : Ground/Volume, statique/LPA*, vrai freinage puis nouvelle demande,
+   arrivée observée avec/sans connector vers un départ canonique distinct ;
+   nouveau grant/identité explicites et aucun accès à l'ancien owner.
+4. Ressources : sizeof(owner), wire, lookup et ouverture aux limites exactes
+   puis insuffisantes ; zéro et aucun résultat/effet publié sur refus.
+5. Révisions/capacités : source périmée sans connector, observations incohérentes,
+   mauvais corps/identité, modèle inconnu/collision/callback, absence explicite
+   de preuve sans fallback ordinaire, probes C/FFM additives ABI 6.
+
+Périmètre ciblé C/C++/JVM et régressions directes contexte/arrêt/reprise,
+Windows/Linux, arbres et outils existants. Aucun Studio/Paper global, package
+ou copie SDK. Les modèles non exposables dans les profils restent au backlog.
