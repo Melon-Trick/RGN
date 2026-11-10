@@ -6,6 +6,8 @@ l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifi�
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
 ABI **7** explicite ; la composition mixte native, les modèles hôtes non exposés
 dans les profils et le reste du grand DSL restent ouverts.
+Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
+qualifiés (52 contrôles ciblés par OS), sans fermer le raccord mixte sous profil.
 Le compteur global reste **17/22**.
 
 État du 10 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).

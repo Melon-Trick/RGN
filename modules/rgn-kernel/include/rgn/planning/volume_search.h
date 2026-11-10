@@ -8,13 +8,19 @@ struct VolumeSearchPosition {
     SearchSourceStatus status;
     std::optional<Vec3> position;
 };
+// Immutable borrowed multi-port input, independent of query/frontier storage.
+struct VolumeSearchPorts {
+    std::span<const Vec3> positions;
+    SearchState terminal;
+};
 // Geometric connectivity, NOT locomotion/body motion. Local exact start/goal
 // anchors plus free-leaf centers and positive-area face neighbors. Euclidean
 // edge costs, explicit zero heuristic; optimality only in this discrete graph.
 // No snap, diagonal corner links, stored edge matrix, world copy, actuation or
 // implicit rebuild. A body/trajectory still needs movement-layer validation.
 // Volume outlives source/query; caller revision covers volume/anchors/semantics.
-// State 0/1 are exact anchors; other states are 2+opaque uint32 cell id. An
+// In the start/goal constructor, state 0/1 are exact anchors and other states
+// are 2+opaque uint32 cell id. The multi-port constructor documents its layout. An
 // action enters its target state (same numeric id), under this source revision.
 // Owner-thread like SearchSpace. Cache only fixed anchor proofs under captured
 // volume revision; never visited/frontier state or a new budget in the world.
@@ -27,6 +33,18 @@ public:
                       SourceRevision revision) noexcept
         : volume_(volume), start_(start), goal_(goal), maximumScratch_(maximumScratchBytes),
           revision_(revision), volumeRevision_(volume.revision()) {}
+    // Multi-port topology: all exact anchors are ordinary vertices with both
+    // incoming and outgoing connections. Borrow immutable positions through all
+    // queries; IDs [0,A) are anchors, A+opaque uint32 cell id are centers. Equal
+    // positions keep distinct IDs. The goal is an explicit anchor; no shortcut
+    // removes its outgoing edges. Table/order edits require a new revision.
+    VolumeSearchSpace(const Volume& volume,
+                      VolumeSearchPorts ports,
+                      std::size_t maximumScratchBytes,
+                      SourceRevision revision) noexcept
+        : volume_(volume), maximumScratch_(maximumScratchBytes), revision_(revision),
+          volumeRevision_(volume.revision()), ports_(ports.positions), terminal_(ports.terminal) {}
+    // Convenience IDs for the start/goal constructor only.
     static constexpr SearchState initialState() noexcept {
         return {0};
     }
@@ -58,6 +76,8 @@ private:
         VolumeCell cell;
         Vec3 position;
     };
+    std::uint64_t anchorCount() const noexcept;
+    Resolved anchor(std::uint64_t, WorkContext&);
     void guard(WorkContext&) const;
     void prepare(WorkContext&);
     Resolved resolve(SearchState, WorkContext&);
@@ -65,9 +85,11 @@ private:
     SearchSourceStatus
     enumerate(SearchState, SearchTransitionSink&, WorkContext&, bool directShortcut);
     const Volume& volume_;
-    Vec3 start_, goal_;
+    Vec3 start_{}, goal_{};
     std::size_t maximumScratch_;
     SourceRevision revision_, volumeRevision_;
     std::optional<Anchors> anchors_;
+    std::optional<std::span<const Vec3>> ports_;
+    SearchState terminal_{1};
 };
 } // namespace rgn

@@ -1,6 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/volume_movement.h>
 #include <rgn/planning/search_registry.h>
+#include <rgn/planning/volume_search.h>
+#include <rgn/planning/joined_movement.h>
+#include <rgn/planning/movement_graph.h>
+#include <rgn/planning/incremental_search.h>
 #include <rgn/movement/movement_builder.h>
 #include "support/volume_scene.h"
 #include "support/tracking_resource.h"
@@ -11,6 +15,8 @@
 #include <cstdio>
 #include <deque>
 #include <limits>
+#include <map>
+#include <tuple>
 #include <set>
 #include <string_view>
 #include <vector>
@@ -655,6 +661,507 @@ void resources() {
     require(allocation == SearchSourceStatus::allocationFailure && sink.values.empty(),
             "runtime allocation refusal never emits a partial ready graph");
 }
+std::array<MovementState, 5> portStates() {
+    return {at({1, 2, 2}), at({4, 2, 2}), at({7, 2, 2}), at({10, 2, 2}), at({13, 2, 2})};
+}
+VolumeMovementBuild portsSource(Scene& scene,
+                                std::span<const MovementState> ports,
+                                WorkBudget& work,
+                                VolumeMovementLimits limits = caps) {
+    return buildVolumeMovementSource(*scene.volume,
+                                     ports,
+                                     {0},
+                                     {ports.empty() ? 0 : ports.size() - 1},
+                                     scene.variants,
+                                     scene.choices,
+                                     {1},
+                                     limits,
+                                     {25, 8},
+                                     work,
+                                     scene.memory);
+}
+void portsValues() {
+    Scene scene;
+    scene.build();
+    WorkBudget work(credits);
+    WorkContext context{work, scene.memory};
+    const auto expected = portStates();
+    VolumeMovementBuild source;
+    {
+        auto input = expected;
+        input[2] = input[1];
+        input[2].velocity = {.5, 0, 0};
+        input[2].hostState = 17;
+        source = portsSource(scene, input, work);
+        require(source.status == SearchSourceStatus::ready && source.initialState == SearchState{0}
+                    && source.goalState == SearchState{4},
+                "explicit multi-port endpoints");
+        input.fill(at({-100, -100, -100}));
+    }
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        auto value = expected[i];
+        if (i == 2) {
+            value = expected[1];
+            value.velocity = {.5, 0, 0};
+            value.hostState = 17;
+        }
+        require(source.source->state({i}, context).state == value,
+                "source owns complete anchor states after table retirement");
+    }
+    auto duplicate = expected;
+    duplicate[4] = duplicate[0];
+    auto equal = portsSource(scene, duplicate, work);
+    require(equal.initialState != equal.goalState
+                && equal.source->state({0}, context).state
+                       == equal.source->state({4}, context).state,
+            "equal full states remain distinct explicit port identities");
+    const std::array single{at({1, 2, 2})};
+    auto one = portsSource(scene, single, work);
+    require(one.source && one.source->state({1}, context).state == at({8, 8, 8}),
+            "single-port center ID one is not mistaken for legacy terminal");
+    const auto invalid = [&](std::span<const MovementState> ports, SearchState a, SearchState b) {
+        return buildVolumeMovementSource(*scene.volume,
+                                         ports,
+                                         a,
+                                         b,
+                                         scene.variants,
+                                         scene.choices,
+                                         {1},
+                                         caps,
+                                         {25, 9},
+                                         work,
+                                         scene.memory);
+    };
+    require(invalid({}, {0}, {0}).status == SearchSourceStatus::invalid
+                && invalid(expected, {5}, {0}).status == SearchSourceStatus::invalid
+                && invalid(expected, {0}, {UINT64_MAX}).status == SearchSourceStatus::invalid,
+            "empty/out-of-table endpoints refused before access");
+    for (bool support : {false, true}) {
+        auto bad = expected;
+        if (support)
+            bad[2].support = MovementSupport{3};
+        else
+            bad[2].velocity.y = std::numeric_limits<double>::infinity();
+        const auto result = invalid(bad, {0}, {4});
+        require(result.status == SearchSourceStatus::invalid && !result.source,
+                "every supplied anchor validates, including non-endpoints");
+    }
+    auto empty = buildVolumeMovementSource(*scene.volume,
+                                           expected,
+                                           {0},
+                                           {4},
+                                           scene.variants,
+                                           {},
+                                           {1},
+                                           caps,
+                                           {25, 10},
+                                           work,
+                                           scene.memory);
+    Collect none;
+    require(empty.source && empty.source->expand({2}, none, context) == SearchSourceStatus::ready
+                && none.values.empty(),
+            "empty effective selection creates no transitions");
+    std::array<Vec3, 3> positions{{{1, 2, 2}, {4, 2, 2}, {7, 2, 2}}};
+    VolumeSearchSpace geometry(*scene.volume, VolumeSearchPorts{positions, {2}}, 1 << 20, {25, 11});
+    VolumeSearchSpace legacy(*scene.volume, {}, {}, 1 << 20, {25, 16});
+    require(legacy.evaluate({0}, context).goal,
+            "legacy empty-brace point arguments remain unambiguous");
+    require(!geometry.evaluate({0}, context).goal && geometry.evaluate({2}, context).goal,
+            "geometric multi-port goal is explicit");
+}
+void portsIncidence() {
+    Scene scene;
+    scene.geometry.solids = {box({6, 6, 6}, {10, 10, 10})};
+    scene.build(2);
+    WorkBudget work(credits);
+    WorkContext context{work, scene.memory};
+    struct Cells final : VolumeCellSink {
+        std::vector<VolumeCell> values;
+        bool offer(const VolumeCell& cell) override {
+            if (cell.region == VolumeRegion::free)
+                values.push_back(cell);
+            return true;
+        }
+    } cells;
+    require(scene.volume->visit(scene.volume->bounds(), cells, 1 << 20, context).status
+                == VolumeStatus::ready,
+            "independent finite cell directory");
+    const std::array ports{at({1, 2, 2}),
+                           at({4, 2, 2}),
+                           at({13, 2, 2}),
+                           at({13, 14, 14}),
+                           at({4, 2, 2}, {.25, 0, 0}, 7)};
+    const std::array<VolumeMovementVariant, 2> variants{{{{}, 0}, {{.5, 0, 0}, 9}}};
+    const std::array<double, 2> times{1, 2};
+    const std::array<MovementChoice, 2> choices{
+        {{scene.model, 5, times}, {scene.model, 20, scene.durations}}};
+    for (auto mask : {0U, UINT32_MAX}) {
+        View provider(*scene.volume, mask);
+        auto source = buildVolumeMovementSource(
+            provider, ports, {0}, {3}, variants, choices, {1}, caps, {25, 12}, work, scene.memory);
+        require(bool(source.source), "multi-port incidence source");
+        const auto resident = scene.memory.live;
+        struct Node {
+            SearchState id;
+            MovementState state;
+            VolumeCell cell;
+            bool port;
+        };
+        std::vector<Node> nodes;
+        for (std::size_t i = 0; i < ports.size(); ++i)
+            nodes.push_back(
+                {{i}, ports[i], *scene.volume->locate(ports[i].position, context).cell, true});
+        for (const auto& cell : cells.values)
+            for (std::size_t v = 0; v < variants.size(); ++v)
+                nodes.push_back(
+                    {{ports.size() + std::uint64_t(cell.id.value ^ mask) * variants.size() + v},
+                     at(cell.bounds.center(), variants[v].velocity, variants[v].hostState),
+                     cell,
+                     false});
+        std::sort(nodes.begin(), nodes.end(), [](const Node& a, const Node& b) {
+            return a.id.value < b.id.value;
+        });
+        const auto face = [](const Aabb& a, const Aabb& b) {
+            const auto lo = Vec3{std::max(a.minimum().x, b.minimum().x),
+                                 std::max(a.minimum().y, b.minimum().y),
+                                 std::max(a.minimum().z, b.minimum().z)};
+            const auto hi = Vec3{std::min(a.maximum().x, b.maximum().x),
+                                 std::min(a.maximum().y, b.maximum().y),
+                                 std::min(a.maximum().z, b.maximum().z)};
+            return lo.x <= hi.x && lo.y <= hi.y && lo.z <= hi.z
+                   && ((lo.x == hi.x) + (lo.y == hi.y) + (lo.z == hi.z) == 1);
+        };
+        using Key = std::tuple<std::uint64_t, std::uint64_t, std::uint64_t>;
+        std::map<Key, MovementTransition> expected, outgoing, incoming;
+        const auto key = [](const MovementTransition& e) {
+            return Key{e.from.value, e.target.value, e.action.value};
+        };
+        for (const auto& from : nodes) {
+            std::uint64_t ordinal{};
+            for (const auto& to : nodes) {
+                const bool connected = from.port || to.port
+                                           ? from.cell.id == to.cell.id && from.id != to.id
+                                           : face(from.cell.bounds, to.cell.bounds);
+                if (!connected)
+                    continue;
+                const auto distance = (to.state.position - from.state.position).length();
+                for (const auto& choice : choices)
+                    for (auto duration : choice.durations) {
+                        if (distance > choice.maximumDistance)
+                            continue;
+                        MovementTransition row{
+                            from.id,
+                            to.id,
+                            {from.id.value * caps.maximumProposalsPerState + ordinal++},
+                            choice.model,
+                            {from.state, to.state, {1}, duration}};
+                        require(expected.emplace(key(row), row).second,
+                                "independent action uniqueness");
+                    }
+            }
+            Collect sink;
+            require(source.source->expand(from.id, sink, context) == SearchSourceStatus::ready,
+                    "multi-port outgoing enumeration");
+            for (const auto& row : sink.values)
+                require(outgoing.emplace(key(row), row).second, "no duplicated outgoing proposal");
+        }
+        for (const auto& node : nodes) {
+            Collect sink;
+            require(source.source->incoming(node.id, sink, context) == SearchSourceStatus::ready,
+                    "all multi-port predecessor directions");
+            for (const auto& row : sink.values) {
+                require(row.target == node.id && incoming.emplace(key(row), row).second,
+                        "incoming target/uniqueness");
+                const auto decoded = source.source->describe(row.action, context);
+                require(decoded.transition && key(*decoded.transition) == key(row)
+                            && decoded.transition->request.initial == row.request.initial
+                            && decoded.transition->request.terminal == row.request.terminal,
+                        "incoming action describes original forward request");
+            }
+        }
+        const auto verify = [&](const auto& actual) {
+            require(actual.size() == expected.size() && !actual.empty(),
+                    "exhaustive incidence cardinality");
+            for (const auto& [k, row] : actual) {
+                const auto it = expected.find(k);
+                require(it != expected.end() && row.model == it->second.model
+                            && row.request.initial == it->second.request.initial
+                            && row.request.terminal == it->second.request.terminal
+                            && row.request.duration == it->second.request.duration
+                            && row.request.body.value == 1,
+                        "independent graph/model/duration/horizon/state oracle");
+            }
+        };
+        verify(outgoing);
+        verify(incoming);
+        require(scene.memory.live == resident, "no retained per-cell or reverse adjacency cache");
+        std::printf("ports incidence nodes=%zu proposals=%zu mask=%u work=%llu\n",
+                    nodes.size(),
+                    expected.size(),
+                    mask,
+                    static_cast<unsigned long long>(work.used()));
+    }
+}
+void portsRoutes() {
+    Scene scene;
+    scene.build();
+    scene.choices[0].maximumDistance = 3.25;
+    const auto ports = portStates();
+    WorkBudget work(credits);
+    auto source = portsSource(scene, ports, work);
+    auto route = solve(source, scene.host, work, scene.memory);
+    require(route.report.status == SearchStatus::found && route.path.size() == ports.size(),
+            "physical route requires all five ports, unreachable leaf center");
+    for (std::size_t i = 0; i < ports.size(); ++i)
+        require(route.path[i].state == SearchState{i}, "canonical five-port chain");
+    auto reverse = buildVolumeMovementSource(*scene.volume,
+                                             ports,
+                                             {4},
+                                             {0},
+                                             scene.variants,
+                                             scene.choices,
+                                             {1},
+                                             caps,
+                                             {25, 13},
+                                             work,
+                                             scene.memory);
+    auto reversed = solve(reverse, scene.host, work, scene.memory);
+    require(reversed.report.status == SearchStatus::found && reversed.path.size() == ports.size(),
+            "former terminal ports retain outgoing and former initial incoming");
+    // Consume the new overload as an actual child of the existing composition,
+    // not only as a standalone query. Both directional transfer rows retain
+    // original models and full endpoint requests through describe/preparation.
+    auto left = buildVolumeMovementSource(*scene.volume,
+                                          std::span{ports}.first(3),
+                                          {0},
+                                          {2},
+                                          scene.variants,
+                                          scene.choices,
+                                          {1},
+                                          caps,
+                                          {25, 20},
+                                          work,
+                                          scene.memory);
+    auto right = buildVolumeMovementSource(*scene.volume,
+                                           std::span{ports}.last(2),
+                                           {0},
+                                           {1},
+                                           scene.variants,
+                                           scene.choices,
+                                           {1},
+                                           caps,
+                                           {25, 21},
+                                           work,
+                                           scene.memory);
+    require(left.source && right.source, "two independently owned port tables");
+    const auto rightStart = JoinedMovementSource::stateId(MovementSourceSlot::second, {0});
+    const auto rightGoal = JoinedMovementSource::stateId(MovementSourceSlot::second, {1});
+    require(rightStart && rightGoal, "tagged port identities");
+    const std::array<MovementSourceLink, 2> links{
+        {{{2}, *rightStart, scene.model, 2}, {*rightStart, {2}, scene.model, 2}}};
+    const std::array<std::size_t, 2> incoming{1, 0};
+    WorkContext joinContext{work, scene.memory};
+    auto joined = JoinedMovementSource::buildRevisable(
+        {*left.source, {}}, {*right.source, {}}, links, incoming, {1}, {25, 22}, joinContext);
+    require(bool(joined.source), "same native join accepts arbitrary port tables");
+    VolumeMovementBuild mixed{SearchSourceStatus::ready,
+                              std::make_unique<JoinedMovementSource>(std::move(*joined.source)),
+                              {0},
+                              *rightGoal,
+                              {}};
+    const auto composed = solve(mixed, scene.host, work, scene.memory);
+    require(
+        composed.report.status == SearchStatus::found && composed.path.size() == ports.size()
+            && composed.report.cost == route.report.cost,
+        "one physical search composes child ports and explicit transfer without another engine");
+    mixed.initialState = *rightGoal;
+    mixed.goalState = {0};
+    const auto composedReverse = solve(mixed, scene.host, work, scene.memory);
+    require(composedReverse.report.status == SearchStatus::found
+                && composedReverse.report.cost == route.report.cost,
+            "reverse transfer keeps its independently declared forward program");
+    std::shared_ptr<MovementSource> shared = std::move(source.source);
+    auto live = std::make_shared<Host>();
+    const MovementChecks checks{1 << 20, 1e-7, 1e-7};
+    auto graph = std::make_shared<MovementSearchGraph>(shared, live, checks, SourceRevision{91, 1});
+    auto grant = std::make_unique<WorkBudget>(credits);
+    IncrementalSearchRegistry registry;
+    auto session = registry.create(searchAlgorithms::lpaStar,
+                                   graph,
+                                   {{0}, {4}, {92, 1}},
+                                   {1024, 4096, 1 << 23, 1 << 22, 1024},
+                                   *grant,
+                                   scene.memory);
+    require(bool(session.session), "common LPA* source");
+    const auto finish = [&] {
+        IncrementalSearchReport report;
+        do {
+            report = session.session->advance(4);
+        } while (report.search.status == SearchStatus::inProgress);
+        return report;
+    };
+    require(finish().search.cost == route.report.cost,
+            "repair initial result agrees with physical static path");
+    std::array<SearchState, 6> ids{{{0}, {1}, {2}, {3}, {4}, {5}}};
+    for (bool blocked : {true, false}) {
+        auto nextWorld = std::make_shared<Host>();
+        nextWorld->version.revision = live->version.revision + 1;
+        if (blocked)
+            nextWorld->obstacles.push_back(box({5, -1, -1}, {6, 17, 17}));
+        auto next = std::make_shared<MovementSearchGraph>(
+            shared, nextWorld, checks, SourceRevision{91, graph->revision().revision + 1});
+        WorkBudget producer(credits);
+        const auto changes = SearchChangeSetBuilder().states(ids).build(
+            graph->revision(), next->revision(), {1024, 1 << 20}, producer, scene.memory);
+        require(bool(changes.changes), "complete changed incidences including all canonical ports");
+        auto nextGrant = std::make_unique<WorkBudget>(credits);
+        require(
+            session.session
+                ->update(
+                    next, *changes.changes, {{0}, {4}, {92, next->revision().revision}}, *nextGrant)
+                .accepted(),
+            "explicit snapshot repair under stable source IDs");
+        graph = next;
+        live = nextWorld;
+        grant = std::move(nextGrant);
+        const auto report = finish();
+        require(report.search.status == (blocked ? SearchStatus::noPath : SearchStatus::found),
+                "physical closure/reopening repairs five-port path without regenerating source");
+        if (!blocked)
+            require(report.search.cost == route.report.cost, "same reopened objective");
+    }
+    scene.host.obstacles.push_back(box({5, -1, -1}, {6, 17, 17}));
+    auto blocked = portsSource(scene, ports, work);
+    require(solve(blocked, scene.host, work, scene.memory).report.status == SearchStatus::noPath,
+            "exact anchors never imply a collision-free movement");
+}
+void portsResources() {
+    Scene scene;
+    scene.build();
+    const auto ports = portStates();
+    const auto baseline = scene.memory.live;
+    WorkBudget work(credits);
+    auto source = portsSource(scene, ports, work);
+    require(source.source && source.statistics.residentBytes == scene.memory.live - baseline,
+            "all anchor/config payload charged independently of shared geometry");
+    const auto bytes = source.statistics.peakBytes, used = source.statistics.work;
+    source.source.reset();
+    require(scene.memory.live == baseline, "private anchor storage fully reclaimed");
+    for (bool exact : {true, false}) {
+        WorkBudget grant(used - (exact ? 0 : 1));
+        auto built = portsSource(scene, ports, grant, {bytes, 1 << 20, 1024});
+        require(built.status == (exact ? SearchSourceStatus::ready : SearchSourceStatus::workLimit)
+                    && bool(built.source) == exact,
+                "construction exact work/one short");
+    }
+    for (bool exact : {true, false}) {
+        WorkBudget grant(credits);
+        auto built = portsSource(scene, ports, grant, {bytes - (exact ? 0 : 1), 1 << 20, 1024});
+        require(built.status
+                        == (exact ? SearchSourceStatus::ready : SearchSourceStatus::memoryLimit)
+                    && bool(built.source) == exact,
+                "construction exact retained bytes/one short");
+    }
+    require(scene.memory.live == baseline, "failed builds publish no storage");
+    scene.memory.refuse = true;
+    auto failed = portsSource(scene, ports, work);
+    scene.memory.refuse = false;
+    require(failed.status == SearchSourceStatus::allocationFailure && !failed.source
+                && scene.memory.live == baseline,
+            "upstream refusal distinct from configured cap");
+    auto fresh = portsSource(scene, ports, work);
+    WorkBudget measured(credits);
+    WorkContext measuring{measured, scene.memory};
+    Collect rows;
+    require(fresh.source->incoming({2}, rows, measuring) == SearchSourceStatus::ready
+                && !rows.values.empty(),
+            "measure full incoming operation under one cumulative grant");
+    for (bool exact : {true, false}) {
+        WorkBudget grant(measured.used() - (exact ? 0 : 1));
+        WorkContext context{grant, scene.memory};
+        Collect sink;
+        require(fresh.source->incoming({2}, sink, context)
+                    == (exact ? SearchSourceStatus::ready : SearchSourceStatus::workLimit),
+                "incoming work exact/one short never becomes complete enumeration");
+    }
+    auto capped = portsSource(scene, ports, work, {1 << 20, 1 << 20, 1});
+    WorkContext context{work, scene.memory};
+    Collect truncated;
+    require(capped.source->expand({0}, truncated, context) == SearchSourceStatus::stateLimit,
+            "finite proposal stride refuses overflow rather than silently clipping ports");
+    auto scratch = portsSource(scene, ports, work, {1 << 20, 0, 1024});
+    Collect none;
+    require(scratch.source->expand({0}, none, context) == SearchSourceStatus::memoryLimit,
+            "port neighbor ordering uses public scratch cap");
+    std::printf("ports resources retained-peak=%zu build-work=%llu incoming-work=%llu\n",
+                bytes,
+                static_cast<unsigned long long>(used),
+                static_cast<unsigned long long>(measured.used()));
+}
+void portsEpochs() {
+    Scene scene;
+    scene.build();
+    const auto ports = portStates();
+    WorkBudget work(credits);
+    WorkContext context{work, scene.memory};
+    View provider(*scene.volume);
+    auto source = buildVolumeMovementSource(provider,
+                                            ports,
+                                            {0},
+                                            {4},
+                                            scene.variants,
+                                            scene.choices,
+                                            {1},
+                                            caps,
+                                            {25, 14},
+                                            work,
+                                            scene.memory);
+    ++provider.version.revision;
+    Collect none;
+    require(source.source->incoming({0}, none, context) == SearchSourceStatus::stale
+                && none.values.empty(),
+            "geometry edit refuses old multi-port incidence");
+    auto model = std::make_shared<Model>(scene.model);
+    const std::array<MovementChoice, 1> choices{{{model, 100, scene.durations}}};
+    auto changing = buildVolumeMovementSource(*scene.volume,
+                                              ports,
+                                              {0},
+                                              {4},
+                                              scene.variants,
+                                              choices,
+                                              {1},
+                                              caps,
+                                              {25, 15},
+                                              work,
+                                              scene.memory);
+    struct Change final : MovementTransitionSink {
+        Model& model;
+        unsigned calls{};
+        explicit Change(Model& model) : model(model) {}
+        bool offer(const MovementTransition&) override {
+            ++calls;
+            ++model.version.revision;
+            return true;
+        }
+    } change(*model);
+    require(changing.source->incoming({0}, change, context) == SearchSourceStatus::stale
+                && change.calls == 1
+                && changing.source->state({0}, context).status == SearchSourceStatus::stale,
+            "mutation during a port predecessor latches before the next row");
+    auto recursive = portsSource(scene, ports, work);
+    struct Reenter final : MovementTransitionSink {
+        MovementSource& source;
+        WorkContext& context;
+        Reenter(MovementSource& source, WorkContext& context) : source(source), context(context) {}
+        bool offer(const MovementTransition&) override {
+            static_cast<void>(source.presence({0}, context));
+            return true;
+        }
+    } reenter(*recursive.source, context);
+    require(recursive.source->incoming({0}, reenter, context) == SearchSourceStatus::invalid
+                && recursive.source->state({4}, context).status == SearchSourceStatus::invalid,
+            "ignored recursive port query never resumes a coherent source");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -670,6 +1177,16 @@ int main(int argc, char** argv) {
             validity();
         else if (category == "resources")
             resources();
+        else if (category == "ports-values")
+            portsValues();
+        else if (category == "ports-incidence")
+            portsIncidence();
+        else if (category == "ports-routes")
+            portsRoutes();
+        else if (category == "ports-resources")
+            portsResources();
+        else if (category == "ports-epochs")
+            portsEpochs();
         else
             throw std::runtime_error("unknown category");
         std::printf("volume movement %s: passed\n", argv[1]);

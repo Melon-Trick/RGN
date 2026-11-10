@@ -52,4 +52,23 @@ VolumeMovementBuild buildVolumeMovementSource(const Volume&,
                                               SourceRevision,
                                               WorkBudget&,
                                               std::pmr::memory_resource&);
+// Multi-port overload: copies complete exact LOCAL anchor states under the
+// retained cap. All anchors have incoming AND outgoing edges; even equal full
+// states retain their supplied distinct IDs. Endpoints must be anchor IDs in
+// [0,A); centers use A+cellId*V+variant. Order/data/model/body/frame changes need
+// a new source revision. The graph proposes every same-leaf anchor connection
+// plus anchor/center and face/center connections, subject to the same choices,
+// horizons, work and proposal caps. No snap, physical admission or hidden port
+// cap. Geometry is shared; retained private data is O(A+V+C), not O(cells/edges).
+VolumeMovementBuild buildVolumeMovementSource(const Volume&,
+                                              std::span<const MovementState> anchors,
+                                              SearchState initial,
+                                              SearchState terminal,
+                                              std::span<const VolumeMovementVariant>,
+                                              std::span<const MovementChoice>,
+                                              MovementBody,
+                                              VolumeMovementLimits,
+                                              SourceRevision,
+                                              WorkBudget&,
+                                              std::pmr::memory_resource&);
 } // namespace rgn

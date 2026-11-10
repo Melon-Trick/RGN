@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P36f2a, étendre le générateur Volume commun avec cinq catégories
+`^rgn[.]volume-movement-ports-(values|incidence|routes|resources|epochs)$`.
+Vérifier les tables d'ancres possédées et états complets, toutes les incidences
+entrantes/sortantes contre une énumération indépendante, les parcours physiques
+avec plusieurs ports, les quotas exacts/moins un et les versions/réentrances.
+Régressions directes `volume-search-*`, `volume-movement-*`, `joined-movement-*`
+et les ouvertures navigation Volume directement concernées. Arbres Windows/Linux
+existants, cibles explicites seulement ; aucune campagne générale, Java ou Studio.
+Ce prérequis ne qualifie pas la composition des providers sous un profil résolu.
+
 Pour P36d2, ajouter cinq catégories JVM NavigationContext : values, ownership,
 journeys, resources, epochs. Setup Ground/Volume partagé, snapshot de profil après
 fermeture, valeurs détenues, deux plans, fermetures/mutations refusées, exceptions

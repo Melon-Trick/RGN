@@ -3874,3 +3874,65 @@ Sources primaires indépendantes, consultées le 10 novembre 2026 :
   partagées et query bornée ; référence de séparation, pas preuve de pose ou d'admission.
 
 [Qualification ciblée et limites](build.md#java-oriented-context-worlds).
+
+<a id="native-volume-ports"></a>
+## Ports Volume arbitraires pour la composition native — T172 P36f2a
+
+L'audit confirme un prérequis réel : la géométrie VolumeSearchSpace réserve deux
+ancres dirigées (0 sans prédécesseur, 1 sans successeur), reprises dans l'encodage
+VolumeMovementSource. Répéter ce graphe par paire de ports multiplierait sources,
+requêtes et identités ; accepter seulement deux ports figerait le DSL sur la démo.
+
+Choix technique délégué : étendre les mêmes générateurs avec un mode de table
+immuable d'ancres exactes. Chaque ancre est un sommet ordinaire, entrant/sortant,
+connecté aux autres ancres de sa feuille et au centre de cette feuille ; les centres
+restent liés par les faces. La surcharge native reçoit les états complets, les IDs
+d'ancres initial/terminal explicites, variantes et choix déjà résolus. Les ancres
+occupent [0,A), les centres A+cellId*V+variant. Aucun merge, snap, entrée/sortie ou
+mouvement hôte implicite. La surcharge historique départ/arrivée garde son graphe
+dirigé et ses IDs/actions. Même noyau de faces, même génération des propositions,
+même validation physique ; pas de solveur ou protocole supplémentaire.
+
+La table physique et ses positions géométriques sont copiées sous le quota retenu
+existant ; work cumulé pour chaque élément, pas de cache par cellule/paire. La
+vue géométrique emprunte ses positions immuables et reste interne à cet owner.
+Les scans de ports sont O(A), les résolutions locales ajoutent la profondeur du
+provider ; les propositions conservent scratch/stride/caps explicites. Les IDs
+restent valides pour cette table/révision uniquement : modification/reclassement
+exige une nouvelle source, jamais une réparation silencieuse d'ordinaux.
+
+Alternatives écartées : une source par paire (duplication et intégration des
+transferts difficile), une matrice de liens préconstruite O(A²) (mémoire), ou un
+nouveau provider générique avant de corriger le générateur réel (API sans chemin
+concret). Aucun gain de performance chiffré annoncé : le scan linéaire borné est
+le compromis initial, à profiler si les véritables nombres de ports le justifient.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+
+1. [Detour, dtOffMeshConnection](https://recastnav.com/structdtOffMeshConnection.html)
+   représente des connexions utilisateur par endpoints et identité. Cela appuie des
+   ports explicites, sans importer ses floats/rayons ni prétendre qu'un lien prouve
+   un mouvement physique RGN.
+2. [OMPL, PlannerData](https://ompl.kavrakilab.org/classompl_1_1base_1_1PlannerData.html)
+   sépare sommets, marquages départ/but et arêtes entrantes/sortantes, et explicite
+   l'ownership des états. Ses indices peuvent changer après édition : RGN garde
+   donc ici des tables immuables et n'adopte pas ces indices mutables pour réparer.
+3. [Koenig, Likhachev, Furcy, Lifelong Planning A*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf)
+   définit prédécesseurs/successeurs et mise à jour des coûts du même graphe.
+   Cela motive l'équivalence exacte des propositions incoming/outgoing ; ce
+   papier ne justifie ni l'inversion des contrôles physiques ni un remesh sans mapping.
+
+Le mode géométrique reçoit un record VolumeSearchPorts (positions empruntées et
+ID de but) avec une arité distincte du constructeur historique. Cela évite
+l'ambiguïté des anciennes coordonnées initialisées par {}. La surcharge physique
+reçoit une table d'états et des IDs explicites ; elle copie les positions requises
+par cette vue dans le même quota. Les anciens constructeurs/overloads ne passent
+pas par un changement de topologie implicite.
+
+Ce prérequis ne donne pas à une source avancée la permission d'ignorer une
+sélection de catalogue. La préparation commune sous le profil résolu puis la
+migration de l'orchestration mixed C restent ouvertes. Aucun nouveau contrat
+factory/provider n'est choisi par cette extension.
+
+[Contrat natif](kernel.md#native-volume-ports),
+[qualification ciblée](build.md#native-volume-ports).

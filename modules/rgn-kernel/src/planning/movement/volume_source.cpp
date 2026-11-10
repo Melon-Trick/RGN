@@ -37,12 +37,17 @@ public:
            VolumeMovementLimits limits,
            SourceRevision revision,
            std::pmr::memory_resource& upstream)
-        : geometry(
-              volume, initial.position, terminal.position, limits.maximumScratchBytes, revision),
+        : geometry(std::in_place,
+                   volume,
+                   initial.position,
+                   terminal.position,
+                   limits.maximumScratchBytes,
+                   revision),
           initial(initial), terminal(terminal), body(body), limits(limits), identity(revision),
-          memory(limits.maximumRetainedBytes, upstream), variants(&memory), choices(&memory) {}
+          memory(limits.maximumRetainedBytes, upstream), variants(&memory), choices(&memory),
+          ports(&memory), positions(&memory) {}
     SourceRevision revision() const noexcept override {
-        return fault == Status::ready && geometry.revision() == identity
+        return fault == Status::ready && geometry->revision() == identity
                    ? identity
                    : SourceRevision{identity.identity, identity.revision ^ 1};
     }
@@ -55,15 +60,15 @@ public:
         Leave leave{busy};
         if (fault != Status::ready)
             return fault;
-        const auto status = geometry.exhaustionStatus();
-        if (geometry.revision() != identity)
+        const auto status = geometry->exhaustionStatus();
+        if (geometry->revision() != identity)
             return Status::stale;
         return fault == Status::ready ? status : fault;
     }
     void healthy(WorkContext& context) const {
         require(!context.work.exhausted(), Status::workLimit);
         require(fault == Status::ready, fault);
-        require(geometry.revision() == identity, Status::stale);
+        require(geometry->revision() == identity, Status::stale);
     }
     template <class F>
     Status run(WorkContext& context, F&& callback) {
@@ -95,30 +100,38 @@ public:
             status = Status::allocationFailure;
         else if (fault != Status::ready)
             status = fault;
-        else if (geometry.revision() != identity)
+        else if (geometry->revision() != identity)
             status = Status::stale;
         if (status == Status::stale)
             fault = status;
         return status;
     }
+    std::uint64_t anchorCount() const noexcept {
+        return multiplePorts ? ports.size() : 2;
+    }
     MovementState resolve(SearchState id, WorkContext& context) {
         require(context.work.consume(1), Status::workLimit);
         SearchState geometric = id;
+        const auto count = anchorCount();
         std::size_t variant{};
-        if (id.value >= 2) {
-            const auto cell = (id.value - 2) / variants.size();
-            variant = static_cast<std::size_t>((id.value - 2) % variants.size());
+        if (id.value >= count) {
+            const auto cell = (id.value - count) / variants.size();
+            variant = static_cast<std::size_t>((id.value - count) % variants.size());
             require(cell <= std::numeric_limits<std::uint32_t>::max(), Status::invalid);
-            geometric = {cell + 2};
+            geometric = {cell + count};
         }
-        const auto point = geometry.position(geometric, context);
+        const auto point = geometry->position(geometric, context);
         healthy(context);
         require(point.status == Status::ready, point.status);
         require(bool(point.position), Status::invalid);
-        if (id.value == 0)
-            return initial;
-        if (id.value == 1)
-            return terminal;
+        if (multiplePorts && id.value < count)
+            return ports[static_cast<std::size_t>(id.value)];
+        if (!multiplePorts) {
+            if (id.value == 0)
+                return initial;
+            if (id.value == 1)
+                return terminal;
+        }
         return {*point.position, variants[variant].velocity, {}, variants[variant].hostState};
     }
     MovementNodeResult state(SearchState id, WorkContext& context) override {
@@ -130,13 +143,14 @@ public:
         bool present{};
         const auto status = run(context, [&](WorkContext& local) {
             SearchState geometric = id;
-            if (id.value >= 2) {
-                const auto cell = (id.value - 2) / variants.size();
+            const auto count = anchorCount();
+            if (id.value >= count) {
+                const auto cell = (id.value - count) / variants.size();
                 if (cell > std::numeric_limits<std::uint32_t>::max())
                     return;
-                geometric = {cell + 2};
+                geometric = {cell + count};
             }
-            const auto result = geometry.presence(geometric, local);
+            const auto result = geometry->presence(geometric, local);
             healthy(local);
             require(result.status == Status::ready, result.status);
             present = result.present;
@@ -149,10 +163,14 @@ public:
         struct Collect final : SearchTransitionSink, SearchArcSink {
             WorkContext& context;
             std::pmr::vector<SearchState>& targets;
-            bool incoming;
+            bool incoming, multiplePorts;
             Status status{Status::ready};
-            Collect(WorkContext& context, std::pmr::vector<SearchState>& targets, bool incoming)
-                : context(context), targets(targets), incoming(incoming) {}
+            Collect(WorkContext& context,
+                    std::pmr::vector<SearchState>& targets,
+                    bool incoming,
+                    bool multiplePorts)
+                : context(context), targets(targets), incoming(incoming),
+                  multiplePorts(multiplePorts) {}
             bool append(SearchState state) {
                 if (status != Status::ready)
                     return false;
@@ -160,7 +178,7 @@ public:
                     status = Status::workLimit;
                     return false;
                 }
-                if (state.value == (incoming ? 1 : 0)) {
+                if (!multiplePorts && state.value == (incoming ? 1 : 0)) {
                     status = Status::invalid;
                     return false;
                 }
@@ -173,11 +191,12 @@ public:
             bool offer(const SearchArc& edge) override {
                 return append(edge.from);
             }
-        } collected{context, targets, incoming};
+        } collected{context, targets, incoming, multiplePorts};
+        const auto count = anchorCount();
         const SearchState geometric =
-            from.value < 2 ? from : SearchState{(from.value - 2) / variants.size() + 2};
-        const auto status = incoming ? geometry.incoming(geometric, collected, context)
-                                     : geometry.connections(geometric, collected, context);
+            from.value < count ? from : SearchState{(from.value - count) / variants.size() + count};
+        const auto status = incoming ? geometry->incoming(geometric, collected, context)
+                                     : geometry->connections(geometric, collected, context);
         healthy(context);
         require(collected.status == Status::ready, collected.status);
         require(status == Status::ready, status);
@@ -197,22 +216,26 @@ public:
     template <class F>
     void enumerate(SearchState from, WorkContext& context, F&& output) {
         const auto first = resolve(from, context);
-        if (from.value == 1 || choices.empty())
+        if ((!multiplePorts && from.value == 1) || choices.empty())
             return;
         const auto targets = neighbors(from, context);
         std::uint64_t ordinal{};
         // K geometric neighbors, V variants, C choices, depth D: O(K*V*(D+C))
         // for cell resolution/proposals, plus face traversal and O(K log K)
         // sorting; O(K+D) scratch. Retained
-        // O(V+C) config ONLY, no per-cell state or edge cache. Physics, sink,
-        // allocator costs excluded; every option has a cumulative work credit.
+        // O(A+V+C) config ONLY (A anchors), no per-cell state or edge cache.
+        // Geometric neighbor discovery also scans A ports in multi-port mode.
+        // Physics, sink and allocator costs excluded; every option has a
+        // cumulative work credit.
         for (const auto geometric : targets) {
-            const auto count = geometric.value == 1 ? 1 : variants.size();
+            const auto anchors = anchorCount();
+            const auto count = geometric.value < anchors ? 1 : variants.size();
             for (std::size_t variant = 0; variant < count; ++variant) {
                 const SearchState target =
-                    geometric.value == 1
-                        ? SearchState{1}
-                        : SearchState{2 + (geometric.value - 2) * variants.size() + variant};
+                    geometric.value < anchors
+                        ? geometric
+                        : SearchState{anchors + (geometric.value - anchors) * variants.size()
+                                      + variant};
                 const auto last = resolve(target, context);
                 const auto distance = (last.position - first.position).length();
                 require(std::isfinite(distance), Status::numericRange);
@@ -245,7 +268,7 @@ public:
     incoming(SearchState target, MovementTransitionSink& sink, WorkContext& context) override {
         return run(context, [&](WorkContext& local) {
             static_cast<void>(resolve(target, local));
-            if (target.value == 0)
+            if (!multiplePorts && target.value == 0)
                 return;
             const auto predecessors = neighbors(target, local, true);
             // P predecessor leaves/anchors, V variants, G the original outgoing
@@ -258,10 +281,12 @@ public:
             // Same O(P+K+D) scratch/retained config, O(1) local row copy, no
             // inverse matrix/cache. Physics/sink/allocator costs are additional.
             for (const auto geometric : predecessors) {
-                const auto count = geometric.value == 0 ? 1 : variants.size();
+                const auto anchors = anchorCount();
+                const auto count = geometric.value < anchors ? 1 : variants.size();
                 const SearchState first =
-                    geometric.value == 0 ? SearchState{0}
-                                         : SearchState{2 + (geometric.value - 2) * variants.size()};
+                    geometric.value < anchors
+                        ? geometric
+                        : SearchState{anchors + (geometric.value - anchors) * variants.size()};
                 enumerate(first, local, [&](const MovementTransition& proposal) {
                     if (proposal.target != target)
                         return;
@@ -308,7 +333,7 @@ public:
                 memory.peak(),
                 sizeof(Source)};
     }
-    VolumeSearchSpace geometry;
+    std::optional<VolumeSearchSpace> geometry;
     MovementState initial, terminal;
     MovementBody body;
     VolumeMovementLimits limits;
@@ -316,22 +341,26 @@ public:
     QuotaResource memory;
     std::pmr::vector<VolumeMovementVariant> variants;
     std::pmr::vector<Choice> choices;
+    std::pmr::vector<MovementState> ports;
+    std::pmr::vector<Vec3> positions;
+    bool multiplePorts{};
     mutable bool busy{};
     mutable Status fault{Status::ready};
 };
-} // namespace
-VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,
-                                              MovementState initial,
-                                              MovementState terminal,
-                                              std::span<const VolumeMovementVariant> variants,
-                                              std::span<const MovementChoice> choices,
-                                              MovementBody body,
-                                              VolumeMovementLimits limits,
-                                              SourceRevision revision,
-                                              WorkBudget& work,
-                                              std::pmr::memory_resource& upstream) {
-    VolumeMovementBuild result{
-        Status::invalid, {}, initial == terminal ? SearchState{1} : SearchState{0}, {1}, {}};
+VolumeMovementBuild buildSource(const Volume& volume,
+                                MovementState initial,
+                                MovementState terminal,
+                                std::span<const VolumeMovementVariant> variants,
+                                std::span<const MovementChoice> choices,
+                                MovementBody body,
+                                VolumeMovementLimits limits,
+                                SourceRevision revision,
+                                WorkBudget& work,
+                                std::pmr::memory_resource& upstream,
+                                std::optional<std::span<const MovementState>> anchors,
+                                SearchState initialId,
+                                SearchState terminalId) {
+    VolumeMovementBuild result{Status::invalid, {}, initialId, terminalId, {}};
     const auto before = work.used();
     std::unique_ptr<Source> source;
     try {
@@ -341,6 +370,28 @@ VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,
                 Status::invalid);
         source =
             std::make_unique<Source>(volume, initial, terminal, body, limits, revision, upstream);
+        if (anchors) {
+            require(!anchors->empty() && initialId.value < anchors->size()
+                        && terminalId.value < anchors->size(),
+                    Status::invalid);
+            constexpr auto bytesPerAnchor = sizeof(MovementState) + sizeof(Vec3);
+            require(anchors->size() <= limits.maximumRetainedBytes / bytesPerAnchor,
+                    Status::memoryLimit);
+            source->ports.reserve(anchors->size());
+            source->positions.reserve(anchors->size());
+            for (const auto& anchor : *anchors) {
+                require(work.consume(1), Status::workLimit);
+                require(anchor.position.finite() && anchor.velocity.finite() && !anchor.support,
+                        Status::invalid);
+                source->ports.push_back(anchor);
+                source->positions.push_back(anchor.position);
+            }
+            source->multiplePorts = true;
+            source->geometry.emplace(volume,
+                                     VolumeSearchPorts{source->positions, terminalId},
+                                     limits.maximumScratchBytes,
+                                     revision);
+        }
         for (const auto variant : variants) {
             require(work.consume(1), Status::workLimit);
             require(variant.velocity.finite(), Status::invalid);
@@ -360,14 +411,15 @@ VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,
             }
             require(choice.model->revision() == version, Status::stale);
         }
-        // Structural capacity for ALL opaque uint32 IDs, V variants and two
+        // Structural capacity for ALL opaque uint32 IDs, V variants and A
         // anchors. No inference from diagnostic cell counts or truncation.
         constexpr auto maximum = std::numeric_limits<std::uint64_t>::max();
         constexpr auto cells = std::uint64_t{1} << 32;
         const auto v = static_cast<std::uint64_t>(source->variants.size()),
                    c = static_cast<std::uint64_t>(source->choices.size());
-        require(v <= (maximum - 2) / cells, Status::numericRange);
-        const auto last = cells * v + 1;
+        const auto a = source->anchorCount();
+        require(a > 0 && v <= (maximum - a) / cells, Status::numericRange);
+        const auto last = cells * v + a - 1;
         require(last <= (maximum - (limits.maximumProposalsPerState - 1))
                             / limits.maximumProposalsPerState,
                 Status::numericRange);
@@ -386,7 +438,7 @@ VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,
     if (work.exhausted())
         result.status = Status::workLimit;
     if (source) {
-        if (source->geometry.revision() != revision)
+        if (source->geometry->revision() != revision)
             result.status = Status::stale;
         result.statistics = source->statistics(work.used() - before);
     } else
@@ -398,5 +450,59 @@ VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,
         result.statistics.controlBytes = 0;
     }
     return result;
+}
+} // namespace
+VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,
+                                              MovementState initial,
+                                              MovementState terminal,
+                                              std::span<const VolumeMovementVariant> variants,
+                                              std::span<const MovementChoice> choices,
+                                              MovementBody body,
+                                              VolumeMovementLimits limits,
+                                              SourceRevision revision,
+                                              WorkBudget& work,
+                                              std::pmr::memory_resource& upstream) {
+    return buildSource(volume,
+                       initial,
+                       terminal,
+                       variants,
+                       choices,
+                       body,
+                       limits,
+                       revision,
+                       work,
+                       upstream,
+                       {},
+                       initial == terminal ? SearchState{1} : SearchState{0},
+                       {1});
+}
+VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,
+                                              std::span<const MovementState> anchors,
+                                              SearchState initial,
+                                              SearchState terminal,
+                                              std::span<const VolumeMovementVariant> variants,
+                                              std::span<const MovementChoice> choices,
+                                              MovementBody body,
+                                              VolumeMovementLimits limits,
+                                              SourceRevision revision,
+                                              WorkBudget& work,
+                                              std::pmr::memory_resource& upstream) {
+    // Endpoints are IDs, never implicit coalescing of equal physical states.
+    // Invalid index checks precede any span access or host callback.
+    if (anchors.empty() || initial.value >= anchors.size() || terminal.value >= anchors.size())
+        return {work.exhausted() ? Status::workLimit : Status::invalid, {}, initial, terminal, {}};
+    return buildSource(volume,
+                       anchors[static_cast<std::size_t>(initial.value)],
+                       anchors[static_cast<std::size_t>(terminal.value)],
+                       variants,
+                       choices,
+                       body,
+                       limits,
+                       revision,
+                       work,
+                       upstream,
+                       anchors,
+                       initial,
+                       terminal);
 }
 } // namespace rgn

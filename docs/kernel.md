@@ -13555,3 +13555,42 @@ restent séparés, protégés jusqu'à la fin des dépendants.
 Les parcours générés Ground/Volume statiques/réparables sont exercés avec le host
 orienté partagé. La composition mixte native sous catalogue demeure à implémenter ;
 les règles des sources avancées ne sont pas supprimées par cette parité de monde.
+
+<a id="native-volume-ports"></a>
+## Sources Volume avec plusieurs ports exacts
+
+La surcharge native buildVolumeMovementSource(volume, anchors, initialId,
+terminalId, variants, choices, body, limits, revision, work, memory) possède
+sa table d'états complets, ses variantes et les modèles/durées choisis. Elle
+propose toutes les connexions configurées entre ancres d'une même feuille,
+ancres et centre, puis les voisins par faces du même noyau géométrique.
+Les ports ont des arêtes entrantes et sortantes, y compris le départ et le but.
+
+Pour A ancres et V variantes, les IDs sont [0,A) puis A+cellId*V+variant.
+Chaque ancre garde son ID, même si sa position ou son état complet coïncide
+avec un autre. Aucun état n'est projeté, fusionné ou déclaré physiquement
+atteignable par insertion. Les coordonnées et vitesses sont locales ; le
+JoinedMovementSource existant assure leur transport lorsqu'une vue est composée.
+Tous les modèles s'interprètent dans le repère commun selon son contrat existant.
+La table et son ordre restent fixes pour la vie de la source/révision ; un remesh
+ou un changement de table exige un nouveau domaine/restart explicite.
+
+Le générateur partage les mêmes calculs avec la surcharge historique à deux
+endpoints dirigés, qui conserve ses IDs et sa topologie. VolumeSearchPorts est
+le descripteur emprunté du nouveau mode géométrique ; cette couche ne valide
+aucun corps. MovementSearchSpace/MovementSearchGraph préparent les modèles et
+valident les mêmes corps/trajectoires dans les deux directions. incoming
+reproduit les requêtes et actions originales, sans inverser un contrôle physique.
+
+Mémoire privée O(A+V+C) pour C options modèle/durée aplaties, sous
+maximumRetainedBytes, y compris les positions de la vue et la croissance des
+vecteurs. Aucun cache par cellule, matrice A² ou copie du Volume. La résolution
+et le scan des ports consomment le grant cumulé ; ordre et émission utilisent
+maximumScratchBytes et maximumProposalsPerState. Le contrôle de source et les
+owners des modèles/géométrie gardent leurs stockages distincts déclarés.
+
+Cette capacité peut être consommée par le join existant et par les recherches
+statique/réparable communes. Elle ne résout pas encore la sélection de modèles
+pour le grand chaînage natif des providers ni sa parité C/Java.
+[Décisions et sources](architecture.md#native-volume-ports),
+[preuves et limites](build.md#native-volume-ports).

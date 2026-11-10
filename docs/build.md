@@ -10541,3 +10541,73 @@ après un seul arrondi, sans epsilon ajouté ni calcul de production réutilisé
 Les cinq catégories volume-search (routes, anchors, availability, validity,
 resources) passent sur Windows et Linux dans les arbres existants, comme les
 consommateurs directs sélectionnés lors du travail sur les ports Volume.
+
+<a id="native-volume-ports"></a>
+## Ports Volume natifs — T172 P36f2a
+
+Le 10 novembre 2026, la surcharge à table d'ancres de
+buildVolumeMovementSource et le mode VolumeSearchPorts réutilisent les noyaux
+Volume existants avec des ports ordinaires entrants/sortants. La surcharge
+historique conserve ses endpoints dirigés. Le garde source/catalogue du builder
+natif reste intact : ce prérequis ne qualifie pas encore le grand raccord mixte.
+[Contrat](kernel.md#native-volume-ports),
+[décisions, alternatives et trois sources indépendantes](architecture.md#native-volume-ports).
+
+Cinq catégories volume-movement-ports passent sur Windows et Linux :
+
+- values : états complets possédés après destruction/modification des inputs,
+  ports coïncidents distincts, un seul port et son centre d'ID 1, endpoints
+  hors table/vides, état invalide non terminal, sélection vide et but explicite.
+  Le constructeur géométrique historique avec coordonnées {} reste non ambigu.
+- incidence : oracle all-pairs indépendant des générateurs natifs, 117 états,
+  2 658 propositions, cinq ports, deux variantes et plusieurs choix/durées/horizons.
+  Comparaison exacte de outgoing/incoming/describe, modèles, requêtes et IDs,
+  avec cellIds ordinaires puis XOR UINT32_MAX et ordre provider variable.
+- routes : trajet physique nécessitant cinq ports (centre de feuille hors horizon),
+  trajet inverse, deux tables enfants et leurs transferts dirigés dans le join
+  réparable existant. Chaque phase choisie est préparée à nouveau et le corps
+  validé ; une fermeture collisionne réellement et refuse le chemin.
+  LPA* trouve, répare en noPath puis retrouve le chemin sous de nouveaux snapshots
+  explicites et la même source. Aucun changement de table/IDs/autorité implicite.
+- resources : work et quota retenu exacts puis moins un, libération totale des
+  échecs, refus upstream distinct du cap, work incoming exact/moins un, scratch
+  nul et stride de propositions insuffisant. Le petit fixture de cinq ports
+  retient un pic privé de 560 octets et consomme 8 crédits de construction puis
+  331 pour son incoming mesuré sur chaque OS. Géométrie, modèles, contrôles,
+  allocateur et recherche ont leurs stockages séparés ; ce chiffre n'est pas le RSS.
+- epochs : édition du Volume, mutation de modèle pendant incoming et réentrance
+  ignorée par le sink ; refus/latch avant de poursuivre la publication.
+
+Les **52 contrôles ciblés par OS passent** : cinq nouveaux, dix existants
+VolumeSearch/VolumeMovement, dix-sept JoinedMovement, quatre MovementSearchGraph,
+quinze navigation (dont sessions mobiles et contexte), et le contrat consommateur
+C++ du noyau. Les cinq nouvelles catégories passent aussi sous Linux avec
+AddressSanitizer, UndefinedBehaviorSanitizer et detect_leaks=1, zéro diagnostic.
+Les arbres existants servent tous les builds ; aucun paquet/SDK/cache nouveau.
+
+Reproduction dans build/gradle/products/rgn-kernel/native/{Windows,Linux} :
+
+```text
+cmake --build <tree> --parallel 2 --target rgn.volume-movement-contracts rgn.volume-search-contracts rgn.joined-movement-contracts rgn.movement-graph-contracts rgn.navigation-contracts rgn.navigation-session-contracts rgn.kernel-build-contract
+ctest --test-dir <tree> --output-on-failure --parallel 2 -R '^rgn[.](volume-(search|movement)-.*|joined-movement-.*|movement-graph-(volume|repair|resources|validity)|navigation-(selection|journeys|validity|resources|repaired-preparation|session-(native|native-dstar|native-original|mobile-native|mobile-original)|context-.*)|kernel-build-contract)$'
+```
+
+Sur Windows, le PATH inclut le MinGW configuré avant exécution. Sous Linux,
+la cible existante rgn.volume-movement-sanitized est construite, puis exécutée
+pour ports-values, ports-incidence, ports-routes, ports-resources et ports-epochs
+avec ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 et
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+
+Formatter 22.1.8 : --write puis --check, 478 fichiers, aucun écart final.
+Audit de nommage ciblé : six chemins C++ modifiés parsés sur six, aucun non parsé,
+zéro diagnostic, 445 autres chemins hors périmètre (pas de qualification globale).
+Le [défaut d'oracle préexistant](#volume-exact-prefix-oracle) est corrigé dans un
+commit distinct ; aucun epsilon ou affaiblissement du noyau n'est utilisé.
+
+Limites : graphe discret et hôte de corps déterministe ; pas de preuve de
+complétude continue ni de gameplay Paper/Studio. Les scans de ports sont linéaires,
+sans gain de performance revendiqué ; un index spatial demanderait des mesures
+sur de vrais nombres de ports. La composition native sous le profil résolu, sa
+capture/copie bornée, les modèles hôtes non exposés et la migration C/Java restent
+ouverts. Backlog global inchangé 17/22. Licences, FlameGraph, Foxglove et steering
+utilisateur préservés ; aucun ancien runtime, stub ou nouveau fichier par situation.

@@ -94,8 +94,8 @@ bool adjacent(const Aabb& from, const Aabb& target, unsigned axis, bool positive
             return false;
     return true;
 }
-SearchState state(VolumeCellId cell) {
-    return {static_cast<std::uint64_t>(cell.value) + 2};
+SearchState state(VolumeCellId cell, std::uint64_t anchors) {
+    return {static_cast<std::uint64_t>(cell.value) + anchors};
 }
 } // namespace
 SourceRevision VolumeSearchSpace::revision() const noexcept {
@@ -112,12 +112,18 @@ void VolumeSearchSpace::guard(WorkContext& context) const {
     require(!context.work.exhausted(), Status::workLimit);
     require(volume_.revision() == volumeRevision_, Status::stale);
     require(std::fegetround() == FE_TONEAREST, Status::numericRange);
-    require(start_.finite() && goal_.finite(), Status::invalid);
+    if (ports_) {
+        require(!ports_->empty() && terminal_.value < ports_->size(), Status::invalid);
+        require(ports_->size() <= std::numeric_limits<std::uint64_t>::max()
+                                      - std::numeric_limits<std::uint32_t>::max(),
+                Status::numericRange);
+    } else
+        require(start_.finite() && goal_.finite(), Status::invalid);
 }
 void VolumeSearchSpace::prepare(WorkContext& context) {
     guard(context);
     require(context.work.consume(1), Status::workLimit);
-    if (anchors_)
+    if (ports_ || anchors_)
         return;
     const auto from = volume_.locate(start_, context);
     guard(context);
@@ -139,14 +145,30 @@ void VolumeSearchSpace::prepare(WorkContext& context) {
     // under the SAME immutable revision. O(1) retained cells, no per-query map.
     anchors_.emplace(Anchors{*from.cell, *to.cell});
 }
+std::uint64_t VolumeSearchSpace::anchorCount() const noexcept {
+    return ports_ ? ports_->size() : 2;
+}
+VolumeSearchSpace::Resolved VolumeSearchSpace::anchor(std::uint64_t index, WorkContext& context) {
+    if (!ports_)
+        return index == 0 ? Resolved{anchors_->from, start_} : Resolved{anchors_->to, goal_};
+    const auto point = (*ports_)[static_cast<std::size_t>(index)];
+    require(point.finite(), Status::invalid);
+    const auto located = volume_.locate(point, context);
+    guard(context);
+    require(located.status == VolumeStatus::ready, mapped(located.status));
+    require(bool(located.cell), Status::invalid);
+    valid(volume_, *located.cell);
+    requireFree(located.cell->region);
+    require(located.cell->bounds.classify(point) == PointRelation::inside, Status::invalid);
+    return {*located.cell, point};
+}
 VolumeSearchSpace::Resolved VolumeSearchSpace::resolve(SearchState identity, WorkContext& context) {
     prepare(context);
-    if (identity.value == 0)
-        return {anchors_->from, start_};
-    if (identity.value == 1)
-        return {anchors_->to, goal_};
-    require(identity.value - 2 <= std::numeric_limits<std::uint32_t>::max(), Status::invalid);
-    const VolumeCellId cell{static_cast<std::uint32_t>(identity.value - 2)};
+    const auto count = anchorCount();
+    if (identity.value < count)
+        return anchor(identity.value, context);
+    require(identity.value - count <= std::numeric_limits<std::uint32_t>::max(), Status::invalid);
+    const VolumeCellId cell{static_cast<std::uint32_t>(identity.value - count)};
     const auto result = volume_.cell(cell, maximumScratch_, context);
     guard(context);
     require(result.status == VolumeStatus::ready, mapped(result.status));
@@ -167,17 +189,19 @@ SearchPresence VolumeSearchSpace::presence(SearchState identity, WorkContext& co
     bool present{};
     const auto status = attempt(context, [&] {
         prepare(context);
-        if (identity.value < 2) {
+        const auto count = anchorCount();
+        if (identity.value < count) {
+            static_cast<void>(anchor(identity.value, context));
             present = true;
             return;
         }
-        if (identity.value - 2 > std::numeric_limits<std::uint32_t>::max())
+        if (identity.value - count > std::numeric_limits<std::uint32_t>::max())
             return;
         const auto result = volume_.cell(
-            {static_cast<std::uint32_t>(identity.value - 2)}, maximumScratch_, context);
+            {static_cast<std::uint32_t>(identity.value - count)}, maximumScratch_, context);
         guard(context);
         require(result.status == VolumeStatus::ready, mapped(result.status));
-        require(result.cell && result.cell->id.value == identity.value - 2, Status::invalid);
+        require(result.cell && result.cell->id.value == identity.value - count, Status::invalid);
         if (!result.cell->leaf || result.cell->region == VolumeRegion::blocked)
             return;
         valid(volume_, *result.cell);
@@ -192,6 +216,29 @@ SearchSourceStatus
 VolumeSearchSpace::incoming(SearchState identity, SearchArcSink& output, WorkContext& context) {
     return attempt(context, [&] {
         const auto target = resolve(identity, context);
+        if (ports_) {
+            struct Reverse final : SearchTransitionSink {
+                VolumeSearchSpace& owner;
+                SearchState target;
+                SearchArcSink& output;
+                WorkContext& context;
+                Reverse(VolumeSearchSpace& owner,
+                        SearchState target,
+                        SearchArcSink& output,
+                        WorkContext& context)
+                    : owner(owner), target(target), output(output), context(context) {}
+                bool offer(const SearchTransition& row) override {
+                    const auto accepted =
+                        output.offer({row.target, target, {target.value}, row.cost, row.priority});
+                    owner.guard(context);
+                    return accepted;
+                }
+            } reverse{*this, identity, output, context};
+            const auto status = connections(identity, reverse, context);
+            guard(context);
+            require(status == Status::ready, status);
+            return;
+        }
         if (identity.value == 0)
             return;
         const auto emitFrom = [&](SearchState from, Vec3 position) {
@@ -205,7 +252,7 @@ VolumeSearchSpace::incoming(SearchState identity, SearchArcSink& output, WorkCon
         if (identity.value == 1) {
             if (anchors_->from.id == anchors_->to.id)
                 emitFrom({0}, start_);
-            emitFrom(state(anchors_->to.id), anchors_->to.bounds.center());
+            emitFrom(state(anchors_->to.id, anchorCount()), anchors_->to.bounds.center());
             return;
         }
         struct ReverseFaces final : SearchTransitionSink {
@@ -237,7 +284,9 @@ VolumeSearchSpace::incoming(SearchState identity, SearchArcSink& output, WorkCon
 }
 SearchEvaluation VolumeSearchSpace::evaluate(SearchState identity, WorkContext& context) {
     const auto resolved = position(identity, context);
-    return {resolved.status, identity.value == 1 || (identity.value == 0 && start_ == goal_), 0};
+    const bool goal = ports_ ? identity == terminal_
+                             : identity.value == 1 || (identity.value == 0 && start_ == goal_);
+    return {resolved.status, goal, 0};
 }
 void VolumeSearchSpace::emit(SearchState target,
                              Vec3 position,
@@ -267,19 +316,51 @@ SearchSourceStatus VolumeSearchSpace::enumerate(SearchState identity,
                                                 bool directShortcut) {
     return attempt(context, [&] {
         const auto current = resolve(identity, context);
-        if (identity.value == 1 || (directShortcut && identity.value == 0 && start_ == goal_))
-            return;
-        if (identity.value == 0) {
-            if (anchors_->from.id == anchors_->to.id) {
-                emit(goalState(), goal_, start_, output, context);
-                if (directShortcut)
-                    return;
+        if (ports_) {
+            // A ports, Q ports in this closed leaf, provider locate depth D:
+            // O(A+Q*D) work and O(D) provider scratch, O(1) extra local storage.
+            // No A² adjacency table or per-cell directory. Geometry/state/model
+            // ownership, face traversal and sink/allocator costs are separate.
+            for (std::size_t index = 0; index < ports_->size(); ++index) {
+                require(context.work.consume(1), Status::workLimit);
+                const auto point = (*ports_)[index];
+                require(point.finite(), Status::invalid);
+                if (identity.value == index
+                    || current.cell.bounds.classify(point) != PointRelation::inside)
+                    continue;
+                const auto other = anchor(index, context);
+                if (other.cell.id == current.cell.id) {
+                    require(same(other.cell.bounds, current.cell.bounds), Status::invalid);
+                    emit({index}, point, current.position, output, context);
+                }
             }
-            emit(state(anchors_->from.id), anchors_->from.bounds.center(), start_, output, context);
-            return;
+            if (identity.value < anchorCount()) {
+                emit(state(current.cell.id, anchorCount()),
+                     current.cell.bounds.center(),
+                     current.position,
+                     output,
+                     context);
+                return;
+            }
+        } else {
+            if (identity.value == 1 || (directShortcut && identity.value == 0 && start_ == goal_))
+                return;
+            if (identity.value == 0) {
+                if (anchors_->from.id == anchors_->to.id) {
+                    emit(goalState(), goal_, start_, output, context);
+                    if (directShortcut)
+                        return;
+                }
+                emit(state(anchors_->from.id, anchorCount()),
+                     anchors_->from.bounds.center(),
+                     start_,
+                     output,
+                     context);
+                return;
+            }
+            if (current.cell.id == anchors_->to.id)
+                emit(goalState(), goal_, current.position, output, context);
         }
-        if (current.cell.id == anchors_->to.id)
-            emit(goalState(), goal_, current.position, output, context);
         struct Neighbors final : VolumeCellSink {
             VolumeSearchSpace& owner;
             const Resolved& from;
@@ -309,8 +390,11 @@ SearchSourceStatus VolumeSearchSpace::enumerate(SearchState identity,
                     if (target.region != VolumeRegion::free
                         || !adjacent(from.cell.bounds, target.bounds, axis, positive))
                         return;
-                    owner.emit(
-                        state(target.id), target.bounds.center(), from.position, output, context);
+                    owner.emit(state(target.id, owner.anchorCount()),
+                               target.bounds.center(),
+                               from.position,
+                               output,
+                               context);
                 });
                 return failure == Status::ready;
             }
