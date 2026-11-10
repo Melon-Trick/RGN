@@ -4003,3 +4003,13 @@ qui inclut SteeringPhaseContract). Sources/receipts/même grant et limites exact
 qualifiés Windows/Linux, sans C++/ABI/FFM neuf. Preuves et limites dans
 docs/build.md#java-steering-program-phases. Suite : composition native globale,
 pas campagne élargie au seul motif que ce lot est vert.
+
+
+T172 P36a : cinq catégories navigation-agent (composition, ownership, validity,
+resources, execution) dans le banc navigation-session existant. AgentPlanRequest
+possède profil/world/snapshot/endpoints ; open statique/openSession partagent le
+builder et les owners existants. Ground/Volume, lifetime, absence/null, réentrance,
+main/repair, plafonds exacts puis insuffisants et exécution/réparation/arrêt observé.
+Reconstruire navigation-session-contracts et navigation-contracts, régressions
+ciblées navigation selection/validity/resources/journeys, session native/selection/
+ownership/resources/authority/stop et profils ; pas campagne globale ni nouveau SDK.

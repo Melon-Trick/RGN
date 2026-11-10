@@ -76,6 +76,64 @@ Aucun mécanisme d'assemblage nouveau n'est encore choisi dans P36. L'analyse et
 la décision sourcée précèdent son implémentation ; les owners existants sont le
 point de départ, pas une raison d'ignorer une lacune réelle.
 
+#### Décision P36a — requête native possédée et deux terminaux explicites
+
+Audit : AgentPlanRequest possède seulement body/from/goal ; NavigationBuilder::open
+ne compose pas un profil ni une session. NavigationSession sait déjà réparer,
+admettre, suivre et reprendre après arrêt observé. NavigationBuilder possède les
+providers et les overloads qui retiennent leurs inputs. Les quatre chaînes Java
+sont encore des façades par domaine. PathFollowingSettings possède déjà les caps
+de recovery, sans être une politique globale de reprise dans le profil.
+
+Étendre AgentPlanRequest avec usingProfile(NavigationProfile), in(shared world)
+et planning(shared snapshot). Capturer les deux snapshots de profil par partage
+immuable et les mondes par shared_ptr, conserver from/goal par valeur. Le profil
+reste intact et ses provenances/permissions ne sont pas résolues une seconde fois.
+Une entrée world explicitement nulle reste invalide ; elle ne réactive pas le
+monde du builder. Le corps demandé doit correspondre à celui du builder s'il est
+présent. Un builder sans body peut prendre celui de la requête avec son monde.
+
+Deux terminaux réels : builder.open(request, revision, grant, memory) ouvre le
+plan statique avec profile.configuration ; builder.openSession(request,
+sessionRevisions, grant, memory) ouvre la session avec profile.repair, ou avec
+la configuration principale si elle est elle-même incrémentale. Un profil statique
+sans repair refuse explicitement openSession. Aucun choix automatique d'un type
+d'owner, deuxième moteur de session ou nouvelle autorité. Les registries/providers
+restent sélectionnés sur le builder existant ; leurs overloads empruntés gardent
+leur contrat, les overloads possédés retiennent leurs inputs dans le résultat.
+
+L'application est locale à l'ouverture : un scope de composition garde le builder
+original contre la réentrance et copie son état fixe, puis applique les entrées
+possédées avant de déléguer à build/buildSession. Retraiter les pins temporaires
+avant le dernier contrôle du garde ; un callback réentrant refuse la publication,
+sans retry ou remboursement de grant. Les corps, extrémités et versions sont copiés
+avant callbacks. Les nouveaux champs n'introduisent aucune allocation de tables,
+copie de géométrie ou scan de catalogue ; O(1) état/adaptation et acquisitions de
+snapshots, hors recherche, construction des providers, PMR et retrait dernier owner.
+
+Alternatives : objet runtime Navigation parallèle exclu (owners concurrents),
+copie de builder dans une requête durable exclue à ce stade (spans/registries
+empruntés non capturés), union automatique plan/session exclue (protocole public
+opaque), réutilisation Java comme définition du DSL exclue. Cette unité prépare
+la grande chaîne native sans annoncer le terminal request.open autonome : la
+capture des providers/registries et la politique de reprise globale restent P36,
+puis leur parité C/Java. Elles ne sont ni supprimées ni remplacées par ce raccord.
+
+Trois travaux indépendants revérifiés avant code le 10 novembre :
+[C++ Core Guidelines I.4/ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
+[WG21 range adaptor objects](https://eel.is/c++draft/range.adaptor.object) (détention
+explicite des arguments liés, comparaison seulement, pas import de ranges récent),
+[Abrahams exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
+(publication et invariants au refus). Ces sources soutiennent la composition,
+pas une stratégie de recherche ou une nouvelle syntaxe imposée.
+
+Validation déclarée dans tools/test/DEVELOPMENT.md : cinq catégories natives
+composition, ownership, validity, resources, execution. Ground/Volume, statique
+et session, profils source détruits, mondes distincts, réentrance, quotas exacts/
+insuffisants, réparation et arrêt/reçus sur même autorité. Régressions directes
+de NavigationBuilder::open/buildSession et profils ; arbres Windows/Linux réutilisés,
+pas campagne Studio/Paper/Java sans modification de ces contrats.
+
 #### Invariants à conserver
 
 - Entrées détenues : temporaires, profils, modèles, corps et versions du monde
