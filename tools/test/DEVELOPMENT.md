@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour P36c4, cibler `^rgn[.]navigation-restart-` : values, authority, journeys,
+resources et epochs. Qualifier capture/fermeture/entrées possédées, stop et
+reçus inconnus, admission distincte, restart LPA* et nouveau contexte/source
+sans mapping, connectors physiques Ground/Volume, budgets exacts/insuffisants
+et fraîcheur. Régressions directes navigation-agent/context, following et
+chemins régionaux qui partagent le contrôle de stop. Sélectionner les cibles
+concernées Windows/Linux, sans campagne globale ni nouveau paquet SDK.
+
 Pour P36c3, cibler `^rgn[.]navigation-retarget-` : journeys, capabilities,
 receipts, resources et epochs. Tester les petites perturbations en phase sur
 Ground/Volume, endpoint/deadline et continuité position/vitesse observées ; les
