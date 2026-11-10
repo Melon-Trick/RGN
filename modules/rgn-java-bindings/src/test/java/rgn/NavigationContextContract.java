@@ -629,7 +629,22 @@ public final class NavigationContextContract {
                 var host = new Host();
                 try (var context = context(false, host, LIMITS);
                      var request = context.agent(42, REQUEST_LIMITS)) {
-                    refused(Status.UNSUPPORTED, () -> request.usingProfile(root));
+                    request.usingProfile(root)
+                        .in(world(false, host))
+                        .from(initial(false))
+                        .goal(terminal(false));
+                    long samples = host.samples, validations = host.validations;
+                    refused(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
+                    request.planning(world(false, host));
+                    refused(Status.UNSUPPORTED, () -> request.openSession(REVISIONS, WORK));
+                    require(host.samples == samples && host.validations == validations,
+                            "missing oriented services refuse at open before callbacks");
+                    try (var replacement = profile(false)) {
+                        request.usingProfile(replacement);
+                        try (var session = request.openSession(REVISIONS, WORK)) {
+                            ready(session);
+                        }
+                    }
                 }
             }
         }

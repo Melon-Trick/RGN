@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
+#include "oriented_following_contract.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -105,6 +106,8 @@ static RgnStatus validate(void* user,
         host->reentered = 1;
         REQUIRE(rgnNavigationContextDestroy(host->context) == rgnReentrant);
         REQUIRE(rgnAgentRequestDestroy(host->request) == rgnReentrant);
+        REQUIRE(rgnAgentRequestBindWorld(host->request, rgnAgentCurrentWorld, NULL)
+                == rgnReentrant);
         REQUIRE(rgnNavigationContextAgent(host->context, 99, &sentinel) == rgnReentrant
                 && sentinel == (RgnAgentRequest*)(uintptr_t)1);
     }
@@ -124,7 +127,8 @@ static RgnStatus create(int flying,
     return rgnNavigationContextGround(
         &ground, &groundSource, triangles, 2, sample, host, caps, context, report);
 }
-static RgnNavigationProfile* profile(int flying, int unknownRepair) {
+static RgnNavigationProfile*
+profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* orientation) {
     const RgnNavigationProfileInput input = {.profile = {200, 1},
                                              .catalogue = {201, 1},
                                              .strategy = rgnAStar,
@@ -193,6 +197,24 @@ static RgnNavigationProfile* profile(int flying, int unknownRepair) {
                     (unsigned long long)report.work,
                     (unsigned long long)report.captureWork);
         REQUIRE(status == rgnReady && result);
+    } else if (orientation) {
+        RgnNamedProfileMove entry = {.entry = move, .poseFromWorld = 1};
+        entry.entry.movement.generationDistance = 3.25;
+        const RgnProfileOrientation axes = {orientation->live.frame, orientation->axes, NULL};
+        const RgnNavigationProfileOptions options = {
+            .navigation = &orientation->common, .orientation = &axes, .repair = &repair};
+        const RgnFollowingSettings* following = orientation->common.following;
+        const RgnNavigationProfileAssembly assembly = {
+            .input = &input,
+            .catalogue = &entry,
+            .catalogueCount = 1,
+            .selection = &move.key,
+            .selectionCount = 1,
+            .options = &options,
+            .maximumFollowingCandidates = following->maximumCandidates,
+            .maximumFollowingBytes = following->maximumConfigurationBytes};
+        RgnNavigationCompositionReport report;
+        REQUIRE(rgnNavigationProfileAssemble(&assembly, &result, &report) == rgnReady && result);
     } else {
         REQUIRE(rgnNavigationProfileCreateWithRepair(
                     &input, &move, 1, &move.key, 1, NULL, &repair, &result, &work)
@@ -200,6 +222,9 @@ static RgnNavigationProfile* profile(int flying, int unknownRepair) {
                 && result && work);
     }
     return result;
+}
+static RgnNavigationProfile* profile(int flying, int unknownRepair) {
+    return profileSetup(flying, unknownRepair, NULL);
 }
 static RgnAgentRequest* agent(RgnNavigationContext* context, Host* host, int flying, int repair) {
     RgnAgentRequest* request = NULL;
@@ -757,6 +782,133 @@ static void stopCases(int category) {
                 stopClose(&journey);
             }
 }
+typedef struct PoseCounter {
+    OrientedFixture fixture;
+    uint64_t calls;
+} PoseCounter;
+static RgnStatus countPose(void* user,
+                           const RgnFollowingPoseRequest* request,
+                           double time,
+                           uint64_t* pose,
+                           uint64_t available,
+                           uint64_t* work) {
+    PoseCounter* counter = user;
+    ++counter->calls;
+    return sampleOrientation(&counter->fixture, request, time, pose, available, work);
+}
+static RgnStatus orientedOpen(RgnAgentRequest* request, int repair, uint64_t work, RgnPlan** plan) {
+    if (repair) {
+        RgnSessionReport report;
+        RgnStatus status =
+            rgnAgentRequestOpenSession(request, &revisions, &requestRevision, work, plan, &report);
+        if (status == rgnPlanning)
+            readySession(*plan, report);
+        return status;
+    }
+    RgnPlanReport report;
+    RgnStatus status = rgnAgentRequestOpen(request, &requestRevision, work, plan, &report);
+    if (status == rgnPlanning)
+        readyPlan(*plan, report);
+    return status;
+}
+static void orientedCases(int category) {
+    for (int flying = 0; flying < 2; ++flying)
+        for (int repair = 0; repair < 2; ++repair) {
+            Host host = {0};
+            OrientedFixture live = {0};
+            PoseCounter snapshot = {0};
+            RgnFollowingSettings settings;
+            RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &live);
+            RgnNavigationContext* context = NULL;
+            RgnNavigationContextReport setup;
+            REQUIRE(create(flying, &host, &limits, &context, &setup) == rgnReady && context);
+            RgnAgentRequest* request = NULL;
+            REQUIRE(rgnNavigationContextAgent(context, 42, &request) == rgnReady && request);
+            RgnNavigationProfile* root = profileSetup(flying, 0, &orientation);
+            RgnAgentWorldInput world = {worldRevision, {0, flying ? 0 : -10, 0}, validate, &host};
+            RgnAgentWorldBindings binding = {&world, &orientation.live, NULL};
+            // Bind before profile in one category; profile before world in the others.
+            if (category == 0)
+                REQUIRE(rgnAgentRequestBindWorld(request, rgnAgentCurrentWorld, &binding)
+                        == rgnReady);
+            REQUIRE(rgnAgentRequestUsingProfile(request, root) == rgnReady);
+            REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+            REQUIRE(rgnAgentRequestBindWorld(request, rgnAgentCurrentWorld, &binding) == rgnReady);
+            const RgnSnapshotPoseHost pose = {countPose, &snapshot};
+            if (repair) {
+                REQUIRE(rgnAgentRequestPlanning(request, &world) == rgnReady);
+                RgnPlan* missing = NULL;
+                REQUIRE(orientedOpen(request, repair, CREDITS, &missing) == rgnUnsupported
+                        && !missing);
+                const RgnAgentWorldBindings planning = {&world, NULL, &pose};
+                REQUIRE(rgnAgentRequestBindWorld(request, rgnAgentPlanningWorld, &planning)
+                        == rgnReady);
+            }
+            RgnState from = initial(flying), goal = terminal(flying);
+            if (flying) {
+                from.position.y = goal.position.y = 4;
+                from.position.z = goal.position.z = 4;
+            }
+            // A changing canonical final pose protects its junction. Exercise it
+            // separately from the editable-pose following path: in a two-phase
+            // guide the final pose event otherwise locks both phases correctly.
+            goal.hostState = category == 3 ? 0 : poseOffset + 200000;
+            REQUIRE(rgnAgentRequestFrom(request, &from) == rgnReady);
+            REQUIRE(rgnAgentRequestGoal(request, &goal) == rgnReady);
+            if (category == 0 || category == 4) {
+                const uint64_t samples = host.samples, validations = host.validations;
+                RgnPlan* refused = NULL;
+                REQUIRE(rgnAgentRequestIn(request, &world) == rgnReady);
+                REQUIRE(orientedOpen(request, repair, CREDITS, &refused) == rgnUnsupported
+                        && !refused);
+                ++orientation.live.frame.revision;
+                REQUIRE(rgnAgentRequestBindWorld(request, rgnAgentCurrentWorld, &binding)
+                        == rgnReady);
+                REQUIRE(orientedOpen(request, repair, CREDITS, &refused) == rgnStale && !refused);
+                --orientation.live.frame.revision;
+                REQUIRE(rgnAgentRequestBindWorld(request, rgnAgentCurrentWorld, &binding)
+                        == rgnReady);
+                REQUIRE(host.samples == samples && host.validations == validations && !live.turns);
+            }
+            if (category == 2) {
+                RgnAgentWorldBindings invalid = binding;
+                invalid.snapshotPose = &pose;
+                REQUIRE(rgnAgentRequestBindWorld(request, rgnAgentCurrentWorld, &invalid)
+                        == rgnInvalid);
+                REQUIRE(rgnAgentRequestBindWorld(request, 99, &binding) == rgnInvalid);
+                RgnPlan* refused = NULL;
+                const uint64_t samples = host.samples, validations = host.validations;
+                REQUIRE(orientedOpen(request, repair, 0, &refused) == rgnWorkLimit && !refused);
+                REQUIRE(host.samples == samples && host.validations == validations && !live.turns);
+            }
+            if (category == 1)
+                memset(&orientation.live, 0, sizeof(orientation.live));
+            RgnPlan* plan = NULL;
+            REQUIRE(orientedOpen(request, repair, CREDITS, &plan) == rgnPlanning && plan);
+            if (repair)
+                REQUIRE(category == 3 ? snapshot.calls == 0 : snapshot.calls > 0);
+            REQUIRE(rgnAgentRequestBindWorld(request, rgnAgentCurrentWorld, &binding)
+                    == rgnAuthorityUnresolved);
+            REQUIRE(rgnAgentRequestDestroy(request) == rgnAuthorityUnresolved);
+            REQUIRE(rgnNavigationContextDestroy(context) == rgnAuthorityUnresolved);
+            if (category == 0 || category == 3) {
+                RgnObservation observed = {
+                    .body = 42, .source = worldRevision, .version = 1, .state = from};
+                const uint64_t planned = snapshot.calls;
+                if (category == 3)
+                    REQUIRE(orientedDrive(plan, observed, goal, &live));
+                else {
+                    REQUIRE(
+                        followingDrive(plan, observed, goal.position, 0, NULL, &goal.hostState));
+                    REQUIRE(live.turns == 0 && live.interior == 0);
+                }
+                REQUIRE(snapshot.calls == planned);
+            }
+            REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+            REQUIRE(rgnAgentRequestDestroy(request) == rgnReady);
+            REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
+        }
+}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
     if (!strncmp(argv[1], "stop-", 5)) {
@@ -770,6 +922,10 @@ int main(int argc, char** argv) {
         REQUIRE(found);
         return 0;
     }
+    const char* orientedCategories[] = {"values", "ownership", "resources", "journeys", "epochs"};
+    for (int category = 0; category < 5; ++category)
+        if (!strcmp(argv[1], orientedCategories[category]))
+            orientedCases(category);
     if (!strcmp(argv[1], "values"))
         values();
     else if (!strcmp(argv[1], "ownership"))

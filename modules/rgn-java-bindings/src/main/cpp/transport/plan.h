@@ -33,6 +33,9 @@ public:
     validate(const rgn::MovementCandidate&, rgn::MovementTrajectory&, rgn::WorkContext&) override;
     void configureFollowing(const RgnOrientedFollowingHost&);
     void configureSnapshotPose(const RgnSnapshotPoseHost&);
+    bool samplesPose() const noexcept {
+        return (snapshotPose_ && snapshotPose_->sample) || (following_ && following_->samplePose);
+    }
     rgn::SourceRevision steeringFrame() const noexcept override;
     rgn::PathSteeringObservationResult observeSteering(const rgn::MovementObservation&,
                                                        rgn::WorkContext&) override;

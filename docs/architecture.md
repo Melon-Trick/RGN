@@ -3764,3 +3764,56 @@ Sources primaires indépendantes consultées le 10 novembre 2026 :
   suffit pas à conserver un stub FFM dont l'arène est fermée.
 
 [Preuves et limites](build.md#oriented-native-context).
+
+
+<a id="oriented-context-world-transport"></a>
+## Services orientés du monde de requête C — T172 P36f1b
+
+Après la [qualification native](#oriented-native-context), le transport réutilise
+AgentData, AgentPlanRequest et HostWorld. RgnAgentWorldBindings contient l'entrée
+de monde existante et, exclusivement, un binding complet de suivi/pose live ou
+un sampler de pose de snapshot. rgnAgentRequestBindWorld reçoit le rôle fermé
+current/planning. Les entrées In/Planning vivantes partagent ce décodeur avec
+services absents. Aucun algorithme, owner de navigation ou callback de profil ajouté.
+
+Tous les champs sont validés avant publication. Le prochain HostWorld et ses
+copies de descripteurs sont configurés, puis publiés dans la requête native et
+son adapter ; l'ancien reste détenu jusqu'à la fin de cette publication. Échec
+préserve l'ancien monde. Les callbacks/user sont empruntés jusqu'à la fin des
+dépendants. Le garde de requête existant refuse mutation/fermeture sous dépendants
+et réentrance. Adapter trois descripteurs fixes coûte O(1) temps/état ; pendant
+remplacement, ancien et nouveau coexistent pour ce rôle. L'autre rôle garde son
+monde. Allocations standard/contrôles, PMR et travail hôte sont distincts ; aucun
+appel de sampler, observation ou actuation n'a lieu dans le setter.
+
+usingProfile copie le snapshot et son frame metadata, sans callback ; le handle
+source peut être fermé. L'ancien refus systématique du profil orienté disparaît.
+Les ouvertures vérifient désormais les besoins après tous les setters : live
+sans suivi/pose = unsupported ; frame différent = stale ; session sans sampler
+planning = unsupported. Ces refus précèdent les callbacks de source/physique.
+Le frame revient à zéro quand un profil ordinaire remplace le profil orienté.
+Des services supplémentaires ne sélectionnent pas de comportement absent du profil.
+Le snapshot garde son contrat de révision de monde/modèle ; on ne lui invente
+pas une frame d'observation live. Un prédicat HostWorld vérifie sa capacité de
+pose sans exécuter le callback.
+
+ABI 7 additif : DTO/symbole nouveaux, aucun layout existant élargi. Les anciennes
+entrées C restent consommées ; pas de prétendue compatibilité avec une ancienne
+bibliothèque version 7 sans le nouveau symbole. Le nouveau binding FFM et la
+façade Java orientée demeurent une étape ouverte, avec leurs probes propres.
+
+Alternatives écartées : un endpoint par champ, extension silencieuse d'un ancien
+layout, worlds globaux, fusion planning/live, callback porté par le profil ou
+calcul orienté Java. L'owner courant donne déjà publication, durée de vie et
+séparation des effets ; un second protocole les dupliquerait.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+[OMPL API overview](https://ompl.kavrakilab.org/api_overview.html) pour composition,
+propriété et validation hôte ; [MoveIt PlanningScene](https://moveit.picknik.ai/main/api/html/classplanning__scene_1_1PlanningScene.html)
+pour modèle partagé et état de scène distinct ; [Detour dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html)
+pour données partagées et queries bornées. Elles motivent les frontières, sans
+prouver nos callbacks ni nos quotas. [JDK 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+rappelle pourquoi le prochain raccord Java doit retenir les arènes de chaque
+rôle, même si les owners C++ restent vivants.
+
+[Qualification C et régressions Java existantes](build.md#oriented-context-world-transport).

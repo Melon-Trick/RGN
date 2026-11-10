@@ -38,7 +38,8 @@ public interface AgentPlanRequest extends AutoCloseable {
             Objects.requireNonNull(request);
         }
     }
-    /** Copies the C++ snapshot at this call. The supplied profile can then be closed. */
+    /** Copies the C++ snapshot; the source profile can then be closed.
+     * Required world capabilities and frames are checked when opening, after all setters. */
     AgentPlanRequest usingProfile(NavigationProfile profile);
     AgentPlanRequest in(World world);
     AgentPlanRequest planning(World snapshot);

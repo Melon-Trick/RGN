@@ -4237,3 +4237,33 @@ Trois nouveaux contrats + dix régressions directes ; ArcSource ne qualifie pas
 les providers générés Recast/SVO. Format 478 fichiers, un formaté puis aucun écart ;
 nommage ciblé 1/1 chemin parsé, zéro diagnostic, 442 hors périmètre. Aucun runtime,
 binding, package ou nouveau budget implicite n'est ajouté.
+
+
+### P36f1b — mondes orientés de la requête C/Java
+
+Cinq catégories avant implémentation :
+1. Valeurs/capacités : binding complet, absence des services, rôle inconnu,
+   frame invalide/périmée ; ordre libre des setters et refus avant callbacks.
+2. Propriété : descripteurs copiés, indépendance live/snapshot, remplacement,
+   fermeture/mutation refusées avec dépendants ; thread/réentrance et GC en Java.
+3. Ressources/échecs : grants de recherche nuls, wire exact/insuffisant en Java,
+   callbacks refusés/exceptionnels sans retry ni retraite de l'ancien scope.
+4. Parcours : providers générés Ground/Volume × statique/réparable, suivi orienté,
+   balayage de corps et pose hôte, planning distinct de live, arrivée observée.
+5. Révisions/autorité : mauvais frame, révisions de monde et admission, reçu
+   inconnu puis appliqué et interruption ; pas de nouvelle autorité implicite.
+
+Commencer par l'extension des cinq catégories C contexte avec les fixtures
+oriented_following_contract.h existantes ; façade/FFM ensuite. Probes ABI,
+contrats natifs orientés et seules régressions directes. Windows/Linux, builds
+réutilisés. Un passage C ne qualifie pas une façade Java encore absente.
+
+
+Étape C P36f1b qualifiée : **26 contrôles par OS** (dix C, seize JVM de régression),
+[preuves et limites](../../docs/build.md#oriented-context-world-transport).
+Les nouveaux services sont testés en C sur Ground/Volume générés × statique/LPA*.
+La façade/whitelist/probe FFM de ces nouveaux services restent à réaliser ; les
+JVM n'en constituent pas une preuve. La jonction de pose protégée et le guide
+éditable sont testés séparément, sans affaiblir phase_semantics.
+Nommage C/C++ 4/4 chemins parsés, zéro diagnostic, 434 hors périmètre ; format
+478 fichiers sans écart et deux Java idempotents/tokens conservés.

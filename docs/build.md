@@ -10383,3 +10383,61 @@ Recast/SVO. Les providers générés orientés dans le contexte, les callbacks C
 la composition mixte native avec catalogue résolu et le reste du DSL demeurent
 à qualifier/implémenter. Le garde source/catalogue est conservé. remaining reste
 17/22 ; ce succès de composition ne ferme aucune des cinq obligations globales.
+
+
+<a id="oriented-context-world-transport"></a>
+## Binding C de monde orienté dans la requête — T172 P36f1b
+
+Qualification du 10 novembre 2026 : **26 contrôles ciblés par OS** passent sur
+Windows/Linux, soit dix C (cinq contextes étendus et cinq arrêts) et seize JVM
+de régression (contexte/reprise/afterStop, cinq chacun, plus ABI existante).
+Les [13 contrats C++ préalables](#oriented-native-context) restent une preuve
+séparée. [Décision, alternatives et sources](architecture.md#oriented-context-world-transport).
+
+RgnAgentWorldBindings et rgnAgentRequestBindWorld exposent les services existants
+HostWorld de suivi/pose live ou de pose snapshot, sous les deux rôles de requête.
+Les anciens In/Planning continuent via le même décodeur. Les profils orientés
+sont capturés à usingProfile ; capacité et frame sont vérifiés à l'ouverture,
+indépendamment de l'ordre des setters. Le frame est aussi remis à zéro lors
+du remplacement par un profil non orienté. Aucun modèle ou commande n'est créé
+par le setter de monde.
+
+Les cinq catégories C valeurs/propriété/ressources/parcours/révisions vérifient
+Ground/Volume générés × statique/LPA*, entrée de monde complète et rôle valide,
+refus sur services absents ou frame périmé avant callbacks, descripteurs copiés,
+profil source fermé, snapshot indépendant, refus de mutation/fermeture avec
+plans dépendants, réentrance et grant de recherche nul sans requête hôte.
+Le scénario de parcours admet puis intègre les commandes du guide orienté,
+consulte la pose intermédiaire à travers le token temporaire, refuse sa réentrée
+et observe l'arrivée/libération. L'exécution ne consulte pas le snapshot de pose.
+
+Un premier scénario demandait à la fois un retarget et une pose finale canonique
+changeante sur deux phases. GDB a montré turns/interior/token nuls malgré l'arrivée :
+les deux phases sont correctement protégées par phase_semantics. Les tests
+séparent maintenant guide à jonction protégée (aucun retarget, pose finale exacte)
+et guide à poses canoniques constantes (retarget, balayage, retour à la pose
+finale). Les autres catégories vérifient le sampler de planning sur des poses
+canoniques changeantes. Aucun garde, quota ou algorithme n'a été modifié pour cela.
+Les fixtures orientées et intégrateurs existants sont réutilisés.
+
+La régression Java qui attendait unsupported à usingProfile vérifie maintenant
+le refus à open/openSession, avant callbacks, puis une ouverture après remplacement
+par un profil ordinaire. Cela qualifie le changement de moment du contrôle et
+les APIs existantes ; **la façade Java des nouveaux services n'est pas raccordée**.
+Les nouveaux DTO/symbole ne sont pas encore dans la whitelist FFM ; leur probe
+et génération viendront avec ce consommateur. Les seize JVM passent avec les
+layouts inchangés déjà générés ; aucune nouvelle compatibilité ABI n'en est déduite.
+
+Reproduction C : cible rgn_java_navigation_context_contract dans l'arbre du binding,
+CTest `^rgn.java-(context-|stop-)`. JVM : les cinq testNavigationContext*Java,
+les cinq testProfileRecovery*Java, les cinq testStopRestart*Java et testNativeAbiJava,
+dans :rgn-java-bindings, avec buildNative/generateFfm exclus après produits natifs
+construits et générations existantes vérifiés. Aucun check global ni Studio/Paper.
+
+Format C++ 22.1.8 : 478 fichiers, trois puis un formatés au fil de ce lot,
+zéro écart au contrôle final. Nommage : **4/4 chemins modifiés parsés, zéro
+diagnostic**, 434 chemins hors périmètre. Deux Java : format idempotent et tokens
+préservés. Aucun gain CPU/RSS, nouveau package/SDK/cache ou téléchargement.
+Steering utilisateur préservé. Le fixture C repose sur les preuves hôtes de son
+modèle ; il ne qualifie ni une physique Minecraft ni tous les corps/obstacles.
+La façade complète et la composition mixte native avec catalogue restent ouvertes.

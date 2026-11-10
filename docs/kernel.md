@@ -13531,3 +13531,11 @@ Les handles de setup ne sont pas nécessaires à l'exécution du résultat poss�
 [audit et sources](architecture.md#oriented-native-context). Les témoins utilisent
 ArcSource, pas les providers générés. Le transport des callbacks orientés de la
 requête et le contrat natif de composition mixte avec catalogue restent ouverts.
+
+
+Le [binding C des mondes de requête](build.md#oriented-context-world-transport)
+configure désormais les mêmes services HostWorld de suivi/pose ou snapshot.
+Capacités et frame sont contrôlés à l'ouverture après composition des setters ;
+profil, planning/current et autorité restent séparés. Ce raccord ne change aucun
+calcul natif. La façade Java de ces services et la préparation mixte native sous
+catalogue sont toujours ouvertes.

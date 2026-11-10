@@ -16,6 +16,7 @@ struct AgentData {
     std::shared_ptr<const ContextData> context;
     AgentPlanRequest value;
     std::optional<NavigationProfile> profile;
+    SourceRevision orientationFrame{};
     std::shared_ptr<HostWorld> current, planning;
 };
 bool validRevision(RgnRevision value) noexcept {
@@ -116,13 +117,23 @@ RgnStatus mutate(RgnAgentRequest* request, Operation operation) noexcept {
         return rgnNativeFailure;
     }
 }
-RgnStatus world(RgnAgentRequest* request, const RgnAgentWorldInput* input, bool planning) {
+RgnStatus world(RgnAgentRequest* request, const RgnAgentWorldBindings* bindings, bool planning) {
     return mutate(request, [&](AgentData& data) {
+        const auto* input = bindings ? bindings->world : nullptr;
         if (!input || !validRevision(input->revision) || !input->validate
-            || !vector(input->gravity).finite())
+            || !vector(input->gravity).finite() || (bindings->following && bindings->snapshotPose)
+            || (bindings->following && !validFollowingHost(*bindings->following))
+            || (bindings->snapshotPose && !bindings->snapshotPose->sample))
             return rgnInvalid;
         auto next = std::make_shared<HostWorld>(
             RgnGroundHost{nullptr, input->validate, input->user}, input->revision, input->gravity);
+        // Fixed descriptors: O(1) adaptation/retained state, at most old+new worlds
+        // during publication. Host callbacks are borrowed, not invoked here.
+        // Native/standard control allocations and callback work are separate.
+        if (bindings->following)
+            next->configureFollowing(*bindings->following);
+        if (bindings->snapshotPose)
+            next->configureSnapshotPose(*bindings->snapshotPose);
         // Pin old values through publication of both native request and adapter.
         auto previous = planning ? data.planning : data.current;
         if (planning) {
@@ -134,6 +145,14 @@ RgnStatus world(RgnAgentRequest* request, const RgnAgentWorldInput* input, bool 
         }
         return rgnReady;
     });
+}
+RgnStatus orientationStatus(const AgentData& data, bool repair) noexcept {
+    if (!data.orientationFrame.identity)
+        return rgnReady;
+    const auto frame = data.current->steeringFrame();
+    if (!frame.identity || (repair && !data.planning->samplesPose()))
+        return rgnUnsupported;
+    return frame == data.orientationFrame ? rgnReady : rgnStale;
 }
 }
 RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
@@ -283,19 +302,29 @@ RgnStatus rgnAgentRequestUsingProfile(RgnAgentRequest* request,
     if (const auto status = access(profile); status != rgnReady)
         return status;
     return mutate(request, [&](AgentData& data) {
-        if (profile->orientationFrame.identity)
-            return rgnUnsupported;
         auto previous = data.profile;
         data.value.usingProfile(profile->value);
         data.profile = profile->value;
+        data.orientationFrame = profile->orientationFrame;
         return rgnReady;
     });
 }
+RgnStatus rgnAgentRequestBindWorld(RgnAgentRequest* request,
+                                   uint32_t role,
+                                   const RgnAgentWorldBindings* bindings) {
+    if (const auto status = accessRequest(request); status != rgnReady)
+        return status;
+    if (role != rgnAgentCurrentWorld && role != rgnAgentPlanningWorld)
+        return rgnInvalid;
+    return world(request, bindings, role == rgnAgentPlanningWorld);
+}
 RgnStatus rgnAgentRequestIn(RgnAgentRequest* request, const RgnAgentWorldInput* input) {
-    return world(request, input, false);
+    const RgnAgentWorldBindings bindings{input, nullptr, nullptr};
+    return world(request, &bindings, false);
 }
 RgnStatus rgnAgentRequestPlanning(RgnAgentRequest* request, const RgnAgentWorldInput* input) {
-    return world(request, input, true);
+    const RgnAgentWorldBindings bindings{input, nullptr, nullptr};
+    return world(request, &bindings, true);
 }
 RgnStatus rgnAgentRequestFrom(RgnAgentRequest* request, const RgnState* input) {
     return mutate(request, [&](AgentData& data) {
@@ -391,6 +420,8 @@ RgnStatus rgnAgentRequestOpen(const RgnAgentRequest* request,
     const auto& data = *request->data;
     if (!version || !data.profile || !data.current)
         return report->status = rgnInvalid;
+    if (const auto status = orientationStatus(data, false); status != rgnReady)
+        return report->status = status;
     const CallGuard guard;
     try {
         auto plan =
@@ -428,6 +459,8 @@ RgnStatus rgnAgentRequestOpenSession(const RgnAgentRequest* request,
     const auto& data = *request->data;
     if (!versions || !version || !data.profile || !data.current || !data.planning)
         return report->plan.status = rgnInvalid;
+    if (const auto status = orientationStatus(data, true); status != rgnReady)
+        return report->plan.status = status;
     const CallGuard guard;
     try {
         const auto& config =

@@ -3644,6 +3644,18 @@ typedef struct RgnAgentWorldInput {
     RgnValidatePhase validate;
     void* user;
 } RgnAgentWorldInput;
+/* Additive ABI 7. One synchronous world setup; descriptors are copied, callbacks
+ * and user data outlive all dependent plans. Following and snapshotPose are
+ * exclusive. The current/planning role never creates or replaces an authority. */
+typedef struct RgnAgentWorldBindings {
+    const RgnAgentWorldInput* world;
+    const RgnOrientedFollowingHost* following;
+    const RgnSnapshotPoseHost* snapshotPose;
+} RgnAgentWorldBindings;
+enum {
+    rgnAgentCurrentWorld = 0,
+    rgnAgentPlanningWorld = 1
+};
 /* Ground sampler/user remain borrowed through all requests/plans using the
  * context. Triangle/input pointers are consumed synchronously. Volume classify
  * and user are borrowed only during creation. Geometry has its own quotas. */
@@ -3715,6 +3727,9 @@ RGN_JAVA_API RgnStatus rgnAgentRequestAfterStop(RgnAgentRequest*,
                                                 const RgnNavigationStopSetupLimits*,
                                                 RgnNavigationStopSetupReport*);
 RGN_JAVA_API RgnStatus rgnAgentRequestUsingProfile(RgnAgentRequest*, const RgnNavigationProfile*);
+RGN_JAVA_API RgnStatus rgnAgentRequestBindWorld(RgnAgentRequest*,
+                                                uint32_t role,
+                                                const RgnAgentWorldBindings*);
 RGN_JAVA_API RgnStatus rgnAgentRequestIn(RgnAgentRequest*, const RgnAgentWorldInput*);
 RGN_JAVA_API RgnStatus rgnAgentRequestPlanning(RgnAgentRequest*, const RgnAgentWorldInput*);
 RGN_JAVA_API RgnStatus rgnAgentRequestFrom(RgnAgentRequest*, const RgnState*);
