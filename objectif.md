@@ -138,7 +138,7 @@ Les décisions et qualifications terminées sont dans leurs documents propriéta
 
 Le choix fixe des recettes par profil est maintenant qualifié en C++ et
 C/Java. Le grand chaînage possédé, la composition complète des couches,
-les gardes durables et les autres sous-chaînes restent à réaliser.
+le raccord des gardes durables aux profils et les autres sous-chaînes restent à réaliser.
 
 Cartographie de composition à poursuivre (les services réels et limites
 restent ceux des documents propriétaires, pas une nouvelle architecture) :
@@ -148,124 +148,60 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Capture native disponible ; vocabulaire de famille à composer |
 | Routing/réparation | NavigationProfile et registres/NavigationBuilder | ProfileRouting et sessions | Sous-chaîne native et façade ciblée C/Java qualifiées ; composition générale restante |
 | Smoothing | SmoothingSettings.chain et SmoothingRegistry | Parameters/ProfileSmoothing et Settings | Sous-chaîne native then et façade ciblée C/Java qualifiées |
-| Steering/gardes | NavigationProfileBuilder::Steering, SteeringRecipeBuilder, SteeringGuardBuilder et sélecteur | ProfileSteering, SteeringRecipe, SteeringGuard, SteeringPhase | Trois blocs natifs/C/Java qualifiés ; programme de sélection durable restant |
+| Steering/gardes | NavigationProfileBuilder::Steering, SteeringRecipeBuilder, SteeringGuardBuilder et sélecteur | ProfileSteering, SteeringRecipe, SteeringGuard, SteeringPhase | Trois blocs natifs/C/Java et programme possédé natif qualifiés ; raccord profil du programme restant |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P35 : gardes et choix de steering durables en C++
+### Action courante — P35b : programme de steering dans le profil natif
 
-Contexte : les sous-chaînes routing/smoothing et [steering C++/C/Java](docs/build.md#fluent-profile-sections-binding)
-sont qualifiées dans leurs périmètres, avec snapshots détenus, quotas, refus,
-fermetures et réalisation observée. Les décisions sont archivées dans leurs
-propriétaires, dont [le transport commun](docs/architecture.md#fluent-profile-sections-binding).
-Le [refus précoce de réentrance](docs/build.md#profile-composition-reentrancy)
-ne lit plus un rapport non écrit. Ces résultats ne qualifient pas un programme
-de conditions durable ou le grand DSL T172 complet ; backlog global 17/22.
+Contexte U06/U19/U25 : le [programme C++ possédé](docs/kernel.md#owned-steering-program)
+partage maintenant gardes et recettes, lie la seule branche choisie aux observations
+fraîches et consomme les grants explicites. Décision/alternatives/sources dans
+[architecture](docs/architecture.md#owned-steering-program) ; preuves et limites dans
+[build](docs/build.md#owned-steering-program). La sélection physique qualifiée utilise
+encore ce programme explicitement depuis l'appelant. Aucun profil ne le possède et
+le grand DSL T172 ainsi que les cinq obligations globales restent ouverts (17/22).
 
-Écart source à traiter : SteeringGuards possède le programme de conditions et
-SteeringRecipe possède ses clés. SteeringSelection emprunte les compositions
-choisies et leurs observations (spans/pointeurs). Les profils peuvent actuellement
-posséder une recette fixe, mais ne possèdent pas une sélection complète gouvernée
-par des gardes. Ne pas persister ces vues comme si elles étaient un programme.
+Écart à traiter : NavigationSettings/Overrides/Policy/Origins et les captures
+possèdent actuellement une recette fixe. Le programme doit rejoindre ces mêmes
+owners et le chaînage NavigationProfileBuilder::Steering, sans moteur de résolution,
+évaluateur, autorité ou copie d'AST par agent supplémentaires. Une composition
+liée librement par l'appelant ne suffit pas à imposer le choix du profil.
 
 Prochaine réalisation :
-1. Lire SteeringGuardBuilder/SteeringGuards, SteeringRecipe/BoundSteeringComposition,
-   SteeringSelection, le sélecteur de registre, les profils et l'ouverture/
-   continuation physique. Cartographier conditions/recettes immuables versus
-   observations à fournir fraîches à chaque appel, et les propriétaires réels.
-2. Choisir le plus petit programme détenu réutilisant ces éléments et le même
-   évaluateur, sans recopier un AST/sélecteur, créer une IA générale ou construire
-   un graphe parallèle par agent. Décrire ordre/fallback explicite, capacités et
-   erreurs des branches choisies/non choisies. Aucune seconde tentative physique
-   implicite après refus d'une branche, aucun renouvellement de grant/autorité.
-3. Définir acquisition/version, partage borné, captures/temporaires, work/PMR,
-   thread/réentrance et inspections. Distinguer mémoire du programme partagé,
-   observations, branche évaluée et état d'exécution. Toute modification du
-   contrat natif précède sa façade C/Java ; ne pas coder le contrôle dans Java.
-4. Avant code, consigner décision, alternatives/limites et trois travaux primaires
-   indépendants pertinents, revérifiés. Préférer les mécanismes standards et les
-   owners existants à un framework/callback bus. Support reste technique ; modes
-   concrets restent sous leur famille/algorithms, assemblage à la racine.
-5. Déclarer trois à cinq catégories ciblées dans tools/test/DEVELOPMENT.md :
-   composition/ordre/couches ; conditions/capacités ; propriété/temporaires ;
-   ressources/refus/réentrance ; réalisation Ground/Volume et continuité observée.
-   Qualifier d'abord C++, puis le même contrat au transport et en Java direct/
-   paquet, sans nouvel SDK, campagne générale ou régression non concernée.
+1. Lire validation/résolution/capture des sections, completion fluide, préparation
+   et continuation du steering ; cartographier la recette fixe, les permissions,
+   révisions et les points d'engagement de l'autorité. Examiner aussi les
+   consommateurs C/Java avant de changer les types/layouts C++ dont ils dépendent.
+2. Comparer section de programme distincte et choix typé recette/programme dans
+   le même bloc ; consigner au moins trois sources primaires indépendantes,
+   alternatives et limites avant code. Définir précisément héritage/remplacement,
+   collisions de couches, absence/zéro, acquisitions et inspections. Aucun clear
+   implicite d'une contrainte ni permission physique déduite d'une préférence.
+3. Faire posséder le choix immuable par les propriétaires de configuration
+   existants. À l'ouverture/continuation, sélectionner et lier sous leurs contrôles
+   canoniques, avec observations fraîches et un seul grant/autorité ; ne pas
+   permettre de contourner le profil par une autre recette ou un index choisi.
+   Préserver branche/refus, contexte de révision, reçus et arrêts existants.
+4. Déclarer la portée ciblée dans tools/test/DEVELOPMENT.md : cinq catégories
+   valeurs/ordre/couches, conditions/capacités, propriété/temporaires, quotas/
+   refus/réentrance, Ground/Volume/continuation. Qualifier C++ d'abord ; si des
+   types consommés par le transport changent, reconstruire ses consommateurs
+   directement concernés. La façade du nouveau programme C/Java vient ensuite.
+5. Archiver contexte/décisions/preuves dans docs/, actualiser audit/backlog avec
+   les seules preuves acquises, commit/push segmentés puis remplacer ce bloc.
 
-Première action : lire les calculs du sélecteur et les durées de vie des vues,
-puis instruire un programme réellement possédé qui réutilise leur mécanisme.
-Les seules conditions existantes sont support et seuil de vitesse : les modes,
-combinaisons et capacités non réalisés restent explicites. Les gardes expriment
-une préférence ; corps/géométrie/contacts/physique et admission vérifient le réel.
+Première action : suivre steeringRecipe depuis configuration.h vers ses captures,
+le résolveur, le builder fluent et la préparation/continuation physique ; comparer
+les deux modèles d'intégration sans ajouter de protocole concurrent. Les seuls
+prédicats restent support et seuil de vitesse. Corps/géométrie/contacts/physique
+et admission vérifient toujours le réel ; aucune nouvelle tentative après refus.
 
-#### Décision P35a — programme natif possédé, avant raccord aux profils
-
-Audit du 10 novembre : selection.cpp expose déjà selectSteeringBranch pour le
-forest de gardes ; recipe.cpp sait lier une recette en copiant les sept records
-pointés, sans allocation. Le propriétaire physique accepte cette composition
-et possède seul admission, autorité et continuation. Ces mécanismes restent
-les seuls calculs. U06/U19/U25 demandent leur composition durable côté C++.
-
-SteeringProgramBuilder reçoit des SteeringGuards déjà publiées et acquiert
-immédiatement les recettes via when(recipe), dans l'ordre des racines, puis
-otherwise(recipe), obligatoire et unique. Son plafond maximumChoices inclut
-ce fallback ; maximumBytes borne son bloc et sa table PMR, hors gardes/recettes
-déjà partagées et contrôleur de quota annoncé séparément. Aucun span emprunté,
-AST dupliqué, callback utilisateur ou état d'agent n'est persisté. Publication
-unique ; premier refus conservé, y compris réentrance pendant une allocation.
-Les upstreams de chaque bloc partagé survivent à tous leurs propriétaires.
-
-SteeringProgram est une valeur immuable partagée. bind(observations, état,
-grant) reçoit une table fraîche de compositions exactement aussi grande que
-les choix, sélectionne avec le sélecteur existant, puis lie uniquement la
-recette choisie avec SteeringRecipe::bind. Le résultat possède son observation
-et sa recette, rapporte branche/travail, y compris une branche refusée.
-Les contenus non choisis ne sont ni lus ni validés : absence de données pour
-une branche inactive n'est pas un refus. La forme de table et toutes les gardes
-restent validées ; aucun échec choisi ne déclenche otherwise. Bind ne certifie
-ni fraîcheur physique ni faisabilité ; le registre et l'autorité les vérifient.
-Inspections des choix/gardes par valeurs partagées, pas de vues de temporaires.
-Des appels distincts partagent le programme, avec grants/observations distincts ;
-les builders/grants et upstreams restent soumis à leur synchronisation propre.
-
-Pour C choix et N nœuds, construction O(C) amorti, mémoire retenue O(C) hors
-blocs hérités ; sélection/validation O(N), liaison O(K) pour les caractères de
-clés explicitement fournis, mémoire temporaire O(1), sans allocation au bind.
-Coûts atomiques/upstream et calculs/physique ultérieurs exclus. Pas de promesse
-CPU/RSS avant mesure. Copies des programmes/recettes partagent leurs payloads.
-
-Alternatives : persister SteeringSelection laisserait des vues pendantes ;
-copier chaque recette/AST par agent dupliquerait le stockage ; construire toutes
-les BoundSteeringComposition à chaque appel coûterait O(C) gros records et
-forcerait les observations des branches inactives ; callbacks de génération
-ajouteraient protocoles/réentrance sans besoin pour ce premier contrat.
-Le raccord profil devra ensuite imposer ce programme et résoudre les collisions
-avec la recette fixe dans les owners existants, puis C/Java : cette unité ne
-prétend pas encore fournir ce raccord ni terminer P35/T172.
-
-Sources primaires revérifiées le 10 novembre (travaux indépendants) :
-- [WG21, shared_ptr](https://eel.is/c++draft/util.smartptr.shared) : durée de vie
-  du dernier propriétaire ; ne possède pas l'upstream ni ne synchronise le grant.
-- [Stroustrup/Sutter, Core Guidelines I.4 et R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
-  contrats typés et ownership explicite ; n'impose pas notre grammaire.
-- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : séparation sélection,
-  steering et locomotion ; ne prouve pas la validité physique de nos branches.
-- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  publication atomique et injection des échecs ; notre API traduit les erreurs
-  en statuts, sans renouvellement des ressources consommées.
-
-Validation P35a : cinq catégories natives (ordre/composition réelle, conditions/
-capacités, propriété/temporaires, quotas/injections/réentrance, physique Ground/
-Volume/continuation). Régressions directes gardes/recettes et consommateur physique
-modifié ; pas de campagne globale ni de qualification Java avant son raccord.
-
-Le périmètre T172 reste corps/mouvements/domaines, recherche/réparation,
-smoothing, steering/gardes, évitement/reprise, limites et agent/monde/but. Après
-chaque unité : archiver contexte/décisions/preuves dans docs/, retirer les chemins
-réellement remplacés avec leurs consommateurs, commit/push segmentés et poursuivre.
-L'objectif global reste actif ; aucune des cinq obligations ouvertes de remaining
-ne se ferme sur une qualification locale. Préserver steering utilisateur,
-intégrations, licences et FlameGraph ; réutiliser arbres/caches/paquets existants.
+Préserver le périmètre T172 complet (corps/mouvements/domaines, recherche/réparation,
+smoothing, steering/gardes, évitement/reprise, limites et agent/monde/but). Pas de
+qualification globale, Studio/Paper ou FlameGraph déduite de ce lot. Préserver
+steering utilisateur, intégrations, licences et profilage ; réutiliser les arbres,
+caches et paquets. L'objectif global demeure actif.
 
 ### Critères de fin et suite de T172
 
