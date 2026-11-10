@@ -17,7 +17,9 @@ import rgn.support.Status;
  * Owners, builders and operations are confined to their creating thread; snapshots are values.
  * Preference is not physical admission or an execution authority.
  */
-public interface SteeringProgram extends AutoCloseable {
+// clang-format off: Java non-sealed is one contextual keyword, not arithmetic.
+public non-sealed interface SteeringProgram extends SteeringChoice {
+    // clang-format on
     /** Payload caps exclude inherited recipe payloads, VM objects and allocator metadata.
      * Wire bounds setup buffers, independently of guard/program/conversion payloads.
      */

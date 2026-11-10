@@ -7,6 +7,7 @@ import rgn.navigation.profile.NavigationProfile;
 /** Profile settings and shared recipe; current observations remain per physical request. */
 public interface ProfileSteering {
     ProfileSteering recipe(SteeringRecipe value);
+    ProfileSteering program(SteeringProgram value);
     ProfileSteering avoidance(Avoidance value);
     NavigationProfile.Builder end();
 }

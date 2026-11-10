@@ -11,7 +11,9 @@ import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.ProfileSmoothing;
 import rgn.motion.steering.ProfileSteering;
-import rgn.motion.steering.SteeringRecipe;
+import rgn.motion.steering.SteeringChoice;
+import rgn.internal.transport.steering.NativeSteeringChoice;
+import java.lang.foreign.ValueLayout;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
@@ -46,11 +48,18 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     NavigationRequest.Policy requestPolicy = new NavigationRequest.Policy(false, false);
     final ProfileCompositionState composition;
     private boolean closed;
+    private SteeringChoice capturedChoice;
+    private final Thread owner = Thread.currentThread();
+    private void requireOwner() {
+        if (Thread.currentThread() != owner)
+            throw new IllegalStateException("Profile builder belongs to another thread");
+    }
 
     NativeProfileBuilder(ProfileComposition.Settings settings) {
         composition = settings == null ? null : new ProfileCompositionState(this, settings);
     }
     private NativeProfileBuilder change(Runnable operation) {
+        requireOwner();
         if (closed)
             throw new IllegalStateException("Profile builder is closed");
         if (composition == null)
@@ -77,17 +86,20 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder movements(List<NamedMove> available, List<String> selected) {
         return change(() -> {
             var entries = composition == null
-                ? List.copyOf(available)
-                : capture(available, composition.settings.setup().entries());
-            var keys = composition == null
-                ? List.copyOf(selected)
-                : capture(selected,
-                      Math.min(composition.settings.setup().entries(),
-                          composition.settings.capture().maximumMovementItems()));
+                              ? List.copyOf(available)
+                              : capture(available, composition.settings.setup().entries());
+            var keys =
+                composition == null
+                    ? List.copyOf(selected)
+                    : capture(selected,
+                              Math.min(composition.settings.setup().entries(),
+                                       composition.settings.capture().maximumMovementItems()));
             if (composition != null) {
                 long cap = composition.settings.setup().keyBytes();
-                for (var entry : entries) SteeringWire.keyBytes(entry.key(), cap);
-                for (var key : keys) SteeringWire.keyBytes(key, cap);
+                for (var entry : entries)
+                    SteeringWire.keyBytes(entry.key(), cap);
+                for (var key : keys)
+                    SteeringWire.keyBytes(key, cap);
             }
             catalogue = entries;
             selection = keys;
@@ -149,15 +161,31 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
             Objects.requireNonNull(value);
             Objects.requireNonNull(caps);
             if (composition != null)
-                composition.captureRecipe(value);
+                composition.captureChoice(value);
+            else {
+                var selected = value.steeringChoice().orElse(null);
+                // Fixed control descriptor only, not a behavioral quota/default.
+                var captured =
+                    selected == null
+                        ? null
+                        : NativeSteeringChoice.share(selected, ValueLayout.ADDRESS.byteSize());
+                var previous = capturedChoice;
+                capturedChoice = captured;
+                if (previous != null)
+                    previous.close();
+            }
             configuration = value;
             configurationLimits = caps;
         });
     }
-    SteeringRecipe recipe() {
-        return composition == null
-            ? (configuration == null ? null : configuration.steeringRecipe().orElse(null))
-            : composition.recipe();
+    SteeringChoice choice() {
+        return composition == null ? capturedChoice : composition.choice();
+    }
+    @Override
+    public NativeProfileBuilder commonSteering(SteeringSettings value, SteeringChoice choice) {
+        requireComposition();
+        composition.commonSteering(value, choice);
+        return this;
     }
     @Override
     public NativeProfileBuilder repair(RepairSettings value) {
@@ -184,29 +212,52 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
                 "Profile requires common movements, routing, execution and limits");
     }
     @Override
-    public NavigationProfile resolve(
-        Revision profile, Revision catalogueRevision, SetupLimits setup) {
+    public NavigationProfile resolve(Revision profile, Revision catalogueRevision,
+                                     SetupLimits setup) {
         if (composition != null)
             return composed(profile, catalogueRevision, setup);
         if (closed)
             throw new IllegalStateException("Profile builder is closed");
+        requireOwner();
         requireInputs();
-        return NativeNavigationProfile.resolve(this, profile, catalogueRevision, setup);
+        closed = true;
+        NavigationProfile result = null;
+        Throwable primary = null;
+        try {
+            result = NativeNavigationProfile.resolve(this, profile, catalogueRevision, setup);
+            return result;
+        } catch (RuntimeException | Error failure) {
+            primary = failure;
+            throw failure;
+        } finally {
+            try {
+                releaseChoice();
+            } catch (RuntimeException | Error cleanup) {
+                if (primary != null)
+                    primary.addSuppressed(cleanup);
+                else {
+                    retireFailedResult(result, cleanup);
+                    throw cleanup;
+                }
+            } finally {
+                clearData();
+            }
+        }
     }
     @Override
     public NavigationProfile resolve(Revision catalogueRevision) {
         requireComposition();
         return composed(composition.settings.revisions().profile(), catalogueRevision,
-            composition.settings.setup());
+                        composition.settings.setup());
     }
-    private NavigationProfile composed(
-        Revision profile, Revision catalogueRevision, SetupLimits setup) {
+    private NavigationProfile composed(Revision profile, Revision catalogueRevision,
+                                       SetupLimits setup) {
         composition.beginResolve();
         NavigationProfile result = null;
         Throwable primary = null;
         try {
-            if (!Objects.equals(profile, composition.settings.revisions().profile())
-                || !Objects.equals(setup, composition.settings.setup()))
+            if (!Objects.equals(profile, composition.settings.revisions().profile()) ||
+                !Objects.equals(setup, composition.settings.setup()))
                 throw new IllegalArgumentException(
                     "Composition revisions and grants cannot be replaced");
             requireInputs();
@@ -248,9 +299,20 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     }
     @Override
     public void close() {
+        requireOwner();
+        // A busy composition must refuse before its parent's inputs are cleared.
+        // Refused native retirement keeps the captured capability for explicit close.
         if (composition != null)
             composition.close();
+        else
+            releaseChoice();
         clearData();
+    }
+    private void releaseChoice() {
+        if (capturedChoice != null) {
+            capturedChoice.close();
+            capturedChoice = null;
+        }
     }
     void clearData() {
         closed = true;

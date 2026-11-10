@@ -5899,7 +5899,8 @@ Java n'est conservé dans le rapport. Pour P passes, W poids et K unités de cl�
 la conversion et la copie sont O(P+W+K) en temps/payload, avec plafonds explicites.
 Le wire est partagé par B puis B-utilisés, mais conserve les bornes distinctes
 des clés de stratégie et de mouvement. Les copies des deux snapshots partagent
-maximumReportBytes, qui compte clés UTF-8 et doubles, et maximumSmoothingPasses
+maximumReportBytes, qui compte clés UTF-8, doubles et désormais records des programmes
+(cf. [inspection de choix](#java-profile-steering-choice)), et maximumSmoothingPasses
 borne leur nombre. Contrôles fixes, objets/références Java, VM/allocateur/hôte,
 tables héritées et autres quotas natifs sont séparés ; aucune borne RSS.
 
@@ -7581,7 +7582,9 @@ les gardes durables et leur parité complète dans les bindings.
 ## Choix de steering par profil : raccord C/FFM/Java — T172 P30
 
 La section native steeringRecipe est exposée dans NavigationSections, sa
-permission dédiée STEERING_RECIPE et son inspection copiée sous quota.
+permission dédiée historique STEERING_RECIPE et son inspection copiée sous quota.
+Le [choix entier actuel](#java-profile-steering-choice) utilise le nom Java
+STEERING_CHOICE et une inspection typée, avec le même bit ABI.
 NavigationProfile.Builder.configuration(sections, ConfigurationLimits) fournit
 une couche profil à la même résolution atomique ; C utilise l'option
 configuration de RgnNavigationProfileOptions, sans nouvelle fonction Create
@@ -9216,3 +9219,95 @@ git diff --check conforme ; steering utilisateur conservé, SHA256
 La composition physique et les couches/chaînes Java du programme restent dans
 P35c2d ; ce lot n'est ni leur qualification ni le DSL complet. Backlog global
 17/22 inchangé, objectif Codex actif.
+
+
+<a id="java-profile-steering-choice"></a>
+## Choix complets dans les profils Java — T172 P35c2d2
+
+Qualification du 10 novembre 2026 : **30/30 contrats C et 18 tâches JVM distinctes
+par OS passent**, Windows et Linux x64, Java en direct et depuis les paquets
+réutilisés. Cinq catégories du nouveau ProfileProgramContract :
+
+- layers/order : programme common, profil capturé, sous-chaîne fluent et terminal
+  configuré sans composition. Sources fermées avant resolve ; gardes any/not,
+  axes, ordre/fallback, choix entier programme→recette et origines natifs copiés ;
+- permissions/revisions : requêtes programme→programme et programme→recette,
+  principal/réparation, permission unique du choix, physique non accordée refusée,
+  révision de réparation obligatoire et effective natif conservé ;
+- ownership : capture immédiate, programme/profil parent fermés, rapports possédés
+  après retrait de tous les handles, snapshot immuable, thread étranger,
+  fermeture réentrante refusée puis reprise explicite hors callback, implémentation
+  étrangère refusée avant toute invocation de sa méthode share ;
+- resources : deux snapshots partageant les caps de copie, octets/crédits exacts
+  puis un de moins, statut MEMORY_LIMIT/WORK_LIMIT et travail natif déjà dépensé
+  conservé au refus. Le parent reste utilisable sous un nouvel appel explicite ;
+- consumers : un intent simple ne contourne pas le programme configuré et ne
+  déclenche aucun resolve/validate hôte. Les consommateurs physiques de recettes,
+  profils/composition et leurs demandes restent qualifiés par leurs régressions.
+
+Le banc C profile-steering-program-layers ajoute le terminal configuré sans
+composition, ses snapshots principal/réparation et origines, zéro captureWork,
+les caps input.work/inputBytes exacts puis insuffisants, et le refus d'un common
+fabriqué dans ce mode. Les 30 C comprennent les cinq catégories programme de
+profil, cinq phases programme et les vingt steering/profil/sections/mouvements
+consommateurs directs. Aucun test de kernel ou Studio/Paper général.
+
+~~~text
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_profile_steering_program_contract
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]java-(profile-steering-|steering-program-phase-|section-request-|profile-request-|movement-request-)"
+~~~
+
+Les 18 tâches JVM sont les paires Java/Package des neuf entrées suivantes :
+
+~~~text
+:rgn-java-bindings:testProfileProgram{Java,Package}
+:rgn-java-bindings:testProfileComposition{Java,Package}
+:rgn-java-bindings:testSectionRequest{Java,Package}
+:rgn-java-bindings:testSteeringRecipePhase{Java,Package}
+:rgn-java-bindings:testProfileOwner{Java,Package}
+:rgn-java-bindings:testProfileRequest{Java,Package}
+:rgn-java-bindings:testMovementRequest{Java,Package}
+:rgn-java-bindings:testProfileSteering{Java,Package}
+:rgn-java-bindings:testSteeringProgram{Java,Package}
+~~~
+
+La notation ci-dessus abrège deux vrais noms de tâches, pas un wildcard Gradle.
+Une invocation par OS a exécuté ces 18 tâches après nettoyage des encodeurs.
+Le dernier garde de close, qui refuse avant d'effacer les entrées du parent,
+est ensuite revérifié par les six tâches directes ProfileProgram/Composition/Owner
+sur chaque OS. Gradle 9.7.1/JDK 25 offline/no-daemon, exclusions des buildNative
+kernel/binding et generateFfm : aucun export/layout/signature modifié. Linux utilise
+build/gradle/root/cache ; les deux arbres/packages existants sont réutilisés.
+La JVM du paquet Windows n'a que System32 au PATH. Le warning du JAR Linux reste
+le test négatif de chargement documenté, pas un défaut de la bibliothèque ELF.
+
+Mesures identiques sur Windows/Linux et direct/paquet :
+
+| Fixture / compteur | Valeur |
+| --- | ---: |
+| Programme à 2 choix, 1 racine any/not, 4 nœuds ; rapport principal + réparation | 858 octets de copie |
+| Crédits d'inspection Java, partagés par ces deux snapshots | 14 |
+| Travail natif de cette résolution héritée, hors copie Java | 5 |
+| Composition de référence sans choix ; crédits / pic natif / wire | 223 / 6 190 / 1 262 |
+| Recette : ouverture physique du banc de régression | 74 crédits |
+
+Le développement avait alloué un descripteur de couches vide (wire 1294).
+Le garde d'absence retire ses 32 octets : la référence retrouve 1262, avec mêmes
+résultat, crédits et pic natif. Pas de gain CPU/RSS revendiqué. Inspection des
+programmes sur demande de résolution seulement, aucune copie de toutes les
+observations inactives, renouvellement du grant ou retry dans le produit.
+
+Style : clang-format 22.1.8 write/check C++, **471 fichiers possédés, zéro écart**.
+Nommage : deux unités, **trois chemins changés parsés**, zéro diagnostic et zéro
+changé non parsé ; **426 autres chemins hors audit ciblé**. Java : 19 fichiers
+changés formatés/vérifiés, LLVM/4/100/LF, littéraux et commentaires préservés,
+deux directives étroites pour non-sealed ; compilations JDK 25 effectives.
+Les sources non concernées restent identiques à HEAD ; git diff --check conforme.
+Steering utilisateur inchangé, SHA256
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+[Décisions, alternatives, sources](architecture.md#java-profile-steering-choice),
+[contrat, migration et ressources](kernel.md#java-profile-steering-choice).
+Les nouveaux owners et rapports n'exposent pas encore les prepare/continue Java
+pour programmes. Leur C est qualifié ; la façade physique est l'unité suivante,
+sans fermeture de P35c2d, du DSL T172 ou de l'objectif global (backlog 17/22).

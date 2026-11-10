@@ -13,6 +13,7 @@ import rgn.motion.smoothing.ProfileSmoothing;
 import rgn.motion.steering.ProfileSteering;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.motion.steering.SteeringChoice;
 import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementValidator;
@@ -43,9 +44,9 @@ import rgn.support.Revision;
 public interface NavigationProfile extends AutoCloseable {
     /** An empty acceleration limit leaves that bound to the host validator. */
     public record NamedMove(String key, CubicMovement movement,
-        OptionalDouble maximumControlAcceleration, boolean poseFromWorld) {
-        public NamedMove(
-            String key, CubicMovement movement, OptionalDouble maximumControlAcceleration) {
+                            OptionalDouble maximumControlAcceleration, boolean poseFromWorld) {
+        public NamedMove(String key, CubicMovement movement,
+                         OptionalDouble maximumControlAcceleration) {
             this(key, movement, maximumControlAcceleration, false);
         }
 
@@ -57,10 +58,10 @@ public interface NavigationProfile extends AutoCloseable {
     }
 
     public record SetupLimits(long work, long inputBytes, long entries, long keyBytes,
-        long catalogueBytes, long selectionBytes) {
+                              long catalogueBytes, long selectionBytes) {
         public SetupLimits {
-            if (work < 0 || inputBytes < 0 || entries < 0 || keyBytes < 0 || catalogueBytes < 0
-                || selectionBytes < 0) {
+            if (work < 0 || inputBytes < 0 || entries < 0 || keyBytes < 0 || catalogueBytes < 0 ||
+                selectionBytes < 0) {
                 throw new IllegalArgumentException("Profile setup limits must be nonnegative");
             }
         }
@@ -68,8 +69,8 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Profile-layer caps. Composed profiles bound Java wire separately from native setup.
      * Zero is explicit; VM metadata and shared payloads remain outside these counters. */
-    public record ConfigurationLimits(
-        long maximumKeyBytes, long maximumFollowingCandidates, long maximumFollowingBytes) {
+    public record ConfigurationLimits(long maximumKeyBytes, long maximumFollowingCandidates,
+                                      long maximumFollowingBytes) {
         public ConfigurationLimits {
             if (maximumKeyBytes < 0 || maximumFollowingCandidates < 0 || maximumFollowingBytes < 0)
                 throw new IllegalArgumentException(
@@ -78,12 +79,12 @@ public interface NavigationProfile extends AutoCloseable {
     }
 
     public record Limits(long searchStates, long queueEntries, long searchBytes, long pathBytes,
-        long checkBytes, long sequencePhases, long sequenceScratchBytes, long sequenceBytes,
-        long samplingBytes) {
+                         long checkBytes, long sequencePhases, long sequenceScratchBytes,
+                         long sequenceBytes, long samplingBytes) {
         public Limits {
-            if (searchStates < 0 || queueEntries < 0 || searchBytes < 0 || pathBytes < 0
-                || checkBytes < 0 || sequencePhases < 0 || sequenceScratchBytes < 0
-                || sequenceBytes < 0 || samplingBytes < 0) {
+            if (searchStates < 0 || queueEntries < 0 || searchBytes < 0 || pathBytes < 0 ||
+                checkBytes < 0 || sequencePhases < 0 || sequenceScratchBytes < 0 ||
+                sequenceBytes < 0 || samplingBytes < 0) {
                 throw new IllegalArgumentException("Profile execution limits must be nonnegative");
             }
         }
@@ -100,7 +101,7 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Version and limits of the immutable incremental configuration. */
     public record RepairSettings(Revision revision, IncrementalStrategy strategy,
-        long searchScratchBytes, long changedStates) {
+                                 long searchScratchBytes, long changedStates) {
         public RepairSettings {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(strategy);
@@ -142,13 +143,14 @@ public interface NavigationProfile extends AutoCloseable {
         public ProfileSmoothing smoothing(PlanSmoothing.Parameters value);
         /** Profile-layer steering; current observations are supplied at execution time. */
         public ProfileSteering steering(SteeringSettings value);
+        /** Whole common steering block/choice; observations remain per use. Composed mode only. */
+        public Builder commonSteering(SteeringSettings settings, SteeringChoice choice);
 
         public Builder following(PathFollowing.Settings value);
 
         public Builder orientedFollowing(OrientedFollowing.Policy value);
 
-        /** Atomic typed profile layer over the common setup. Legacy mode borrows recipes
-         * through resolve; composed mode acquires an independent native share at this call.
+        /** Atomic typed profile layer over the common setup. Both modes acquire an independent native choice share at this call.
          * Published profiles own their native shared selection.
          * Use repair for incremental setup; oriented sections use the existing frame context. */
         public Builder configuration(NavigationSections value, ConfigurationLimits limits);
@@ -161,8 +163,8 @@ public interface NavigationProfile extends AutoCloseable {
 
         public Builder movementRequestPolicy(MovementRequest.Policy value);
 
-        public NavigationProfile resolve(
-            Revision profile, Revision catalogueRevision, SetupLimits setup);
+        public NavigationProfile resolve(Revision profile, Revision catalogueRevision,
+                                         SetupLimits setup);
         /** Uses revisions and grants supplied to the composed factory. */
         public NavigationProfile resolve(Revision catalogueRevision);
         @Override public void close();
@@ -176,16 +178,17 @@ public interface NavigationProfile extends AutoCloseable {
     public NavigationProfile forRequest(NavigationRequest request, NavigationRequest.Limits limits);
 
     /** Resolve data-only movement overrides under the root's explicit policy. */
-    public NavigationProfile forRequest(
-        NavigationRequest request, MovementRequest movements, MovementRequest.Limits limits);
+    public NavigationProfile forRequest(NavigationRequest request, MovementRequest movements,
+                                        MovementRequest.Limits limits);
 
     /** Resolve sections while inheriting the movement selection and objectives. */
-    public NavigationProfile forRequest(
-        NavigationRequest request, NavigationSections sections, NavigationSections.Limits limits);
+    public NavigationProfile forRequest(NavigationRequest request, NavigationSections sections,
+                                        NavigationSections.Limits limits);
 
     /** Resolve all supplied typed sections and movement overrides atomically in native code. */
     public NavigationProfile forRequest(NavigationRequest request, NavigationSections sections,
-        MovementRequest movements, NavigationSections.Limits limits);
+                                        MovementRequest movements,
+                                        NavigationSections.Limits limits);
 
     public Optional<NavigationSections.Report> sectionRequestReport();
 
@@ -195,72 +198,82 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Plan with the immutable snapshot and admit later against the live validator. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot,
-        MovementValidator live);
+                                           AttemptLimits limits, SessionRevisions revisions,
+                                           GroundHost snapshot, MovementValidator live);
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,
-        AttemptLimits limits, SessionRevisions revisions, GroundHost snapshot,
-        MovementValidator live, OrientedFollowing.SessionBinding following);
+                                           AttemptLimits limits, SessionRevisions revisions,
+                                           GroundHost snapshot, MovementValidator live,
+                                           OrientedFollowing.SessionBinding following);
 
     /** The Volume classifier is used only during construction of the initial snapshot. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
-        SessionRevisions revisions, VolumeHost snapshot, MovementValidator live);
+                                               SessionRevisions revisions, VolumeHost snapshot,
+                                               MovementValidator live);
 
     /** Bind the initial snapshot pose and the live orientation host independently. */
     public NavigationSession openVolumeSession(VolumeRequest.Attempt attempt,
-        SessionRevisions revisions, VolumeHost snapshot, MovementValidator live,
-        OrientedFollowing.SessionBinding following);
+                                               SessionRevisions revisions, VolumeHost snapshot,
+                                               MovementValidator live,
+                                               OrientedFollowing.SessionBinding following);
 
     public long setupWork();
 
     public NavigationPlan openVolume(VolumeRequest.Attempt attempt, VolumeHost host);
 
-    public NavigationPlan openVolumeWithOrientation(
-        VolumeRequest.Attempt attempt, VolumeHost host, OrientedFollowing.Binding following);
+    public NavigationPlan openVolumeWithOrientation(VolumeRequest.Attempt attempt, VolumeHost host,
+                                                    OrientedFollowing.Binding following);
 
     public NavigationPlan openGround(Attempt attempt, GroundSource source, AttemptLimits limits,
-        GroundHost host, AnchorValidator anchors);
+                                     GroundHost host, AnchorValidator anchors);
 
     public NavigationPlan openGroundWithOrientation(Attempt attempt, GroundSource source,
-        AttemptLimits limits, GroundHost host, AnchorValidator anchors,
-        OrientedFollowing.Binding following);
+                                                    AttemptLimits limits, GroundHost host,
+                                                    AnchorValidator anchors,
+                                                    OrientedFollowing.Binding following);
 
     /** Open a mixed attempt with Volume axes aligned to world axes. */
-    public NavigationPlan openMixed(
-        MixedRequest.Attempt attempt, GroundHost host, Classifier classifier);
+    public NavigationPlan openMixed(MixedRequest.Attempt attempt, GroundHost host,
+                                    Classifier classifier);
 
     /** Open a mixed attempt with an explicit Volume-to-world rotation. */
-    public NavigationPlan openMixed(
-        MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame);
+    public NavigationPlan openMixed(MixedRequest.Attempt attempt, GroundHost host,
+                                    Classifier classifier, Frame frame);
 
     /** Open an oriented plan. A null Volume frame keeps the Volume axes aligned with world axes. */
     public NavigationPlan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host,
-        Classifier classifier, Frame frame, OrientedFollowing.Binding following);
+                                                   Classifier classifier, Frame frame,
+                                                   OrientedFollowing.Binding following);
 
     /** Open a revisable mixed route with aligned Volume axes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
-        GroundHost snapshot, Classifier classifier, MovementValidator live);
+                                         GroundHost snapshot, Classifier classifier,
+                                         MovementValidator live);
 
     /** A null frame aligns Volume axes. Snapshot and live pose callbacks have independent lifetimes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
-        GroundHost snapshot, Classifier classifier, MovementValidator live, Frame frame,
-        OrientedFollowing.SessionBinding following);
+                                         GroundHost snapshot, Classifier classifier,
+                                         MovementValidator live, Frame frame,
+                                         OrientedFollowing.SessionBinding following);
 
     /** Prepare a local phase using this immutable configuration and selected movement. */
-    public SteeringPhase.Preparation prepareSteeringPhase(
-        SteeringPhase.ProfileRequest request, SteeringPhase.Host host);
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host);
 
     public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
-        SteeringPhase.Host host, SteeringPhase.Boundary boundary);
+                                                          SteeringPhase.Host host,
+                                                          SteeringPhase.Boundary boundary);
 
     /** Recipe choices, fresh observations and this profile's selected movement/settings. */
-    public SteeringPhase.Preparation prepareSteeringPhase(
-        SteeringRecipe recipe, SteeringPhase.ProfileRequest request, SteeringPhase.Host host);
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
+                                                          SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host);
 
     public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
-        SteeringPhase.ProfileRequest request, SteeringPhase.Host host,
-        SteeringPhase.Boundary boundary);
+                                                          SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host,
+                                                          SteeringPhase.Boundary boundary);
 
     @Override public void close();
 }

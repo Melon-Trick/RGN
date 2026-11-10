@@ -8,13 +8,15 @@ import java.util.function.Supplier;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.profile.ProfileCompositionWire.Input;
 import rgn.internal.transport.search.NavigationAlgorithmKey;
-import rgn.internal.transport.steering.NativeSteeringRecipe;
+import rgn.internal.transport.steering.NativeSteeringChoice;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing.Parameters;
 import rgn.motion.smoothing.PlanSmoothing.Strategy;
 import rgn.motion.smoothing.ProfileSmoothing;
 import rgn.motion.steering.ProfileSteering;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.motion.steering.SteeringChoice;
+import rgn.motion.steering.SteeringProgram;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.configuration.NavigationRequest.Search;
@@ -40,10 +42,12 @@ final class ProfileCompositionState
     private long repairScratch, repairChanged, literalBytes;
     private Revision repairRevision;
     private Parameters smoothing;
-    private NativeSteeringRecipe recipe;
+    private SteeringChoice choice;
+    private SteeringChoice commonChoice;
+    private SteeringSettings commonSettings;
     private SteeringSettings steering;
     private Avoidance avoidance;
-    private NativeSteeringRecipe steeringRecipe;
+    private SteeringChoice steeringChoice;
     private boolean sealed, busy, fault;
 
     ProfileCompositionState(NativeProfileBuilder parent, Settings settings) {
@@ -72,7 +76,7 @@ final class ProfileCompositionState
         } catch (RuntimeException | Error failure) {
             sealed = true;
             try {
-                releaseRecipes();
+                releaseChoices();
             } catch (RuntimeException | Error cleanup) {
                 failure.addSuppressed(cleanup);
             }
@@ -96,7 +100,7 @@ final class ProfileCompositionState
     void finishResolve() {
         busy = false;
         try {
-            releaseRecipes();
+            releaseChoices();
         } finally {
             clearValues();
         }
@@ -108,51 +112,83 @@ final class ProfileCompositionState
         repairRevision = null;
         smoothing = null;
         steering = null;
+        commonSettings = null;
         avoidance = null;
         literalBytes = 0;
     }
-    private void releaseRecipe() {
-        if (recipe != null) {
-            recipe.close();
-            recipe = null;
+    private void releaseChoice() {
+        if (choice != null) {
+            choice.close();
+            choice = null;
         }
     }
-    private void releaseSteeringRecipe() {
-        if (steeringRecipe != null) {
-            steeringRecipe.close();
-            steeringRecipe = null;
+    private void releaseSteeringChoice() {
+        if (steeringChoice != null) {
+            steeringChoice.close();
+            steeringChoice = null;
         }
     }
-    private void releaseRecipes() {
-        // Two structural roles, no growing owner list. Try both retirements even
-        // when the first is refused; an unclosed capability remains owned here.
-        try {
-            releaseRecipe();
-        } catch (RuntimeException | Error first) {
+    private void releaseChoices() {
+        // Three structural roles. A refused retirement keeps its field owned for close
+        // after the outer call; attempt every other role before rethrowing.
+        Throwable failure = null;
+        for (int role = 0; role < 3; ++role) {
             try {
-                releaseSteeringRecipe();
-            } catch (RuntimeException | Error second) {
-                first.addSuppressed(second);
+                switch (role) {
+                case 0 -> releaseChoice();
+                case 1 -> releaseSteeringChoice();
+                case 2 -> {
+                    if (commonChoice != null) {
+                        commonChoice.close();
+                        commonChoice = null;
+                    }
+                }
+                }
+            } catch (RuntimeException | Error thrown) {
+                if (failure == null)
+                    failure = thrown;
+                else
+                    failure.addSuppressed(thrown);
             }
-            throw first;
         }
-        releaseSteeringRecipe();
+        if (failure instanceof RuntimeException thrown)
+            throw thrown;
+        if (failure instanceof Error thrown)
+            throw thrown;
     }
-    void captureRecipe(NavigationSections value) {
-        var selected = value.steeringRecipe().orElse(null);
+    SteeringChoice commonChoice() {
+        return commonChoice;
+    }
+    SteeringSettings commonSettings() {
+        return commonSettings;
+    }
+    void commonSteering(SteeringSettings value, SteeringChoice choice) {
+        mutate(() -> {
+            Objects.requireNonNull(value);
+            var captured = NativeSteeringChoice.share(Objects.requireNonNull(choice),
+                                                      settings.maximumWireBytes());
+            var previous = commonChoice;
+            commonChoice = captured;
+            commonSettings = Objects.requireNonNull(value);
+            if (previous != null)
+                previous.close();
+        });
+    }
+    void captureChoice(NavigationSections value) {
+        var selected = value.steeringChoice().orElse(null);
         var captured = selected == null
-            ? null
-            : NativeSteeringRecipe.share(selected, settings.maximumWireBytes());
-        var previous = recipe;
-        recipe = captured;
+                           ? null
+                           : NativeSteeringChoice.share(selected, settings.maximumWireBytes());
+        var previous = choice;
+        choice = captured;
         if (previous != null)
             previous.close();
     }
-    NativeSteeringRecipe recipe() {
-        return recipe;
+    SteeringChoice choice() {
+        return choice;
     }
-    NativeSteeringRecipe steeringRecipe() {
-        return steeringRecipe;
+    SteeringChoice steeringChoice() {
+        return steeringChoice;
     }
     ProfileSteering steering(SteeringSettings value) {
         mutate(() -> {
@@ -164,12 +200,19 @@ final class ProfileCompositionState
     }
     @Override
     public ProfileSteering recipe(SteeringRecipe value) {
+        return choice(value);
+    }
+    @Override
+    public ProfileSteering program(SteeringProgram value) {
+        return choice(value);
+    }
+    private ProfileSteering choice(SteeringChoice value) {
         mutate(() -> {
             requireSteering();
-            var acquired = NativeSteeringRecipe.share(
-                Objects.requireNonNull(value), settings.maximumWireBytes());
-            var previous = steeringRecipe;
-            steeringRecipe = acquired;
+            var acquired = NativeSteeringChoice.share(Objects.requireNonNull(value),
+                                                      settings.maximumWireBytes());
+            var previous = steeringChoice;
+            steeringChoice = acquired;
             if (previous != null)
                 previous.close();
         });
@@ -191,8 +234,8 @@ final class ProfileCompositionState
         if (steering == null)
             return null;
         var values = NavigationSections.builder().steering(steering);
-        if (steeringRecipe != null)
-            values.steeringRecipe(steeringRecipe);
+        if (steeringChoice != null)
+            values.steeringChoice(steeringChoice);
         if (avoidance != null)
             values.steeringAvoidance(avoidance);
         return values.build();
@@ -240,12 +283,12 @@ final class ProfileCompositionState
         mutate(() -> {
             Objects.requireNonNull(value);
             selectRepair(NavigationAlgorithmKey.of(value.strategy()), value.searchScratchBytes(),
-                value.changedStates(), value.revision());
+                         value.changedStates(), value.revision());
         });
         return this;
     }
-    private void selectRepair(
-        NavigationAlgorithmKey key, long scratch, long changed, Revision revision) {
+    private void selectRepair(NavigationAlgorithmKey key, long scratch, long changed,
+                              Revision revision) {
         Objects.requireNonNull(revision);
         if (scratch < 0 || changed < 0)
             throw new IllegalArgumentException("Negative repair limits");
@@ -276,8 +319,8 @@ final class ProfileCompositionState
             var key = selection.get();
             if (smoothing == null)
                 throw new IllegalStateException("Smoothing parameters are missing");
-            if (passes.size() >= settings.staging().maximumPasses()
-                || passes.size() >= smoothing.limits().maximumPasses())
+            if (passes.size() >= settings.staging().maximumPasses() ||
+                passes.size() >= smoothing.limits().maximumPasses())
                 throw BindingFailures.inputLimit();
             replaceKey(null, key);
             // P passes: amortized O(1) reference append; native key characters
@@ -289,7 +332,7 @@ final class ProfileCompositionState
     }
     Input input() {
         return new Input(settings, search, searchLimits, repair, repairScratch, repairChanged,
-            repairRevision, smoothing, passes, additions());
+                         repairRevision, smoothing, passes, additions());
     }
     @Override
     public NavigationProfile.Builder end() {

@@ -3968,3 +3968,10 @@ les cinq catégories existantes profile-steering-program ; rebuild transport
 seul, régressions C des profils/sections/recettes directement affectées, pas
 campagne kernel/Studio/Paper. ABI/FFM inchangés, arbres et paquets réutilisés.
 Préparation/continuation programme Java restent dans l'unité suivante P35c2d.
+
+P35c2d2 : 30 C et 18 tâches JVM distinctes par OS qualifiés, avec six tâches
+Java de propriété/composition revérifiées après le dernier garde de close.
+Preuves et ressources : docs/build.md#java-profile-steering-choice. Même ABI/FFM,
+arbres/packages réutilisés ; aucune campagne kernel/Studio/Paper. Préparation/
+continuation programmes Java restent la suite de P35c2d, pas une capacité déduite
+de l'inspection de profils.

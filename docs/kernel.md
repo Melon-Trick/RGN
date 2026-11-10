@@ -13010,3 +13010,61 @@ sélection/validation/calcul natifs et leur travail restent leurs coûts propres
 Le programme n'est pas encore raccordé aux couches/chaînes de profil Java ou
 aux prepare/continue Java ; leur transport C existe mais n'est pas une façade.
 Ce n'est ni une admission physique ni l'achèvement du DSL global.
+
+
+<a id="java-profile-steering-choice"></a>
+## Choix de steering dans les profils Java — T172 P35c2d2
+
+U04/U06/U19/U25 : SteeringChoice représente les deux alternatives natives,
+SteeringRecipe ou SteeringProgram. Les deux propriétaires restent ceux de leur
+famille. NavigationSections possède un seul Optional<SteeringChoice> ; son
+Configuration expose un Optional<SteeringChoice.Inspection>, Recipe(axes) ou
+Program(snapshot). Le bit Java devient STEERING_CHOICE, avec le même code ABI.
+Les setters steeringRecipe/steeringProgram restent les choix explicites ;
+steeringChoice accepte l'alternative typée. Aucun accessor n'efface un programme
+pour fabriquer une recette ou une absence.
+
+Le builder de profil compose commonSteering(settings, choice), puis le profil
+capturé par configuration(sections, caps), puis la sous-chaîne native
+steering(settings).recipe(value) ou program(value). Chaque appel propriétaire
+acquiert un partage immédiat ; les handles sources peuvent fermer avant resolve.
+Le remplacement porte sur le choix entier, avec permissions, origines, révisions
+et réparation résolues exclusivement par le C++. Une requête reste une valeur
+empruntée jusqu'au retour synchrone ; son profil publié en possède le choix.
+
+Le builder configuré sans sous-chaînes sait aussi capturer/publier un programme.
+Il ne fabrique pas de révisions communes/effectives ni de budgets de capture :
+ComposeSteering accepte l'absence de DTO de composition pour le seul profil
+configuré, avec options.configuration et layers.profile, sans common, additions
+ou sous-chaîne. Il garde input.work/inputBytes et les plafonds du profil.
+Les deux builders propriétaires sont terminaux ; utiliser close sur abandon
+ou échec, y compris après une fermeture réentrante refusée.
+
+L'inspection C retourne une capability indépendante temporaire. Le lecteur copie
+ses valeurs et la détruit même si le rapport refuse. La forêt est reconstruite
+itérativement comme données, sans évaluer ses opérateurs ou recréer les recettes.
+Ordre, fallback, flags et frontières natives sont conservés et contrôlés. Il ne
+s'agit pas d'un nouveau programme exécutable ni d'un résolveur Java d'origines.
+
+NavigationSections.Limits ajoute maximumSteeringInspectionWork ; tous les appels
+possèdent une valeur explicite. Un crédit par Info/Choice/Guard de programme
+copié, partagé entre les deux snapshots. Report.steeringInspectionWork rapporte
+cette adaptation Java, séparément du travail natif de résolution conservé au refus.
+maximumReportBytes compte clés UTF-8/doubles ainsi que les tailles ABI des records
+programme inspectés, même si le buffer fixe est réutilisé. Ces unités bornent
+les comptes avant allocation ; les objets/références VM et contrôles/stubs fixes
+ne sont pas des octets PMR ou une limite RSS. Les caps de clés restent ceux de
+l'appel, jamais relevés depuis les métadonnées possédées du programme.
+
+Pour N gardes, C choix et K octets de clés : O(N+C+K) inspection/snapshot,
+O(D) pile de décodage pour profondeur D et O(C) références de construction.
+Les captures/pins de trois rôles sont O(1) et partagent leurs payloads. Les rapports
+sont copiés à la résolution explicite, pas à chaque tick ; la préférence native
+continue à ne demander les observations que d'une branche.
+
+[Décisions, alternatives et sources](architecture.md#java-profile-steering-choice),
+[preuves ciblées](build.md#java-profile-steering-choice).
+Les recettes/phases physiques Java existantes restent testées. Un intent simple
+ne contourne pas un programme configuré. Les nouvelles préparations/continuations
+programme Java restent à exposer, à partir des exports C physiques déjà qualifiés ;
+ce lot ne les annonce pas disponibles et ne clôt pas le grand DSL.

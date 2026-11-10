@@ -52,7 +52,7 @@ public final class SteeringProgramContract {
         resources();
         System.out.println("PASS program: values, acquisition, ownership, validity, resources");
     }
-    private static Input input(double speed, boolean support, Steering.Limits limits) {
+    static Input input(double speed, boolean support, Steering.Limits limits) {
         return new Input(new State(ZERO, new Vec3(speed, 0, 0),
                                    support ? OptionalLong.of(1) : OptionalLong.empty(), 0),
                          new Revision(5, 2), EPOCH, .25,
@@ -60,7 +60,7 @@ public final class SteeringProgramContract {
                                       OptionalDouble.empty(), null),
                          limits);
     }
-    private static ExtendedComposition intent(String linear) {
+    static ExtendedComposition intent(String linear) {
         return new ExtendedComposition(
             new Composition(new Target(TARGET, null), null, null, null, null), linear, null, null,
             OptionalDouble.empty(), null, null, null, null, NO_SETTINGS);

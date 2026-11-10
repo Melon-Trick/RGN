@@ -2729,3 +2729,97 @@ La fermeture explicite est requise ; aucun Cleaner ne tente un retrait étranger
 [Contrat et exemple](kernel.md#java-steering-program-owner),
 [preuves et limites](build.md#java-steering-program-owner).
 Cette unité ne remplace pas les raccords de profils ou d'autorité physique Java.
+
+
+<a id="java-profile-steering-choice"></a>
+## Choix complet dans les profils Java — T172 P35c2d2
+
+SteeringChoice est l'alternative fermée de famille C++ : les interfaces existantes
+SteeringRecipe et SteeringProgram en sont les deux branches Java non sealed.
+Aucun wrapper propriétaire supplémentaire ; les implémentations étrangères
+restent incapables de fabriquer un handle natif. NavigationSections contient
+Optional<SteeringChoice>, son rapport une inspection typée Recipe/Program de
+valeurs. Le bit Java STEERING_CHOICE garde son code ABI historique ; migrer les
+consommateurs au nouveau champ sans un accessor qui oublierait les programmes.
+Les setters recipe/program restent les noms explicites des deux alternatives.
+
+Un helper interne unique partage/pin/encode cette alternative par ses owners
+existants. La composition capture trois rôles fixes : common, profil capturé,
+steering fluent. commonSteering(settings, choice) configure le vrai common C++ ;
+la sous-chaîne steering(settings).program(value) configure le profil natif.
+Les sections simples restent des données empruntées jusqu'au terminal, comme
+le contrat existant ; les builders propriétaires capturent leurs handles.
+
+L'inspection C retourne une capability temporaire possédée ; le rapport en copie
+les valeurs puis la détruit même au refus. Pas d'adoption durable inutile, copie
+de clés recréant une recette ou résolution d'origines en Java. Le lecteur de
+programme utilise Info/Choice/Guard et un parcours itératif de données O(C+N+K),
+O(D) pile transitoire et O(C+N+K) snapshot. La limite maximumReportBytes existante
+additionne désormais les records de programme aux clés/doubles ; utiliser les
+tailles ABI de chaque record inspecté comme unités explicites, hors objets VM,
+stub/contrôles fixes et allocations héritées. La profondeur/les comptes sont
+bornés par ce plafond avant allocation. Ajouter maximumSteeringInspectionWork
+aux Limits de sections et steeringInspectionWork au rapport : un crédit par
+record programme Info/Choice/Guard copié, partagé entre snapshots principal et
+réparation. Ces crédits de copie Java sont distincts du grant de résolution
+natif ; aucun reset de celui-ci. Mettre à jour les appels avec des caps explicites,
+pas un overload injectant un défaut caché.
+
+Le C ComposeSteering exige actuellement un DTO de composition même pour le
+builder configuré sans sous-chaînes. Ne pas fabriquer capture/révisions/quotas
+pour masquer cette lacune. Étendre son cas composition==null uniquement à
+layers.profile avec options.configuration, sans common/composition/additions ;
+réutiliser le createProfile/resolve existant et son grant input.work. Aucun
+nouvel export/layout/FFM ou nouveau résolveur. Les anciens exports restent
+compatibles ; les nouveaux consommateurs Java utilisent le choix entier.
+Les settings communs et les sous-chaînes exigent toujours le terminal composé.
+
+Alternatives exclues : deux Optional indépendants recette/programme ; recettes
+reconstruites à partir des snapshots ; sélection/résolution Java ; inspection
+récursive non bornée ; budgets fabriqués pour convertir un builder configuré
+en builder composé ; laisser un terminal public accepter des programmes puis
+les perdre ou les refuser uniquement faute de transport. Retirer uniquement
+les codecs/branches remplacés, pas les exports ABI encore consommés en C.
+
+Sources primaires revérifiées avant code le 10 novembre : Oracle 25 Linker,
+Stroustrup/Sutter I.4/ressources et Abrahams exception safety, liens ci-dessus.
+Respectivement : scopes ABI/contenu des callbacks ; alternatives typées et owners ;
+publication/retrait atomiques. Leurs trois travaux ne définissent pas nos quotas,
+qui sont une décision explicite ci-dessus, ni une autorité Java concurrente.
+
+
+Le raccord utilise les mêmes trois owners de famille, le même résolveur natif
+et les snapshots C inspectés. Le terminal configuré est maintenant lui aussi
+propriétaire : premier resolve terminal, libération des captures après succès,
+close explicite si abandonné ou retrait réentrant refusé. Il n'est plus réutilisable
+après ce terminal. Chaque capture utilise un partage natif ; le contrôle de
+transfert du mode configuré est borné à la taille structurelle d'un pointeur,
+les entrées du terminal restant sous les caps explicites existants.
+
+Les anciens paramètres de recette fixe, devenus toujours null dans les codecs
+Java de sections/composition, sont retirés avec leurs appelants. Le C ABI conserve
+ses exports et champs historiques encore utilisés par ses consommateurs ; le bit
+Java STEERING_CHOICE représente exactement son choix entier. Pas de nouvel export,
+layout, génération FFM, règle de fusion ou unité d'algorithme Java.
+
+Le helper refuse une implémentation de programme étrangère avant d'appeler share ;
+une interface publique n'est pas un pouvoir de fabriquer une capability native.
+Les captures common/profil/sous-chaîne ont des handles indépendants mais partagent
+leurs payloads immuables. Un close réentrant refusé conserve chaque owner encore
+présent pour close hors callback, sans Cleaner ou liste globale de retraite.
+
+Le codec n'alloue son descripteur de couches que lorsqu'un choix est présent :
+adaptation O(1) sur trois rôles fixes, aucune traversée de N gardes/C recettes ni
+32 octets de wire supplémentaires pour un choix absent. Les coûts de résolution,
+validation et retraite native et les objets VM sont distincts. Les rapports de
+programme, eux, inspectent explicitement tous les choix et gardes sous leurs caps ;
+cela ne change pas l'acquisition runtime de la seule branche choisie.
+
+Le formateur Java local 22.1.8 transforme à tort non-sealed en opérateur arithmétique.
+Deux déclarations sont donc protégées par une directive étroite ; les autres lignes
+restent formatées. Les littéraux ne sont pas réécrits. Un garde espaces seuls ne
+prouve pas la grammaire Java : les compilations JDK 25 restent obligatoires.
+
+[Contrat](kernel.md#java-profile-steering-choice),
+[qualification et limites](build.md#java-profile-steering-choice).
+Préparation/continuation programme Java et DSL global restent les travaux suivants.

@@ -103,8 +103,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   impose maintenant recette ou programme à l'ouverture/continuation. Son
   [transport C complet](docs/build.md#steering-program-phase-transport) est qualifié,
   puis son [owner/préférence Java](docs/build.md#java-steering-program-owner).
-  Couches, chaînes de profil et phases Java du programme restent à raccorder,
-  sans fermeture de cette obligation globale.
+  Les [couches et chaînes de profil Java](docs/build.md#java-profile-steering-choice)
+  conservent maintenant ce choix entier. Les phases physiques Java du programme
+  restent à raccorder, sans fermeture de cette obligation globale.
   L'[acquisition native de la seule branche choisie](docs/kernel.md#steering-observation-acquisition)
   prépare ce transport, sans deuxième sélection ni observations inactives imposées.
   La [complétion des sections capturées](docs/build.md#captured-profile-completion)

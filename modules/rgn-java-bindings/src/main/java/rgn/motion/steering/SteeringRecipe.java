@@ -17,21 +17,24 @@ import rgn.support.Status;
  * Physical operations require an RGN-built recipe; implementing this interface does not
  * manufacture a native capability. Observations and admission remain per use.
  */
-public interface SteeringRecipe extends AutoCloseable {
+// clang-format off: Java non-sealed is one contextual keyword, not arithmetic.
+public non-sealed interface SteeringRecipe extends SteeringChoice {
+    // clang-format on
     /** Native payload and Java wire have independent caps; fixed owner/control sizes are reported. */
     public record
         Limits(long maximumKeyBytes, long maximumBytes, long maximumWireBytes, long work) {
         public Limits {
-            if (maximumKeyBytes < 0 || maximumKeyBytes > Integer.MAX_VALUE || maximumBytes < 0
-                || maximumWireBytes < 0 || work < 0)
+            if (maximumKeyBytes < 0 || maximumKeyBytes > Integer.MAX_VALUE || maximumBytes < 0 ||
+                maximumWireBytes < 0 || work < 0)
                 throw new IllegalArgumentException("Invalid steering recipe limits");
         }
     }
     public record Axes(Optional<String> radial, Optional<String> tangential,
-        Optional<String> linear, Optional<String> normal, Optional<String> facing,
-        Optional<String> drive, boolean normalVelocity) {}
+                       Optional<String> linear, Optional<String> normal, Optional<String> facing,
+                       Optional<String> drive, boolean normalVelocity) {}
     public record Report(Status status, Issue issue, long work, long keyBytes, long residentBytes,
-        long peakBytes, long quotaControlBytes, long handleBytes, long wireBytes) {}
+                         long peakBytes, long quotaControlBytes, long handleBytes, long wireBytes) {
+    }
     public record Build(Report report, Optional<SteeringRecipe> recipe) {}
 
     static Builder builder(Limits limits) {
@@ -45,8 +48,8 @@ public interface SteeringRecipe extends AutoCloseable {
     /** Null keys inherit; all observation, epoch and admission checks remain native. */
     ExtendedReport compose(Input input, ExtendedComposition observations, SpringSettings spring);
     SteeringPhase.Preparation preparePhase(SteeringPhase.Request request, SteeringPhase.Host host);
-    SteeringPhase.Preparation preparePhase(
-        SteeringPhase.Request request, SteeringPhase.Host host, SteeringPhase.Boundary boundary);
+    SteeringPhase.Preparation preparePhase(SteeringPhase.Request request, SteeringPhase.Host host,
+                                           SteeringPhase.Boundary boundary);
     @Override void close();
 
     /** Setup values only: all axis validation, quota ownership and publication run in C++. */
@@ -102,8 +105,8 @@ public interface SteeringRecipe extends AutoCloseable {
         public Build build() {
             requireSetup();
             sealed = true;
-            return NativeSteeringRecipe.create(
-                limits, radial, tangential, linear, normal, facing, drive, normalVelocity);
+            return NativeSteeringRecipe.create(limits, radial, tangential, linear, normal, facing,
+                                               drive, normalVelocity);
         }
     }
 }

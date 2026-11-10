@@ -320,7 +320,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContrac
     "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
-    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/BindingPackageContract.java")
+    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -476,6 +476,8 @@ val testProfileSteeringJava = bindingTest("testProfileSteeringJava", "rgn.Profil
 bindingTest("testProfileSteeringPackage", "rgn.ProfileSteeringContract", packaged = true)
 val testSectionRequestJava = bindingTest("testSectionRequestJava", "rgn.SectionRequestContract")
 bindingTest("testSectionRequestPackage", "rgn.SectionRequestContract", packaged = true)
+val testProfileProgramJava = bindingTest("testProfileProgramJava", "rgn.ProfileProgramContract")
+bindingTest("testProfileProgramPackage", "rgn.ProfileProgramContract", packaged = true)
 val testProfileCompositionJava = bindingTest("testProfileCompositionJava", "rgn.ProfileCompositionContract")
 bindingTest("testProfileCompositionPackage", "rgn.ProfileCompositionContract", packaged = true)
 val testMovementRequestJava = bindingTest("testMovementRequestJava", "rgn.MovementRequestContract")
@@ -488,6 +490,6 @@ bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
-        testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava,
+        testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,
         testSteeringRecipeJava, testSteeringProgramJava, testSteeringRecipePhaseJava, testBindingRuntimeJava)
 }

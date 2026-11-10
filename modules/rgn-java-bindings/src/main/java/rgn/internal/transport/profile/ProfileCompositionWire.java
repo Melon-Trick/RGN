@@ -29,25 +29,25 @@ import rgn.support.Revision;
 public final class ProfileCompositionWire {
     private ProfileCompositionWire() {}
     public record Input(Settings settings, NavigationAlgorithmKey search, Search searchLimits,
-        NavigationAlgorithmKey repair, long repairScratch, long repairChanged,
-        Revision repairRevision, Parameters smoothing, List<NavigationAlgorithmKey> passes,
-        NavigationSections additions) {
+                        NavigationAlgorithmKey repair, long repairScratch, long repairChanged,
+                        Revision repairRevision, Parameters smoothing,
+                        List<NavigationAlgorithmKey> passes, NavigationSections additions) {
         public Input {
             passes = List.copyOf(passes);
         }
     }
-    public static MemorySegment additions(SteeringWire wire, Input input, MemorySegment recipe) {
+    public static MemorySegment additions(SteeringWire wire, Input input) {
         return input.additions() == null
             ? MemorySegment.NULL
-            : NavigationSectionsWire.request(wire, input.additions(), 0, recipe);
+            : NavigationSectionsWire.request(wire, input.additions(), 0);
     }
     public static MemorySegment write(SteeringWire wire, Input input) {
         var output = RgnNavigationProfileComposition.allocate(wire);
         var settings = input.settings();
-        GeometryWire.write(
-            RgnNavigationProfileComposition.common(output), settings.revisions().common());
-        GeometryWire.write(
-            RgnNavigationProfileComposition.effective(output), settings.revisions().effective());
+        GeometryWire.write(RgnNavigationProfileComposition.common(output),
+                           settings.revisions().common());
+        GeometryWire.write(RgnNavigationProfileComposition.effective(output),
+                           settings.revisions().effective());
         var capture = RgnNavigationProfileComposition.capture(output);
         var limits = settings.capture();
         RgnNavigationCaptureLimits.maximumKeyBytes(capture, limits.maximumKeyBytes());
@@ -60,22 +60,22 @@ public final class ProfileCompositionWire {
         RgnNavigationCompositionLimits.maximumKeyBytes(setup, settings.staging().maximumKeyBytes());
         RgnNavigationCompositionLimits.maximumPasses(setup, settings.staging().maximumPasses());
         RgnNavigationCompositionLimits.maximumBytes(setup, settings.staging().maximumBytes());
-        RgnNavigationProfileComposition.maximumStrategyKeyBytes(
-            output, settings.maximumStrategyKeyBytes());
+        RgnNavigationProfileComposition.maximumStrategyKeyBytes(output,
+                                                                settings.maximumStrategyKeyBytes());
         if (input.search() != null) {
             var selected = RgnNavigationSearchSelection.allocate(wire);
             input.search().write(RgnNavigationSearchSelection.strategy(selected), wire);
             RgnNavigationSearchSelection.maximumStates(selected, input.searchLimits().states());
-            RgnNavigationSearchSelection.maximumQueueEntries(
-                selected, input.searchLimits().queueEntries());
+            RgnNavigationSearchSelection.maximumQueueEntries(selected,
+                                                             input.searchLimits().queueEntries());
             RgnNavigationSearchSelection.maximumBytes(selected, input.searchLimits().bytes());
             RgnNavigationProfileComposition.search(output, selected);
         }
         if (input.repair() != null) {
             var selected = RgnNavigationRepairSelection.allocate(wire);
             input.repair().write(RgnNavigationRepairSelection.strategy(selected), wire);
-            GeometryWire.write(
-                RgnNavigationRepairSelection.revision(selected), input.repairRevision());
+            GeometryWire.write(RgnNavigationRepairSelection.revision(selected),
+                               input.repairRevision());
             RgnNavigationRepairSelection.maximumScratchBytes(selected, input.repairScratch());
             RgnNavigationRepairSelection.maximumChangedStates(selected, input.repairChanged());
             RgnNavigationProfileComposition.repair(output, selected);
