@@ -72,116 +72,66 @@ vrais contrats, pas devenir une façade vide. Java n'est pas la base du DSL.
    callbacks, inspections et durées de vie qualifiés. Une simple syntaxe fluide
    Java ne remplace pas la détention native ou la physique.
 
-Requête et contexte durable sont archivés ci-dessous. Les prochains choix de
-composition du suivi/reprise partent des mêmes owners ; l'analyse et la décision
-sourcée précèdent leur implémentation.
+Requête, contexte durable et sous-chaîne de suivi sont archivés ci-dessous. Les
+prochains choix de reprise globale partent des mêmes owners ; l'analyse et la
+décision sourcée précèdent leur implémentation.
 
-#### Unité courante — P36c — suivi et politiques de reprise natifs
+#### Unité courante — P36c2 — politique globale de reprise native
 
-La [requête native](docs/kernel.md#native-agent-request) et le
-[contexte capturé](docs/kernel.md#native-navigation-context) relient maintenant
-profil/corps/monde/but aux terminaux autonomes C++ open/openSession. Les
-[preuves](docs/build.md#native-navigation-context) et
-[décisions/sources](docs/architecture.md#native-navigation-context) sont archivées.
-Le contexte partage les owners et capture ses tables une fois ; il ne conserve
-aucun solveur, grant actif ou autorité. Ces résultats ne prouvent pas encore la
-composition du suivi, des politiques globales de reprise ou leur parité Java.
+[Contexte capturé](docs/kernel.md#native-navigation-context) et
+[suivi fluent natif](docs/kernel.md#native-profile-following-chain) composent maintenant
+les owners existants. [Décisions/sources](docs/architecture.md#native-profile-following-chain)
+et [preuves](docs/build.md#native-profile-following-chain) sont archivées.
+Le profil possède ses clés/poids/axes et le cap de récupération de guide ; ni ce
+cap ni les tests de jonction ne prouvent la politique globale demandée.
 
-Prochaine action concrète : auditer les contrats réels de PathFollowingSettings,
-PathFollowingBuilder, NavigationPlan/NavigationSession follow,
-MovementExecution et reanchorFromStop. Cartographier petites déviations,
-grandes déviations et monde périmé vers les mécanismes existants, les diagnostics
-et leurs réglages publics. maximumRecoveryPhases est déjà un cap de recovery du
-guide, pas à lui seul une politique globale. Ne pas confondre tolérances de
-validation physique et décision comportementale de reprise.
+Point de départ vérifié : MovementExecution::canRecover n'essaie un pont qu'à
+une jonction cohérente en temps/contact/hostState, sans régional/coordination/
+boundary ni interruption déjà engagée. La préparation respecte modèles, fences,
+événements, coût et physique. Aucune distance/erreur de vitesse ne distingue
+universellement petit et grand écart. Une déviation refusée ou un monde périmé
+passe par fail/interruption/reçus. NavigationSession::reanchorFromStop existe déjà,
+avec état arrêté observé, ancrage canonique/connector et grant explicite.
 
-Définir ensuite la composition native du profil et des demandes : suivi configuré,
-conditions de reprise sur observations fraîches, propriété des données et sélection
-des services. Le but reste de composer rejoinPath/stopThenReplan/waitForObservation
-sur des opérations réellement disponibles. Le vocabulaire exact vient de leurs
-contrats, sans deuxième machine d'autorité, callbacks d'action opaques, cycle de
-replanification systématique ou réglages implicites. Les algorithmes restent dans
-leurs familles/algorithms et les builders à leur racine.
+Prochaine action concrète : lire ces chemins et leurs consommateurs avant de
+choisir la représentation de politique. Séparer tolérances de validation physique,
+conditions comportementales de reprise et preuves d'autorité. Cartographier les
+cas supportés (jonction, suivi orienté/avoidance, phase en cours, monde périmé,
+arrêt observé) vers les capacités réelles, sans faire croire qu'une tentative de
+raccord bornée couvre toute perturbation. Consigner les lacunes nécessaires au
+produit plutôt que les transformer en succès ou retirer leur périmètre.
 
-Consigner avant code chaque décision avec exigences, justification, alternatives,
-limites et trois travaux primaires indépendants pertinents. Comparer réutilisation
-des réglages/snapshots existants et expression typée d'une politique ; ne pas
-multiplier les interfaces/headers par preset. Examiner les APIs physiques et les
-refus avant d'ajouter une méthode fluent. Aucune approbation d'architecture
-supplémentaire n'est requise dans le produit déjà délégué.
+Définir ensuite une politique native typée, détenue par le profil et sélectionnée
+sur observations fraîches, qui compose les services réellement disponibles pour
+rejoinPath/stopThenReplan/waitForObservation. Les seuils/durées/caps sont publics,
+avec unités et absence/zéro distincts. Pas de seuil fondé implicitement sur les
+tolérances physiques, pas de callback opaque d'action, deuxième autorité ou boucle
+de retry indépendante du planning. Examiner une extension des limites de recovery
+et un résultat de décision typé avant d'introduire un nouvel owner.
 
-Les invariants restent exacts : une autorité, corps/mondes et modèles hôte réels,
-données fraîches sans réhorodatage, interruption puis reçu observé avant reprise
-qui remplace une autorité, grants distincts explicites et aucun renouvellement
-caché. Planning/current restent séparés. Le catalogue n'est pas appliqué à une
-source avancée qui ne sait pas le consommer ; conserver son refus plutôt que
-prétendre qualifier le domaine mixte avec les seuls cas Ground/Volume.
+Invariants : tant que l'autorité est engagée ou inconnue, une politique ne peut
+pas promettre une attente sans sûreté, remplacer l'exécution ou libérer le corps
+sans reçu observé. Après stop, reprendre exige état frais, identité/capacités du
+graphe, worlds cohérents et ressources fournies explicitement. Remesh sans mapping
+requiert restart. Distinguer une replanification sur la session réparable d'un
+redémarrage qui a besoin de nouveaux inputs ; ne pas fabriquer un grant, un
+ancrage ou une configuration principale perdue. Auditer ce qui doit être retenu
+par la session depuis le profil main/repair, sans cloner les tables par agent.
 
-Avant tests, déclarer trois à cinq catégories ciblées dans tools/test/DEVELOPMENT.md :
-composition/valeurs, propriété/concurrence, validité/substitution, ressources
-exactes/insuffisantes et réalisation/reprise/arrêt observé. Réutiliser les hôtes
-physiques natifs et arbres Windows/Linux, pas de campagne globale ou SDK neuf.
-Puis exposer contexte/suivi/reprise en C/Java depuis les mêmes contrats C++, avec
-choix, limites, callbacks, diagnostics et durées de vie équivalents. Le grand DSL
-et les autres familles restent dans T172 ; ne pas fermer l'objectif sur ce lot.
+Avant code : décisions, justification, alternatives, limites et au moins trois
+travaux primaires indépendants pertinents (suivi/contraintes physiques,
+replanification et ownership/publication). Rechercher les sources pour le point
+réel, et confronter leurs hypothèses aux modèles hôte. L'architecture reste
+déléguée ; aucune validation étape par étape à demander à l'utilisateur.
 
-#### Décision P36c1 — sous-chaîne native du suivi
-
-L'audit confirme : MovementExecution tente une récupération de guide à une
-jonction seulement, avec temps/contact/hostState cohérents, modèles autorisés,
-limites de phases/coût et préparation physique réelle. Ce mécanisme ne définit
-pas une distance universelle « petite déviation ». Hors de ses capacités ou sur
-monde périmé, l'autorité demande interruption et attend ses reçus ; la session
-possède déjà reanchorFromStop. Ne pas présenter ces mécanismes comme une politique
-globale distance/replanification déjà composée.
-
-Premier raccord nécessaire : NavigationProfileBuilder.following(parameters,
-maximumPolicyBytes).linear(key).weights(values).axes(oriented).guideRecovery(cap)
-.end(). Les paramètres ont une stratégie vide ; la chaîne possède la sélection,
-les poids et les trois clés optionnelles d'axes. Chaque composant variable est
-fourni une seule fois ; aucun span n'est retenu depuis le consommateur. Les
-sections remplacent le bloc following entier via resolveProfile existant.
-Les validations/permissions/provenances et le partage par repair restent natifs.
-
-Un petit owner de données following est alloué sur le PMR de composition seulement
-si la section est sélectionnée ; les profils antérieurs ne paient qu'un handle
-supplémentaire, pas un jeu de clés/vecteurs par défaut. Réutiliser le contrôle
-SharedResourceAllocator et le garde de composition existants. Mutualiser le
-remplacement d'une clé bornée avec routing, sans recopier les calculs de suivi.
-Append maximumFollowingWeights aux limites C++ (zéro conserve la désactivation
-pour les agrégats historiques), et le compteur correspondant aux statistiques.
-Les records/signatures C/FFM existants ne changent pas ; leur ancien chaînage
-reste consommé. La parité de cette nouvelle section reste à exposer ensuite.
-
-Setup O(K+W), payload borné K clés/W poids et contrôles séparés ; un crédit de
-structure par setter, puis crédits de caractères/poids copiés. Adaptation terminale
-chargée avant copie et même résolveur. Les allocations standard de transit et
-les blocs hérités restent exclus du PMR de setup/RSS ; aucun grant d'exécution,
-monde courant ou observation n'est retenu par le profil. guideRecovery expose
-seulement le cap existant, pas une action de reprise globale ni une permission
-physique. Valeurs physiques, fences et révisions restent obligatoires.
-
-Alternatives exclues : nouvelle policy de mouvement ou copie des algorithmes,
-callback opaque d'action, vecteurs/keys empruntés par un profil durable, nom
-recovery qui prétendrait résoudre les grandes déviations ou monde périmé.
-La politique globale et ses conditions restent P36c2, et non retirées du but.
-
-Sources primaires indépendantes revérifiées avant code :
-[C++ Core Guidelines I.4/ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
-[WG21 allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
-[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
-pour propriété, PMR/contrôle et publication/refus ;
-[Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) pour distinguer sélection,
-steering et locomotion. Aucune formule de Reynolds n'est importée dans ce raccord.
-La tentative d'URL WG21 mem.poly.allocator n'était pas accessible ; ne pas la
-compter comme source consultée.
-
-Cinq catégories ciblées : valeurs/composition, propriété/temporaires,
-validité/substitution/sections, ressources exactes/insuffisantes, consommateurs
-physiques (dont raccord de guide sur plan Ground/session Volume après smoothing).
-Régressions native profile/capture/following et ancienne composition C/Java
-pour son contrôle agrandi, arbres/paquets existants seulement. Scope détaillé dans
-tools/test/DEVELOPMENT.md avant tests ; aucun Studio/Paper ou campagne générale.
+Avant tests : trois à cinq catégories ciblées dans tools/test/DEVELOPMENT.md,
+avec petites/grandes déviations, refus physique/monde périmé, propriété,
+ressources exactes/insuffisantes et séquences stop/reçus/reprise sur Ground/Volume.
+Conserver régressions directes seulement, arbres/paquets existants. Puis exposer
+contexte/suivi/reprise en C/Java depuis le même contrat C++, avec leurs capacités,
+quotas/callbacks/diagnostics. La nouvelle chaîne following n'est pas encore dans
+la façade fluide C/Java ; l'entrée directe NavigationSections.Following reste
+disponible. Le DSL complet T172 et le backlog global restent ouverts.
 
 #### Invariants à conserver
 

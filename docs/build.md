@@ -9581,3 +9581,79 @@ conforme. Steering utilisateur préservé, SHA256
 Aucun C/ABI/FFM/Java/Studio/Paper modifié ou campagne globale. Le grand chaînage
 et ses politiques de reprise/parité restent T172/P36 ; backlog global 17/22
 inchangé, aucun nouveau runtime ou propriétaire de mouvement.
+
+
+<a id="native-profile-following-chain"></a>
+## Sous-chaîne de suivi native — T172 P36c1
+
+Qualification du 10 novembre 2026 : **25 tests natifs, 5 tests C et 2 tâches JVM
+par OS passent**, Windows/Linux x64. Cinq nouvelles catégories du suivi fluent :
+
+- values : clé linéaire, trois poids, cap de guideRecovery et octets de policy,
+  provenance profil et table partagée avec repair ; axes orientés copiés avant
+  modification des strings hôtes, sans stratégie linéaire inventée ;
+- ownership : clés/poids temporaires modifiés/libérés avant build, puis fermeture
+  complète du builder et de son upstream de setup (zéro octet restant), sortie
+  toujours lisible sur l'upstream distinct de résolution ;
+- validity : paramètres avec stratégie non vide, déclarations variables répétées,
+  sections répétées et combinaisons recovery/oriented incompatibles refusées,
+  poids invalides rejetés par le validateur canonique ; aucune permission de
+  remplacer following ajoutée aux futures requêtes ;
+- resources : caps de clé/nombre de poids/payload et grants de setup/terminal
+  exacts puis un crédit/octet/élément de moins, table permanente également
+  bornée et jamais publiée partiellement ;
+- consumers : même banc physique plan Ground/session Volume, guide réellement
+  lissé avec première jonction conservée, suivi admis sur l'autorité existante,
+  impulsion observée à la jonction puis raccord physique du suffixe sous le cap
+  fourni par la nouvelle chaîne. Même endpoint/durée et reçus que l'entrée directe.
+
+Les vingt régressions natives directes sont les cinq profile-fluent, quatre
+profile composition/ownership/permissions/resources, cinq configuration-capture
+et six navigation-following existants. Le cas consumers nouveau réutilise
+navigation-following-contracts fluent-recovery, sans copier son intégrateur.
+
+~~~text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-profile-contracts rgn.navigation-following-contracts rgn.configuration-capture-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.](navigation-profile-(following-|fluent-|composition$|ownership$|permissions$|resources$)|configuration-capture-|navigation-following-)"
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_section_request_contract
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]java-section-request-"
+:rgn-java-bindings:testProfileCompositionJava
+:rgn-java-bindings:testProfileCompositionPackage
+~~~
+
+Les cinq C sont les cas existants resolution/permissions/resources/lifetime/
+integration des sections et de leur composition. Les deux JVM sont les parcours
+existants direct/paquet. Transport reconstruit contre le nouveau kernel, records
+et signatures C/FFM inchangés, aucune génération FFM nouvelle. Gradle/JDK 25,
+offline/no-daemon, exclusions buildNative kernel/binding et generateFfm pour ces
+JVM ; cache Linux build/gradle/root/cache, paquets/arbre réutilisés. Le warning
+Linux du test négatif de chargement du JAR reste celui documenté précédemment.
+
+| Fixture / compteur | Windows et Linux |
+| --- | ---: |
+| Suivi fluent seek, 3 poids et cap recovery 2 : setup | 17 crédits / pic 1 376 octets |
+| Même profil : résolution terminale / table following permanente | 39 crédits / pic 128 octets |
+| Pont du guide lissé : plan Ground, entrée directe puis fluent | 21 / 21 crédits |
+| Pont du guide lissé : session Volume, entrée directe puis fluent | 17 / 17 crédits |
+| PMR résident pendant ces ponts, sans accroissement par recovery | 3 080 / 4 912 octets |
+| Ancienne composition C/Java : travail / wire | 223 crédits / 1 262 octets |
+| Ancienne composition : pic natif avant / après | 6 190 / 6 206 octets |
+
+Les 16 octets supplémentaires de l'ancienne composition sont le handle de section
+optionnelle ; les nouvelles clés/vecteurs ne sont alloués que pour following.
+Les réglages/owners C++ élargis sont recompilés ; pas de promesse de compatibilité
+binaire C++ de ce SDK en refonte. Les mesures ci-dessus distinguent setup, table
+permanente, préparation physique et adaptation : ne pas les sommer en RSS ou en
+faire un gain CPU. Aucun profilage/artefact disque implicite ou SDK supplémentaire.
+
+Clang-format 22.1.8 write/check : 472 fichiers possédés, zéro écart final. Nommage :
+cinq chemins changés parsés par quatre unités, zéro diagnostic/non parsé ;
+409 autres chemins hors audit ciblé. Git diff --check conforme, steering utilisateur
+préservé (SHA256 611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE).
+
+[Contrat et exemple](kernel.md#native-profile-following-chain),
+[décisions/sources/limites](architecture.md#native-profile-following-chain).
+Ni algorithme de suivi ni protocole d'exécution remplacé. Aucun Studio/Paper ou
+campagne générale qualifié. guideRecovery n'est pas une classification générique
+de déviation par distance ; politiques globales et façade fluent C/Java restent
+P36, grand DSL T172 et backlog 17/22 ouverts.

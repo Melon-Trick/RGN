@@ -13230,3 +13230,46 @@ aucune autorité. Reprise globale et exposition C/Java restent ouvertes.
 
 [Décisions/alternatives/sources](architecture.md#native-navigation-context),
 [preuves et coûts](build.md#native-navigation-context).
+
+
+<a id="native-profile-following-chain"></a>
+## Sous-chaîne de suivi du profil natif — T172 P36c1
+
+Le même NavigationProfileBuilder compose désormais le suivi :
+
+~~~cpp
+builder.steering(steeringSettings).end()
+    .following(followingParameters, maximumPolicyBytes)
+        .linear(steeringAlgorithms::seek)
+        .weights(candidateWeights)
+        .guideRecovery(maximumRecoveryPhases)
+        .end();
+~~~
+
+followingParameters est un PathFollowingSettings dont strategy est vide ; les
+vitesses, horizons, coûts et budgets restent fournis/configurés par le consommateur.
+NavigationCompositionLimits comporte un quatrième cap maximumFollowingWeights
+après maximumBytes. Axes orientés : axes(PathSteeringAxes) copie les trois clés
+optionnelles et les paramètres ; le résolveur valide la compatibilité avec la
+sélection linéaire, les poids et les limites de facing configurées.
+
+Les buffers temporaires de clés/poids peuvent disparaître avant build. La sortie
+possède les valeurs sur l'upstream de résolution ; réparer partage ce bloc suivant
+les règles existantes. Aucun monde/état observé/autorité n'est retenu par le profil.
+Les factories sont sélectionnées lors de la consommation réelle ; un setup ne
+prétend pas certifier une clé de registry absente. NavigationPlan/NavigationSession
+follow, PathFollowingPolicy et MovementExecution sont inchangés.
+
+guideRecovery contrôle les ponts physiques du guide aux jonctions, pas une
+classification de déviation par distance. Les fences, événements, supports,
+révisions, capacités et reçus restent validés. La récupération de guide avec
+avoidance/oriented et les contextes régional/coordination/boundary restent limités
+comme avant ; ce raccord n'annonce pas une prise en charge générique supplémentaire.
+Grande déviation/monde périmé et décision globale de reprise restent P36c2.
+
+La nouvelle sous-chaîne n'est pas encore exposée comme chaîne C/Java. Les données
+correspondantes restent accessibles par l'entrée Java directe
+NavigationSections.Following et PathFollowing.Limits, dont maximumRecoveryPhases,
+sans calcul de suivi Java. La régression de composition existante est qualifiée
+séparément de cette nouvelle API native. [Preuves](build.md#native-profile-following-chain),
+[décisions/alternatives/sources](architecture.md#native-profile-following-chain).

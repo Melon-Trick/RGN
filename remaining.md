@@ -98,8 +98,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et ses acquisitions natives détenues. Le grand DSL reste ouvert.
   La [requête native agent/profil/monde/but](docs/build.md#native-agent-request)
   ouvre maintenant les plans et sessions existants. Le [contexte capturé C++](docs/build.md#native-navigation-context)
-  permet leurs terminaux autonomes ; les politiques globales de suivi/reprise
-  et leur parité restent ouvertes.
+  permet leurs terminaux autonomes. Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
+  possède ses clés/poids/axes et le cap existant de raccord de guide ; politiques
+  globales de reprise et parité de ces nouvelles chaînes restent ouvertes.
   Le [steering fluent natif](docs/build.md#native-profile-steering-subchain) complète
   ses trois blocs dans le même propriétaire ; leur [façade C/Java](docs/build.md#fluent-profile-sections-binding)
   est qualifiée. Le [programme natif possédé de gardes/recettes](docs/build.md#owned-steering-program)

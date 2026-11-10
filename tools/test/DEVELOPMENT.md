@@ -4050,3 +4050,20 @@ puis insuffisantes et cap de recovery réel. Régressions natives profil fluent,
 configuration-capture et navigation-following directement modifiées. Rebuild
 transport puis seuls C/JVM profile-composition (direct/paquet) pour le bloc de
 composition agrandi ; ABI/FFM inchangés. Pas campagne kernel/Studio/Paper globale.
+
+
+P36c1 précision des entrées de régression transport : cible native
+rgn_java_section_request_contract, regex ^rgn[.]java-section-request- (cinq C,
+y compris composition), puis testProfileCompositionJava/Package (deux JVM/OS).
+Régénération FFM exclue : aucun record/signature C modifié. Ces tests conservent
+le parcours antérieur ; ils n'exposent pas la nouvelle sous-chaîne following C++.
+
+
+P36c1 qualifié : 25 natifs + cinq C section-request + deux tâches JVM
+ProfileComposition direct/paquet par OS, Windows/Linux. Données following
+possédées et pont réel du guide lissé sur plan Ground/session Volume ; contrôles
+C/FFM inchangés et ancien parcours conservé. Le handle de section ajoute 16 octets
+au pic de l'ancienne composition (6206 au lieu de 6190), travail223/wire1262
+inchangés. Format472/472, nommage cinq chemins parsés/zéro diagnostic.
+Preuves/limites : docs/build.md#native-profile-following-chain. Suite P36c2 :
+politique globale de reprise native, sans campagne élargie par défaut.

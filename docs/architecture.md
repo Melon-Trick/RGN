@@ -3020,3 +3020,59 @@ Trois travaux primaires indépendants revérifiés avant code le 10 novembre :
 [Abrahams exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html).
 Ils cadrent le partage, l'allocator rebind/conservé et les invariants/publication,
 pas un nouveau choix de solveur ou une certification de concurrence hôte.
+
+
+<a id="native-profile-following-chain"></a>
+## Suivi possédé dans le profil C++ — T172 P36c1
+
+Contexte : le profil fluent possède routing/smoothing/steering ; following et
+les réglages de récupération de guide existaient dans le résolveur et les owners
+physiques mais sans sous-chaîne native. L'audit distingue leur portée : le raccord
+de guide s'applique à une jonction cohérente en temps/contact/hostState, sous
+phases/coût/modèles/fences et préparation physique. Il ne définit pas une distance
+universelle de petite déviation ou une politique globale de replanification.
+
+Décision : following(parameters, maximumPolicyBytes) retourne la sous-chaîne
+linear(key), weights(span), axes(PathSteeringAxes), guideRecovery(maximumPhases),
+end. parameters.strategy est vide ; la sous-chaîne possède les clés
+et poids, chaque composant variable étant déclaré une fois. Elle complète la
+section following entière dans resolveProfile existant. La validation d'ordre,
+capacité, axes, permissions et physique n'est ni copiée ni relâchée.
+
+Un FollowingComposition est créé sur le PMR du setup seulement quand demandé.
+Le bloc principal garde un handle de 16 octets sur les plateformes testées, pas
+un jeu de clés/vecteurs vide pour chaque profil. Clés/poids utilisent le même
+quota/SharedResourceAllocator et le même garde que les autres sous-chaînes.
+Le remplacement d'une clé bornée est mutualisé avec routing. Les poids sont
+ceux du PathFollowingBuilder : mélange entre préférence de steering et vitesse
+du guide, candidats ordonnés strictement décroissants dans [0,1], pas coûts de
+mouvement ou priorités d'agents. Aucune observation n'est stockée dans ce profil.
+
+maximumFollowingWeights est ajouté à la fin des limites C++ : zéro pour les
+anciens agrégats trois champs, sans effet sur leur following hérité du common.
+Le compteur est ajouté aux statistiques C++. Les records/signatures C/FFM
+existants restent identiques ; le bloc de composition natif plus grand impose
+sa requalification de ressources, pas un changement implicite de l'ABI C.
+L'adaptation finale charge la copie de la clé linéaire et emprunte axes/poids
+au setup pinné seulement jusqu'au résolveur synchrone, qui possède ses nouvelles
+tables et partage celles-ci avec repair. Setup O(K+W) pour K octets de clés et
+W poids, mémoire bornée et état de contrôle séparé ; table native permanente,
+allocations standard de transit, héritages/metadata et coûts de callbacks ne
+sont pas une mesure RSS/CPU du PMR de setup.
+
+Alternatives exclues : nouvelle policy/algorithme de suivi, callbacks d'action
+opaques, spans de consommateurs conservés dans des profils durables, helper par
+preset, nom recovery prétendant résoudre de grandes déviations ou un monde périmé.
+guideRecovery expose exactement le cap existant : récupération non prise en
+charge avec avoidance/oriented, régional/coordination ou boundary protégé selon
+les contrats actuels. Refus/interruption/reçus existants restent obligatoires.
+Les politiques globales et la façade fluide C/Java restent P36.
+
+Sources primaires indépendantes revérifiées avant code :
+[C++ Core Guidelines I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
+[WG21 allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
+[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
+pour typage/propriété/allocator/publication ;
+[Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) pour distinguer sélection,
+steering et locomotion. Aucune formule ou implémentation n'en est importée ici.
+L'URL mem.poly.allocator inaccessible n'est pas comptée comme travail consulté.
