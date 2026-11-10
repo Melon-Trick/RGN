@@ -208,77 +208,114 @@ public final class VolumeContract {
         var request = fixture(1024, 1 << 20, GOAL);
         var configured = request.limits();
         var execution = configured.preparation();
-        var limits = new NavigationProfile.Limits(configured.searchStates(), configured.queueEntries(),
-            configured.searchBytes(), configured.pathBytes(), execution.checkBytes(), execution.sequencePhases(),
+        var limits = new NavigationProfile.Limits(
+            configured.searchStates(), configured.queueEntries(), configured.searchBytes(),
+            configured.pathBytes(), execution.checkBytes(), execution.sequencePhases(),
             execution.sequenceScratchBytes(), execution.sequenceBytes(), execution.samplingBytes());
         var setup = new SetupLimits(1024, 1024, 2, 32, 4096, 4096);
-        var attempt = new AttemptLimits(execution.work(), execution.inputBytes(), configured.volumeTemporaryBytes(),
+        var attempt = new AttemptLimits(
+            execution.work(), execution.inputBytes(), configured.volumeTemporaryBytes(),
             configured.volumeRetainedBytes(), configured.volumeCells(), configured.sourceBytes(),
             configured.sourceScratchBytes(), configured.proposalsPerState());
         var noWork = new AttemptLimits(0, attempt.inputBytes(), attempt.volumeTemporaryBytes(),
-            attempt.volumeRetainedBytes(), attempt.volumeCells(), attempt.sourceBytes(), attempt.sourceScratchBytes(),
-            attempt.proposalsPerState());
+                                       attempt.volumeRetainedBytes(), attempt.volumeCells(),
+                                       attempt.sourceBytes(), attempt.sourceScratchBytes(),
+                                       attempt.proposalsPerState());
         var motion = request.moves().getFirst();
         var floor = GroundContract.request(12, 1024, 4_000_000);
         var ground = floor.moves().getFirst();
-        var floorMotion = new CubicMovement(new Revision(4, 1), ground.speed(), ground.acceleration(),
-            ground.range(), ground.maximumDuration(), ground.generationDistance(), ground.duration(),
-            ground.costPerSecond(), ground.fixedCost(), ground.priority(), ground.metric(), ground.contact(),
-            ground.endpoints());
-        var builder = NavigationProfile.profile().routing(request.settings().strategy())
-            .execution(request.settings().execution()).limits(limits)
-            .movements(List.of(new NamedMove("volume", motion.movement(),
-                OptionalDouble.of(motion.maximumControlAcceleration())), new NamedMove("ground", floorMotion,
-                OptionalDouble.empty())), List.of("volume", "ground"));
+        var floorMotion = new CubicMovement(
+            new Revision(4, 1), ground.speed(), ground.acceleration(), ground.range(),
+            ground.maximumDuration(), ground.generationDistance(), ground.duration(),
+            ground.costPerSecond(), ground.fixedCost(), ground.priority(), ground.metric(),
+            ground.contact(), ground.endpoints());
+        var builder =
+            NavigationProfile.profile()
+                .routing(request.settings().strategy())
+                .execution(request.settings().execution())
+                .limits(limits)
+                .movements(
+                    List.of(new NamedMove("volume", motion.movement(),
+                                          OptionalDouble.of(motion.maximumControlAcceleration())),
+                            new NamedMove("ground", floorMotion, OptionalDouble.empty())),
+                    List.of("volume", "ground"));
         var direct = new Host();
         var detour = new Host();
         detour.solid = true;
         var navigation = new VolumeNavigation();
-        var world = new VolumeNavigation.World(request.world(), request.domain(), request.gravity());
-        var next = new VolumeNavigation.World(new Revision(request.world().identity(), request.world().revision() + 1),
+        var world =
+            new VolumeNavigation.World(request.world(), request.domain(), request.gravity());
+        var next = new VolumeNavigation.World(
+            new Revision(request.world().identity(), request.world().revision() + 1),
             request.domain(), request.gravity());
         try (var profile = builder.resolve(new Revision(12, 1), new Revision(11, 1), setup)) {
-            require(profile.setupWork() > 0 && profile.setupWork() <= setup.work(), "bounded profile setup");
-            var chain = navigation.agent(request.body()).usingProfile(profile).in(world)
-                .variants(request.variants()).from(request.start()).goal(request.goal());
+            require(profile.setupWork() > 0 && profile.setupWork() <= setup.work(),
+                    "bounded profile setup");
+            var chain = navigation.agent(request.body())
+                            .usingProfile(profile)
+                            .in(world)
+                            .variants(request.variants())
+                            .from(request.start())
+                            .goal(request.goal());
             try (var ignored = chain.open(request.request(), direct, noWork)) {
                 throw new AssertionError("Opened Volume plan with zero work");
             } catch (PlanningException error) {
                 require(error.report().status() == Status.WORK_LIMIT && direct.classifications == 0,
-                    "zero attempt work refuses before classification");
+                        "zero attempt work refuses before classification");
             }
             var floorLimits = floor.limits();
-            var floorAttempt = new GroundRequest.Attempt(floor.world(), floor.request(), floor.body(),
-                floor.mesh(), floor.gravity(), floor.start(), floor.goal());
-            var floorSource = new GroundSource(floor.settings().edgeSpacing(), floor.settings().projectionDistance(),
+            var floorAttempt = new GroundRequest.Attempt(
+                floor.world(), floor.request(), floor.body(), floor.mesh(), floor.gravity(),
+                floor.start(), floor.goal());
+            var floorSource = new GroundSource(
+                floor.settings().edgeSpacing(), floor.settings().projectionDistance(),
                 floorLimits.sourceStates(), floorLimits.sourceBytes());
-            var floorHost = new GroundContract.Host(.5, floor.body(), floorMotion.model().identity());
+            var floorHost =
+                new GroundContract.Host(.5, floor.body(), floorMotion.model().identity());
             try (var first = chain.open(request.request(), direct, attempt);
-                 var second = chain.in(next).open(new Revision(request.request().identity(), 2), detour, attempt);
+                 var second = chain.in(next).open(new Revision(request.request().identity(), 2),
+                                                  detour, attempt);
                  var onGround = profile.openGround(floorAttempt, floorSource,
-                     GroundRequest.AttemptLimits.from(floorLimits), floorHost, null)) {
+                                                   GroundRequest.AttemptLimits.from(floorLimits),
+                                                   floorHost, null)) {
                 profile.close();
                 var firstReport = finish(first);
                 var secondReport = finish(second);
-                require(finish(onGround).status() == Status.READY && floorHost.validations() > 0
-                    && onGround.phase(0).orElseThrow().model().equals(floorMotion.model()),
-                    "same profile selects the compatible Ground model");
-                require(firstReport.status() == Status.READY && firstReport.phases() == 1
-                    && secondReport.status() == Status.READY && secondReport.phases() > 1,
-                    "resolved profile retains direct and detour plans after closing");
-                require(first.phase(0).orElseThrow().model().equals(MODEL)
-                    && second.phase(secondReport.phases() - 1).orElseThrow().terminal().equals(request.goal())
-                    && direct.classifications > 0 && direct.validations > 0 && detour.classifications > 0
-                    && detour.validations > 0, "independent hosts and exact phase result");
+                require(finish(onGround).status() == Status.READY && floorHost.validations() > 0 &&
+                            onGround.phase(0).orElseThrow().model().equals(floorMotion.model()),
+                        "same profile selects the compatible Ground model");
+                require(firstReport.status() == Status.READY && firstReport.phases() == 1 &&
+                            secondReport.status() == Status.READY && secondReport.phases() > 1,
+                        "resolved profile retains direct and detour plans after closing");
+                require(first.phase(0).orElseThrow().model().equals(MODEL) &&
+                            second.phase(secondReport.phases() - 1)
+                                .orElseThrow()
+                                .terminal()
+                                .equals(request.goal()) &&
+                            direct.classifications > 0 && direct.validations > 0 &&
+                            detour.classifications > 0 && detour.validations > 0,
+                        "independent hosts and exact phase result");
             }
         }
         var low = new Host();
-        try (var profile = builder.movements(List.of(new NamedMove("volume", motion.movement(), OptionalDouble.of(1))),
-                List.of("volume")).resolve(new Revision(12, 2), new Revision(11, 2), setup);
-             var plan = navigation.agent(request.body()).usingProfile(profile).in(world).variants(request.variants())
-                .from(request.start()).goal(request.goal()).open(request.request(), low, attempt)) {
-            require(finish(plan).status() == Status.NO_PATH && low.classifications > 0 && low.validations == 0,
-                "control acceleration remains enforced by the resolved model");
+        try (var constrained = NavigationProfile.profile()
+                                   .routing(request.settings().strategy())
+                                   .execution(request.settings().execution())
+                                   .limits(limits)
+                                   .movements(List.of(new NamedMove("volume", motion.movement(),
+                                                                    OptionalDouble.of(1))),
+                                              List.of("volume"));
+             var profile = constrained.resolve(new Revision(12, 2), new Revision(11, 2), setup);
+             var plan = navigation.agent(request.body())
+                            .usingProfile(profile)
+                            .in(world)
+                            .variants(request.variants())
+                            .from(request.start())
+                            .goal(request.goal())
+                            .open(request.request(), low, attempt)) {
+            require(finish(plan).status() == Status.NO_PATH && low.classifications > 0 &&
+                        low.validations == 0,
+                    "control acceleration remains enforced by the resolved model");
         }
     }
 

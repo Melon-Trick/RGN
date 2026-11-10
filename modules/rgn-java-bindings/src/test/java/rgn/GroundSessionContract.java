@@ -337,51 +337,69 @@ public final class GroundSessionContract {
         try (var profile = profile(input).resolve(revision, catalogue, setup)) {
             staticWork = profile.setupWork();
             var request = chain(planner, profile, input);
-            try (var unexpected = request.openSession(input.ground().request(),
-                new SessionRevisions(input.source(), input.graph()), world, world::validate,
-                AttemptLimits.from(input.ground().limits()))) {
+            try (var unexpected = request.openSession(
+                     input.ground().request(), new SessionRevisions(input.source(), input.graph()),
+                     world, world::validate, AttemptLimits.from(input.ground().limits()))) {
                 throw new AssertionError("Static-only profile opened a session");
             } catch (PlanningException error) {
                 require(error.report().status() == Status.UNSUPPORTED && error.report().work() == 0,
-                    "missing repair policy fails before preparation");
+                        "missing repair policy fails before preparation");
             }
-            try (var plan = request.open(input.ground().request(), world, AttemptLimits.from(input.ground().limits()))) {
-                require(plan.report().status() == Status.PLANNING || plan.report().status() == Status.READY,
-                    "static profile still opens through the shared chain");
+            try (var plan = request.open(input.ground().request(), world,
+                                         AttemptLimits.from(input.ground().limits()))) {
+                require(plan.report().status() == Status.PLANNING ||
+                            plan.report().status() == Status.READY,
+                        "static profile still opens through the shared chain");
             }
         }
-        var repair = new RepairSettings(revision, IncrementalStrategy.LPA_STAR, input.searchScratchBytes(), input.changedStates());
+        var repair = new RepairSettings(revision, IncrementalStrategy.LPA_STAR,
+                                        input.searchScratchBytes(), input.changedStates());
         try (var unexpected = profile(input).repair(repair).resolve(revision, catalogue, setup)) {
             throw new AssertionError("Repair reused the static configuration revision");
         } catch (PlanningException error) {
-            require(error.report().status() == Status.INVALID, "distinct configuration revisions are required");
+            require(error.report().status() == Status.INVALID,
+                    "distinct configuration revisions are required");
         }
-        var builder = profile(input).repair(new RepairSettings(new Revision(12, 2), IncrementalStrategy.LPA_STAR,
-            input.searchScratchBytes(), input.changedStates()));
-        try (var unexpected = builder.resolve(revision, catalogue,
-            new SetupLimits(staticWork, setup.inputBytes(), setup.entries(), setup.keyBytes(),
-                setup.catalogueBytes(), setup.selectionBytes()))) {
-            throw new AssertionError("Repair configuration bypassed the setup grant");
-        } catch (PlanningException error) {
-            require(error.report().status() == Status.WORK_LIMIT && error.report().work() <= staticWork,
-                "both configurations share the setup grant");
+        var validRepair = new RepairSettings(new Revision(12, 2), IncrementalStrategy.LPA_STAR,
+                                             input.searchScratchBytes(), input.changedStates());
+        try (var builder = profile(input).repair(validRepair)) {
+            try (var unexpected = builder.resolve(revision, catalogue,
+                                                  new SetupLimits(staticWork, setup.inputBytes(),
+                                                                  setup.entries(), setup.keyBytes(),
+                                                                  setup.catalogueBytes(),
+                                                                  setup.selectionBytes()))) {
+                throw new AssertionError("Repair configuration bypassed the setup grant");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.WORK_LIMIT &&
+                            error.report().work() <= staticWork,
+                        "both configurations share the setup grant");
+            }
+            try (var unexpected = builder.resolve(revision, catalogue, setup)) {
+                throw new AssertionError("Failed terminal left the consumed builder reusable");
+            } catch (IllegalStateException error) {
+                require(!(error instanceof PlanningException),
+                        "closed builder refuses before native work");
+            }
         }
-        try (var profile = builder.resolve(revision, catalogue, setup)) {
+        try (var builder = profile(input).repair(validRepair);
+             var profile = builder.resolve(revision, catalogue, setup)) {
             var chain = chain(planner, profile, input);
             var limits = AttemptLimits.from(input.ground().limits());
             int samples = world.samples();
-            try (var unexpected = chain.openSession(input.ground().request(),
-                new SessionRevisions(input.source(), input.graph()), world, world::validate,
-                new AttemptLimits(0, limits.inputBytes(), limits.meshTemporaryBytes(),
-                    limits.meshRetainedBytes(), limits.meshCells()))) {
+            try (var unexpected = chain.openSession(
+                     input.ground().request(), new SessionRevisions(input.source(), input.graph()),
+                     world, world::validate,
+                     new AttemptLimits(0, limits.inputBytes(), limits.meshTemporaryBytes(),
+                                       limits.meshRetainedBytes(), limits.meshCells()))) {
                 throw new AssertionError("Opened incremental session with no work");
             } catch (PlanningException error) {
                 require(error.report().status() == Status.WORK_LIMIT && world.samples() == samples,
-                    "attempt grant applies before sampling");
+                        "attempt grant applies before sampling");
             }
             try (var plan = chain.open(input.ground().request(), world, limits)) {
-                require(plan.report().status() == Status.PLANNING || plan.report().status() == Status.READY,
-                    "repair configuration preserves static routing on the same profile");
+                require(plan.report().status() == Status.PLANNING ||
+                            plan.report().status() == Status.READY,
+                        "repair configuration preserves static routing on the same profile");
             }
         }
     }
