@@ -13539,3 +13539,19 @@ Capacités et frame sont contrôlés à l'ouverture après composition des sette
 profil, planning/current et autorité restent séparés. Ce raccord ne change aucun
 calcul natif. La façade Java de ces services et la préparation mixte native sous
 catalogue sont toujours ouvertes.
+
+
+<a id="java-oriented-context-worlds"></a>
+## Façade Java des services de monde du contexte
+
+AgentPlanRequest.World expose les services de suivi/pose live ou de pose snapshot
+sur le binding C commun, sous les mêmes owners natifs. Le constructeur ordinaire
+conserve leur absence. Les calculs et contrôles de capacité/frame restent C++ ;
+la façade ne résout aucune physique ni profil. Planning/current et leurs callbacks
+restent séparés, protégés jusqu'à la fin des dépendants.
+
+[Qualification des 27 tâches par OS](build.md#java-oriented-context-worlds),
+[décisions et sources](architecture.md#java-oriented-context-worlds).
+Les parcours générés Ground/Volume statiques/réparables sont exercés avec le host
+orienté partagé. La composition mixte native sous catalogue demeure à implémenter ;
+les règles des sources avancées ne sont pas supprimées par cette parité de monde.

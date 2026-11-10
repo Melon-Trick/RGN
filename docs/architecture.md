@@ -3817,3 +3817,60 @@ rappelle pourquoi le prochain raccord Java doit retenir les arènes de chaque
 rôle, même si les owners C++ restent vivants.
 
 [Qualification C et régressions Java existantes](build.md#oriented-context-world-transport).
+
+
+<a id="java-oriented-context-worlds"></a>
+## Façade Java des mondes orientés — T172 P36f1c
+
+U19/U25 gardent le DSL et les services en C++. Après le contrat natif puis son
+binding C, World expose deux options exclusives : OrientedFollowing.Binding
+pour suivi/pose live et OrientedFollowing.PoseSampler pour le snapshot. Le
+constructeur à trois champs conserve l'absence structurelle de ces services.
+Le profil, ses choix et les callbacks de monde restent des propriétaires distincts.
+
+NativeAgentPlanRequest.world appelle rgnAgentRequestBindWorld pour les deux rôles,
+y compris sans service orienté. Payload, HostCallbacks et les deux arènes
+current/planning existantes sont réutilisés. Les stubs sont préparés dans staged ;
+refus retire seulement staged et conserve l'ancien monde. Succès publie l'arène
+puis retire l'ancienne du rôle. Un dépendant ou une réentrée empêche la mutation
+sans libérer les callbacks. Aucun historique, nouveau resolver ou calcul de pose Java.
+
+Le writer partagé de Binding accepte SegmentAllocator au lieu d'exiger Arena.
+Son descripteur passe ainsi par le Payload agrégé ; ses buffers de callbacks
+restent sous son propre plafond. Le sampler de snapshot utilise le même protocole.
+Le setup comporte un nombre fixe de rôles/descripteurs : O(1) adaptation et état,
+ancien/nouveau simultanés pour le rôle remplacé, l'autre monde conservé. Contrôles
+fixes JDK/native, VM, PMR et travail hôte sont distincts. Ce ne sont pas des chiffres
+RSS et aucun gain CPU n'est annoncé.
+
+La whitelist contient le nouveau DTO/symbole et les constantes de rôle. In/Planning
+quittent FFM après migration de leurs appelants Java ; leurs exports C vivants
+restent dans le même décodeur. ABI 7 additif, probe du nouveau layout et régénération
+sur deux OS. Le numéro 7 seul ne prouve pas la présence du nouveau symbole dans
+une bibliothèque ancienne. Aucun ancien package n'est présenté comme produit nouveau.
+
+Les contrôles de capacité/frame restent natifs et différés à l'ouverture, après
+composition des setters. La source du profil peut être fermée. Un profil ordinaire
+qui remplace l'orienté retire ses besoins ; un service supplémentaire de monde
+n'ajoute pas une capacité physique au profil. Planning et live ne sont pas fusionnés.
+
+Alternatives rejetées : callbacks dans le profil ou un world global, copie de
+physique/suivi Java, endpoint par champ, arènes retirées à la fermeture d'un handle
+encore utilisé, ou allocation dans Arena qui contournerait le Payload agrégé.
+Les fixtures réutilisent le host/integrateur orienté existant ; les helpers sont
+partagés sans recopier leurs calculs.
+
+Sources primaires indépendantes, consultées le 10 novembre 2026 :
+- [OMPL API overview](https://ompl.kavrakilab.org/api_overview.html) : setup partagé,
+  query et validité propre à l'hôte ; ne prescrit pas notre confinement de thread.
+- [MoveIt PlanningScene](https://moveit.picknik.ai/main/api/html/classplanning__scene_1_1PlanningScene.html) :
+  modèle partagé et état de scène distinct, sans actualisation automatique du snapshot.
+- JDK 25 [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+  et [Linker.upcallStub](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html#upcallStub(java.lang.invoke.MethodHandle,java.lang.foreign.FunctionDescriptor,java.lang.foreign.Arena,java.lang.foreign.Linker.Option...)) :
+  durée de vie du stub sous son arène et confinement ; les upcalls réutilisés
+  interceptent les exceptions et les rendent en statuts/causes, sans exception
+  échappée vers C. Ces deux pages sont un même travail, pas deux sources indépendantes.
+- [Detour dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) : données
+  partagées et query bornée ; référence de séparation, pas preuve de pose ou d'admission.
+
+[Qualification ciblée et limites](build.md#java-oriented-context-worlds).

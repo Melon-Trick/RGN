@@ -4267,3 +4267,19 @@ JVM n'en constituent pas une preuve. La jonction de pose protégée et le guide
 éditable sont testés séparément, sans affaiblir phase_semantics.
 Nommage C/C++ 4/4 chemins parsés, zéro diagnostic, 434 hors périmètre ; format
 478 fichiers sans écart et deux Java idempotents/tokens conservés.
+
+
+### P36f1c — façade Java des mondes orientés
+
+Les cinq catégories P36f1b sont matérialisées par
+:rgn-java-bindings:testOrientedContext{Values,Ownership,Resources,Journeys,Epochs}Java.
+Qualification : **27 tâches JVM distinctes par OS** (cinq nouvelles, ABI,
+vingt et une régressions directes), Windows/Linux x64.
+[Commandes, preuves et limites](../../docs/build.md#java-oriented-context-worlds).
+Caps logiques live 144/snapshot 96 octets, exacts et moins un, anciens scopes
+conservés après refus. Ground/Volume × statique/LPA*, arrêt et receipts inconnus
+réconciliés, profil fermé/GC/thread/réentrance/callbacks exceptionnels.
+C++ : format 478 fichiers sans écart ; nommage du probe 1/1 chemin parsé,
+zéro diagnostic, 476 hors périmètre. Six Java idempotents/tokens conservés,
+fixture partagé limité aux plages modifiées. Générations/probes des deux OS
+réutilisent outils/builds existants, aucune campagne globale ni nouveau package.

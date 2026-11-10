@@ -10441,3 +10441,81 @@ préservés. Aucun gain CPU/RSS, nouveau package/SDK/cache ou téléchargement.
 Steering utilisateur préservé. Le fixture C repose sur les preuves hôtes de son
 modèle ; il ne qualifie ni une physique Minecraft ni tous les corps/obstacles.
 La façade complète et la composition mixte native avec catalogue restent ouvertes.
+
+
+<a id="java-oriented-context-worlds"></a>
+## Mondes orientés dans la requête Java — T172 P36f1c
+
+Implémentation `e176a7189`, qualification du 10 novembre 2026 : **27 tâches JVM
+distinctes par OS**, Windows/Linux x64, toutes passantes. Cinq nouvelles catégories,
+une probe ABI C/FFM et vingt et une régressions directes. Le kernel conserve
+les calculs, quotas, contrôles de frame et autorité ; Java transporte ses services.
+[Décision, alternatives et sources](architecture.md#java-oriented-context-worlds).
+
+World reçoit following/snapshotPose optionnels et exclusifs. Le constructeur à
+trois champs reste utilisable. Les deux rôles passent par BindWorld et les mêmes
+owners/arènes de requête. Exemple d'entrée live, avec imports des types indiqués :
+```java
+var live = new World(revision, gravity, validator,
+    Optional.of(new Binding(frame, steeringHost, poseSampler, callbackBytes)),
+    Optional.empty());
+request.usingProfile(profile).in(live).from(start).goal(destination);
+```
+Le snapshot utilise Optional.empty() pour following et Optional.of(snapshotPose)
+pour le second service, puis request.planning(snapshot). Chaque callback décrit
+le monde et le corps hôtes ; aucun comportement nommé n'est ajouté au kernel.
+
+| Catégorie nouvelle | Preuve exercée |
+|---|---|
+| values | Absence de capacité, frame périmé et snapshot manquant refusés avant callbacks ; pose canonique protégée préservée |
+| ownership | Remplacement live/snapshot, wrappers retenus par les stubs après GC, profil source fermé, refus de close/mutation sous dépendants, thread et réentrance |
+| resources | Caps live/snapshot exacts et moins un, refus conservant l'ancien scope, cap de Binding nul, grant de recherche nul, exceptions de pose/observation et causes Java |
+| journeys | Ground/Volume générés × statique/LPA*, admission, correction d'orientation réelle, pose intermédiaire dans le balayage hôte, arrivée et libération observées |
+| epochs | Observation périmée sans commande ; UNKNOWN puis APPLIED sur début/avance, pas de resoumission ; arrêt inconnu puis observé sous la même autorité |
+
+Le snapshot de pose n'est pas interrogé par l'exécution. Les helpers existants
+OrientedFollowingContract et ExecutionDriver fournissent le même host et le même
+intégrateur, sans deuxième calcul de navigation. Une jonction à pose canonique
+changeante est distincte d'une jonction éditable : le test conserve sa protection.
+Le premier fixture Java avait confondu la distance de génération et l'accélération
+de contrôle optionnelle ; son NO_PATH au sol était correct. Les données du test
+ont été corrigées vers distance 3,25 et plafond de contrôle 100, comme le banc C ;
+aucun garde physique ni algorithme n'a été relâché.
+
+Seuils logiques issus des layouts, identiques sur les deux OS :
+
+| Setup de monde | Octets wire du setup |
+|---|---:|
+| Sans service orienté | 80 |
+| Suivi/pose live | 144 |
+| Pose snapshot | 96 |
+
+Les seuils 144/96 réussissent, 143/95 refusent. Après refus, les anciens callbacks
+live ou planning sont encore utilisés par une ouverture réelle. Les buffers de
+callbacks ont le cap explicite de Binding ; métadonnées/stubs JDK, contrôles natifs,
+allocateurs et VM sont exclus. Ces valeurs ne mesurent ni RSS ni performances.
+
+Jextract 25 et le probe C sont reconstruits avec les outils/arborescences existants
+sur les deux OS. Le nouveau DTO mesure 24 octets, alignement 8, offset snapshotPose
+16 dans les probes C/FFM. ABI incompatible refusée avant navigation. Les anciens
+In/Planning sont absents des sources FFM et des classes compilées ; leurs appels
+C encore vivants restent disponibles. Aucun SDK/package/cache supplémentaire.
+
+Reproduction : les cinq :rgn-java-bindings:testOrientedContext{Values,Ownership,
+Resources,Journeys,Epochs}Java et testNativeAbiJava. Régressions : les cinq de chacun
+des groupes testNavigationContext*Java, testProfileRecovery*Java,
+testProfileCommon*Java et testStopRestart*Java, plus testFollowingOwnersJava.
+Les exclusions buildNative/generateFfm ne sont appliquées qu'après produits/probes
+construits et générations effectivement réussies. Les nouveaux tasks sont dans
+check ; aucune campagne check globale n'est exécutée.
+
+Format C++ 22.1.8 : 478 fichiers, zéro modification/écart. Nommage ciblé : un chemin
+C modifié parsé sur un, zéro diagnostic ; 476 chemins hors périmètre. Six Java :
+tokens conservés, format idempotent ; le fixture partagé est formaté sur ses seules
+plages touchées. Aucun nom de type qualifié par package hors imports. Les inputs
+Studio/FlameGraph, Foxglove, licences et l'édition steering utilisateur sont préservés.
+
+Limites : corpus hôte déterministe, pas une qualification Minecraft ni de toute
+physique/forme de corps. La composition mixte native avec catalogue résolu,
+les modèles hôtes non exposés et le reste du grand DSL restent ouverts. Aucun
+pourcentage de maturité ou clôture d'une obligation globale n'est déduit de ce lot.

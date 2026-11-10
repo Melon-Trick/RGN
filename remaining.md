@@ -3,9 +3,9 @@
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
-dans leur périmètre, ainsi que le [binding C des mondes orientés](docs/build.md#oriented-context-world-transport).
-ABI **7** explicite ; sa façade Java, la composition mixte native, les modèles
-hôtes non exposés dans les profils et le reste du grand DSL restent ouverts.
+dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
+ABI **7** explicite ; la composition mixte native, les modèles hôtes non exposés
+dans les profils et le reste du grand DSL restent ouverts.
 Le compteur global reste **17/22**.
 
 État du 10 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
@@ -108,7 +108,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   ouvre maintenant les plans et sessions existants. Le [contexte capturé C++](docs/build.md#native-navigation-context)
   permet leurs terminaux autonomes. Son [transport C](docs/build.md#native-context-transport)
   partage le setup Ground/Volume et possède les requêtes ; la [façade Java](docs/build.md#java-native-context-chain)
-  raccorde ces mêmes owners et leurs durées de vie. Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
+  raccorde ces mêmes owners et leurs durées de vie. Les
+  [mondes orientés de requête C/Java](docs/build.md#java-oriented-context-worlds)
+  ajoutent les services de pose/suivi et les bornes des deux rôles, sans moteur
+  Java parallèle. La composition native des sources mixtes reste ouverte.
+  Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue
   les seuils de raccord des tolérances physiques et conserve l'arrêt observé

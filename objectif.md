@@ -13,127 +13,126 @@ unité ne ferme ni cet objectif ni une obligation globale non démontrée.
 U19/U25 imposent les grands chaînages définis d'abord en C++, puis exposés par
 les vrais bindings Java : corps/mouvements, routing/réparation, smoothing,
 steering/gardes/axes, évitement/reprise, limites et agent/monde/but. U04/U07 gardent
-configurations publiques commune/par profil et ressources bornées. U20 garde les
-mouvements et requêtes physiques chez l'hôte. T172 complet et le backlog 17/22
-restent la cible ; cinq obligations globales ouvertes, aucune réduction aux témoins.
+configurations communes/par profil et ressources bornées ; U20 garde les mouvements
+et requêtes physiques chez l'hôte. Le produit complet et le backlog 17/22 restent
+la cible : cinq obligations globales ouvertes, aucune réduction aux témoins.
 
 Les bases sont [le profil C++](docs/kernel.md#native-profile-following-chain),
 [la requête](docs/kernel.md#native-agent-request), [le contexte possédé](docs/kernel.md#native-navigation-context),
-[l'assemblage commun](docs/build.md#common-profile-assembly),
-[le contexte orienté natif](docs/build.md#oriented-native-context) et
-[le binding C des mondes](docs/build.md#oriented-context-world-transport), avec
-[les décisions sourcées](docs/architecture.md#oriented-context-world-transport).
-Le contrat C est la base de cette tâche Java, pas une preuve de façade déjà disponible.
+[l'assemblage commun](docs/build.md#common-profile-assembly) et
+[les mondes orientés C/Java](docs/build.md#java-oriented-context-worlds), avec
+[leurs décisions sourcées](docs/architecture.md#java-oriented-context-worlds).
+Le raccord de monde ne démontre pas une composition de providers mixtes encore absente.
 
-### Action courante — P36f1c — binding Java des services de monde orienté
+### Action courante — P36f2 — préparation native des sources composées
 
-#### Écart courant
+#### Problème à résoudre
 
-AgentPlanRequest.World représente seulement révision/gravité/validator. Le
-transport C sait déjà configurer suivi/pose live ou pose de snapshot dans les
-owners existants, et accepte le profil orienté avant de contrôler capacités/frame
-à l'ouverture. Il manque le nouvel agrégat/symbole dans la whitelist/probe FFM,
-les options Java de World et leur rétention dans les arènes de requête.
-Les JVM de régression qualifient les anciennes entrées et le moment du refus,
-pas une navigation orientée exposée par cette façade encore absente.
+Le grand DSL ne peut pas encore composer Ground et Volume sous le même profil
+au travers du contexte natif. Les setters ground/volume se remplacent ; une source
+avancée avec catalogue résolu est refusée car l'application de cette sélection
+n'est pas définie. Le mixed du binding prépare actuellement ses enfants et ses
+transferts lui-même, puis ouvre avec withoutMovementSelection(). Ce parcours
+spécialisé peut fonctionner mais ne remplace pas le contrat natif manquant.
 
-#### Décisions avant code
+Conserver le garde source/catalogue jusqu'à l'implémentation de ce contrat.
+Ne pas recopier cette orchestration dans Java, retirer silencieusement les
+permissions ou multiplier les variantes par situation. Les modèles doivent venir
+du catalogue sélectionné/résolu pour le profil et la requête ; la source composée
+ne doit pas utiliser une ancienne physique/coût ou un modèle non sélectionné.
 
-1. Étendre le record World avec Optional<OrientedFollowing.Binding> et
-   Optional<OrientedFollowing.PoseSampler>, exclusifs, non nuls comme Optional.
-   Le constructeur existant à trois champs exprime leur absence structurelle.
-   Le modèle, le profil et les callbacks restent séparés. in/planning sélectionnent
-   le rôle natif ; pas de rôle brut public ni calcul de pose/suivi en Java.
-2. NativeAgentPlanRequest.world passe par rgnAgentRequestBindWorld pour les deux
-   rôles et toute entrée, y compris sans service orienté. Réutiliser Payload,
-   HostCallbacks et arènes staged/current/planning. Le code C++ existant reste
-   propriétaire de la publication atomique, des frames, erreurs et capacités.
-   Préparer les nouveaux stubs avant l'appel ; refus ferme seulement staged.
-   Succès publie l'arène du rôle puis retire l'ancienne. Les dépendants empêchent
-   mutation/fermeture, sans retirer les callbacks. Pas d'historique de scopes.
-3. Réutiliser OrientedFollowingWire.writeBinding/writeSnapshotPose. Adapter le
-   writer interne de binding à SegmentAllocator si nécessaire (Arena le fournit
-   déjà) pour faire passer son descripteur par le Payload agrégé de requête.
-   Le cap de Binding borne aussi ses buffers de callbacks ; métadonnées fixes
-   JDK/stubs/contrôles restent distinctes. Ne pas allouer le descripteur directement
-   dans Arena en contournant le cap global. Zéro et insuffisance refusent, sans
-   augmentation implicite. Calculer les tailles logiques depuis les layouts/probes.
-4. Ajouter uniquement le DTO/symbole/constants nécessaires à la génération FFM.
-   Les anciens In/Planning quittent la whitelist seulement après migration de tous
-   leurs appelants Java ; conserver les exports C vivants et leur décodeur commun.
-   ABI 7 additif, sans élargir un ancien layout. Régénérer puis probes sur les deux OS.
-   Une ancienne bibliothèque ABI 7 peut manquer le nouveau symbole : ne pas annoncer
-   de compatibilité sur le seul numéro. Aucun ancien package republié.
-5. Garder les contrôles différés à open/openSession : profil source fermé permis,
-   monde live orienté et frame correspondant requis, pose planning requise pour
-   session ; refus avant callbacks de source/physique. Les setters restent ordonnables.
-   Le remplacement par un profil ordinaire efface les besoins orientés. Un service
-   supplémentaire n'active aucun comportement absent du profil. Le snapshot ne
-   reçoit pas de fausse frame d'observation live : sa révision de monde/modèle
-   couvre son contrat de pose, comme dans le C existant.
+#### Constats à approfondir dans les sources
 
-Nombre de rôles/descripteurs fixe : O(1) adaptation/état ; ancien et nouveau
-coexistent pour le rôle remplacé pendant publication, l'autre rôle est conservé.
-Les payloads, PMR, contrôles standard/VM et travail hôte sont distincts. Aucun gain
-CPU/RSS ni nouvel algorithme annoncé. Commenter ces exclusions au code concerné.
-Alternatives rejetées : callbacks dans le profil, world global, planning/live fusionnés,
-resolver/physique Java, endpoint par champ ou layout existant étendu silencieusement.
+- NavigationBuilder::ground/volume/source dans navigation.cpp sont exclusifs.
+  buildStatic et buildSessionImpl préparent séparément les sources générées,
+  puis utilisent recherche/préparation/admission/exécution communes. Auditer
+  ce partage avant de créer un nouveau protocole ou de dupliquer ces branches.
+- Le contexte capture les inputs possédés et copie choix/durées/variantes bornés ;
+  la géométrie, les registries et les mondes restent partagés. Un éventuel template
+  de composition doit respecter cette frontière setup/query et les corps/profils.
+- JoinedMovementSource compose déjà deux vues, transformations et liens dirigés,
+  avec IDs taggés et index incoming explicite pour les versions réparables. Les
+  données empruntées doivent survivre au join ; révision et identités couvrent
+  enfants, corps, liens et frames. Ne pas fabriquer une nouvelle recherche par domaine.
+- Ground accepte un span d'ancres exactes. L'API publique Volume reçoit initial et
+  terminal seulement. mixed_navigation.cpp contient deux liens et MixedPorts de
+  taille deux. Auditer les besoins de ports/ancres arbitraires avant de présenter
+  ce cas sol–volume–sol comme toute la composition demandée.
+- Auditer les samplers par corps, mouvements sélectionnés, variantes d'état,
+  support/vitesse/pose, coût/priorité, frames et mapping de révision. Un handle
+  possédé ou un état inséré ne certifie pas sa faisabilité physique.
 
-Sources primaires indépendantes consultées le 10 novembre 2026 :
-- [OMPL API overview](https://ompl.kavrakilab.org/api_overview.html) : setup partagé,
-  query et validité propre à l'hôte ; ne prescrit pas nos stubs ou notre thread model.
-- [MoveIt PlanningScene](https://moveit.picknik.ai/main/api/html/classplanning__scene_1_1PlanningScene.html) :
-  modèle partagé et état de scène distinct ; pas de copie/actualisation implicite du live.
-- [JDK 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
-  durée de vie et confinement des segments/stubs ; un owner C++ n'empêche pas une arène
-  close. Les stubs restent retenus par le même owner Java qui gère le rôle de monde.
-- [Detour dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) : données
-  partagées et query bornée ; référence de séparation, pas preuve de nos poses.
-Le [contrat C sourcé](docs/architecture.md#oriented-context-world-transport) porte
-les décisions de publication/ABI réutilisées, sans deuxième protocole.
+Ces observations n'imposent pas encore une nouvelle factory/provider public,
+un graphe de modules ou un layout de transport. L'architecture est déléguée :
+décider avec sources, alternatives et limites, puis implémenter sans vote par étape.
 
 #### Prochaine action concrète
 
-Auditer complètement World, ContextWire, NativeAgentPlanRequest,
-OrientedFollowingWire et les usages de In/Planning. Puis implémenter façade/wire,
-whitelist/probe et consommateurs. Réutiliser les fixtures orientées et géométries
-existantes ; rendre des helpers de test partageables si nécessaire sans copier
-les calculs. Les cinq catégories sont déjà fixées dans tools/test/DEVELOPMENT.md :
-valeurs/capacités, ownership/callbacks, ressources/échecs, parcours et révisions/autorité.
+1. Relire les contrats et implémentations de génération Ground/Volume,
+   JoinedMovementSource, configuration/capture, navigation statique/session,
+   et le mixed C complet (y compris selectPort, frames et ownership). Rechercher
+   tous leurs consommateurs natifs/C/Java/Studio, builds/CI/scripts/docs et tests.
+   Établir les véritables écarts de contrat, pas seulement les points de compilation.
+2. Consulter au moins trois sources primaires indépendantes pertinentes pour
+   composition de domaines/transferts, propriété setup/query et recherche
+   incrémentale sur identités stables. Comparer préparation commune native,
+   sources préconstruites et adaptation par factory/provider sous quotas. Inscrire
+   ici la décision, ses raisons, alternatives, limites et coûts AVANT code.
+   Une recommandation de source n'est pas une nouvelle exigence utilisateur.
+3. Choisir le plus petit contrat cohésif qui prépare la composition pour le corps,
+   les endpoints et le profil effectifs, sans recopier la géométrie/registries par
+   agent ni conserver un second owner d'autorité. Expliciter quand les modèles,
+   durées, clés et liens sont résolus/capturés et comment les permissions s'appliquent.
+   Définir quotas, work cumulé, erreurs, concurrence et lifetimes des substitutions.
+4. Implémenter d'abord cette capacité dans le DSL/services C++, avec un chemin de
+   préparation commun aux terminaux concernés. Réutiliser les providers et join
+   existants ; logique de composition à la racine, mécanismes partagés en detail/,
+   calculs concrets dans leur famille. Pas de fichiers par situation ou aliases
+   de factories. Tout mouvement reste une description hôte, jamais un walk/jump/dash
+   réservé au kernel. Les extensions non prises en charge refusent explicitement.
+5. Qualifier trois à cinq catégories significatives définies dans
+   tools/test/DEVELOPMENT.md avant tests : composition/profil/permissions ;
+   propriété des enfants/modèles et ressources ; ancres/frames/révisions ;
+   trajectoires physiques/transferts génériques ; statique/réparation et autorité.
+   Inclure plusieurs ports/liens si le contrat les promet, les sélections vides,
+   overrides, références fermées, limites exactes/insuffisantes et données périmées.
+   Tester seulement le composant et ses régressions directes sur les deux OS.
+6. Migrer ensuite les consommateurs C/Java vers cette même préparation. Retirer
+   l'orchestration/raccords devenus inutiles avec leurs registrations, après revue
+   des consommateurs. Ne pas déclarer la parité si une capacité manque encore.
+   La façade World orientée est déjà disponible, ne pas recréer ses propriétaires.
 
-Qualifier les providers générés Ground/Volume × statique/LPA* avec callbacks Java,
-pose planning distincte, vrai suivi/facing, validation hôte et arrivée observée.
-Distinguer une jonction de pose canonique protégée d'une jonction éditable : le
-moteur doit préserver la première, pas retarget toutes les phases pour un compteur.
-Vérifier les caps exacts/insuffisants, remplacement après refus, source/profile fermés,
-GC, thread/réentrance, callbacks exceptionnels, refus de fermeture sous dépendants,
-frames périmés et reçus UNKNOWN/appliqués selon les capacités de l'hôte.
+#### Frontières et ressources
 
-Tests ciblés du composant et seules régressions directes, Windows/Linux. Le writer
-partagé modifié garde ses anciens consommateurs ; ne pas lancer check global.
-Réutiliser builds/outils/JDK/jextract ; pas de SDK/package/cache par essai, pas de
-Studio/Paper global. Formatter le C++ touché --write puis --check ; Java lisible,
-types qualifiés seulement dans imports. Nommage via bases existantes et fichiers
-non parsés explicites. Préserver steering utilisateur, Foxglove, licences et FlameGraph.
+Les modèles sont ceux sélectionnés et autorisés ; coût/préférence ne crée pas une
+capacité physique. Les mêmes requêtes et validations de corps/contact/pose servent
+les domaines 2D/2,5D/3D ; annoncer les approximations/limites, pas de complétude
+continue fictive. Les transferts doivent conserver leurs vrais endpoints, états,
+contrôles et événements ; insertion d'ancres n'est ni snap implicite ni admission.
 
-### Écarts conservés et critères de fin
+IDs stables sous la révision déclarée ; remesh sans mapping impose restart.
+Réparation ne remplace pas une autorité engagée. Planning/current et grants restent
+distincts, aucun retry/cap augmenté implicitement. UNKNOWN ne resoumet rien ;
+fermeture/annulation n'est pas arrêt appliqué. afterStop exige preuve scellée,
+nouvelle demande et admission. Ne pas inventer RETARGET supporté par ExecutionDriver.
 
-La composition mixte native reste à préparer : ground/volume se remplacent et une
-source avancée refuse le catalogue résolu. Le mixed du binding construit encore
-ses enfants puis retire la sélection. Ne pas supprimer ce garde pour passer un
-cas ; définir ensuite un contrat natif de sources préparées par corps/requête et
-modèles sélectionnés, avec sources/alternatives/limites avant code. Aucun nouveau
-factory/provider public n'est imposé par l'audit. Les modèles hôtes non exposés,
-le reste du grand DSL et les obligations globales restent ouverts.
+Pas de dépendance GitHub de production, de nouveau framework/support parallèle,
+de code navigation dupliqué en Java ou d'artifact ancien présenté comme nouveau.
+Préserver licences/provenances, steering utilisateur, Foxglove, FlameGraph et inputs
+utiles. Réutiliser builds/outils, borner les outputs opt-in et vérifier les chemins
+canoniques avant suppression ; pas de package/SDK/cache par essai.
 
-Une seule autorité ; planning/annulation/fermeture n'est pas arrêt appliqué. UNKNOWN
-ne resoumet rien, grants et planning/current restent distincts. afterStop exige
-preuve scellée, nouvelle demande et admission ; remesh sans mapping impose restart.
-ExecutionDriver ne reçoit pas un RETARGET fictif. Ne pas annoncer de service absent.
+Formatter C++ --write puis --check, style/noms conformes, audit via bases existantes
+avec non-parsés explicites. Java lisible, types qualifiés seulement dans imports.
+Commenter toute optimisation avec tailles, temps/mémoire, hypothèses/exclusions
+et mesures comparables pour tout gain annoncé. Pas de campagne Studio/Paper globale.
+
+### Critères de fin et cycle
 
 T172 conserve corps/mouvements/domaines, recherche/réparation, smoothing,
 steering/gardes, évitement/reprise, quotas et agent/monde/but : grands chaînages
-possédés natifs puis parité Java et réalisations physiques. À chaque unité achevée,
-archiver contexte/décisions/sources/preuves dans docs/, commiter/pousser puis remplacer
-entièrement la tâche courante. Aucun journal de tâches closes ici. L'objectif global
-reste actif jusqu'à démonstration de toutes ses exigences, pas à la fin d'un transport.
+possédés natifs puis parité Java et réalisations physiques. Les modèles hôtes non
+exposés, le reste du DSL et les obligations globales restent ouverts. À chaque unité
+achevée, archiver contexte/décisions/sources/preuves dans docs/, commiter/pousser
+puis remplacer entièrement la tâche courante. Aucun journal de tâches closes ici.
+L'objectif global reste actif jusqu'à démonstration de toutes ses exigences.
