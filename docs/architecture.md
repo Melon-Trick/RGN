@@ -4325,3 +4325,72 @@ La conversion copie deux vecteurs en temps et espace constant.
   extrémités et changement de vitesse. [Planning Algorithms, chapitre 13](https://lavalle.pl/planning/ch13.pdf)
 
 [Contrat du transport](kernel.md#profile-gravity-transfer-binding) et [validation](build.md#profile-gravity-transfer-binding).
+
+<a id="host-movement-model-binding"></a>
+## Modèles de mouvement hôtes dans les profils C et Java
+
+Le profil, ses instantanés et les plans possèdent déjà des références natives
+au modèle du catalogue. Le transport crée un handle de modèle révisé avec
+un seul `shared_ptr<const MovementModel>`. Le catalogue partage ce pointeur.
+Le handle appartient à son thread et sa destruction échoue tant qu’un dérivé
+retient le modèle. La fermeture Java libère les stubs seulement après succès
+natif. Les opérations déjà protégées par `CallGuard` refusent la réentrance.
+Un handle C emprunté sans garde laisserait la durée de vie hors contrôle du
+transport. Une Arena globale ou automatique dissocierait la fermeture Java
+de la possession native. Ce contrat demande une fermeture explicite dans
+l’ordre des dépendances et conserve les limites de thread actuelles.
+
+- Le brouillon ISO décrit `use_count` et précise sa limite en présence de
+  concurrence. Le contrôle intervient sur le thread propriétaire du binding.
+  [Brouillon ISO C++](https://eel.is/c++draft/util.smartptr.shared.obs)
+- Les C++ Core Guidelines R.34 motivent le partage explicite du même modèle
+  par les propriétaires dérivés. [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r34-take-a-shared_ptrwidget-parameter-to-express-shared-ownership)
+- FFM lie la durée des stubs à l’Arena et impose de capturer toute exception
+  dans un upcall. Le modèle Java confine l’Arena et traduit les exceptions.
+  [JDK 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+
+La prédiction prend la requête et la gravité. Le sampling et les bornes lisent
+la phase, sa source, son corps, la priorité et le jeton opaque. Les enveloppes
+couvrent l’intervalle complet sous le contrat du modèle. Le noyau contrôle
+les extrémités, les bornes et la validation physique par l’hôte. Un modèle
+choisit une translation passive et peut fournir un prédicat d’avance pur
+et constant. Les capacités de référence cubique exacte et de reciblage
+restent absentes pour ce transport. Les callbacks interprètent un programme
+stable sous sa révision et n’ont aucun effet d’actuation. Déduire une courbe
+exacte d’échantillons ou remettre des pointeurs internes au host introduirait
+respectivement une preuve invalide ou une durée d’emprunt non contrôlée.
+
+- Le propagateur OMPL sépare le modèle de contrôle et ses capacités du
+  planificateur qui le consomme. [OMPL StatePropagator](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html)
+- LaValle décrit la propagation depuis l’état et les contraintes dynamiques
+  selon le temps. [Planning Algorithms, chapitre 13](https://lavalle.pl/planning/ch13.pdf)
+- FCL sépare les requêtes de collision continue des requêtes ponctuelles. Le
+  contrat RGN conserve l’enveloppe et la validation sur l’intervalle complet.
+  [FCL](https://github.com/flexible-collision-library/fcl)
+
+Une table C clairsemée et ordonnée associe les modèles aux lignes du catalogue.
+Elle complète les transferts déclaratifs dans l’assembleur commun. Une ligne
+hôte fournit sa clé, son handle et ses paramètres de génération. L’assemblage
+refuse les indices répétés et les conflits de définition. Les anciens symboles
+restent disponibles. Le jeton du programme est ajouté à la phase, y compris
+pour les validateurs et commandes. Le changement des layouts imbriqués passe
+sous ABI 10 avec probes. Une table dense ou un second catalogue dupliqueraient
+le stockage ou la résolution. Une lecture séparée du jeton ne suffirait pas
+aux callbacks qui valident avant publication du plan.
+
+La création consomme un plafond d’octets natifs pour les deux objets fixes.
+La conversion facture une unité par dispatch et les crédits rapportés par le
+callback. Les enregistrements locaux sont de taille fixe et les réponses
+malformées sont refusées. Le stockage du host et les métadonnées de VM ou
+d’allocateur restent hors de ces compteurs. Le plafond d’entrée couvre les
+tables plus le scratch C, avec parcours O(C + T + M) pour C lignes, T transferts
+et M modèles. Java alloue uniquement les lignes hôtes et transferts présents
+sous le plafond wire. Les appels Java déclaratifs gardent leur taille wire.
+Le parcours ne crée aucune copie de programme par modèle.
+Les unités, structures et capacités sont des valeurs du contrat C. Les détails
+de taille et d’alignement suivent le modèle de données de la plateforme.
+[C++ Core Guidelines I.26](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i26-if-you-want-a-cross-compiler-abi-use-a-c-style-subset),
+[JDK 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) et
+[modèles de données Windows](https://learn.microsoft.com/en-us/windows/win32/winprog64/abstract-data-models).
+
+[Contrat](kernel.md#host-movement-model-binding) et [validation](build.md#host-movement-model-binding).

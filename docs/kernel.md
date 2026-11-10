@@ -13776,3 +13776,42 @@ et le changement terminal à la fin de la dernière commande d’avance de cette
 reçus conservent la même autorité et le noyau compare les états observés à la
 référence et à l’état terminal. Les records C qui embarquent `RgnPhase`
 utilisent le layout ABI 9. [Décisions](architecture.md#profile-gravity-transfer-binding) et [validation](build.md#profile-gravity-transfer-binding).
+
+<a id="host-movement-model-binding"></a>
+### Modèles de mouvement hôtes dans les profils C et Java
+
+`HostMovementModel.create` fournit un modèle révisé et ses callbacks de
+prédiction, sampling et enveloppe. `NavigationProfile.HostedMove` sélectionne
+ce handle par une clé et une génération dans le même catalogue que les
+mouvements déclaratifs. L’assembleur C `rgnNavigationProfileAssembleWithMovementModels`
+partage le `MovementModel` avec le catalogue. Profils résolus, requêtes,
+plans et sessions peuvent le conserver. Les stubs Java restent valides pendant
+ces emprunts. Le client ferme le handle sur le thread de création après
+libération de tous les dérivés. Une fermeture refusée conserve l’Arena et
+le handle.
+
+Les callbacks reçoivent des valeurs. La prédiction reçoit les états, le corps,
+la durée et la gravité. Les évaluations reçoivent aussi la révision du monde,
+la phase, sa priorité et le jeton opaque du programme. Ce même jeton est
+visible dans la phase donnée au validateur et dans la commande de l’actuateur.
+Les prédictions restent reproductibles sous les révisions correspondantes.
+Les enveloppes couvrent la position de référence sur l’intervalle complet.
+Le contrôle du corps et l’observation des effets appartiennent au contrat
+physique et à l’autorité native existants.
+
+La déclaration de translation passive implique des changements de vitesse
+nuls. Le prédicat d’avance doit être pur et constant. Il peut refuser un
+intervalle avant publication de la commande. Le transport accepte les
+prédictions de contact, y compris une absence explicite de support. Le
+sampling se fonde sur le programme et les valeurs révisées. Les capacités
+de référence cubique exacte et de reciblage demeurent réservées aux modèles
+qui les exposent directement en C++.
+
+La création vérifie le plafond du payload natif avant allocation. Les callbacks
+à budget reçoivent le solde après le débit du dispatch. Leurs crédits sont
+ensuite débités par le noyau. Le compte inclut les crédits rapportés et exclut
+les coûts non rapportés du host et les métadonnées. Les callbacks Java qui
+lèvent une exception renvoient une erreur du modèle au noyau. Le prédicat
+sans budget traduit une exception en refus d’intervalle. ABI 10 porte le
+jeton de programme dans `RgnPhase` et dans ses conteneurs.
+[Décisions sourcées](architecture.md#host-movement-model-binding) et [validation](build.md#host-movement-model-binding).

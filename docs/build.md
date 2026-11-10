@@ -10976,3 +10976,44 @@ Memcheck 3.22.0 sur `gravity-table` sous Linux signale zéro erreur et zéro oct
 sans diagnostic. Les 435 autres fichiers du périmètre non parsés restent hors
 de cet audit ciblé. Les extensions opaques du modèle hôte restent la prochaine
 étape. Le backlog global reste à 17/22.
+
+<a id="host-movement-model-binding"></a>
+## Modèles de mouvement hôtes dans les profils C et Java
+
+Le profil conserve une extension hôte révisée dans son catalogue natif.
+Le modèle produit les prédictions, les échantillons et les enveloppes.
+Les phases conservent son jeton de programme jusqu’au validateur et à
+l’actuateur. ABI 10 versionne ce champ de `RgnPhase` et les records
+qui l’incorporent. Les consommateurs C recompilent avec le header courant.
+[Contrat](kernel.md#host-movement-model-binding) et [décisions sourcées](architecture.md#host-movement-model-binding).
+
+Windows et Linux x64 passent chacun six contrats C et huit validations JVM
+ciblés. Les produits proviennent des arbres existants. Gradle génère le
+binding FFM avec jextract local et compile les contrats. JDK 25 exécute
+les classes avec la bibliothèque de l’OS et l’accès natif activé.
+[Commandes et sélections](../tools/test/DEVELOPMENT.md).
+
+- Le contrat C `java-composition-host-table` vérifie les octets et crédits
+  exacts puis diminués d’une unité, les doublons, le conflit avec un
+  transfert sous gravité et le maintien du modèle jusqu’à la fin du profil.
+- Le trajet JVM `hostJourney` exécute Ground–Volume–Ground. Il vérifie
+  les entrées de prédiction, le jeton de programme jusqu’aux commandes,
+  les reçus, la libération de l’autorité, et la rétention du modèle dans
+  un plan puis dans une session réparable après fermeture du profil.
+- `hostRefusals` contrôle l’exception Java, la surdéclaration de travail
+  et l’enveloppe invalide. Le trajet vérifie aussi le refus de fermeture
+  réentrante puis la libération après le dernier usage.
+- Les régressions couvrent les tables de gravité, les parcours de
+  composition et de contexte, la réparation, le mixte, le lissage cubique
+  naturel et les parcours de contexte orienté. Le probe C/FFM compare
+  tailles, alignements, offsets et refus d’une ABI incompatible.
+
+Memcheck 3.22.0 sur `host-table` sous Linux rapporte zéro erreur et
+zéro octet restant sur 102 allocations. Le contrôle clang-format 22.1.8
+couvre 486 fichiers. L’audit de nommage couvre les 11 fichiers C/C++
+modifiés, tous analysés et sans diagnostic. Les 427 autres sources
+étaient hors de cet audit ciblé.
+
+Les références cubiques exactes et les autorisations de reciblage hôtes
+restent à exposer. La qualification porte sur le transport et ses
+consommateurs directs. Backlog global **17/22**, T172 en cours.

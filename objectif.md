@@ -20,62 +20,56 @@ et le produit complet restent la cible.
 Consommer les propriétaires existants : [profil fluide natif](docs/kernel.md#native-profile-following-chain),
 [capture et requête](docs/kernel.md#native-navigation-context) et
 [composition générale C/Java](docs/kernel.md#captured-source-composition-binding).
-Le transport ABI 9 expose les sources Ground/Volume, ports/transferts, profils
-et corps, sans algorithme Java. Les mouvements consommés y restent ceux que
-le catalogue et ses bindings savent déjà construire.
+Le transport ABI 10 expose les sources Ground/Volume, ports/transferts, profils
+et corps. Le même catalogue natif compose les mouvements déclaratifs et
+les modèles hôtes.
 
-### Action courante — P36f4 — modèles de mouvement hôtes opaques
+### Action courante — P36f5 — capacités avancées des modèles hôtes
 
-Le [transport déclaratif](docs/kernel.md#profile-gravity-transfer-binding) expose
-les intervalles et effets du modèle natif, sous ABI 9. Les mouvements construits
-par une extension hôte doivent encore intégrer la même sélection et le même
-chaînage jusqu’aux reçus observés.
+Le [raccord des modèles hôtes](docs/kernel.md#host-movement-model-binding)
+transporte la prédiction, l’évaluation, les enveloppes, la translation passive
+et le prédicat d’avance. Il conserve le programme et les révisions sous le
+même propriétaire jusqu’aux reçus. Les capacités opt-in du modèle C++ doivent
+encore être exposées pour les hôtes qui peuvent les attester.
 
 #### Écart constaté
 
-Le catalogue C++ accepte une définition déclarative ou un
-`shared_ptr<const MovementModel>`. Les assembleurs C alimentent seulement la
-première forme. Les méthodes natives d’un modèle opaque couvrent la prédiction,
-l’échantillonnage et les bornes. Le programme contient un jeton d’extension
-interprété par le modèle. La référence cubique, la translation passive, les
-intervalles d’avance et le reciblage relèvent de capacités distinctes. Les
-validations du monde, la pose et les effets appartiennent toujours à l’hôte
-et au contrat d’autorité existant.
+`MovementModel::cubicReference` fournit des contrôles exacts dans le repère
+local à la phase. Le lissage cubique l’exige avant une modification de
+référence. `MovementModel::permitsRetarget` décide de la compatibilité d’un
+remplacement avec la phase engagée. L’autorité existante contrôle encore
+la transition et le reçu. Le modèle hôte du transport actuel hérite des
+refus natifs pour ces deux capacités. Le contrat public C++ reste la référence.
 
 #### Prochaine action concrète
 
-1. Auditer les entrées C/Java de catalogue, les propriétaires de profil,
-   requête, plan et session, ainsi que les callbacks déjà conservés pour
-   Ground et steering. Vérifier quels dérivés peuvent retenir un modèle
-   après la fermeture du profil. Examiner les appels de prédiction, de
-   sampling et de bornes ainsi que la représentation du jeton natif.
-2. Consigner ici les choix et leurs alternatives avec au moins trois
-   sources primaires indépendantes par décision. Comparer un modèle
-   emprunté à un handle détenu avec fermeture refusée pendant les emprunts.
-   Établir le contrat de révision, de durée de vie des stubs FFM, de thread,
-   de réentrance, d’erreur et de quotas avant implémentation. Identifier
-   les capacités que le transport peut représenter intégralement.
-3. Raccorder les modèles hôtes au variant natif existant, puis à la sélection
-   des profils et au chaînage Java. Traiter explicitement la version ABI et
-   les probes. Les services natifs restent propriétaires de la préparation
-   physique, de la recherche, de l’évaluation et de l’autorité.
-4. Vérifier trois à cinq catégories ciblées. Couvrir la sélection et les
-   révisions, la validation des réponses et des limites physiques, le travail
-   et les octets exacts puis moins un, la fermeture des propriétaires et les
-   refus des callbacks, ainsi que l’exécution jusqu’à un reçu observé.
-   Windows/Linux, arbres existants et seules régressions directes.
-5. Archiver les décisions et les preuves dans docs/, commiter et pousser par
-   unités cohérentes, puis poursuivre le chaînage restant. Les obligations
-   globales de remaining.md exigent leurs preuves complètes.
+1. Auditer les consommateurs de `cubicReference` et `permitsRetarget`, ainsi
+   que les formes de programme et de génération conservées par le catalogue.
+   Identifier l’information à présenter au host sur la phase active et la
+   phase de remplacement, y compris repère, temps, corps et révisions.
+2. Comparer des valeurs attestées par le modèle et des callbacks optionnels
+   sous le handle existant. Documenter ici les décisions, alternatives et
+   limites avec au moins trois sources primaires indépendantes pertinentes.
+   Traiter explicitement les layouts ABI, les coûts bornés et les refus de
+   réponses malformées avant implémentation.
+3. Raccorder les capacités représentables au modèle C++ existant et à ses
+   consommateurs C et Java. Les contrôles attestés gardent le sens du noyau.
+   L’hôte confirme la compatibilité et peut refuser le reciblage. Le modèle,
+   la vérification physique et l’autorité n’ont qu’un propriétaire natif.
+4. Qualifier les formes de référence et les repères, les refus et les versions,
+   les limites et la durée de vie, ainsi que la commande et le reçu sous une
+   même autorité. Rejouer les seules régressions C et JVM directement affectées
+   sur Windows/Linux avec les arbres existants.
+5. Archiver les sources et les preuves dans docs/, commiter et pousser les
+   unités cohérentes, puis reprendre la parité du chaînage complet. Les
+   obligations de remaining.md exigent des preuves à leur échelle.
 
 #### Invariants
 
-Les choix du catalogue restent explicites. Le transport passe les données
-du modèle hôte et applique ses quotas. Le noyau reste l’unique interprète
-des contrôles et de la progression d’une autorité. Une référence cubique
-exacte exige une capacité native vérifiable. Les modèles opaques conservent
-leurs refus lorsqu’un service exige une capacité indisponible. Les réglages
-restent publics, les types Java qualifiés seulement dans les imports et
-le C/C++ formaté et audité. Préserver steering utilisateur, Foxglove,
-licences, FlameGraph, Studio et fixtures utiles. Réutiliser les arbres
-de compilation et borner tout nouvel output.
+Une référence exacte est attestée par le modèle et conserve les contrôles
+natifs. La sécurité de l’hôte, la préparation, les limites et les reçus
+restent obligatoires. Les capacités de reciblage sont explicites et restent
+liées à une même autorité. Les conversions restent bornées. Les réglages
+restent publics, les types Java qualifiés seulement dans les imports et le
+C/C++ formaté et audité. Préserver les fichiers utilisateur et les outils
+existants. Réutiliser les arbres de compilation et borner tout nouvel output.
