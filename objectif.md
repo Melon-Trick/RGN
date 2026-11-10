@@ -133,6 +133,72 @@ quotas/callbacks/diagnostics. La nouvelle chaîne following n'est pas encore dan
 la façade fluide C/Java ; l'entrée directe NavigationSections.Following reste
 disponible. Le DSL complet T172 et le backlog global restent ouverts.
 
+##### Décision d'implémentation P36c2 — politique d'exécution possédée
+
+L'audit confirme que Session ne conserve que sa configuration sélectionnée
+(repair si présente). Une reprise automatique de la stratégie principale serait
+donc incorrecte. Cette unité raccorde la décision et l'arrêt aux owners existants ;
+elle ne fabrique ni nouvelle recherche statique, ni ancrage, ni grant.
+
+- D1 : NavigationRecoverySettings est une valeur optionnelle de
+  MovementExecutionSettings, donc de la section execution existante. Un proxy
+  natif execution(limites).recovery(politique).end() la copie dans le profil.
+  Les permissions/provenances/versions restent celles de cette section entière,
+  sans fusion implicite et sans table ou owner par règle. Une absence conserve
+  le contrat existant ; une politique explicite sans enveloppe rejoin désactive
+  les ponts ordinaires. Les deux erreurs maximales sont finies, non négatives,
+  en unités monde et unités monde/seconde ; zéro est exact, jamais un défaut.
+- D2 : à une jonction temporelle/contact/hostState admissible, l'enveloppe
+  supplémentaire autorise seulement l'essai du pont existant. Un grand écart,
+  une phase en cours, un mode sans pont ou un refus physique passe par le même
+  fail/interruption. Les tolérances de mesure ne déterminent pas ces seuils.
+  Aucun saut de fence, capacité orientée/coordonnée inventée ou obstacle ignoré.
+- D3 : deux continuations typées, après déviation/refus du pont et après entrée
+  périmée, choisissent stop, replan ou waitForObservation. ExecutionReport porte
+  l'action sélectionnée et la preuve séparée stopObserved. Replan/attente sont
+  des intentions après arrêt, pas une promesse de chemin ni une attente en marche.
+  Reçu inconnu conserve la commande et l'autorité inconnue ; seule l'interruption
+  appliquée, libre et physiquement arrêtée établit stopObserved. Le raccord appliqué
+  efface son intention transitoire. Le problème physique d'origine reste visible.
+- D4 : l'hôte conduit ensuite reanchorFromStop avec observation fraîche, ancrage/
+  connector canonique, version et grant explicites. Les capacités manquantes
+  restent requiresRestart. Garder les contrats existants évite un deuxième owner
+  de reprise, une copie du graphe et une replanification à chaque observation.
+  Les suites arrêt/session existantes sont des régressions directes ; ce lot
+  ne ferme pas la reprise générique en milieu de phase, la rétention main/repair
+  pour restart, ni l'exposition du nouveau chaînage en C/Java.
+
+Alternatives rejetées : déduire les seuils des tolérances physiques ; callback
+opaque qui effectue une action ; nouveau contrôleur de reprise ; redémarrage
+automatique sans grant/source canonique ; nouvelle section de configuration
+pour quelques valeurs déjà cohérentes avec execution. Temps/espace de décision
+O(1), sans allocation ; le scan de W phases et la physique gardent leurs limites
+et crédits existants, sans augmentation implicite. Pas de revendication de gain CPU.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+
+1. [Coulter, Pure Pursuit, 1992, §4](https://publications.ri.cmu.edu/storage/publications/pub_files/pub3/coulter_r_craig_1992_1/coulter_r_craig_1992_1.pdf) :
+   le lookahead influence la reprise et le suivi ; les limites dynamiques du
+   véhicule ne sont pas couvertes par la seule construction géométrique. RGN
+   conserve ses modèles hôte et n'en déduit aucun seuil universel.
+2. [Fox, Burgard et Thrun, Dynamic Window, 1997, §3](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) :
+   distinguer préférence, atteignabilité et possibilité d'arrêt. Le modèle
+   synchro-drive de cette publication ne valide pas les mouvements génériques
+   RGN ; l'arrêt confirmé reste une obligation du contrat de l'hôte.
+3. [Koenig et Likhachev, D* Lite, 2002](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) :
+   la réutilisation de recherche dépend des états et changements du problème.
+   Elle ne fournit ni contrôle moteur, ni identité canonique après un remesh,
+   ni autorité ; conserver les entrées explicites de reanchorFromStop.
+4. [Abrahams, Exception Safety in Generic Components](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+   publication et refus doivent préserver des invariants définis. Une commande
+   avec effets inconnus ne peut être annulée logiquement pour simuler un rollback.
+
+Qualification prévue : cinq catégories recovery-policy-{configuration,junctions,
+refusals,resources,authority}, incluant les valeurs natives/fluent et couches,
+petit/grand écart Ground/Volume, refus physique et entrée périmée, travail exact/
+insuffisant et absence d'allocation de décision, reçus inconnus/arrêt observé.
+Rejouer les seuls contrats directs following/profil et stop/session concernés.
+
 #### Invariants à conserver
 
 - Entrées détenues : temporaires, profils, modèles, corps et versions du monde

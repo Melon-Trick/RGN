@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P36c2, cibler `^rgn[.]navigation-recovery-policy-` : cinq catégories
+configuration, junctions, refusals, resources et authority. Elles vérifient
+la politique possédée par la chaîne native execution/recovery, les couches et
+permissions existantes, les seuils petit/grand écart Ground/Volume, le refus
+physique et les entrées périmées, les quotas et reçus jusqu'à l'arrêt observé.
+Les intentions replan/wait ne prouvent pas un nouveau chemin ni une autorité.
+Régressions directes : navigation-following, navigation-profile-following,
+navigation-profile-fluent et navigation-session-stop-* ; Windows/Linux avec
+les arbres réutilisés. Pas de campagne générale ni de nouveau paquet SDK.
+
 Pour la première demande fluide T139, cibler
 `^rgn[.]navigation-(configuration|selection|journeys|validity|resources)$` dans le noyau
 et `^rgn[.]java-(ground-contract|volume-contract|mixed-contract|sampled-search-|steering-contract|steering-phase-contract)` dans le transport.
