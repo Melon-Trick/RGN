@@ -110,6 +110,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringContinueProfilePhase",
             "rgnNavigationProfileCreateWithMovementPolicy", "rgnNavigationProfileResolveMovementRequest",
             "rgnNavigationProfileCompose", "rgnNavigationProfileComposeSections", "rgnNavigationProfileCreateConfigured", "rgnNavigationProfileResolveRequest",
+            "rgnNavigationContextGround", "rgnNavigationContextVolume", "rgnNavigationContextDestroy",
+            "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestIn",
+            "rgnAgentRequestPlanning", "rgnAgentRequestFrom", "rgnAgentRequestGoal",
+            "rgnAgentRequestOpen", "rgnAgentRequestOpenSession", "rgnAgentRequestDestroy",
             "rgnNavigationProfileCreate", "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
             "rgnNavigationProfileCreateWithRepair",
             "rgnNavigationProfileOpenGroundSessionWithOrientation", "rgnNavigationProfileOpenVolumeSessionWithOrientation",
@@ -194,6 +198,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementRequest", "RgnMovementResolutionLimits", "RgnMovementConfigurationReport", "RgnMovementRequestReport",
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
             "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
+            "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput",
             "RgnNavigationSmoothingSelection", "RgnNavigationProfileComposition",
             "RgnNavigationCompositionReport", "RgnNavigationProfileOptions", "RgnNavigationRequest", "RgnNavigationResolutionLimits",
             "RgnNavigationConfigurationInfo", "RgnNavigationRequestReport", "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnVolumeProfileRequest", "RgnNamedNavigationMove",
@@ -314,7 +319,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java",
+    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
@@ -392,7 +397,7 @@ tasks.register<Delete>("cleanBindingPackage") {
 }
 
 fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null,
-                packaged: Boolean = false, parityDomain: String? = null) =
+                packaged: Boolean = false, parityDomain: String? = null, category: String? = null) =
     tasks.register<JavaExec>(taskName) {
         dependsOn(bindingContract.classesTaskName, if (packaged) packageBinding else "buildNative", javaJar)
         group = "verification"
@@ -430,6 +435,7 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
                 require(executable.isFile) { "Native parity probe not found: $executable" }
                 args(executable.absolutePath, file("src/test/fixtures/${parityDomain}_parity.tsv").absolutePath)
             }
+            if (category != null) args(category)
             if (measure?.orNull == "true") {
                 args("measure")
             }
@@ -444,6 +450,11 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
+val contextContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
+    bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.NavigationContextContract", category = category)
+}
+
 
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
@@ -491,6 +502,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
+    dependsOn(contextContracts)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,

@@ -1,0 +1,89 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.navigation.context;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import rgn.internal.runtime.context.NativeNavigationContext;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.navigation.ground.GroundHost.Sampler;
+import rgn.navigation.ground.GroundRequest.Mesh;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.volume.VolumeHost.Classifier;
+import rgn.navigation.volume.VolumeRequest.Domain;
+import rgn.navigation.volume.VolumeRequest.Variant;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Captured C++ navigation setup. Close plans, requests, then this context on its owner thread. */
+public interface NavigationContext extends AutoCloseable {
+    record GeometryLimits(long temporaryBytes, long retainedBytes, long cells) {
+        public GeometryLimits {
+            if (temporaryBytes < 0 || retainedBytes < 0 || cells < 0)
+                throw new IllegalArgumentException("Negative geometry limit");
+        }
+    }
+    record VolumeSource(long bytes, long scratchBytes, long proposalsPerState) {
+        public VolumeSource {
+            if (bytes < 0 || scratchBytes < 0 || proposalsPerState < 0)
+                throw new IllegalArgumentException("Negative source limit");
+        }
+    }
+    /** Inputs are borrowed synchronously during context creation. */
+    record Ground(Revision revision, Mesh mesh, GroundSource source, GeometryLimits limits) {
+        public Ground {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(mesh);
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(limits);
+        }
+    }
+    record Volume(Revision revision, Domain domain, List<Variant> variants, VolumeSource source,
+                  GeometryLimits limits) {
+        public Volume {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(domain);
+            Objects.requireNonNull(variants);
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(limits);
+        }
+    }
+    /** Native capture, setup work/input, and Java wire payload have separate caps. */
+    record Limits(long maximumChoices, long maximumDurations, long maximumVariants,
+                  long maximumBytes, long work, long inputBytes, long maximumWireBytes) {
+        public Limits {
+            if (maximumChoices < 0 || maximumDurations < 0 || maximumVariants < 0 ||
+                maximumBytes < 0 || work < 0 || inputBytes < 0 || maximumWireBytes < 0)
+                throw new IllegalArgumentException("Negative context limit");
+        }
+    }
+    record Report(Status status, long work, long captureWork, long wireBytes, long residentBytes,
+                  long peakBytes, long quotaControlBytes, long geometryRetainedBytes,
+                  long geometryControlBytes, long transportControlBytes) {}
+    final class CreationException extends IllegalStateException {
+        private final Report report;
+        public CreationException(Report report, Throwable cause) {
+            super("RGN context: " + report.status(), cause);
+            this.report = report;
+        }
+        public Report report() {
+            return report;
+        }
+    }
+    /** Load the canonical compiled library once for this class loader. */
+    static void load(Path library) throws IOException {
+        NativeLibrary.load(library);
+    }
+    /** Sampler remains borrowed until this context and all its dependents are closed. */
+    static NavigationContext ground(Ground setup, Sampler sampler, Limits limits) {
+        return NativeNavigationContext.ground(setup, sampler, limits);
+    }
+    /** Classifier is consumed synchronously; no classification callback is retained. */
+    static NavigationContext volume(Volume setup, Classifier classifier, Limits limits) {
+        return NativeNavigationContext.volume(setup, classifier, limits);
+    }
+    Report report();
+    AgentPlanRequest agent(long body, AgentPlanRequest.Limits limits);
+    void close();
+}

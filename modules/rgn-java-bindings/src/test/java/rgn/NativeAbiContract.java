@@ -6,6 +6,10 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnNavigationContextLimits;
+import rgn.internal.ffm.RgnGroundGeometryInput;
+import rgn.internal.ffm.RgnNavigationContextReport;
+import rgn.internal.ffm.RgnAgentWorldInput;
 import rgn.internal.ffm.RgnNavigationCaptureLimits;
 import rgn.internal.ffm.RgnNavigationCompositionLimits;
 import rgn.internal.ffm.RgnNavigationSearchSelection;
@@ -37,10 +41,17 @@ public final class NativeAbiContract {
         if (process.exitValue() != 0 || bytes.length > 4096)
             throw new AssertionError("ABI layout probe failed: " + output);
         String[] lines = output.split("\\R");
-        String[] names = {"RgnNavigationCaptureLimits",      "RgnNavigationCompositionLimits",
-                          "RgnNavigationSearchSelection",    "RgnNavigationRepairSelection",
-                          "RgnNavigationSmoothingSelection", "RgnNavigationProfileComposition",
-                          "RgnNavigationCompositionReport"};
+        String[] names = {"RgnNavigationCaptureLimits",
+                          "RgnNavigationCompositionLimits",
+                          "RgnNavigationSearchSelection",
+                          "RgnNavigationRepairSelection",
+                          "RgnNavigationSmoothingSelection",
+                          "RgnNavigationProfileComposition",
+                          "RgnNavigationCompositionReport",
+                          "RgnNavigationContextLimits",
+                          "RgnGroundGeometryInput",
+                          "RgnNavigationContextReport",
+                          "RgnAgentWorldInput"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -62,27 +73,38 @@ public final class NativeAbiContract {
         if (!Arrays.equals(actual, expected))
             throw new AssertionError("C/FFM profile layout mismatch: " + output + " expected " +
                                      Arrays.toString(expected));
-        long[][] composition = {{RgnNavigationCaptureLimits.sizeof(),
-                                 RgnNavigationCaptureLimits.layout().byteAlignment(),
-                                 RgnNavigationCaptureLimits.maximumBytes$offset()},
-                                {RgnNavigationCompositionLimits.sizeof(),
-                                 RgnNavigationCompositionLimits.layout().byteAlignment(),
-                                 RgnNavigationCompositionLimits.maximumBytes$offset()},
-                                {RgnNavigationSearchSelection.sizeof(),
-                                 RgnNavigationSearchSelection.layout().byteAlignment(),
-                                 RgnNavigationSearchSelection.maximumBytes$offset()},
-                                {RgnNavigationRepairSelection.sizeof(),
-                                 RgnNavigationRepairSelection.layout().byteAlignment(),
-                                 RgnNavigationRepairSelection.maximumChangedStates$offset()},
-                                {RgnNavigationSmoothingSelection.sizeof(),
-                                 RgnNavigationSmoothingSelection.layout().byteAlignment(),
-                                 RgnNavigationSmoothingSelection.passCount$offset()},
-                                {RgnNavigationProfileComposition.sizeof(),
-                                 RgnNavigationProfileComposition.layout().byteAlignment(),
-                                 RgnNavigationProfileComposition.search$offset()},
-                                {RgnNavigationCompositionReport.sizeof(),
-                                 RgnNavigationCompositionReport.layout().byteAlignment(),
-                                 RgnNavigationCompositionReport.status$offset()}};
+        long[][] composition = {
+            {RgnNavigationCaptureLimits.sizeof(),
+             RgnNavigationCaptureLimits.layout().byteAlignment(),
+             RgnNavigationCaptureLimits.maximumBytes$offset()},
+            {RgnNavigationCompositionLimits.sizeof(),
+             RgnNavigationCompositionLimits.layout().byteAlignment(),
+             RgnNavigationCompositionLimits.maximumBytes$offset()},
+            {RgnNavigationSearchSelection.sizeof(),
+             RgnNavigationSearchSelection.layout().byteAlignment(),
+             RgnNavigationSearchSelection.maximumBytes$offset()},
+            {RgnNavigationRepairSelection.sizeof(),
+             RgnNavigationRepairSelection.layout().byteAlignment(),
+             RgnNavigationRepairSelection.maximumChangedStates$offset()},
+            {RgnNavigationSmoothingSelection.sizeof(),
+             RgnNavigationSmoothingSelection.layout().byteAlignment(),
+             RgnNavigationSmoothingSelection.passCount$offset()},
+            {RgnNavigationProfileComposition.sizeof(),
+             RgnNavigationProfileComposition.layout().byteAlignment(),
+             RgnNavigationProfileComposition.search$offset()},
+            {RgnNavigationCompositionReport.sizeof(),
+             RgnNavigationCompositionReport.layout().byteAlignment(),
+             RgnNavigationCompositionReport.status$offset()},
+            {RgnNavigationContextLimits.sizeof(),
+             RgnNavigationContextLimits.layout().byteAlignment(),
+             RgnNavigationContextLimits.inputBytes$offset()},
+            {RgnGroundGeometryInput.sizeof(), RgnGroundGeometryInput.layout().byteAlignment(),
+             RgnGroundGeometryInput.cells$offset()},
+            {RgnNavigationContextReport.sizeof(),
+             RgnNavigationContextReport.layout().byteAlignment(),
+             RgnNavigationContextReport.status$offset()},
+            {RgnAgentWorldInput.sizeof(), RgnAgentWorldInput.layout().byteAlignment(),
+             RgnAgentWorldInput.user$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))

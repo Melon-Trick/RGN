@@ -29,6 +29,10 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationSmoothingSelection, passCount);
     COMPOSITION_LAYOUT(RgnNavigationProfileComposition, search);
     COMPOSITION_LAYOUT(RgnNavigationCompositionReport, status);
+    COMPOSITION_LAYOUT(RgnNavigationContextLimits, inputBytes);
+    COMPOSITION_LAYOUT(RgnGroundGeometryInput, cells);
+    COMPOSITION_LAYOUT(RgnNavigationContextReport, status);
+    COMPOSITION_LAYOUT(RgnAgentWorldInput, user);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

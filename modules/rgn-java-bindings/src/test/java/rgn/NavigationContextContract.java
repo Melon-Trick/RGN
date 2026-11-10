@@ -1,0 +1,521 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.ref.WeakReference;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.geometry.Bounds;
+import rgn.geometry.Triangle;
+import rgn.geometry.Vec3;
+import rgn.internal.ffm.RgnAgentWorldInput;
+import rgn.internal.ffm.RgnState;
+import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
+import rgn.movement.MovementPhase;
+import rgn.movement.MovementValidator;
+import rgn.movement.State;
+import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.context.AgentPlanRequest;
+import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
+import rgn.navigation.context.AgentPlanRequest.World;
+import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.NavigationContext.CreationException;
+import rgn.navigation.context.NavigationContext.GeometryLimits;
+import rgn.navigation.context.NavigationContext.Ground;
+import rgn.navigation.context.NavigationContext.Volume;
+import rgn.navigation.context.NavigationContext.VolumeSource;
+import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.ground.GroundHost;
+import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.profile.NavigationProfile.NamedMove;
+import rgn.navigation.profile.NavigationProfile.RepairSettings;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.session.NavigationSession;
+import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest;
+import rgn.support.Revision;
+import rgn.support.Status;
+import static rgn.ExecutionDriver.references;
+
+/** Real kernel contexts, native snapshots and the existing command integration host. */
+public final class NavigationContextContract {
+    private static final Vec3 ZERO = new Vec3(0, 0, 0);
+    private static final Revision WORLD = new Revision(7, 1), REQUEST = new Revision(22, 1);
+    private static final long WORK = 10000000;
+    private static final AgentPlanRequest.Limits REQUEST_LIMITS = new AgentPlanRequest.Limits(4096);
+    private static final NavigationContext.Limits LIMITS =
+        new NavigationContext.Limits(0, 0, 1, 65536, WORK, 1024, 8192);
+    private static final GeometryLimits GEOMETRY = new GeometryLimits(1 << 22, 1 << 20, 1024);
+    private static final SessionRevisions REVISIONS =
+        new SessionRevisions(new Revision(23, 1), new Revision(24, 1), REQUEST);
+    private static final Volume VOLUME =
+        new Volume(WORLD, new VolumeRequest.Domain(ZERO, new Bounds(ZERO, new Vec3(8, 8, 8)), 2),
+                   List.of(new VolumeRequest.Variant(ZERO, 0)),
+                   new VolumeSource(1 << 20, 1 << 20, 128), GEOMETRY);
+    private static final Ground GROUND = new Ground(
+        WORLD,
+        new GroundRequest.Mesh(List.of(new Triangle(ZERO, new Vec3(0, 0, 8), new Vec3(8, 0, 8)),
+                                       new Triangle(ZERO, new Vec3(8, 0, 8), new Vec3(8, 0, 0))),
+                               ZERO, GroundRequest.Up.POSITIVE_Y,
+                               new Bounds(new Vec3(-1, -1, -1), new Vec3(9, 4, 9)), .5, .25, 1, .2,
+                               .5, 1e-5, 45, 1.3F, 12, 0, 0, 6),
+        new GroundSource(1, 1, 128, 1 << 20), GEOMETRY);
+    private static void require(boolean valid, String text) {
+        if (!valid)
+            throw new AssertionError(text);
+    }
+    private static State initial(boolean flying) {
+        return new State(new Vec3(1, flying ? 2 : .5, 1), ZERO,
+                         flying ? OptionalLong.empty() : OptionalLong.of(1), 0);
+    }
+    private static State terminal(boolean flying) {
+        var state = initial(flying);
+        return new State(new Vec3(7, state.position().y(), 1), ZERO, state.support(), 0);
+    }
+    private static final class Host
+        implements MovementValidator, GroundHost.Sampler, VolumeHost.Classifier {
+        long samples, classifications, validations;
+        Status validation = Status.READY;
+        RuntimeException sampleError, validateError, classifyError;
+        Runnable reenter;
+        @Override
+        public GroundHost.Sample sample(int polygon, Vec3 point, long available) {
+            ++samples;
+            if (sampleError != null)
+                throw sampleError;
+            return new GroundHost.Sample(
+                Status.READY,
+                new State(new Vec3(point.x(), .5, point.z()), ZERO, OptionalLong.of(1), 0), 1);
+        }
+        @Override
+        public VolumeHost.Classification classify(Bounds bounds, long available) {
+            ++classifications;
+            if (classifyError != null)
+                throw classifyError;
+            return new VolumeHost.Classification(Status.READY, VolumeHost.Region.FREE, 1);
+        }
+        @Override
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
+            ++validations;
+            require(body == 42 && phase.model().identity() == 3, "same host body/model");
+            if (reenter != null) {
+                var action = reenter;
+                reenter = null;
+                action.run();
+            }
+            if (validateError != null)
+                throw validateError;
+            return new Validation(validation, 1);
+        }
+    }
+    private static NavigationContext context(boolean flying, Host host,
+                                             NavigationContext.Limits limits) {
+        return flying ? NavigationContext.volume(VOLUME, host, limits)
+                      : NavigationContext.ground(GROUND, host, limits);
+    }
+    private static NavigationProfile profile(boolean flying) {
+        var motion = new CubicMovement(
+            new Revision(3, 1), 100, 100, 100, 10, 100, 2, 1, 0, 0, MovementMetric.SPATIAL,
+            flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
+            flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED);
+        try (var builder = NavigationProfile.profile()) {
+            return builder
+                .movements(List.of(new NamedMove("host.custom", motion, OptionalDouble.of(100))),
+                           List.of("host.custom"))
+                .routing(SearchStrategy.A_STAR)
+                .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
+                .limits(new NavigationProfile.Limits(1024, 2048, 1 << 22, 1 << 20, 1 << 20, 128,
+                                                     1 << 20, 1 << 20, 65536))
+                .repair(new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR,
+                                           1 << 20, 128))
+                .resolve(new Revision(200, 1), new Revision(201, 1),
+                         new NavigationProfile.SetupLimits(WORK, 8192, 1, 64, 8192, 8192));
+        }
+    }
+    private static World world(boolean flying, Host host) {
+        return new World(WORLD, new Vec3(0, flying ? 0 : -10, 0), host);
+    }
+    private static AgentPlanRequest request(NavigationContext context, Host host, boolean flying,
+                                            boolean repair) {
+        var request = context.agent(42, REQUEST_LIMITS);
+        boolean success = false;
+        try (var profile = profile(flying)) {
+            request.usingProfile(profile)
+                .in(world(flying, host))
+                .from(initial(flying))
+                .goal(terminal(flying));
+            if (repair)
+                request.planning(world(flying, host));
+            success = true;
+            return request;
+        } finally {
+            if (!success)
+                request.close();
+        }
+    }
+    private static NavigationPlan.Report ready(NavigationPlan plan) {
+        var report = plan.report();
+        for (int tick = 0; tick < 10000 && report.status() == Status.PLANNING; ++tick)
+            report = plan.advance(64);
+        require(report.status() == Status.READY && report.phases() > 0,
+                "real static path prepared: " + report);
+        return report;
+    }
+    private static NavigationSession.Report ready(NavigationSession session) {
+        var report = session.report();
+        for (int tick = 0; tick < 10000 && report.plan().status() == Status.PLANNING; ++tick)
+            report = session.advance(64);
+        require(report.plan().status() == Status.READY && report.episode() == 1,
+                "real repair path prepared: " + report);
+        return report;
+    }
+    private static PlanningException refused(Status status, Runnable action) {
+        try {
+            action.run();
+            throw new AssertionError("Missing refusal: " + status);
+        } catch (PlanningException error) {
+            require(error.report().status() == status, "refusal status: " + error.report());
+            return error;
+        }
+    }
+    private static void values() {
+        for (boolean flying : new boolean[] {false, true}) {
+            var host = new Host();
+            try (var context = context(flying, host, LIMITS);
+                 var request = request(context, host, flying, false)) {
+                require(context.report().captureWork() > 0 && context.report().residentBytes() > 0,
+                        "native setup statistics");
+                long classified = host.classifications;
+                try (var first = request.open(REQUEST, WORK);
+                     var second = request.open(new Revision(25, 1), WORK)) {
+                    ready(first);
+                    ready(second);
+                    require(first.phase(0).orElseThrow().initial().equals(initial(flying)),
+                            "native copied endpoints/profile");
+                    require(host.classifications == classified,
+                            "setup not reconstructed by two native opens");
+                }
+            }
+        }
+    }
+    private record Detached(NavigationPlan plan, WeakReference<AgentPlanRequest> request) {}
+    private static Detached detached(NavigationContext context, Host host) {
+        var request = request(context, host, false, false);
+        return new Detached(request.open(REQUEST, WORK), new WeakReference<>(request));
+    }
+    private static void ownership() throws Exception {
+        var host = new Host();
+        try (var context = context(false, host, LIMITS);
+             var request = request(context, host, false, false)) {
+            refused(Status.AUTHORITY_UNRESOLVED, context::close);
+            var wrong = new AtomicReference<Throwable>();
+            var thread = Thread.ofPlatform().start(() -> {
+                try {
+                    request.close();
+                } catch (Throwable error) {
+                    wrong.set(error);
+                }
+            });
+            thread.join();
+            require(wrong.get() instanceof WrongThreadException,
+                    "wrong-thread close before native call");
+            try (var plan = request.open(REQUEST, WORK)) {
+                refused(Status.AUTHORITY_UNRESOLVED, request::close);
+                refused(Status.AUTHORITY_UNRESOLVED, () -> request.in(world(false, new Host())));
+                host.reenter = () -> {
+                    refused(Status.REENTRANT, request::close);
+                    refused(Status.REENTRANT, context::close);
+                    try {
+                        NavigationContext.volume(VOLUME, new Host(), LIMITS);
+                        throw new AssertionError("nested context");
+                    } catch (CreationException error) {
+                        require(error.report().status() == Status.REENTRANT,
+                                "nested context refused without fabricated outputs");
+                    }
+                };
+                ready(plan);
+                require(host.reenter == null, "real callback reentrancy exercised");
+            }
+            for (int i = 0; i < 256; ++i)
+                request.in(world(false, host)).planning(world(false, host));
+            var currentLast = new Host();
+            var planningLast = new Host();
+            long originalValidations = host.validations;
+            request.in(world(false, currentLast)).planning(world(false, planningLast));
+            try (var session = request.openSession(REVISIONS, WORK)) {
+                ready(session);
+                require(session.admit(new Revision(45, 1), WORK).committed(),
+                        "replaced callback scopes admit through the same authority");
+                drive(session.execution(), new ExecutionDriver(42, WORLD, initial(false)));
+                require(currentLast.validations > 0 && planningLast.validations > 0 &&
+                            host.validations == originalValidations,
+                        "only the final current/planning callbacks execute after replacements");
+            }
+        }
+        host = new Host();
+        try (var context = context(false, host, LIMITS)) {
+            var value = detached(context, host);
+            System.gc();
+            var parent = value.request().get();
+            require(parent != null, "plan retains its Java request owner");
+            try {
+                ready(value.plan());
+            } finally {
+                value.plan().close();
+                parent.close();
+            }
+        }
+    }
+    private static void drive(MovementExecution execution, ExecutionDriver host) {
+        for (int tick = 0;
+             tick < 10000 && execution.report().phase() != MovementExecution.Phase.COMPLETED;
+             ++tick) {
+            var proposal = execution.propose(host.current, .125);
+            var command = proposal.command().orElseThrow();
+            var receipt = host.apply(command, references(execution, command));
+            execution.acknowledge(receipt);
+        }
+        var report = execution.report();
+        require(report.phase() == MovementExecution.Phase.COMPLETED &&
+                    report.arrival().isPresent() && host.current.owner().isEmpty() &&
+                    Math.abs(host.current.state().position().x() - 7) < 1e-6 && host.effects > 0,
+                "physical arrival from native acceleration commands");
+    }
+    private static void journeys() {
+        for (boolean flying : new boolean[] {false, true})
+            for (boolean repair : new boolean[] {false, true}) {
+                var host = new Host();
+                try (var context = context(flying, host, LIMITS);
+                     var request = request(context, host, flying, repair)) {
+                    var physical = new ExecutionDriver(42, WORLD, initial(flying));
+                    if (repair) {
+                        try (var session = request.openSession(REVISIONS, WORK)) {
+                            var report = ready(session);
+                            require(report.source().identity() == 23 &&
+                                        report.graph().identity() == 24,
+                                    "native revisions preserved");
+                            var admitted = session.admit(new Revision(45, 1), WORK);
+                            require(admitted.committed(), "explicit session admission");
+                            drive(session.execution(), physical);
+                        }
+                    } else {
+                        try (var plan = request.open(REQUEST, WORK)) {
+                            ready(plan);
+                            drive(plan.admit(new Revision(45, 1)), physical);
+                        }
+                    }
+                }
+            }
+    }
+    private static NavigationContext.Limits caps(long work, long wireBytes, long inputBytes) {
+        return new NavigationContext.Limits(0, 0, 1, 65536, work, inputBytes, wireBytes);
+    }
+    private static void creationRefused(Status status, Runnable action) {
+        try {
+            action.run();
+            throw new AssertionError("Missing context refusal");
+        } catch (CreationException error) {
+            require(error.report().status() == status, "context refusal " + error.report());
+        }
+    }
+    private static void resources() {
+        for (boolean flying : new boolean[] {false, true}) {
+            var host = new Host();
+            long setupWork, wire;
+            try (var context = context(flying, host, LIMITS)) {
+                setupWork = context.report().work();
+                wire = context.report().wireBytes();
+            }
+            try (var context = context(flying, host, caps(setupWork, wire, 1024))) {
+                for (boolean repair : new boolean[] {false, true}) {
+                    try (var request = request(context, host, flying, repair)) {
+                        long exact;
+                        if (repair) {
+                            try (var session = request.openSession(REVISIONS, WORK)) {
+                                exact = ready(session).plan().work();
+                            }
+                        } else {
+                            try (var plan = request.open(REQUEST, WORK)) {
+                                exact = ready(plan).work();
+                            }
+                        }
+                        if (repair) {
+                            try (var session = request.openSession(REVISIONS, exact)) {
+                                ready(session);
+                            }
+                        } else {
+                            try (var plan = request.open(REQUEST, exact)) {
+                                ready(plan);
+                            }
+                        }
+                        long missing = exact - 1;
+                        if (repair) {
+                            try (var session = request.openSession(REVISIONS, missing)) {
+                                var report = session.report();
+                                for (int i = 0;
+                                     i < 10000 && report.plan().status() == Status.PLANNING; ++i)
+                                    report = session.advance(64);
+                                require(report.plan().status() == Status.WORK_LIMIT,
+                                        "insufficient session grant");
+                            }
+                        } else {
+                            try (var plan = request.open(REQUEST, missing)) {
+                                var report = plan.report();
+                                for (int i = 0; i < 10000 && report.status() == Status.PLANNING;
+                                     ++i)
+                                    report = plan.advance(64);
+                                require(report.status() == Status.WORK_LIMIT,
+                                        "insufficient static grant");
+                            }
+                        }
+                        if (repair)
+                            refused(Status.WORK_LIMIT, () -> {
+                                try (var ignored = request.openSession(REVISIONS, 0)) {
+                                }
+                            });
+                        else
+                            refused(Status.WORK_LIMIT, () -> {
+                                try (var ignored = request.open(REQUEST, 0)) {
+                                }
+                            });
+                        System.out.println("context " + (flying ? "volume" : "ground") +
+                                           " repair=" + repair + " work=" + exact);
+                    }
+                }
+                refused(Status.MEMORY_LIMIT,
+                        () -> context.agent(42, new AgentPlanRequest.Limits(0)));
+                try (var tiny = context.agent(
+                         42, new AgentPlanRequest.Limits(RgnAgentWorldInput.sizeof() - 1))) {
+                    refused(Status.MEMORY_LIMIT, () -> tiny.in(world(flying, host)));
+                }
+                try (var exact =
+                         context.agent(42, new AgentPlanRequest.Limits(RgnState.sizeof()))) {
+                    exact.from(initial(flying)).goal(terminal(flying));
+                }
+            }
+            creationRefused(Status.WORK_LIMIT,
+                            () -> context(flying, host, caps(setupWork - 1, wire, 1024)));
+            long classifications = host.classifications;
+            creationRefused(Status.MEMORY_LIMIT,
+                            () -> context(flying, host, caps(WORK, wire - 1, 1024)));
+            creationRefused(Status.MEMORY_LIMIT, () -> context(flying, host, caps(WORK, wire, 0)));
+            require(host.classifications == classifications,
+                    "refused setup does not call classifier");
+            System.out.println("context setup " + (flying ? "volume" : "ground") +
+                               " work=" + setupWork + " wire=" + wire);
+        }
+    }
+    private static void epochs() {
+        for (boolean flying : new boolean[] {false, true}) {
+            var host = new Host();
+            try (var context = context(flying, host, LIMITS);
+                 var request = request(context, host, flying, false)) {
+                var marker = new IllegalStateException("owned host validation failure");
+                host.validateError = marker;
+                try {
+                    try (var plan = request.open(REQUEST, WORK)) {
+                        ready(plan);
+                    }
+                    throw new AssertionError("callback failure missing");
+                } catch (PlanningException error) {
+                    require(error.report().status() == Status.CALLBACK_FAILURE &&
+                                error.getCause() == marker,
+                            "request callback exception retained");
+                }
+                host.validateError = null;
+                try (var plan = request.open(REQUEST, WORK)) {
+                    ready(plan);
+                }
+                host.validation = Status.COLLISION;
+                try (var plan = request.open(REQUEST, WORK)) {
+                    var report = plan.report();
+                    for (int i = 0; i < 10000 && report.status() == Status.PLANNING; ++i)
+                        report = plan.advance(64);
+                    require(report.status() == Status.NO_PATH,
+                            "physical refusal is not a successful path");
+                }
+                host.validation = Status.READY;
+            }
+            host = new Host();
+            try (var context = context(flying, host, LIMITS);
+                 var request = request(context, host, flying, true)) {
+                refused(Status.UNSUPPORTED, () -> {
+                    try (var ignored = request.open(REQUEST, WORK)) {
+                    }
+                });
+                var frozen = new Host();
+                var marker = new IllegalStateException("owned planning snapshot failure");
+                frozen.validateError = marker;
+                request.planning(world(flying, frozen));
+                try {
+                    try (var session = request.openSession(REVISIONS, WORK)) {
+                        ready(session);
+                    }
+                    throw new AssertionError("planning callback failure missing");
+                } catch (PlanningException error) {
+                    require(error.report().status() == Status.CALLBACK_FAILURE &&
+                                error.getCause() == marker,
+                            "planning callback exception retained");
+                }
+                frozen.validateError = null;
+                try (var session = request.openSession(REVISIONS, WORK)) {
+                    ready(session);
+                }
+                request.in(new World(new Revision(7, 2), ZERO, host));
+                try (var session = request.openSession(REVISIONS, WORK)) {
+                    var report = session.report();
+                    for (int i = 0; i < 10000 && report.plan().status() == Status.PLANNING; ++i)
+                        report = session.advance(64);
+                    require(report.plan().status() == Status.STALE,
+                            "current world does not replace planning snapshot");
+                }
+            }
+        }
+        var host = new Host();
+        var marker = new IllegalStateException("owned context sampler failure");
+        try (var context = context(false, host, LIMITS);
+             var request = request(context, host, false, false)) {
+            host.sampleError = marker;
+            var error = refused(Status.CALLBACK_FAILURE, () -> {
+                try (var ignored = request.open(REQUEST, WORK)) {
+                }
+            });
+            require(error.getCause() == marker, "parent sampler error reaches plan opening");
+            host.sampleError = null;
+            try (var plan = request.open(REQUEST, WORK)) {
+                ready(plan);
+            }
+        }
+        host.classifyError = marker;
+        try {
+            context(true, host, LIMITS);
+            throw new AssertionError("classifier failure");
+        } catch (CreationException error) {
+            require(error.report().status() == Status.CALLBACK_FAILURE &&
+                        error.getCause() == marker,
+                    "synchronous classifier exception retained");
+        }
+    }
+    public static void main(String[] args) throws Exception {
+        NavigationContext.load(Path.of(args[0]));
+        switch (args[1]) {
+        case "values" -> values();
+        case "ownership" -> ownership();
+        case "journeys" -> journeys();
+        case "resources" -> resources();
+        case "epochs" -> epochs();
+        default -> throw new AssertionError("Unknown context category");
+        }
+        System.out.println("PASS fluent native context " + args[1]);
+    }
+}

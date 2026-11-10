@@ -1,0 +1,47 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.navigation.context;
+
+import java.util.Objects;
+import rgn.geometry.Vec3;
+import rgn.movement.MovementValidator;
+import rgn.movement.State;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.session.NavigationSession;
+import rgn.support.Revision;
+
+/** Fluent owner of the native AgentPlanRequest. Setters do not move an agent.
+ * Repeated opens use independent grants/queries. Close dependent plans before
+ * mutation or close; a refused close keeps all host callbacks alive. */
+public interface AgentPlanRequest extends AutoCloseable {
+    /** Logical input records only; existing fixed plan/session controls and JDK stubs are separate. */
+    record Limits(long maximumWireBytes) {
+        public Limits {
+            if (maximumWireBytes < 0)
+                throw new IllegalArgumentException("Negative request wire cap");
+        }
+    }
+    record World(Revision revision, Vec3 gravity, MovementValidator validator) {
+        public World {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(gravity);
+            Objects.requireNonNull(validator);
+        }
+    }
+    record SessionRevisions(Revision source, Revision graph, Revision request) {
+        public SessionRevisions {
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(graph);
+            Objects.requireNonNull(request);
+        }
+    }
+    /** Copies the C++ snapshot at this call. The supplied profile can then be closed. */
+    AgentPlanRequest usingProfile(NavigationProfile profile);
+    AgentPlanRequest in(World world);
+    AgentPlanRequest planning(World snapshot);
+    AgentPlanRequest from(State initial);
+    AgentPlanRequest goal(State destination);
+    NavigationPlan open(Revision request, long maximumWork);
+    NavigationSession openSession(SessionRevisions revisions, long maximumWork);
+    void close();
+}
