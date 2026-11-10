@@ -742,17 +742,116 @@ NavigationBuild NavigationBuilder::build(MovementState initial,
                                          std::pmr::memory_resource& upstream) const {
     return buildStatic(initial, terminal, revision, work, upstream, {});
 }
+// Per-opening composition only, not a durable builder capture or runtime owner.
+// O(1) stack/retains for fixed setup descriptors and profile/world snapshots;
+// provider generation, search, PMR and last-owner retirement costs are separate.
+struct NavigationBuilder::AgentScope {
+public:
+    AgentScope(const NavigationBuilder& owner,
+               const AgentPlanRequest& request,
+               bool repair) noexcept
+        : owner_(owner) {
+        if (owner_.busy_) {
+            owner_.fault_ = true;
+            problem_.issue = NavigationIssue::invalidInput;
+            return;
+        }
+        owner_.busy_ = true;
+        entered_ = true;
+        if (owner_.fault_ || !request.initial_ || !request.goal_
+            || (owner_.body_ && owner_.body_->value != request.body_.value)) {
+            problem_.issue = NavigationIssue::invalidInput;
+            return;
+        }
+        if ((request.current_ && !*request.current_)
+            || (request.snapshot_ && !*request.snapshot_)) {
+            problem_.issue = NavigationIssue::invalidSettings;
+            return;
+        }
+        if (!repair && request.snapshot_) {
+            problem_.issue = NavigationIssue::unsupported;
+            return;
+        }
+        initial_ = *request.initial_;
+        terminal_ = *request.goal_;
+        configured_.emplace(owner_);
+        configured_->busy_ = false;
+        if (request.profile_) {
+            const auto& profile = *request.profile_;
+            if (repair && !profile.repair && !profile.configuration.values().incremental) {
+                problem_.issue = NavigationIssue::unsupported;
+                return;
+            }
+            configured_->configuration(repair && profile.repair ? *profile.repair
+                                                                : profile.configuration);
+        }
+        if (request.current_)
+            configured_->body(request.body_, *request.current_);
+        if (request.snapshot_)
+            configured_->planning(*request.snapshot_);
+    }
+    ~AgentScope() {
+        // Retire local pins under the original owner's guard. No object that
+        // survives return borrows this copied builder.
+        configured_.reset();
+        if (entered_)
+            owner_.busy_ = false;
+    }
+    NavigationProblem problem() const noexcept {
+        return problem_;
+    }
+    NavigationBuilder& builder() noexcept {
+        return *configured_;
+    }
+    MovementState initial() const noexcept {
+        return initial_;
+    }
+    MovementState terminal() const noexcept {
+        return terminal_;
+    }
+    NavigationProblem finish() noexcept {
+        configured_.reset();
+        if (owner_.fault_)
+            problem_.issue = NavigationIssue::invalidInput;
+        return problem_;
+    }
+
+private:
+    const NavigationBuilder& owner_;
+    std::optional<NavigationBuilder> configured_;
+    NavigationProblem problem_{};
+    MovementState initial_{}, terminal_{};
+    bool entered_{};
+};
 NavigationBuild NavigationBuilder::open(const AgentPlanRequest& request,
                                         SourceRevision revision,
                                         WorkBudget& work,
                                         std::pmr::memory_resource& upstream) const {
-    if (busy_) {
-        fault_ = true;
-        return {{NavigationIssue::invalidInput}, {}};
+    AgentScope scope(*this, request, false);
+    if (scope.problem().issue != NavigationIssue::none)
+        return {scope.problem(), {}};
+    auto result =
+        scope.builder().build(scope.initial(), scope.terminal(), revision, work, upstream);
+    if (const auto problem = scope.finish(); problem.issue != NavigationIssue::none) {
+        result.plan.reset();
+        result.problem = problem;
     }
-    if (!request.initial_ || !request.goal_ || (body_ && body_->value != request.body_.value))
-        return {{NavigationIssue::invalidInput}, {}};
-    return build(*request.initial_, *request.goal_, revision, work, upstream);
+    return result;
+}
+NavigationSessionBuild NavigationBuilder::openSession(const AgentPlanRequest& request,
+                                                      NavigationSessionRevisions revisions,
+                                                      WorkBudget& work,
+                                                      std::pmr::memory_resource& upstream) const {
+    AgentScope scope(*this, request, true);
+    if (scope.problem().issue != NavigationIssue::none)
+        return {scope.problem(), {}};
+    auto result =
+        scope.builder().buildSession(scope.initial(), scope.terminal(), revisions, work, upstream);
+    if (const auto problem = scope.finish(); problem.issue != NavigationIssue::none) {
+        result.session.reset();
+        result.problem = problem;
+    }
+    return result;
 }
 NavigationBuild NavigationBuilder::buildRegional(RegionalMovementWindow window,
                                                  WorkBudget& work,

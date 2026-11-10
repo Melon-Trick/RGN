@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/configuration.h>
+#include <rgn/navigation/profile.h>
 #include <rgn/navigation/steering_execution.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_movement.h>
@@ -295,11 +296,29 @@ struct SteeringExecutionContinuation {
     SteeringExecutionBuild preparation;
     ExecutionProposal proposal;
 };
-// Request values own their endpoint states and leave world/profile ownership
-// to the configured builder. A request has no execution authority.
+// Transferable request values: endpoints are copied, profile snapshots/worlds
+// are shared owners. PMR and external model lifetimes still apply. Setters are
+// serialized; opening applies no host effect and creates no second authority.
 class AgentPlanRequest {
 public:
     explicit AgentPlanRequest(MovementBody body) noexcept : body_(body) {}
+    AgentPlanRequest& usingProfile(const NavigationProfile& profile) noexcept {
+        // O(1) shared snapshots. Pin the previous pair until both new members
+        // are published; retirement callbacks cannot observe a half-profile.
+        // Last-owner retirement/model/allocator costs are excluded.
+        auto previous = profile_;
+        profile_ = profile;
+        return *this;
+    }
+    AgentPlanRequest& in(std::shared_ptr<MovementWorld> world) noexcept {
+        current_ = std::move(world);
+        return *this;
+    }
+    // Session-only snapshot; a static opening refuses an explicit planning input.
+    AgentPlanRequest& planning(std::shared_ptr<MovementWorld> snapshot) noexcept {
+        snapshot_ = std::move(snapshot);
+        return *this;
+    }
     AgentPlanRequest& from(MovementState state) noexcept {
         initial_ = state;
         return *this;
@@ -313,6 +332,9 @@ private:
     friend class NavigationBuilder;
     MovementBody body_;
     std::optional<MovementState> initial_, goal_;
+    std::optional<NavigationProfile> profile_;
+    // Engaged null is an explicit invalid input, never inheritance.
+    std::optional<std::shared_ptr<MovementWorld>> current_, snapshot_;
 };
 
 [[nodiscard]] inline AgentPlanRequest agent(MovementBody body) noexcept {
@@ -449,6 +471,13 @@ public:
     // existing plan owns preparation and admission; opening applies no command.
     NavigationBuild
     open(const AgentPlanRequest&, SourceRevision, WorkBudget&, std::pmr::memory_resource&) const;
+    // Same owned request, incremental terminal. Selects the profile repair
+    // snapshot (or an already incremental primary). No implicit registry,
+    // planning snapshot, budget renewal, search advance or authority admission.
+    NavigationSessionBuild openSession(const AgentPlanRequest&,
+                                       NavigationSessionRevisions,
+                                       WorkBudget&,
+                                       std::pmr::memory_resource&) const;
     // Consumes a loaded window and takes its canonical endpoints. Configure
     // body, world, static search and profile; the window selects the source.
     // The regional lease moves with admission to MovementExecution.
@@ -491,6 +520,7 @@ public:
                                         std::pmr::memory_resource&) const;
 
 private:
+    struct AgentScope;
     struct PreparedSteeringPhase {
         std::shared_ptr<const MovementModel> model;
         std::optional<MovementCandidate> candidate{};

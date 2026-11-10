@@ -1601,6 +1601,265 @@ void mobileComposition() {
                 && session.session->report().phase == NavigationSessionPhase::cancelled,
             "post-commit owner retirement adopts canonical start before cancellation");
 }
+NavigationProfile agentProfile(Fixture& fixture, bool repair = true) {
+    WorkBudget setup(credits);
+    const std::array<MovementCatalogueInput, 1> entries{{{"host.custom",
+                                                          fixture.choices[0].model->revision(),
+                                                          fixture.choices[0].model,
+                                                          {100, fixture.durations}}}};
+    auto catalogue = MovementCatalogueBuilder().entries(entries).build(
+        {70, 1}, {4, 128, 16, 1 << 20}, setup, fixture.memory);
+    require(bool(catalogue.catalogue), "agent catalogue");
+    const std::array<std::string_view, 1> selected{"host.custom"};
+    auto values = settings();
+    values.strategy = searchAlgorithms::aStar;
+    values.incremental.reset();
+    auto config = NavigationConfigurationBuilder()
+                      .common(values, {60, 1})
+                      .requestPolicy({.strategy = true, .incremental = true})
+                      .movements(*catalogue.catalogue, selected, {71, 1})
+                      .movementRequestPolicy({})
+                      .resolve({61, 1}, {256, {4, 128, 16, 1 << 20}}, setup, fixture.memory);
+    require(bool(config.configuration), "agent primary profile");
+    NavigationProfileBuilder builder;
+    builder.configuration(*config.configuration);
+    if (repair)
+        builder.repair({std::string(searchAlgorithms::lpaStar), {1 << 20, 128}, {62, 1}});
+    auto result = builder.build({256, {4, 128, 16, 1 << 20}}, setup, fixture.memory);
+    require(bool(result.profile), "agent main/repair snapshots");
+    return std::move(*result.profile);
+}
+NavigationBuilder agentBuilder(Fixture& fixture) {
+    NavigationBuilder builder;
+    if (fixture.flight)
+        builder.volume(fixture.volume, fixture.variants, {1 << 20, 1 << 20, 1024});
+    else
+        builder.ground(fixture.mesh, fixture.sampler, {8, 1}, {128, 1 << 20});
+    return builder;
+}
+AgentPlanRequest agentRequest(Fixture& fixture, bool session) {
+    auto request = agent({1})
+                       .usingProfile(agentProfile(fixture))
+                       .in(fixture.current)
+                       .from(fixture.initial)
+                       .goal(fixture.terminal);
+    if (session)
+        request.planning(fixture.snapshot);
+    return request;
+}
+void finish(NavigationPlan& plan) {
+    for (unsigned step = 0; step < 10000; ++step) {
+        const auto report = plan.advance(64);
+        if (report.phase != NavigationPhase::planning) {
+            require(report.phase == NavigationPhase::ready, "agent static preparation");
+            return;
+        }
+    }
+    throw std::runtime_error("agent static fixture did not settle");
+}
+void agentComposition() {
+    for (bool flight : {false, true})
+        for (bool detour : {false, true}) {
+            Fixture fixture(flight, detour);
+            SearchRegistry search;
+            WorkBudget planWork(credits), sessionWork(credits);
+            auto statics = agentBuilder(fixture).search(search);
+            auto incremental = agentBuilder(fixture).search(fixture.registry);
+            auto planned =
+                statics.open(agentRequest(fixture, false), {22, 1}, planWork, fixture.memory);
+            auto repaired = incremental.openSession(agentRequest(fixture, true),
+                                                    {{22, 1}, {40, 1}, {41, 1}},
+                                                    sessionWork,
+                                                    fixture.memory);
+            require(planned.plan && repaired.session, "both native agent terminals");
+            finish(*planned.plan);
+            ready(*repaired.session);
+            require(planned.plan->configuration().values().strategy == searchAlgorithms::aStar
+                        && repaired.session->configuration().values().strategy
+                               == searchAlgorithms::lpaStar
+                        && repaired.session->configuration().provenance().effective
+                               == SourceRevision{62, 1}
+                        && planned.plan->configuration().hasMovements()
+                        && repaired.session->configuration().hasMovements(),
+                    "actual main/repair choice, catalogue and provenance");
+            require(planned.plan->prepared()->request().initial == fixture.initial
+                        && repaired.session->prepared()->request().terminal == fixture.terminal,
+                    "owned endpoints");
+            WorkBudget untouched(credits);
+            require(
+                !statics.build(
+                            fixture.initial, fixture.terminal, {22, 2}, untouched, fixture.memory)
+                        .plan
+                    && untouched.used() == 0,
+                "request never mutates the original builder");
+        }
+}
+void agentOwnership() {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight);
+        WorkBudget work(credits);
+        std::weak_ptr<MovementWorld> current = fixture.current, snapshot = fixture.snapshot;
+        std::weak_ptr<const GroundMesh> mesh = fixture.mesh;
+        std::weak_ptr<const Volume> volume = fixture.volume;
+        std::optional<AgentPlanRequest> request = agentRequest(fixture, true);
+        NavigationSessionBuild result;
+        {
+            auto builder = agentBuilder(fixture).search(fixture.registry);
+            result =
+                builder.openSession(*request, {{22, 1}, {40, 1}, {41, 1}}, work, fixture.memory);
+        }
+        require(bool(result.session), "temporary request profile and builder sources retained");
+        request.reset();
+        fixture.current.reset();
+        fixture.snapshot.reset();
+        fixture.mesh.reset();
+        fixture.volume.reset();
+        fixture.sampler.reset();
+        fixture.choices[0].model.reset();
+        fixture.durations = {0, 0};
+        require(!current.expired() && !snapshot.expired()
+                    && (flight ? !volume.expired() : !mesh.expired()),
+                "result keeps actual worlds and provider storage");
+        ready(*result.session);
+        result.session.reset();
+        require(current.expired() && snapshot.expired()
+                    && (flight ? volume.expired() : mesh.expired()),
+                "last result releases owned inputs");
+    }
+    Fixture fixture(false);
+    auto builder = agentBuilder(fixture).search(fixture.registry);
+    auto request = agentRequest(fixture, true);
+    WorkBudget work(credits), nested(credits);
+    bool entered{};
+    fixture.sampler->callback = [&] {
+        if (entered)
+            return;
+        entered = true;
+        auto refused =
+            builder.openSession(request, {{22, 2}, {40, 2}, {41, 2}}, nested, fixture.memory);
+        require(!refused.session && refused.problem.issue == NavigationIssue::invalidInput
+                    && nested.used() == 0,
+                "same builder reentry refused before callbacks/work");
+    };
+    auto result = builder.openSession(request, {{22, 1}, {40, 1}, {41, 1}}, work, fixture.memory);
+    require(entered && !result.session && result.problem.issue == NavigationIssue::invalidInput,
+            "reentered outer composition never publishes an owner");
+}
+void agentValidity() {
+    Fixture fixture;
+    auto builder = agentBuilder(fixture).search(fixture.registry);
+    WorkBudget work(credits);
+    auto attempt = [&](const AgentPlanRequest& request) {
+        const auto before = work.used();
+        auto result =
+            builder.openSession(request, {{22, 1}, {40, 1}, {41, 1}}, work, fixture.memory);
+        require(!result.session && work.used() == before,
+                "agent preflight has no callbacks or work");
+        return result.problem.issue;
+    };
+    require(attempt(agent({1}).from(fixture.initial)) == NavigationIssue::invalidInput,
+            "missing goal");
+    auto request = agentRequest(fixture, true);
+    request.in({});
+    require(attempt(request) == NavigationIssue::invalidSettings,
+            "explicit null current never inherits");
+    request = agentRequest(fixture, true);
+    request.planning({});
+    require(attempt(request) == NavigationIssue::invalidSettings,
+            "explicit null snapshot never inherits");
+    request = agentRequest(fixture, true);
+    request.usingProfile(agentProfile(fixture, false));
+    require(attempt(request) == NavigationIssue::unsupported,
+            "static-only profile never fabricates repair");
+    request = agentRequest(fixture, true);
+    builder.body({2}, fixture.current);
+    require(attempt(request) == NavigationIssue::invalidInput, "wrong body cannot be overwritten");
+    SearchRegistry search;
+    auto statics = agentBuilder(fixture).search(search);
+    require(statics.open(request, {22, 1}, work, fixture.memory).problem.issue
+                == NavigationIssue::unsupported,
+            "static plan refuses a distinct planning snapshot it cannot use");
+    auto missing = agentRequest(fixture, false);
+    builder = agentBuilder(fixture).search(fixture.registry);
+    require(attempt(missing) == NavigationIssue::invalidSettings,
+            "session needs explicit planning owner");
+}
+void agentResources() {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight);
+        auto request = agentRequest(fixture, true);
+        auto builder = agentBuilder(fixture).search(fixture.registry);
+        WorkBudget baseline(credits);
+        auto measured =
+            builder.openSession(request, {{22, 1}, {40, 1}, {41, 1}}, baseline, fixture.memory);
+        require(bool(measured.session), "measure agent session opening");
+        const auto opening = baseline.used();
+        measured.session.reset();
+        WorkBudget exact(opening), less(opening - 1);
+        auto pass =
+            builder.openSession(request, {{22, 1}, {40, 1}, {41, 1}}, exact, fixture.memory);
+        auto refused =
+            builder.openSession(request, {{22, 1}, {40, 1}, {41, 1}}, less, fixture.memory);
+        require(pass.session && !refused.session && less.used() <= opening - 1,
+                "exact then one less original session grant");
+        auto config = agentProfile(fixture);
+        auto disabled = config.repair->values();
+        disabled.search.maximumStates = 0;
+        config.repair = resolve(disabled);
+        request.usingProfile(config);
+        WorkBudget memory(credits);
+        require(!builder.openSession(request, {{22, 1}, {40, 1}, {41, 1}}, memory, fixture.memory)
+                     .session,
+                "zero search capacity not replaced by a hidden budget");
+        std::printf("agent %s opening=%llu requestBytes=%zu builderBytes=%zu\n",
+                    flight ? "Volume" : "Ground",
+                    static_cast<unsigned long long>(opening),
+                    sizeof(AgentPlanRequest),
+                    sizeof(NavigationBuilder));
+    }
+}
+void agentExecution() {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight);
+        auto request = agentRequest(fixture, true);
+        WorkBudget planning(credits), repair(credits), authority(credits), physics(credits);
+        auto result =
+            agentBuilder(fixture)
+                .search(fixture.registry)
+                .openSession(request, {{22, 1}, {40, 1}, {41, 1}}, planning, fixture.memory);
+        require(bool(result.session), "agent session physical opening");
+        ready(*result.session);
+        auto blocked = fixture.world(2, true);
+        fixture.publish(2, true);
+        auto changes = fixture.changes({40, 1}, {40, 2});
+        require(result.session->update(blocked, changes, {41, 2}, repair).accepted(),
+                "explicit native repair episode");
+        require(finish(*result.session).phase == NavigationSessionPhase::noPath,
+                "blocked world refuses");
+        WorkBudget reopen(credits);
+        auto fresh = fixture.world(3, false);
+        fixture.publish(3, false);
+        auto opened = fixture.changes({40, 2}, {40, 3});
+        require(result.session->update(fresh, opened, {41, 3}, reopen).accepted(),
+                "observed current world remains separate");
+        ready(*result.session);
+        Contacts contacts(flight);
+        ForceHost host(*fixture.current, contacts, {1}, fixture.initial, forceSettings(flight));
+        WorkContext context{physics, fixture.memory};
+        require(result.session->admit({42, 1}, authority).status
+                    == NavigationAdmissionStatus::ready,
+                "existing authority admitted explicitly");
+        auto begin = result.session->propose(host.observe({1}, context), .125);
+        require(begin && begin->command, "explicit Begin");
+        result.session->acknowledge(host.submit(*begin->command, context));
+        result.session->requestInterruption();
+        run(*result.session, host, context, ExecutionPhase::interrupted);
+        require(!host.snapshot().owner
+                    && result.session->execution()->authority == ExecutionAuthority::notOwned,
+                "observed stop frees the same native authority");
+    }
+}
+
 }
 int main(int argc, char** argv) {
     try {
@@ -1623,7 +1882,17 @@ int main(int argc, char** argv) {
             return 0;
         }
         require(argc == 2, "one session category");
-        if (category == "native")
+        if (category == "agent-composition")
+            agentComposition();
+        else if (category == "agent-ownership")
+            agentOwnership();
+        else if (category == "agent-validity")
+            agentValidity();
+        else if (category == "agent-resources")
+            agentResources();
+        else if (category == "agent-execution")
+            agentExecution();
+        else if (category == "native")
             native();
         else if (category == "native-dstar")
             native(searchAlgorithms::dStarLite);
