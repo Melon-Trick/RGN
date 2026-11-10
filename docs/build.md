@@ -10250,3 +10250,91 @@ Les dépendances check/StopRestart/ABI sont vérifiées par dry-run sans exécut
 la campagne globale. Steering utilisateur préservé. Les modèles hôtes non exposables dans
 les profils, l'entrée commune complète de reprise et les contextes mixtes/orientés
 restent ouverts dans T172 ; ce raccord ne ferme pas les obligations globales.
+
+
+<a id="common-profile-assembly"></a>
+## Assemblage de profil et configuration commune C/Java — T172 P36e3
+
+Qualification du 10 novembre 2026, implémentation `96203c038`.
+Les grands chaînages sont définis d'abord par les builders C++, puis représentés
+par les bindings. Cette unité complète leur configuration commune ; elle ne
+termine pas tout le DSL. [Décision, alternatives et sources](architecture.md#common-profile-assembly).
+
+Le transport possède une seule entrée rgnNavigationProfileAssemble, avec un DTO
+de setup agrégé. Les trois variantes Compose et RgnNavigationSteeringLayers
+sont retirés avec leurs consommateurs C/C++/Java. ABI **7**, probes C/FFM mises
+à jour et incompatibilité refusée avant navigation. Les exports PE et ELF
+contiennent Assemble et aucun des trois Compose. Les générations par OS
+contiennent Assembly, sans source résiduelle de l'ancien DTO. Les cinq anciennes
+fabriques sans consommateur Java quittent la whitelist ; leurs exports C encore
+consommés sont conservés. Les packages préexistants ne sont pas republiés.
+
+En Java, le builder composé propose common(NavigationSections, ConfigurationLimits)
+à la place de commonSteering. Il possède les valeurs et acquiert le choix natif.
+Les blocs communs complets sont construits avant la capture C++, dans le même
+NavigationSettings ; les couches profil/requête restent résolues exclusivement
+par le kernel. Une reprise commune reste COMMON dans les deux snapshots.
+Le remplacement d'un bloc retire ses données legacy inactives, sans désactiver
+la validation des couches réelles masquées par une autre couche.
+
+strategy/incremental communs sont exclusifs. Les ressources incrémentales communes
+ne créent pas une réparation ; famille/révision/ressources de repair restent
+explicites. ProfileComposition.Settings reçoit les deux caps globaux de suivi,
+maximumFollowingCandidates/maximumFollowingBytes, sans défaut implicite. La
+publication garde aussi le cap du bloc sélectionné. Le banc C vérifie qu'un cap
+local insuffisant refuse même si le cap global suffit. Zéro ne renouvelle rien.
+
+**80 entrées distinctes par OS**, toutes passantes sur Windows/Linux x64 :
+
+| Périmètre ciblé | Entrées | Comportements exercés |
+|---|---:|---|
+| Kernel C++ | 10 | Profil fluent et suivi : valeurs, ownership, validation, quotas, consommateurs |
+| Consommateurs C++ du binding | 10 | Profils de programme et phases : couches, permissions, vie, quotas, réalisation/continuation |
+| Contrats C | 32 | Section/profile/movement requests, steering de profil, Ground/Volume, contexte et arrêt |
+| JVM nouvelles catégories + ABI | 6 | Commun : valeurs, permissions, ownership, ressources, physique ; tailles/alignements/offsets et incompatibilité |
+| Régressions JVM directes | 22 | Composition/sections/programme/phases, Ground/Volume, contexte, reprise et afterStop |
+
+Les cinq catégories Common vérifient les snapshots principal/réparable,
+les substitutions atomiques, les permissions, une valeur invalide même masquée,
+le conflit stratégie/famille, les copies immuables, le remplacement et la
+consommation du builder. Les programmes migrés conservent leurs tests de fermeture
+de source, remplacement, GC et réentrance. La physique exerce Ground/Volume ×
+statique/LPA* : admission réelle, mouvement, déviation, reçu UNKNOWN puis freinage
+appliqué sous la politique commune. Aucun succès synthétique ni autorité remplacée.
+
+Le témoin commun Java mesure **178 crédits de travail**, **1 382 octets wire**
+et **128 octets de pic de table Following**, identiques sur les deux OS.
+Les limites exactes réussissent ; travail/wire/table moins un et candidats
+insuffisants ou nuls refusent. Ce sont des compteurs contractuels du témoin,
+pas une mesure RSS, de débit ou un nouveau budget implicite. Aucun gain CPU
+n'est revendiqué et aucune nouvelle campagne FlameGraph n'est justifiée par
+une modification de transport sans revendication de performance.
+
+Reproduction ciblée dans les arbres existants :
+- Kernel : CTest `^rgn.navigation-profile-(following-|fluent-)`.
+- C++ binding : `^rgn.java-(profile-steering-program-|steering-program-phase-)`.
+- C : `^rgn.java-(section-request-|profile-request-|movement-request-|profile-steering-(selection|physics|resources|lifetime|continuation)$|ground-contract$|volume-contract$|context-|stop-)`.
+- JVM : les cinq testProfileCommon{Values,Permissions,Ownership,Resources,Physics}Java,
+  testNativeAbiJava ; puis testProfileCompositionJava, testSectionRequestJava,
+  testProfileProgramJava, testSteeringRecipePhaseJava, testGroundJava,
+  testGroundSessionJava, testVolumeJava et les cinq catégories de chacun des
+  groupes testNavigationContext*Java, testProfileRecovery*Java, testStopRestart*Java.
+  Ces tâches sont dans :rgn-java-bindings. Les exclusions buildNative/generateFfm
+  ne s'appliquent qu'après construction/régénération effectivement réussies.
+
+Génération jextract 25 réussie sur les deux OS, avec JDK 25 et outils déjà présents.
+Sous Windows, le premier essai crash dans libclang ; diriger TEMP/TMP natifs vers
+le scratch canonique existant résout cet essai. Le task applique désormais ce
+réglage à son seul enfant. Il retire son output généré possédé avant génération,
+sans suivre les liens ; une erreur reste fatale. Pas de nouvelle copie SDK/cache.
+
+Format C++ 22.1.8 : **478 fichiers, zéro modification puis zéro écart**.
+Audit de nommage ciblé : **11/11 chemins modifiés parsés, zéro diagnostic** ;
+423 chemins hors périmètre, aucune couverture globale annoncée. Dix fichiers
+Java : tokens conservés et format idempotent ; pas de types qualifiés hors imports.
+Édition utilisateur docs/edgn/steering.txt conservée et exclue des commits.
+
+Les contextes mixtes/orientés, les modèles hôtes non exposés dans les profils,
+les autres écarts du grand DSL et les cinq obligations globales restent ouverts.
+remaining.md reste **17/22**. Aucune campagne Studio/Paper globale, modification
+Foxglove, nouvelle copie de package ou qualification générale n'est déduite.

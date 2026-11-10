@@ -13494,3 +13494,23 @@ natifs d'arrêt appliqué et survit aux anciens owners ; le connector partage un
 modèle du profil hôte et passe par la préparation commune. Nouvelle demande,
 ressources et admission restent explicites. [Preuves C/Java et limites](build.md#owned-stop-restart-binding),
 [décision sourcée](architecture.md#owned-stop-restart-binding).
+
+
+<a id="common-profile-assembly"></a>
+## Configuration commune et assemblage des bindings
+
+Le DSL reste natif : NavigationProfileBuilder compose les sous-chaînes,
+NavigationConfigurationBuilder possède les valeurs communes et résout les
+couches ; NavigationContext/AgentPlanRequest relient profil, corps, monde et but.
+Le raccord P36e3 construit une seule NavigationSettings commune avant cette
+capture existante. Il n'ajoute ni résolveur Java, ni couche, ni algorithme natif.
+Les profils principal/réparable conservent les origines et permissions du kernel.
+
+ABI 7 unifie l'entrée C d'assemblage et la façade Java common(...) expose les
+blocs communs complets, dont recovery. Les caps globaux de résolution de suivi
+sont publics, distincts des caps de conversion/publication par rôle. Les vues
+statiques et réparables gardent leurs sélections et ressources explicites.
+[Contrat et sources](architecture.md#common-profile-assembly),
+[qualification ciblée des deux OS](build.md#common-profile-assembly).
+Les contextes mixtes/orientés et les modèles hôtes non exposés demeurent ouverts ;
+le grand DSL n'est pas déclaré entièrement disponible.

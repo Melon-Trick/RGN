@@ -4200,3 +4200,14 @@ ABI 7 explicite, quatre probes/exports à adapter si nécessaires ; vérifier
 l'absence des anciennes variantes Compose et du DTO spécialisé dans les sources,
 builds, whitelists et tests. Archives historiques docs conservées comme preuves
 anciennes, sans annoncer compatibilité de release. Pas de Studio/Paper global.
+
+
+Résultat P36e3 (10 novembre 2026) : **80 entrées distinctes par OS** qualifiées
+(10 C++ kernel, 10 C++ binding, 32 C, 28 JVM), sans campagne globale.
+[Commandes, preuves et limites](../../docs/build.md#common-profile-assembly).
+Commun Java : travail 178, wire 1382, table Following 128 octets ; limites
+exactes puis insuffisantes et zéro, cap global et cap local distincts.
+ABI 7/probes/exports et génération jextract 25 vérifiés sur les deux OS ;
+anciennes variantes Compose/DTO retirées. Format C++ 478 fichiers sans écart ;
+nommage 11/11 chemins touchés parsés, zéro diagnostic, 423 hors périmètre.
+Dix Java formatés avec garde tokens/idempotence ; édition steering préservée.
