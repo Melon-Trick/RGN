@@ -31,6 +31,9 @@ le chaînage autonome des requêtes sans recopier providers ou registries par ag
 Son [transport C de contexte et requête](docs/build.md#native-context-transport)
 partage maintenant le setup Ground/Volume entre plans. La [chaîne Java native](docs/build.md#java-native-context-chain)
 expose ces mêmes owners, snapshots et quotas, avec callbacks conservés jusqu'à fermeture.
+La [composition générale capturée C/Java](docs/build.md#captured-source-composition-binding)
+expose les domaines optionnels, ports/transferts arbitraires et le sampler par corps
+multi-états, sous les plafonds natifs explicites (ABI 8).
 Le [suivi fluent C++](docs/kernel.md#native-profile-following-chain) possède
 clés, poids et axes, avec le cap de raccord de guide existant. La
 [politique de reprise native](docs/kernel.md#native-recovery-policy) ajoute les
@@ -44,7 +47,7 @@ expose les sous-chaînes natives et leurs diagnostics.
 Le [raccord afterStop C/Java](docs/build.md#owned-stop-restart-binding) possède
 la preuve d'arrêt et partage le modèle de connector déjà résolu, avec nouvelle
 requête/admission explicites. L'[assemblage commun typé C/Java](docs/build.md#common-profile-assembly)
-expose aussi la reprise commune avec **ABI 7**, sous les mêmes owners et quotas
+expose aussi la reprise commune sous les mêmes owners et quotas
 natifs. Les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds)
 exposent les services de pose/suivi live et de snapshot sous les mêmes owners.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) peuvent
@@ -54,8 +57,9 @@ prépare maintenant Ground/Volume et leurs transferts par le même service pour
 les plans et sessions. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
 utilisent ce même service natif, comme les [entrées historiques sans profil](docs/build.md#raw-composition-transport).
 Le transport mixte ne construit plus de graphe ; les modèles immuables partagés
-gardent leurs générations distinctes. La surface générale à ports/contexte et
-les modèles hôtes non exposés restent ouverts.
+gardent leurs générations distinctes. La surface générale à ports/contexte est
+maintenant exposée en C/Java dans son lot ciblé ; les modèles hôtes non exposés
+et le reste du grand DSL restent ouverts.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)

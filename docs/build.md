@@ -10864,3 +10864,78 @@ La surface générale à ports arbitraires/contexte et les modèles hôtes non e
 restent à raccorder dans les bindings. T172 et l'objectif global restent ouverts,
 backlog **17/22**. L'ancien DTO à deux transferts n'est pas présenté comme toute
 la composition native ; aucune qualification de gameplay ou complétude continue.
+
+<a id="captured-source-composition-binding"></a>
+## Composition capturée C/Java — T172 P36f3
+
+Le transport expose la composition native générale dans les mêmes contextes,
+requêtes, plans et sessions. Domaines optionnels, rôles de mouvements, ports et
+transferts dirigés ne dépendent plus du DTO historique à deux liens. Le provider
+Ground est acquis par corps avec token de politique immuable et buffer multi-états
+sous deux plafonds publics. Les IDs des ports et les statistiques sont lus depuis
+la session/le plan natifs. [Contrat](kernel.md#captured-source-composition-binding),
+[décisions, alternatives et trois sources indépendantes](architecture.md#captured-source-composition-binding).
+
+Validation le 10 novembre 2026, arbres et installations existants :
+
+- C Windows/Linux : cinq nouvelles entrées `^rgn[.]java-composition-` (journeys,
+  ownership, resources, frames, repair), plus les cinq `java-context-*` et
+  `java-mixed-contract`, soit **11/11 par OS**.
+- JVM Windows/Linux : cinq `testSourceComposition{Journeys,Ownership,Resources,Frames,Repair}Java`,
+  cinq `testNavigationContext{Values,Ownership,Journeys,Resources,Epochs}Java`,
+  `testMixedJava` et `testNativeAbiJava`, soit **12/12 tâches ciblées par OS**.
+  Les tâches de build natif sont exclues de ces commandes après compilation
+  explicite des bibliothèques/probes ; aucun ancien binaire de package utilisé.
+- ABI **8** : neuf nouveaux records comparés aux tailles/alignements/offsets C,
+  callbacks/symboles générés par jextract 25 local, ancienne bibliothèque refusée
+  avant navigation. Les layouts existants ne sont pas modifiés.
+- Memcheck 3.22.0, contrat C `repair` Linux : **0 erreur**, **0 octet/0 bloc** à la
+  sortie, **2 894 allocations et libérations**, **857 374 octets alloués au total**.
+  Cela vérifie ce trajet et ses owners, pas tous les hosts ni toutes les phases.
+- clang-format **22.1.8** : write puis check, **484 fichiers C/C++ possédés, zéro
+  à formater** ; six fichiers C/C++ modifiés couverts par les quatre unités de
+  compilation ciblées, zéro diagnostic clang-tidy, aucun fichier modifié non parsé.
+  **437 autres fichiers hors du sous-ensemble parsé** : aucun audit global annoncé.
+  Les cinq nouveaux fichiers Java sont aussi dépliés avec 22.1.8 en langage Java,
+  layout LLVM quatre espaces/100 colonnes, imports/commentaires préservés et
+  garde-fou espaces seuls. La configuration C++ du dépôt reste inchangée.
+
+Les cinq catégories vérifient des comportements différents :
+
+1. Six ports, trois transferts, profils A*/Dijkstra, deux corps/politiques et deux
+   états par point. Le corps 43 refuse le premier transfert et emprunte le second.
+   Les tables d'entrée modifiées après création ne changent pas le contexte.
+   Java intègre les commandes réellement observées jusqu'à arrivée et libération.
+2. Fermeture refusée pendant les dérivés, relecture après refus, réentrance et
+   causes Java conservées. Politique invalide, count excessif, flags incomplets,
+   exceptions et unsupported n'activent aucune alternative cachée. Une clé de rôle
+   inconnue est refusée avant sampling ; un rôle vide conserve zéro mouvement
+   intra-domaine et le témoin est NO_PATH, sans activation du catalogue.
+3. Travail d'ouverture, capture retenue et wire exacts/moins un, quotas de source
+   retenu/scratch exacts/moins un, overflow et limites zéro. Refus de conversion
+   avant les requêtes host quand le défaut est décidable. Le témoin Windows donne
+   setup **141 115 crédits**, capture peak **1 756 octets**, planning **7 378 crédits** ;
+   ce ne sont ni le RSS ni les coûts host complets.
+4. Domaines uniques Ground/Volume et mixte, endpoints locaux transformés une fois,
+   frame Volume tournée de 180° dans Java et comparaison indépendante des positions ;
+   états Volume avec support et quaternion nul refusés côté C.
+5. Copie bornée et sans écriture partielle des IDs qualifiés, réparation sous source
+   stable avec nouvelles versions de graphe/requête/snapshot, publication séparée
+   du monde courant et choix de l'autre transfert. Un reçu UNKNOWN bloque la
+   nouvelle admission et tout replay ; seule la réconciliation puis un arrêt
+   appliqué libèrent l'autorité existante.
+
+Commandes de sélection : voir tools/test/DEVELOPMENT.md. Les CMake Windows/Linux
+compilent `rgn_java_source_composition_contract`, les contrats directs de contexte/
+mixte, le probe de layout et le mismatch ; CTest reçoit les regex ci-dessus.
+Les tâches JVM consomment ces mêmes produits, sans paquet/SDK/cache supplémentaire.
+Le reformatage final Java ne change que les espaces ; compilation et parcours
+sont revérifiés sur les deux OS. Aucun test général, Studio, Paper ou profilage
+CPU n'est ajouté à cette tranche de transport. Aucune accélération n'est revendiquée.
+
+Les anciennes entrées et leurs consommateurs restent valides ; leurs helpers de
+capture/géométrie sont partagés avec le nouveau raccord, sans moteur parallèle.
+Aucune suppression de point d'entrée utilisé n'est justifiée par cet ajout.
+Les modèles hôtes non exposés et le reste du grand DSL restent ouverts. Backlog
+**17/22**, T172 et objectif global ouverts. Steering utilisateur inchangé, hors commit ;
+Foxglove, licences, FlameGraph et fixtures utiles conservés.

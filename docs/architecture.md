@@ -4201,3 +4201,74 @@ augmenter un cap après échec. La surface générale à ports arbitraires/conte
 les modèles hôtes non exposés restent au backlog.
 [Contrat](kernel.md#raw-composition-transport),
 [validation et limites](build.md#raw-composition-transport).
+
+<a id="captured-source-composition-binding"></a>
+## Composition capturée C/Java — T172 P36f3
+
+U19/U25 demandent les chaînages d'abord en C++ et leur véritable parité Java ;
+U03/U20 laissent les mouvements et la physique chez l'hôte. Le contexte capturé
+natif compose déjà Ground/Volume, ports et transferts arbitraires sous profil
+résolu. Le transport historique mixte à deux liens ne suffit pas à l'exposer.
+
+Le raccord réutilise ContextData/AgentData/Plan, NavigationBuilder::composition,
+capture et AgentPlanRequest. Les tables, clés et variantes sont copiées une fois
+par le capture natif ; conversion C et wire Java sont temporaires, sous leurs
+caps distincts. Geometry, registries et providers restent partagés. Aucun
+constructeur de graphe, solveur, cache d'agents ou exécuteur supplémentaire dans
+le binding. Les six limites de source sont transmises littéralement ; pas de
+constantes 4/2 ni de somme des plafonds héritée du DTO mixte historique.
+
+Le sampler historique renvoie un état sans corps. Le nouveau provider acquiert
+une révision de politique immuable pour le corps demandé, puis remplit un lot
+d'états sous capacité explicite. Le token n'est ni une adresse ni un handle de
+ressource acquise. L'hôte conserve ses politiques et leur sémantique pendant les
+dérivés ; aucun callback release ou cache global n'est requis. Le proxy natif
+possède le couple corps/politique, appelle les fonctions empruntées et applique
+les budgets/validations communs. maximumStatesPerSample et maximumConversionBytes
+bornent le buffer temporaire PMR ; zéro est un plafond réel. Compte excessif,
+flags incomplets, token invalide et exceptions deviennent des refus explicites,
+jamais une troncature annoncée READY. Les coûts/contrôles standards et les
+allocations du host ne sont pas inclus dans le payload PMR mesuré.
+
+La fermeture C/Java conserve le contrat existant : contexte/requête refusent de
+fermer tant qu'un dérivé les utilise. Une tentative refusée ne ferme donc pas
+l'Arena des upcalls. Le scope de classification Volume est synchrone ; seul le
+provider Ground est retenu. Les politiques d'échantillonnage, le planning snapshot
+et le monde courant restent distincts. Réparation et nouveau profil ne remplacent
+jamais une autorité engagée. Les IDs de ports viennent de NavigationSession,
+qualifiés par la source et dans l'ordre déclaré, sans inférence des IDs enfants.
+
+Java ajoute NavigationSourceComposition sous navigation/context et
+GroundSamplingProvider sous navigation/ground. Il réutilise les DTO de géométrie
+et le record Frame existants ; MixedWire accepte désormais un SegmentAllocator
+pour compter aussi ce frame dans le wire borné. Les méthodes publiques de
+statistiques et de copie des ports lisent le même owner natif. Pas d'algorithme
+ou de résolution de profil recopié en Java. Les listes de setup restent stables
+pendant la création synchrone ; les listes de résultats du host restent stables
+pendant leur callback. La configuration publiée est détenue par le capture.
+
+ABI **8** : les anciens layouts restent intacts, mais la nouvelle surface exige
+symboles/callbacks supplémentaires. Le loader compare rgnAbiCurrent ; le bump
+rejette une ancienne bibliothèque avant navigation. Header, manifests jextract,
+probes C/FFM et mismatch sont changés ensemble. Les installations locales
+JDK25/jextract et les builds existants sont réutilisés, sans téléchargement.
+
+Sources primaires indépendantes relues le 10 novembre 2026 :
+
+1. [JDK25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+   et [Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+   sont une même source indépendante : portée, confinement et durée de vie des
+   stubs, aucune exception traversant un upcall.
+2. [C++ Core Guidelines R.1 et I.26](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
+   motivent RAII, propriété explicite et frontière C ; elles ne prescrivent pas
+   nos DTO, nos caps ou notre numéro d'ABI.
+3. [SEI CERT ERR59-CPP](https://cmu-sei.github.io/secure-coding-standards/sei-cert-cpp-coding-standard/rules/exceptions-and-error-handling-err/err59-cpp/)
+   motive la traduction d'erreurs avant une frontière d'exécution incompatible.
+
+Alternatives rejetées : sampler lié au premier corps, un état imposé par point,
+factory de graphes, cache de politiques par agent, Arena globale, fermeture
+prématurée des callbacks, réécriture de l'ancien layout et nouveau backend Java.
+Les limites de modèle/capacité du kernel restent applicables. Ce raccord ne
+prouve ni tous les modèles hôtes C/Java, ni le DSL complet, ni le produit entier.
+[Contrat](kernel.md#captured-source-composition-binding) ;
+[validation ciblée](build.md#captured-source-composition-binding).

@@ -13703,3 +13703,50 @@ La surface générale à ports arbitraires/contexte et les modèles hôtes non e
 restent à raccorder dans les bindings.
 [Décisions et sources](architecture.md#raw-composition-transport),
 [preuves et limites](build.md#raw-composition-transport).
+
+<a id="captured-source-composition-binding"></a>
+### Composition générale des sources depuis C et Java
+
+Le DSL C++ reste le propriétaire de NavigationSourceComposition, du capture et
+de la préparation des plans/sessions. rgnNavigationContextComposition et
+NavigationContext.composition exposent ce même service. Les domaines sont
+optionnels, avec rôles par clés de mouvement, variantes, frame du Volume,
+ports à état complet et transferts dirigés par indice/clé/durée. Les domaines
+initial/terminal sont explicites. La sélection de mouvement vient du profil,
+pas d'une activation automatique du catalogue ni de l'ordre des déclarations.
+
+GroundSamplingProvider acquiert une politique immuable pour le corps de chaque
+ouverture, puis peut émettre plusieurs états par point Ground. Le point est dans
+le repère commun, le couple corps/révision est transmis au host. Les quotas
+maximumStatesPerSample/maximumConversionBytes bornent la conversion ; token
+invalide, count excessif, flags non initialisés, refus et exceptions sont explicites.
+Les fonctions et données du provider restent valides jusqu'à destruction de tous
+les dérivés. L'Arena Java reste ouverte après une fermeture refusée. Le classifier
+Volume est consommé pendant la création du contexte uniquement.
+
+Les ports et endpoints Volume sont locaux au frame choisi ; Ground et séquence
+physique sont communs. Pas de snap. Les contraintes de round-trip du kernel sont
+conservées. Chaque source et chaque monde garde sa révision ; changer le planning
+snapshot n'annonce pas que le host a observé le nouveau monde courant.
+
+rgnPlanSourceComposition / sourceComposition() donnent les statistiques immuables
+d'ouverture du service natif, pas le RSS ou une mesure en cours d'exécution.
+rgnSessionSourcePorts / copySourcePorts(ids, maximumWireBytes) copient les IDs
+qualifiés par la source, dans l'ordre des ports déclarés. Capacité insuffisante :
+compte requis/source disponibles, aucun ID écrit, aucun retry. Il appartient au
+publisher de décrire toutes les incidences affectées ; ces IDs ne sont pas une
+preuve de couverture géométrique ni un mapping de remesh. Une réparation garde
+la source stable et publie de nouvelles versions de graphe, requête et snapshot.
+
+La conversion C coûte O(P+T+R+K+V) pour P ports, T liens, R clés de rôle, K octets
+de clés et V variantes, avec O(P+T+R+V) records temporaires sous inputBytes. Le
+capture possède ses tables une fois sous son propre cap. Le buffer de sampling
+coûte O(C+M) pour C places et M états émis, O(C) mémoire temporaire et aucun buffer
+retenu. La copie des IDs coûte O(P), sans requête du monde. Allocateurs, contrôles,
+modèles/providers, géométrie et travail host ont leurs bornes séparées.
+
+ABI 8 requise avec layouts nouveaux additifs. Les entrées historiques restent
+consommatrices du même kernel ; ce n'est pas une réintroduction de l'ancien moteur.
+Les modèles hôtes non exposés et le reste du grand DSL restent ouverts.
+[Décisions et trois sources indépendantes](architecture.md#captured-source-composition-binding),
+[preuves et limites](build.md#captured-source-composition-binding).
