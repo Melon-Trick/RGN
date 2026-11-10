@@ -13334,3 +13334,69 @@ orientées/avoidance de pont, ni le restart statique depuis une configuration
 principale non conservée par la session réparable. Il ne ferme pas le grand DSL.
 [Décision et sources](architecture.md#native-recovery-policy),
 [preuves ciblées](build.md#native-recovery-policy).
+
+<a id="engaged-phase-retarget"></a>
+## Reprise du suffixe engagé — P36c3
+
+La politique native peut sélectionner rejoinDuringPhase dans
+NavigationRecoverySettings, transmis par la même chaîne execution/recovery du
+profil. L'option est désactivée par défaut ; il faut aussi une enveloppe rejoin,
+un suivi qui autorise la reprise et un modèle qui atteste permitsRetarget.
+
+```cpp
+recovery.rejoinDuringPhase = true;
+builder.execution(executionLimits).recovery(recovery).end();
+```
+
+Sur petite déviation, MovementExecution réutilise l'état de référence déjà
+échantillonné par compare pour vérifier les erreurs publiques position/vitesse.
+Une observation à la mauvaise date, un contact/hostState incohérent ou une erreur
+hors enveloppe conserve l'interruption. Les temps du suffixe et de son deadline
+doivent être exactement représentables : aucune date n'est réécrite ou durée
+augmentée pour masquer un arrondi. Une déviation dans un reçu appliqué peut aussi
+conserver le propriétaire jusqu'à la préparation du prochain propose explicite.
+
+algorithms/phase_retarget.cpp prépare une seule portion depuis l'état observé,
+avec même modèle/corps/endpoint complet et durée restante. La permission de
+Following partage la recherche de modèles autorisés et ne franchit aucune
+jonction fixe. La préparation valide le corps entier, les événements et le coût
+sous le même grant cumulatif, puis demande la capacité pure du modèle.
+
+MovementModel::permitsRetarget(active,elapsed,replacement) refuse par défaut.
+L'interpréteur cubique sans transfert de vitesse ni pose variable l'autorise
+seulement sous identité des sources/modèles, endpoint/deadline, contact constant,
+état hôte constant et absence d'impulsions. PoseInterpreter et SampledModel gardent
+le refus, même quand les seuls endpoints semblent compatibles ; un modèle opaque
+ne reçoit pas cette capacité par inférence. Les changements de contact takeoff,
+impulsions et passivité ne sont pas rendus supportés par ce lot.
+
+La commande retarget est distincte de transition : begin est l'ancien elapsed,
+end vaut zéro dans la portion nouvelle. Le candidat actif reste l'ancien jusqu'au
+reçu appliqué ; mouvementIndex et échéance globale ne changent pas. Après reçu,
+seule l'origine de temps locale avance. Inconnu garde la commande et l'autorité
+inconnue, sans resubmit ; refus garde l'ancien mouvement et demande arrêt. Une
+erreur signalée après effets conserve le nouveau mouvement comme fait ; une
+interruption demandée pendant l'inconnu vise ce qui a réellement été appliqué.
+
+ForceHost réalise cette opération avec ses forces, checks et publication déjà
+présents. Le contrôle est conservé ; aucun déplacement, changement de vitesse ou
+événement initial n'est appliqué à la jonction. Le target peut refuser avant effets
+pour ses propres capacités/budgets. Régional/coordination/groupe/local/protection,
+pose/actuateur angulaire et modèles incompatibles gardent leurs refus explicites.
+Ce lot n'annonce pas de correction des engagements ORCA ou de leurs permis.
+
+La décision conserve O(1) état et réutilise le sampling de comparaison. Une
+préparation et son scratch restent bornés ; permission indexée O(log M), puis
+coûts modèle/monde/trajectoire comptés séparément. Ni guide ni recherche copiés,
+aucun owner ou budget nouveau. La continuité attestée porte sur position/vitesse
+observées ; les états actuels ne prouvent pas accélération/jerk continus. Les
+problèmes de ces modèles restent des capacités à construire, pas une garantie
+importée d'un algorithme de robot industriel.
+
+Le tag retarget est ajouté aux catalogues C++/C/Java et à la liste jextract.
+Les layouts C restent inchangés ; les consommateurs C++ doivent être reconstruits.
+L'hôte Java de test refuse explicitement le nouveau kind sans effets : il ne simule
+pas un actuateur absent. La sélection fluide de cette politique et ses diagnostics
+restent natifs en attendant le raccord C/Java, sans algorithme dupliqué en Java.
+[Décision et sources](architecture.md#engaged-phase-retarget),
+[qualification ciblée](build.md#engaged-phase-retarget).

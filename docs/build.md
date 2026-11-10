@@ -9724,3 +9724,84 @@ Git diff --check conforme ; steering utilisateur préservé, SHA256
 [décision, alternatives et quatre sources indépendantes](architecture.md#native-recovery-policy).
 Raccord générique en phase, restart statique nécessitant le profil principal et
 parité des nouvelles chaînes C/Java restent ouverts ; aucune case globale fermée.
+
+<a id="engaged-phase-retarget"></a>
+## Reprise d'une phase engagée — P36c3
+
+Qualification ciblée du 10 novembre 2026. Le noyau prépare maintenant un suffixe
+sous le propriétaire existant, avec opt-in de profil et permission de modèle/policy,
+endpoint et échéance conservés. La préparation n'est pas l'application : le reçu
+reste le point de publication. [Contrat et limites](kernel.md#engaged-phase-retarget),
+[décision et quatre sources primaires](architecture.md#engaged-phase-retarget).
+
+| Contrôles distincts | Windows x64 | Linux x64 |
+| --- | --- | --- |
+| Retarget, recovery-policy et following natifs | 16/16 | 16/16 |
+| ForceHost : stopping, capabilities, validity, resources | 4/4 | 4/4 |
+| C : Ground et cinq section-request | 6/6 | 6/6 |
+| JVM : NativeAbiContract et GroundContract | 2/2 | 2/2 |
+
+Cinq catégories natives nouvelles :
+
+- journeys : plans/sessions, Ground/Volume ; plusieurs perturbations dans la
+  première phase puis une dans la dernière. Application sans déplacement ou
+  changement de vitesse à la jonction, même owner, index et date globale d'arrivée.
+- capabilities : modèle opaque sans opt-in, programmes à impulsions déjà
+  appliquées et suffixe physiquement irréalisable malgré enveloppe permissive.
+  Le banc d'événements déclare explicitement la capacité kicks de son monde ;
+  son interdiction par défaut avait d'abord refusé la préparation du test.
+  Aucun garde produit n'est supprimé pour faire passer ce cas.
+- receipts : inconnu sans resubmit, interruption pendant l'inconnu, refus hôte
+  avant effets et problème après effets. L'arrêt vise le candidat réellement
+  appliqué. Une perturbation physique rapportée dans un reçu d'advance peut
+  préparer le suffixe sur le prochain propose, puis arriver sans arrêt.
+- resources : travail mesuré, quota exact puis un crédit insuffisant, même grant
+  cumulatif, aucune nouvelle table PMR retenue par le suffixe.
+- epochs : révision de modèle ou monde périmée et observation ancienne ; aucun
+  remplacement ne peut être publié depuis ces entrées.
+
+Sélection du noyau :
+
+```text
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]navigation-(retarget-|recovery-policy-|following-)"
+```
+
+Les consommateurs directs rgn.studio-force et les cibles C
+rgn_java_contract, rgn_java_section_request_contract, rgn_java_profile_layout et
+rgn_java_abi_mismatch sont reconstruits dans les arbres existants. FFM est
+régénéré avec jextract 25 local réutilisé dans
+build/gradle/products/rgn-kernel/binding-probe/tools/{windows,linux}/jextract-25 ;
+aucun téléchargement, nouvel SDK ou paquet d'intégration. Les deux tâches JVM
+sont testNativeAbiJava et testGroundJava, après compilation, avec buildNative et
+generateFfm exclus seulement quand ces prérequis sont déjà finalisés.
+
+La régression Java révèle aussi une dette du vérificateur ABI : profile_layout.c
+imprimait sept lignes nommées de composition en plus des quinze valeurs historiques,
+mais le lecteur tentait de tout convertir en nombres. Le lecteur vérifie maintenant
+strictement toutes les lignes (nombre, noms, tailles, alignements, offsets) contre
+FFM, sans ignorer le suffixe. Le catalogue de décodage Java est complété avec le
+tag retarget ; son garde de complétude reste actif. Le test compare également le
+tag C généré et l'enum Java, et conserve le refus d'une bibliothèque ABI incompatible.
+Aucun layout C ne change. L'hôte Java de test refuse ce kind sans effets tant que
+son actuateur n'existe pas ; l'activation de la politique reste native, sans
+présenter cette régression comme sa parité physique Java.
+
+Mesure comparable du banc resources sur chaque OS : préparation du suffixe
+19 crédits, delta PMR retenu 0 octet. Le quota exact passe, un crédit manquant
+refuse et demande interruption ; physique hôte, sampling/contexte conservé,
+allocateur, données externes et RSS restent des coûts distincts. Ce résultat est
+celui de ce scénario et de ces bornes, pas un gain CPU ni une qualification à
+un million d'agents. Aucun nouveau profil/rapport disque implicite ou campagne
+Studio/Paper générale n'est produit par ce lot.
+
+Clang-format 22.1.8 write/check : 473 C++ possédés, zéro écart final. Audit ciblé :
+onze chemins C++ modifiés parsés par six unités, zéro diagnostic/non parsé ;
+393 autres chemins hors audit. Les quatre Java modifiés sont formatés avec
+conservation des tokens et contrôle d'idempotence (table ExecutionWire seulement
+sur sa zone modifiée). Git diff --check conforme. Steering utilisateur inchangé,
+SHA256 611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+Raccords protégés/coordonnés/régionaux, pose/actuateurs discrets, continuité en
+accélération/jerk, redémarrage explicite et nouvelles chaînes C/Java gardent leurs
+contrats et qualifications à terminer. Le grand DSL T172 et le backlog 17/22
+restent ouverts ; aucune obligation globale fermée par ce seul lot.

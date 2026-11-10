@@ -10,162 +10,102 @@ unité ne ferme ni cet objectif ni une obligation globale non démontrée.
 
 ### Contexte et résultat visé
 
-U19/U25 demandent les grands chaînages définis d'abord en C++, puis de vrais
-bindings Java : corps hôte, mouvements sélectionnés, routing/réparation,
-smoothing ordonné, steering multi-axes, évitement, reprise, limites et ouverture
-agent/monde/but. U04/U07 imposent configurations communes/par profil et ressources
-publiques ; U20 garde les mouvements chez l'hôte. Les conditions composent les
-services réels. La physique et l'admission restent natives ; Java transporte.
+U19/U25 imposent les grands chaînages définis d'abord en C++, puis exposés par
+les vrais bindings Java : corps hôte, mouvements sélectionnés, routing/réparation,
+smoothing ordonné, steering/gardes/axes, évitement, reprise, limites et ouverture
+agent/monde/but. U04/U07 conservent configuration commune/par profil et quotas
+publics ; U20 garde mouvements et requêtes physiques chez l'hôte. Composer des
+services réels, pas des callbacks opaques d'action ni une deuxième IA générale.
 
-Le contrat présent est documenté dans les propriétaires existants :
-[profil et suivi natifs](docs/kernel.md#native-profile-following-chain),
-[requête native](docs/kernel.md#native-agent-request),
+Les propriétaires documentaires décrivent le contrat présent :
+[profil/suivi natifs](docs/kernel.md#native-profile-following-chain),
+[requête](docs/kernel.md#native-agent-request),
 [contexte capturé](docs/kernel.md#native-navigation-context),
 [politique de reprise](docs/kernel.md#native-recovery-policy),
-[décision sourcée](docs/architecture.md#native-recovery-policy) et
-[preuves ciblées](docs/build.md#native-recovery-policy).
-Ces preuves ne ferment pas le grand DSL ; [remaining](remaining.md) reste 17/22.
-L'objectif global reste actif, avec ses cinq obligations larges.
+[suffixe engagé](docs/kernel.md#engaged-phase-retarget),
+[décisions sourcées](docs/architecture.md#engaged-phase-retarget) et
+[qualification ciblée](docs/build.md#engaged-phase-retarget).
+Ces preuves ne ferment pas T172 ; remaining.md reste 17/22, avec cinq obligations
+larges. Le grand chaînage complet, sa parité et le produit entier restent l'objectif.
 
-### Action courante — P36c3 — reprise sûre d'une phase engagée
+### Action courante — P36c4 — redémarrage explicite et entrées conservées
 
-#### Problème actuel vérifié
+#### Problème à résoudre
 
-La politique native execution(limites).recovery(politique).end() possède ses
-seuils et ses continuations. Le pont ordinaire ne fonctionne qu'aux jonctions
-admissibles. En cours de phase, une déviation dépassant les tolérances de mesure,
-même dans l'enveloppe comportementale rejoin, déclenche l'arrêt. Ce refus est
-sûr, mais ne répond pas encore à la reprise fluide des petites perturbations.
-Les tests actuels attestent cette limite, sans en faire une réussite produit.
+Après stop confirmé, reanchorFromStop réutilise la stratégie/session courante
+avec observation fraîche, ancrage/connector, version et grant explicites. Une
+stratégie sans départ mobile ou un remesh sans mapping peut exiger requiresRestart.
+Le choix stopThenReplan ne doit pas devenir une promesse vide face à ce résultat.
 
-Le contrat MovementCommandTarget de execution.h autorise transition seulement
-après l'extrémité précédente. MovementEngagement décrit une phase appliquée ;
-son maintien ne prolonge ni l'autorité ni la validité du modèle. Une simple
-modification de canRecover pour accepter un milieu de phase violerait donc le
-contrat de l'hôte. Chercher une capacité réelle de raccord, pas supprimer ce garde.
+La session possède sa configuration sélectionnée, souvent repair, pas
+nécessairement la configuration principale du profil. Ce constat n'impose PAS
+à lui seul de retenir le profil principal : un nouveau solveur avec la même
+configuration de réparation ou une nouvelle requête native possédée peuvent
+être la bonne composition. Auditer le vrai besoin avant d'ajouter un owner,
+un snapshot dormant, un callback opaque de redémarrage ou une API de façade.
 
 #### Prochaine action concrète
 
-1. Auditer execution.{h,cpp}, guide_recovery, MovementEngagement,
-   SteeringExecution, les hôtes ForceHost et les consommateurs/transport C.
-   Cartographier observations reçues, temps de phase, durée restante, effets
-   initiaux/terminaux, contacts et impulsions. Vérifier ce qui est substituable
-   pendant une phase, avec preuve d'arrêt/refus conservée. Lire les comportements
-   équivalents déjà utilisés en Studio ; aucun ancien owner à restaurer.
-2. Confronter au moins trois sources primaires indépendantes pertinentes sur
-   suivi avec dynamique, contrôle/replanification et remplacement/effets atomiques.
-   Distinguer correction de tracking, nouvelle trajectoire sous la même autorité
-   et nouvelle recherche. Consigner ici décision, justification, alternatives,
-   limites et coûts avant code. Ne pas importer le modèle voiture d'un papier
-   comme garantie sur les mouvements déclaratifs génériques.
-3. Choisir le raccord minimal dans les owners présents : observation fraîche,
-   enveloppe publique distincte des tolérances, préparation physique du corps
-   complet et conservation des événements/fences/capacités. Si le remplacement
-   engagé exige une capacité hôte supplémentaire, la rendre explicite, refusée
-   avant effets quand absente, sans changer silencieusement transition. Les reçus
-   inconnus retiennent le mouvement réellement possible et son propriétaire.
-   Une préférence ORCA/steering ne remplace jamais cette preuve physique.
-4. Préserver arrêt/replan/attente comme repli honnête pour modèle/contact/temps
-   incompatible, source périmée, quota insuffisant, coordination/régional sans
-   autorisation ou modification d'un événement irréversible. Ne pas annoncer un
-   support générique en n'autorisant qu'un cas hôte caché. Exposer les capacités
-   effectivement prouvées et conserver les autres dans le périmètre restant.
+1. Lire Session/change/reanchorFromStop, NavigationBuilder/openSession,
+   AgentPlanRequest/NavigationContext et les contrats des trois familles de
+   sessions incrémentales. Cartographier les factories/registries effectivement
+   détenues, snapshots de planning et monde courant, source/identités canoniques,
+   profil principal/réparation, demandes et grants. Examiner aussi les hôtes
+   Studio qui redémarrent déjà ; ne pas créer un troisième chemin de planning.
+2. Distinguer nouvel épisode, nouveau départ dans le même graphe et nouveau
+   problème sans mapping. Confronter les contrats de recherche et de propriété
+   à au moins trois sources primaires indépendantes pertinentes ; documenter
+   ici décision, alternatives, limites et coût avant code. Les algorithmes
+   incrémentaux ne confèrent ni ancrage géométrique, ni mapping, ni autorité.
+3. Définir la reprise explicite minimale dans les owners existants : preuve
+   d'arrêt appliqué, observation fraîche, source/capacités requises, nouvelles
+   versions/grants et plan préparé avant admission distincte. Ne pas remplacer
+   une autorité engagée/inconnue, réutiliser ses grants ou choisir silencieusement
+   une stratégie principale que la session n'a pas conservée. Une configuration
+   déjà suffisante doit être partagée, pas clonée pour rendre l'API commode.
+4. Implémenter et exposer un résultat réel : reprise lorsque les entrées sont
+   disponibles, refus typé qui précise les entrées manquantes sinon. Aucun
+   budget remis à zéro implicitement, boucle de retry, faux chemin ou succès
+   produit fondé seulement sur un enum/struct ajouté. Un remesh incompatible
+   garde son exigence de nouvelles identités et de nouveau problème.
 5. Avant tests, définir trois à cinq catégories ciblées dans
-   tools/test/DEVELOPMENT.md : petites/grandes perturbations avant et après reçu,
-   physique/contacts/événements, capacités et sources, quotas exacts/insuffisants,
-   autorité/refus/reçus inconnus jusqu'à arrivée ou arrêt Ground/Volume.
-   Réutiliser les builds existants ; régressions directes seulement. Commenter
-   tout gain avec complexité et preuves comparables ; aucun benchmark global
-   ni artefact disque implicite pour cette tranche.
+   tools/test/DEVELOPMENT.md : entrées/versions/capacités, propriété et fermeture,
+   exact/insuffisant, barrière stop/reçus/admission et parcours Ground/Volume.
+   Réutiliser arbres et artefacts ; régressions directes seulement. Supprimer
+   ensemble les chemins remplacés après audit de leurs consommateurs ; ne pas
+   retirer un contrat encore utilisé pour réduire artificiellement la preuve.
 
-#### Décision avant code — P36c3
+#### Frontières et suite à conserver
 
-- D1 : ajouter rejoinDuringPhase, faux sans opt-in, à NavigationRecoverySettings.
-  La section execution du profil reste propriétaire. Réutiliser l'échantillon de
-  comparaison pour l'enveloppe position/vitesse, à l'instant confirmé, sans second
-  sampling pour classer, seuil caché ou renouvellement du budget.
-- D2 : commande retarget distincte de transition : begin contient l'ancien elapsed,
-  end=0, owner/modèle/corps/endpoint complet inchangés, durée restante exactement.
-  Préparer physiquement depuis l'état observé, sans sauter de phase/fence/événement.
-- D3 : capacité pure O(1) MovementModel::permitsRetarget(active,elapsed,replacement),
-  refusée par défaut. L'interpréteur stateless sans transfert impulsionnel, takeoff
-  ou pose peut l'attester ; modèle opaque/discret/pose reste opt-in. Ajouter
-  MovementPhasePolicy::permitRetarget refusé par défaut. Following partage sa
-  recherche de modèles autorisés, sans franchir de jonction. Le target vérifie
-  cette opération à l'application ou refuse avant effets ; le profil ne lui
-  confère pas une capacité d'actuation.
-- D4 : seul le reçu appliqué remplace le candidat et décale son origine locale ;
-  movementIndex/deadline restent inchangés. Inconnu conserve candidat précédent,
-  commande et autorité inconnue, sans resubmit ; refus conserve l'ancien mouvement
-  et demande stop. Une interruption pendant le reçu vise le mouvement réellement
-  appliqué ensuite. Une erreur après effets ne peut prétendre annuler les effets.
-- D5 : ForceHost réutilise ses forces/contrôles existants pour cette transaction,
-  sans seconde physique ni nouvelle impulsion initiale. Refuser régional/coordonné/
-  local/groupe, passivité, pose, contacts ou modèles non supportés. Ajouter le kind
-  aux catalogues de transport et à l'enum Java, sans changer les layouts C. L'option
-  de profil reste native jusqu'au raccord fluent C/Java ; pas d'activation implicite.
-
-Calcul dans algorithms/phase_retarget.cpp, mécanismes partagés dans detail/ et
-mêmes owners. Une tentative, espace retenu O(1), scratch physique borné ; permission
-indexée O(log M), hors coûts modèle/monde comptés au même grant. Pas de copie du
-guide/recherche. Continuité depuis position/vitesse observées, pas promesse de
-continuité en accélération/jerk que les modèles actuels ne décrivent pas tous.
-
-Alternatives rejetées : élargir silencieusement transition ; publier avant reçu ;
-inférer la capacité d'un nom ou des seuls endpoints d'un modèle opaque ; recalculer
-tout le chemin ; nouveau contrôleur de reprise. Les capacités absentes gardent le
-repli arrêt, sans les retirer du périmètre restant.
-
-Sources primaires indépendantes consultées le 10 novembre 2026 :
-
-1. [ROS 2 Control, Trajectory Replacement, rolling](https://control.ros.org/master/doc/ros2_controllers/joint_trajectory_controller/doc/trajectory.html#trajectory-replacement) :
-   ancrage temporel et préfixe exécuté. Documentation de développement, sans
-   garantie sur les contacts/corps RGN ; aucune dépendance ROS ajoutée.
-2. [Berscheid et Kröger, RSS 2021](https://arxiv.org/pdf/2105.04830) : génération
-   depuis l'état courant sous contraintes. Son modèle accélération/jerk n'est pas
-   importé ; aucune optimalité ou régularité d'ordre trois revendiquée.
-3. [Fox, Burgard et Thrun, 1997](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) :
-   atteignabilité, préférence et repli physique restent distincts. Le modèle
-   synchro-drive ne valide pas les mouvements génériques RGN.
-4. [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-   invariants de publication/refus ; validation et effets inconnus ne sont pas
-   un rollback de l'autorité.
-
-Qualification avant tests : cinq catégories retarget-{journeys,capabilities,
-receipts,resources,epochs}, perturbations Ground/Volume, endpoint/deadline,
-physique/événements/target refusés, inconnu/interruption, quotas exacts/insuffisants,
-versions. Régressions directes recovery-policy/following/ForceHost et commande.
-
-#### Frontières de suite à conserver
-
-- La session conserve sa configuration sélectionnée, souvent repair, sans
-  snapshot principal. Un restart statique à partir du profil principal doit
-  d'abord définir les entrées réellement détenues ; ne fabriquer ni configuration,
-  ancrage canonique, mapping de remesh ou grant pour simplifier la reprise.
-- Contexte, suivi fluent et politique execution/recovery ne sont pas encore
-  exposés par les nouvelles chaînes C/Java. Les entrées directes existantes
-  restent des consommateurs conservés, pas une preuve de parité de ces proxies.
-  Exposer ensuite les mêmes capacités/quotas/diagnostics natifs, sans dupliquer
-  d'algorithmes ni introduire un DSL seulement Java.
-- Les compositions de smoothing/steering, profil commun/individuel/requête,
-  permissions, versions et catalogues gardent leurs contrats. Le noyau ne crée
-  pas de comportements walk/jump/dash ; les descriptions restent chez l'hôte.
-- Toute entrée détenue a une durée de vie explicite, y compris PMR, programmes,
-  callbacks et reçus. Une autorité à la fois ; ni planning ni annulation ni
-  destruction ne prouve un arrêt. Ne pas renouveler implicitement les budgets.
+- Le retarget natif opt-in garde endpoint/deadline et même autorité, mais ses
+  limites de pose, passivité, événements, actuateur discret et protection
+  coordonnée/régionale restent explicites. Ne pas désactiver ces garde-fous pour
+  faire croire à une capacité universelle. Position/vitesse ne prouvent pas la
+  continuité en accélération/jerk.
+- Les tags de commande C/FFM/Java sont synchronisés ; cela ne prouve pas
+  l'activation fluide de la politique en Java. Contexte, suivi/reprise natifs
+  doivent ensuite exposer leurs mêmes capacités, quotas, callbacks, diagnostics
+  et durées de vie en C/Java, sans algorithme dupliqué ni DSL seulement Java.
+- Les mouvements hôte, sources Ground/Volume/mixtes, corps et configurations
+  gardent leurs contrats communs. Les noms walk/jump/dash restent des données
+  d'hôte. Une seule autorité physique ; planning, annulation et destruction ne
+  sont jamais des reçus d'arrêt. Les PMR/programmes/callbacks gardent leurs durées.
+- Commenter chaque optimisation : tailles, temps, mémoire temporaire/retenue,
+  hypothèses et coûts exclus. Garder preuves comparables, pas une flamme seule.
+  Ni profils/caches/SDK nouveaux implicites ni campagne générale pour une tranche.
 
 ### Qualification et critères de fin de T172
 
-Le périmètre entier reste corps/mouvements/domaines, recherche/réparation,
-smoothing, steering/gardes, évitement/reprise, limites et agent/monde/but : grands
-chaînages natifs possédés, puis parité Java, mêmes configurations/provenances/
-permissions et réalisations physiques Ground/Volume. Une syntaxe fluide ou un
-transport ne qualifie pas un service absent. Le backlog global ne se réduit pas
-aux tests qui passent ; aucune case fermée sans preuves de son périmètre.
+Conserver tout le périmètre : corps/mouvements/domaines, recherche/réparation,
+smoothing, steering/gardes, évitement/reprise, limites et agent/monde/but. Il faut
+les grands chaînages possédés natifs, puis la parité Java, mêmes configurations/
+provenances/permissions et réalisations physiques Ground/Volume. Un transport
+ou une syntaxe ne qualifie pas un service absent ni toute une obligation globale.
 
 Après chaque unité qualifiée : archiver contexte/décisions/sources/preuves dans
-docs/, commiter et pousser le lot conventionnellement, puis remplacer le bloc
-courant par la prochaine lacune réelle. Aucun journal de tâches closes ici.
+docs/, commiter/pousser conventionnellement par lots cohérents, puis remplacer
+ce bloc par la prochaine lacune réelle. Aucun journal de tâches closes ici.
 Préserver steering utilisateur, licences, FlameGraph et intégrations non concernées.
 Architecture déléguée : poursuivre sans validation étape par étape, demander
-seulement l'intention produit manquante ou un véritable changement de périmètre.
+seulement une intention produit manquante ou un vrai changement de périmètre.
+L'objectif global reste actif tant que ses exigences complètes ne sont pas prouvées.
