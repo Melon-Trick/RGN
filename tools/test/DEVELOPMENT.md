@@ -3898,3 +3898,15 @@ arbres/paquets réutilisés. Scope et exclusions détaillés dans
 docs/build.md#steering-program-transport ; façade/programme de profil C/Java
 et réalisation physique acquise encore ouverts. Ne pas élargir en campagne
 générale pour la suite : cibler le nouveau raccord et ses consommateurs directs.
+
+T172 P35c2b : cinq catégories C profile-steering-program (layers, permissions,
+ownership, resources, consumers), common/profil capturé/sous-chaîne/requête,
+choix entier et inspection atomique. Fermeture sources et parent, thread,
+réentrance, legacy inspection/phase sans contournement, exact puis insuffisant
+et snapshots de réparation. Régénérer FFM pour deux nouveaux DTO et trois
+exports ; comparer sizes/alignments/offsets et downcalls Windows/Linux. Rebuild
+du seul transport, cinq nouveaux C et régressions C sections/profils/recettes/
+programmes/phases ; JVM consommateurs directs des mêmes familles dans les
+paquets réutilisés. Aucun changement d'algorithme kernel : pas de campagne
+native générale/Studio/Paper. Acquisition physique du programme et façade Java
+restent la suite du même contrat, sans être déclarées qualifiées par ces profils.

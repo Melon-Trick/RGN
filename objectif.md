@@ -215,6 +215,70 @@ Les rapports conservent branche/refus/travail avant même epoch. Les scopes/pins
 buffers vivent jusqu'au retour ; aucun callback Java ne choisit une branche.
 Un owner C utilisable ou une sonde FFM n'achève pas cette parité publique.
 
+#### Décision P35c2b — choix typé additif et mêmes couches
+
+Deux DTO nouveaux, aucun layout ABI 5 modifié : RgnSteeringChoice contient les
+deux pointeurs typés recipe/program, exactement un présent. Le pointeur vers ce
+DTO est optionnel : absence hérite, record vide ou double refuse. Il ne possède
+rien après l'appel ; le lecteur partage immédiatement l'alternative native.
+RgnNavigationSteeringLayers contient commonSettings, common, profile et
+composition. Le réglage commun explicite remplace le bloc steering dérivé de
+l'ancien following, pas un mélange de champs ; ses autres paramètres sont
+inchangés. Les choix se résolvent common puis profil, composition séparée comme
+la sous-chaîne native. Le profil capturé peut hériter des settings communs.
+Un choix de composition exige les settings de cette sous-chaîne, comme la
+recette actuelle. Même couche avec steeringRecipe historique et nouveau choix :
+collision refusée, même si les pointeurs désignent les mêmes clés.
+
+ComposeSteering ajoute layers au parcours ComposeSections partagé ; l'ancien
+export délègue avec layers absent. common/profile/composition entrent dans le
+même NavigationConfigurationBuilder/NavigationProfileBuilder sous les grants,
+caps et révisions existants. Le convertisseur readNavigationSections reçoit un
+choix optionnel ; requestedSections lui associe le bit historique recette,
+qui désigne déjà steeringChoice dans les origines/permissions natives. Aucun
+nouveau privilège ni évaluation de garde au setup.
+
+ResolveSectionsWithChoice ajoute le choix à la requête du même résolveur.
+L'autorisation externe est contrôlée avant conversion, puis la permission native
+contrôle le remplacement entier. Le même snapshot de réparation et ses règles
+de révision restent obligatoires. Absence ne supprime pas un choix existant.
+
+InspectSectionsWithChoice retourne les scalaires/vues existants et exactement
+un handle recette/programme possédé si la section existe ; leurs anciens
+Destroy/Share suffisent. Les clés empruntées des scalaires restent liées au
+profil ; le nouveau handle partagé lui survit. La création d'un handle fixe est
+O(1), hors refcount/allocateur et coût de destruction du dernier propriétaire.
+L'ancien InspectSections conserve sa capacité limitée à une recette et refuse
+un programme AVANT de remplir la sortie. Les nouvelles sorties ne se publient
+qu'après acquisition réussie ; réentrance laisse toutes les sorties intactes.
+Pas d'owner générique, de second résolveur ou de registre de handles.
+
+Mécanismes réutilisés : copyRecipe/copyChoice sous CallGuard existant ; un helper
+par owner publie un handle de valeur et sert aussi à son Share public. Quatre
+rôles fixes : O(1) conversion/état local, aucun parcours des C choix ou N gardes ;
+les validations/captures/résolutions natives facturent leur coût séparément.
+Les caps héritées bornent tables/keys ; handles et payloads déjà hérités restent
+exclus comme auparavant. Contrôler que les anciens consommateurs de phase
+refusent le programme au lieu de le traiter comme un choix libre. L'acquisition
+physique du programme C sera la suite, pas annoncée par ce lot de configuration.
+
+Alternatives : modifier/réinterpréter l'ABI existante exclu ; void* avec tag
+exclu au profit de pointeurs typés ; trois owners concurrents ou une factory
+par preset exclus ; nouvelle permission programme exclue car le choix natif est
+une section entière. Un DTO contenant deux pointeurs autorise des états invalides
+en C : ils sont refusés explicitement, le kernel conserve son variant typé.
+
+Sources primaires indépendantes revérifiées le 10 novembre avant code :
+- [WG21 N4861 variant](https://timsong-cpp.github.io/cppwp/n4861/variant) :
+  alternative unique et durée de vie détenue ; pas un layout wire C.
+- [Stroustrup/Sutter I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  interfaces typées, responsabilités et ownership explicites ; ne prescrit pas
+  les noms d'exports ou permissions RGN.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication atomique et invariants au refus ; le grant déjà dépensé subsiste.
+- [Oracle 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  signatures/layouts ABI et durées de vie ; jextract et sondes réelles obligatoires.
+
 ### Critères de fin et suite de T172
 
 Le périmètre demeure corps/mouvements/domaines, recherche/réparation, smoothing,
