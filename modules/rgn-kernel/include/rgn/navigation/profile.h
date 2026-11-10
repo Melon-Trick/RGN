@@ -100,6 +100,17 @@ public:
         explicit Smoothing(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
         NavigationProfileBuilder& owner_;
     };
+    class Steering {
+    public:
+        Steering recipe(const SteeringRecipe&) noexcept;
+        Steering avoidance(AvoidancePhaseSettings) noexcept;
+        NavigationProfileBuilder& end() const noexcept;
+
+    private:
+        friend class NavigationProfileBuilder;
+        explicit Steering(NavigationProfileBuilder& owner) noexcept : owner_(owner) {}
+        NavigationProfileBuilder& owner_;
+    };
     NavigationProfileBuilder() = default;
     // Input contains common and optionally the SAME profile revision (catalogue/
     // selection allowed). Subchains must be disjoint from captured profile
@@ -121,6 +132,10 @@ public:
     // Parameters have no strategy/chain; then owns the ordered selection.
     Smoothing smoothing(const SmoothingSettings&) & noexcept;
     Smoothing smoothing(const SmoothingSettings&) && = delete;
+    // Copies settings and shares prebuilt recipe storage. No observation/guard
+    // view or execution is retained. The recipe's upstream outlives all owners.
+    Steering steering(const SteeringSettings&) & noexcept;
+    Steering steering(const SteeringSettings&) && = delete;
     NavigationCompositionStatistics compositionStatistics() const noexcept;
     // Legacy snapshots keep their original resolution contract. Composition
     // resolves input and repair under the same work/table limits. A published
@@ -142,6 +157,8 @@ private:
     void selectSearch(std::string_view, SearchLimits) noexcept;
     void selectRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
     void appendSmoothing(std::string_view) noexcept;
+    void selectSteeringRecipe(const SteeringRecipe&) noexcept;
+    void selectSteeringAvoidance(AvoidancePhaseSettings) noexcept;
     CompositionPreparation prepareComposition(NavigationResolutionLimits,
                                               WorkBudget&,
                                               std::pmr::memory_resource&) const noexcept;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/profile.h>
 #include <rgn/motion/steering_guard.h>
 #include <rgn/motion/steering_recipe.h>
 #include <rgn/navigation/coordination_permit.h>
@@ -3669,29 +3670,48 @@ void guidedObservation() {
             "callback scratch exhaustion prevents admission");
 }
 void configuredRecipe() {
-    const auto select = [](Fixture& f) {
+    const auto configure = [](Fixture& f, const SteeringRecipe& recipe) {
         auto settings = f.configuration->values();
+        const auto steering = *settings.steering;
+        settings.steering.reset();
+        settings.steeringRecipe.reset();
+        auto input = NavigationConfigurationBuilder()
+                         .common(settings, {5, 1})
+                         .requestPolicy({})
+                         .capture({128, 0, 0, 0, 0, 65536}, f.work, f.memory);
+        require(bool(input.input), "fluent physical steering input");
+        NavigationProfileBuilder builder(
+            *input.input, {7, 1}, {8, 1}, {0, 0, 65536}, f.work, f.memory);
+        auto profile = builder.steering(steering).recipe(recipe).end().build(
+            {128, {0, 0, 0, 0}, 0, 0}, f.work, f.memory);
+        require(profile.profile
+                    && profile.profile->configuration.origins().steering
+                           == ConfigurationOrigin::profile
+                    && profile.profile->configuration.origins().steeringRecipe
+                           == ConfigurationOrigin::profile,
+                "native fluent settings and recipe reach physical configuration");
+        f.configuration = std::move(profile.profile->configuration);
+        f.builder.body(f.host.current.body, f.host).configuration(*f.configuration);
+    };
+    const auto select = [&](Fixture& f) {
         auto recipe = SteeringRecipeBuilder({128, 4096}, f.work, f.memory)
                           .linear(steeringAlgorithms::seek)
                           .build(f.registry);
         require(bool(recipe.recipe), "profile recipe source");
-        settings.steeringRecipe = std::move(recipe.recipe);
-        f.configure(settings);
+        configure(f, *recipe.recipe);
         seekDirect(f);
         f.composition.linear.reset();
     };
     for (const bool ground : {true, false}) {
         Fixture multi(ground);
         {
-            auto settings = multi.configuration->values();
             auto recipe = SteeringRecipeBuilder({128, 4096}, multi.work, multi.memory)
                               .radial(steeringAlgorithms::maintainRange)
                               .tangential(steeringAlgorithms::strafe)
                               .facing(steeringAlgorithms::faceTarget)
                               .build(multi.registry);
             require(bool(recipe.recipe), "multi-axis profile recipe source");
-            settings.steeringRecipe = std::move(recipe.recipe);
-            multi.configure(settings);
+            configure(multi, *recipe.recipe);
         }
         multi.composition.radial.reset();
         multi.composition.tangential.reset();
@@ -3701,6 +3721,7 @@ void configuredRecipe() {
                     && composite.preference.angularVelocity,
                 "profile axes compose translation and current facing before physical admission");
         multi.configuration.reset();
+        multi.builder = NavigationBuilder{};
         multi.tick(ExecutionEvent::began);
         multi.tick(ExecutionEvent::advanced);
         multi.tick(ExecutionEvent::completed);
@@ -3717,6 +3738,7 @@ void configuredRecipe() {
                     && built.preference.velocity->x > 0,
                 "keyless input selects the profile recipe through physical admission");
         f.configuration.reset();
+        f.builder = NavigationBuilder{};
         f.tick(ExecutionEvent::began);
         f.tick(ExecutionEvent::advanced);
         f.tick(ExecutionEvent::completed);

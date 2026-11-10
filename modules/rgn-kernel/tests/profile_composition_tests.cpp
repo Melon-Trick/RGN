@@ -26,8 +26,13 @@ template <class Builder>
 constexpr bool temporarySmoothing = requires(Builder&& value, const SmoothingSettings& settings) {
     std::move(value).smoothing(settings);
 };
+template <class Builder>
+constexpr bool temporarySteering = requires(Builder&& value, const SteeringSettings& settings) {
+    std::move(value).steering(settings);
+};
 static_assert(!temporaryRouting<NavigationProfileBuilder>
-              && !temporarySmoothing<NavigationProfileBuilder>);
+              && !temporarySmoothing<NavigationProfileBuilder>
+              && !temporarySteering<NavigationProfileBuilder>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<NavigationProfileBuilder::Routing>().search(
         std::string_view{}, std::declval<SearchLimits>()))>);
@@ -52,6 +57,17 @@ SmoothingSettings smoothingSettings(std::size_t passes = 8) {
     value.gradient = SmoothingGradientSettings{1, .1, 1, .001, 4};
     value.natural = SmoothingNaturalSettings{1, .01};
     return value;
+}
+SteeringSettings localSettings() {
+    return {10, 100, 0, 1, 4, 65536};
+}
+SteeringRecipe recipe(WorkBudget& work,
+                      std::pmr::memory_resource& memory,
+                      std::string_view key = steeringAlgorithms::seek) {
+    SteeringRegistry registry;
+    auto result = SteeringRecipeBuilder({128, 4096}, work, memory).linear(key).build(registry);
+    require(bool(result.recipe), "fluent steering recipe fixture");
+    return std::move(*result.recipe);
 }
 NavigationConfigurationInput input(WorkBudget& work,
                                    std::pmr::memory_resource& memory,
@@ -125,6 +141,32 @@ void composition() {
     rgn_tests::TrackingResource memory;
     WorkBudget work{credits};
     auto source = input(work, memory);
+    {
+        auto parameters = localSettings();
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, composeLimits, work, memory);
+        auto steering = builder.steering(parameters);
+        steering.recipe(recipe(work, memory))
+            .recipe(recipe(work, memory, steeringAlgorithms::arrive))
+            .avoidance({{7, 1}, .01, 16, 8})
+            .avoidance({{7, 1}, .02, 0, 4});
+        parameters.maximumSpeed = 999;
+        require(&steering.end() == &builder, "steering returns the same named profile owner");
+        auto selected = builder.build(limits, work, memory);
+        require(selected.profile && !selected.profile->repair, "native steering profile built");
+        const auto& config = selected.profile->configuration;
+        require(config.values().steering->maximumSpeed == 10
+                    && config.values().steeringRecipe->axes().linear == steeringAlgorithms::arrive
+                    && config.values().steeringAvoidance->maximumNeighbors == 0
+                    && config.values().steeringAvoidance->trackingError == .02
+                    && config.origins().steering == ConfigurationOrigin::profile
+                    && config.origins().steeringRecipe == ConfigurationOrigin::profile
+                    && config.origins().steeringAvoidance == ConfigurationOrigin::profile
+                    && builder.compositionStatistics().keyBytes == 0,
+                "fixed settings copied, shared recipe replaced, zero quota and origins preserved");
+        steering.avoidance({{7, 1}, .02, 16, 4});
+        require(builder.build(limits, work, memory).status == ConfigurationStatus::invalidSettings,
+                "an expired steering proxy cannot reopen the sealed composition");
+    }
     for (auto search : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
         for (auto repair :
              {searchAlgorithms::lpaStar, searchAlgorithms::dStarLite, searchAlgorithms::dStar}) {
@@ -263,10 +305,84 @@ void lifetime() {
             "captured weights and recipe survive local sources and builder destruction");
     result.reset();
     require(sourceMemory.live == 0, "last recipe/input owner releases source storage");
+    {
+        rgn_tests::TrackingResource recipeMemory;
+        {
+            NavigationProfileBuilder builder(
+                input(setup, sourceMemory), {2, 1}, {3, 1}, composeLimits, setup, setupMemory);
+            builder.steering(localSettings()).recipe(recipe(setup, recipeMemory));
+            result = std::move(builder.build(limits, runtime, resultMemory).profile);
+        }
+        require(result && sourceMemory.live == 0 && setupMemory.live == 0 && recipeMemory.live > 0
+                    && result->configuration.values().steeringRecipe->axes().linear
+                           == steeringAlgorithms::seek,
+                "temporary prebuilt recipe outlives source, builder and setup storage");
+        result.reset();
+        require(recipeMemory.live == 0,
+                "last profile releases the independent shared recipe payload");
+    }
 }
 void permissions() {
     rgn_tests::TrackingResource memory;
     WorkBudget work{credits};
+    for (unsigned collision = 0; collision < 3; ++collision) {
+        auto common = settings();
+        common.steering = localSettings();
+        NavigationOverrides sections;
+        auto selected = recipe(work, memory);
+        if (collision == 0)
+            sections.steering = localSettings();
+        else if (collision == 1)
+            sections.steeringRecipe = selected;
+        else
+            sections.steeringAvoidance = AvoidancePhaseSettings{{7, 1}, .01, 16, 8};
+        auto captured = NavigationConfigurationBuilder()
+                            .common(common, {1, 1})
+                            .profile(sections, {2, 1})
+                            .requestPolicy({})
+                            .capture(captureLimits, work, memory);
+        require(bool(captured.input), "captured steering section fixture");
+        NavigationProfileBuilder builder(
+            *captured.input, {2, 1}, {3, 1}, composeLimits, work, memory);
+        auto steering = builder.steering(localSettings());
+        if (collision == 1)
+            steering.recipe(selected);
+        if (collision == 2)
+            steering.avoidance({{7, 1}, .01, 16, 8});
+        const auto result = builder.build(limits, work, memory);
+        require(!result.profile && result.status == ConfigurationStatus::invalidSettings,
+                "each steering section collision refuses even for equal values");
+    }
+    {
+        NavigationProfileBuilder builder(
+            input(work, memory, {}), {2, 1}, {3, 1}, composeLimits, work, memory);
+        auto selected = recipe(work, memory);
+        builder.steering(localSettings()).recipe(selected);
+        auto root = builder.build(limits, work, memory);
+        require(bool(root.profile), "profile settings do not need a request grant");
+        NavigationOverrides changes;
+        changes.steeringRecipe = selected;
+        NavigationProfileRequest query{changes, {4, 1}};
+        require(root.profile->request(query, limits, work, memory).status
+                    == ConfigurationStatus::forbiddenOverride,
+                "the steering subchain never grants later recipe replacement");
+    }
+    for (unsigned invalid = 0; invalid < 3; ++invalid) {
+        NavigationProfileBuilder builder(
+            input(work, memory), {2, 1}, {3, 1}, composeLimits, work, memory);
+        auto parameters = localSettings();
+        if (invalid == 0)
+            parameters.maximumAcceleration = -1;
+        auto steering = builder.steering(parameters);
+        if (invalid == 1)
+            builder.steering(parameters);
+        if (invalid == 2)
+            steering.avoidance({{7, 1}, -1, 16, 8});
+        const auto result = builder.build(limits, work, memory);
+        require(
+            !result.profile && result.status == ConfigurationStatus::invalidSettings,
+            "native physical validators and duplicate declaration refusal remain authoritative");
+    }
     auto source = input(work, memory, {});
     NavigationProfileBuilder denied(source, {2, 1}, {3, 1}, composeLimits, work, memory);
     configure(denied);
@@ -364,7 +480,7 @@ void permissions() {
 struct HookMemory final : std::pmr::memory_resource {
     rgn_tests::TrackingResource tracked;
     std::function<void()> hook;
-    bool armed{};
+    bool armed{}, retireArmed{};
     void* do_allocate(std::size_t bytes, std::size_t alignment) override {
         if (armed && hook) {
             armed = false;
@@ -373,6 +489,10 @@ struct HookMemory final : std::pmr::memory_resource {
         return tracked.allocate(bytes, alignment);
     }
     void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+        if (retireArmed && hook) {
+            retireArmed = false;
+            hook();
+        }
         tracked.deallocate(pointer, bytes, alignment);
     }
     bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
@@ -431,7 +551,68 @@ void capturedResources() {
                 "each captured-profile publication fault releases unpublished tables");
     }
 }
+void steeringResources() {
+    rgn_tests::TrackingResource sourceMemory;
+    WorkBudget sourceWork{credits};
+    auto source = input(sourceWork, sourceMemory);
+    auto selected = recipe(sourceWork, sourceMemory);
+    NavigationCompositionStatistics measured{};
+    std::uint64_t terminalWork{};
+    for (unsigned bound = 0; bound < 5; ++bound) {
+        rgn_tests::TrackingResource setupMemory, resultMemory;
+        NavigationCompositionLimits bounds{
+            0, 0, bound == 0 ? composeLimits.maximumBytes : measured.peakBytes};
+        if (bound == 3)
+            --bounds.maximumBytes;
+        WorkBudget setup{bound == 0 ? credits : measured.work - (bound == 2)};
+        WorkBudget runtime{bound == 0 ? credits : terminalWork - (bound == 4)};
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, bounds, setup, setupMemory);
+        builder.steering(localSettings()).recipe(selected).avoidance({{7, 1}, .01, 0, 8});
+        const auto result = builder.build(limits, runtime, resultMemory);
+        if (bound < 2) {
+            require(bool(result.profile),
+                    "fixed steering setup succeeds at exact structural bounds");
+            if (bound == 0) {
+                measured = builder.compositionStatistics();
+                terminalWork = runtime.used();
+                require(measured.keyBytes == 0 && measured.passes == 0,
+                        "a shared recipe adds no new key/pass collection");
+                std::printf("steering fluent setupWork=%llu setupPeak=%zu terminalWork=%llu\n",
+                            static_cast<unsigned long long>(measured.work),
+                            measured.peakBytes,
+                            static_cast<unsigned long long>(terminalWork));
+            }
+        } else {
+            require(!result.profile && resultMemory.live == 0
+                        && result.status
+                               == (bound == 3 ? ConfigurationStatus::memoryLimit
+                                              : ConfigurationStatus::workLimit),
+                    "one less setup work, setup byte or terminal work refuses atomically");
+            WorkBudget renewed{credits};
+            require(builder.build(limits, renewed, resultMemory).status
+                        == ConfigurationStatus::invalidSettings,
+                    "fresh work cannot reopen the first attempted terminal");
+        }
+    }
+    {
+        HookMemory recipeMemory;
+        rgn_tests::TrackingResource setupMemory, resultMemory;
+        WorkBudget setup{credits}, runtime{credits};
+        auto previous = std::optional{recipe(sourceWork, recipeMemory)};
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, composeLimits, setup, setupMemory);
+        auto steering = builder.steering(localSettings()).recipe(*previous);
+        previous.reset();
+        recipeMemory.hook = [&] { builder.routing().search("host.reentrant", searchLimits); };
+        recipeMemory.retireArmed = true;
+        steering.recipe(selected);
+        const auto result = builder.build(limits, runtime, resultMemory);
+        require(!result.profile && result.status == ConfigurationStatus::invalidSettings
+                    && recipeMemory.tracked.live == 0,
+                "last-payload retirement cannot reenter a recipe replacement or leak its storage");
+    }
+}
 void resources() {
+    steeringResources();
     capturedResources();
     rgn_tests::TrackingResource sourceMemory;
     WorkBudget sourceWork{credits};
@@ -586,6 +767,9 @@ void consumers() {
                 .then(smoothingAlgorithms::catmullRom)
                 .then(smoothingAlgorithms::gradientDescent)
                 .then(smoothingAlgorithms::naturalCubic)
+                .end()
+                .steering(localSettings())
+                .recipe(recipe(work, memory))
                 .end();
             profile = std::move(builder.build(limits, work, memory).profile);
         }

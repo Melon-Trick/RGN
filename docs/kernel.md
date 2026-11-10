@@ -12670,3 +12670,24 @@ de ces sous-chaînes](build.md#java-profile-subchains) utilise maintenant cet ap
 ses acquisitions et effets sont qualifiés dans le périmètre documenté.
 Ce vocabulaire ne couvre pas encore le profil complet, ses conditions, le corps/
 monde/but ou leur façade Java. Les services correspondants restent ceux du kernel.
+
+
+<a id="native-profile-steering-subchain"></a>
+
+## Steering du profil par sous-chaîne native — T172 P34
+
+NavigationProfileBuilder::steering(SteeringSettings) retourne un proxy par valeur,
+avec recipe(SteeringRecipe), avoidance(AvoidancePhaseSettings) et end(). Il partage
+la recette, copie les réglages, puis passe leurs trois sections disjointes au
+même résolveur de profil. Les settings sont déclarés une fois ; les deux sélections
+peuvent être remplacées avant le premier terminal, sous les mêmes quotas/gardes.
+Leur origine est profile, les permissions de requête restent celles de l'input.
+
+Le parent nommé et la ressource upstream de la recette survivent aux utilisateurs
+de leurs vues/partages. Aucun voisin, observation, programme de garde emprunté ou
+mouvement n'est retenu par ces setters. Le steering calcule une préférence ; les
+modèles hôtes, le corps, le monde courant et l'autorité existante valident/réalisent
+les phases. Les gardes durables et la nouvelle façade C/Java restent ouvertes.
+
+[Exemple C++, 28 contrôles par OS, compteurs et exclusions](build.md#native-profile-steering-subchain),
+[décisions, alternatives et quatre travaux indépendants](architecture.md#native-profile-steering-subchain).

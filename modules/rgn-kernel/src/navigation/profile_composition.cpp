@@ -4,6 +4,7 @@
 #include "../support/shared_resource_allocator.h"
 #include "../motion/smoothing/detail/settings.h"
 #include <limits>
+#include <type_traits>
 
 namespace rgn {
 namespace navigation_detail {
@@ -15,6 +16,9 @@ struct ProfileComposition {
     std::optional<NavigationIncrementalResources> repairLimits;
     SourceRevision repairRevision{};
     std::optional<SmoothingSettings> smoothing;
+    std::optional<SteeringSettings> steering;
+    std::optional<SteeringRecipe> steeringRecipe;
+    std::optional<AvoidancePhaseSettings> steeringAvoidance;
     std::pmr::vector<std::pmr::string> passes;
     std::size_t keyBytes{};
 };
@@ -161,6 +165,59 @@ NavigationProfileBuilder& NavigationProfileBuilder::Routing::end() const noexcep
     return owner_;
 }
 
+NavigationProfileBuilder::Steering
+NavigationProfileBuilder::steering(const SteeringSettings& settings) & noexcept {
+    static_assert(std::is_nothrow_copy_assignable_v<decltype(composition_->steering)>);
+    if (enterComposition()) {
+        CompositionScope scope{*this};
+        if (composition_->steering)
+            compositionStatus_ = ConfigurationStatus::invalidSettings;
+        else if (chargeComposition())
+            composition_->steering = settings;
+    }
+    return Steering(*this);
+}
+void NavigationProfileBuilder::selectSteeringRecipe(const SteeringRecipe& recipe) noexcept {
+    static_assert(std::is_nothrow_copy_constructible_v<SteeringRecipe>
+                  && std::is_nothrow_copy_assignable_v<SteeringRecipe>);
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->steering)
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition()) {
+        // Fixed settings/one shared handle: O(1) mutation and new retained space.
+        // The PMR composition block includes the optional handle; K externally
+        // owned recipe key bytes are shared, not recopied or charged as new keys.
+        // Refcount, upstream allocation/retirement and callbacks are excluded
+        // from this structural credit; reentry remains latched by CompositionScope.
+        composition_->steeringRecipe = recipe;
+    }
+}
+void NavigationProfileBuilder::selectSteeringAvoidance(AvoidancePhaseSettings settings) noexcept {
+    static_assert(std::is_nothrow_copy_assignable_v<decltype(composition_->steeringAvoidance)>);
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->steering)
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition())
+        composition_->steeringAvoidance = settings;
+}
+NavigationProfileBuilder::Steering
+NavigationProfileBuilder::Steering::recipe(const SteeringRecipe& recipe) noexcept {
+    owner_.selectSteeringRecipe(recipe);
+    return *this;
+}
+NavigationProfileBuilder::Steering
+NavigationProfileBuilder::Steering::avoidance(AvoidancePhaseSettings settings) noexcept {
+    owner_.selectSteeringAvoidance(settings);
+    return *this;
+}
+NavigationProfileBuilder& NavigationProfileBuilder::Steering::end() const noexcept {
+    return owner_;
+}
+
 NavigationProfileBuilder::Smoothing
 NavigationProfileBuilder::smoothing(const SmoothingSettings& settings) & noexcept {
     if (enterComposition()) {
@@ -243,9 +300,11 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
             charge(source.size());
             return std::string(source);
         };
-        // K key characters, P passes: O(K+P) charged standard adaptation, then
+        // K key characters, P passes: O(K+P+1) charged standard adaptation, then
         // the SAME native layer resolver. Standard capacities/publication and
         // callback/model costs are not composition-PMR bytes or a RSS claim.
+        // Fixed steering values/one recipe handle add O(1) copies; no current
+        // observation or physical authority is retained by these setup blocks.
         charge();
         NavigationOverrides changes;
         if (composition_->searchLimits) {
@@ -258,6 +317,18 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
             changes.smoothing->chain.reserve(composition_->passes.size());
             for (const auto& key : composition_->passes)
                 changes.smoothing->chain.push_back(copied(key));
+        }
+        if (composition_->steering) {
+            charge();
+            changes.steering = composition_->steering;
+        }
+        if (composition_->steeringRecipe) {
+            charge();
+            changes.steeringRecipe = composition_->steeringRecipe;
+        }
+        if (composition_->steeringAvoidance) {
+            charge();
+            changes.steeringAvoidance = composition_->steeringAvoidance;
         }
         std::optional<NavigationRepairSettings> repair;
         if (composition_->repairLimits)

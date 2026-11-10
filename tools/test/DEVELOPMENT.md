@@ -3796,3 +3796,15 @@ régressions navigation-profile, configuration-capture et navigation-steering-re
 directement concernées. Aucun nouveau test Studio/Paper ou campagne Java avant
 modification de son transport. Le programme de gardes durable reste hors de la
 qualification de ce premier raccord de blocs fixes.
+Le témoin steering-execution-configured-recipe doit aussi consommer le nouveau
+chaînage pour ses phases multi-axes Ground/Volume et leur continuation observée.
+Le consommateur C++ kernel-build-contract couvre aussi compilation/linkage et
+usage des réglages fluents via RGN::Kernel dans l'arbre configuré réutilisé,
+sans test d'installation indépendante ni SDK copié.
+
+P34 premier raccord natif qualifié : 28 contrôles distincts par OS (27 profils/
+capture/recette/phase et un consommateur C++ public), dont les cinq catégories
+fluent étendues. Le témoin physique a été repassé après ajout de la destruction
+du builder avant effets. Compteurs, coût temporaire fixe, commandes et exclusions :
+docs/build.md#native-profile-steering-subchain. Aucun nouveau contrat C/Java
+ou programme de sélection durable n'est déduit de ce résultat.

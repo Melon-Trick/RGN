@@ -8379,3 +8379,92 @@ dans T172, d'abord en C++ puis en Java. L'injection publique de factories et la
 granularité complète de ConfigurationStatus au transport restent des écarts U25.
 Le backlog global reste 17/22. Licences, intégrations, FlameGraph et édition
 steering utilisateur préservés.
+
+
+<a id="native-profile-steering-subchain"></a>
+
+## Steering fluent du profil C++ — T172 P34, premier raccord
+
+NavigationProfileBuilder expose maintenant le même profil par une sous-chaîne
+steering(settings).recipe(sharedRecipe).avoidance(settings).end(). Le raccord
+passe ces trois blocs existants à NavigationConfigurationInput::resolveProfile,
+sans nouveau registre, résolveur, protocole d'autorité ou calcul de steering.
+[Décision avant code, alternatives et quatre sources indépendantes](architecture.md#native-profile-steering-subchain).
+
+~~~cpp
+rgn::NavigationProfileBuilder explorer{
+    capturedInput, profileRevision, effectiveRevision,
+    compositionLimits, setupWork, setupMemory};
+auto built = explorer
+    .steering(steeringSettings)
+        .recipe(sharedRecipe)
+        .avoidance(avoidanceSettings)
+        .end()
+    .build(resolutionLimits, resolutionWork, resultMemory);
+~~~
+
+Les réglages et ressources sont fournis par l'hôte. Les valeurs fixes sont
+copiées immédiatement ; recipe partage le payload immuable existant. La recette
+et l'évitement peuvent être remplacés avant terminal ; une deuxième déclaration
+de settings, une collision avec un bloc de profil capturé (même égal), un physique
+invalide ou un setter après terminal refuse. common/profile/effective et les
+origines restent séparés ; aucun droit de remplacement par requête n'est ajouté.
+Le proxy emprunte son parent nommé ; l'accès sur parent temporaire est supprimé.
+Le propriétaire PMR de la recette doit survivre à tous ses partages.
+
+**Qualification Windows MinGW et Linux GCC x64 : 28 contrôles distincts par OS.**
+Les cinq catégories navigation-profile-fluent existantes sont étendues :
+
+- Composition : trois blocs/origines, réglages copiés, remplacement explicite,
+  quota voisin zéro, aucune nouvelle clé/passe pour la recette partagée.
+- Propriété : recette temporaire, destruction de l'input et du builder, mémoire
+  source/setup libérée, puis retrait du dernier payload avec le dernier profil.
+- Permissions : trois collisions égales, réglages invalides, déclaration doublée,
+  proxy expiré et requête non autorisée ; aucune publication partielle.
+- Ressources : bornes setup/PMR/terminal exactes puis une unité de moins, refus
+  atomique sans grant renouvelé ; réentrance pendant le retrait du dernier payload
+  d'une recette remplacée, sans fuite ni modification du parent pendant mutation.
+- Consommateurs : routing et smoothing Ground/Volume continuent à utiliser le
+  profil enrichi. Le témoin steering-execution-configured-recipe prépare des
+  phases multi-axes sol/volume, puis observe arrivée et continuation sous la même
+  autorité après libération des sources. Les validations hôtes restent requises.
+
+Les autres contrôles sont douze régressions navigation-profile, cinq capture et
+quatre configuration de recette ; le témoin physique ci-dessus et le consommateur
+public C++20 kernel-build-contract complètent les cinq catégories principales.
+Ce consommateur utilise le chaînage natif pour ses réglages, puis appelle les
+services réels via RGN::Kernel dans le même arbre configuré. Cette unité ne
+reteste pas une installation indépendante ; aucun SDK n'a été copié.
+
+Le petit témoin steering/recette/évitement donne sur les deux OS : **4 crédits
+setup, pic PMR composition 760 octets, 17 crédits de terminal**, zéro nouveau
+caractère de clé et zéro passe. Capture et création de recette sont préparées
+avant ces compteurs ; leur travail/payload, le contrôleur quota, allocations
+standard, upstream et métadonnées sont distincts. Ce n'est pas une mesure RSS.
+Le bloc fixe grossit de 344 octets par rapport à P32 : le témoin deux passes
+conserve 63 crédits setup, 111 au terminal et cinq allocations setup/résultat,
+avec 860 octets résidents et 900 au pic, au lieu de 516/556. Aucun gain CPU/RSS
+annoncé ; aucune hausse implicite des plafonds pour absorber ce coût.
+
+Commandes, arbres/caches déjà configurés réutilisés :
+
+~~~text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-profile-contracts rgn.configuration-capture-contracts rgn.navigation-steering-recipe-contracts rgn.steering-execution-contracts rgn.kernel-build-contract
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R "^rgn[.](navigation-profile-.*|configuration-capture-.*|navigation-steering-recipe-.*|steering-execution-configured-recipe|kernel-build-contract)$"
+~~~
+
+Les 27 premiers contrôles et le consommateur public ont été exécutés séparément.
+Les compteurs sont lus dans le log CTest existant, sans nouveau rapport/copie.
+Format clang-format 22.1.8 write/check : 463 fichiers, aucun écart final.
+Nommage clang-tidy 22 : quatre unités, cinq chemins modifiés parsés, zéro diagnostic,
+aucun modifié non parsé ; 395 autres chemins hors de cet audit. L'édition utilisateur
+steering reste inchangée et exclue du commit. Licences, intégrations et FlameGraph
+préservés ; pas de campagne Studio/Paper, sanitizer ou mesure CPU dans cette unité.
+
+**Limites.** Le contrat est natif ; sa nouvelle sous-chaîne C/Java reste à raccorder.
+Les champs de configuration Java existants ne prouvent pas ce nouveau vocabulaire.
+SteeringGuards possède déjà un programme, mais SteeringSelection emprunte encore
+ses choix et observations par appel : aucun programme durable de profil n'est
+prétendu ici. Les gardes, les autres chaînes et le contrôle complet restent dans
+T172 ; backlog global 17/22. Aucun changement de layout C/FFM ou d'ABI Java dans
+ce premier raccord, et aucun résultat Java P33 n'est réinterprété comme sa preuve.

@@ -26,6 +26,7 @@
 #include <rgn/planning/ground_movement.h>
 #include <rgn/navigation/execution.h>
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/profile.h>
 #include <rgn/navigation/path_following.h>
 #include <rgn/support/interval_arithmetic.h>
 #include <rgn/support/quota_resource.h>
@@ -614,17 +615,34 @@ int main() {
     steeringValues.steering = rgn::SteeringSettings{2, 4, 0, 2, 4, 0};
     steeringValues.steering->range = rgn::SteeringRangeSettings{.5, 1, 1.5, 2};
     steeringValues.steering->facing = rgn::SteeringFacingSettings{1, 2, 4};
-    auto steeringConfig = rgn::NavigationConfigurationBuilder()
-                              .common(steeringValues, {64, 1})
-                              .requestPolicy({})
-                              .resolve({65, 1}, 128);
-    if (!steeringConfig.configuration)
+    const auto steeringParameters = *steeringValues.steering;
+    steeringValues.steering.reset();
+    rgn::WorkBudget steeringSetup{10000};
+    auto steeringInput =
+        rgn::NavigationConfigurationBuilder()
+            .common(steeringValues, {64, 1})
+            .requestPolicy({})
+            .capture({128, 0, 0, 0, 0, 65536}, steeringSetup, *std::pmr::new_delete_resource());
+    if (!steeringInput.input)
         return 43;
+    rgn::NavigationProfileBuilder steeringProfile(*steeringInput.input,
+                                                  {64, 2},
+                                                  {65, 1},
+                                                  {0, 0, 65536},
+                                                  steeringSetup,
+                                                  *std::pmr::new_delete_resource());
+    auto configuredSteering =
+        steeringProfile.steering(steeringParameters)
+            .end()
+            .build({128, {0, 0, 0, 0}, 0, 0}, steeringSetup, *std::pmr::new_delete_resource());
+    if (!configuredSteering.profile)
+        return 43;
+    auto steeringConfig = std::move(configuredSteering.profile->configuration);
     rgn::SteeringRegistry steering;
     rgn::WorkBudget steeringWork(16);
     const std::array<rgn::SteeringTerm, 1> terms{{{rgn::steeringAlgorithms::seek, {10, 0, 0}, 1}}};
     const auto preference = rgn::NavigationBuilder()
-                                .configuration(*steeringConfig.configuration)
+                                .configuration(steeringConfig)
                                 .steer(steering,
                                        terms,
                                        {{}, {}, {}, 0},
@@ -639,7 +657,7 @@ int main() {
     const std::array<rgn::SteeringTerm, 1> kineticTerms{
         {{rgn::steeringAlgorithms::matchVelocity, {}, 1, &observedTarget}}};
     const auto matched = rgn::NavigationBuilder()
-                             .configuration(*steeringConfig.configuration)
+                             .configuration(steeringConfig)
                              .steer(steering,
                                     kineticTerms,
                                     {{}, {}, {}, 0},
@@ -653,7 +671,7 @@ int main() {
     const std::array<rgn::SteeringTerm, 1> relativeTerms{
         {{rgn::steeringAlgorithms::maintainRange, {2, 0, 0}, 1, &observedTarget}}};
     const auto relative = rgn::NavigationBuilder()
-                              .configuration(*steeringConfig.configuration)
+                              .configuration(steeringConfig)
                               .steer(steering,
                                      relativeTerms,
                                      {{}, {}, {}, 0},
@@ -673,7 +691,7 @@ int main() {
         rgn::SteeringFacingRequest{
             rgn::steeringAlgorithms::faceTarget, &facing, rgn::Vec3{0, 1, 0}}};
     const auto axes = rgn::NavigationBuilder()
-                          .configuration(*steeringConfig.configuration)
+                          .configuration(steeringConfig)
                           .composeSteering(steering,
                                            intent,
                                            {{}, {}, {}, 0},
