@@ -3986,3 +3986,11 @@ exports ; layouts/signatures FFM, vrais appels direct/paquet Windows/Linux.
 Java programme/codec et ses seuls consommateurs profils/composition/recettes.
 Arbres/packages réutilisés, pas campagne kernel/Studio/Paper. Les contrats de
 phases publiques Java restent le reste de P35c2d3, pas une conclusion de ce lot.
+
+
+T172 P35c2d3b : cinq catégories SteeringProgramPhaseContract (realization,
+validity, ownership, resources, continuation), Ground/Volume standalone/profil,
+intent typé, réponses fixes et source acquis par le kernel, même grant/autorité.
+Direct/paquet Windows/Linux. Régressions des quatre requêtes : phases simples,
+recettes, profils/composition et programmes/préférences ; réutiliser ABI/FFM et
+binaires existants. Pas de campagne C/kernel/Studio/Paper sans modification native.

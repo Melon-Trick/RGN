@@ -239,60 +239,54 @@ l'audit/backlog seulement sur preuves, commit/push segmentés et remplacer ce bl
 par la prochaine lacune réelle du grand DSL T172. Ne pas fermer le DSL global
 ou l'objectif sur les seuls programmes et profils.
 
-#### Décision P35c2d3a — données choisies et transport partagé
+#### Unité courante P35c2d3b — intent typé et phases publiques Java
 
-Le contrat C++ existant reste la source de vérité : acquire reçoit la recette
-choisie. Ajouter en ABI 5 un RgnAcquireSteeringData et un RgnSteeringDataSource
-(user + callback) qui transmettent un RgnSteeringRecipeInfo emprunté pendant
-le callback. Aucun tableau d'observations et aucune cardinalité de tableau
-appelant : la query native reçoit le nombre de choix de son programme configuré
-immuable. Les gardes, validations et grants restent ceux du kernel ; pas de
-sélection dans le transport ou d'inspection réentrante.
+Le transport choisi et son codec sont archivés dans
+[architecture](docs/architecture.md#steering-selected-data-source),
+[kernel](docs/kernel.md#steering-selected-data-source) et
+[preuves](docs/build.md#steering-selected-data-source).
+La suite doit utiliser ses cinq exports, sans nouvelle autorité ni copie de forêt.
 
-Cinq exports additifs nommés ComposeSource/PrepareSourcePhase/
-PrepareSteeringProgramSourcePhase/ContinueSourcePhase/ContinueSourceProfilePhase
-composent les mêmes opérations que les exports existants. L'adaptateur interne
-ProgramObservations reçoit un std::variant fermé (absent, ancien descripteur,
-nouveau source). Le C++ fournit directement recipeInfo de la recette reçue du
-kernel, sans second lookup de branche ni nouveau propriétaire. Les anciens C
-consommateurs restent actifs et conservent leurs contrôles de cardinalité ;
-ce ne sont ni des stubs ni un second moteur. Les records/signatures existants
-restent identiques, aucune utilisation de champs réservés.
+Décision avant code : remplacer les trois champs d'intent nullable des quatre
+requêtes physiques Java par une alternative fermée Intent : observations directes,
+sélection, gardes ou acquisition de programme. Les constructeurs et accesseurs
+existants restent des adaptateurs vers cette unique représentation ; ils gardent
+le refus exactement-un. Les nouvelles chaînes transmettront directement Intent,
+jamais une composition vide factice. Les records possèdent leurs valeurs Java ;
+le source n'est emprunté que pendant l'appel synchrone, non retenu par la phase.
 
-Java utilise le nouveau source et le même SteeringProgramWire pour préférence
-et futures phases. Retirer son encodage d'upcall devenu obsolète. Acquisition.recipe
-copie paresseusement les seuls axes choisis ; le scope/thread reste obligatoire.
-Les clés copiées comptent dans maximumWireBytes sous maximumKeyBytes, hors objets
-VM/contrôles/stub fixes. Un refus de lecture reste mémorisé même si le source
-attrape l'exception : pas de dépassement de quota ignoré. Débit déclaré au refus/
-exception et tous Throwable contenus, y compris finalisation des vues.
-Le source natif, ses pointeurs de sortie et son contexte vivent jusqu'au retour
-du downcall ; la vue recette d'entrée ne s'échappe pas du callback. Les valeurs
-Axes retournées sont possédées ; pas de pointeur FFM dans les contrats publics.
+La préparation standalone reçoit le programme natif explicitement et pinne son
+owner avant tout encodage/callback. La préparation profil utilise le programme
+configuré ; continuation utilise celui retenu par l'autorité native, sans
+programme remplaçable ou nouveau grant. Les réponses standalone d'ouverture sont
+un bloc typé spring/plane/rendezvous, fixé pour toutes les branches ; withSpring
+conserve les autres réponses. Le profil conserve ses réponses résolues et ne
+reçoit aucune surcharge physique. Le codec partagé encode seulement la recette
+choisie ; les exceptions restent contenues et transmises par les mécanismes
+d'erreur existants. Diagnostics natifs, branche, débit et arrêt observé conservés.
 
-Complexités : adaptation de trois alternatives et métadonnées six axes O(1)
-et état fixe ; copie Java O(K) pour les K octets des seules clés demandées.
-Pas de scan/copie des N gardes/C choix par phase, heap natif de métadonnées,
-registre global, cache d'identités ou autorité supplémentaire. La sélection et
-la physique gardent leurs coûts natifs et leur grant initial ; le travail VM
-ne devient pas une mesure CPU dans le ledger natif.
+Alternatives exclues : quatrième champ nullable (combinaisons incohérentes),
+quatre copies de requêtes programme parallèles (mêmes inputs/protocoles dupliqués),
+compositions vides avant substitution (fausse validation), réinterprétation Java
+des conditions ou fabrication d'une table depuis l'inspection. Les anciennes
+signatures Java restent consommées ; pas de retrait d'API sans migration réelle.
+La forme des composants de records change : compatibilité source des
+constructeurs conservée, pas de compatibilité binaire promise à ce SDK en refonte.
 
-Alternatives : TLS/current-recipe getter exclu (contexte dynamique et inspection
-spéciale réentrante) ; copier/cache du programme entier exclu (coût O(N+C),
-versions et caps supplémentaires) ; inspection complète avant chaque phase
-exclue ; rupture ABI 6 inutile alors que les C existants sont consommés et testés.
-Les wrappers restent dans les propriétaires de transport, pas un fichier par alias.
+Trois travaux indépendants :
+[C++ Core Guidelines I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed)
+pour représenter des alternatives valides et des propriétaires explicites ;
+[Oracle Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour ABI, scopes et exceptions contenues ;
+[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
+pour publication/retrait et invariants au refus. Sources confrontées aux contrats
+C++/C existants, pas justification d'une seconde architecture Java.
 
-Sources primaires indépendantes revérifiées avant code le 10 novembre :
-- [Oracle 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
-  ABI explicite, scopes et exceptions d'upcall contenues.
-- [WG21 variant](https://eel.is/c++draft/variant) : alternative fermée, stockage
-  de la valeur et durée de vie, sans framework ou allocation polymorphe supplémentaire.
-- [Abrahams exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  publication/retrait atomiques et invariants après erreur, sans remboursement.
-Ces sources soutiennent la conception du transport, pas une nouvelle décision
-de kernel. P35c2d3 entier reste préparation/continuation publiques Java ; cette
-première unité doit qualifier le source C/FFM et le codec partagé avant leur raccord.
+Validation ciblée avant clôture : cinq catégories réalisation Ground/Volume
+standalone/profil, validité/erreurs/réponses, propriété/scopes/fermeture,
+ressources exactes/insuffisantes, continuation/arrêt observé ; Java direct/paquet
+Windows/Linux et régressions des quatre records/codec/consommateurs modifiés.
+Aucun changement kernel/C/ABI attendu ; réutiliser arbres, binaires et packages.
 
 ### Critères de fin et suite de T172
 
