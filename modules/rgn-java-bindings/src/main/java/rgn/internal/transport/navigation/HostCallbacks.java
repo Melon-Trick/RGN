@@ -20,19 +20,29 @@ import rgn.support.Status;
 /** One native owner's host adapter and callback failure sink. */
 public final class HostCallbacks implements CallbackStatus {
     private Throwable failure;
+    private final HostCallbacks parent;
 
-    public HostCallbacks() {}
+    public HostCallbacks() {
+        this(null);
+    }
+    /** Context composition has two sinks: O(1) lookup/reset, no per-call table.
+     * The optional parent propagates the captured sampler's failures, not arena ownership. */
+    public HostCallbacks(HostCallbacks parent) {
+        this.parent = parent;
+    }
 
     public void clearFailure() {
         failure = null;
+        if (parent != null)
+            parent.clearFailure();
     }
     public Throwable failure() {
-        return failure;
+        return failure != null ? failure : parent == null ? null : parent.failure();
     }
 
     public Throwable takeFailure() {
-        var result = failure;
-        failure = null;
+        var result = failure();
+        clearFailure();
         return result;
     }
 
@@ -68,11 +78,11 @@ public final class HostCallbacks implements CallbackStatus {
     }
 
     private int validate(MovementValidator validator, long body, MemorySegment phase,
-        MemorySegment bounds, long available, MemorySegment work) {
+                         MemorySegment bounds, long available, MemorySegment work) {
         try {
-            var result =
-                validator.validate(body, MovementWire.phase(phase.reinterpret(RgnPhase.sizeof())),
-                    GeometryWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);
+            var result = validator.validate(
+                body, MovementWire.phase(phase.reinterpret(RgnPhase.sizeof())),
+                GeometryWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);
             return CallbackStatus.outcome(result.status(), result.work(), available, work);
         } catch (Throwable error) {
             return failed(error);

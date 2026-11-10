@@ -69,7 +69,7 @@ public class NativeNavigationSession implements NavigationSession {
     @FunctionalInterface
     public interface OpenSession {
         int open(Arena call, Arena lifetime, Arena snapshot, HostCallbacks callbacks,
-            MemorySegment handle, MemorySegment report);
+                 MemorySegment handle, MemorySegment report);
     }
 
     @FunctionalInterface
@@ -77,18 +77,25 @@ public class NativeNavigationSession implements NavigationSession {
         S create(NavigationPlan plan, Arena snapshot, long changedStates);
     }
 
-    public static <S extends NativeNavigationSession> S open(
-        long changedStates, Factory<S> factory, OpenSession open) {
+    public static <S extends NativeNavigationSession> S open(long changedStates, Factory<S> factory,
+                                                             OpenSession open) {
+        return open(null, new HostCallbacks(), changedStates, factory, open);
+    }
+    public static <S extends NativeNavigationSession> S open(Object retainedInputs,
+                                                             HostCallbacks callbacks,
+                                                             long changedStates, Factory<S> factory,
+                                                             OpenSession open) {
         var snapshot = Arena.ofConfined();
         NavigationPlan owner = null;
         boolean transferred = false;
         try {
-            owner = NativePlan.open(true, (call, lifetime, callbacks, handle, report) -> {
-                var output = RgnSessionReport.allocate(call);
-                int status = open.open(call, lifetime, snapshot, callbacks, handle, output);
-                report.copyFrom(RgnSessionReport.plan(output));
-                return status;
-            });
+            owner = NativePlan.open(
+                true, retainedInputs, callbacks, (call, lifetime, callback, handle, report) -> {
+                    var output = RgnSessionReport.allocate(call);
+                    int status = open.open(call, lifetime, snapshot, callback, handle, output);
+                    report.copyFrom(RgnSessionReport.plan(output));
+                    return status;
+                });
             var result = factory.create(owner, snapshot, changedStates);
             transferred = true;
             return result;
@@ -132,8 +139,8 @@ public class NativeNavigationSession implements NavigationSession {
                     return Optional.empty();
                 }
                 if (status != Status.READY) {
-                    throw new PlanningException(
-                        new NavigationPlan.Report(status, 0, 0, 0, 0), null);
+                    throw new PlanningException(new NavigationPlan.Report(status, 0, 0, 0, 0),
+                                                null);
                 }
                 return Optional.of(new CanonicalRange(
                     GeometryWire.revision(RgnSessionCanonicalRange.source(output)),
@@ -158,8 +165,8 @@ public class NativeNavigationSession implements NavigationSession {
                         RgnSessionSmoothingRevision.episode(output)));
                 case ABSENT, UNSUPPORTED -> Optional.empty();
                 default ->
-                    throw new PlanningException(
-                        new NavigationPlan.Report(status, 0, 0, 0, 0), null);
+                    throw new PlanningException(new NavigationPlan.Report(status, 0, 0, 0, 0),
+                                                null);
             };
         }
     }
@@ -170,10 +177,10 @@ public class NativeNavigationSession implements NavigationSession {
     }
 
     /** Bind the configured HOST pass to the future proposal for this transaction. */
-    public PlanSmoothing.Report smooth(
-        long episode, PlanSmoothing.Input input, SmoothingPass.Strategy strategy) {
-        return PlanAccess.smoothEpisode(
-            plan, input, OptionalLong.of(episode), Objects.requireNonNull(strategy));
+    public PlanSmoothing.Report smooth(long episode, PlanSmoothing.Input input,
+                                       SmoothingPass.Strategy strategy) {
+        return PlanAccess.smoothEpisode(plan, input, OptionalLong.of(episode),
+                                        Objects.requireNonNull(strategy));
     }
 
     /** Publish the revision already observed by the live validator. */
@@ -204,19 +211,19 @@ public class NativeNavigationSession implements NavigationSession {
     }
 
     /** Adopt the new snapshot and canonical departure in the same repair. */
-    public Repair repair(
-        Change change, long initial, long[] ids, MovementValidator validator, PoseSampler pose) {
-        return repair(
-            change, OptionalLong.of(initial), ids, validator, Objects.requireNonNull(pose));
+    public Repair repair(Change change, long initial, long[] ids, MovementValidator validator,
+                         PoseSampler pose) {
+        return repair(change, OptionalLong.of(initial), ids, validator,
+                      Objects.requireNonNull(pose));
     }
 
     private Repair repair(Change change, OptionalLong initial, long[] ids,
-        MovementValidator validator, PoseSampler pose) {
+                          MovementValidator validator, PoseSampler pose) {
         PlanAccess.checkOpen(plan);
         Objects.requireNonNull(validator);
         if (ids.length > changedStates || ids.length > change.inputBytes() / JAVA_LONG.byteSize()) {
-            return new Repair(
-                Status.MEMORY_LIMIT, Disposition.REFUSED, false, 0, report(), Optional.empty());
+            return new Repair(Status.MEMORY_LIMIT, Disposition.REFUSED, false, 0, report(),
+                              Optional.empty());
         }
         try (var access = PlanAccess.borrow(plan)) {
             Arena staged = null;
@@ -230,16 +237,17 @@ public class NativeNavigationSession implements NavigationSession {
                     ids.length == 0 ? MemorySegment.NULL : call.allocateFrom(JAVA_LONG, ids);
                 var input = SessionWire.change(call, change);
                 var departure = initial.isPresent()
-                    ? call.allocateFrom(JAVA_LONG, initial.getAsLong())
-                    : MemorySegment.NULL;
+                                    ? call.allocateFrom(JAVA_LONG, initial.getAsLong())
+                                    : MemorySegment.NULL;
                 var poseHost = MemorySegment.NULL;
                 if (pose != null) {
                     poseHost = RgnSnapshotPoseHost.allocate(call);
-                    OrientedFollowingWire.writeSnapshotPose(
-                        poseHost, staged, access.callbacks(), pose);
+                    OrientedFollowingWire.writeSnapshotPose(poseHost, staged, access.callbacks(),
+                                                            pose);
                 }
                 int code = RgnNative.rgnSessionRepairWithPose(access.handle(), input, departure,
-                    changed, ids.length, validate, MemorySegment.NULL, poseHost, output);
+                                                              changed, ids.length, validate,
+                                                              MemorySegment.NULL, poseHost, output);
                 boolean committed = RgnRepairReport.committed(output) != 0;
                 if (committed) {
                     var retired = snapshot;
@@ -285,15 +293,15 @@ public class NativeNavigationSession implements NavigationSession {
                 long transfer = stride * length;
                 int capacity = transfer <= maximumBytes ? length : 0;
                 var data = capacity == 0 ? MemorySegment.NULL
-                    : withActions        ? RgnSessionPathStep.allocateArray(capacity, call)
+                           : withActions ? RgnSessionPathStep.allocateArray(capacity, call)
                                          : call.allocate(JAVA_LONG, capacity);
                 var output = RgnSessionPath.allocate(call);
                 long scratch = capacity == 0 ? 0 : maximumBytes - transfer;
-                var status = NativeStatus.decode(withActions
-                        ? RgnNative.rgnSessionCopyPathSteps(
-                              access.handle(), data, capacity, scratch, output)
-                        : RgnNative.rgnSessionCopyPath(
-                              access.handle(), data, capacity, scratch, output));
+                var status = NativeStatus.decode(
+                    withActions ? RgnNative.rgnSessionCopyPathSteps(access.handle(), data, capacity,
+                                                                    scratch, output)
+                                : RgnNative.rgnSessionCopyPath(access.handle(), data, capacity,
+                                                               scratch, output));
                 checkAccess(status);
                 long count = RgnSessionPath.states(output);
                 if (status == Status.READY) {
@@ -314,8 +322,8 @@ public class NativeNavigationSession implements NavigationSession {
                     }
                 }
                 return new PathCopy(status, GeometryWire.revision(RgnSessionPath.source(output)),
-                    GeometryWire.revision(RgnSessionPath.graph(output)),
-                    GeometryWire.revision(RgnSessionPath.request(output)), count);
+                                    GeometryWire.revision(RgnSessionPath.graph(output)),
+                                    GeometryWire.revision(RgnSessionPath.request(output)), count);
             }
         }
     }
@@ -352,9 +360,10 @@ public class NativeNavigationSession implements NavigationSession {
         var status = NativeStatus.decode(code);
         checkAccess(status);
         return new Repair(status, SessionWire.disposition(RgnRepairReport.disposition(output)),
-            RgnRepairReport.committed(output) != 0, RgnRepairReport.updateWork(output),
-            SessionWire.report(RgnRepairReport.session(output)),
-            Optional.ofNullable(access.callbackFailure()));
+                          RgnRepairReport.committed(output) != 0,
+                          RgnRepairReport.updateWork(output),
+                          SessionWire.report(RgnRepairReport.session(output)),
+                          Optional.ofNullable(access.callbackFailure()));
     }
 
     public Admission admit(Revision identity, long maximumWork) {
@@ -369,11 +378,11 @@ public class NativeNavigationSession implements NavigationSession {
                 var status = NativeStatus.decode(
                     RgnNative.rgnSessionAdmit(access.handle(), revision, maximumWork, output));
                 var report = RgnSessionAdmissionReport.hasExecution(output) != 0
-                    ? Optional.of(NativeExecution.readNativeReport(
-                          execution, RgnSessionAdmissionReport.execution(output)))
-                    : Optional.<MovementExecution.Report>empty();
+                                 ? Optional.of(NativeExecution.readNativeReport(
+                                       execution, RgnSessionAdmissionReport.execution(output)))
+                                 : Optional.<MovementExecution.Report>empty();
                 return new Admission(status, RgnSessionAdmissionReport.committed(output) != 0,
-                    report, Optional.ofNullable(access.callbackFailure()));
+                                     report, Optional.ofNullable(access.callbackFailure()));
             }
         }
     }

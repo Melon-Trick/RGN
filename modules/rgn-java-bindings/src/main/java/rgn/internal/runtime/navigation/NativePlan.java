@@ -3,6 +3,7 @@ package rgn.internal.runtime.navigation;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.ref.Reference;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -36,7 +37,7 @@ public final class NativePlan implements NavigationPlan {
     @FunctionalInterface
     public interface Opener {
         int open(Arena call, Arena lifetime, HostCallbacks callbacks, MemorySegment handle,
-            MemorySegment report);
+                 MemorySegment report);
     }
 
     public static NativePlan open(boolean retainNoPath, Opener prepare) {
@@ -44,6 +45,12 @@ public final class NativePlan implements NavigationPlan {
     }
 
     public static NativePlan open(boolean retainNoPath, HostCallbacks callback, Opener prepare) {
+        return open(retainNoPath, null, callback, prepare);
+    }
+    /** One O(1) borrowed root per plan; no captured geometry table or opener retained.
+     * Native planning/host costs and VM reference/control sizes are separate. */
+    public static NativePlan open(boolean retainNoPath, Object retainedInputs,
+                                  HostCallbacks callback, Opener prepare) {
         callback.clearFailure();
         var lifetime = Arena.ofConfined();
         var handle = MemorySegment.NULL;
@@ -59,15 +66,15 @@ public final class NativePlan implements NavigationPlan {
             }
             var code = NativeStatus.decode(status);
             var report = PlanWire.readReport(code, reportBuffer);
-            if (code != Status.READY && code != Status.PLANNING
-                && !(
-                    retainNoPath && code == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
+            if (code != Status.READY && code != Status.PLANNING &&
+                !(retainNoPath && code == Status.NO_PATH && !handle.equals(MemorySegment.NULL))) {
                 throw new PlanningException(report, callback.failure());
             }
             if (handle.equals(MemorySegment.NULL)) {
                 throw new LinkageError("RGN returned no plan handle");
             }
-            var plan = new NativePlan(handle, lifetime, callback, reportBuffer, report);
+            var plan =
+                new NativePlan(handle, lifetime, callback, reportBuffer, report, retainedInputs);
             transferred = true;
             return plan;
         } finally {
@@ -89,9 +96,12 @@ public final class NativePlan implements NavigationPlan {
     private Report report;
     private Arena executionArena;
     private boolean busy;
+    // Borrowed setup owner, retained strongly until native destruction succeeds.
+    private Object retainedInputs;
 
     private NativePlan(MemorySegment handle, Arena lifetime, HostCallbacks callbacks,
-        MemorySegment reportBuffer, Report report) {
+                       MemorySegment reportBuffer, Report report, Object retainedInputs) {
+        this.retainedInputs = retainedInputs;
         this.handle = handle;
         this.lifetime = lifetime;
         this.callbacks = callbacks;
@@ -139,8 +149,8 @@ public final class NativePlan implements NavigationPlan {
             if (status != Status.READY) {
                 throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
             }
-            report = PlanWire.readReport(
-                NativeStatus.decode(RgnPlanReport.status(reportBuffer)), reportBuffer);
+            report = PlanWire.readReport(NativeStatus.decode(RgnPlanReport.status(reportBuffer)),
+                                         reportBuffer);
             return report;
         } finally {
             leaveNative();
@@ -171,8 +181,8 @@ public final class NativePlan implements NavigationPlan {
         return smooth(input, OptionalLong.empty(), Objects.requireNonNull(strategy));
     }
 
-    PlanSmoothing.Report smooth(
-        PlanSmoothing.Input input, OptionalLong episode, SmoothingPass.Strategy strategy) {
+    PlanSmoothing.Report smooth(PlanSmoothing.Input input, OptionalLong episode,
+                                SmoothingPass.Strategy strategy) {
         Objects.requireNonNull(input);
         enterNative();
         try (var call = Arena.ofConfined()) {
@@ -181,25 +191,26 @@ public final class NativePlan implements NavigationPlan {
             int code;
             if (strategy == null) {
                 code = episode.isPresent()
-                    ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
-                    : RgnNative.rgnPlanSmooth(handle, wire, output);
+                           ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
+                           : RgnNative.rgnPlanSmooth(handle, wire, output);
             } else {
                 var callback = SmoothingWire.callback(call, callbacks, strategy);
-                code = episode.isPresent()
-                    ? RgnNative.rgnSessionSmoothWithHost(
-                          handle, episode.getAsLong(), wire, callback, MemorySegment.NULL, output)
-                    : RgnNative.rgnPlanSmoothWithHost(
-                          handle, wire, callback, MemorySegment.NULL, output);
+                code =
+                    episode.isPresent()
+                        ? RgnNative.rgnSessionSmoothWithHost(handle, episode.getAsLong(), wire,
+                                                             callback, MemorySegment.NULL, output)
+                        : RgnNative.rgnPlanSmoothWithHost(handle, wire, callback,
+                                                          MemorySegment.NULL, output);
             }
             var status = NativeStatus.decode(code);
             if (RgnSmoothingReport.hasPlanReport(output) != 0) {
                 var planReport = RgnSmoothingReport.plan(output);
-                report = PlanWire.readReport(
-                    NativeStatus.decode(RgnPlanReport.status(planReport)), planReport);
+                report = PlanWire.readReport(NativeStatus.decode(RgnPlanReport.status(planReport)),
+                                             planReport);
             }
             if (callbacks.failure() != null) {
-                throw new IllegalStateException(
-                    "RGN smoothing callback failed", callbacks.failure());
+                throw new IllegalStateException("RGN smoothing callback failed",
+                                                callbacks.failure());
             }
             return SmoothingWire.read(status, output);
         } finally {
@@ -230,12 +241,12 @@ public final class NativePlan implements NavigationPlan {
     public PathFollowing.Admission follow(PathFollowing.Request request) {
         Objects.requireNonNull(request);
         return installExecution(execution
-            -> FollowingWire.admit(handle, callbacks, execution, request),
-            PathFollowing.Admission::committed);
+                                -> FollowingWire.admit(handle, callbacks, execution, request),
+                                PathFollowing.Admission::committed);
     }
 
-    private <T> T installExecution(
-        Function<NativeExecution, T> initialize, Predicate<T> committed) {
+    private <T> T installExecution(Function<NativeExecution, T> initialize,
+                                   Predicate<T> committed) {
         requireOpen();
         if (report.status() != Status.READY || executionArena != null) {
             throw new IllegalStateException("A prepared, untransferred RGN plan is required");
@@ -277,14 +288,20 @@ public final class NativePlan implements NavigationPlan {
             return;
         }
         requireOpen();
-        var code = NativeStatus.decode(RgnNative.rgnPlanDestroy(handle));
-        if (code != Status.READY) {
-            throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
+        var inputs = retainedInputs;
+        try {
+            var code = NativeStatus.decode(RgnNative.rgnPlanDestroy(handle));
+            if (code != Status.READY) {
+                throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
+            }
+            if (executionArena != null) {
+                executionArena.close();
+            }
+            lifetime.close();
+            retainedInputs = null;
+        } finally {
+            Reference.reachabilityFence(inputs);
         }
-        if (executionArena != null) {
-            executionArena.close();
-        }
-        lifetime.close();
     }
 
     void requireOwner() {
@@ -307,6 +324,7 @@ public final class NativePlan implements NavigationPlan {
     }
 
     void leaveNative() {
+        Reference.reachabilityFence(retainedInputs);
         busy = false;
     }
 
