@@ -4022,3 +4022,13 @@ Ground/Volume réparés et arrêt observé. Format final 471/471, nommage trois
 chemins parsés/zéro diagnostic. Preuves/commandes/exclusions dans
 docs/build.md#native-agent-request ; contexte durable et reprise globale restent
 P36, sans campagne élargie ou qualification C/Java déduite du header natif.
+
+
+T172 P36b : cinq catégories navigation-context (composition, ownership, validity,
+resources, execution), dans le banc natif navigation-session existant. Capture
+bornée M choix/D durées/V variants, owners providers/registries, terminaux autonomes
+statique/session et isolation des grants. Ground/Volume, retrait setup/context,
+emprunts refusés, exact/insuffisant, publication au refus et effets observés.
+Reconstruire navigation-session-contracts/navigation-contracts/navigation-profile-contracts ;
+régressions P36a navigation-agent et les 14 régressions natives directes précédentes.
+Pas de campagne globale C/Java/Studio/Paper, SDK neuf ou profilage implicite.

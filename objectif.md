@@ -119,6 +119,69 @@ tools/test/DEVELOPMENT.md ; cibler contexte/requête et régressions directes,
 Windows/Linux dans les arbres existants. Pas de campagne globale, nouveau SDK
 ou validation utilisateur d'une architecture déjà déléguée.
 
+#### Décision P36b — contexte immuable et terminaux autonomes
+
+NavigationContext est une valeur de composition partagée, pas un runtime ou une
+autorité. NavigationBuilder.capture(limits, setupWork, upstream) capture un état
+fixe et les seules tables empruntées de setup : M MovementChoice, D durées et V
+variants Volume. Mesh/sampler/Volume/source, mondes et snapshots de configuration
+restent des owners partagés. Le profil peut rester propre à chaque requête.
+Aucune copie de registre/forêt/géométrie par agent.
+
+Ajouter des overloads search(shared_ptr<const SearchRegistry>) et
+search(shared_ptr<const IncrementalSearchRegistry>) avec la même sélection
+exclusive que leurs homologues empruntés ; repair(shared incremental) conserve
+la sélection statique et ajoute explicitement sa famille. Le remplacement de
+registries publie les deux pointeurs/owners avant retrait sous garde. Les aliases
+hôtes doivent garder les registries stables et sérialiser leurs opérations selon
+leur contrat ; const/shared ne garantit pas la sûreté des callbacks externes.
+
+Capture refuse les registries/providers/mondes présents mais empruntés : elle
+ne peut pas les cloner ou prétendre les posséder. Les overloads historiques
+restent consommés, sans changement de durée de vie. Les entrées absentes qui
+appartiennent à la requête (corps/monde/profil) restent absentes, pas des defaults.
+Le provider sélectionné et au moins un registry possédé sont nécessaires. Une
+capture réussie certifie la détention, pas la faisabilité d'un trajet.
+
+NavigationContext.agent(body) produit AgentPlanRequest et pinne cet état.
+request.open(...) et openSession(...) pinne le contexte pendant l'appel, copie
+son prototype fixe dans un builder local puis délègue aux terminaux P36a.
+Aucun état busy/fault partagé entre requêtes, graphe/solveur/exécution commun ou
+renouvellement de grant. Les requêtes sont des valeurs réutilisables ; sources,
+mondes, registries et upstreams gardent leurs restrictions de concurrence.
+Les résultats retiennent les vrais inputs dont ils ont besoin, pas obligatoirement
+le contexte entier : les factories d'extension gardent leur obligation d'ownership.
+
+Les limites publiques maximumChoices/maximumDurations/maximumVariants/maximumBytes
+s'appliquent avant copie. Crédit de capture : 1 + M + D + V, sans mesurer CPU ou
+les callbacks d'allocation. Payload PMR borné, contrôle QuotaResource séparé ;
+utiliser SharedResourceAllocator existant pour garder le PMR jusqu'au dernier
+weak_ptr du bloc. O(M+D+V) copie/temps/payload une fois, O(1) handles/état fixe
+par requête ; recherche/source/physique, registres/géométrie hérités, modèles hôtes,
+allocator metadata et retrait final exclus de ces coûts. Refus atomique, travail
+consommé conservé, pas d'artefact disque.
+
+Alternatives exclues : std::function/closures retenant des références implicites,
+clonage des registries par requête, nouvel Engine ou copie permanente des mondes,
+requête ne retenant qu'un builder à spans pendants, suppression des anciens
+contrats encore utilisés. Le contexte conserve uniquement des choix réels ;
+les politiques de reprise globale et le binding C/Java restent P36.
+
+Trois sources primaires indépendantes revérifiées avant code le 10 novembre :
+[C++ Core Guidelines R.34/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r34-take-a-shared_ptrwidget-parameter-to-express-shared-ownership)
+(partage explicite, pointeurs et contrats),
+[WG21 allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create)
+(allocator conservé/rebind et publication sans effet en cas d'exception),
+[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
+(invariants/ressources après refus). Ces travaux soutiennent le mécanisme, pas
+un nouveau solveur ou une certification de concurrence du monde hôte.
+
+Cinq catégories à qualifier : composition Ground/Volume + entrées explicites,
+ownership après retrait des sources/contexte, validité/absence/emprunts,
+ressources exactes puis insuffisantes, exécution/réparation et isolation des
+requêtes. Scope ciblé dans tools/test/DEVELOPMENT.md avant tests. Arbres/paquets
+réutilisés, aucun C/Java/Studio/Paper modifié dans cette unité native.
+
 #### Invariants à conserver
 
 - Entrées détenues : temporaires, profils, modèles, corps et versions du monde
