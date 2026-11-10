@@ -51,7 +51,7 @@ public final class MovementWire {
             GeometryWire.revision(RgnPhase.model(value)), RgnPhase.duration(value),
             RgnPhase.cost(value), contact(RgnPhase.contact(value)),
             GeometryWire.point(RgnPhase.initialVelocityChange(value)),
-            GeometryWire.point(RgnPhase.terminalVelocityChange(value)));
+            GeometryWire.point(RgnPhase.terminalVelocityChange(value)), RgnPhase.extension(value));
     }
     public static void write(MemorySegment output, Observation value) {
         GeometryWire.write(RgnObservation.source(output), value.source());

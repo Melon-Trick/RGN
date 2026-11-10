@@ -211,7 +211,8 @@ public:
                                       &revision,
                                       context.work.limit() - context.work.used(),
                                       &spent);
-        return context.work.consume(spent) ? steeringHostStatus(status) : MovementStatus::workLimit;
+        return context.work.consume(spent) ? movementCallbackStatus(status)
+                                           : MovementStatus::workLimit;
     }
 
 private:
@@ -267,34 +268,6 @@ MovementCreation makePhaseModel(const auto& input,
 }
 } // namespace
 
-MovementStatus rgn_java::steeringHostStatus(RgnStatus status) noexcept {
-    switch (status) {
-        case rgnReady:
-            return MovementStatus::ready;
-        case rgnCollision:
-        case rgnRefused:
-            return MovementStatus::refused;
-        case rgnUnsupported:
-            return MovementStatus::unsupported;
-        case rgnInvalid:
-            return MovementStatus::invalidInput;
-        case rgnStale:
-            return MovementStatus::stale;
-        case rgnWorkLimit:
-            return MovementStatus::workLimit;
-        case rgnMemoryLimit:
-            return MovementStatus::memoryLimit;
-        case rgnAllocationFailure:
-            return MovementStatus::allocationFailure;
-        case rgnNumericRange:
-            return MovementStatus::numericRange;
-        case rgnMissingData:
-            return MovementStatus::missingData;
-        default:
-            return MovementStatus::callbackFailure;
-    }
-}
-
 MovementEndpointResult rgn_java::resolveHostSteering(const SteeringLocomotionInput& input,
                                                      SourceRevision frame,
                                                      WorkContext& context,
@@ -315,7 +288,7 @@ MovementEndpointResult rgn_java::resolveHostSteering(const SteeringLocomotionInp
     if (!context.work.consume(spent))
         return {MovementStatus::workLimit, {}, {}};
     if (status != rgnReady)
-        return {steeringHostStatus(status),
+        return {movementCallbackStatus(status),
                 status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
                 {}};
     if (!valid(endpoint))
@@ -351,7 +324,7 @@ MovementBodyCheck rgn_java::validateHostSteering(const SteeringLocomotionInput& 
     if (!context.work.consume(spent))
         return {MovementStatus::workLimit, {}, {}, source};
     if (status != rgnReady)
-        return {steeringHostStatus(status),
+        return {movementCallbackStatus(status),
                 status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
                 {},
                 source};

@@ -1,0 +1,171 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "host_movement.h"
+#include <limits>
+
+namespace {
+using namespace rgn;
+using namespace rgn_java;
+
+RgnHostMovementCandidate encodeCandidate(const MovementCandidate& candidate) noexcept {
+    const auto source = candidate.sourceRevision();
+    return {wire(candidate),
+            {source.identity, source.revision},
+            candidate.request().body.value,
+            candidate.program().priority,
+            0};
+}
+
+class HostMovement final : public MovementModel {
+public:
+    explicit HostMovement(RgnHostMovementDefinition definition) noexcept
+        : definition_(definition) {}
+
+    SourceRevision revision() const noexcept override {
+        return rgn_java::revision(definition_.model);
+    }
+    bool passiveTranslation() const noexcept override {
+        return definition_.passiveTranslation != 0;
+    }
+    bool supportsAdvance(double begin, double end) const noexcept override {
+        if (owner_ != std::this_thread::get_id())
+            return false;
+        try {
+            return !definition_.advance || definition_.advance(definition_.user, begin, end) == 1;
+        } catch (...) {
+            return false;
+        }
+    }
+
+    MovementPrediction
+    predict(const MovementRequest& request, Vec3 gravity, WorkContext& context) const override {
+        const RgnHostMovementRequest input{
+            wire(request.initial), wire(request.terminal), request.body.value, request.duration};
+        const auto force = wire(gravity);
+        RgnHostMovementPrediction result{};
+        result.contact = std::numeric_limits<uint32_t>::max();
+        const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {
+            return definition_.predict(definition_.user, &input, &force, available, &result, &used);
+        });
+        if (status != rgnReady) {
+            const auto reason = status == rgnCollision ? MovementRefusal::collision
+                                : status == rgnRefused || status == rgnUnsupported
+                                    ? MovementRefusal::capability
+                                    : MovementRefusal::none;
+            return {movementCallbackStatus(status), reason, {}};
+        }
+        const auto contact = movementContact(result.contact);
+        const auto initial = vector(result.initialVelocityChange);
+        const auto terminal = vector(result.terminalVelocityChange);
+        if (!contact || (passiveTranslation() && (initial != Vec3{} || terminal != Vec3{})))
+            return {MovementStatus::callbackFailure, {}, {}};
+        return {MovementStatus::ready,
+                MovementRefusal::none,
+                {initial, terminal, result.cost, result.priority, *contact, result.extension}};
+    }
+
+    MovementSampleResult sample(const MovementCandidate& candidate,
+                                double elapsed,
+                                WorkContext& context) const override {
+        const auto input = encodeCandidate(candidate);
+        RgnHostMovementSample result{};
+        result.hasContact = std::numeric_limits<uint32_t>::max();
+        const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {
+            return definition_.evaluate(
+                definition_.user, &input, elapsed, available, &result, &used);
+        });
+        if (status != rgnReady)
+            return {movementCallbackStatus(status), {}};
+        if (result.reserved || result.hasContact > 1 || !valid(result.state)
+            || (!result.hasContact && result.state.hasSupport))
+            return {MovementStatus::callbackFailure, {}};
+        const auto value = state(result.state);
+        return {MovementStatus::ready,
+                {value.position,
+                 value.velocity,
+                 vector(result.acceleration),
+                 value.hostState,
+                 result.hasContact ? std::optional{MovementSampleContact{value.support}}
+                                   : std::nullopt}};
+    }
+
+    MovementBoundsResult bounds(const MovementCandidate& candidate,
+                                double begin,
+                                double end,
+                                WorkContext& context) const override {
+        const auto input = encodeCandidate(candidate);
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        RgnBounds result{{nan, nan, nan}, {nan, nan, nan}};
+        const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {
+            return definition_.enclose(
+                definition_.user, &input, begin, end, available, &result, &used);
+        });
+        if (status != rgnReady)
+            return {movementCallbackStatus(status), {}};
+        auto box = Aabb::fromCorners(vector(result.minimum), vector(result.maximum));
+        return box ? MovementBoundsResult{MovementStatus::ready, box}
+                   : MovementBoundsResult{MovementStatus::callbackFailure, {}};
+    }
+
+private:
+    RgnStatus invoke(WorkContext& context, auto call) const noexcept {
+        if (owner_ != std::this_thread::get_id())
+            return rgnWrongThread;
+        // Fixed-size wire records: O(1) adapter time and stack space. Charge
+        // one dispatch plus reported callback work. Host storage is separate.
+        if (!context.work.consume(1))
+            return rgnWorkLimit;
+        uint64_t used{};
+        try {
+            const auto status = call(context.work.limit() - context.work.used(), used);
+            return context.work.consume(used) ? status : rgnWorkLimit;
+        } catch (...) {
+            return rgnCallbackFailure;
+        }
+    }
+
+    const std::thread::id owner_ = std::this_thread::get_id();
+    const RgnHostMovementDefinition definition_;
+};
+}
+
+RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition* definition,
+                                     uint64_t maximumBytes,
+                                     RgnHostMovementModel** model,
+                                     uint64_t* retainedBytes) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!model || !retainedBytes)
+        return rgnInvalid;
+    *model = nullptr;
+    *retainedBytes = 0;
+    if (!definition || !definition->model.identity || !definition->model.revision
+        || !definition->predict || !definition->evaluate || !definition->enclose
+        || definition->passiveTranslation > 1 || definition->reserved)
+        return rgnInvalid;
+    *retainedBytes = sizeof(RgnHostMovementModel) + sizeof(HostMovement);
+    if (*retainedBytes > maximumBytes)
+        return rgnMemoryLimit;
+    try {
+        auto owner = std::make_unique<RgnHostMovementModel>();
+        owner->model = std::make_shared<const HostMovement>(*definition);
+        *model = owner.release();
+        return rgnReady;
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+RgnStatus rgnHostMovementModelDestroy(RgnHostMovementModel* model) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!model)
+        return rgnInvalid;
+    if (model->owner != std::this_thread::get_id())
+        return rgnWrongThread;
+    if (model->model.use_count() != 1)
+        return rgnAuthorityUnresolved;
+    delete model;
+    return rgnReady;
+}

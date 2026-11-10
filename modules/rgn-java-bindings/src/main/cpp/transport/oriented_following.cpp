@@ -37,7 +37,7 @@ MovementPoseSample sampleHostPose(RgnSampleFollowingPose sample,
         sample(user, &query, time, &hostState, context.work.limit() - context.work.used(), &spent);
     if (!context.work.consume(spent))
         return {MovementStatus::workLimit, {}};
-    return {steeringHostStatus(result), hostState};
+    return {movementCallbackStatus(result), hostState};
 }
 
 namespace {
@@ -104,7 +104,7 @@ rgn::PathSteeringObservationResult HostWorld::observeSteering(const MovementObse
     if (!context.work.consume(spent))
         return {MovementStatus::workLimit, {}};
     if (status != rgnReady)
-        return {steeringHostStatus(status), {}};
+        return {movementCallbackStatus(status), {}};
     if (output.reserved || output.hasUpHint > 1 || output.hasFacingTarget > 1
         || output.hasPrediction > 1 || !validTarget(output.target)
         || (output.hasFacingTarget && !validTarget(output.facingTarget)))

@@ -64,7 +64,8 @@ RgnPhase wire(const MovementCandidate& candidate) noexcept {
             static_cast<uint32_t>(contact),
             0,
             wire(program.initialVelocityChange),
-            wire(program.terminalVelocityChange)};
+            wire(program.terminalVelocityChange),
+            program.extension};
 }
 
 RgnStatus wire(SearchSourceStatus value) noexcept {
@@ -124,6 +125,34 @@ RgnStatus wire(MovementStatus value) noexcept {
     }
     return rgnNativeFailure;
 }
+MovementStatus movementCallbackStatus(RgnStatus status) noexcept {
+    switch (status) {
+        case rgnReady:
+            return MovementStatus::ready;
+        case rgnCollision:
+        case rgnRefused:
+            return MovementStatus::refused;
+        case rgnUnsupported:
+            return MovementStatus::unsupported;
+        case rgnInvalid:
+            return MovementStatus::invalidInput;
+        case rgnStale:
+            return MovementStatus::stale;
+        case rgnWorkLimit:
+            return MovementStatus::workLimit;
+        case rgnMemoryLimit:
+            return MovementStatus::memoryLimit;
+        case rgnAllocationFailure:
+            return MovementStatus::allocationFailure;
+        case rgnNumericRange:
+            return MovementStatus::numericRange;
+        case rgnMissingData:
+            return MovementStatus::missingData;
+        default:
+            return MovementStatus::callbackFailure;
+    }
+}
+
 RgnStatus wire(GroundBuildStatus value) noexcept {
     using enum GroundBuildStatus;
     switch (value) {

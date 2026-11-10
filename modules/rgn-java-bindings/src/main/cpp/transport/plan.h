@@ -93,6 +93,7 @@ RgnVec3 wire(rgn::Vec3 value) noexcept;
 RgnState wire(const rgn::MovementState& value) noexcept;
 RgnPhase wire(const rgn::MovementCandidate& value) noexcept;
 RgnStatus wire(rgn::MovementStatus value) noexcept;
+rgn::MovementStatus movementCallbackStatus(RgnStatus value) noexcept;
 RgnStatus wire(rgn::SearchStatus value) noexcept;
 RgnStatus wire(rgn::SearchSourceStatus value) noexcept;
 RgnStatus wire(const rgn::NavigationProblem& value) noexcept;

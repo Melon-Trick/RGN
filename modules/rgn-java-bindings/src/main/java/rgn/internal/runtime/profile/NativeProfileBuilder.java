@@ -24,7 +24,7 @@ import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.ConfigurationLimits;
 import rgn.navigation.profile.NavigationProfile.Limits;
-import rgn.navigation.profile.NavigationProfile.NamedMove;
+import rgn.navigation.profile.NavigationProfile.CatalogueMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
 import rgn.navigation.profile.ProfileComposition;
@@ -34,7 +34,7 @@ import rgn.support.Revision;
 
 /** One setup owner; only the native terminal resolves configuration and physics. */
 final class NativeProfileBuilder implements NavigationProfile.Builder {
-    List<NamedMove> catalogue;
+    List<CatalogueMove> catalogue;
     List<String> selection;
     SearchStrategy strategy;
     PreparationSettings execution;
@@ -70,7 +70,7 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
             composition.mutate(operation);
         return this;
     }
-    private static <T> List<T> capture(List<T> input, long maximum) {
+    private static <T> List<T> capture(List<? extends T> input, long maximum) {
         int count = input.size();
         if (count > maximum)
             throw BindingFailures.inputLimit();
@@ -85,9 +85,9 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         return List.copyOf(result);
     }
     @Override
-    public NativeProfileBuilder movements(List<NamedMove> available, List<String> selected) {
+    public NativeProfileBuilder movements(List<? extends CatalogueMove> available, List<String> selected) {
         return change(() -> {
-            var entries = composition == null
+            List<CatalogueMove> entries = composition == null
                               ? List.copyOf(available)
                               : capture(available, composition.settings.setup().entries());
             var keys =

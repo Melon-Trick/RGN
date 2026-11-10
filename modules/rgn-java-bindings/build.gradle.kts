@@ -147,7 +147,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationProfileSmoothingKey", "rgnNavigationProfilePrepareSteeringPhase",
             "rgnSteeringContinueProfilePhase",
             "rgnNavigationProfileResolveMovementRequest",
-            "rgnNavigationProfileAssemble", "rgnNavigationProfileAssembleWithGravityTransfers", "rgnNavigationProfileResolveRequest",
+            "rgnNavigationProfileAssemble", "rgnNavigationProfileAssembleWithGravityTransfers",
+            "rgnNavigationProfileAssembleWithMovementModels", "rgnHostMovementModelCreate", "rgnHostMovementModelDestroy", "rgnNavigationProfileResolveRequest",
             "rgnNavigationContextGround", "rgnNavigationContextVolume", "rgnNavigationContextDestroy",
             "rgnNavigationContextComposition", "rgnPlanSourceComposition", "rgnSessionSourcePorts",
             "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
@@ -237,7 +238,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
             "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
             "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput", "RgnAgentWorldBindings",
-            "RgnVelocityInterval", "RgnProfileGravityTransfer", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
+            "RgnVelocityInterval", "RgnProfileGravityTransfer",
+            "RgnHostMovementDefinition", "RgnHostMovementRequest", "RgnHostMovementCandidate", "RgnHostMovementPrediction",
+            "RgnHostMovementSample", "RgnProfileHostMovement", "RgnProfileMovementExtensions", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
             "RgnNavigationSourcePort", "RgnNavigationSourceTransfer", "RgnNavigationSourceCompositionLimits",
             "RgnNavigationSourceComposition", "RgnNavigationSourceCompositionReport", "RgnSessionSourcePortsReport",
             "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
@@ -274,7 +277,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnRegionalGroundView", "RgnRegionalVolumeView", "RgnRegionalNativeView", "RgnRegionalRepairInput")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
-        for (name in listOf("RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
+        for (name in listOf("RgnHostMovementPredict", "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
+            "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
             "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
             "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad", "RgnRegionalNativeLoad",
             "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
@@ -497,7 +501,7 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
-val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "gravity", "gravityRefusals").map { category ->
+val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "gravity", "gravityRefusals", "hostJourney", "hostRefusals").map { category ->
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceCompositionContract", category = category)
 }

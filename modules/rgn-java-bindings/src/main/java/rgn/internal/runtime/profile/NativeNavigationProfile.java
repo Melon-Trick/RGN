@@ -10,6 +10,11 @@ import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNamedProfileMove;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
+import rgn.internal.ffm.RgnProfileHostMovement;
+import rgn.internal.ffm.RgnProfileMovementExtensions;
+import rgn.internal.runtime.movement.NativeHostMovementModel;
+import rgn.navigation.profile.NavigationProfile.HostedMove;
+import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.movement.GravityTransfer.Interval;
 import rgn.internal.ffm.RgnNative;
@@ -154,22 +159,40 @@ public final class NativeNavigationProfile implements NavigationProfile {
             boolean oriented = builder.orientation != null;
             var entries = RgnNamedProfileMove.allocateArray(entryCount, wire);
             var keys = RgnSteeringKey.allocateArray(selectedCount, wire);
-            // C catalogue rows and T transfer declarations take O(C + T)
-            // work and O(T) extra wire bytes. The table is borrowed for assembly
-            // and shares the existing wire quota.
+            // C catalogue rows, T transfers and M hosted models take O(C + T + M)
+            // conversion work and O(T + M) extra wire bytes. The ordered tables
+            // and handles are borrowed only through native assembly.
             int transferCount = 0;
-            for (var entry : builder.catalogue)
-                if (entry.gravityTransfer().isPresent())
+            int modelCount = 0;
+            for (var entry : builder.catalogue) {
+                if (entry instanceof HostedMove)
+                    ++modelCount;
+                else if (((NamedMove) entry).gravityTransfer().isPresent())
                     ++transferCount;
+            }
             var transfers = transferCount == 0 ? MemorySegment.NULL
                 : RgnProfileGravityTransfer.allocateArray(transferCount, wire);
+            var models = modelCount == 0 ? MemorySegment.NULL
+                : RgnProfileHostMovement.allocateArray(modelCount, wire);
             int transferIndex = 0;
+            int modelIndex = 0;
             for (int index = 0; index < entryCount; ++index) {
-                var entry = builder.catalogue.get(index);
+                var value = builder.catalogue.get(index);
+                var named = RgnNamedProfileMove.asSlice(entries, index);
+                var target = RgnNamedProfileMove.entry(named);
+                wire.writeProfileKey(RgnNamedNavigationMove.key(target), value.key());
+                if (value instanceof HostedMove hosted) {
+                    var output = RgnProfileHostMovement.asSlice(models, modelIndex++);
+                    RgnProfileHostMovement.catalogueIndex(output, index);
+                    RgnProfileHostMovement.model(output, NativeHostMovementModel.handle(hosted.model()));
+                    RgnProfileHostMovement.generationDistance(output, hosted.generationDistance());
+                    RgnProfileHostMovement.duration(output, hosted.duration());
+                    continue;
+                }
+                var entry = (NamedMove) value;
                 if (entry.poseFromWorld() && !oriented) {
                     throw failure(Status.UNSUPPORTED, 0);
                 }
-                var named = RgnNamedProfileMove.asSlice(entries, index);
                 RgnNamedProfileMove.poseFromWorld(named, entry.poseFromWorld() ? 1 : 0);
                 if (entry.gravityTransfer().isPresent()) {
                     var transfer = entry.gravityTransfer().get();
@@ -184,8 +207,6 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     writeInterval(RgnProfileGravityTransfer.terminalChange(output),
                                   transfer.terminalChange());
                 }
-                var target = RgnNamedProfileMove.entry(named);
-                wire.writeProfileKey(RgnNamedNavigationMove.key(target), entry.key());
                 MovementWire.write(RgnNamedNavigationMove.movement(target), entry.movement());
                 if (entry.maximumControlAcceleration().isPresent()) {
                     RgnNamedNavigationMove.hasMaximumControlAcceleration(target, 1);
@@ -286,8 +307,19 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 }
             }
             var nativeReport = RgnNavigationCompositionReport.allocate(allocator);
-            int code = RgnNative.rgnNavigationProfileAssembleWithGravityTransfers(
-                assembly, transfers, transferCount, result, nativeReport);
+            int code;
+            if (modelCount == 0) {
+                code = RgnNative.rgnNavigationProfileAssembleWithGravityTransfers(
+                    assembly, transfers, transferCount, result, nativeReport);
+            } else {
+                var extensions = RgnProfileMovementExtensions.allocate(wire);
+                RgnProfileMovementExtensions.transfers(extensions, transfers);
+                RgnProfileMovementExtensions.models(extensions, models);
+                RgnProfileMovementExtensions.transferCount(extensions, transferCount);
+                RgnProfileMovementExtensions.modelCount(extensions, modelCount);
+                code = RgnNative.rgnNavigationProfileAssembleWithMovementModels(
+                    assembly, extensions, result, nativeReport);
+            }
             var handle = result.get(ADDRESS, 0);
             try {
                 var status = NativeStatus.decode(code);

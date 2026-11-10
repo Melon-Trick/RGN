@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 9
+    rgnAbiCurrent = 10
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -698,7 +698,75 @@ typedef struct RgnPhase {
     double duration, cost;
     uint32_t contact, reserved;
     RgnVec3 initialVelocityChange, terminalVelocityChange;
+    uint64_t extension;
 } RgnPhase;
+
+typedef struct RgnHostMovementModel RgnHostMovementModel;
+typedef struct RgnHostMovementRequest {
+    RgnState initial, terminal;
+    uint64_t body;
+    double duration;
+} RgnHostMovementRequest;
+typedef struct RgnHostMovementPrediction {
+    RgnVec3 initialVelocityChange, terminalVelocityChange;
+    double cost;
+    uint64_t extension;
+    int32_t priority;
+    uint32_t contact;
+} RgnHostMovementPrediction;
+typedef struct RgnHostMovementCandidate {
+    RgnPhase phase;
+    RgnRevision source;
+    uint64_t body;
+    int32_t priority;
+    uint32_t reserved;
+} RgnHostMovementCandidate;
+typedef struct RgnHostMovementSample {
+    RgnState state;
+    RgnVec3 acceleration;
+    uint32_t hasContact, reserved;
+} RgnHostMovementSample;
+/* Callback inputs and outputs are valid only for the call. A ready bounds
+   result encloses the reference on the entire inclusive interval. Report
+   actual work within availableWork. The adapter charges dispatch separately. */
+typedef RgnStatus (*RgnHostMovementPredict)(void*,
+                                            const RgnHostMovementRequest*,
+                                            const RgnVec3*,
+                                            uint64_t availableWork,
+                                            RgnHostMovementPrediction*,
+                                            uint64_t* work);
+typedef RgnStatus (*RgnHostMovementEvaluate)(void*,
+                                             const RgnHostMovementCandidate*,
+                                             double elapsed,
+                                             uint64_t availableWork,
+                                             RgnHostMovementSample*,
+                                             uint64_t* work);
+typedef RgnStatus (*RgnHostMovementEnclose)(void*,
+                                            const RgnHostMovementCandidate*,
+                                            double begin,
+                                            double end,
+                                            uint64_t availableWork,
+                                            RgnBounds*,
+                                            uint64_t* work);
+/* Optional constant-time predicate. Return 1 to accept an advance interval. */
+typedef uint32_t (*RgnHostMovementAdvance)(void*, double begin, double end);
+typedef struct RgnHostMovementDefinition {
+    RgnRevision model;
+    RgnHostMovementPredict predict;
+    RgnHostMovementEvaluate evaluate;
+    RgnHostMovementEnclose enclose;
+    RgnHostMovementAdvance advance;
+    void* user;
+    uint32_t passiveTranslation, reserved;
+} RgnHostMovementDefinition;
+/* Copies the definition. Functions and user data remain valid through successful
+   destruction. Owner-thread calls only. The byte count excludes allocator metadata. */
+RGN_JAVA_API RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition*,
+                                                  uint64_t maximumBytes,
+                                                  RgnHostMovementModel**,
+                                                  uint64_t* retainedBytes);
+RGN_JAVA_API RgnStatus rgnHostMovementModelDestroy(RgnHostMovementModel*);
+
 typedef struct RgnPlanReport {
     uint64_t work, phases;
     double cost, duration;
@@ -2487,6 +2555,25 @@ rgnNavigationProfileAssembleWithGravityTransfers(const RgnNavigationProfileAssem
                                                  uint64_t transferCount,
                                                  RgnNavigationProfile**,
                                                  RgnNavigationCompositionReport*);
+
+/* Ordered by catalogueIndex. A hosted row of the base catalogue supplies its key.
+   Its revision and generation come from the handle and this record. A hosted row
+   cannot also carry a gravity transfer. Both tables are borrowed for assembly. */
+typedef struct RgnProfileHostMovement {
+    uint64_t catalogueIndex;
+    const RgnHostMovementModel* model;
+    double generationDistance, duration;
+} RgnProfileHostMovement;
+typedef struct RgnProfileMovementExtensions {
+    const RgnProfileGravityTransfer* transfers;
+    const RgnProfileHostMovement* models;
+    uint64_t transferCount, modelCount;
+} RgnProfileMovementExtensions;
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembly*,
+                                               const RgnProfileMovementExtensions*,
+                                               RgnNavigationProfile**,
+                                               RgnNavigationCompositionReport*);
 
 typedef struct RgnNavigationSectionLimits {
     RgnMovementResolutionLimits movement;

@@ -4,7 +4,6 @@
 #include <rgn/navigation/steering_execution.h>
 
 namespace rgn_java {
-rgn::MovementStatus steeringHostStatus(RgnStatus) noexcept;
 rgn::MovementPoseSample sampleHostPose(RgnSampleFollowingPose,
                                        void*,
                                        rgn::SourceRevision,

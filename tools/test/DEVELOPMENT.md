@@ -1,6 +1,19 @@
 # Validation pendant la conception de la refonte
 
-Pour P36f4, sélectionner `rgn.java-composition-gravity-table` et les régressions
+Pour les modèles hôtes P36f4, sélectionner `rgn.java-composition-host-table`,
+`rgn.java-composition-gravity-table`, `rgn.java-composition-journeys`,
+`rgn.java-composition-repair`, `rgn.java-context-journeys` et `rgn.java-mixed-contract`.
+Les catégories JVM `hostJourney` et `hostRefusals` de `SourceCompositionContract`
+exercent la durée de vie des stubs, le programme, les effets observés, la
+réentrance, le dépassement de travail et les enveloppes invalides. Rejouer
+`gravity`, `journeys`, `NativeAbiContract`, `MixedContract` et
+`NaturalCubicContract` et `OrientedContextContract journeys` pour les chemins
+de phases et de catalogue affectés.
+Arbres Windows et Linux existants, jextract et JDK locaux.
+
+
+Pour le transport des transferts sous gravité, sélectionner
+`rgn.java-composition-gravity-table` et les régressions
 `rgn.java-composition-journeys`, `rgn.java-composition-repair`,
 `rgn.java-context-journeys` et `rgn.java-mixed-contract`. Le contrat C vérifie
 la structure de la table, les crédits exacts et le refus avant conversion.

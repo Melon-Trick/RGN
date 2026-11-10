@@ -19,6 +19,7 @@ import rgn.motion.steering.SteeringChoice;
 import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
 import rgn.movement.GravityTransfer;
+import rgn.movement.HostMovementModel;
 import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.Report;
@@ -45,10 +46,22 @@ import rgn.support.Revision;
 
 /** Native resolved profile; request snapshots and opened plans have independent lifetimes. */
 public interface NavigationProfile extends AutoCloseable {
+    sealed interface CatalogueMove permits NamedMove, HostedMove {
+        String key();
+    }
+
+    record HostedMove(String key, HostMovementModel model, double generationDistance,
+                      double duration) implements CatalogueMove {
+        public HostedMove {
+            Objects.requireNonNull(key);
+            Objects.requireNonNull(model);
+        }
+    }
+
     /** An empty acceleration limit leaves that bound to the host validator. */
     public record NamedMove(String key, CubicMovement movement,
                             OptionalDouble maximumControlAcceleration, boolean poseFromWorld,
-                            Optional<GravityTransfer> gravityTransfer) {
+                            Optional<GravityTransfer> gravityTransfer) implements CatalogueMove {
         public NamedMove(String key, CubicMovement movement,
                          OptionalDouble maximumControlAcceleration, boolean poseFromWorld) {
             this(key, movement, maximumControlAcceleration, poseFromWorld, Optional.empty());
@@ -139,7 +152,7 @@ public interface NavigationProfile extends AutoCloseable {
     }
 
     interface Builder extends AutoCloseable {
-        public Builder movements(List<NamedMove> available, List<String> selected);
+        public Builder movements(List<? extends CatalogueMove> available, List<String> selected);
 
         public Builder routing(SearchStrategy value);
         /** Profile selection; routing(value) above configures the common layer. */

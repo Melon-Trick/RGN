@@ -54,10 +54,17 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnSessionSourcePortsReport, status);
     COMPOSITION_LAYOUT(RgnVelocityInterval, maximum);
     COMPOSITION_LAYOUT(RgnProfileGravityTransfer, terminalChange);
-    COMPOSITION_LAYOUT(RgnPhase, terminalVelocityChange);
+    COMPOSITION_LAYOUT(RgnPhase, extension);
     COMPOSITION_LAYOUT(RgnSmoothingPhase, begin);
     COMPOSITION_LAYOUT(RgnExecutionCommand, execution);
     COMPOSITION_LAYOUT(RgnExecutionProposalDetails, coordination);
+    COMPOSITION_LAYOUT(RgnHostMovementRequest, duration);
+    COMPOSITION_LAYOUT(RgnHostMovementPrediction, extension);
+    COMPOSITION_LAYOUT(RgnHostMovementCandidate, priority);
+    COMPOSITION_LAYOUT(RgnHostMovementSample, hasContact);
+    COMPOSITION_LAYOUT(RgnHostMovementDefinition, user);
+    COMPOSITION_LAYOUT(RgnProfileHostMovement, duration);
+    COMPOSITION_LAYOUT(RgnProfileMovementExtensions, modelCount);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

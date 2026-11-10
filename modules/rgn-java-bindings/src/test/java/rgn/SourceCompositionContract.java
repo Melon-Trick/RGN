@@ -15,6 +15,14 @@ import rgn.internal.ffm.RgnState;
 import rgn.movement.Contact;
 import rgn.movement.GravityTransfer;
 import rgn.movement.GravityTransfer.Interval;
+import rgn.movement.HostMovementModel;
+import rgn.movement.HostMovementModel.Candidate;
+import rgn.movement.HostMovementModel.Program;
+import rgn.movement.HostMovementModel.Request;
+import rgn.movement.HostMovementModel.Result;
+import rgn.movement.HostMovementModel.Sample;
+import rgn.navigation.profile.NavigationProfile.CatalogueMove;
+import rgn.navigation.profile.NavigationProfile.HostedMove;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
@@ -61,6 +69,7 @@ import rgn.support.Status;
 
 /** Real native contexts through FFM; geometry/policies and execution remain host-owned. */
 public final class SourceCompositionContract {
+    private static final long HOST_PROGRAM = 812;
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final Revision WORLD = new Revision(7, 1), REQUEST = new Revision(22, 1);
     private static final long WORK = 10000000;
@@ -94,7 +103,7 @@ public final class SourceCompositionContract {
         implements GroundSamplingProvider, VolumeHost.Classifier, MovementValidator {
         long acquisitions, samples, classifications, body42, body43;
         boolean blocked, tooMany, invalidPolicy, rejectVelocityChange;
-        boolean sawVelocityChange;
+        boolean sawVelocityChange, sawHostProgram;
         Status acquireStatus = Status.READY;
         RuntimeException acquireError, sampleError;
         Runnable reenter;
@@ -149,7 +158,8 @@ public final class SourceCompositionContract {
                         "world Volume physics");
                 return new Validation(Status.READY, 1);
             }
-            require(model == 4, "declared transfer");
+            require(model == 4, "transfer model");
+            sawHostProgram |= phase.extension() == HOST_PROGRAM;
             if (phase.initialVelocityChange().y() > 0) {
                 sawVelocityChange = true;
                 if (rejectVelocityChange)
@@ -220,9 +230,17 @@ public final class SourceCompositionContract {
             SOURCE_LIMITS);
     }
     private static NavigationProfile profile(long body, Optional<GravityTransfer> gravity) {
+        return profile(body, gravity, null);
+    }
+    private static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
+                                             HostMovementModel model) {
         var keys = List.of("surface", "space", "transfer");
-        var moves = new ArrayList<NamedMove>();
-        for (int i = 0; i < 3; ++i)
+        var moves = new ArrayList<CatalogueMove>();
+        for (int i = 0; i < 3; ++i) {
+            if (i == 2 && model != null) {
+                moves.add(new HostedMove(keys.get(i), model, 0, 2));
+                continue;
+            }
             moves.add(new NamedMove(
                 keys.get(i),
                 new CubicMovement(new Revision(i == 0   ? 3
@@ -246,6 +264,7 @@ public final class SourceCompositionContract {
                                   : i == 1 ? EndpointSupport.FORBIDDEN
                                            : EndpointSupport.ANY),
                 OptionalDouble.of(100), false, i == 2 ? gravity : Optional.empty()));
+        }
         try (var builder = NavigationProfile.profile()) {
             return builder.movements(moves, keys)
                 .routing(body == 43 ? SearchStrategy.DIJKSTRA : SearchStrategy.A_STAR)
@@ -265,8 +284,13 @@ public final class SourceCompositionContract {
     }
     private static AgentPlanRequest request(NavigationContext context, Host host, long body,
                                             boolean repair, Optional<GravityTransfer> gravity) {
+        return request(context, host, body, repair, gravity, null);
+    }
+    private static AgentPlanRequest request(NavigationContext context, Host host, long body,
+                                            boolean repair, Optional<GravityTransfer> gravity,
+                                            HostMovementModel model) {
         var request = context.agent(body, new AgentPlanRequest.Limits(4096));
-        try (var profile = profile(body, gravity)) {
+        try (var profile = profile(body, gravity, model)) {
             request.usingProfile(profile)
                 .in(new World(WORLD, new Vec3(0, -10, 0), host))
                 .from(floor(1, 1))
@@ -322,30 +346,7 @@ public final class SourceCompositionContract {
                     }
                     require(departures == 1 && host.classifications == classifications,
                             "shared geometry");
-                    var execution = plan.admit(new Revision(45, 1));
-                    var driver = new ExecutionDriver(body, WORLD, floor(1, 1));
-                    MovementExecution.Report executed = null;
-                    for (int tick = 0; tick < 1000; ++tick) {
-                        var command =
-                            execution.propose(driver.current, .125).command().orElseThrow();
-                        var receipt = driver.apply(
-                            command,
-                            ExecutionDriver.references(execution, command),
-                            state
-                            -> new State(state.position(),
-                                         state.velocity(),
-                                         Math.abs(state.position().y() - .5) < 1e-6
-                                             ? OptionalLong.of(state.position().x() < 8 ? 1 : 2)
-                                             : OptionalLong.empty(),
-                                         state.hostState()));
-                        executed = execution.acknowledge(receipt);
-                        if (executed.phase() == MovementExecution.Phase.COMPLETED)
-                            break;
-                    }
-                    require(executed != null &&
-                                executed.phase() == MovementExecution.Phase.COMPLETED &&
-                                executed.authority() == Authority.FREE,
-                            "observed full journey");
+                    drive(plan, body);
                 }
             }
             require(host.sawVelocityChange == gravity.isPresent(), "validator sees phase effects");
@@ -353,6 +354,165 @@ public final class SourceCompositionContract {
                     "isolated policy per body");
         }
     }
+    private static int drive(NavigationPlan plan, long body) {
+        int hostedCommands = 0;
+        var execution = plan.admit(new Revision(45, 1));
+        var driver = new ExecutionDriver(body, WORLD, floor(1, 1));
+        MovementExecution.Report executed = null;
+        for (int tick = 0; tick < 1000; ++tick) {
+            var command =
+                execution.propose(driver.current, .125).command().orElseThrow();
+            if (command.phase().extension() == HOST_PROGRAM)
+                ++hostedCommands;
+            var receipt = driver.apply(
+                command,
+                ExecutionDriver.references(execution, command),
+                state
+                -> new State(state.position(),
+                             state.velocity(),
+                             Math.abs(state.position().y() - .5) < 1e-6
+                                 ? OptionalLong.of(state.position().x() < 8 ? 1 : 2)
+                                 : OptionalLong.empty(),
+                             state.hostState()));
+            executed = execution.acknowledge(receipt);
+            if (executed.phase() == MovementExecution.Phase.COMPLETED)
+                break;
+        }
+        require(executed != null &&
+                    executed.phase() == MovementExecution.Phase.COMPLETED &&
+                    executed.authority() == Authority.FREE,
+                "observed full journey");
+        return hostedCommands;
+    }
+
+    private enum HostFailure { NONE, THROW, WORK, BOUNDS }
+
+    private static final class TransferModel implements HostMovementModel.Callbacks {
+        private final HostFailure failure;
+        int predictions, samples, enclosures, advances;
+        Runnable duringPrediction;
+
+        TransferModel(HostFailure failure) {
+            this.failure = failure;
+        }
+
+        public Result<Program> predict(Request request, Vec3 gravity, long available) {
+            ++predictions;
+            require(request.body() == 42 && gravity.equals(new Vec3(0, -10, 0)),
+                    "body and gravity arrive at the model");
+            if (duringPrediction != null)
+                duringPrediction.run();
+            if (failure == HostFailure.THROW)
+                throw new IllegalArgumentException("host prediction failed");
+            long work = failure == HostFailure.WORK ? available + 1 : 1;
+            return new Result<>(Status.READY,
+                new Program(ZERO, ZERO, 3, 7, Contact.ENDPOINT_SUPPORT, HOST_PROGRAM), work);
+        }
+
+        private static void checkCandidate(Candidate candidate) {
+            require(candidate.source().equals(WORLD) && candidate.body() == 42
+                    && candidate.priority() == 7 && candidate.phase().extension() == HOST_PROGRAM
+                    && candidate.phase().model().equals(new Revision(4, 2)),
+                    "model receives its program, body and coherent revisions");
+        }
+
+        private static Vec3 interpolate(Vec3 from, Vec3 to, double factor) {
+            return new Vec3(from.x() + (to.x() - from.x()) * factor,
+                            from.y() + (to.y() - from.y()) * factor,
+                            from.z() + (to.z() - from.z()) * factor);
+        }
+
+        public Result<Sample> sample(Candidate candidate, double elapsed, long available) {
+            ++samples;
+            checkCandidate(candidate);
+            var phase = candidate.phase();
+            var from = phase.initial().position();
+            var to = phase.terminal().position();
+            double t = elapsed / phase.duration();
+            var position = interpolate(from, to, t * t * (3 - 2 * t));
+            var delta = new Vec3(to.x() - from.x(), to.y() - from.y(), to.z() - from.z());
+            var velocity = interpolate(ZERO, delta, 6 * t * (1 - t) / phase.duration());
+            var acceleration = interpolate(ZERO, delta, 6 * (1 - 2 * t) / (phase.duration() * phase.duration()));
+            return new Result<>(Status.READY,
+                new Sample(new State(position, velocity, OptionalLong.empty(), 0), acceleration, false), 1);
+        }
+
+        public Result<Bounds> bounds(Candidate candidate, double begin, double end, long available) {
+            ++enclosures;
+            checkCandidate(candidate);
+            var a = candidate.phase().initial().position();
+            var b = candidate.phase().terminal().position();
+            var minimum = new Vec3(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()));
+            var maximum = new Vec3(Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
+            var bounds = failure == HostFailure.BOUNDS ? new Bounds(maximum, minimum) : new Bounds(minimum, maximum);
+            return new Result<>(Status.READY, bounds, 1);
+        }
+
+        public boolean supportsAdvance(double begin, double end) {
+            ++advances;
+            return end - begin <= .125;
+        }
+    }
+
+    private static void hostJourney() {
+        var callbacks = new TransferModel(HostFailure.NONE);
+        var host = new Host();
+        try (var model = HostMovementModel.create(new Revision(4, 2), false, 4096, callbacks);
+             var context = NavigationContext.composition(setup(host), LIMITS)) {
+            require(model.retainedBytes() > 0, "native model payload is reported");
+            callbacks.duringPrediction = () -> refuses(Status.REENTRANT, model::close);
+            try (var request = request(context, host, 42, false, Optional.empty(), model);
+                 var plan = request.open(REQUEST, WORK)) {
+                refuses(Status.AUTHORITY_UNRESOLVED, model::close);
+                var report = ready(plan);
+                long hostedPhases = 0;
+                for (long i = 0; i < report.phases(); ++i) {
+                    var phase = plan.phase(i).orElseThrow();
+                    if (phase.extension() == HOST_PROGRAM)
+                        ++hostedPhases;
+                }
+                require(hostedPhases == 2 && host.sawHostProgram, "two hosted transfers are validated and retained");
+                require(drive(plan, 42) > 0, "commands carry the hosted program token");
+                require(callbacks.predictions > 0 && callbacks.samples > 0
+                        && callbacks.enclosures > 0 && callbacks.advances > 0,
+                        "native preparation and observed execution call the model");
+            }
+            try (var request = request(context, host, 42, true, Optional.empty(), model);
+                 var session = request.openSession(REVISIONS, WORK)) {
+                var report = ready(session);
+                refuses(Status.AUTHORITY_UNRESOLVED, model::close);
+                int hosted = 0;
+                for (long index = 0; index < report.phases(); ++index)
+                    if (session.phase(index).orElseThrow().extension() == HOST_PROGRAM)
+                        ++hosted;
+                require(hosted == 2, "repairable session retains the same hosted catalogue model");
+            }
+        }
+    }
+
+    private static void hostRefusals() {
+        var host = new Host();
+        try (var context = NavigationContext.composition(setup(host), LIMITS)) {
+            for (var failure : List.of(HostFailure.THROW, HostFailure.WORK, HostFailure.BOUNDS)) {
+                var callbacks = new TransferModel(failure);
+                var expected = failure == HostFailure.WORK ? Status.WORK_LIMIT : Status.CALLBACK_FAILURE;
+                try (var model = HostMovementModel.create(new Revision(4, 2), false, 4096, callbacks);
+                     var request = request(context, host, 42, false, Optional.empty(), model)) {
+                    Status status;
+                    try (var plan = request.open(REQUEST, WORK)) {
+                        var report = plan.report();
+                        for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
+                            report = plan.advance(64);
+                        status = report.status();
+                    } catch (PlanningException refused) {
+                        status = refused.report().status();
+                    }
+                    require(status == expected, "host failure " + failure + " returned " + status);
+                }
+            }
+        }
+    }
+
     private static GravityTransfer gravityTransfer() {
         return new GravityTransfer(new Interval(0, 16), new Interval(-16, 0),
                                    new Interval(0, 16), new Interval(0, 16));
@@ -605,6 +765,8 @@ public final class SourceCompositionContract {
         case "journeys" -> journeys(Optional.empty());
         case "gravity" -> journeys(Optional.of(gravityTransfer()));
         case "gravityRefusals" -> gravityRefusals();
+        case "hostJourney" -> hostJourney();
+        case "hostRefusals" -> hostRefusals();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "frames" -> frames();

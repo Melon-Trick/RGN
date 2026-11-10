@@ -5,6 +5,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnHostMovementPrediction;
+import rgn.internal.ffm.RgnHostMovementCandidate;
+import rgn.internal.ffm.RgnHostMovementSample;
+import rgn.internal.ffm.RgnHostMovementDefinition;
+import rgn.internal.ffm.RgnProfileHostMovement;
+import rgn.internal.ffm.RgnProfileMovementExtensions;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -101,7 +108,14 @@ public final class NativeAbiContract {
                           "RgnPhase",
                           "RgnSmoothingPhase",
                           "RgnExecutionCommand",
-                          "RgnExecutionProposalDetails"};
+                          "RgnExecutionProposalDetails",
+                          "RgnHostMovementRequest",
+                          "RgnHostMovementPrediction",
+                          "RgnHostMovementCandidate",
+                          "RgnHostMovementSample",
+                          "RgnHostMovementDefinition",
+                          "RgnProfileHostMovement",
+                          "RgnProfileMovementExtensions"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -203,13 +217,27 @@ public final class NativeAbiContract {
             {RgnProfileGravityTransfer.sizeof(), RgnProfileGravityTransfer.layout().byteAlignment(),
              RgnProfileGravityTransfer.terminalChange$offset()},
             {RgnPhase.sizeof(), RgnPhase.layout().byteAlignment(),
-             RgnPhase.terminalVelocityChange$offset()},
+             RgnPhase.extension$offset()},
             {RgnSmoothingPhase.sizeof(), RgnSmoothingPhase.layout().byteAlignment(),
              RgnSmoothingPhase.begin$offset()},
             {RgnExecutionCommand.sizeof(), RgnExecutionCommand.layout().byteAlignment(),
              RgnExecutionCommand.execution$offset()},
             {RgnExecutionProposalDetails.sizeof(), RgnExecutionProposalDetails.layout().byteAlignment(),
-             RgnExecutionProposalDetails.coordination$offset()}};
+             RgnExecutionProposalDetails.coordination$offset()},
+            {RgnHostMovementRequest.sizeof(), RgnHostMovementRequest.layout().byteAlignment(),
+             RgnHostMovementRequest.duration$offset()},
+            {RgnHostMovementPrediction.sizeof(), RgnHostMovementPrediction.layout().byteAlignment(),
+             RgnHostMovementPrediction.extension$offset()},
+            {RgnHostMovementCandidate.sizeof(), RgnHostMovementCandidate.layout().byteAlignment(),
+             RgnHostMovementCandidate.priority$offset()},
+            {RgnHostMovementSample.sizeof(), RgnHostMovementSample.layout().byteAlignment(),
+             RgnHostMovementSample.hasContact$offset()},
+            {RgnHostMovementDefinition.sizeof(), RgnHostMovementDefinition.layout().byteAlignment(),
+             RgnHostMovementDefinition.user$offset()},
+            {RgnProfileHostMovement.sizeof(), RgnProfileHostMovement.layout().byteAlignment(),
+             RgnProfileHostMovement.duration$offset()},
+            {RgnProfileMovementExtensions.sizeof(), RgnProfileMovementExtensions.layout().byteAlignment(),
+             RgnProfileMovementExtensions.modelCount$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))
