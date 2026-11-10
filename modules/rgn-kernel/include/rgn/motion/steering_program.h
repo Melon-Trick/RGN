@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/motion/steering_guard.h>
 #include <rgn/motion/steering_recipe.h>
+#include <variant>
 
 namespace rgn {
 namespace steering_detail {
@@ -14,6 +15,7 @@ struct SteeringProgramStatistics {
     std::uint64_t work{};
     // Program table/control block only; inherited guards/recipe payloads excluded.
     std::size_t choices{}, residentBytes{}, peakBytes{}, quotaControlBytes{};
+    std::size_t maximumKeyBytes{}; // Largest individual inherited mode key.
 };
 struct SteeringProgramBinding {
     SteeringStatus status;
@@ -74,7 +76,19 @@ private:
     std::shared_ptr<QuotaResource> memory_;
     std::shared_ptr<steering_detail::ProgramStorage> data_;
     std::uint64_t used_{};
+    std::size_t maximumKeyBytes_{};
     SteeringStatus status_{SteeringStatus::ready};
     bool fallback_{}, busy_{}, sealed_{};
 };
+// A profile owns exactly one alternative. Fresh requests are borrowed only
+// through the synchronous call; a program requires a complete choice table.
+using SteeringChoice = std::variant<SteeringRecipe, SteeringProgram>;
+struct SteeringProgramInput {
+    std::span<const SteeringComposition> choices;
+};
+using SteeringRequest = std::variant<SteeringComposition, SteeringProgramInput>;
+[[nodiscard]] SteeringProgramBinding bindSteeringChoice(const SteeringChoice&,
+                                                        const SteeringRequest&,
+                                                        const MovementState&,
+                                                        WorkBudget&) noexcept;
 } // namespace rgn

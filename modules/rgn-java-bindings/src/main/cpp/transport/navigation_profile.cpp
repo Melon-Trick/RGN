@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
+#include "steering_recipe.h"
 #include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
 
@@ -191,8 +192,12 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
     }
     if (additions && additions->steering) {
         auto steering = builder.steering(*additions->steering);
-        if (additions->steeringRecipe)
-            steering.recipe(*additions->steeringRecipe);
+        if (additions->steeringChoice) {
+            const auto* recipe = steering_wire::fixedRecipe(additions->steeringChoice);
+            if (!recipe)
+                return failed(rgnUnsupported);
+            steering.recipe(*recipe);
+        }
         if (additions->steeringAvoidance)
             steering.avoidance(*additions->steeringAvoidance);
     }
@@ -378,7 +383,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                  .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
                  .steeringAvoidance =
                      (allowedRequestSections & rgnProfileRequestSteeringAvoidance) != 0,
-                 .steeringRecipe = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
+                 .steeringChoice = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
             .movements(*available.catalogue, keys, profileRevision)
             .movementRequestPolicy(movementPolicy);
     if (configuration)

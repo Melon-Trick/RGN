@@ -551,6 +551,8 @@ struct SteeringEvaluation {
     // Effective requested bound. The regulated preference can still exceed it
     // when the observation starts in overspeed. Admission checks the endpoint.
     std::optional<double> terminalSpeedLimit{};
+    // Set by a configured conditional program, including a selected refusal.
+    std::optional<std::size_t> branch{};
 };
 struct SteeringBranchSelection {
     SteeringStatus status;

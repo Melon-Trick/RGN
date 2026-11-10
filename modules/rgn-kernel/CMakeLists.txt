@@ -492,7 +492,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.navigation-steering-recipe-contracts tests/navigation_steering_recipe_tests.cpp)
     target_link_libraries(rgn.navigation-steering-recipe-contracts PRIVATE RGN::Kernel)
-    foreach(category resolution permissions lifetime resources)
+    foreach(category resolution permissions lifetime resources program-resolution program-permissions program-lifetime program-resources)
         add_test(NAME "rgn.navigation-steering-recipe-${category}"
             COMMAND rgn.navigation-steering-recipe-contracts "${category}")
         set_tests_properties("rgn.navigation-steering-recipe-${category}" PROPERTIES TIMEOUT 30)

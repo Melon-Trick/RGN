@@ -2,7 +2,7 @@
 #pragma once
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
-#include <rgn/motion/steering_recipe.h>
+#include <rgn/motion/steering_program.h>
 #include <rgn/motion/smoothing.h>
 #include <rgn/navigation/path_following.h>
 #include <rgn/planning/search.h>
@@ -42,10 +42,10 @@ struct NavigationSettings {
     std::optional<NavigationFollowingSettings> following;
     // A configured local phase requires an exact avoidance observation.
     std::optional<AvoidancePhaseSettings> steeringAvoidance{};
-    // Immutable prebuilt choice. Copies share its quota-backed keys; the recipe's
-    // upstream outlives the last configuration/binding. Absence inherits in
-    // overrides, never an implicit clear or permission to replace an axis.
-    std::optional<SteeringRecipe> steeringRecipe{};
+    // Whole immutable recipe/program choice. Copies share inherited payloads;
+    // every upstream outlives the last configuration/binding. Absence inherits
+    // in overrides, never an implicit clear or permission to replace an axis.
+    std::optional<SteeringChoice> steeringChoice{};
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -62,16 +62,15 @@ struct NavigationOverrides {
     std::optional<SmoothingSettings> smoothing;
     std::optional<NavigationFollowingSettings> following;
     std::optional<AvoidancePhaseSettings> steeringAvoidance{};
-    // Immutable prebuilt choice. Copies share its quota-backed keys; the recipe's
-    // upstream outlives the last configuration/binding. Absence inherits in
-    // overrides, never an implicit clear or permission to replace an axis.
-    std::optional<SteeringRecipe> steeringRecipe{};
+    // Whole immutable recipe/program choice, with one permission and origin.
+    // Absence inherits; a value replaces the entire choice, never its physics.
+    std::optional<SteeringChoice> steeringChoice{};
 };
 struct NavigationOverridePolicy {
     bool strategy, search, checks, sequence, execution, path;
     bool incremental{}, steering{}, smoothing{}, following{};
     bool steeringAvoidance{};
-    bool steeringRecipe{};
+    bool steeringChoice{};
 };
 enum class ConfigurationOrigin {
     common,
@@ -86,7 +85,7 @@ struct NavigationOrigins {
     std::optional<ConfigurationOrigin> smoothing;
     std::optional<ConfigurationOrigin> following;
     std::optional<ConfigurationOrigin> steeringAvoidance{};
-    std::optional<ConfigurationOrigin> steeringRecipe{};
+    std::optional<ConfigurationOrigin> steeringChoice{};
 };
 struct NavigationProvenance {
     SourceRevision effective, common;

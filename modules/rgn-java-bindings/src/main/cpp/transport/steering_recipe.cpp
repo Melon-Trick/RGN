@@ -34,6 +34,17 @@ RgnStatus copyRecipe(const RgnSteeringRecipe* handle,
     return rgnReady;
 }
 
+RgnStatus copyRecipe(const RgnSteeringRecipe* handle,
+                     std::optional<SteeringChoice>& output) noexcept {
+    std::optional<SteeringRecipe> recipe;
+    const auto status = copyRecipe(handle, recipe);
+    if (status == rgnReady)
+        output = *recipe;
+    return status;
+}
+const SteeringRecipe* fixedRecipe(const std::optional<SteeringChoice>& choice) noexcept {
+    return choice ? std::get_if<SteeringRecipe>(&*choice) : nullptr;
+}
 SteeringStatus decodeRecipeComposition(const SteeringRecipe& recipe,
                                        const RgnSteeringInput& input,
                                        const RgnSteeringExtendedComposition* value,

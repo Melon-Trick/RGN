@@ -2,6 +2,7 @@
 #include <rgn/motion/steering_program.h>
 #include <rgn/support/quota_resource.h>
 #include "../../support/shared_resource_allocator.h"
+#include <algorithm>
 
 namespace rgn {
 namespace steering_detail {
@@ -128,6 +129,14 @@ SteeringProgramBuilder& SteeringProgramBuilder::append(const SteeringRecipe& rec
         // copies of guard nodes or recipe key payloads. Vector old+new capacity
         // shares one explicit quota. Upstream and atomic ownership costs extra.
         data_->choices.push_back(recipe);
+        // Six fixed axes: O(1) time/space per acquisition; no character scan.
+        // Cache the immutable aggregate for O(1) key-limit preflight later,
+        // excluding shared-control and upstream costs. No payload is copied.
+        const auto axes = recipe.axes();
+        for (const auto key :
+             {axes.radial, axes.tangential, axes.linear, axes.normal, axes.facing, axes.drive})
+            if (key)
+                maximumKeyBytes_ = std::max(maximumKeyBytes_, key->size());
         fallback_ = fallback;
     } catch (const std::bad_alloc&) {
         allocationFailure();
@@ -148,7 +157,8 @@ SteeringProgramStatistics SteeringProgramBuilder::statistics() const noexcept {
             data_ ? data_->choices.size() : 0,
             memory_ ? memory_->resident() : 0,
             memory_ ? memory_->peak() : 0,
-            memory_ ? sizeof(QuotaResource) : 0};
+            memory_ ? sizeof(QuotaResource) : 0,
+            maximumKeyBytes_};
 }
 SteeringProgramBuild SteeringProgramBuilder::build() noexcept {
     if (busy_ || sealed_) {
@@ -172,5 +182,21 @@ SteeringProgramBuild SteeringProgramBuilder::build() noexcept {
     auto result = SteeringProgramBuild{status_, SteeringProgram(data_), data_->statistics};
     data_.reset();
     return result;
+}
+SteeringProgramBinding bindSteeringChoice(const SteeringChoice& choice,
+                                          const SteeringRequest& request,
+                                          const MovementState& observed,
+                                          WorkBudget& work) noexcept {
+    if (const auto* recipe = std::get_if<SteeringRecipe>(&choice)) {
+        const auto* input = std::get_if<SteeringComposition>(&request);
+        if (!input)
+            return {SteeringStatus::invalidInput, {}, {}, 0};
+        auto bound = recipe->bind(*input, work);
+        return {bound.status, {}, std::move(bound.composition), bound.work};
+    }
+    const auto* program = std::get_if<SteeringProgram>(&choice);
+    const auto* input = std::get_if<SteeringProgramInput>(&request);
+    return program && input ? program->bind(input->choices, observed, work)
+                            : SteeringProgramBinding{SteeringStatus::invalidInput, {}, {}, 0};
 }
 } // namespace rgn

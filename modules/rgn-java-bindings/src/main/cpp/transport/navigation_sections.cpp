@@ -139,7 +139,7 @@ rgn_java::navigationSectionOrigins(const NavigationConfiguration& config) noexce
     add(rgnProfileRequestSmoothing, origin.smoothing);
     add(rgnProfileRequestFollowing, origin.following);
     add(rgnProfileRequestSteeringAvoidance, origin.steeringAvoidance);
-    add(rgnProfileRequestSteeringRecipe, origin.steeringRecipe);
+    add(rgnProfileRequestSteeringRecipe, origin.steeringChoice);
     return result;
 }
 
@@ -195,7 +195,7 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
     if (input.steering)
         output.steering = steering(*input.steering);
     if (input.steeringRecipe) {
-        const auto status = steering_wire::copyRecipe(input.steeringRecipe, output.steeringRecipe);
+        const auto status = steering_wire::copyRecipe(input.steeringRecipe, output.steeringChoice);
         if (status != rgnReady)
             return status;
     }
@@ -401,8 +401,12 @@ RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profil
         output->following = followingInfo(*values.following);
     if (values.steeringAvoidance)
         output->steeringAvoidance = avoidanceInfo(*values.steeringAvoidance);
-    if (values.steeringRecipe)
-        output->steeringRecipe = steering_wire::recipeInfo(*values.steeringRecipe);
+    if (values.steeringChoice) {
+        const auto* recipe = steering_wire::fixedRecipe(values.steeringChoice);
+        if (!recipe)
+            return rgnUnsupported;
+        output->steeringRecipe = steering_wire::recipeInfo(*recipe);
+    }
     return rgnReady;
 }
 RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,

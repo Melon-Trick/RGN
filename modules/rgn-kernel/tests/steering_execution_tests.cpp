@@ -551,7 +551,8 @@ struct Fixture {
                                               host,
                                               model,
                                               registry,
-                                              composition,
+                                              programInput ? SteeringRequest{*programInput}
+                                                           : SteeringRequest{composition},
                                               host.current,
                                               duration,
                                               id,
@@ -576,6 +577,7 @@ struct Fixture {
     Host host;
     SteeringFacingObservation face;
     SteeringComposition composition;
+    std::optional<SteeringProgramInput> programInput;
     std::shared_ptr<AngularRamp> ramp = std::make_shared<AngularRamp>();
     std::shared_ptr<const MovementModel> model = ramp;
     SteeringRegistry registry;
@@ -1610,9 +1612,10 @@ void reachableEndpoint() {
 constexpr SourceRevision boundaryPermit{40, 1};
 constexpr Vec3 boundaryPeer{20, 0, 0};
 
-void retainLocalPhase(Fixture& f, const AvoidancePhaseInput* input = nullptr) {
+SteeringExecutionBuild retainLocalPhase(Fixture& f, const AvoidancePhaseInput* input = nullptr) {
     f.host.authorizedBoundary = boundaryPermit;
-    require(f.build(.5, grant, input, boundaryPermit).status == MovementStatus::ready,
+    const auto prepared = f.build(.5, grant, input, boundaryPermit);
+    require(prepared.status == MovementStatus::ready,
             "prepare a retained phase with a checked host fallback");
     f.tick(ExecutionEvent::began);
     f.tick(ExecutionEvent::advanced);
@@ -1626,14 +1629,23 @@ void retainLocalPhase(Fixture& f, const AvoidancePhaseInput* input = nullptr) {
     require(!waiting.command && waiting.update.event == ExecutionEvent::none
                 && f.work.used() == before,
             "an idle boundary cannot silently replay or extend the phase");
+    return prepared;
 }
 
 SteeringExecutionContinuation continueLocal(Fixture& f,
                                             const MovementObservation& observation,
                                             const AvoidancePhaseInput* input = nullptr,
                                             std::optional<SourceRevision> boundary = {}) {
-    return f.builder.continueSteeringExecution(
-        *f.execution, f.host, f.model, f.registry, f.composition, observation, .5, input, boundary);
+    return f.builder.continueSteeringExecution(*f.execution,
+                                               f.host,
+                                               f.model,
+                                               f.registry,
+                                               f.programInput ? SteeringRequest{*f.programInput}
+                                                              : SteeringRequest{f.composition},
+                                               observation,
+                                               .5,
+                                               input,
+                                               boundary);
 }
 
 SteeringFacingObservation desiredAttitude(const Fixture& f, double angle, double rate) {
@@ -3670,6 +3682,32 @@ void guidedObservation() {
                 && quota.host.sweeps == 0,
             "callback scratch exhaustion prevents admission");
 }
+void configureChoice(Fixture& f, const SteeringChoice& choice) {
+    auto settings = f.configuration->values();
+    const auto steering = *settings.steering;
+    settings.steering.reset();
+    settings.steeringChoice.reset();
+    auto input = NavigationConfigurationBuilder()
+                     .common(settings, {5, 1})
+                     .requestPolicy({})
+                     .capture({128, 0, 0, 0, 0, 65536}, f.work, f.memory);
+    require(bool(input.input), "fluent physical steering input");
+    NavigationProfileBuilder builder(*input.input, {7, 1}, {8, 1}, {0, 0, 65536}, f.work, f.memory);
+    auto proxy = builder.steering(steering);
+    if (const auto* recipe = std::get_if<SteeringRecipe>(&choice))
+        proxy.recipe(*recipe);
+    else
+        proxy.program(std::get<SteeringProgram>(choice));
+    auto profile = proxy.end().build({128, {0, 0, 0, 0}, 0, 0}, f.work, f.memory);
+    require(profile.profile
+                && profile.profile->configuration.origins().steering == ConfigurationOrigin::profile
+                && profile.profile->configuration.origins().steeringChoice
+                       == ConfigurationOrigin::profile,
+            "native fluent settings and recipe reach physical configuration");
+    f.configuration = std::move(profile.profile->configuration);
+    f.builder.body(f.host.current.body, f.host).configuration(*f.configuration);
+}
+
 void ownedProgram() {
     const auto makeProgram = [](Fixture& f) {
         auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, f.work, f.memory)
@@ -3689,30 +3727,31 @@ void ownedProgram() {
     for (const bool ground : {true, false}) {
         Fixture f(ground);
         auto program = std::optional{makeProgram(f)};
+        configureChoice(f, *program);
         std::array<SteeringComposition, 2> inputs{SteeringComposition{.target = {{8, 0, 0}}},
                                                   SteeringComposition{}};
-        auto first = program->bind(inputs, f.host.current.state, f.work);
-        require(first.branch == 0 && first.composition, "rest selects conditional recipe");
-        f.composition = first.composition->view();
-        retainLocalPhase(f);
-        f.composition = {};
-        first.composition.reset();
+        require(f.build().status == MovementStatus::invalidInput && !f.execution
+                    && f.host.resolutions == 0,
+                "profile program refuses a single composition before endpoint resolution");
+        const auto adHoc = conditionalBuild(f, ground);
+        require(adHoc.phase.status == MovementStatus::invalidInput && !adHoc.branch && !f.execution
+                    && f.host.resolutions == 0,
+                "ad hoc conditions cannot select a different branch for the profile program");
+        f.programInput = SteeringProgramInput{inputs};
+        program.reset();
+        const auto first = retainLocalPhase(f);
+        require(first.preference.branch == 0, "profile selects first branch on rest observation");
         const auto confirmed = f.host.current;
         const auto before = f.work.used();
         inputs[0] = {};
         inputs[1].target.position = ground ? Vec3{0, 0, 8} : Vec3{0, 8, 0};
-        auto fresh = program->bind(inputs, confirmed.state, f.work);
-        require(fresh.branch == 1 && fresh.composition,
-                "fresh moving observation selects explicit fallback without inactive data");
-        f.composition = fresh.composition->view();
         const auto next = continueLocal(f, confirmed);
         require(
             next.preparation.status == MovementStatus::ready && next.proposal.command
+                && next.preparation.preference.branch == 1
                 && next.proposal.command->execution() == grant && f.work.used() > before,
             "owned program feeds existing continuation with same authority and cumulative grant");
-        program.reset();
-        fresh.composition.reset();
-        f.composition = {};
+        f.programInput.reset();
         f.configuration.reset();
         f.builder = NavigationBuilder{};
         f.settle(*next.proposal.command, ExecutionEvent::began);
@@ -3726,11 +3765,9 @@ void ownedProgram() {
 
         Fixture blocked(ground);
         const auto deniedProgram = makeProgram(blocked);
+        configureChoice(blocked, deniedProgram);
         inputs[0].target.position = cross(blocked.host.axis, blocked.host.arm) * 8;
-        auto denied = deniedProgram.bind(inputs, blocked.host.current.state, blocked.work);
-        require(denied.branch == 0 && denied.composition,
-                "selection alone is not physical admission");
-        blocked.composition = denied.composition->view();
+        blocked.programInput = SteeringProgramInput{inputs};
         blocked.host.wall = .99;
         const auto refused = blocked.build();
         std::printf("program collision ground=%d status=%d refusal=%d sweeps=%zu\n",
@@ -3740,34 +3777,27 @@ void ownedProgram() {
                     static_cast<std::size_t>(blocked.host.sweeps));
         require(
             refused.status == MovementStatus::refused && !blocked.execution
-                && blocked.host.sweeps == 1 && !blocked.host.current.owner,
+                && refused.preference.branch == 0 && blocked.host.sweeps == 1
+                && !blocked.host.current.owner,
             "selected phase collision refuses before effects without trying another physical branch");
+
+        Fixture conflict(ground);
+        configureChoice(conflict, makeProgram(conflict));
+        inputs[0].target.position = {8, 0, 0};
+        conflict.programInput = SteeringProgramInput{inputs};
+        retainLocalPhase(conflict);
+        conflict.programInput.reset();
+        const auto resolutions = conflict.host.resolutions;
+        const auto incompatible = continueLocal(conflict, conflict.host.current);
+        require(incompatible.preparation.status == MovementStatus::invalidInput
+                    && !incompatible.proposal.command && conflict.host.resolutions == resolutions
+                    && conflict.host.current.owner == grant,
+                "single-input continuation cannot bypass program or release its engaged authority");
+        checkBoundaryStop(conflict);
     }
 }
 void configuredRecipe() {
-    const auto configure = [](Fixture& f, const SteeringRecipe& recipe) {
-        auto settings = f.configuration->values();
-        const auto steering = *settings.steering;
-        settings.steering.reset();
-        settings.steeringRecipe.reset();
-        auto input = NavigationConfigurationBuilder()
-                         .common(settings, {5, 1})
-                         .requestPolicy({})
-                         .capture({128, 0, 0, 0, 0, 65536}, f.work, f.memory);
-        require(bool(input.input), "fluent physical steering input");
-        NavigationProfileBuilder builder(
-            *input.input, {7, 1}, {8, 1}, {0, 0, 65536}, f.work, f.memory);
-        auto profile = builder.steering(steering).recipe(recipe).end().build(
-            {128, {0, 0, 0, 0}, 0, 0}, f.work, f.memory);
-        require(profile.profile
-                    && profile.profile->configuration.origins().steering
-                           == ConfigurationOrigin::profile
-                    && profile.profile->configuration.origins().steeringRecipe
-                           == ConfigurationOrigin::profile,
-                "native fluent settings and recipe reach physical configuration");
-        f.configuration = std::move(profile.profile->configuration);
-        f.builder.body(f.host.current.body, f.host).configuration(*f.configuration);
-    };
+    const auto configure = &configureChoice;
     const auto select = [&](Fixture& f) {
         auto recipe = SteeringRecipeBuilder({128, 4096}, f.work, f.memory)
                           .linear(steeringAlgorithms::seek)

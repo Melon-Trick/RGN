@@ -8669,3 +8669,105 @@ leur usage sérialisé. Aucun profil ne possède encore le programme ; pas de
 nouveau binding C/Java, de test Studio/Paper, de sanitizer ou FlameGraph sur ce
 lot de composition. Les calculs de steering et l'autorité physique ne changent
 pas. Raccord profil, transport et autres sous-chaînes T172 ouverts ; backlog 17/22.
+
+<a id="profile-steering-program"></a>
+### Programme conditionnel imposé par le profil natif — T172 P35b
+
+Le 10 novembre 2026, U06/U19/U25 : un même bloc natif steeringChoice détient
+recette fixe ou programme immuable. Résolveur, captures, builder fluent,
+préférence et préparation/continuation physiques appliquent ce choix sans
+protocole d'autorité supplémentaire. [Contrat](kernel.md#profile-steering-program),
+[décision et sources](architecture.md#profile-steering-program).
+
+**53 contrôles natifs distincts passent sur Windows et Linux**, dont cinq
+catégories de ce raccord :
+
+- `navigation-steering-recipe-program-resolution` : remplacement recette/programme
+  common/profile/request, origine et révision, branches différentes sur des
+  observations fraîches, refus des termes/composition isolés et des programmes
+  déplacés même recouverts par une couche ultérieure.
+- `...-program-permissions` : permission des paramètres insuffisante, choix entier
+  remplaçable sous sa permission et élévation depuis une base refusée.
+- `...-program-lifetime` : source/capture/builders/grant de setup fermés, programme
+  toujours détenu par le profil ; setters recipe/program remplaçant une valeur,
+  collision recette capturée versus programme fluent refusée atomiquement.
+- `...-program-resources` : plafond des clés couvrant toutes les branches par
+  métadonnée immuable, travail sélection/liaison/calcul cumulé, grant exact puis
+  un de moins, refus sans préférence et index choisi conservé.
+- `steering-execution-owned-program` : Ground et Volume, profil fluent réellement
+  configuré, programme source fermé avant effets, branche initiale puis fallback
+  sur observation mobile ; même autorité/grant jusqu'à l'arrivée après fermeture
+  des propriétaires de configuration. Composition isolée/sélection ad hoc
+  refusées avant résolution d'endpoint ; collision avant effet, un seul sweep.
+  Une continuation isolée ne contourne pas le programme et conserve l'autorité
+  engagée jusqu'à l'arrêt explicite observé.
+
+Les 48 régressions directement concernées : 17 profils (cinq fluent inclus),
+cinq captures, quatre configurations de recette fixe, quatre programmes de
+famille, cinq recettes, cinq gardes, une composition via configuration, une
+exécution à recette configurée, cinq continuations et le consommateur C++ public existant. Celui-ci
+utilise RGN::Kernel dans l'arbre configuré, sans copie/install SDK indépendante.
+Les injections et réentrances des captures/fluent/familles restent couvertes
+par ces témoins ; pas de campagne générale des algorithmes ou du Studio.
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-profile-contracts rgn.configuration-capture-contracts rgn.navigation-steering-recipe-contracts rgn.steering-program-contracts rgn.steering-recipe-contracts rgn.steering-guard-builder-contracts rgn.steering-execution-contracts rgn.steering-axes-contracts rgn.kernel-build-contract
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R "^rgn[.](navigation-profile-|configuration-capture-|navigation-steering-recipe-|steering-(program-|recipe-|guard-builder-|axes-configuration$|execution-(owned-program|configured-recipe)$)|kernel-build-contract$)" --output-on-failure --parallel 2
+```
+
+Compteurs des mêmes fixtures, identiques Windows/Linux : bloc/table programme
+**160 octets résidents, 176 au pic**, contre 152/168 avant sa métadonnée de clé
+maximale ; setup **4 crédits**, quatre allocations, bind keyless **4 crédits**,
+zéro allocation inchangés. Steering fluent : setup **4 crédits**, pic **768**
+(avant 760), terminal **17**. Deux passes : **868/908** résidents/pic (avant
+860/900), **63** crédits setup, **111** terminal, cinq allocations setup et cinq
+publication inchangées. Ces octets excluent payloads hérités, contrôleurs et
+métadonnées upstream ; aucun gain CPU/RSS ou de débit n'est revendiqué.
+
+Les consommateurs C++ du binding sont migrés avec les types natifs. ABI C 5,
+header public C, symboles/layouts wire et classes Java inchangés ; FFM généré
+existant réutilisé. Les noms de wire steeringRecipe désignent toujours une
+recette fixe. Le programme n'est pas encore exposé en C/Java.
+
+Compatibilité : **23/23 C et 17 tâches JVM distinctes par OS**, direct/paquet,
+passent après reconstruction des mêmes produits. Les commandes C sont celles
+de fluent-profile-sections-binding ; les 17 tâches sont celles de
+java-profile-subchains. Gradle réutilise le JDK 25, le package par OS et ses caches,
+avec exclusions buildNative/generateFfm après compilation explicite. Aucun
+nouveau SDK ou téléchargement. Le fixture JVM commun passe à **6190 octets de
+pic natif** (avant 6158), **223 crédits et 1262 octets wire inchangés**, dans les
+quatre exécutions direct/paquet Windows/Linux. Le warning Linux JAR chargé comme
+bibliothèque vient toujours du contrôle négatif de package, pas d'un ELF fautif.
+
+Revue finale : les refus tardifs après préparation conservent maintenant le
+rapport déjà calculé (branche, travail, configuration), en supprimant toute
+vitesse admise et en gardant les mêmes décisions d'arrêt/autorité. Après cette
+seule correction locale, rebuild des mêmes produits, puis **sept catégories
+physiques**, **cinq C profile-steering** et **quatre JVM de phases/continuation**
+directes/paquet repassées par OS. Les autres contrôles de la première série
+concernent les mécanismes inchangés par cet ajustement de diagnostic.
+
+```text
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R "^rgn[.]steering-execution-(owned-program|configured-recipe|continuation-(ground|volume|refusals|receipts|permits))$" --output-on-failure --parallel 2
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> -R "^rgn[.]java-profile-steering-" --output-on-failure --parallel 2
+```
+
+Premier build Windows : assertion erronée sur le trait de copie non levante du
+variant C++20, remplacée par les quatre traits de ses alternatives partagées.
+Le [texte N4861](https://timsong-cpp.github.io/cppwp/n4861/variant.ctor) impose les
+exceptions des alternatives, sans le noexcept du constructeur de copie ajouté
+au draft courant. Windows et Linux compilent les assertions finales. Première
+commande Gradle Windows refusée pour citation PowerShell de -Prgn.jextract ;
+argument entièrement cité dans la commande valide, aucun rebuild/SDK de secours.
+
+Nommage clang-tidy 22 : **14 unités**, les **20 chemins C++/headers modifiés**
+parsés, zéro diagnostic, aucun changé non parsé ; **372 autres chemins** hors
+audit ciblé. Répertoire temporaire vérifié avant nettoyage. Le steering
+utilisateur conserve SHA256
+`611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE`.
+L'unité de continuation a été auditée à nouveau après l'ajustement final : zéro
+diagnostic, aucun chemin changé non parsé. Format write/check 22.1.8 : 466
+fichiers possédés, zéro écart après formatage.
+Pas de sanitizer/Studio/Paper/FlameGraph ou qualification générale du DSL dans
+ce lot de composition. Transport du programme, autres chaînes et backlog global
+17/22 restent ouverts.

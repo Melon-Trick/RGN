@@ -134,7 +134,7 @@ NavigationOverrides typedSections(WorkBudget& work,
                       .linear(steeringAlgorithms::seek)
                       .build(registry);
     require(bool(recipe.recipe), "captured profile recipe fixture");
-    sections.steeringRecipe = std::move(recipe.recipe);
+    sections.steeringChoice = std::move(recipe.recipe);
     return sections;
 }
 void composition() {
@@ -155,11 +155,12 @@ void composition() {
         require(selected.profile && !selected.profile->repair, "native steering profile built");
         const auto& config = selected.profile->configuration;
         require(config.values().steering->maximumSpeed == 10
-                    && config.values().steeringRecipe->axes().linear == steeringAlgorithms::arrive
+                    && std::get<SteeringRecipe>(*config.values().steeringChoice).axes().linear
+                           == steeringAlgorithms::arrive
                     && config.values().steeringAvoidance->maximumNeighbors == 0
                     && config.values().steeringAvoidance->trackingError == .02
                     && config.origins().steering == ConfigurationOrigin::profile
-                    && config.origins().steeringRecipe == ConfigurationOrigin::profile
+                    && config.origins().steeringChoice == ConfigurationOrigin::profile
                     && config.origins().steeringAvoidance == ConfigurationOrigin::profile
                     && builder.compositionStatistics().keyBytes == 0,
                 "fixed settings copied, shared recipe replaced, zero quota and origins preserved");
@@ -219,7 +220,8 @@ void composition() {
                 && values.smoothing->chain[0] == smoothingAlgorithms::naturalCubic
                 && values.following->weights[1] == .5
                 && values.steeringAvoidance->frame == SourceRevision{7, 1}
-                && values.steeringRecipe->axes().linear == steeringAlgorithms::seek,
+                && std::get<SteeringRecipe>(*values.steeringChoice).axes().linear
+                       == steeringAlgorithms::seek,
             "all twelve sections, explicit zeros and shared recipe survive without flattening");
     for (const auto origin : {origins.strategy,
                               origins.search,
@@ -232,7 +234,7 @@ void composition() {
                               *origins.smoothing,
                               *origins.following,
                               *origins.steeringAvoidance,
-                              *origins.steeringRecipe})
+                              *origins.steeringChoice})
         require(origin == ConfigurationOrigin::profile, "each section keeps its profile origin");
     require(all.profile->configuration.provenance().common == SourceRevision{1, 1}
                 && all.profile->configuration.provenance().profile == SourceRevision{2, 1}
@@ -300,7 +302,9 @@ void lifetime() {
     }
     require(result && setupMemory.live == 0
                 && result->configuration.values().following->weights[1] == .5
-                && result->configuration.values().steeringRecipe->axes().linear
+                && std::get<SteeringRecipe>(*result->configuration.values().steeringChoice)
+                           .axes()
+                           .linear
                        == steeringAlgorithms::seek,
             "captured weights and recipe survive local sources and builder destruction");
     result.reset();
@@ -314,7 +318,9 @@ void lifetime() {
             result = std::move(builder.build(limits, runtime, resultMemory).profile);
         }
         require(result && sourceMemory.live == 0 && setupMemory.live == 0 && recipeMemory.live > 0
-                    && result->configuration.values().steeringRecipe->axes().linear
+                    && std::get<SteeringRecipe>(*result->configuration.values().steeringChoice)
+                               .axes()
+                               .linear
                            == steeringAlgorithms::seek,
                 "temporary prebuilt recipe outlives source, builder and setup storage");
         result.reset();
@@ -333,7 +339,7 @@ void permissions() {
         if (collision == 0)
             sections.steering = localSettings();
         else if (collision == 1)
-            sections.steeringRecipe = selected;
+            sections.steeringChoice = selected;
         else
             sections.steeringAvoidance = AvoidancePhaseSettings{{7, 1}, .01, 16, 8};
         auto captured = NavigationConfigurationBuilder()
@@ -361,7 +367,7 @@ void permissions() {
         auto root = builder.build(limits, work, memory);
         require(bool(root.profile), "profile settings do not need a request grant");
         NavigationOverrides changes;
-        changes.steeringRecipe = selected;
+        changes.steeringChoice = selected;
         NavigationProfileRequest query{changes, {4, 1}};
         require(root.profile->request(query, limits, work, memory).status
                     == ConfigurationStatus::forbiddenOverride,

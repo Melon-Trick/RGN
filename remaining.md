@@ -99,8 +99,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [steering fluent natif](docs/build.md#native-profile-steering-subchain) complète
   ses trois blocs dans le même propriétaire ; leur [façade C/Java](docs/build.md#fluent-profile-sections-binding)
   est qualifiée. Le [programme natif possédé de gardes/recettes](docs/build.md#owned-steering-program)
-  est qualifié dans son périmètre ; son raccord aux profils puis C/Java reste
-  à réaliser, sans fermeture de cette obligation globale.
+  est qualifié dans son périmètre ; le [choix typé natif du profil](docs/kernel.md#profile-steering-program)
+  impose maintenant recette ou programme à l'ouverture/continuation. Son
+  exposition C/Java reste à réaliser, sans fermeture de cette obligation globale.
   La [complétion des sections capturées](docs/build.md#captured-profile-completion)
   conserve leurs douze blocs et origines dans le même propriétaire natif. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics

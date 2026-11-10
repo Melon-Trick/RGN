@@ -17,7 +17,7 @@ struct ProfileComposition {
     SourceRevision repairRevision{};
     std::optional<SmoothingSettings> smoothing;
     std::optional<SteeringSettings> steering;
-    std::optional<SteeringRecipe> steeringRecipe;
+    std::optional<SteeringChoice> steeringChoice;
     std::optional<AvoidancePhaseSettings> steeringAvoidance;
     std::pmr::vector<std::pmr::string> passes;
     std::size_t keyBytes{};
@@ -177,9 +177,13 @@ NavigationProfileBuilder::steering(const SteeringSettings& settings) & noexcept 
     }
     return Steering(*this);
 }
-void NavigationProfileBuilder::selectSteeringRecipe(const SteeringRecipe& recipe) noexcept {
+void NavigationProfileBuilder::selectSteeringChoice(const SteeringChoice& choice) noexcept {
+    // variant's copy traits need not be noexcept even when both alternatives
+    // only copy shared owners. Its copy can throw only from an alternative.
     static_assert(std::is_nothrow_copy_constructible_v<SteeringRecipe>
-                  && std::is_nothrow_copy_assignable_v<SteeringRecipe>);
+                  && std::is_nothrow_copy_assignable_v<SteeringRecipe>
+                  && std::is_nothrow_copy_constructible_v<SteeringProgram>
+                  && std::is_nothrow_copy_assignable_v<SteeringProgram>);
     if (!enterComposition())
         return;
     CompositionScope scope{*this};
@@ -191,7 +195,7 @@ void NavigationProfileBuilder::selectSteeringRecipe(const SteeringRecipe& recipe
         // owned recipe key bytes are shared, not recopied or charged as new keys.
         // Refcount, upstream allocation/retirement and callbacks are excluded
         // from this structural credit; reentry remains latched by CompositionScope.
-        composition_->steeringRecipe = recipe;
+        composition_->steeringChoice = choice;
     }
 }
 void NavigationProfileBuilder::selectSteeringAvoidance(AvoidancePhaseSettings settings) noexcept {
@@ -206,7 +210,12 @@ void NavigationProfileBuilder::selectSteeringAvoidance(AvoidancePhaseSettings se
 }
 NavigationProfileBuilder::Steering
 NavigationProfileBuilder::Steering::recipe(const SteeringRecipe& recipe) noexcept {
-    owner_.selectSteeringRecipe(recipe);
+    owner_.selectSteeringChoice(recipe);
+    return *this;
+}
+NavigationProfileBuilder::Steering
+NavigationProfileBuilder::Steering::program(const SteeringProgram& program) noexcept {
+    owner_.selectSteeringChoice(program);
     return *this;
 }
 NavigationProfileBuilder::Steering
@@ -322,9 +331,9 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
             charge();
             changes.steering = composition_->steering;
         }
-        if (composition_->steeringRecipe) {
+        if (composition_->steeringChoice) {
             charge();
-            changes.steeringRecipe = composition_->steeringRecipe;
+            changes.steeringChoice = composition_->steeringChoice;
         }
         if (composition_->steeringAvoidance) {
             charge();

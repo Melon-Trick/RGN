@@ -12282,7 +12282,7 @@ d'ajouter d'autres familles natives au DSL.
 <a id="profile-steering-recipe"></a>
 ## Choix de steering détenu par la configuration — T172 P30, raccord C++
 
-Le résolveur possède maintenant une section optionnelle steeringRecipe dans
+Le résolveur possède une section optionnelle steeringChoice (recette/programme) dans
 NavigationSettings/NavigationOverrides, sa permission NavigationOverridePolicy
 et son origine NavigationOrigins. Il partage par valeur la recette immuable
 existante, sans nouveau registry, table ou owner. Les réglages steering
@@ -12296,11 +12296,11 @@ refusée même pour une valeur égale. La permission steering des paramètres
 n'accorde pas celle des axes, et base ne peut élargir la permission du profil.
 
     NavigationOverrides profile;
-    profile.steeringRecipe = chosenRecipe;
+    profile.steeringChoice = chosenRecipe;
     auto configured = NavigationConfigurationBuilder()
         .common(commonSettings, commonRevision)
         .profile(profile, profileRevision)
-        .requestPolicy({.steeringRecipe = true})
+        .requestPolicy({.steeringChoice = true})
         .resolve(effectiveRevision, maximumStrategyKeyLength);
 
 La construction initiale de chosenRecipe garde ses quotas/work/PMR et ses
@@ -12731,10 +12731,43 @@ restent distincts. Pas de nouvel AST, d'état d'agent ni de callbacks de contrô
 
 Une garde exprime une préférence. Registre, configuration, modèle hôte, corps,
 géométrie et autorité existants vérifient encore fraîcheur et faisabilité.
-Un refus choisi ne tente jamais une autre branche. Le raccord aux profils et
-le transport C/Java de ce programme restent à réaliser ; ce contrat n'achève
+Un refus choisi ne tente jamais une autre branche. Le [raccord aux profils natifs](#profile-steering-program)
+complète ce contrat ; le transport C/Java du programme reste à réaliser. Ce contrat n'achève
 ni T172 ni le DSL général. Les seuls prédicats disponibles restent support et
 seuil inclusif de vitesse, composables par les opérateurs de gardes existants.
 
 [Décision et sources](architecture.md#owned-steering-program),
 [qualification ciblée et limites](build.md#owned-steering-program).
+
+<a id="profile-steering-program"></a>
+### Choix de steering typé dans le profil — T172 P35b
+
+Le champ natif `steeringChoice` est un `optional<SteeringChoice>`, avec
+`SteeringChoice = variant<SteeringRecipe, SteeringProgram>`. Une seule permission
+et une seule origine portent le même nom. Absence hérite ; profil/requête
+remplacent le bloc entier selon le résolveur existant. La demande exige sa
+permission et ne peut l'élargir depuis une base. Capturer un profil puis lui
+ajouter un autre choix fluent est une collision, même entre types différents.
+
+`NavigationProfileBuilder::Steering` propose `recipe` et `program`, remplaçant
+la même valeur possédée avant le premier terminal. Aucun alias natif obsolète
+`steeringRecipe` n'est conservé. Les champs C/Java de ce nom restent le wire de
+la recette fixe ; ils sont adaptés au choix typé sans en annoncer le programme.
+
+Les mêmes `composeSteering`, `buildSteeringExecution` et `continueSteeringExecution`
+consomment un `SteeringRequest` : composition unique ou `SteeringProgramInput`
+contenant une table fraîche. Un programme configuré exige cette table et choisit
+son index via le sélecteur existant. Une composition isolée, des termes pondérés
+ou une sélection ad hoc ne peuvent le remplacer. Recette fixe/absence de choix
+exigent une composition unique. `SteeringEvaluation.branch` rapporte la branche
+du programme, y compris au refus après sélection ; il n'est pas une certification.
+
+`bindSteeringChoice` délègue aux bind existants ; un snapshot unique alimente
+préférence et préparation physique, sous le même owner/grant de continuation.
+Les upstreams de tous les payloads partagés restent détenus par l'hôte. Aucune
+observation/table n'est conservée dans le profil. Le programme cache la taille
+maximale de ses clés à l'acquisition (six axes fixes, O(1)) ; le résolveur peut
+vérifier le plafond en O(1), même avant un grant, sans parcourir les branches.
+
+[Décision, sources et limites](architecture.md#profile-steering-program),
+[qualification et coûts mesurés](build.md#profile-steering-program).

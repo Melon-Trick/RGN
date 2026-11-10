@@ -347,10 +347,11 @@ public:
                              WorkBudget&,
                              std::pmr::memory_resource&,
                              std::optional<SteeringEpoch> = {}) const noexcept;
-    // A configured recipe binds current inputs and rejects conflicting axes.
-    // Weighted terms cannot bypass that choice. No recipe preserves direct input.
+    // A recipe binds one composition; a program selects from a fresh input table.
+    // Weighted terms/single inputs cannot bypass a program. No choice preserves
+    // direct composition input. Selection never certifies physical feasibility.
     SteeringEvaluation composeSteering(const SteeringRegistry&,
-                                       const SteeringComposition&,
+                                       const SteeringRequest&,
                                        const MovementState&,
                                        double interval,
                                        WorkBudget&,
@@ -369,7 +370,7 @@ public:
                            SteeringMovementWorld&,
                            const std::shared_ptr<const MovementModel>&,
                            const SteeringRegistry&,
-                           const SteeringComposition&,
+                           const SteeringRequest&,
                            const MovementObservation&,
                            double duration,
                            SourceRevision execution,
@@ -401,7 +402,7 @@ public:
                               SteeringMovementWorld&,
                               const std::shared_ptr<const MovementModel>&,
                               const SteeringRegistry&,
-                              const SteeringComposition&,
+                              const SteeringRequest&,
                               const MovementObservation&,
                               double duration,
                               const AvoidancePhaseInput* = nullptr,
@@ -497,7 +498,7 @@ private:
     SteeringExecutionBuild prepareSteeringPhase(PreparedSteeringPhase&,
                                                 SteeringMovementWorld&,
                                                 const SteeringRegistry&,
-                                                const SteeringComposition&,
+                                                const SteeringRequest&,
                                                 const MovementObservation&,
                                                 double,
                                                 WorkBudget&,
@@ -523,7 +524,7 @@ private:
                                 const RegionalDeparture* = nullptr) const;
     SteeringEvaluation evaluateSteering(const SteeringRegistry&,
                                         std::span<const SteeringTerm>,
-                                        const SteeringComposition*,
+                                        const SteeringRequest*,
                                         const MovementState&,
                                         double,
                                         WorkBudget&,

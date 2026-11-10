@@ -96,7 +96,7 @@ NavigationConfiguration resolved(WorkBudget& work,
                           .linear(steeringAlgorithms::seek)
                           .build(registry);
         require(bool(recipe.recipe), "fixture recipe");
-        common.steeringRecipe = std::move(recipe.recipe);
+        common.steeringChoice = std::move(recipe.recipe);
     }
     auto builder = NavigationConfigurationBuilder().common(common, {1, 1}).requestPolicy(policy);
     if (catalogue)
@@ -160,8 +160,10 @@ void ownership() {
         const auto& b = *result.profile->repair;
         require(a.values().following->weights.data() == b.values().following->weights.data()
                     && a.movements().front().entry == b.movements().front().entry
-                    && a.values().steeringRecipe->axes().linear->data()
-                           == b.values().steeringRecipe->axes().linear->data(),
+                    && std::get<SteeringRecipe>(*a.values().steeringChoice).axes().linear->data()
+                           == std::get<SteeringRecipe>(*b.values().steeringChoice)
+                                  .axes()
+                                  .linear->data(),
                 "following, movements and recipe each retain their shared owner");
         auto copy = *result.profile;
         survivor = std::move(copy);
@@ -298,7 +300,7 @@ constexpr NavigationOverridePolicy requestAllowed{.strategy = true,
                                                   .path = true,
                                                   .incremental = true,
                                                   .following = true,
-                                                  .steeringRecipe = true};
+                                                  .steeringChoice = true};
 NavigationProfile requestRoot(WorkBudget& work,
                               std::pmr::memory_resource& memory,
                               bool repair = true,
@@ -441,7 +443,9 @@ void requestLifetime() {
                 && survivor->repair->values().following->weights[0] == .75
                 && survivor->configuration.movementChoices().front().durations[1] == 4
                 && survivor->repair->movementChoices().front().maximumDistance == 5
-                && survivor->configuration.values().steeringRecipe->axes().linear
+                && std::get<SteeringRecipe>(*survivor->configuration.values().steeringChoice)
+                           .axes()
+                           .linear
                        == steeringAlgorithms::seek,
             "both results survive parent, input arrays, original result, and a copy/move");
     survivor.reset();
@@ -615,7 +619,8 @@ void storageProjection() {
                 "explicit projection omits only the movement selection and retains other owners");
         source.reset();
         require(entry.expired() && projected.values().following->weights.front() == 1
-                    && projected.values().steeringRecipe->axes().linear == steeringAlgorithms::seek,
+                    && std::get<SteeringRecipe>(*projected.values().steeringChoice).axes().linear
+                           == steeringAlgorithms::seek,
                 "projection does not keep its parent or unused movement table alive");
     }
     entry.reset();

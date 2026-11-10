@@ -59,7 +59,7 @@ SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,
 }
 SteeringEvaluation
 NavigationBuilder::composeSteering(const SteeringRegistry& registry,
-                                   const SteeringComposition& composition,
+                                   const SteeringRequest& composition,
                                    const MovementState& observed,
                                    double interval,
                                    WorkBudget& work,
@@ -70,7 +70,7 @@ NavigationBuilder::composeSteering(const SteeringRegistry& registry,
 SteeringEvaluation
 NavigationBuilder::evaluateSteering(const SteeringRegistry& registry,
                                     std::span<const SteeringTerm> terms,
-                                    const SteeringComposition* composition,
+                                    const SteeringRequest* composition,
                                     const MovementState& observed,
                                     double interval,
                                     WorkBudget& work,
@@ -86,29 +86,34 @@ NavigationBuilder::evaluateSteering(const SteeringRegistry& registry,
     fault_ = false;
     const auto& settings = *configuration_->values().steering;
     auto result = [&]() -> SteeringEvaluation {
-        const auto& recipe = configuration_->values().steeringRecipe;
-        if (!recipe)
-            return composition
-                       ? registry.compose(
-                             *composition, observed, interval, settings, work, memory, epoch)
-                       : registry.evaluate(
-                             terms, observed, interval, settings, work, memory, epoch);
-        // A fixed recipe cannot be bypassed by supplying unrelated weighted terms.
+        const auto& choice = configuration_->values().steeringChoice;
+        const auto* direct = composition ? std::get_if<SteeringComposition>(composition) : nullptr;
+        if (!choice) {
+            if (composition && !direct)
+                return {SteeringStatus::invalidInput, {}};
+            return direct ? registry.compose(
+                                *direct, observed, interval, settings, work, memory, epoch)
+                          : registry.evaluate(
+                                terms, observed, interval, settings, work, memory, epoch);
+        }
+        // A configured choice cannot be bypassed by supplying unrelated weighted terms.
         if (!composition)
             return {SteeringStatus::invalidInput, {}};
-        auto bound = recipe->bind(*composition, work);
+        auto bound = bindSteeringChoice(*choice, *composition, observed, work);
         if (!bound.composition) {
             SteeringEvaluation refused{bound.status, {}};
             refused.statistics.work = bound.work;
+            refused.branch = bound.branch;
             return refused;
         }
-        // B supplied key characters: O(B) charged bind, fixed inline snapshot,
-        // no allocation/key copy. Registry evaluation and shared-control costs
+        // N guard nodes and K supplied key characters: O(N + K) charged bind,
+        // fixed inline snapshot, no allocation/key copy. Registry/refcount costs
         // are additional; all observations remain scoped to this evaluation.
         const auto intent = bound.composition->view();
         auto evaluated =
             registry.compose(intent, observed, interval, settings, work, memory, epoch);
         evaluated.statistics.work += bound.work;
+        evaluated.branch = bound.branch;
         return evaluated;
     }();
     busy_ = false;

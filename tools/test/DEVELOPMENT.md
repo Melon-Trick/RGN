@@ -3849,3 +3849,16 @@ fluent profile ; aucun moteur/autorité doublé. Rebuild du transport C++ adapt�
 23 contrats C et 17 tâches JVM directes/paquet déjà concernés par les profils.
 Layouts ABI 5 inchangés ; aucun programme C/Java, Studio/Paper ou gain CPU/RSS
 qualifié par ces seules régressions. Réutiliser arbres et paquets existants.
+
+Complément P35b : conserver branche/travail de préparation dans les refus
+tardifs de continuation ; cinq catégories continuation ground/volume/refusals/
+receipts/permits ajoutées au scope, soit 53 contrôles natifs distincts. Après ce
+seul ajustement de diagnostics, repasser les sept catégories physiques du lot,
+les cinq C profile-steering et les quatre tâches JVM profile-steering/recipe-phase
+directes/paquet, en reconstruisant les mêmes produits, sans campagne globale.
+
+P35b qualifié : 53 natifs distincts, 23 C et 17 tâches JVM/OS ; après maintien
+des diagnostics tardifs, sept natifs, cinq C et quatre JVM directement concernés
+repassés sur les deux OS. Format 466 fichiers, nommage 20 chemins changés puis
+unité finale : conformes. Preuves, coûts et exclusions dans
+docs/build.md#profile-steering-program ; programme C/Java et DSL complet ouverts.

@@ -2300,3 +2300,47 @@ Quatre travaux primaires indépendants revérifiés avant code le 10 novembre :
 
 [Contrat C++](kernel.md#owned-steering-program),
 [preuves et exclusions](build.md#owned-steering-program).
+
+<a id="profile-steering-program"></a>
+### Un choix natif pour recette et programme — T172 P35b
+
+Décision du 10 novembre, U06/U19/U25 : remplacer le douzième champ natif
+steeringRecipe par steeringChoice, optional de variant recette/programme, avec
+une permission et une origine uniques. Les couches remplacent le bloc entier,
+l'absence hérite et le résolveur/capture/complétion gardent leurs propriétaires.
+Le proxy fluent recipe/program partage le choix avant publication. Les sources
+et leurs consommateurs migrent ensemble ; aucun alias source obsolète conservé.
+
+Un treizième champ de programme créerait deux permissions/origines et des clears
+entre types, ou des états contradictoires. Garder le nom recette pour le variant
+serait trompeur. Des méthodes/protocoles d'exécution doublés risqueraient de
+diverger ; les mêmes méthodes prennent donc un SteeringRequest typé (composition
+ou table d'observations), sans nouvel owner. Seul le programme configuré décide
+la branche ; le résultat conserve son index et l'autorité existante son grant.
+Le coût assumé : taille fixe du variant et métadonnée de clé maximale, mesurés
+dans les fixtures, hors payloads hérités. Cette dernière évite une traversée O(C)
+des recettes avant le grant de résolution ; acquisition et preflight O(1).
+
+Le C ABI 5 garde ses layouts/symboles de recette fixe : convertisseurs explicites
+vers le nouveau choix, inspection non représentable refusée. Aucune capacité
+programme ni sélection cachée/fallback Java n'en découle. Le contrat du programme
+C/Java reste la suite à définir depuis le contrat natif qualifié.
+
+Sources primaires indépendantes revérifiées avant code :
+
+- [WG21, variant](https://eel.is/c++draft/variant) : alternative typée et durée
+  de vie ; ne définit ni nos permissions ni les garanties physiques.
+  Le [texte C++20 N4861](https://timsong-cpp.github.io/cppwp/n4861/variant.ctor)
+  précise les exceptions de copie ; le trait noexcept du variant n'est pas
+  imposé comme dans le draft courant. Le code vérifie les copies non levantes
+  de chaque alternative au lieu d'exiger ce trait du conteneur C++20.
+- [Stroustrup/Sutter, Core Guidelines I.4/Con](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  contrats typés/immutables ; une métadonnée dérivée n'ajoute pas de second owner.
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : séparer choix,
+  steering et locomotion ; choisir ne prouve pas l'admissibilité physique.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  publication atomique, invariants et injection ; aucun remboursement implicite
+  du travail consommé ni renouvellement d'autorité.
+
+[Contrat natif](kernel.md#profile-steering-program),
+[preuves ciblées et exclusions](build.md#profile-steering-program).

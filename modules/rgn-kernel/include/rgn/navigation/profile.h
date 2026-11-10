@@ -103,6 +103,7 @@ public:
     class Steering {
     public:
         Steering recipe(const SteeringRecipe&) noexcept;
+        Steering program(const SteeringProgram&) noexcept;
         Steering avoidance(AvoidancePhaseSettings) noexcept;
         NavigationProfileBuilder& end() const noexcept;
 
@@ -132,8 +133,8 @@ public:
     // Parameters have no strategy/chain; then owns the ordered selection.
     Smoothing smoothing(const SmoothingSettings&) & noexcept;
     Smoothing smoothing(const SmoothingSettings&) && = delete;
-    // Copies settings and shares prebuilt recipe storage. No observation/guard
-    // view or execution is retained. The recipe's upstream outlives all owners.
+    // Copies settings and shares a prebuilt recipe/program choice. No observation
+    // view or execution is retained. All inherited upstreams outlive all owners.
     Steering steering(const SteeringSettings&) & noexcept;
     Steering steering(const SteeringSettings&) && = delete;
     NavigationCompositionStatistics compositionStatistics() const noexcept;
@@ -157,7 +158,7 @@ private:
     void selectSearch(std::string_view, SearchLimits) noexcept;
     void selectRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
     void appendSmoothing(std::string_view) noexcept;
-    void selectSteeringRecipe(const SteeringRecipe&) noexcept;
+    void selectSteeringChoice(const SteeringChoice&) noexcept;
     void selectSteeringAvoidance(AvoidancePhaseSettings) noexcept;
     CompositionPreparation prepareComposition(NavigationResolutionLimits,
                                               WorkBudget&,

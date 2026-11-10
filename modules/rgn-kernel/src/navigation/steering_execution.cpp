@@ -44,7 +44,7 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     SteeringMovementWorld& locomotion,
     const std::shared_ptr<const MovementModel>& requestedModel,
     const SteeringRegistry& registry,
-    const SteeringComposition& composition,
+    const SteeringRequest& composition,
     const MovementObservation& observed,
     double duration,
     SourceRevision execution,
@@ -111,6 +111,9 @@ NavigationBuilder::buildSteeringExecution(std::optional<MovementExecution>& outp
     if (!selection.hasFallback() || output || !execution.identity || !execution.revision
         || observed.owner)
         return {{MovementStatus::invalidInput}, {}};
+    if (configuration_ && configuration_->values().steeringChoice
+        && std::holds_alternative<SteeringProgram>(*configuration_->values().steeringChoice))
+        return {{MovementStatus::invalidInput}, {}};
     const auto chosen = selectSteeringBranch(selection, observed.state, work);
     if (!chosen.branch) {
         SteeringExecutionBuild result{navigation_detail::movementStatus(chosen.status)};
@@ -137,7 +140,7 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
     SteeringMovementWorld& locomotion,
     const std::shared_ptr<const MovementModel>& requestedModel,
     const SteeringRegistry& registry,
-    const SteeringComposition& composition,
+    const SteeringRequest& composition,
     const MovementObservation& observed,
     double duration,
     const AvoidancePhaseInput* avoidanceInput,
@@ -160,8 +163,11 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
     busy_ = true;
     fault_ = false;
     Leave leave{busy_};
+    SteeringExecutionBuild result;
     const auto reject = [&](MovementStatus status, ExecutionIssue issue) {
-        return SteeringExecutionContinuation{{status}, {owner.fail({issue, status}), {}}};
+        result.status = status;
+        result.avoidedVelocity.reset();
+        return SteeringExecutionContinuation{result, {owner.fail({issue, status}), {}}};
     };
     const auto observation = observed;
     if (observation.body.value != confirmed->body.value || observation.source != confirmed->source
@@ -178,16 +184,16 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
                 {owner.fail(problem), {}}};
 
     PreparedSteeringPhase prepared{requestedModel};
-    auto result = prepareSteeringPhase(prepared,
-                                       locomotion,
-                                       registry,
-                                       composition,
-                                       observation,
-                                       duration,
-                                       owner.work_,
-                                       owner.upstream_,
-                                       avoidanceInput,
-                                       boundary);
+    result = prepareSteeringPhase(prepared,
+                                  locomotion,
+                                  registry,
+                                  composition,
+                                  observation,
+                                  duration,
+                                  owner.work_,
+                                  owner.upstream_,
+                                  avoidanceInput,
+                                  boundary);
     if (owner.problem_.issue != ExecutionIssue::none || owner.interruptRequested_) {
         if (result.status == MovementStatus::ready)
             result.status = MovementStatus::invalidInput;
@@ -197,10 +203,12 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
     if (result.status != MovementStatus::ready)
         return {result,
                 {owner.fail({ExecutionIssue::movementFailure, result.status, result.refusal}), {}}};
-    if (const auto problem = owner.coherent(); problem.issue != ExecutionIssue::none)
-        return {{problem.movement == MovementStatus::ready ? MovementStatus::invalidInput
-                                                           : problem.movement},
-                {owner.fail(problem), {}}};
+    if (const auto problem = owner.coherent(); problem.issue != ExecutionIssue::none) {
+        result.status = problem.movement == MovementStatus::ready ? MovementStatus::invalidInput
+                                                                  : problem.movement;
+        result.avoidedVelocity.reset();
+        return {result, {owner.fail(problem), {}}};
+    }
     if (prepared.model->revision() != prepared.candidate->modelRevision()
         || locomotion.revision() != prepared.candidate->sourceRevision())
         return reject(MovementStatus::stale, ExecutionIssue::movementFailure);
@@ -227,7 +235,7 @@ SteeringExecutionBuild
 NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
                                         SteeringMovementWorld& locomotion,
                                         const SteeringRegistry& registry,
-                                        const SteeringComposition& requestedComposition,
+                                        const SteeringRequest& requestedComposition,
                                         const MovementObservation& observation,
                                         double duration,
                                         WorkBudget& work,
@@ -311,23 +319,30 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
 
     std::optional<BoundSteeringComposition> bound;
     std::uint64_t bindingWork{};
-    if (values.steeringRecipe) {
-        auto binding = values.steeringRecipe->bind(requestedComposition, work);
+    std::optional<std::size_t> branch;
+    if (values.steeringChoice) {
+        auto binding = bindSteeringChoice(
+            *values.steeringChoice, requestedComposition, observation.state, work);
         bindingWork = binding.work;
+        branch = binding.branch;
         if (!binding.composition) {
             result.status = navigation_detail::movementStatus(binding.status);
             result.preference.status = binding.status;
             result.preference.statistics.work = bindingWork;
             result.preference.configuration = config.provenance().effective;
+            result.preference.branch = branch;
             return result;
         }
         bound = std::move(binding.composition);
     }
+    const auto* direct = std::get_if<SteeringComposition>(&requestedComposition);
+    if (!bound && !direct)
+        return {MovementStatus::invalidInput};
     // The same fixed-size snapshot feeds preference AND physical endpoint
-    // validation. O(B) charged comparison for B supplied key characters, O(1)
+    // validation. O(N + K) for N guard nodes and K supplied key characters, O(1)
     // inline storage/no allocation; model/world/evaluation work is separate.
     // Retain it through preparation, never rebind or renew the execution grant.
-    const auto composition = bound ? bound->view() : requestedComposition;
+    const auto composition = bound ? bound->view() : *direct;
     result.preference = registry.compose(composition,
                                          observation.state,
                                          duration,
@@ -336,6 +351,7 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
                                          memory,
                                          SteeringEpoch{frame, observation.time});
     result.preference.statistics.work += bindingWork;
+    result.preference.branch = branch;
     result.preference.configuration = config.provenance().effective;
     result.status = health();
     if (result.status != MovementStatus::ready)
