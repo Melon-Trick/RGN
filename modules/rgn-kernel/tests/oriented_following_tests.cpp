@@ -733,8 +733,10 @@ struct OwnerFixture : Fixture {
                           FacingCase facing = FacingCase::target,
                           std::optional<std::size_t> maximumTerms = {},
                           std::optional<PathAvoidanceSettings> avoidance = {},
-                          bool worldPose = false)
-        : Fixture(!persistent,
+                          bool worldPose = false,
+                          bool capturedContext = false,
+                          std::optional<bool> ground = {})
+        : Fixture(ground.value_or(!persistent),
                   facing == FacingCase::independentCollision
                       || facing == FacingCase::adaptiveCollision,
                   false),
@@ -833,7 +835,32 @@ struct OwnerFixture : Fixture {
         builder.body(host.current.body, physicalWorld)
             .configuration(*profile.configuration)
             .source(arcSource, {0}, {states.size() - 1});
-        if (persistent) {
+        if (capturedContext) {
+            // The actual public context/request chain; no alternate motion path.
+            // Geometry/models/worlds remain owned, while setup handles are retired
+            // before opening. The fixture's upstream and work outlive the result.
+            builder.search(std::make_shared<const SearchRegistry>())
+                .repair(std::make_shared<const IncrementalSearchRegistry>());
+            auto captured = builder.capture({0, 0, 0, 8192}, work, memory);
+            require(bool(captured.context), "capture the oriented native context");
+            auto request = captured.context->agent(host.current.body)
+                               .usingProfile(NavigationProfile{*profile.configuration, {}})
+                               .in(physicalWorld)
+                               .from(states.front())
+                               .goal(states.back());
+            captured.context.reset();
+            builder = NavigationBuilder{};
+            if (persistent) {
+                request.planning(planningWorld);
+                session =
+                    request.openSession({arcSource->revision(), {45, 1}, {46, 1}}, work, memory)
+                        .session;
+                require(bool(session), "open the captured oriented session");
+            } else {
+                plan = request.open({46, 1}, work, memory).plan;
+                require(bool(plan), "open the captured oriented plan");
+            }
+        } else if (persistent) {
             session = builder.planning(planningWorld)
                           .search(incremental)
                           .buildSession(states.front(),
@@ -1324,14 +1351,20 @@ void adaptiveAvoidancePermit(bool fresh) {
             "oriented trial and command use the commitment and echo the same permit");
 }
 
-void ownerArc(bool persistent, bool velocityFacing = false, bool worldPose = false) {
+void ownerArc(bool persistent,
+              bool velocityFacing = false,
+              bool worldPose = false,
+              bool capturedContext = false,
+              std::optional<bool> ground = {}) {
     OwnerFixture f(persistent,
                    true,
                    8192,
                    velocityFacing ? FacingCase::velocity : FacingCase::target,
                    {},
                    {},
-                   worldPose);
+                   worldPose,
+                   capturedContext,
+                   ground);
     const auto* guide = f.prepared();
     const auto revision = guide->revision();
     if (persistent)
@@ -1463,16 +1496,17 @@ void ownerProfile() {
             "an oriented profile cannot carry linear weights");
 }
 
-void ownerCapability() {
+void ownerCapability(bool capturedContext = false) {
     for (const bool persistent : {false, true}) {
-        OwnerFixture missing(persistent, false);
+        OwnerFixture missing(
+            persistent, false, 8192, FacingCase::target, {}, {}, false, capturedContext);
         const auto* guide = missing.prepared();
         const auto refused = missing.follow(missing.input(guide->revision()));
         require(!refused.committed && refused.problem.movement == MovementStatus::unsupported
                     && missing.prepared() == guide && !missing.host.current.owner
                     && missing.host.observations == 0,
                 "capability must belong to the current world, not the planning snapshot");
-        OwnerFixture quota(persistent, true, 0);
+        OwnerFixture quota(persistent, true, 0, FacingCase::target, {}, {}, false, capturedContext);
         const auto* before = quota.prepared();
         const auto bounded = quota.follow(quota.input(before->revision()));
         require(!bounded.committed && bounded.problem.movement == MovementStatus::memoryLimit
@@ -1481,8 +1515,8 @@ void ownerCapability() {
     }
 }
 
-void ownerEpochs() {
-    OwnerFixture f(true);
+void ownerEpochs(bool capturedContext = false) {
+    OwnerFixture f(true, true, 8192, FacingCase::target, {}, {}, false, capturedContext);
     const auto old = f.input(f.prepared()->revision());
     require(f.session->reanchor({1}, {46, 2}, f.repair).accepted(), "edit the canonical departure");
     f.ready();
@@ -1526,6 +1560,14 @@ int main(int argc, char** argv) {
             fences();
         else if (category == "observations")
             observations();
+        else if (category == "context-journeys") {
+            for (const bool persistent : {false, true})
+                for (const bool ground : {false, true})
+                    ownerArc(persistent, false, true, true, ground);
+        } else if (category == "context-capabilities")
+            ownerCapability(true);
+        else if (category == "context-epochs")
+            ownerEpochs(true);
         else if (category == "owner-plan")
             ownerArc(false);
         else if (category == "owner-session")

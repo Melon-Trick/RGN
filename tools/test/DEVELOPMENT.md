@@ -4211,3 +4211,29 @@ ABI 7/probes/exports et génération jextract 25 vérifiés sur les deux OS ;
 anciennes variantes Compose/DTO retirées. Format C++ 478 fichiers sans écart ;
 nommage 11/11 chemins touchés parsés, zéro diagnostic, 423 hors périmètre.
 Dix Java formatés avec garde tokens/idempotence ; édition steering préservée.
+
+
+### P36f1a — contexte C++ et monde orienté
+
+Trois nouvelles catégories avant implémentation sous
+rgn.oriented-following-context-{journeys,capabilities,epochs} :
+1. Trajets : corps avec/sans appui × statique/D* Lite, profil/requête capturés,
+   contexte local retiré, admission puis balayage du corps tournant et arrivée
+   observée. La source est ArcSource ; pas de nouvelle qualification Recast/SVO.
+2. Capacités/limites : current sans service orienté, quota de policy nul ; refus
+   préserve le guide, l'autorité et l'absence d'effet. Le snapshot ne remplace pas live.
+3. Révisions/autorité : reanchor, nouveau guide, refus de l'ancien, admission
+   distincte, seconde admission refusée et frame devenue périmée en mouvement.
+
+Régressions directes : cinq navigation-context-* existants (capture, lifetime,
+validité, limites, exécution), owner-{plan,session,world-pose,capability,epochs}
+et contrats Following natifs concernés seulement. Windows/Linux dans les builds
+existants. Aucun raccord C/Java ni mixed n'est déduit de ces contrôles natifs.
+
+
+Résultat P36f1a : **13/13 contrôles par OS**, Windows et Linux,
+[preuves et exclusions](../../docs/build.md#oriented-native-context).
+Trois nouveaux contrats + dix régressions directes ; ArcSource ne qualifie pas
+les providers générés Recast/SVO. Format 478 fichiers, un formaté puis aucun écart ;
+nommage ciblé 1/1 chemin parsé, zéro diagnostic, 442 hors périmètre. Aucun runtime,
+binding, package ou nouveau budget implicite n'est ajouté.

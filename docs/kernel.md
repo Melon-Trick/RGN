@@ -13514,3 +13514,20 @@ statiques et réparables gardent leurs sélections et ressources explicites.
 [qualification ciblée des deux OS](build.md#common-profile-assembly).
 Les contextes mixtes/orientés et les modèles hôtes non exposés demeurent ouverts ;
 le grand DSL n'est pas déclaré entièrement disponible.
+
+
+<a id="oriented-native-context"></a>
+## Contexte capturé avec monde orienté
+
+Le contexte C++ transporte déjà les worlds polymorphes et leurs services de pose,
+sans copie de l'orientation dans la navigation. La qualification P36f1a passe
+par le vrai chaînage context.agent(...).usingProfile(...).in(...).from(...).goal(...),
+puis open/openSession et les propriétaires d'admission/exécution existants.
+Trois nouvelles catégories couvrent corps avec/sans appui, pose hôte et
+statique/D* Lite, refus de capacité/quota et cohérence des révisions/autorités.
+Les handles de setup ne sont pas nécessaires à l'exécution du résultat possédé.
+
+[Preuves Windows/Linux et limites](build.md#oriented-native-context),
+[audit et sources](architecture.md#oriented-native-context). Les témoins utilisent
+ArcSource, pas les providers générés. Le transport des callbacks orientés de la
+requête et le contrat natif de composition mixte avec catalogue restent ouverts.

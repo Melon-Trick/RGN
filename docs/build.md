@@ -10338,3 +10338,48 @@ Les contextes mixtes/orientés, les modèles hôtes non exposés dans les profil
 les autres écarts du grand DSL et les cinq obligations globales restent ouverts.
 remaining.md reste **17/22**. Aucune campagne Studio/Paper globale, modification
 Foxglove, nouvelle copie de package ou qualification générale n'est déduite.
+
+
+<a id="oriented-native-context"></a>
+## Qualification du contexte C++ orienté — T172 P36f1a
+
+Le 10 novembre 2026, **13 contrôles ciblés par OS** passent sur Windows/Linux :
+trois nouvelles catégories context-journeys/capabilities/epochs du banc
+oriented-following, cinq régressions owner-plan/session/world-pose/capability/epochs
+et les cinq contrats navigation-context existants. Le produit runtime n'est pas
+modifié : cette unité ajoute la preuve que le grand chaînage natif conserve les
+services physiques orientés, avant leur exposition dans la requête C/Java.
+[Décision, audit des écarts et sources](architecture.md#oriented-native-context).
+
+Le parcours couvre les quatre combinaisons corps avec/sans appui × statique/D* Lite,
+avec interpolation de pose hôte, préparation, admission explicite, balayage du
+corps tournant et arrivée observée. Le builder et le handle de capture initiaux
+sont retirés avant l'ouverture ; la requête locale l'est avant advance/admission.
+Le snapshot et le live gardent leurs rôles ; l'exécution ne consulte pas le
+snapshot et conserve ses services de pose live. Aucun crédit n'est renouvelé.
+
+Les refus vérifient current sans capacité de suivi orienté malgré un snapshot
+capable, quota de policy nul, ancien guide après reanchor, seconde admission
+sous autorité engagée et frame périmée en mouvement. Le guide et l'autorité sont
+préservés selon leur état ; interruption/arrêt passent par les mécanismes existants.
+
+Commandes, dans chaque arbre réutilisé :
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.oriented-following-contracts rgn.navigation-session-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn.(oriented-following-(context-|owner-(plan|session|world-pose|capability|epochs)$)|navigation-context-)"
+```
+Le PATH Windows inclut le MinGW configuré ; Linux s'exécute dans WSL. La
+régénération CMake Linux est restée observée via son processus actif jusqu'à
+compilation/fin, sans nouvelle copie de build ni redémarrage sur silence.
+
+Format C++ 22.1.8 : 478 fichiers, un fichier formaté puis zéro écart.
+Nommage ciblé : un chemin modifié parsé sur un, zéro diagnostic ; 442 chemins
+hors périmètre. Aucun gain CPU/RSS, algorithme nouveau, campagne globale,
+Studio/Paper, jextract ou package supplémentaire n'est déduit. L'édition
+utilisateur de steering reste inchangée et exclue des commits.
+
+**Limites :** ArcSource est une source avancée de test, pas la génération
+Recast/SVO. Les providers générés orientés dans le contexte, les callbacks C/Java,
+la composition mixte native avec catalogue résolu et le reste du DSL demeurent
+à qualifier/implémenter. Le garde source/catalogue est conservé. remaining reste
+17/22 ; ce succès de composition ne ferme aucune des cinq obligations globales.

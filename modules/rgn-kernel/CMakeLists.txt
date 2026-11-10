@@ -369,6 +369,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.oriented-following-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume collision fences observations
             owner-plan owner-session owner-world-pose owner-profile owner-capability owner-epochs
+            context-journeys context-capabilities context-epochs
             velocity-plan velocity-session velocity-stop look-ahead-plan look-ahead-session look-ahead-epochs
             independent-plan independent-session independent-observations independent-collision independent-limits
             adaptive-facing-plan adaptive-facing-session adaptive-facing-refusals

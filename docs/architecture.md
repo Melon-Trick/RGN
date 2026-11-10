@@ -3712,3 +3712,55 @@ et [Gradle Exec.environment](https://docs.gradle.org/current/dsl/org.gradle.api.
 étayent la séparation des environnements et le mécanisme choisi.
 
 [Qualification et limites](build.md#common-profile-assembly).
+
+
+<a id="oriented-native-context"></a>
+## Contexte orienté natif avant transport — T172 P36f1a
+
+L'audit du 10 novembre 2026 distingue deux écarts de T172/U19/U20/U25.
+NavigationBuilder.ground et volume sont exclusifs ; le setter retire l'autre
+provider. Une source avancée refuse un profil avec sélection de mouvements
+résolue. Le mixed du binding construit les enfants et JoinedMovementSource,
+puis ouvre avec une configuration sans sélection de mouvements. Ce n'est pas
+la composition mixte générique du grand DSL natif. Retirer le refus ou recopier
+cette orchestration en Java contournerait le contrat manquant de permissions,
+modèles résolus et préparation par corps/requête. Ce point reste ouvert.
+
+En revanche, MovementWorld.samplePose, SteeringFollowingWorld et la propriété
+capturée existent en C++. La décision est de qualifier leur composition avant
+le raccord des callbacks C/Java. Aucun nouveau framework, algorithme, owner ou
+flag Java n'est requis pour cela. Les sources avancées sans catalogue gardent
+leur contrat ; ces témoins ne prouvent pas le cas catalogue/source composé.
+
+Le fixture physique OrbitHost/ArcSource passe maintenant par capture puis
+context.agent(...).usingProfile(...).in(...).from(...).goal(...). Le contexte et
+le builder locaux sont retirés avant open/openSession ; la requête locale est
+retirée avant advance/admission/exécution. Les registries sont possédés et les
+mêmes crédits continuent jusqu'au terminal. La physique, le suivi, les validations
+de corps tournant et l'autorité sont ceux des propriétaires existants.
+Les cas couvrent corps avec/sans appui, statique/D* Lite, capacité du monde live,
+quota nul, reanchor, révision du guide et frame périmée après engagement.
+ArcSource est un graphe de test avancé : cela ne qualifie pas les providers
+générés Recast/SVO, le mixed ou leur transport orienté.
+
+Alternatives rejetées : une option C/Java sans preuve du contrat C++, une copie
+locale du calcul orienté, ou un garde source/catalogue supprimé pour faire passer
+une démo. Prochaine étape : porter les services de monde déjà prouvés dans les
+owners de requête existants, avec planning/current distincts et callbacks vivants.
+La préparation mixte native demande toujours un contrat explicite de modèles
+sélectionnés et de sources préparées pour la requête, pas un modèle arbitraire
+qui évite le profil. Aucun choix de factory public n'est encore imposé par cet audit.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+- [OMPL API overview](https://ompl.kavrakilab.org/api_overview.html) : composition
+  setup/query, propriété et validité spécifique à l'hôte ; pas un contrat de thread RGN.
+- [MoveIt PlanningScene](https://moveit.picknik.ai/main/api/html/classplanning__scene_1_1PlanningScene.html) :
+  séparation modèle partagé, géométrie et état du monde de planning ; ne justifie
+  pas une copie implicite du live dans un snapshot.
+- [Detour dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) : query
+  séparée du navmesh, recherche par tranches et limites ; aucune preuve sur nos poses.
+- [JDK 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  durée de vie/thread des callbacks du futur raccord. Un owner C++ vivant ne
+  suffit pas à conserver un stub FFM dont l'arène est fermée.
+
+[Preuves et limites](build.md#oriented-native-context).

@@ -97,6 +97,57 @@ suppression d'API. Il faut relire les implémentations et consommateurs complets
    suppression. Ne jamais modifier l'édition utilisateur steering, Foxglove,
    licences ou inputs utiles de Studio/FlameGraph.
 
+#### Décision avant code — qualification native orientée P36f1a
+
+L'audit confirme que ground(...) et volume(...) sont exclusifs dans le builder,
+et qu'une source avancée avec profil résolu est refusée avant callbacks. Le
+mixed du binding construit lui-même ses enfants et JoinedMovementSource,
+puis utilise une configuration sans sélection de mouvements. Porter cette
+procédure en Java ou retirer le refus source/catalogue ne résout pas le contrat
+manquant. La préparation mixte native avec sélection de profil reste ouverte ;
+aucun nouveau factory/provider public n'est choisi sans audit de ses permissions.
+
+Pour l'orientation, les contrats natifs existent déjà : MovementWorld.samplePose,
+SteeringFollowingWorld et le contexte possédé. La première étape vérifie le vrai
+chaînage capturé C++, sur la physique orientée existante, avant toute option C/Java.
+Le témoin doit construire le profil et la requête, retirer capture/builder locaux,
+puis préparer/admettre/exécuter le même guide, avec planning/current distincts.
+Trois nouvelles catégories : corps avec/sans appui × statique/D* Lite, capacités
+et quotas de suivi sans effet, révisions/réparation/autorité engagée. Les cinq
+contrats existants de contexte couvrent directement capture/ownership/limites.
+On réutilise le fixture physique OrbitHost/ArcSource et ses balayages de corps,
+pas une fausse validation prête ni un deuxième calcul de steering. ArcSource est
+une source avancée de test, pas les providers générés Recast/SVO ; ces derniers
+et leur raccord orienté C/Java ne sont pas qualifiés par ces trois catégories.
+
+Le choix est une preuve de composition, pas un nouvel algorithme ou framework.
+Les seules variantes de fixture sélectionnent le terminal et le support hôte ;
+aucun réglage runtime n'est ajouté. Les paramètres de capture du témoin sont
+explicites et les mêmes crédits servent jusqu'au terminal, sans renouvellement.
+Le passage C/Java viendra ensuite via les mêmes worlds possédés, sans collecter
+les callbacks dans un profil ni confondre pose de planning et observation live.
+Alternatives rejetées : exposer seulement un flag Java (capacité non démontrée),
+recopier l'orientation dans le contexte (deux moteurs), supprimer le garde
+source/profil pour faire passer le mixed (permissions non garanties).
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+- [OMPL API overview](https://ompl.kavrakilab.org/api_overview.html) : setup commun,
+  queries et validation spécifique à l'hôte, propriété des ressources. Appuie la
+  composition plutôt que la copie ; n'impose pas notre confinement de thread.
+- [MoveIt PlanningScene](https://moveit.picknik.ai/main/api/html/classplanning__scene_1_1PlanningScene.html) :
+  modèle/géométrie/état de la scène distincts et partage du modèle, sans copie
+  automatique du monde courant dans une requête de planning.
+- [Detour dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) : query
+  séparée du navmesh, limites explicites et recherche par tranches. N'apporte
+  aucune garantie sur une pose orientée ou les mouvements hôtes de RGN.
+- [JDK 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) :
+  durée de vie/thread des callbacks et segments pour le futur raccord ; un owner
+  natif conservé ne suffit pas à maintenir un stub FFM dont l'arène est fermée.
+
+La preuve de trajectoire reste discrète sous le modèle déclaré et les bornes de
+son validateur ; aucune complétude continue ou performance globale n'est annoncée.
+Pas de dépendance externe ni nouveau code de ces projets intégré.
+
 #### Frontières à conserver
 
 - Le DSL est d'abord C++, Java en expose les contrats et propriétaires.
