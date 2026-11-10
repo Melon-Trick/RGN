@@ -2864,3 +2864,54 @@ pour l'ABI, les scopes et le confinement des exceptions ;
 pour invariants/publication au refus. Ces sources soutiennent le transport,
 pas une nouvelle stratégie de navigation. Les API physiques publiques Java
 restent la prochaine unité de P35c2d3.
+
+
+<a id="java-steering-program-phases"></a>
+## Phases acquises et intent typé Java — T172 P35c2d3b
+
+Contexte : le C++ possède SteeringRequest/SteeringProgramQuery et les opérations
+physiques ; leur source C/FFM choisi est qualifié. Java doit refléter cette
+composition, sans interpréter les gardes ni créer une seconde exécution.
+
+Décision : SteeringPhase.Intent est une alternative fermée Direct/Selected/
+Guarded/Acquired, détenue par Request, ProfileRequest, NextPhase et
+ProfileNextPhase. Les anciens constructeurs exactement-un et leurs accesseurs
+sont des adaptateurs vers ce seul stockage. Aucun quatrième paramètre nullable,
+composition vide ou famille parallèle de requêtes programme. Changement des
+composants des records : compatibilité source des signatures existantes,
+aucune compatibilité binaire promise pour ce SDK en refonte.
+
+Acquired fournit l'ObservationSource emprunté durant l'appel synchrone. Le
+programme standalone est explicite à l'ouverture et pinné avant l'encodage ;
+profil et continuation utilisent le choix configuré/retenu natif. La phase ne
+conserve pas le callback d'acquisition ; chaque continuation fournit des données
+fraîches, sous le grant restant. Même NativeSteeringPhase/NavigationPlan/
+MovementExecution, callbacks hôte, vérifications de frontier et permis.
+
+ResponseSettings rassemble spring/plane/rendezvous pour l'ouverture standalone
+du programme. withSpring préserve les deux autres réponses. Elles sont copiées
+par la préparation native et deviennent fixes pour les branches/continuations ;
+les observations ne peuvent pas les remplacer. Les profils utilisent leurs
+réponses résolues. Une réponse non utilisée par une ancienne ouverture directe
+est explicitement refusée au lieu d'être ignorée.
+
+SteeringProgramWire est partagé entre préférence, ouverture et continuation.
+Exceptions d'acquisition contenues puis transmises au même HostCallbacks que les
+exceptions physiques. Erreur retournée et exception gardent leurs mécanismes
+existants ; diagnostics de préférence/branche peuvent précéder l'epoch. Une
+préparation native de continuation refusée demande une interruption sans effet
+implicite ; Propose produit Stop, autorité UNKNOWN tant que le reçu est en
+attente, puis FREE après observation. La décision Java ne change aucun protocole.
+
+Alternatives/limites : aucun cache de forêt ou inspection par phase, aucun
+sélecteur Java ni nouvelle classe par branche, pas de renouvellement du grant.
+Les anciens constructeurs restent consommés. Les scopes Java et propriétaires
+ont leurs coûts fixes ; le wire ne prétend pas mesurer RSS/CPU/VM. Le DSL global
+reste à composer à partir de ces contrats C++, pas à définir seulement en Java.
+
+Trois travaux indépendants confrontés au code :
+[C++ Core Guidelines I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
+[Oracle Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html).
+Ils cadrent typage/ownership, scopes/ABI et invariants/publication au refus ;
+aucun de ces travaux ne définit notre syntaxe robotique.

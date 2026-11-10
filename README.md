@@ -31,7 +31,8 @@ sont qualifiés. Son [choix dans les couches et profils C](docs/build.md#profile
 est raccordé. La [préparation et continuation physiques C](docs/build.md#steering-program-phase-transport)
 utilisent la même autorité native. Le [propriétaire et la préférence Java du programme](docs/build.md#java-steering-program-owner)
 sont qualifiés, ainsi que ses [couches et chaînes de profils Java](docs/build.md#java-profile-steering-choice).
-Son raccord aux phases physiques Java reste ouvert.
+Son [raccord aux phases physiques Java](docs/build.md#java-steering-program-phases)
+est qualifié : intent typé, acquisition choisie, même autorité et arrêt observé.
 L'[acquisition native à la demande](docs/kernel.md#steering-observation-acquisition)
 fournit seulement les observations de la branche choisie, dans le même profil.
 

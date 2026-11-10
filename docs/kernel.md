@@ -13098,3 +13098,45 @@ La préférence Java utilise ce transport. Les quatre opérations physiques sont
 qualifiées en C et par vrais downcalls/upcalls FFM ; leur façade publique dans
 SteeringPhase reste ouverte. [Décisions et limites](architecture.md#steering-selected-data-source),
 [preuves ciblées](build.md#steering-selected-data-source).
+
+
+<a id="java-steering-program-phases"></a>
+## Phases programme publiques Java — T172 P35c2d3b
+
+Le contrat de référence reste natif : SteeringProgramQuery transmet une source
+à NavigationBuilder et l'autorité sélectionne/acquiert/prépare une seule phase.
+Java expose ce parcours par SteeringPhase.Acquired(ObservationSource).
+Request/ProfileRequest/NextPhase/ProfileNextPhase possèdent un Intent fermé,
+commun aux observations directes, sélections, gardes et acquisitions. Les anciens
+constructeurs gardent leurs signatures et adaptent les valeurs à cet intent.
+
+~~~java
+var intent = new SteeringPhase.Acquired(selected -> {
+    // Les axes choisis viennent du kernel. Ces valeurs sont copiées sous quotas.
+    var axes = selected.recipe();
+    return SteeringProgram.Observation.ready(host.observations(axes));
+});
+var opening = profile.prepareSteeringPhase(request.withIntent(intent), host, boundary);
+// Après effets réellement appliqués et reçus au endpoint retenu :
+var next = new SteeringPhase.ProfileNextPhase(movementKey, duration, intent, null);
+var transition = phase.continueProfilePhase(frontier, next, host, renewedBoundary);
+~~~
+
+Les noms host/request/profile/phase/frontier représentent les propriétaires et
+valeurs d'intégration déjà construits, pas un nouvel exemple autonome de moteur.
+En standalone : program.preparePhase(request.withIntent(intent), host, boundary).
+ResponseSettings optionnel fixe spring/plane/rendezvous pour cette ouverture ;
+le profil garde ses valeurs résolues. Un source ne remplace pas la physique.
+
+Programme et profil d'origine peuvent fermer après préparation : leur choix est
+retenu par la configuration native. La continuation ne reçoit pas un nouveau
+programme. Elle consomme le même grant et produit une Transition sur la même
+autorité. Un refus de données est conservé dans le diagnostic steering, sous le
+statut d'ouverture/continuation ; par exemple UNSUPPORTED + préférence MISSING_DATA
+avant epoch. Refus de continuation natif : interruption demandée, puis Propose,
+Stop et reçu observé pour libérer. Les exceptions d'upcall sont contenues et
+transmises par PlanningException/ExecutionException existants.
+
+Ni algorithme ni C/ABI modifié pour cette façade. Le DSL général agent/monde/but
+et reprise reste une composition native à réaliser. [Décisions et limites](architecture.md#java-steering-program-phases),
+[validation](build.md#java-steering-program-phases).

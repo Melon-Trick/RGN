@@ -9371,3 +9371,78 @@ SHA256 steering utilisateur inchangé :
 Aucune campagne kernel/Studio/Paper, aucune nouvelle autorité. Préparation et
 continuation publiques Java encore ouvertes ; ni T172 ni le backlog global
 17/22 ne sont déclarés terminés par ce seul transport.
+
+
+<a id="java-steering-program-phases"></a>
+## Programme physique public Java — T172 P35c2d3b
+
+Qualification du 10 novembre 2026 : **13 tâches JVM distinctes par OS passent**,
+Windows/Linux x64, dont les cinq catégories de SteeringProgramPhaseContract
+en direct et depuis les paquets existants :
+
+- realization : Ground/Volume, standalone/profil, acquisition unique des axes
+  natifs, validation hôte obligatoire, fermeture programme/profil avant effets,
+  arrivée issue de l'intégration indépendante de la fixture de recettes ;
+- validity : données absentes avant epoch avec branche et cause natives,
+  collision, réponses fixes invalides, spring conservant plane/rendezvous,
+  tentative de remplacement de réponse refusée, mauvais type d'intent ;
+- ownership : pin avant callback, close réentrant refusé, acquisition interdite
+  au thread étranger/après scope, exception d'acquisition contenue et même cause
+  transmise à PlanningException sans traverser l'ABI ;
+- resources : grants et wire exacts puis un crédit/octet de moins, standalone et
+  profil, wire nul, overdraw hôte ignoré restant un WORK_LIMIT ;
+- continuation : quatre combinaisons Ground/Volume × standalone/profil,
+  sources/profils d'origine fermés, branche seek→arrive après effets observés,
+  même grant/autorité, nouvelle révision de permis, Transition puis nouveau
+  frontier, refus de données demandant interruption sans effet implicite,
+  Propose/Stop avec autorité UNKNOWN en attente, reçu observé puis FREE.
+
+~~~text
+:rgn-java-bindings:testSteeringProgramPhase{Java,Package}
+:rgn-java-bindings:testSteeringRecipePhase{Java,Package}
+:rgn-java-bindings:testSteeringProgram{Java,Package}
+:rgn-java-bindings:testProfileProgram{Java,Package}
+:rgn-java-bindings:testProfileSteering{Java,Package}
+:rgn-java-bindings:testProfileComposition{Java,Package}
+:rgn-java-bindings:testSteeringJava
+~~~
+
+Les accolades abrègent deux noms de tâches distincts. Le dernier entry point
+existant inclut SteeringPhaseContract et ses consommateurs de requêtes ; il
+exerce aussi leurs régressions de following/avoidance/permis. Pas de campagne
+C/kernel/Studio/Paper : aucun C++/ABI/FFM modifié. Gradle 9.7.1/JDK 25,
+offline/no-daemon, exclusions buildNative kernel/binding et generateFfm,
+cache Linux build/gradle/root/cache. Les paquets Windows/Linux sont mis à jour
+sur place ; aucun SDK supplémentaire. Le warning du test négatif de chargement
+du JAR Linux est celui précédemment documenté.
+
+| Fixture publique / ouverture | Crédits natifs | Octets wire logiques |
+| --- | ---: | ---: |
+| Programme standalone, 2 choix, acquisition de la clé choisie + 2 crédits hôte | 42 | 1 136 |
+| Même source dans le profil configuré de cette fixture | 81 | 878 |
+
+Valeurs identiques sur les deux OS, direct/paquet. Les ouvertures ont des scopes
+d'adaptation différents : ne pas interpréter les écarts comme un gain CPU/RSS.
+Les références de régression restent 74 crédits pour la recette physique,
+223/pic6190/wire1262 pour la composition profil et rapport858/copie14/natif5
+pour le profil programme. Aucun renouvellement de grant au passage de phase.
+
+Pendant le développement, le banc avait deux mauvais noms/constructeurs de
+fixtures, puis tentait d'appliquer un choix à une couche non configurée :
+corrigés dans le banc, sans modifier les permissions du produit. Une assertion
+attendait MISSING_DATA au niveau global ; le natif retourne UNSUPPORTED avec
+préférence MISSING_DATA/issue/branche avant epoch. Une autre attendait OWNED
+après proposition de Stop ; l'autorité est légitimement UNKNOWN jusqu'au reçu.
+Les assertions finales vérifient ces états et leurs transitions précisément.
+
+Cinq fichiers Java changés formatés LLVM/4/100/LF, idempotence et tokens vérifiés,
+puis compilations JDK 25 réelles Windows/Linux. Six helpers du banc recette
+rendus visibles au package pour réutiliser son monde/intégrateur, aucun second
+simulateur. Git diff --check conforme ; steering utilisateur inchangé, SHA256
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+[Contrats et migration](kernel.md#java-steering-program-phases),
+[décisions/sources/limites](architecture.md#java-steering-program-phases).
+Les phases programme Java sont qualifiées dans ce périmètre. Le grand DSL
+robotique et ses ouvertures agent/monde/but restent natifs à composer ; backlog
+global 17/22 inchangé, aucune qualification générale du produit déduite ici.

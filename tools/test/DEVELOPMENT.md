@@ -3994,3 +3994,12 @@ intent typé, réponses fixes et source acquis par le kernel, même grant/autori
 Direct/paquet Windows/Linux. Régressions des quatre requêtes : phases simples,
 recettes, profils/composition et programmes/préférences ; réutiliser ABI/FFM et
 binaires existants. Pas de campagne C/kernel/Studio/Paper sans modification native.
+
+
+P35c2d3b qualifié : 13 tâches JVM/OS, cinq catégories programme physique et
+régressions directes (six paires Java/Package programme-phase, recette-phase,
+programme, profil-programme, profil-steering, profil-composition + steeringJava
+qui inclut SteeringPhaseContract). Sources/receipts/même grant et limites exactes
+qualifiés Windows/Linux, sans C++/ABI/FFM neuf. Preuves et limites dans
+docs/build.md#java-steering-program-phases. Suite : composition native globale,
+pas campagne élargie au seul motif que ce lot est vert.
