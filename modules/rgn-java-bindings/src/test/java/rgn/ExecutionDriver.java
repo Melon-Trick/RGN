@@ -35,7 +35,8 @@ final class ExecutionDriver {
     }
 
     void revise() {
-        current = new Observation(current.body(),
+        current = new Observation(
+            current.body(),
             new Revision(current.source().identity(), current.source().revision() + 1),
             current.version() + 1, current.time(), current.state(), current.owner());
     }
@@ -45,56 +46,65 @@ final class ExecutionDriver {
     }
 
     Receipt apply(Command command, References references, UnaryOperator<State> observeContact) {
-        if (command.kind() != CommandKind.INTERRUPT
-            && !command.before().source().equals(current.source())) {
+        if (command.kind() != CommandKind.INTERRUPT &&
+            !command.before().source().equals(current.source())) {
             return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
-                Issue.MOVEMENT_FAILURE, Status.STALE, Optional.of(current));
+                               Issue.MOVEMENT_FAILURE, Status.STALE, Optional.of(current));
         }
         if (!command.execution().equals(lastExecution)) {
             check(command.kind() == CommandKind.BEGIN && current.owner().isEmpty(),
-                "new effect sequence requires a released body");
+                  "new effect sequence requires a released body");
             lastExecution = command.execution();
             lastSequence = 0;
         }
         check(command.sequence() > lastSequence, "effect key not previously applied");
-        check(command.kind() == CommandKind.INTERRUPT
-            ? command.before().body() == current.body() : command.before().equals(current),
-            "host compare before effect");
+        check(command.kind() == CommandKind.INTERRUPT ? command.before().body() == current.body()
+                                                      : command.before().equals(current),
+              "host compare before effect");
         var state = current.state();
         double time = current.time();
         var owner = Optional.of(command.execution());
         switch (command.kind()) {
-            case BEGIN -> check(current.owner().isEmpty(), "begin with free owner");
-            case TRANSITION -> check(current.owner().equals(owner), "transition keeps owner");
-            case ADVANCE -> {
-                check(current.owner().equals(owner), "advance uses same owner");
-                double dt = command.end() - command.begin();
-                var a = references.begin().acceleration();
-                var b = references.end().acceleration();
-                // Fixed three-axis integration under linearly varying acceleration.
-                var position = add(add(state.position(), scale(state.velocity(), dt)),
-                    scale(add(scale(a, 2), b), dt * dt / 6));
-                var velocity = add(state.velocity(), scale(add(a, b), dt / 2));
-                state = observeContact.apply(new State(position, velocity, state.support(), state.hostState()));
-                time += dt;
-                if (command.finalAdvance()) {
-                    owner = Optional.empty();
-                }
-            }
-            case INTERRUPT -> {
-                check(current.owner().equals(owner), "braking uses same owner");
-                var braking = new Braking(state);
-                state = braking.terminal();
-                time += braking.duration();
+        case RETARGET -> {
+            // This test host has no replacement actuator. Consume the
+            // ordered message, preserving the physical state and owner.
+            lastSequence = command.sequence();
+            return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
+                               Issue.MOVEMENT_FAILURE, Status.UNSUPPORTED, Optional.of(current));
+        }
+        case BEGIN -> check(current.owner().isEmpty(), "begin with free owner");
+        case TRANSITION -> check(current.owner().equals(owner), "transition keeps owner");
+        case ADVANCE -> {
+            check(current.owner().equals(owner), "advance uses same owner");
+            double dt = command.end() - command.begin();
+            var a = references.begin().acceleration();
+            var b = references.end().acceleration();
+            // Fixed three-axis integration under linearly varying acceleration.
+            var position = add(add(state.position(), scale(state.velocity(), dt)),
+                               scale(add(scale(a, 2), b), dt * dt / 6));
+            var velocity = add(state.velocity(), scale(add(a, b), dt / 2));
+            state = observeContact.apply(
+                new State(position, velocity, state.support(), state.hostState()));
+            time += dt;
+            if (command.finalAdvance()) {
                 owner = Optional.empty();
             }
         }
+        case INTERRUPT -> {
+            check(current.owner().equals(owner), "braking uses same owner");
+            var braking = new Braking(state);
+            state = braking.terminal();
+            time += braking.duration();
+            owner = Optional.empty();
+        }
+        }
         lastSequence = command.sequence();
         ++effects;
-        current = new Observation(current.body(), current.source(), current.version() + 1,
-            time, state, owner);
-        return new Receipt(command.execution(), command.sequence(), Disposition.APPLIED,
-            Issue.NONE, Status.READY, Optional.of(current), command.regionalRevision(), command.regionalContinuation());
+        current = new Observation(current.body(), current.source(), current.version() + 1, time,
+                                  state, owner);
+        return new Receipt(command.execution(), command.sequence(), Disposition.APPLIED, Issue.NONE,
+                           Status.READY, Optional.of(current), command.regionalRevision(),
+                           command.regionalContinuation());
     }
 
     record Braking(State start) {
@@ -117,7 +127,8 @@ final class ExecutionDriver {
         Bounds bounds(double begin, double end) {
             var a = position(begin);
             var b = position(end);
-            return new Bounds(new Vec3(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z())),
+            return new Bounds(
+                new Vec3(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z())),
                 new Vec3(Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z())));
         }
     }
@@ -126,9 +137,11 @@ final class ExecutionDriver {
         if (command.kind() != CommandKind.ADVANCE) {
             return null;
         }
-        var sampled = execution.samplePending(command.sequence(), command.before().source(), SAMPLE_WORK);
-        check(sampled.status() == Status.READY && sampled.work() > 0 && sampled.work() <= SAMPLE_WORK,
-            "bounded host sampling");
+        var sampled =
+            execution.samplePending(command.sequence(), command.before().source(), SAMPLE_WORK);
+        check(sampled.status() == Status.READY && sampled.work() > 0 &&
+                  sampled.work() <= SAMPLE_WORK,
+              "bounded host sampling");
         return sampled.references().orElseThrow();
     }
 

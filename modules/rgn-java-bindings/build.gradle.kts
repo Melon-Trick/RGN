@@ -280,7 +280,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "VolumeFree", "VolumeBlocked", "VolumeMixed", "VolumeUnknown", "VolumeMixedUnknown",
             "ExecReady", "ExecActive", "ExecAwaitingReceipt", "ExecNeedsInterruption", "ExecCompleted",
             "ExecInterrupted", "ExecFailed", "AuthorityFree", "AuthorityOwned", "AuthorityUnknown",
-            "CommandBegin", "CommandAdvance", "CommandInterrupt", "CommandTransition",
+            "CommandBegin", "CommandAdvance", "CommandInterrupt", "CommandTransition", "CommandRetarget",
             "ReceiptApplied", "ReceiptDeclined", "ReceiptUnknown", "IssueNone", "IssueInvalidSettings",
             "IssueInvalidInput", "IssueStaleObservation", "IssueDeviation", "IssueOwnership",
             "IssueOutcomeUnknown", "IssueInvalidReceipt", "IssueMovementFailure", "IssueDeclined",

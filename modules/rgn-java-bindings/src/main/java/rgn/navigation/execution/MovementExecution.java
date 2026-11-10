@@ -28,7 +28,7 @@ public interface MovementExecution {
 
     public enum Authority { FREE, OWNED, UNKNOWN }
 
-    public enum CommandKind { BEGIN, ADVANCE, INTERRUPT, TRANSITION }
+    public enum CommandKind { BEGIN, ADVANCE, INTERRUPT, TRANSITION, RETARGET }
 
     public enum Disposition { APPLIED, DECLINED, UNKNOWN }
 
@@ -60,78 +60,82 @@ public interface MovementExecution {
     }
 
     public record Command(Revision execution, long sequence, CommandKind kind, Observation before,
-        MovementPhase phase, double begin, double end, boolean phaseFinal,
-        boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
-        Optional<Revision> regionalContinuation, Optional<Revision> coordination,
-        Optional<Revision> steeringBoundary) {
+                          MovementPhase phase, double begin, double end, boolean phaseFinal,
+                          boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
+                          Optional<Revision> regionalContinuation, Optional<Revision> coordination,
+                          Optional<Revision> steeringBoundary) {
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-            MovementPhase phase, double begin, double end, boolean phaseFinal,
-            boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
-            Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
+                       Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal,
-                releasesAtPhaseEnd, regionalRevision, regionalContinuation, coordination,
-                Optional.empty());
+                 releasesAtPhaseEnd, regionalRevision, regionalContinuation, coordination,
+                 Optional.empty());
         }
 
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-            MovementPhase phase, double begin, double end, boolean phaseFinal,
-            boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
-            Optional<Revision> regionalContinuation) {
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
+                       Optional<Revision> regionalContinuation) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal,
-                releasesAtPhaseEnd, regionalRevision, regionalContinuation, Optional.empty());
+                 releasesAtPhaseEnd, regionalRevision, regionalContinuation, Optional.empty());
         }
 
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-            MovementPhase phase, double begin, double end, boolean phaseFinal,
-            boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision) {
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal,
-                releasesAtPhaseEnd, regionalRevision, Optional.empty());
+                 releasesAtPhaseEnd, regionalRevision, Optional.empty());
         }
 
         public Command(Revision execution, long sequence, CommandKind kind, Observation before,
-            MovementPhase phase, double begin, double end, boolean phaseFinal,
-            boolean releasesAtPhaseEnd) {
+                       MovementPhase phase, double begin, double end, boolean phaseFinal,
+                       boolean releasesAtPhaseEnd) {
             this(execution, sequence, kind, before, phase, begin, end, phaseFinal,
-                releasesAtPhaseEnd, Optional.empty());
+                 releasesAtPhaseEnd, Optional.empty());
         }
 
         public boolean finalAdvance() {
             return phaseFinal && releasesAtPhaseEnd;
         }
     }
-    public record Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
-        Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision,
-        Optional<Revision> regionalContinuation, Optional<Revision> coordination,
-        Optional<Revision> steeringBoundary) {
+    public record
+        Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
+                Status movement, Optional<Observation> observation,
+                Optional<Revision> regionalRevision, Optional<Revision> regionalContinuation,
+                Optional<Revision> coordination, Optional<Revision> steeringBoundary) {
         public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
-            Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision,
-            Optional<Revision> regionalContinuation, Optional<Revision> coordination) {
+                       Status movement, Optional<Observation> observation,
+                       Optional<Revision> regionalRevision, Optional<Revision> regionalContinuation,
+                       Optional<Revision> coordination) {
             this(execution, sequence, disposition, issue, movement, observation, regionalRevision,
-                regionalContinuation, coordination, Optional.empty());
+                 regionalContinuation, coordination, Optional.empty());
         }
 
         public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
-            Status movement, Optional<Observation> observation, Optional<Revision> regionalRevision,
-            Optional<Revision> regionalContinuation) {
+                       Status movement, Optional<Observation> observation,
+                       Optional<Revision> regionalRevision,
+                       Optional<Revision> regionalContinuation) {
             this(execution, sequence, disposition, issue, movement, observation, regionalRevision,
-                regionalContinuation, Optional.empty());
+                 regionalContinuation, Optional.empty());
         }
 
         public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
-            Status movement, Optional<Observation> observation,
-            Optional<Revision> regionalRevision) {
+                       Status movement, Optional<Observation> observation,
+                       Optional<Revision> regionalRevision) {
             this(execution, sequence, disposition, issue, movement, observation, regionalRevision,
-                Optional.empty());
+                 Optional.empty());
         }
 
         public Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
-            Status movement, Optional<Observation> observation) {
+                       Status movement, Optional<Observation> observation) {
             this(execution, sequence, disposition, issue, movement, observation, Optional.empty());
         }
     }
     public record Report(Event event, Phase phase, Authority authority, Issue issue,
-        Status movement, long work, long movementIndex, long pendingSequence, double elapsed,
-        double movementElapsed, boolean interruptionRequested, Optional<Observation> arrival) {}
+                         Status movement, long work, long movementIndex, long pendingSequence,
+                         double elapsed, double movementElapsed, boolean interruptionRequested,
+                         Optional<Observation> arrival) {}
     public record Proposal(Report report, Optional<Command> command) {}
     public record
         CoordinatedProposal(Proposal proposal, long conversionWork, long conversionPeakBytes) {}
@@ -163,17 +167,19 @@ public interface MovementExecution {
      * whole oriented phase relative to the body's reference point.
      */
     public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
-        long selfIndex, boolean selfHullCoversPhase);
+                                    long selfIndex, boolean selfHullCoversPhase);
     /**
      * Borrow a population for phase preparation. The self envelope must cover the
      * whole oriented phase relative to the body's reference point.
      */
     public Proposal proposeAvoiding(Observation current, double step, AvoidanceSnapshot snapshot,
-        long selfIndex, boolean selfHullCoversPhase, AvoidancePlane plane);
+                                    long selfIndex, boolean selfHullCoversPhase,
+                                    AvoidancePlane plane);
     /** Prepare one phase using applied peer programs. The host protects the permit before applying an effect. */
     public CoordinatedProposal proposeCoordinated(Observation current, double step,
-        AvoidanceSnapshot snapshot, long selfIndex, boolean selfHullCoversPhase,
-        AvoidancePlane plane, Permit permit);
+                                                  AvoidanceSnapshot snapshot, long selfIndex,
+                                                  boolean selfHullCoversPhase, AvoidancePlane plane,
+                                                  Permit permit);
     /** Read the settled boundary. A newer observation may differ from the last receipt. */
     public Optional<RegionalFrontier> regionalFrontier();
     /** The confirmed stop and original destination, available after the window is released. */
@@ -181,8 +187,8 @@ public interface MovementExecution {
     /** Reprepare the first incoming phase under the current authority and grant. */
     public Proposal proposeRegionalContinuation(Observation current, Revision renewedPermit);
     /** Stage one successor. READY transfers its window and closes the consumed plan. */
-    public Status stageRegional(
-        NavigationPlan successor, Revision permit, long maximumRegionalBytes);
+    public Status stageRegional(NavigationPlan successor, Revision permit,
+                                long maximumRegionalBytes);
     /** Payload retained by the current and staged windows under this authority. */
     public long regionalResidentBytes();
     /** The host supplies the actual observed outcome, including an explicit unknown outcome. */

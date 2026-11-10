@@ -1808,7 +1808,8 @@ enum {
     rgnCommandBegin = 0,
     rgnCommandAdvance = 1,
     rgnCommandInterrupt = 2,
-    rgnCommandTransition = 3
+    rgnCommandTransition = 3,
+    rgnCommandRetarget = 4
 };
 enum {
     rgnReceiptApplied = 0,
@@ -1897,6 +1898,9 @@ RGN_JAVA_API RgnStatus rgnSessionReanchorFromStop(RgnPlan* plan,
                                                   const RgnSessionStoppedDeparture* departure,
                                                   RgnRepairReport* report);
 typedef struct RgnExecutionCommand {
+    // kind uses the rgnCommand* catalogue above.
+    // Retarget's begin is old phase time, end=0 in the new suffix. Hosts that
+    // do not implement it must decline before effects, retaining the old motion.
     RgnObservation before;
     RgnPhase phase;
     RgnRevision execution;

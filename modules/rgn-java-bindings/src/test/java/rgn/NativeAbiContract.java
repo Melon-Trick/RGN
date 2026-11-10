@@ -6,19 +6,27 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnNavigationCaptureLimits;
+import rgn.internal.ffm.RgnNavigationCompositionLimits;
+import rgn.internal.ffm.RgnNavigationSearchSelection;
+import rgn.internal.ffm.RgnNavigationRepairSelection;
+import rgn.internal.ffm.RgnNavigationSmoothingSelection;
+import rgn.internal.ffm.RgnNavigationProfileComposition;
+import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationProfileSections;
 import rgn.internal.ffm.RgnNavigationSectionInfo;
 import rgn.internal.ffm.RgnNavigationSections;
 import rgn.navigation.ground.GroundPlanner;
+import rgn.navigation.execution.MovementExecution.CommandKind;
 
 /** A separate VM is required: loading an incompatible library never authorizes navigation. */
 public final class NativeAbiContract {
     private NativeAbiContract() {}
     private static void layout(Path directory) throws Exception {
         var binary = directory.resolve(System.getProperty("os.name").startsWith("Windows")
-                ? "rgn_java_profile_layout.exe"
-                : "rgn_java_profile_layout");
+                                           ? "rgn_java_profile_layout.exe"
+                                           : "rgn_java_profile_layout");
         var process = new ProcessBuilder(binary.toString()).redirectErrorStream(true).start();
         if (!process.waitFor(30, TimeUnit.SECONDS)) {
             process.destroyForcibly();
@@ -28,29 +36,73 @@ public final class NativeAbiContract {
         var output = new String(bytes, StandardCharsets.UTF_8).trim();
         if (process.exitValue() != 0 || bytes.length > 4096)
             throw new AssertionError("ABI layout probe failed: " + output);
-        long[] actual = Arrays.stream(output.split("\\s+")).mapToLong(Long::parseLong).toArray();
-        long[] expected = {RgnNative.rgnAbiCurrent(), RgnNavigationProfileOptions.sizeof(),
-            RgnNavigationProfileOptions.layout().byteAlignment(),
-            RgnNavigationProfileOptions.configuration$offset(), RgnNavigationSections.sizeof(),
-            RgnNavigationSections.layout().byteAlignment(),
-            RgnNavigationSections.steeringRecipe$offset(), RgnNavigationProfileSections.sizeof(),
-            RgnNavigationProfileSections.layout().byteAlignment(),
-            RgnNavigationProfileSections.maximumKeyBytes$offset(),
-            RgnNavigationProfileSections.maximumFollowingCandidates$offset(),
-            RgnNavigationProfileSections.maximumFollowingBytes$offset(),
-            RgnNavigationSectionInfo.sizeof(), RgnNavigationSectionInfo.layout().byteAlignment(),
-            RgnNavigationSectionInfo.steeringRecipe$offset()};
+        String[] lines = output.split("\\R");
+        String[] names = {"RgnNavigationCaptureLimits",      "RgnNavigationCompositionLimits",
+                          "RgnNavigationSearchSelection",    "RgnNavigationRepairSelection",
+                          "RgnNavigationSmoothingSelection", "RgnNavigationProfileComposition",
+                          "RgnNavigationCompositionReport"};
+        if (lines.length != names.length + 1)
+            throw new AssertionError("Unexpected C layout records: " + output);
+        long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
+        long[] expected = {RgnNative.rgnAbiCurrent(),
+                           RgnNavigationProfileOptions.sizeof(),
+                           RgnNavigationProfileOptions.layout().byteAlignment(),
+                           RgnNavigationProfileOptions.configuration$offset(),
+                           RgnNavigationSections.sizeof(),
+                           RgnNavigationSections.layout().byteAlignment(),
+                           RgnNavigationSections.steeringRecipe$offset(),
+                           RgnNavigationProfileSections.sizeof(),
+                           RgnNavigationProfileSections.layout().byteAlignment(),
+                           RgnNavigationProfileSections.maximumKeyBytes$offset(),
+                           RgnNavigationProfileSections.maximumFollowingCandidates$offset(),
+                           RgnNavigationProfileSections.maximumFollowingBytes$offset(),
+                           RgnNavigationSectionInfo.sizeof(),
+                           RgnNavigationSectionInfo.layout().byteAlignment(),
+                           RgnNavigationSectionInfo.steeringRecipe$offset()};
         if (!Arrays.equals(actual, expected))
-            throw new AssertionError("C/FFM profile layout mismatch: " + output + " expected "
-                + Arrays.toString(expected));
+            throw new AssertionError("C/FFM profile layout mismatch: " + output + " expected " +
+                                     Arrays.toString(expected));
+        long[][] composition = {{RgnNavigationCaptureLimits.sizeof(),
+                                 RgnNavigationCaptureLimits.layout().byteAlignment(),
+                                 RgnNavigationCaptureLimits.maximumBytes$offset()},
+                                {RgnNavigationCompositionLimits.sizeof(),
+                                 RgnNavigationCompositionLimits.layout().byteAlignment(),
+                                 RgnNavigationCompositionLimits.maximumBytes$offset()},
+                                {RgnNavigationSearchSelection.sizeof(),
+                                 RgnNavigationSearchSelection.layout().byteAlignment(),
+                                 RgnNavigationSearchSelection.maximumBytes$offset()},
+                                {RgnNavigationRepairSelection.sizeof(),
+                                 RgnNavigationRepairSelection.layout().byteAlignment(),
+                                 RgnNavigationRepairSelection.maximumChangedStates$offset()},
+                                {RgnNavigationSmoothingSelection.sizeof(),
+                                 RgnNavigationSmoothingSelection.layout().byteAlignment(),
+                                 RgnNavigationSmoothingSelection.passCount$offset()},
+                                {RgnNavigationProfileComposition.sizeof(),
+                                 RgnNavigationProfileComposition.layout().byteAlignment(),
+                                 RgnNavigationProfileComposition.search$offset()},
+                                {RgnNavigationCompositionReport.sizeof(),
+                                 RgnNavigationCompositionReport.layout().byteAlignment(),
+                                 RgnNavigationCompositionReport.status$offset()}};
+        for (int index = 0; index < names.length; ++index) {
+            String[] fields = lines[index + 1].split("\\s+");
+            if (fields.length != 4 || !fields[0].equals(names[index]))
+                throw new AssertionError("Unexpected composition layout: " + lines[index + 1]);
+            long[] row =
+                Arrays.stream(fields, 1, fields.length).mapToLong(Long::parseLong).toArray();
+            if (!Arrays.equals(row, composition[index]))
+                throw new AssertionError("C/FFM composition layout mismatch: " + lines[index + 1] +
+                                         " expected " + Arrays.toString(composition[index]));
+        }
         System.out.println("PASS native C/FFM profile layouts: ABI, sizes, alignment and offsets");
     }
     public static void main(String[] args) throws Exception {
+        if (CommandKind.RETARGET.ordinal() != RgnNative.rgnCommandRetarget())
+            throw new AssertionError("C/Java retarget command tag mismatch");
         var directory = Path.of(args[0]).getParent();
         layout(directory);
         var wrong = directory.resolve(System.getProperty("os.name").startsWith("Windows")
-                ? "rgn_java_abi_mismatch.dll"
-                : "librgn_java_abi_mismatch.so");
+                                          ? "rgn_java_abi_mismatch.dll"
+                                          : "librgn_java_abi_mismatch.so");
         try {
             GroundPlanner.load(wrong);
             throw new AssertionError("Incompatible native layouts were accepted");

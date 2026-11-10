@@ -23,7 +23,9 @@ constexpr std::array authorities{
 constexpr std::array commandKinds{MovementCommandKind::begin,
                                   MovementCommandKind::advance,
                                   MovementCommandKind::interrupt,
-                                  MovementCommandKind::transition};
+                                  MovementCommandKind::transition,
+                                  MovementCommandKind::retarget};
+static_assert(commandKinds[rgnCommandRetarget] == MovementCommandKind::retarget);
 constexpr std::array dispositions{ExecutionReceiptStatus::applied,
                                   ExecutionReceiptStatus::declined,
                                   ExecutionReceiptStatus::unknown};

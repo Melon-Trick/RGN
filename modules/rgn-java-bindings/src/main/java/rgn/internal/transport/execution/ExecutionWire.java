@@ -130,9 +130,9 @@ public final class ExecutionWire {
         RgnNative.rgnExecCompleted(), RgnNative.rgnExecInterrupted(), RgnNative.rgnExecFailed()};
     private static final int[] AUTHORITY_CODES = {RgnNative.rgnAuthorityFree(),
         RgnNative.rgnAuthorityOwned(), RgnNative.rgnAuthorityUnknown()};
-    private static final int[] KIND_CODES = {RgnNative.rgnCommandBegin(),
-        RgnNative.rgnCommandAdvance(), RgnNative.rgnCommandInterrupt(),
-        RgnNative.rgnCommandTransition()};
+    private static final int[] KIND_CODES = {
+        RgnNative.rgnCommandBegin(), RgnNative.rgnCommandAdvance(), RgnNative.rgnCommandInterrupt(),
+        RgnNative.rgnCommandTransition(), RgnNative.rgnCommandRetarget()};
     private static final int[] DISPOSITION_CODES = {RgnNative.rgnReceiptApplied(),
         RgnNative.rgnReceiptDeclined(), RgnNative.rgnReceiptUnknown()};
     private static final int[] ISSUE_CODES = {RgnNative.rgnIssueNone(),
