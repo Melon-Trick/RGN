@@ -205,6 +205,66 @@ caches et paquets. L'objectif global demeure actif.
 
 ### Critères de fin et suite de T172
 
+#### Décision P35b avant implémentation — choix typé unique
+
+Audit du 10 novembre : douze champs de configuration/capture, dont recette,
+permission et origine associées ; prepareSteeringPhase lie cette recette avant
+le registre/physique, continueSteeringExecution possède seul le grant engagé.
+Le C transporte uniquement la recette fixe et ses inspections ; ses consommateurs
+C++ doivent être adaptés/reconstruits, sans prétendre exposer le programme en Java.
+
+Décision : remplacer le champ natif steeringRecipe par steeringChoice, un
+optional de variant<SteeringRecipe, SteeringProgram>, et renommer sa permission/
+origine. Un bloc est absent (héritage) ou contient exactement un choix entier.
+Profil/requête remplacent ce bloc selon le résolveur existant ; une requête doit
+avoir la permission correspondante, jamais un clear implicite ou une physique
+relâchée. La complétion d'un profil capturé refuse toute collision de ce même
+bloc, y compris recette versus programme. Le proxy recipe/program sélectionne
+la même valeur possédée, remplaçable avant son premier terminal. Aucun alias
+natif déprécié : les consommateurs sont migrés ensemble, le SDK n'est pas publié.
+
+SteeringRequest est une variante d'entrées fraîches : composition unique ou
+SteeringProgramInput contenant la table de compositions. Les mêmes méthodes
+compose/build/continue acceptent ce type et gardent leurs contrôles/propriétaires.
+Un programme configuré exige la table et décide son index lui-même ; composition
+isolée, termes pondérés ou sélection ad hoc ne peuvent pas le contourner. Une
+recette fixe ou l'absence de choix exige la composition unique. La liaison
+partagée délègue aux deux bind existants, sans nouvel évaluateur. Le résultat
+SteeringEvaluation rapporte la branche du programme, y compris son refus.
+La continuation consomme le grant de l'autorité existante, jamais celui d'un
+nouveau builder ; aucun renouvellement ou deuxième essai physique implicite.
+
+Le programme immuable conserve aussi la longueur maximale de ses clés,
+calculée en O(1) par acquisition sur les six axes fixes. Le résolveur valide
+alors sa forme/déplacement et ses bornes en O(1), sans parcourir les choix avant
+un grant. Métadonnée et type du choix coûtent quelques octets explicites, à
+mesurer ; les payloads restent partagés. Observations/table restent empruntées
+uniquement pendant l'appel ; la branche liée garde son snapshot possédé.
+
+Alternatives : un treizième champ programme imposerait deux permissions/origines
+et un clear entre types ou des états contradictoires ; conserver le nom recette
+pour un programme rendrait le contrat trompeur ; dupliquer les méthodes/protocoles
+de build et continuation risquerait une autorité parallèle ; parcourir les clés
+à chaque résolution ajouterait O(C) travail non couvert au préflight existant.
+Le transport C garde ses layouts/noms de wire ABI 5 de recette fixe ; conversion
+typée et refus d'une inspection non représentable, sans fallback. Le contrat
+C/Java du programme sera ajouté ensuite, depuis le C++ réellement qualifié.
+
+Sources primaires indépendantes revérifiées avant code le 10 novembre :
+- [WG21, variant](https://eel.is/c++draft/variant) : alternative typée et durée
+  de vie ; ne définit pas nos permissions ni nos limites physiques.
+- [Stroustrup/Sutter, Core Guidelines I.4/Con](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  interfaces typées et immuables ; la métadonnée dérivée évite un second owner.
+- [Reynolds 1999](https://www.red3d.com/cwr/steer/gdc99/) : choix/steering/
+  locomotion séparés ; la préférence n'est pas une autorisation d'exécution.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  refus atomique, invariants et injection ; aucune compensation de crédits.
+
+Qualification : cinq catégories ciblées profils/programme, régressions capture,
+profils/recettes/steering concernés et consommateur physique Ground/Volume ;
+rebuild/23 C et 17 JVM existants par OS pour les types natifs consommés. Ajouter
+les tests positifs/négatifs du nouveau programme seulement côté C++ dans ce lot.
+
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs
 et Java sur les services réellement disponibles, les recettes/gardes détenues
 par les propriétaires appropriés, les conditions et sous-chaînes de contrôle,

@@ -3839,3 +3839,13 @@ et onze régressions directes. Le physique Windows a été repassé après corre
 de la direction d'attaque du mur Volume ; Linux couvre la version finale.
 Compteurs, portée, commandes, format/nommage et exclusions :
 docs/build.md#owned-steering-program. Raccord profil et C/Java toujours ouverts.
+
+T172 P35b : choix typé recette/programme dans la configuration native, cinq
+catégories ciblées valeurs/couches, conditions/capacités, propriété/temporaires,
+ressources/refus/réentrance et réalisation Ground/Volume/continuation. Étendre
+navigation-steering-recipe et steering-execution-owned-program, régressions
+navigation-profile, configuration-capture, steering-program/recipe/guard et
+fluent profile ; aucun moteur/autorité doublé. Rebuild du transport C++ adapté,
+23 contrats C et 17 tâches JVM directes/paquet déjà concernés par les profils.
+Layouts ABI 5 inchangés ; aucun programme C/Java, Studio/Paper ou gain CPU/RSS
+qualifié par ces seules régressions. Réutiliser arbres et paquets existants.
