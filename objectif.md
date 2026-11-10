@@ -20,64 +20,62 @@ et le produit complet restent la cible.
 Consommer les propriétaires existants : [profil fluide natif](docs/kernel.md#native-profile-following-chain),
 [capture et requête](docs/kernel.md#native-navigation-context) et
 [composition générale C/Java](docs/kernel.md#captured-source-composition-binding).
-Le transport ABI 8 expose les sources Ground/Volume, ports/transferts, profils
+Le transport ABI 9 expose les sources Ground/Volume, ports/transferts, profils
 et corps, sans algorithme Java. Les mouvements consommés y restent ceux que
 le catalogue et ses bindings savent déjà construire.
 
-### Action courante — P36f4 — déclarations de mouvement et extensions hôtes
+### Action courante — P36f4 — modèles de mouvement hôtes opaques
+
+Le [transport déclaratif](docs/kernel.md#profile-gravity-transfer-binding) expose
+les intervalles et effets du modèle natif, sous ABI 9. Les mouvements construits
+par une extension hôte doivent encore intégrer la même sélection et le même
+chaînage jusqu’aux reçus observés.
 
 #### Écart constaté
 
-Le MovementBuilder C++ interprète MovementDescription : limites cinématiques,
-métrique, objectif, contacts, contrôle d'accélération optionnel, pose depuis
-le monde et GravityTransfer optionnel. Ce dernier exprime quatre intervalles
-signés (vitesses de départ/arrivée et changements aux deux extrémités) dans
-l'axe opposé à la gravité. RgnMove/CubicMovement exposent le cas sans ce
-transfert ; l'assemblage de profil expose déjà contrôle et poseFromWorld,
-qu'il ne faut pas recréer. Le C++ permet aussi une extension MovementModel
-sous révision et validations natives. Établir la couverture réelle de ses
-capacités, de la génération et du catalogue dans le binding actuel.
-
-Le même profil doit pouvoir sélectionner les déclarations du host et les
-comporter dans le même chaînage agent, sans type kernel nommé d'après une
-action de jeu. Aucun comportement particulier n'est déduit d'une clé.
-L'hôte reste propriétaire de la géométrie, de la capacité de son corps,
-des contacts, de l'actuation et de ses observations.
+Le catalogue C++ accepte une définition déclarative ou un
+`shared_ptr<const MovementModel>`. Les assembleurs C alimentent seulement la
+première forme. Les méthodes natives d’un modèle opaque couvrent la prédiction,
+l’échantillonnage et les bornes. Le programme contient un jeton d’extension
+interprété par le modèle. La référence cubique, la translation passive, les
+intervalles d’avance et le reciblage relèvent de capacités distinctes. Les
+validations du monde, la pose et les effets appartiennent toujours à l’hôte
+et au contrat d’autorité existant.
 
 #### Prochaine action concrète
 
-1. Auditer MovementDescription/MovementBuilder, MovementModel, catalogue et
-   overrides T13, préparation/exécution et choix de durées. Tracer ces contrats
-   vers RgnMove, RgnNamedProfileMove, les chemins d'assemblage et la DSL Java ;
-   distinguer champs manquants, extensions non exposées et services déjà liés.
-2. Pour chaque décision de représentation/propriété/version, comparer valeurs
-   typées et modèle opaque sous handle/callbacks bornés, ainsi que les options
-   de compatibilité du transport. Consigner ici au moins trois sources
-   primaires indépendantes pertinentes, les alternatives, hypothèses et limites
-   avant toute implémentation. Préserver le contrat des anciens layouts ou
-   traiter explicitement sa version et ses probes. Aucun design nouveau présumé.
-3. Raccorder d'abord les capacités déclaratives existantes manquantes, notamment
-   les intervalles du transfert de vitesse, dans le catalogue et le builder
-   natifs consommés par la même façade Java. Poursuivre les extensions hôtes
-   nécessaires sous le même contrat, en vérifiant leur propriété jusqu'au
-   dernier dérivé, leur révision et leurs capacités réellement supportées.
-4. Qualifier trois à cinq catégories significatives : valeurs/unités et
-   sélection ; physique et refus des corps/contacts ; quotas exacts et moins un ;
-   durée de vie, réentrance et versions ; parcours et autorité observée, avec
-   profils/capture et régressions directement consommés. Windows/Linux, probes
-   ABI si changée, builds existants, aucun SDK neuf ni campagne globale.
-5. Archiver contrats, sources et preuves dans docs/, commit/push par unités
-   cohérentes, puis avancer le reste du grand chaînage. Ne cocher une obligation
-   de remaining.md que lorsque toute sa preuve est présente.
+1. Auditer les entrées C/Java de catalogue, les propriétaires de profil,
+   requête, plan et session, ainsi que les callbacks déjà conservés pour
+   Ground et steering. Vérifier quels dérivés peuvent retenir un modèle
+   après la fermeture du profil. Examiner les appels de prédiction, de
+   sampling et de bornes ainsi que la représentation du jeton natif.
+2. Consigner ici les choix et leurs alternatives avec au moins trois
+   sources primaires indépendantes par décision. Comparer un modèle
+   emprunté à un handle détenu avec fermeture refusée pendant les emprunts.
+   Établir le contrat de révision, de durée de vie des stubs FFM, de thread,
+   de réentrance, d’erreur et de quotas avant implémentation. Identifier
+   les capacités que le transport peut représenter intégralement.
+3. Raccorder les modèles hôtes au variant natif existant, puis à la sélection
+   des profils et au chaînage Java. Traiter explicitement la version ABI et
+   les probes. Les services natifs restent propriétaires de la préparation
+   physique, de la recherche, de l’évaluation et de l’autorité.
+4. Vérifier trois à cinq catégories ciblées. Couvrir la sélection et les
+   révisions, la validation des réponses et des limites physiques, le travail
+   et les octets exacts puis moins un, la fermeture des propriétaires et les
+   refus des callbacks, ainsi que l’exécution jusqu’à un reçu observé.
+   Windows/Linux, arbres existants et seules régressions directes.
+5. Archiver les décisions et les preuves dans docs/, commiter et pousser par
+   unités cohérentes, puis poursuivre le chaînage restant. Les obligations
+   globales de remaining.md exigent leurs preuves complètes.
 
 #### Invariants
 
-Un catalogue/résolveur, préparation et exécution natives ; aucun calcul physique
-recopié en Java, aucune seconde autorité, aucune action hôte prédéfinie.
-Pas de revendication de trajectoire cubique exacte pour un modèle opaque
-échantillonné, de capacité déduite, d'activation de catalogue implicite, de
-budget caché ou de retry. Les performances s'appuient sur une mesure comparable
-et les commentaires de complexité exigés. Les réglages restent publics, les
-types Java qualifiés seulement dans les imports, le C/C++ formaté et audité.
-Préserver steering utilisateur, Foxglove, licences, FlameGraph, Studio et
-fixtures utiles ; pas d'outputs implicites ni de copies de build par essai.
+Les choix du catalogue restent explicites. Le transport passe les données
+du modèle hôte et applique ses quotas. Le noyau reste l’unique interprète
+des contrôles et de la progression d’une autorité. Une référence cubique
+exacte exige une capacité native vérifiable. Les modèles opaques conservent
+leurs refus lorsqu’un service exige une capacité indisponible. Les réglages
+restent publics, les types Java qualifiés seulement dans les imports et
+le C/C++ formaté et audité. Préserver steering utilisateur, Foxglove,
+licences, FlameGraph, Studio et fixtures utiles. Réutiliser les arbres
+de compilation et borner tout nouvel output.

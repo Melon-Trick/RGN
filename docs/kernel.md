@@ -13750,3 +13750,29 @@ consommatrices du même kernel ; ce n'est pas une réintroduction de l'ancien mo
 Les modèles hôtes non exposés et le reste du grand DSL restent ouverts.
 [Décisions et trois sources indépendantes](architecture.md#captured-source-composition-binding),
 [preuves et limites](build.md#captured-source-composition-binding).
+
+<a id="profile-gravity-transfer-binding"></a>
+### Transferts de vitesse sous gravité dans le profil C et Java
+
+`NavigationProfile.NamedMove` accepte un `GravityTransfer` facultatif. Ses
+quatre intervalles bornent les vitesses de départ et d’arrivée ainsi que leurs
+changements, signés selon l’axe opposé à la gravité. Les limites de cinématique,
+de contact, de contrôle et de génération restent celles du même catalogue.
+Le résolveur et l’interpréteur C++ traitent les intervalles et produisent le
+programme de mouvement avant la validation du corps par l’hôte.
+
+`rgnNavigationProfileAssembleWithGravityTransfers` emprunte une table clairsemée
+ordonnée par indice de catalogue pendant l’assemblage. Chaque indice apparaît
+au plus une fois. L’entrée historique passe une table vide au même assembleur.
+Le modèle natif possède les valeurs et la sélection reste explicite. Le
+plafond `inputBytes` couvre la table en plus du scratch C. Les records FFM
+correspondants consomment le plafond wire Java.
+
+`RgnPhase` et `MovementPhase` présentent les deux vecteurs du programme natif.
+L’état initial et l’état terminal gardent leurs vitesses canoniques. Le
+validateur hôte peut refuser la capacité à appliquer ces effets pendant la
+préparation. L’actuateur applique le changement initial à la prise de phase
+et le changement terminal à la fin de la dernière commande d’avance de cette phase. Les
+reçus conservent la même autorité et le noyau compare les états observés à la
+référence et à l’état terminal. Les records C qui embarquent `RgnPhase`
+utilisent le layout ABI 9. [Décisions](architecture.md#profile-gravity-transfer-binding) et [validation](build.md#profile-gravity-transfer-binding).

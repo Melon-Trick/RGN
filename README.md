@@ -33,7 +33,9 @@ partage maintenant le setup Ground/Volume entre plans. La [chaîne Java native](
 expose ces mêmes owners, snapshots et quotas, avec callbacks conservés jusqu'à fermeture.
 La [composition générale capturée C/Java](docs/build.md#captured-source-composition-binding)
 expose les domaines optionnels, ports/transferts arbitraires et le sampler par corps
-multi-états, sous les plafonds natifs explicites (ABI 8).
+multi-états, sous les plafonds natifs explicites.
+Les profils C et Java exposent les intervalles de transfert sous gravité et les
+changements de vitesse des phases sous ABI 9. [Validation](docs/build.md#profile-gravity-transfer-binding)
 Le [suivi fluent C++](docs/kernel.md#native-profile-following-chain) possède
 clés, poids et axes, avec le cap de raccord de guide existant. La
 [politique de reprise native](docs/kernel.md#native-recovery-policy) ajoute les

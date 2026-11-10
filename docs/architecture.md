@@ -4272,3 +4272,56 @@ Les limites de modèle/capacité du kernel restent applicables. Ce raccord ne
 prouve ni tous les modèles hôtes C/Java, ni le DSL complet, ni le produit entier.
 [Contrat](kernel.md#captured-source-composition-binding) ;
 [validation ciblée](build.md#captured-source-composition-binding).
+
+<a id="profile-gravity-transfer-binding"></a>
+## Transferts sous gravité dans les profils C et Java
+
+L’assemblage actuel possède déjà la sélection, les permissions et la copie du
+modèle par le catalogue C++. Ajouter une entrée C d’assemblage qui emprunte
+une table de transferts indexée par entrée du catalogue. Les indices sont
+strictement croissants et le nombre de transferts est borné par le nombre
+d’entrées. Une entrée absente conserve la sémantique actuelle. Les quatre
+intervalles de doubles deviennent le GravityTransfer du MovementDescription
+avant sa publication dans le catalogue. Les refus d’intervalles, les impulsions
+et les limites physiques relèvent de l’interpréteur natif existant.
+
+L’entrée historique délègue au même assemblage avec une table vide. Cette
+représentation préserve la taille et le pas des tableaux d’assemblage de profil.
+La table est parcourue en O(C + T) pour C entrées et T transferts, sans index
+ni copie intermédiaire. Le transport débite T crédits et réserve les octets de
+la table dans inputBytes avant la conversion. Java alloue uniquement les T
+records sous le plafond wire et préserve les constructeurs de NamedMove. Le
+catalogue ne conserve ni pointeur wire ni callback pour ces valeurs. Les deux
+caps restent locaux et excluent les métadonnées d’allocateur et les objets du host.
+
+Élargir RgnNamedProfileMove changerait le pas de tableau des anciens appelants.
+Une table dense de pointeurs ajouterait un coût aux entrées sans transfert et
+multiplierait les emprunts. Un handle avec callbacks répond aux extensions
+opaques et demanderait un contrat distinct de propriété, de révision et de
+capacités. Le transfert déclaratif existant se décrit intégralement par valeur.
+Le binding passe à ABI 9 selon sa vérification exacte au chargement. L’ancien
+symbole d’assemblage reste exporté et ses données gardent leur layout.
+
+L’audit a aussi identifié deux effets natifs absents du transport. La validation
+hôte et la commande embarquent déjà le même RgnPhase. Ajouter à ce record les
+vecteurs initialVelocityChange et terminalVelocityChange du MovementProgram.
+Le candidat conserve ses états canoniques. L’actuateur applique ces changements
+aux extrémités conformément à la commande et les reçus restent contrôlés par
+l’autorité native. Utiliser une API de lecture séparée obligerait les validateurs
+à retrouver un candidat pendant le callback, avant publication d’un plan.
+Le layout de RgnPhase et des records qui le contiennent change sous ABI 9.
+Les clients C doivent être recompilés. Ajouter les probes des records affectés.
+La conversion copie deux vecteurs en temps et espace constant.
+
+- Les C++ Core Guidelines I.26 motivent une frontière C avec des valeurs
+  définies explicitement. [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i26-if-you-want-a-cross-compiler-abi-use-a-c-style-subset)
+- Le Linker FFM exige des layouts correspondant à l’ABI réelle, dont la taille,
+  l’alignement et le padding des records. [Documentation JDK 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+- Le modèle LLP64 distingue la largeur des pointeurs de celle des entiers C.
+  Les indices ont une largeur explicite et les probes couvrent les deux OS.
+  [Modèles de données Windows](https://learn.microsoft.com/en-us/windows/win32/winprog64/abstract-data-models)
+- LaValle sépare les contraintes de vitesse, l’état dynamique et les lois de
+  contrôle. Le transport conserve la distinction native entre vitesse aux
+  extrémités et changement de vitesse. [Planning Algorithms, chapitre 13](https://lavalle.pl/planning/ch13.pdf)
+
+[Contrat du transport](kernel.md#profile-gravity-transfer-binding) et [validation](build.md#profile-gravity-transfer-binding).

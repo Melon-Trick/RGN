@@ -10939,3 +10939,40 @@ Aucune suppression de point d'entrée utilisé n'est justifiée par cet ajout.
 Les modèles hôtes non exposés et le reste du grand DSL restent ouverts. Backlog
 **17/22**, T172 et objectif global ouverts. Steering utilisateur inchangé, hors commit ;
 Foxglove, licences, FlameGraph et fixtures utiles conservés.
+
+<a id="profile-gravity-transfer-binding"></a>
+## Transferts sous gravité dans les profils C et Java
+
+L’assemblage des profils accepte les quatre intervalles du transfert natif.
+Les mêmes vecteurs de changement de vitesse sont disponibles à la validation,
+à l’inspection des phases et à l’exécution. ABI 9 versionne le layout de phase
+et les records qui le contiennent. [Contrat](kernel.md#profile-gravity-transfer-binding) et [décisions sourcées](architecture.md#profile-gravity-transfer-binding).
+
+Windows et Linux x64 passent chacun cinq contrats C et six contrats JVM
+ciblés. Les commandes CTest sélectionnent `java-composition-gravity-table`,
+`java-composition-journeys`, `java-composition-repair`, `java-context-journeys`
+et `java-mixed-contract`. Gradle génère le FFM avec jextract local et compile
+`compileBindingContractJava`. Les classes générées et les contrats sont ensuite
+lancés directement avec JDK 25, `--enable-native-access=ALL-UNNAMED` et les
+bibliothèques reconstruites dans les arbres existants.
+
+- `SourceCompositionContract gravity` intègre les commandes observées sur un
+  trajet Ground–Volume–Ground pour deux corps. Le validateur reçoit les effets.
+  Le départ vers le Volume porte des changements de +11,25 et +8,75 le long de
+  l’axe vertical, avec des états canoniques au repos. L’actuateur applique les
+  changements et l’arrivée libère l’autorité.
+- `gravityRefusals` couvre NaN dans la déclaration, une limite de lancement qui
+  exclut le trajet avant validation du transfert et le refus de la capacité
+  par l’hôte. `gravity-table` couvre indices dupliqués, hors ordre, hors plage,
+  pointeur absent, crédits exacts puis moins un et manque d’octets de table.
+- `journeys`, `MixedContract` et `NaturalCubicContract` exercent les mouvements
+  existants, les reçus et la lecture des phases de lissage. `NativeAbiContract`
+  compare les tailles, alignements et offsets de six records nouveaux ou
+  modifiés et rejette l’ABI précédente au chargement.
+
+Memcheck 3.22.0 sur `gravity-table` sous Linux signale zéro erreur et zéro octet
+à la sortie, avec 104 allocations et 104 libérations. clang-format 22.1.8 vérifie
+484 fichiers possédés. L’audit clang-tidy couvre les cinq fichiers C/C++ modifiés
+sans diagnostic. Les 435 autres fichiers du périmètre non parsés restent hors
+de cet audit ciblé. Les extensions opaques du modèle hôte restent la prochaine
+étape. Le backlog global reste à 17/22.
