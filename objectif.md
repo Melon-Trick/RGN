@@ -148,150 +148,96 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Capture native disponible ; vocabulaire de famille à composer |
 | Routing/réparation | NavigationProfile et registres/NavigationBuilder | ProfileRouting et sessions | Sous-chaîne native et façade ciblée C/Java qualifiées ; composition générale restante |
 | Smoothing | SmoothingSettings.chain et SmoothingRegistry | Parameters/ProfileSmoothing et Settings | Sous-chaîne native then et façade ciblée C/Java qualifiées |
-| Steering/gardes | NavigationProfileBuilder::Steering, SteeringRecipeBuilder, SteeringGuardBuilder et sélecteur | ProfileSteering, SteeringRecipe, SteeringGuard, SteeringPhase | Trois blocs natifs/C/Java et transport C du programme qualifiés ; owner/préférence Java disponibles, raccord couches/chaînes/physique Java restant |
+| Steering/gardes | NavigationProfileBuilder::Steering, SteeringRecipeBuilder, SteeringGuardBuilder, SteeringProgramBuilder et sélecteur | ProfileSteering, SteeringChoice, SteeringRecipe, SteeringGuard, SteeringProgram, SteeringPhase | Trois blocs natifs/C/Java et transport C du programme qualifiés ; owners/préférences/couches/chaînes Java qualifiés ; préparation/continuation programme Java restantes |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P35c2d2 : choix entier dans les profils et chaînes Java
+### Action courante — P35c2d3 : préparation et continuation physiques Java
 
-Contexte U04/U06/U19/U25 : le programme est défini et possédé en C++, imposé
-par le profil natif, puis exposé par son transport C complet. Son
-[owner/préférence Java](docs/kernel.md#java-steering-program-owner) est disponible ;
-[décisions et alternatives](docs/architecture.md#java-steering-program-owner),
-[preuves ciblées Windows/Linux](docs/build.md#java-steering-program-owner) sont
-archivées. Il ne s'agit pas encore du raccord aux profils ou phases Java.
+Contexte U04/U06/U19/U25 : le programme et ses profils sont définis en C++,
+transportés en C, puis exposés par les
+[owners/préférences Java](docs/kernel.md#java-steering-program-owner) et
+[choix entiers de profils/chaînes Java](docs/kernel.md#java-profile-steering-choice).
+[Décisions/sources](docs/architecture.md#java-profile-steering-choice) et
+[preuves ciblées](docs/build.md#java-profile-steering-choice) sont archivées.
+La présence de ces owners et inspections n'expose pas encore les phases Java.
 
 P35c2d entier reste owner/couches/chaînes/préférence/préparation/continuation
-Ground/Volume. Ne pas le réduire à l'unité propriétaire déjà archivée. Le grand
-DSL reste fondé sur les contrats C++ ; un opérateur sémantique absent du natif
-doit d'abord y être défini, sans nouveau résolveur ou algorithme Java. L'objectif
-Codex demeure actif ; les cinq obligations globales restent ouvertes (17/22).
+Ground/Volume. Sa dernière réalisation doit raccorder les quatre opérations
+physiques déjà qualifiées en C, sans réduire T172 au programme de steering.
+L'objectif global reste actif et les cinq obligations de remaining restent
+ouvertes (17/22). Le grand chaînage corps/mouvements/domaines/recherche/réparation/
+smoothing/steering/évitement/reprise/limites/agent/monde/but reste à achever.
 
-Résultat de cette unité : les mêmes common/profile capturé/sous-chaîne/request
-Java détiennent et résolvent le choix entier SteeringChoice natif (recette OU
-programme), avec leurs permissions/provenances/révisions et snapshots de réparation.
-Les handles sources peuvent fermer après capture ; aucune branche n'est aplatie
-ou traitée comme une recette fixe. La réalisation physique Java reste l'unité
-suivante de P35c2d, avec l'unique SteeringPhase/MovementExecution existant.
+Résultat visé : préparations et continuations programme Java standalone/profil,
+consommées par les mêmes chaînes/owners, autorité MovementExecution et grants
+retenus. Les handles programme/profil sources peuvent fermer après ouverture.
+Chaque phase sélectionne une fois dans le kernel, acquiert seulement les données
+choisies, réalise/admet la trajectoire et garde ses diagnostics. Aucun algorithme,
+choix de branche ou autorité Java parallèle.
 
-Audit courant à approfondir dans les sources avant modification :
-- ProfileSteering n'expose que recipe/avoidance/end. NavigationSections stocke
-  Optional<SteeringRecipe> et son inspection Optional<SteeringRecipe.Axes>.
-  Il faut représenter le choix entier du contrat C++, pas ajouter des champs
-  indépendants autorisant simultanément recette et programme.
-- NativeNavigationProfile/NativeProfileBuilder possèdent capture/résolution/pins
-  et arènes. NavigationSectionsWire et ProfileCompositionWire sélectionnent
-  encore les exports fixes. Le transport C possède déjà ComposeSteering,
-  ResolveSectionsWithChoice et InspectSectionsWithChoice ; l'ancien InspectSections
-  refuse explicitement un programme au lieu de l'oublier.
-- NavigationSectionReportWire possède un ReportBudget et copie déjà les clés et
-  autres payloads sous maximumReportBytes. L'inspection de programme doit borner
-  choix/nœuds/profondeur/clés/travail et reprendre un vrai handle retourné possédé.
-  Ne pas reconstruire les recettes à partir de leurs clés ni imiter la résolution
-  native en choisissant une entrée Java d'après ses origines.
-- NativeSteeringProgram détient déjà Snapshot, Report, Borrow et Share ; les
-  snapshots gardes/axes ne sont pas des capacités physiques. Revoir le mécanisme
-  d'adoption/inspection nécessaire aux handles venant du profil : source de
-  vérité native et coût de copie explicites, sans exposer de pointeurs publics.
+Audit de départ à vérifier dans les sources :
+- SteeringPhase et NativeSteeringPhase possèdent déjà préparation/continuation,
+  callbacks hôte, pins/arènes, frontier, permis, Propose, Stop et reçus observés.
+  Les contrats Request/ProfileRequest/NextPhase gardent trois intents nullable
+  avec requireIntent. Il faut représenter la vraie query native, pas fabriquer
+  une composition vide pour passer ce contrôle ou dupliquer la machine d'exécution.
+- Les exports C ProgramPreparePhase, ProfilePrepareSteeringProgramPhase,
+  ProgramContinuePhase et ProgramContinueProfilePhase existent. Le standalone
+  reçoit ResponseSettings ; profil et continuation gardent leurs réglages résolus.
+  Le C refuse les réponses de branche incompatibles et garde la même autorité.
+- SteeringProgramWire détient déjà acquisition, scope/thread, débit déclaré,
+  containment de tous les Throwable et buffers jusqu'au retour du downcall.
+  Réutiliser ce mécanisme avec le wire du propriétaire physique, pas un codec
+  d'upcall concurrent. NativeSteeringProgram/NativeSteeringChoice détiennent pins
+  et shares ; un snapshot d'inspection n'est pas une nouvelle capability native.
+- Point à instruire : le callback C actuel reçoit branche/crédit, mais pas la
+  recette sélectionnée que reçoit déjà SteeringObservationSource en C++.
+  Le codec direct utilise le snapshot de son owner Java. Un profil résolu n'a
+  pas à recopier tout son programme/forêt à chaque phase pour fournir ces axes.
+  Examiner acquisition de métadonnées choisies, partage immuable et contrôle
+  de cardinalité/version sans résolution Java, appels réentrants d'inspection,
+  scan des branches inactives ou budget ajouté silencieusement. Une lacune de
+  transport se corrige depuis le contrat natif, sans inventer une query Java.
+- Après refus natif d'une continuation : interruptionRequested sur le même owner,
+  Propose explicite pour produire Stop, puis reçu d'arrêt observé. Pas de commande
+  implicite, remplacement d'owner ou renouvellement de grant. Un permis retenu
+  doit avoir une révision plus récente ; les temps de commandes sont relatifs
+  à la phase, observations/epoch absolus dans l'horloge hôte.
 
-Décisions à instruire et documenter avec alternatives/limites avant code :
-1. Représentation Java typée du variant natif et de son inspection ; migration
-   cohérente des sections/profils/sous-chaînes/consommateurs. Identifier les chemins
-   remplacés et retirer leurs registrations obsolètes avec eux, sans compatibilité
-   silencieuse ou protocole de choix parallèle.
-2. Capture immédiate, Borrow jusqu'au retour incluant callbacks, adoption des
-   handles d'inspection et retrait atomique après échec. Éviter Cleaner/thread GC,
-   handles empruntés fermés, snapshots Java supposés représenter une résolution
-   non inspectée ou perte d'owner sur quota/refus.
-3. Garder le seul résolveur C++ : remplacement entier, permissions natives,
-   common/profile/request et révisions de réparation. Zéro et absence distincts ;
-   coût/ressources publics, aucun grant renouvelé ou retry implicite.
-4. Étendre les rapports bornés de famille pour les deux alternatives. Comparer
-   inspection directe native et partage de snapshots déjà prouvés, avec plafonds
-   de payload/VM/wire explicites. Ne pas attribuer au profil une source de données
-   fraîche, un agent, un monde ou une autorité d'exécution.
+Décisions à documenter avant code avec alternatives/limites et au moins trois
+travaux primaires indépendants : représentation typée de l'intent physique/query,
+réponses fixes et acquisition des axes choisis ; partage des callbacks/scopes/
+rapports existants ; caps de copie/wire/travail/contrôles fixes et propriété au
+refus. Préférer une alternative native commune aux paramètres nullable concurrents.
+Les signatures/records ABI 5 existants ne changent pas silencieusement ; si un
+complément de transport est nécessaire, le rendre explicite/additif et migrer
+les consommateurs sans laisser de faux parcours de succès ou code mort.
 
-Sources de ce raccord à confronter aux contrats actuels :
+Sources de départ à confronter au code actuel :
 - [Oracle 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
-  durée de vie des scopes/adresses et exceptions d'upcall contenues.
+  scopes ABI, durée des buffers et exceptions d'upcall contenues.
 - [Stroustrup/Sutter I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
-  alternatives typées, ownership explicite et capacités non empruntées.
+  alternatives typées, ownership, capacités et données empruntées distinctes.
 - [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  publication atomique et retrait des ressources sans remboursement de travail.
-Le variant et le résolveur sont déjà des décisions natives approuvées ; ces
-sources guident leur exposition, pas une seconde architecture Java. Rechercher
-et consigner toute autre décision nécessaire avant sa réalisation, sans nouvelle
-validation d'architecture demandée à l'utilisateur.
+  publication/retrait atomiques et conservation des invariants au refus.
+Compléter les sources pour toute nouvelle décision ; ne pas compter plusieurs
+pages d'un même travail comme trois références. Architecture déléguée : pas de
+nouvelle validation d'architecture à demander à l'utilisateur.
 
-Prochaine action concrète : lire les owners/codecs/tests des profils/sections et
-le contrat d'inspection C complet ; définir la représentation et ses budgets dans
-ce fichier, puis déclarer cinq catégories ciblées avant tests dans
-tools/test/DEVELOPMENT.md : layers/order, permissions/revisions, ownership,
-resources et consumers. Réutiliser arbres/packages/FFM, tester Java direct ET
-paquet Windows/Linux et les seules régressions directement affectées. Pas de
-campagne globale native/Studio/Paper ou de SDK neuf.
+Prochaine action concrète : lire contrats/codecs/owners/tests physiques complets,
+clarifier le point de métadonnées du source, consigner la décision ici et déclarer
+cinq catégories ciblées dans tools/test/DEVELOPMENT.md avant tests : réalisation
+Ground/Volume standalone/profil, validité/erreurs/réponses, propriété/scopes,
+ressources exactes puis insuffisantes, continuation/arrêt observé. Java direct et
+paquet Windows/Linux, régressions des seuls consommateurs modifiés, arbre/paquets
+réutilisés ; aucune campagne globale Studio/Paper/kernel, SDK neuf ou artefact
+implicite. Commenter les optimisations avec coûts et exclusions au point d'emploi.
 
-Après validation : archiver contexte/décisions/preuves dans docs/, actualiser
-seulement les écarts prouvés, commit/push segmentés et remplacer ce bloc par
-le raccord physique Java du même programme. Ce raccord doit utiliser les exports
-C existants : source choisi par le kernel, réponses physiques fixes, diagnostics
-avant epoch, même autorité/frontier/grant/permis récent et Stop/reçu explicites.
-Il ne faut pas de méthodes physiques factices pour compléter une interface.
-
-#### Décision de réalisation — variant, inspection et terminal configuré
-
-SteeringChoice est l'alternative fermée de famille C++ : les interfaces existantes
-SteeringRecipe et SteeringProgram en sont les deux branches Java non sealed.
-Aucun wrapper propriétaire supplémentaire ; les implémentations étrangères
-restent incapables de fabriquer un handle natif. NavigationSections contient
-Optional<SteeringChoice>, son rapport une inspection typée Recipe/Program de
-valeurs. Le bit Java STEERING_CHOICE garde son code ABI historique ; migrer les
-consommateurs au nouveau champ sans un accessor qui oublierait les programmes.
-Les setters recipe/program restent les noms explicites des deux alternatives.
-
-Un helper interne unique partage/pin/encode cette alternative par ses owners
-existants. La composition capture trois rôles fixes : common, profil capturé,
-steering fluent. commonSteering(settings, choice) configure le vrai common C++ ;
-la sous-chaîne steering(settings).program(value) configure le profil natif.
-Les sections simples restent des données empruntées jusqu'au terminal, comme
-le contrat existant ; les builders propriétaires capturent leurs handles.
-
-L'inspection C retourne une capability temporaire possédée ; le rapport en copie
-les valeurs puis la détruit même au refus. Pas d'adoption durable inutile, copie
-de clés recréant une recette ou résolution d'origines en Java. Le lecteur de
-programme utilise Info/Choice/Guard et un parcours itératif de données O(C+N+K),
-O(D) pile transitoire et O(C+N+K) snapshot. La limite maximumReportBytes existante
-additionne désormais les records de programme aux clés/doubles ; utiliser les
-tailles ABI de chaque record inspecté comme unités explicites, hors objets VM,
-stub/contrôles fixes et allocations héritées. La profondeur/les comptes sont
-bornés par ce plafond avant allocation. Ajouter maximumSteeringInspectionWork
-aux Limits de sections et steeringInspectionWork au rapport : un crédit par
-record programme Info/Choice/Guard copié, partagé entre snapshots principal et
-réparation. Ces crédits de copie Java sont distincts du grant de résolution
-natif ; aucun reset de celui-ci. Mettre à jour les appels avec des caps explicites,
-pas un overload injectant un défaut caché.
-
-Le C ComposeSteering exige actuellement un DTO de composition même pour le
-builder configuré sans sous-chaînes. Ne pas fabriquer capture/révisions/quotas
-pour masquer cette lacune. Étendre son cas composition==null uniquement à
-layers.profile avec options.configuration, sans common/composition/additions ;
-réutiliser le createProfile/resolve existant et son grant input.work. Aucun
-nouvel export/layout/FFM ou nouveau résolveur. Les anciens exports restent
-compatibles ; les nouveaux consommateurs Java utilisent le choix entier.
-Les settings communs et les sous-chaînes exigent toujours le terminal composé.
-
-Alternatives exclues : deux Optional indépendants recette/programme ; recettes
-reconstruites à partir des snapshots ; sélection/résolution Java ; inspection
-récursive non bornée ; budgets fabriqués pour convertir un builder configuré
-en builder composé ; laisser un terminal public accepter des programmes puis
-les perdre ou les refuser uniquement faute de transport. Retirer uniquement
-les codecs/branches remplacés, pas les exports ABI encore consommés en C.
-
-Sources primaires revérifiées avant code le 10 novembre : Oracle 25 Linker,
-Stroustrup/Sutter I.4/ressources et Abrahams exception safety, liens ci-dessus.
-Respectivement : scopes ABI/contenu des callbacks ; alternatives typées et owners ;
-publication/retrait atomiques. Leurs trois travaux ne définissent pas nos quotas,
-qui sont une décision explicite ci-dessus, ni une autorité Java concurrente.
+Après qualification : archiver contexte/décisions/preuves dans docs/, actualiser
+l'audit/backlog seulement sur preuves, commit/push segmentés et remplacer ce bloc
+par la prochaine lacune réelle du grand DSL T172. Ne pas fermer le DSL global
+ou l'objectif sur les seuls programmes et profils.
 
 ### Critères de fin et suite de T172
 
