@@ -2,7 +2,6 @@
 #include "parity_support.h"
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/ground_movement.h>
-#include <rgn/planning/joined_movement.h>
 #include <rgn/world/ground.h>
 #include <rgn/world/volume.h>
 #include <array>
@@ -223,23 +222,36 @@ void execute(NavigationPlan& plan,
     out << ' ' << arrival->state.support.value().value;
 }
 
+class Samplers final : public GroundSamplerProvider {
+public:
+    explicit Samplers(std::shared_ptr<Host> host) : host_(std::move(host)) {}
+    GroundSamplerAcquisition acquire(MovementBody requested, WorkContext&) override {
+        return requested.value == body.value
+                   ? GroundSamplerAcquisition{SearchSourceStatus::ready, host_}
+                   : GroundSamplerAcquisition{SearchSourceStatus::unsupported, {}};
+    }
+
+private:
+    std::shared_ptr<Host> host_;
+};
+
 void replay(std::string_view scenario, std::pmr::memory_resource& memory) {
-    Host host;
+    auto hostOwner = std::make_shared<Host>();
+    auto& host = *hostOwner;
     WorkBudget work(4'000'000);
     const auto axes = frame(scenario);
     constexpr Vec3 a{0, 0, -3}, b{0, 0, 3}, c{4, 0, 3}, d{4, 0, -3};
     constexpr Vec3 e{12, 0, -3}, f{12, 0, 3}, g{16, 0, 3}, h{16, 0, -3};
     constexpr std::array<Triangle, 4> triangles{{{a, b, c}, {a, c, d}, {e, f, g}, {e, g, h}}};
-    const auto mesh =
-        RecastGroundBuilder().build({triangles,
-                                     {{}, GroundUpAxis::positiveY},
-                                     Aabb::fromCorners({-1, -1, -4}, {17, 4, 4}).value(),
-                                     worldRevision},
-                                    {.25, .125, 1, .125, .25, 45, 1.3F, 12, 0, 0, 6, 1e-5},
-                                    {1 << 24, 1 << 22, 1 << 20},
-                                    work,
-                                    memory);
-    const auto volume = SparseVolumeBuilder().build(
+    auto mesh = RecastGroundBuilder().build({triangles,
+                                             {{}, GroundUpAxis::positiveY},
+                                             Aabb::fromCorners({-1, -1, -4}, {17, 4, 4}).value(),
+                                             worldRevision},
+                                            {.25, .125, 1, .125, .25, 45, 1.3F, 12, 0, 0, 6, 1e-5},
+                                            {1 << 24, 1 << 22, 1 << 20},
+                                            work,
+                                            memory);
+    auto volume = SparseVolumeBuilder().build(
         host,
         {Aabb::fromCorners(axes.minimum, axes.maximum).value(), axes.origin, worldRevision},
         VolumeSettings(3),
@@ -248,63 +260,44 @@ void replay(std::string_view scenario, std::pmr::memory_resource& memory) {
         memory);
     require(mesh.mesh && volume.volume, "mixed providers");
     auto configuration = std::optional{profile(memory)};
-    const auto selected = configuration->movements();
-    const std::array groundChoices{selected[0].entry->choice()},
-        volumeChoices{selected[1].entry->choice()};
     const std::array anchors{ground(1), ground(3), ground(13), ground(15)};
-    auto floor = buildGroundMovementSource(*mesh.mesh,
-                                           host,
-                                           groundChoices,
-                                           body,
-                                           {1, 1},
-                                           {1024, 1 << 22},
-                                           requestRevision,
-                                           work,
-                                           memory,
-                                           anchors);
     constexpr std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
-    auto air = buildVolumeMovementSource(*volume.volume,
-                                         axes.departure,
-                                         axes.arrival,
-                                         variants,
-                                         volumeChoices,
-                                         body,
-                                         {1 << 20, 1 << 20, 64},
-                                         requestRevision,
-                                         work,
-                                         memory);
-    require(floor.source && air.source, "mixed movement sources");
-    const std::array links{
-        MovementSourceLink{
-            {1},
-            JoinedMovementSource::stateId(MovementSourceSlot::second, air.initialState).value(),
-            selected[2].entry->choice().model,
-            2},
-        MovementSourceLink{
-            JoinedMovementSource::stateId(MovementSourceSlot::second, air.goalState).value(),
-            {2},
-            selected[3].entry->choice().model,
-            2}};
-    WorkContext context{work, memory};
-    auto joined = JoinedMovementSource::build(
-        {*floor.source, {}},
-        {*air.source, axes.origin, axes.rotation, axes.positionError, axes.velocityError},
-        links,
-        body,
-        requestRevision,
-        context);
-    require(bool(joined.source), "direct native joined source");
+    constexpr std::array<std::string_view, 1> groundKeys{"ground"}, volumeKeys{"volume"};
+    const std::array ports{NavigationSourcePort{NavigationSourceDomain::ground, anchors[1]},
+                           NavigationSourcePort{NavigationSourceDomain::volume, axes.departure},
+                           NavigationSourcePort{NavigationSourceDomain::volume, axes.arrival},
+                           NavigationSourcePort{NavigationSourceDomain::ground, anchors[2]}};
+    constexpr std::array transfers{NavigationSourceTransfer{0, 1, "out", 2},
+                                   NavigationSourceTransfer{2, 3, "in", 2}};
+    const NavigationSourceComposition composition{
+        NavigationGroundDomain{std::shared_ptr<GroundMesh>(std::move(mesh.mesh)),
+                               std::make_shared<Samplers>(hostOwner),
+                               {1, 1},
+                               {1024, 1 << 22},
+                               groundKeys},
+        NavigationVolumeDomain{std::shared_ptr<Volume>(std::move(volume.volume)),
+                               variants,
+                               {1 << 20, 1 << 20, 64},
+                               volumeKeys,
+                               axes.origin,
+                               axes.rotation,
+                               axes.positionError,
+                               axes.velocityError},
+        ports,
+        transfers,
+        NavigationSourceDomain::ground,
+        NavigationSourceDomain::ground,
+        {4, 2, 4, 4096, (1 << 22) + (1 << 20) + 4096, 1 << 20}};
     const SearchRegistry search;
-    auto plan =
-        NavigationBuilder()
-            .body(body, host)
-            .search(search)
-            .source(std::make_shared<JoinedMovementSource>(std::move(*joined.source)), {0}, {3})
-            .configuration(configuration->withoutMovementSelection())
-            .open(agent(body).from(anchors.front()).goal(anchors.back()),
-                  requestRevision,
-                  work,
-                  memory);
+    auto plan = NavigationBuilder()
+                    .body(body, hostOwner)
+                    .search(search)
+                    .composition(composition)
+                    .configuration(*configuration)
+                    .open(agent(body).from(anchors.front()).goal(anchors.back()),
+                          requestRevision,
+                          work,
+                          memory);
     configuration.reset();
     require(bool(plan.plan), "open native mixed plan");
     auto report = plan.plan->report();

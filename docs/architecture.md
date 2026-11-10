@@ -4051,3 +4051,73 @@ sampler en mutant le monde live, ni présenter un ancien snapshot comme courant.
 
 [Contrat de composition](kernel.md#native-source-composition),
 [qualification et limites](build.md#native-source-composition).
+
+<a id="profile-composition-transport"></a>
+## Transport des profils mixtes par le DSL natif — T172 P36f2c
+
+U19/U25 imposent le même service C++ aux bindings ; U04 conserve sélection et
+surcharges du profil, U07 borne les ressources. Les ouvertures mixed à profil,
+statiques et sessions, convertissent désormais leurs deux ports wire en quatre
+ancres natives (Ground départ, Volume départ, Volume arrivée, Ground arrivée)
+et deux transferts dirigés 0→1 et 2→3. Le témoin C++ de parité consomme aussi
+NavigationBuilder::composition, sans construire un graphe parallèle.
+
+Le transport ne sélectionne plus les modèles, durées et rôles de cette branche :
+les vues de clés sont décodées sous inputBytes, puis la préparation native utilise
+le profil complet. withoutMovementSelection et RevisableMixedSource disparaissent
+de cette branche. La protection du lissage manuel conserve seulement les owners
+de deux modèles déjà validés par l'ouverture, avec lookup de métadonnées chargé.
+Elle ne déduit pas un transfert à partir d'un booléen support et n'assemble rien.
+
+Le premier passage Java détecte un refus trop tardif de clés invalides : les
+providers ont déjà été construits. Le contrat de refus avant callbacks est conservé.
+checkNavigationSourceSelection réutilise les contrôles de forme/clés, select,
+lookup et durées du service natif, sous quotas/grant. Il ne demande pas encore
+les owners de géométrie/sampler et ne certifie ni endpoints, frames, physique ou
+admission. Aucun résultat retenu, cache compilé ou autre owner. La préparation
+revalide ensuite les modèles après les callbacks et avant publication.
+
+Le sampler possédé, lié au corps demandé, garde sample seulement et sa révision
+immuable. Le provider refuse un autre corps. Il ne référence pas le RgnPlan et
+reste distinct du validator live et du snapshot remplaçable. Les géométries passent
+de unique_ptr à shared_ptr sans copie. Les IDs des ports de réparation viennent
+de sourcePorts(), jamais d'un calcul C des IDs privés des enfants. Tables et IDs
+ne changent pas au cours de cette source ; les changements de géométrie restent
+la responsabilité du publisher, sans delta automatique prétendu.
+
+Pour le DTO historique à deux transferts, le cap natif agrégé est explicitement
+sourceBytes Ground + sourceBytes Volume + inputBytes Ground ; toute addition qui
+déborde est refusée avant construction. Les deux caps enfants restent appliqués.
+Le scratch commun est sourceScratchBytes Volume ; aucun fallback ni cap accru
+après échec. Les tailles structurelles sont quatre ports/deux transferts, le cap
+de références est la somme des rôles et deux liens, les octets de clés viennent
+de inputBytes. Le préflight borne aussi les représentations converties. Cette
+adaptation de plafonds existants ne donne pas un quota général nouveau à Java :
+la future surface générale doit exposer les limites natives directement.
+
+Alternatives écartées : laisser la sélection dans C ou Java, retirer le catalogue,
+inventer les IDs de réparation, emprunter le monde live comme sampler, supprimer
+le test de refus précoce, ou faire un cache de validation qui survivrait aux
+callbacks. Garder les services natifs et adapter seulement leurs représentations.
+La surface raw sans profil reste active tant que sa normalisation catalogue n'est
+pas migrée ; son petit join est encore utilisé, donc n'est pas du code mort.
+La surface générale à ports arbitraires/contexte reste au backlog avec la parité
+complète Java et les modèles hôtes non exposés.
+
+Trois sources primaires indépendantes consultées le 10 novembre 2026 :
+
+1. [C++ Core Guidelines I.26, R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
+   motivent une frontière C et la propriété RAII derrière celle-ci, pas nos handles
+   particuliers ni leurs plafonds.
+2. [SEI CERT ERR59-CPP](https://wiki.sei.cmu.edu/confluence/spaces/flyingpdf/pdfpageexport.action?pageId=88046406)
+   motive le transport d'erreurs avant une frontière d'exécution incompatible,
+   sans garantir un comportement correct des callbacks étrangers.
+3. [SWIG, C target](https://www.swig.org/Doc4.3/C.html) décrit les conversions et
+   wrappers C/C++ avec erreurs traduites. Ni SWIG, ni son état global d'exception,
+   ni de nouveaux wrappers C++ concurrents ne sont introduits.
+
+OMPL, MoveIt, Detour et LPA* restent les motivations de
+[la préparation native commune](#native-source-composition), distinctes de ces
+références de binding ; elles ne constituent pas des preuves de notre code.
+[Contrat](kernel.md#profile-composition-transport),
+[validation ciblée et limites](build.md#profile-composition-transport).

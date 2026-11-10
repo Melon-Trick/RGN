@@ -441,6 +441,16 @@ struct NavigationContextBuild {
 // validation; an empty result still needs exact observation at execution admission.
 // Each domain selects an existing source builder, shared search and validation.
 // No fake smoothing/steering/avoidance options for services not yet implemented.
+// Setup-only preflight for callers that have not built geometry yet. Checks
+// role keys, duplicate models, transfer durations/revisions and input/scratch
+// quotas using the same native selection calculations as composition(). Does
+// not require geometry/sampler owners, retain choices, query the world or
+// certify endpoints/frames/physics. Opening must still revalidate afterward.
+[[nodiscard]] NavigationProblem checkNavigationSourceSelection(const NavigationConfiguration&,
+                                                               const NavigationSourceComposition&,
+                                                               WorkBudget&,
+                                                               std::pmr::memory_resource&) noexcept;
+
 class NavigationBuilder {
 public:
     NavigationBuilder& body(MovementBody, MovementWorld&) noexcept;

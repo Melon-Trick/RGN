@@ -10693,3 +10693,85 @@ Limites : hôte déterministe et graphe discret, sans qualification gameplay
 Studio/Paper ni complétude physique continue. La migration du transport mixte
 C/Java, les modèles hôtes non exposés et les sources avancées/régionales sous
 catalogue restent ouverts. Backlog **17/22**, T172 et objectif global ouverts.
+
+<a id="profile-composition-transport"></a>
+## Profils mixtes C/Java sur la composition native — T172 P36f2c
+
+Le 10 novembre 2026, les ouvertures mixtes à profil, statiques et réparables,
+consomment NavigationBuilder::composition avec la configuration complète. La
+sélection de rôles/modèles/durées et le join réparable C sont retirés de cette
+branche, avec withoutMovementSelection et RevisableMixedSource. Les IDs de ports
+publiés viennent de la session native. Le témoin C++ mixed_parity passe aussi
+par le DSL public avec les owners de géométrie/sampler, sans graphe réassemblé.
+[Contrat](kernel.md#profile-composition-transport),
+[décisions, limites et trois sources indépendantes](architecture.md#profile-composition-transport).
+
+Le premier essai JVM échoue sur « refusal precedes host queries » : une sélection
+invalide atteignait la construction des providers. Ce contre-exemple est conservé.
+Le précontrôle checkNavigationSourceSelection réutilise maintenant les mêmes
+calculs natifs de clés/rôles/durées sous quota avant la géométrie. La préparation
+revalide après les callbacks ; aucun cache ou résultat prévalidé ne remplace les
+contrôles physiques. L'assertion Java passe avec ce correctif, sans modification
+des tests Java ni réintroduction du sélecteur C.
+
+Le contrat C couvre cinq catégories significatives dans son exécutable existant :
+
+- parcours physiques : cinq phases et arrivée observée, commandes/reçus, maintien
+  d'autorité sur receipt inconnu, lissage et validation des corps ;
+- sélection/refus : rôles ou transferts inconnus, doublons, liste vide, pointeur
+  de clé absent, durée interdite et refus physique. Les refus de sélection/wire
+  précèdent sample/classify/validate ; un cap enfant nul reste un vrai refus ;
+- frames : translation, rotation cardinale/générale, état local et erreurs de
+  round-trip, avec refus explicites plutôt que snap ;
+- ressources : overflow de somme des caps avant callback, scratch nul,
+  input/count/work insuffisants, ouverture au grant exact puis un crédit de moins.
+  Le petit témoin à quatre modèles mesure **269 951 crédits** pour son ouverture
+  complète sur les deux OS, providers inclus ; ce n'est pas le coût de recherche
+  d'une scène réelle ni une revendication de performance ;
+- ownership/réparation : fermeture du profil avant progression de session,
+  crossing IDs provenant du kernel, snapshot remplaçable distinct du monde live,
+  fermeture des transferts réparant vers noPath sous la même source et grants.
+
+Les cinq navigation-source-* natifs restent verts. Le cas resources vérifie aussi
+un précontrôle sans géométrie/sampler, sans callback ou payload retenu, son grant
+exact/moins un et son scratch nul. Les trois frames du témoin C++ produisent les
+mêmes traces que Java : phases, modèles, états, coûts, supports, commandes et
+arrivée. testMixedJava exerce aussi les ouvertures à profil et le smoothing,
+les mondes orientés, LPA*/D* Lite/D*, les refus et les receipts.
+
+Les **neuf contrôles ciblés par OS passent** : cinq catégories natives, contrat C,
+témoin C++ de parité, testMixedJava et testMixedParityJava. Les cinq catégories
+natives passent aussi sous Linux avec ASan/UBSan, detect_leaks=1, zéro diagnostic.
+Les bibliothèques et témoins ont été reconstruits contre le noyau courant avant
+leurs consommateurs. ABI C **7** inchangée, header C/layouts et Java inchangés ;
+la génération FFM existante est réutilisée, aucun algorithme Java ajouté.
+
+Reproduction après builds ciblés dans les arbres existants :
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.joined-movement-contracts
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R '^rgn[.]navigation-source-'
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_mixed_contract rgn_java_mixed_parity
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure -R '^rgn[.]java-mixed-(contract|parity-native)$'
+./gradlew --offline --no-daemon :rgn-java-bindings:testMixedJava :rgn-java-bindings:testMixedParityJava -x :rgn-kernel:buildNative -x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm
+```
+
+Sous Windows : gradlew.bat, JDK25 et MinGW configuré dans PATH. Sous Linux :
+JDK25, project-cache-dir build/gradle/root/cache. Les exclusions Gradle suivent
+la construction réelle des produits/témoins, avec header C inchangé. Pour les
+sanitizers, construire rgn.joined-movement-sanitized puis exécuter les cinq
+native-{composition,ownership,resources,frames,repair}, options décrites dans
+[le lot natif](#native-source-composition). Aucun nouveau paquet, SDK ou arbre.
+
+Formatter 22.1.8 --write puis --check : **481 fichiers**, zéro écart final.
+Audit de nommage : **six chemins modifiés parsés sur six**, zéro diagnostic ou
+non-parsé, 427 chemins hors périmètre. Liens documentaires et diff whitespace
+contrôlés ; steering utilisateur, Foxglove, licences, références et FlameGraph
+préservés. Pas de campagne Studio/Paper ou globale.
+
+Limites : hôtes déterministes et graphes discrets. Le DTO historique conserve
+deux transferts ; la surface générale à ports arbitraires/contexte n'est pas
+exposée par ce lot. Le join raw sans profil reste actif jusqu'à sa normalisation
+native ; ses classes encore utilisées ne sont pas supprimées prématurément.
+Les modèles hôtes non exposés et le reste du grand DSL gardent T172 et l'objectif
+ouverts, backlog global **17/22**. Aucun produit complet déclaré qualifié.

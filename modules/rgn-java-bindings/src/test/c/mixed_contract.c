@@ -601,6 +601,81 @@ static void mixedSession(void) {
     RgnPlan* plan = NULL;
     RgnSessionReport output;
     RgnMixedSessionPorts ports;
+    // Decoder/profile failures must retain native selection and quota checks.
+    const RgnSteeringKey duplicate[] = {keys[0], keys[0]};
+    for (unsigned scenario = 0; scenario < 8; ++scenario) {
+        RgnMixedProfileRequest refused = request;
+        RgnStatus expected = rgnInvalid;
+        switch (scenario) {
+            case 0:
+                refused.departure.movement = (RgnSteeringKey){"absent", 6};
+                break;
+            case 1:
+                refused.departure.duration = 0;
+                break;
+            case 2:
+                refused.groundMovements = duplicate;
+                refused.groundMovementCount = 2;
+                break;
+            case 3:
+                refused.groundMovementCount = 0;
+                break;
+            case 4:
+                refused.groundSource.sourceBytes = UINT64_MAX;
+                expected = rgnMemoryLimit;
+                break;
+            case 5:
+                refused.groundSource.sourceBytes = 0;
+                expected = rgnMemoryLimit;
+                break;
+            case 6:
+                refused.volume.sourceScratchBytes = 0;
+                expected = rgnMemoryLimit;
+                break;
+            case 7:
+                refused.departure.movement = (RgnSteeringKey){NULL, 6};
+                break;
+        }
+        const unsigned oldSamples = initial.samples;
+        const unsigned oldClassifications = initial.classifications;
+        const unsigned oldValidations = initial.validations;
+        RgnPlanReport denied;
+        const RgnStatus status = rgnNavigationProfileOpenMixed(
+            profile, &refused, NULL, platforms, 4, &variant, 1, &snapshot, &plan, &denied);
+        if (status != expected)
+            fprintf(stderr,
+                    "profile mixed scenario=%u expected=%u actual=%u\n",
+                    scenario,
+                    expected,
+                    status);
+        require(status == expected && denied.status == expected && !plan,
+                "profile composition rejects invalid roles and explicit resource exhaustion");
+        if (scenario != 5)
+            require(initial.samples == oldSamples && initial.classifications == oldClassifications
+                        && initial.validations == oldValidations,
+                    "selection and wire refusals precede all host queries");
+    }
+    RgnPlanReport measured;
+    RgnStatus measure = rgnNavigationProfileOpenMixed(
+        profile, &request, NULL, platforms, 4, &variant, 1, &snapshot, &plan, &measured);
+    require(measure == rgnPlanning && plan, "measure native profile composition opening");
+    require(rgnPlanDestroy(plan) == rgnReady, "retire measured opening without an authority");
+    RgnMixedProfileRequest limited = request;
+    limited.ground.work = measured.work;
+    RgnPlanReport exact;
+    require(rgnNavigationProfileOpenMixed(
+                profile, &limited, NULL, platforms, 4, &variant, 1, &snapshot, &plan, &exact)
+                    == rgnPlanning
+                && plan && exact.work == measured.work,
+            "profile composition accepts exactly its measured opening grant");
+    require(rgnPlanDestroy(plan) == rgnReady, "retire exact-budget opening");
+    --limited.ground.work;
+    require(rgnNavigationProfileOpenMixed(
+                profile, &limited, NULL, platforms, 4, &variant, 1, &snapshot, &plan, &exact)
+                    == rgnWorkLimit
+                && !plan,
+            "profile composition refuses one credit below its opening grant");
+    printf("profile mixed native opening-work=%llu\n", (unsigned long long)measured.work);
     const RgnStatus opened = rgnNavigationProfileOpenMixedSession(profile,
                                                                   &request,
                                                                   &revisions,

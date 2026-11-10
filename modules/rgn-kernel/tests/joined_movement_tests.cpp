@@ -1554,6 +1554,35 @@ void nativeOwnership() {
 void nativeResources() {
     NativeSetup setup;
     const auto profile = setup.profile();
+    auto unresolved = setup.input();
+    unresolved.ground->mesh.reset();
+    unresolved.ground->samplers.reset();
+    unresolved.volume->volume.reset();
+    const auto residentBeforeCheck = setup.memory.live;
+    WorkBudget selectionWork(credits);
+    const auto checked = checkNavigationSourceSelection(
+        profile.configuration, unresolved, selectionWork, setup.memory);
+    require(checked.issue == NavigationIssue::none && setup.samplers->calls == 0
+                && setup.memory.live == residentBeforeCheck,
+            "selection preflight needs no geometry and retains no payload or sampler");
+    const auto selectionCredits = selectionWork.used();
+    for (bool exact : {true, false}) {
+        WorkBudget granted(selectionCredits - (exact ? 0 : 1));
+        const auto checkedAgain = checkNavigationSourceSelection(
+            profile.configuration, unresolved, granted, setup.memory);
+        require((checkedAgain.issue == NavigationIssue::none) == exact
+                    && (exact || checkedAgain.issue == NavigationIssue::workLimit)
+                    && setup.memory.live == residentBeforeCheck,
+                "selection preflight grant exact/one short releases all scratch");
+    }
+    unresolved.limits.maximumScratchBytes = 0;
+    WorkBudget limitedCheck(credits);
+    require(checkNavigationSourceSelection(
+                profile.configuration, unresolved, limitedCheck, setup.memory)
+                        .issue
+                    == NavigationIssue::memoryLimit
+                && setup.memory.live == residentBeforeCheck,
+            "selection scratch quota zero refuses before acquiring geometry");
     WorkBudget measure(credits);
     auto built = setup.plan(profile, measure);
     require(bool(built.plan), "resource baseline open");

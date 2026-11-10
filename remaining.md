@@ -6,8 +6,9 @@ l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifi�
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
 ABI **7** explicite. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
-possédée, plusieurs ports et transferts. Sa migration C/Java, les modèles hôtes
-non exposés dans les profils et le reste du grand DSL restent ouverts.
+possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
+utilisent ce service ; les anciennes entrées sans profil, la surface générale à
+ports/contexte, les modèles hôtes non exposés et le reste du grand DSL restent ouverts.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés (52 contrôles ciblés par OS), sans fermer le raccord mixte sous profil.
 Le compteur global reste **17/22**.

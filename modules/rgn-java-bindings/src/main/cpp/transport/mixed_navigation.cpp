@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 
 namespace {
 using namespace rgn;
@@ -14,11 +15,6 @@ struct MixedSource {
     std::unique_ptr<MovementSource> volume;
     std::array<MovementSourceLink, 2> links;
     std::optional<JoinedMovementSource> joined;
-};
-
-struct RevisableMixedSource : MixedSource {
-    // Arrival targets Ground (first tag), departure targets Volume.
-    const std::array<std::size_t, 2> incoming{1, 0};
 };
 
 struct MixedSessionOpening {
@@ -105,8 +101,7 @@ RgnStatus join(RgnPlan& plan,
                std::span<const MovementChoice> groundChoices,
                const VolumeInputs& volumeInputs,
                bool protectTransfers,
-               NavigationBuilder& builder,
-               const MixedSessionOpening* session = nullptr) {
+               NavigationBuilder& builder) {
     enum Anchor : std::size_t {
         initial,
         departure,
@@ -119,7 +114,7 @@ RgnStatus join(RgnPlan& plan,
                              state(entering.ground),
                              state(ground.terminal)};
     const MovementBody body{ground.body};
-    const auto sourceRevision = revision(session ? session->input.source : ground.request);
+    const auto sourceRevision = revision(ground.request);
     auto& memory = *std::pmr::new_delete_resource();
     auto groundSource = buildGroundMovementSource(*plan.mesh,
                                                   plan.world(),
@@ -153,11 +148,7 @@ RgnStatus join(RgnPlan& plan,
     if (!airStart || !airEnd)
         return rgnNumericRange;
 
-    std::shared_ptr<RevisableMixedSource> revisable;
-    if (session)
-        revisable = std::make_shared<RevisableMixedSource>();
-    auto source =
-        revisable ? std::shared_ptr<MixedSource>{revisable} : std::make_shared<MixedSource>();
+    auto source = std::make_shared<MixedSource>();
     source->ground = std::move(groundSource.source);
     source->volume = std::move(volumeSource.source);
     source->links = {{{{departure}, *airStart, leaving.model, leaving.duration},
@@ -169,16 +160,8 @@ RgnStatus join(RgnPlan& plan,
                                         frame.rotation,
                                         frame.maximumPositionError,
                                         frame.maximumVelocityError};
-    auto joined = revisable
-                      ? JoinedMovementSource::buildRevisable(groundView,
-                                                             volumeView,
-                                                             source->links,
-                                                             revisable->incoming,
-                                                             body,
-                                                             sourceRevision,
-                                                             context)
-                      : JoinedMovementSource::build(
-                            groundView, volumeView, source->links, body, sourceRevision, context);
+    auto joined = JoinedMovementSource::build(
+        groundView, volumeView, source->links, body, sourceRevision, context);
     if (!joined.source)
         return wire(joined.status);
     source->joined.emplace(std::move(*joined.source));
@@ -188,9 +171,6 @@ RgnStatus join(RgnPlan& plan,
 
     const SearchState goal{anchors.front() == anchors.back() ? initial : terminal};
     builder.body(body, plan.world()).source(std::move(graph), {initial}, goal);
-    if (session)
-        session->ports = {
-            session->input.source, departure, airStart->value, airEnd->value, arrival};
     return rgnReady;
 }
 
@@ -257,75 +237,74 @@ bool reserveBytes(uint64_t& bytes, uint64_t count, std::size_t size) noexcept {
     return true;
 }
 
-RgnStatus lookupChoice(std::span<const ResolvedMovement> selected,
-                       RgnSteeringKey key,
-                       uint64_t& inputBytes,
-                       WorkBudget& work,
-                       MovementChoice& choice) noexcept {
+class ProfileSamplers final : public GroundSamplerProvider {
+public:
+    ProfileSamplers(MovementBody body, std::shared_ptr<HostWorld> sampler)
+        : body_(body), sampler_(std::move(sampler)) {}
+    GroundSamplerAcquisition acquire(MovementBody body, WorkContext&) override {
+        if (body.value != body_.value)
+            return {SearchSourceStatus::unsupported, {}};
+        return {SearchSourceStatus::ready, sampler_};
+    }
+
+private:
+    MovementBody body_;
+    std::shared_ptr<HostWorld> sampler_;
+};
+
+RgnStatus
+keyView(RgnSteeringKey key, uint64_t& bytes, WorkBudget& work, std::string_view& output) noexcept {
     if (!key.data || !key.bytes)
         return rgnInvalid;
-    if (!reserveBytes(inputBytes, key.bytes, sizeof(char)))
+    if (!reserveBytes(bytes, key.bytes, sizeof(char)))
         return rgnMemoryLimit;
-    if (!work.consume(key.bytes))
+    if (!work.consume(1) || !work.consume(key.bytes))
         return rgnWorkLimit;
-    const std::string_view name(key.data, key.bytes);
-    // R role/port keys and M ordered profile entries: O(R*M*K) worst-case
-    // comparison work for K compared bytes, charged before each comparison.
-    // Profiles retain no additional index. Only the chosen models are copied.
-    for (const auto& value : selected) {
-        const auto candidate = value.entry->key();
-        if (!work.consume(1) || !work.consume(std::min(candidate.size(), name.size())))
-            return rgnWorkLimit;
-        if (candidate == name) {
-            choice = value.entry->choice();
-            return rgnReady;
-        }
-    }
-    return rgnInvalid;
+    output = {key.data, key.bytes};
+    return rgnReady;
 }
 
-RgnStatus selectRole(std::span<const ResolvedMovement> selected,
-                     std::span<const RgnSteeringKey> keys,
-                     uint64_t& inputBytes,
-                     WorkBudget& work,
-                     std::vector<MovementChoice>& choices) {
-    choices.reserve(keys.size());
-    for (const auto key : keys) {
-        MovementChoice choice{};
-        if (const auto status = lookupChoice(selected, key, inputBytes, work, choice);
-            status != rgnReady)
+RgnStatus roleViews(std::span<const RgnSteeringKey> input,
+                    uint64_t& bytes,
+                    WorkBudget& work,
+                    std::vector<std::string_view>& output) {
+    // R wire keys, K bytes: O(R+K) charged decoding, O(R) temporary views.
+    // Preflight bounds their payload. Native composition owns all model
+    // selection/deduplication; no model or duration is resolved in this decoder.
+    output.reserve(input.size());
+    for (const auto key : input) {
+        std::string_view value;
+        if (const auto status = keyView(key, bytes, work, value); status != rgnReady)
             return status;
-        // At most M entries in a role. O(R^2) pointer checks in this role,
-        // covered by the same O(R*M) bound and charged before the scan.
-        if (!work.consume(choices.size()))
-            return rgnWorkLimit;
-        if (std::any_of(choices.begin(), choices.end(), [&](const auto& used) {
-                return used.model == choice.model;
-            }))
-            return rgnInvalid;
-        choices.push_back(std::move(choice));
+        output.push_back(value);
     }
     return rgnReady;
 }
 
-RgnStatus selectPort(std::span<const ResolvedMovement> selected,
-                     const RgnMixedProfilePort& port,
-                     uint64_t& inputBytes,
-                     WorkBudget& work,
-                     MixedPort& result) noexcept {
-    if (!validPortStates(port.ground, port.volume) || !std::isfinite(port.duration)
-        || port.duration <= 0)
-        return rgnInvalid;
-    MovementChoice choice{};
-    if (const auto status = lookupChoice(selected, port.movement, inputBytes, work, choice);
-        status != rgnReady)
-        return status;
-    if (!work.consume(choice.durations.size()))
-        return rgnWorkLimit;
-    if (std::find(choice.durations.begin(), choice.durations.end(), port.duration)
-        == choice.durations.end())
-        return rgnInvalid;
-    result = {port.ground, port.volume, std::move(choice.model), port.duration};
+RgnStatus protectProfileTransfers(RgnPlan& plan,
+                                  const NavigationConfiguration& profile,
+                                  std::span<const NavigationSourceTransfer> transfers) {
+    if (!profile.values().smoothing)
+        return rgnReady;
+    // Two fixed wire transfers, M resolved entries and K compared bytes:
+    // O(M*K) charged metadata lookup, O(1) retained shared owners. This runs
+    // AFTER the native opening has validated selection/durations. It only pins
+    // identities for the existing manual-smoothing boundary guard; never
+    // reconstructs a source or changes permissions. Model payloads are shared.
+    for (std::size_t index = 0; index < transfers.size(); ++index) {
+        for (const auto& resolved : profile.movements()) {
+            const auto key = resolved.entry->key();
+            if (!plan.work.consume(1)
+                || !plan.work.consume(std::min(key.size(), transfers[index].movement.size())))
+                return rgnWorkLimit;
+            if (key == transfers[index].movement) {
+                plan.smoothingTransfers[index] = resolved.entry->choice().model;
+                break;
+            }
+        }
+        if (!plan.smoothingTransfers[index])
+            return rgnNativeFailure;
+    }
     return rgnReady;
 }
 
@@ -339,77 +318,131 @@ RgnStatus buildProfile(RgnPlan& plan,
                        std::span<const RgnVolumeVariant> variants,
                        uint64_t inputBytes,
                        MixedSessionOpening* session) {
-    std::vector<MovementChoice> groundChoices;
+    // Aggregate only explicitly configured ceilings; reject addition overflow
+    // before geometry callbacks. Children retain their own source caps too.
+    auto retained = ground.sourceBytes;
+    const auto add = [&](uint64_t value) {
+        if (value > std::numeric_limits<uint64_t>::max() - retained)
+            return false;
+        retained += value;
+        return true;
+    };
+    if (!add(request.volume.sourceBytes) || !add(ground.inputBytes))
+        return rgnMemoryLimit;
+    std::vector<std::string_view> groundKeys, volumeKeys;
+    if (const auto status = roleViews({request.groundMovements, request.groundMovementCount},
+                                      inputBytes,
+                                      plan.work,
+                                      groundKeys);
+        status != rgnReady)
+        return status;
+    if (const auto status = roleViews({request.volumeMovements, request.volumeMovementCount},
+                                      inputBytes,
+                                      plan.work,
+                                      volumeKeys);
+        status != rgnReady)
+        return status;
+    std::array<NavigationSourcePort, 4> ports;
+    std::array<NavigationSourceTransfer, 2> transfers;
+    const std::array inputs{request.departure, request.arrival};
+    for (std::size_t index = 0; index < inputs.size(); ++index) {
+        const auto& port = inputs[index];
+        if (!validPortStates(port.ground, port.volume))
+            return rgnInvalid;
+        const auto offset = index * 2;
+        ports[offset] = {index == 0 ? NavigationSourceDomain::ground
+                                    : NavigationSourceDomain::volume,
+                         state(index == 0 ? port.ground : port.volume)};
+        ports[offset + 1] = {index == 0 ? NavigationSourceDomain::volume
+                                        : NavigationSourceDomain::ground,
+                             state(index == 0 ? port.volume : port.ground)};
+        transfers[index] = {offset, offset + 1, {}, port.duration};
+        if (const auto status =
+                keyView(port.movement, inputBytes, plan.work, transfers[index].movement);
+            status != rgnReady)
+            return status;
+    }
+    const MovementBody body{ground.body};
+    NavigationSourceComposition composition{
+        NavigationGroundDomain{{},
+                               {},
+                               {ground.edgeSpacing, ground.projectionDistance},
+                               {ground.sourceStates, ground.sourceBytes},
+                               groundKeys},
+        NavigationVolumeDomain{{},
+                               {},
+                               {request.volume.sourceBytes,
+                                request.volume.sourceScratchBytes,
+                                request.volume.proposalsPerState},
+                               volumeKeys,
+                               vector(request.volume.origin),
+                               frame.rotation,
+                               frame.maximumPositionError,
+                               frame.maximumVelocityError},
+        ports,
+        transfers,
+        NavigationSourceDomain::ground,
+        NavigationSourceDomain::ground,
+        {ports.size(),
+         transfers.size(),
+         groundKeys.size() + volumeKeys.size() + transfers.size(),
+         ground.inputBytes,
+         retained,
+         request.volume.sourceScratchBytes}};
+    if (const auto problem = checkNavigationSourceSelection(
+            profile, composition, plan.work, *std::pmr::new_delete_resource());
+        problem.issue != NavigationIssue::none)
+        return wire(problem);
+    std::vector<MovementChoice> noChoices;
+    if (const auto status = buildGroundInputs(plan, ground, triangles, {}, noChoices);
+        status != rgnReady)
+        return status;
     VolumeInputs volumeInputs;
-    const auto selected = profile.movements();
-    if (const auto status = selectRole(selected,
-                                       {request.groundMovements, request.groundMovementCount},
-                                       inputBytes,
-                                       plan.work,
-                                       groundChoices);
-        status != rgnReady)
-        return status;
-    if (const auto status = selectRole(selected,
-                                       {request.volumeMovements, request.volumeMovementCount},
-                                       inputBytes,
-                                       plan.work,
-                                       volumeInputs.choices);
-        status != rgnReady)
-        return status;
-    MixedPorts ports{};
-    if (const auto status =
-            selectPort(selected, request.departure, inputBytes, plan.work, ports[0]);
-        status != rgnReady)
-        return status;
-    if (const auto status = selectPort(selected, request.arrival, inputBytes, plan.work, ports[1]);
-        status != rgnReady)
-        return status;
-
-    if (const auto status = buildGroundInputs(plan, ground, triangles, {}, groundChoices);
-        status != rgnReady)
-        return status;
     if (const auto status = buildVolumeInputs(
             plan, request.volume, host.classify, host.user, variants, {}, volumeInputs);
         status != rgnReady)
         return status;
+    auto sampler = std::make_shared<HostWorld>(
+        RgnGroundHost{host.sample, nullptr, host.user}, ground.world, ground.gravity);
+    composition.ground->mesh = std::shared_ptr<GroundMesh>(std::move(plan.mesh));
+    composition.ground->samplers = std::make_shared<ProfileSamplers>(body, std::move(sampler));
+    composition.volume->volume = std::shared_ptr<Volume>(std::move(plan.volume));
+    composition.volume->variants = volumeInputs.variants;
     NavigationBuilder builder;
-    if (const auto status = join(plan,
-                                 ground,
-                                 request.volume,
-                                 frame,
-                                 ports,
-                                 groundChoices,
-                                 volumeInputs,
-                                 profile.values().smoothing.has_value(),
-                                 builder,
-                                 session);
-        status != rgnReady)
-        return status;
-    // The joined source owns the already-authorized models and its copied
-    // durations. Keep the navigation profile revision in the plan configuration.
-    const auto configuration = profile.withoutMovementSelection();
+    builder.body(body, plan.world()).composition(composition);
+    RgnStatus status;
     if (session) {
         auto snapshot = std::make_shared<HostWorld>(
             RgnGroundHost{nullptr, host.validate, host.user}, ground.world, ground.gravity);
         const auto* orientation = session->orientation;
-        return openResolvedSession(plan,
-                                   builder,
-                                   configuration,
-                                   session->input,
-                                   std::move(snapshot),
-                                   session->live,
-                                   session->liveUser,
-                                   orientation ? &orientation->live : nullptr,
-                                   orientation ? &orientation->snapshot : nullptr);
+        status = openResolvedSession(plan,
+                                     builder,
+                                     profile,
+                                     session->input,
+                                     std::move(snapshot),
+                                     session->live,
+                                     session->liveUser,
+                                     orientation ? &orientation->live : nullptr,
+                                     orientation ? &orientation->snapshot : nullptr);
+        if (status == rgnReady || status == rgnPlanning) {
+            const auto ids = plan.incremental->session->sourcePorts();
+            if (ids.size() != ports.size())
+                return rgnNativeFailure;
+            session->ports = {
+                session->input.source, ids[0].value, ids[1].value, ids[2].value, ids[3].value};
+        }
+    } else {
+        status = openResolvedPlan(
+            plan, builder, profile, body, ground.request, ground.initial, ground.terminal);
     }
-    return openResolvedPlan(plan,
-                            builder,
-                            configuration,
-                            {ground.body},
-                            ground.request,
-                            ground.initial,
-                            ground.terminal);
+    if (status == rgnReady || status == rgnPlanning) {
+        if (const auto protection = protectProfileTransfers(plan, profile, transfers);
+            protection != rgnReady)
+            return protection;
+    }
+    return status;
 }
+
 } // namespace
 
 RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
@@ -472,8 +505,11 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
     const auto selected = configuration.movements().size();
     if (request->groundMovementCount > selected || request->volumeMovementCount > selected
         || (frame && !reserveBytes(bytes, 1, sizeof(RgnMixedFrame)))
-        || (session && !reserveBytes(bytes, 1, sizeof(RevisableMixedSource::incoming)))
-        || !reserveBytes(bytes, 2, sizeof(RgnMixedProfilePort))
+        || !reserveBytes(
+            bytes,
+            1,
+            std::max(2 * sizeof(RgnMixedProfilePort),
+                     4 * sizeof(NavigationSourcePort) + 2 * sizeof(NavigationSourceTransfer)))
         || !reserveBytes(bytes, triangleCount, std::max(sizeof(RgnTriangle), sizeof(Triangle)))
         || !reserveBytes(
             bytes, variantCount, std::max(sizeof(RgnVolumeVariant), sizeof(VolumeMovementVariant)))

@@ -88,6 +88,48 @@ void select(std::span<const std::string_view> keys,
         choices.push_back(choice);
     }
 }
+MovementChoice transferChoice(const NavigationConfiguration& profile,
+                              const NavigationSourceTransfer& transfer,
+                              WorkBudget& work) {
+    require(std::isfinite(transfer.duration) && transfer.duration > 0,
+            NavigationIssue::invalidInput);
+    const auto choice = lookup(profile, transfer.movement, work);
+    charge(work, choice.durations.size());
+    require(std::find(choice.durations.begin(), choice.durations.end(), transfer.duration)
+                != choice.durations.end(),
+            NavigationIssue::invalidSettings);
+    return choice;
+}
+
+navigation_detail::CompositionInputStatistics
+selectionShape(const NavigationSourceComposition& input, WorkBudget& work) {
+    charge(work);
+    require(input.ground || input.volume, NavigationIssue::invalidSettings);
+    require(input.ports.size() <= input.limits.maximumPorts
+                && input.transfers.size() <= input.limits.maximumTransfers,
+            NavigationIssue::memoryLimit);
+    navigation_detail::CompositionInputStatistics statistics;
+    const auto key = [&](std::string_view value) {
+        require(!value.empty(), NavigationIssue::invalidSettings);
+        require(statistics.movementKeys < input.limits.maximumMovementKeys
+                    && value.size() <= input.limits.maximumKeyBytes - statistics.keyBytes,
+                NavigationIssue::memoryLimit);
+        charge(work);
+        charge(work, value.size());
+        ++statistics.movementKeys;
+        statistics.keyBytes += value.size();
+    };
+    if (input.ground)
+        for (auto value : input.ground->movements)
+            key(value);
+    if (input.volume)
+        for (auto value : input.volume->movements)
+            key(value);
+    for (const auto& transfer : input.transfers)
+        key(transfer.movement);
+    return statistics;
+}
+
 template <class Result, class Health>
 void compose(Result& output,
              const NavigationSourceComposition& input,
@@ -163,11 +205,7 @@ void compose(Result& output,
         }
         root->links.reserve(input.transfers.size());
         for (const auto& transfer : input.transfers) {
-            const auto choice = lookup(profile, transfer.movement, work);
-            charge(work, choice.durations.size());
-            require(std::find(choice.durations.begin(), choice.durations.end(), transfer.duration)
-                        != choice.durations.end(),
-                    NavigationIssue::invalidSettings);
+            const auto choice = transferChoice(profile, transfer, work);
             root->links.push_back({root->ports[transfer.from],
                                    root->ports[transfer.target],
                                    choice.model,
@@ -317,36 +355,15 @@ void compose(Result& output,
 namespace navigation_detail {
 CompositionInputStatistics checkComposition(const NavigationSourceComposition& input,
                                             WorkBudget& work) {
-    charge(work);
-    require(input.ground || input.volume, NavigationIssue::invalidSettings);
-    require(input.ports.size() <= input.limits.maximumPorts
-                && input.transfers.size() <= input.limits.maximumTransfers,
-            NavigationIssue::memoryLimit);
+    const auto statistics = selectionShape(input, work);
     declared(input, input.initialDomain);
     declared(input, input.terminalDomain);
-    CompositionInputStatistics statistics;
-    const auto key = [&](std::string_view value) {
-        require(!value.empty(), NavigationIssue::invalidSettings);
-        require(statistics.movementKeys < input.limits.maximumMovementKeys
-                    && value.size() <= input.limits.maximumKeyBytes - statistics.keyBytes,
-                NavigationIssue::memoryLimit);
-        charge(work);
-        charge(work, value.size());
-        ++statistics.movementKeys;
-        statistics.keyBytes += value.size();
-    };
-    if (input.ground) {
+    if (input.ground)
         require(owned(input.ground->mesh) && owned(input.ground->samplers),
                 NavigationIssue::invalidSettings);
-        for (auto value : input.ground->movements)
-            key(value);
-    }
-    if (input.volume) {
+    if (input.volume)
         require(owned(input.volume->volume) && !input.volume->variants.empty(),
                 NavigationIssue::invalidSettings);
-        for (auto value : input.volume->movements)
-            key(value);
-    }
     for (const auto& port : input.ports) {
         charge(work);
         declared(input, port.domain);
@@ -361,11 +378,44 @@ CompositionInputStatistics checkComposition(const NavigationSourceComposition& i
                 NavigationIssue::invalidInput);
         require(input.ports[transfer.from].domain != input.ports[transfer.target].domain,
                 NavigationIssue::unsupported);
-        key(transfer.movement);
     }
     return statistics;
 }
 }
+NavigationProblem checkNavigationSourceSelection(const NavigationConfiguration& profile,
+                                                 const NavigationSourceComposition& input,
+                                                 WorkBudget& work,
+                                                 std::pmr::memory_resource& upstream) noexcept {
+    QuotaResource scratch(input.limits.maximumScratchBytes, upstream);
+    try {
+        static_cast<void>(selectionShape(input, work));
+        require(profile.hasMovements(), NavigationIssue::invalidSettings);
+        // R role/transfer references, M entries, K compared bytes: the shared
+        // selection kernels charge O(R*M*K + R²) work. O(R) temporary choices
+        // under the explicit scratch quota, zero retained payload. Geometry,
+        // models, allocator metadata and the later opening are separate.
+        std::pmr::vector<MovementChoice> choices(&scratch);
+        if (input.ground)
+            select(input.ground->movements, profile, choices, work);
+        choices.clear();
+        if (input.volume)
+            select(input.volume->movements, profile, choices, work);
+        for (const auto& transfer : input.transfers)
+            static_cast<void>(transferChoice(profile, transfer, work));
+        require(!work.exhausted(), NavigationIssue::workLimit);
+        require(!scratch.exhausted(), NavigationIssue::memoryLimit);
+        require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
+        return {};
+    } catch (navigation_detail::Failure failure) {
+        return failure.problem;
+    } catch (const std::bad_alloc&) {
+        return {scratch.exhausted() ? NavigationIssue::memoryLimit
+                                    : NavigationIssue::allocationFailure};
+    } catch (...) {
+        return {NavigationIssue::callbackFailure};
+    }
+}
+
 NavigationBuilder&
 NavigationBuilder::composition(const NavigationSourceComposition& input) noexcept {
     if (!configuring())

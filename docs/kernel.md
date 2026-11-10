@@ -13646,5 +13646,32 @@ existante. Aucun nouveau propriétaire d'exécution ni renouvellement implicite.
 
 [Décisions et sources](architecture.md#native-source-composition),
 [preuves ciblées et limites](build.md#native-source-composition).
-Le transport mixte C et la façade Java doivent encore migrer vers ce raccord ;
-les sources avancées/régionales sous catalogue restent explicitement refusées.
+Les sources avancées/régionales sous catalogue restent explicitement refusées.
+Les ouvertures mixtes à profil passent maintenant par ce raccord ; le transport
+raw et la surface générale C/Java restent à migrer/exposer.
+
+<a id="profile-composition-transport"></a>
+### Précontrôle de sélection et ouvertures mixtes à profil
+
+checkNavigationSourceSelection(configuration, composition, work, memory) est un
+précontrôle natif de setup, avant construction des providers. Il vérifie les caps
+de tables/clés, rôles/doublons, durées autorisées et révisions de modèles, avec
+scratch borné ; il renvoie NavigationProblem et ne retient aucun payload. Les
+owners de géométrie/sampler peuvent encore être absents. Il n'est pas une preuve
+d'endpoint, de frame, de physique ou d'admission ; ouvrir revalide toujours.
+
+Le binding C des plans/sessions mixtes à profil décode ses clés et tables, appelle
+ce service puis NavigationBuilder::composition avec la configuration complète.
+Le sampler possédé et lié au corps reste indépendant du validator live et du
+snapshot. Les IDs renvoyés viennent de la session native. Les erreurs, grants,
+arrêts et autorités restent ceux des propriétaires existants.
+
+Le DTO historique représente quatre ancres et deux liens ; il ne limite pas le
+service natif à cette taille. Son cap agrégé est sourceBytes Ground + sourceBytes
+Volume + inputBytes Ground, avec overflow refusé ; le scratch vient de
+sourceScratchBytes Volume et les caps enfants restent additionnels. La conversion
+reste bornée par inputBytes. Une future surface générale exposera les caps natifs
+directement, avec ses ports/contexte, sans prétendre que ce DTO les expose déjà.
+
+[Décisions et trois sources indépendantes](architecture.md#profile-composition-transport),
+[preuves et limites](build.md#profile-composition-transport).

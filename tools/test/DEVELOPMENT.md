@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P36f2c, cibler `^rgn[.]java-mixed-(contract|parity-native)$`, les tâches JVM
+`:rgn-java-bindings:testMixedJava` et `:rgn-java-bindings:testMixedParityJava`,
+plus les cinq `navigation-source-*` du service natif consommé. Le contrat C garde
+cinq catégories de comportement : parcours physiques/smoothing ; sélection et
+refus ; frames ; ressources exactes/moins un et overflow ; ownership/réparation
+et autorité. Vérifier le profil complet conservé, IDs fournis par le kernel,
+callbacks distincts, fermeture de profil, octets et grants explicites. Le témoin
+natif de parité utilise lui aussi composition(), sans graphe réassemblé. Pas de
+campagne générale, nouveau paquet ou SDK ; le raw et la surface générale restent
+ouverts jusqu'à migration effective.
+
 Pour P36f2b, cibler `^rgn[.]navigation-source-` : composition, ownership,
 resources, frames et repair. Le fixture physique existant JoinedMovement est
 réutilisé : catalogue résolu, rôles/overrides, plus de deux transferts, acquisition
