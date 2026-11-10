@@ -163,7 +163,7 @@ steeringChoice (recette ou programme), sa permission et son origine ; les mêmes
 méthodes de préférence/ouverture/continuation sélectionnent la branche. Le wire
 ABI 5 et Java ne représentent encore que la recette fixe. Le backlog reste 17/22.
 
-Écart réel : Java possède déjà des owners de gardes/recettes et des conditions
+Écart réel : Java possède déjà des expressions de gardes, des owners de recettes et des conditions
 ad hoc, mais ne peut pas construire/partager le programme immuable natif ni le
 choisir dans son profil et lui fournir une observation fraîche par branche.
 Ne pas déplacer le sélecteur dans Java, ni masquer l'absence du contrat par une
@@ -210,6 +210,75 @@ case globale ne se ferme sur ce lot. Préserver steering utilisateur, intégrati
 licences et FlameGraph ; réutiliser arbres/caches/paquets. L'objectif reste actif.
 
 ### Critères de fin et suite de T172
+
+#### Décision P35c1 — acquisition native de la branche choisie
+
+Audit source du 10 novembre : SteeringGuard Java est un arbre immuable de données,
+pas un handle de SteeringGuards natif. Le C reçoit des tableaux empruntés et
+decodePhaseComposition sélectionne puis décode une seule composition. Ce chemin
+ad hoc ne peut pas imposer le programme détenu par le profil sans refaire sa
+sélection. SteeringProgram::bind doit donc accepter une acquisition typée avant
+le contrat C/Java ; aucun programme distant n'est annoncé par ce prérequis.
+
+Décision : ajouter SteeringObservationSource, contrat C++ de rôle, et
+SteeringProgramQuery (nombre de choix + référence au source). Cette dernière
+devient une troisième entrée fraîche de SteeringRequest, sans toucher au choix
+immutable du profil ni aux layouts C. Après validation/cardinalité et sélection
+canoniques, le kernel appelle acquire(index, recette choisie, grant) exactement
+une fois. Le source acquiert les données et utilise SteeringRecipe::bind ; il
+retourne un snapshot possédé, pas une vue pointant sur son stack. Le programme
+vérifie l'identité du payload de recette du binding choisi en O(1), avant toute
+préférence/admission. Un binding étranger, déplacé ou de forme/statut incohérent
+est refusé, même si ses clés ressemblent à celles du profil. Aucun index externe
+ne choisit une branche, aucun fallback après refus, aucune resélection cachée.
+
+Le programme retient localement son payload pendant l'appel : les owners sources
+peuvent être retirés pendant l'acquisition sans invalider les clés/conditions.
+Le source et ses upstreams restent sous la responsabilité de l'appelant, vivants
+pendant l'appel. Appels sérialisés par source/grant, ou sources/grants distincts
+avec synchronisation upstream adaptée. Pas de busy flag global sur le programme
+immutable ; les propriétaires de navigation/exécution conservent leurs gardes
+de réentrance et leur autorité. Un source ne réentre pas son propre acquire ;
+la frontière ne rend pas un callback arbitraire intrinsèquement borné.
+
+Une unité de travail réserve le dispatch avant callback ; conversion/liaison
+consomment le même grant. Le rapport de travail du source n'est pas une preuve :
+le kernel rapporte la différence réelle et contrôle l'exhaustion latched, même
+si ignorée. bad_alloc devient allocationFailure, autres exceptions callbackFailure,
+sous priorité de l'épuisement réel. Ordre/forme/identity contrôlés avant succès.
+Tous refus après choix gardent l'index ; aucune donnée d'une branche inactive
+n'est demandée. Fraîcheur, physique et capacités restent vérifiées ensuite par
+les mêmes services ; un binding ne renouvelle jamais ses observations.
+
+Pour N nœuds et K caractères de clés lus, travail propre O(N + K), mémoire
+temporaire O(1), sans allocation du dispatch et sans table de C snapshots. Coût
+du source/conversion et refcounts exclus de cette complexité, mais son travail
+doit être débité et sa mémoire bornée par son propre propriétaire. L'entrée par
+table reste disponible avec le même sélecteur/chemin, sans callback supplémentaire.
+
+Alternatives : décoder C branches gaspillerait travail/mémoire et imposerait les
+observations inactives ; sélectionner au transport puis au kernel doublerait le
+travail ; un index/certificat externe ajouterait un protocole de confiance ; une
+fonction retournant une composition empruntée pourrait retourner des pointeurs
+vers ses temporaires ; un framework/AST supplémentaire est inutile. Le source
+typé est une acquisition de données, pas une stratégie de décision hôte.
+
+Sources primaires indépendantes revérifiées avant code le 10 novembre :
+- [WG21 N4861, fonctions virtuelles](https://timsong-cpp.github.io/cppwp/n4861/class.virtual) :
+  substitution d'un rôle ; les durées de vie et budgets restent notre contrat.
+- [Stroustrup/Sutter, I.4 et F.53](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  interfaces typées et absence d'emprunts échappant à leur durée de vie.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants/callbacks et refus atomiques, sans rembourser des crédits.
+- [Oracle 25, Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  downcalls/upcalls et ABI ; motive l'acquisition native unique sans prouver notre
+  futur transport. Celui-ci devra préserver scopes/pins et refus des exceptions.
+
+Qualification P35c1 avant transport : cinq catégories ciblées acquisition/order,
+validité/capacités, ownership/temporaires, quotas/erreurs/réentrance, physique
+Ground/Volume/continuation via le même profil. Rebuild des consommateurs C++ du
+type d'entrée natif, ABI C inchangée, régressions natives et C/Java directement
+concernées ; aucun programme Java ou campagne Studio/Paper déduit de ce lot.
 
 Le rangement seul ne termine pas T172. Il faut aussi les chaînages typés natifs
 et Java sur les services réellement disponibles, les recettes/gardes détenues

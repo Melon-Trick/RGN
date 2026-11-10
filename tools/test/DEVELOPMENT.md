@@ -3862,3 +3862,15 @@ des diagnostics tardifs, sept natifs, cinq C et quatre JVM directement concerné
 repassés sur les deux OS. Format 466 fichiers, nommage 20 chemins changés puis
 unité finale : conformes. Preuves, coûts et exclusions dans
 docs/build.md#profile-steering-program ; programme C/Java et DSL complet ouverts.
+
+T172 P35c1 : acquisition des seules observations de la branche choisie, contrat
+natif SteeringObservationSource/SteeringProgramQuery. Quatre catégories dans
+steering-program (query-order, query-validity, query-ownership, query-resources),
+cinquième catégorie physique steering-execution-owned-program étendue en Ground/
+Volume et continuation. Vérifier cardinalité, un appel choisi, identité de la
+recette, snapshots possédés, statuts/exception/épuisement latched, réentrance et
+retrait d'owners. Régressions programmes, configurations/profils et continuations
+directement concernées ; source de données sans nouveau solveur/autorité.
+Le type C++ d'entrée change : rebuild du transport et mêmes 23 C/17 JVM ciblés
+existants par OS, direct/paquet réutilisé. Wire ABI 5 et FFM inchangés, aucune
+exposition Java du programme ni campagne générale Studio/Paper/sanitizers.
