@@ -336,6 +336,38 @@ public final class SteeringProgramContract {
                 return Observation.ready(intent(null));
             });
             var value = acquired.preference().preference();
+            // Metadata is copied only on demand, and a caught refusal cannot relax its cap.
+            var read = program.compose(input(0, false, USE), selected -> {
+                var axes = selected.recipe();
+                require(selected.recipe() == axes, "chosen axes copied once within scope");
+                require(axes.linear().orElseThrow().equals("rgn.seek"),
+                        "actual selected native key");
+                return Observation.ready(intent(null));
+            });
+            var noRead =
+                program.compose(input(0, false, USE), selected -> Observation.ready(intent(null)));
+            require(read.preference().preference().wireBytes() ==
+                        noRead.preference().preference().wireBytes() + 8,
+                    "only chosen key bytes enter logical wire cap");
+            var metadataCap = new Steering.Limits(3, 7, 8192, 8192, 8192, 4096);
+            var refusedMetadata = program.compose(input(0, false, metadataCap), selected -> {
+                selected.consume(2);
+                try {
+                    selected.recipe();
+                    throw new AssertionError("metadata cap ignored");
+                } catch (RuntimeException expected) {
+                }
+                return Observation.ready(intent(null));
+            });
+            var expectedRefusal =
+                program.compose(input(0, false, USE),
+                                selected -> Observation.refused(Status.MEMORY_LIMIT, Issue.NONE));
+            require(refusedMetadata.preference().preference().status() == Status.MEMORY_LIMIT &&
+                        refusedMetadata.preference().preference().velocity().isEmpty() &&
+                        refusedMetadata.preference().preference().work() ==
+                            expectedRefusal.preference().preference().work() + 2,
+                    "ignored metadata refusal remains latched and debited");
+
             var exactUse =
                 new Steering.Limits(3, 64, value.wireBytes(), value.conversionPeakBytes(),
                                     value.scratchPeakBytes(), value.work());

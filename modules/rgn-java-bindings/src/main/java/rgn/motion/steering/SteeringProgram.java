@@ -65,6 +65,8 @@ public non-sealed interface SteeringProgram extends SteeringChoice {
      */
     interface Acquisition {
         long branch();
+        /** Copies the selected native axes once on demand under the evaluation key/wire caps.
+         * Returned values are owned; quota refusal remains effective if caught by the source. */
         SteeringRecipe.Axes recipe();
         long remainingWork();
         boolean consume(long credits);

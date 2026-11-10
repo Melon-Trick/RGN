@@ -13068,3 +13068,33 @@ Les recettes/phases physiques Java existantes restent testées. Un intent simple
 ne contourne pas un programme configuré. Les nouvelles préparations/continuations
 programme Java restent à exposer, à partir des exports C physiques déjà qualifiés ;
 ce lot ne les annonce pas disponibles et ne clôt pas le grand DSL.
+
+
+<a id="steering-selected-data-source"></a>
+## Transport du choix natif vers les sources — T172 P35c2d3a
+
+Le contrat natif SteeringObservationSource::acquire(branch, recipe, work) reste
+inchangé. Son complément C RgnSteeringDataSource transmet la recette sélectionnée
+par le kernel ; l'appelant fournit les observations, jamais une sélection Java.
+La cardinalité de la query vient du programme immuable configuré. Les anciens
+RgnSteeringProgramObservations gardent leur contrôle de table explicite.
+
+Exports additifs ABI 5 : rgnSteeringProgramComposeSource,
+rgnSteeringProgramPrepareSourcePhase,
+rgnNavigationProfilePrepareSteeringProgramSourcePhase,
+rgnSteeringProgramContinueSourcePhase et
+rgnSteeringProgramContinueSourceProfilePhase. Ils rejoignent les mêmes helpers,
+certificats, permis, grants et autorité. Aucun changement d'algorithme C++.
+
+SteeringProgramWire est désormais le codec commun : Acquisition.recipe renvoie
+une copie possédée des seuls axes choisis, une fois par acquisition, sous caps
+clés/wire. L'utilisation est limitée au thread/scope du callback ; les valeurs
+retournées peuvent ensuite survivre. Un quota refusé ne peut pas être ignoré en
+attrapant son exception. Le spent hôte est débité même au refus/exception.
+Le vieux callback Java qui utilisait un snapshot complet est retiré ; les
+inspections explicites du programme restent disponibles, sans copie implicite.
+
+La préférence Java utilise ce transport. Les quatre opérations physiques sont
+qualifiées en C et par vrais downcalls/upcalls FFM ; leur façade publique dans
+SteeringPhase reste ouverte. [Décisions et limites](architecture.md#steering-selected-data-source),
+[preuves ciblées](build.md#steering-selected-data-source).

@@ -49,7 +49,7 @@ public final class NativeSteeringProgram implements SteeringProgram {
     @Override
     public Evaluation compose(Input input, ObservationSource source, SpringSettings spring) {
         try (var access = borrow(this)) {
-            return SteeringProgramWire.compose(access.handle(), snapshot, input, source, spring);
+            return SteeringProgramWire.compose(access.handle(), input, source, spring);
         } catch (ExecutionException refused) {
             if (refused.status() != Status.REENTRANT)
                 throw refused;

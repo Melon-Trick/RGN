@@ -118,8 +118,8 @@ public final class SteeringWire implements SegmentAllocator {
         this(arena, maximumWireBytes, maximumKeyBytes, false);
     }
 
-    public SteeringWire(
-        SegmentAllocator arena, long maximumWireBytes, long maximumKeyBytes, boolean recipeKeys) {
+    public SteeringWire(SegmentAllocator arena, long maximumWireBytes, long maximumKeyBytes,
+                        boolean recipeKeys) {
         this.recipeKeys = recipeKeys;
         this.arena = arena;
         this.maximumWireBytes = maximumWireBytes;
@@ -140,6 +140,24 @@ public final class SteeringWire implements SegmentAllocator {
         return memory;
     }
 
+    /** O(K) selected-key copy, charged as K wire payload units before allocation.
+     * Native key storage is borrowed; Java strings/VM headers are separate from the logical cap.
+     */
+    public String readKey(MemorySegment input) {
+        long bytes = RgnSteeringKey.bytes(input);
+        if (bytes < 0 || bytes > maximumKeyBytes || bytes > Integer.MAX_VALUE ||
+            bytes > maximumWireBytes - used)
+            throw new Failure(Status.MEMORY_LIMIT, Issue.NONE);
+        if (bytes == 0)
+            return "";
+        var data = RgnSteeringKey.data(input);
+        if (data.equals(MemorySegment.NULL))
+            throw new LinkageError("Missing native steering key data");
+        used += bytes;
+        return new String(data.reinterpret(bytes).toArray(ValueLayout.JAVA_BYTE),
+                          StandardCharsets.UTF_8);
+    }
+
     // O(K) UTF-8 length and encoding, O(K) arena bytes and O(1) codec state for
     // K UTF-16 units. Encode directly into bounded native storage.
     public void writeKey(MemorySegment output, String key, boolean required) {
@@ -157,8 +175,8 @@ public final class SteeringWire implements SegmentAllocator {
         var memory = allocate(bytes, 1);
         var encoder = StandardCharsets.UTF_8.newEncoder();
         var buffer = memory.asByteBuffer();
-        if (!encoder.encode(CharBuffer.wrap(key), buffer, true).isUnderflow()
-            || !encoder.flush(buffer).isUnderflow()) {
+        if (!encoder.encode(CharBuffer.wrap(key), buffer, true).isUnderflow() ||
+            !encoder.flush(buffer).isUnderflow()) {
             throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
         }
         RgnSteeringKey.data(output, memory);
@@ -216,8 +234,8 @@ public final class SteeringWire implements SegmentAllocator {
     }
 
     public static Epoch readEpoch(MemorySegment input) {
-        return new Epoch(
-            GeometryWire.revision(RgnSteeringEpoch.frame(input)), RgnSteeringEpoch.time(input));
+        return new Epoch(GeometryWire.revision(RgnSteeringEpoch.frame(input)),
+                         RgnSteeringEpoch.time(input));
     }
 
     public static String readBuiltinKey(MemorySegment key) {
@@ -230,10 +248,10 @@ public final class SteeringWire implements SegmentAllocator {
 
     public static PlaneCorrection readPlaneCorrection(MemorySegment input) {
         return new PlaneCorrection(readBuiltinKey(RgnSteeringPlaneCorrection.strategy(input)),
-            GeometryWire.point(RgnSteeringPlaneCorrection.origin(input)),
-            GeometryWire.point(RgnSteeringPlaneCorrection.normal(input)),
-            RgnSteeringPlaneCorrection.signedDistance(input),
-            readEpoch(RgnSteeringPlaneCorrection.epoch(input)));
+                                   GeometryWire.point(RgnSteeringPlaneCorrection.origin(input)),
+                                   GeometryWire.point(RgnSteeringPlaneCorrection.normal(input)),
+                                   RgnSteeringPlaneCorrection.signedDistance(input),
+                                   readEpoch(RgnSteeringPlaneCorrection.epoch(input)));
     }
 
     public static Drive readVelocityDrive(MemorySegment input) {
@@ -241,9 +259,9 @@ public final class SteeringWire implements SegmentAllocator {
             throw new IllegalStateException("Unexpected native velocity drive kind");
         }
         return new Drive(readBuiltinKey(RgnSteeringDrive.strategy(input)),
-            readEpoch(RgnSteeringDrive.epoch(input)),
-            new Velocity(
-                GeometryWire.point(RgnSteeringDriveValue.velocity(RgnSteeringDrive.value(input)))));
+                         readEpoch(RgnSteeringDrive.epoch(input)),
+                         new Velocity(GeometryWire.point(
+                             RgnSteeringDriveValue.velocity(RgnSteeringDrive.value(input)))));
     }
 
     public MemorySegment epoch(Epoch value) {
@@ -264,8 +282,8 @@ public final class SteeringWire implements SegmentAllocator {
         RgnSteeringSpringSettings.stiffness(output, value.stiffness());
         RgnSteeringSpringSettings.damping(output, value.damping());
         RgnSteeringSpringSettings.maximumInterval(output, value.maximumInterval());
-        RgnSteeringSpringSettings.preferredDistance(
-            output, optionalScalar(value.preferredDistance()));
+        RgnSteeringSpringSettings.preferredDistance(output,
+                                                    optionalScalar(value.preferredDistance()));
     }
 
     public MemorySegment springSettings(SpringSettings value) {
@@ -275,7 +293,7 @@ public final class SteeringWire implements SegmentAllocator {
     }
 
     public MemorySegment springRequest(SpringSettings value, MemorySegment composition,
-        MemorySegment selection, MemorySegment guards) {
+                                       MemorySegment selection, MemorySegment guards) {
         var output = RgnSteeringSpringRequest.allocate(this);
         RgnSteeringSpringRequest.composition(output, composition);
         RgnSteeringSpringRequest.selection(output, selection);
@@ -347,15 +365,15 @@ public final class SteeringWire implements SegmentAllocator {
             RgnSteeringInput.range(output, range);
         }
         if (settings.tangentialSpeed().isPresent()) {
-            RgnSteeringInput.tangentialSpeed(
-                output, scalar(settings.tangentialSpeed().getAsDouble()));
+            RgnSteeringInput.tangentialSpeed(output,
+                                             scalar(settings.tangentialSpeed().getAsDouble()));
         }
         if (settings.facing() != null) {
             var facing = RgnSteeringFacingSettings.allocate(this);
             RgnSteeringFacingSettings.responseTime(facing, settings.facing().responseTime());
             RgnSteeringFacingSettings.maximumSpeed(facing, settings.facing().maximumSpeed());
-            RgnSteeringFacingSettings.maximumAcceleration(
-                facing, settings.facing().maximumAcceleration());
+            RgnSteeringFacingSettings.maximumAcceleration(facing,
+                                                          settings.facing().maximumAcceleration());
             RgnSteeringInput.facing(output, facing);
         }
         var limits = input.limits();
@@ -423,8 +441,8 @@ public final class SteeringWire implements SegmentAllocator {
     private MemorySegment facingObservation(FacingObservation value) {
         var output = RgnSteeringFacingObservation.allocate(this);
         GeometryWire.write(RgnSteeringFacingObservation.forward(output), value.forward());
-        GeometryWire.write(
-            RgnSteeringFacingObservation.angularVelocity(output), value.angularVelocity());
+        GeometryWire.write(RgnSteeringFacingObservation.angularVelocity(output),
+                           value.angularVelocity());
         writeEpoch(RgnSteeringFacingObservation.epoch(output), value.epoch());
         if (value.upHint() != null) {
             RgnSteeringFacingObservation.upHint(output, vector(value.upHint()));
@@ -452,7 +470,7 @@ public final class SteeringWire implements SegmentAllocator {
         if (value.prediction() != null) {
             var prediction = RgnSteeringDisplacement.allocate(this);
             GeometryWire.write(RgnSteeringDisplacement.displacement(prediction),
-                value.prediction().displacement());
+                               value.prediction().displacement());
             RgnSteeringDisplacement.horizon(prediction, value.prediction().horizon());
             writeEpoch(RgnSteeringDisplacement.epoch(prediction), value.prediction().epoch());
             RgnSteeringFacing.prediction(output, prediction);
@@ -464,38 +482,39 @@ public final class SteeringWire implements SegmentAllocator {
         var count = selection.branches().size();
         var conditions =
             count == 0 ? MemorySegment.NULL : RgnSteeringCondition.allocateArray(count, this);
-        var choices = RgnSteeringExtendedComposition.allocateArray((long) count + 1, this);
+        var choices = RgnSteeringExtendedComposition.allocateArray((long)count + 1, this);
         int index = 0;
         for (var branch : selection.branches()) {
             writeCondition(RgnSteeringCondition.asSlice(conditions, index), branch.condition());
-            writeExtendedComposition(
-                RgnSteeringExtendedComposition.asSlice(choices, index++), branch.composition());
+            writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, index++),
+                                     branch.composition());
         }
-        writeExtendedComposition(
-            RgnSteeringExtendedComposition.asSlice(choices, count), selection.fallback());
+        writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, count),
+                                 selection.fallback());
         var output = RgnSteeringSelection.allocate(this);
         RgnSteeringSelection.conditions(output, conditions);
         RgnSteeringSelection.choices(output, choices);
         RgnSteeringSelection.conditionCount(output, count);
-        RgnSteeringSelection.choiceCount(output, (long) count + 1);
+        RgnSteeringSelection.choiceCount(output, (long)count + 1);
         RgnSteeringSelection.maximumConditions(output, selection.maximumConditions());
         return output;
     }
 
     public MemorySegment guardSelection(SteeringGuard.Selection selection, long work) {
-        var nodes = guardNodes(selection.branches(), SteeringGuard.Branch::guard, selection.nodes(), work);
+        var nodes =
+            guardNodes(selection.branches(), SteeringGuard.Branch::guard, selection.nodes(), work);
         var count = selection.branches().size();
-        var choices = RgnSteeringExtendedComposition.allocateArray((long) count + 1, this);
+        var choices = RgnSteeringExtendedComposition.allocateArray((long)count + 1, this);
         for (int choice = 0; choice < count; ++choice)
             writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, choice),
-                selection.branches().get(choice).composition());
-        writeExtendedComposition(
-            RgnSteeringExtendedComposition.asSlice(choices, count), selection.fallback());
+                                     selection.branches().get(choice).composition());
+        writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, count),
+                                 selection.fallback());
         var output = RgnSteeringGuardSelection.allocate(this);
         RgnSteeringGuardSelection.nodes(output, nodes);
         RgnSteeringGuardSelection.choices(output, choices);
         RgnSteeringGuardSelection.nodeCount(output, selection.nodes());
-        RgnSteeringGuardSelection.choiceCount(output, (long) count + 1);
+        RgnSteeringGuardSelection.choiceCount(output, (long)count + 1);
         RgnSteeringGuardSelection.maximumConditions(output, selection.limits().maximumConditions());
         RgnSteeringGuardSelection.maximumNodes(output, selection.limits().maximumNodes());
         RgnSteeringGuardSelection.maximumDepth(output, selection.limits().maximumDepth());
@@ -506,13 +525,13 @@ public final class SteeringWire implements SegmentAllocator {
      * Cached structural counts bound allocation before traversal; no guard is evaluated here.
      */
     public <T> MemorySegment guardNodes(List<T> branches, Function<T, SteeringGuard> expressionOf,
-        long nodeCount, long work) {
+                                        long nodeCount, long work) {
         if (nodeCount > work)
             throw new Failure(Status.WORK_LIMIT, Issue.NONE);
         if (nodeCount > (maximumWireBytes - used) / RgnSteeringGuardNode.sizeof())
             throw new Failure(Status.MEMORY_LIMIT, Issue.NONE);
         var nodes = nodeCount == 0 ? MemorySegment.NULL
-            : RgnSteeringGuardNode.allocateArray(nodeCount, this);
+                                   : RgnSteeringGuardNode.allocateArray(nodeCount, this);
         var pending = new ArrayDeque<GuardVisit>();
         long root = 0;
         // O(N) conversion and wire bytes. Keep only unvisited siblings, at
@@ -602,17 +621,17 @@ public final class SteeringWire implements SegmentAllocator {
             RgnSteeringExtendedComposition.lead(output, lead(value.lead()));
         }
         switch (value.facingTarget()) {
-            case AttitudeTarget attitude ->
-                RgnSteeringExtendedComposition.attitudeTarget(
-                    output, facingObservation(attitude.observation()));
-            case AngularVelocityTarget angular -> {
-                var rate = RgnSteeringAngularVelocity.allocate(this);
-                GeometryWire.write(RgnSteeringAngularVelocity.velocity(rate), angular.velocity());
-                writeEpoch(RgnSteeringAngularVelocity.epoch(rate), angular.epoch());
-                RgnSteeringExtendedComposition.angularVelocityTarget(output, rate);
-            }
-            case null -> {
-            }
+        case AttitudeTarget attitude ->
+            RgnSteeringExtendedComposition.attitudeTarget(
+                output, facingObservation(attitude.observation()));
+        case AngularVelocityTarget angular -> {
+            var rate = RgnSteeringAngularVelocity.allocate(this);
+            GeometryWire.write(RgnSteeringAngularVelocity.velocity(rate), angular.velocity());
+            writeEpoch(RgnSteeringAngularVelocity.epoch(rate), angular.epoch());
+            RgnSteeringExtendedComposition.angularVelocityTarget(output, rate);
+        }
+        case null -> {
+        }
         }
         RgnSteeringExtendedComposition.planeResponseTime(
             output, optionalScalar(value.settings().planeResponseTime()));
@@ -638,14 +657,14 @@ public final class SteeringWire implements SegmentAllocator {
             }
             case DirectedAcceleration acceleration -> {
                 var selected = RgnSteeringDriveValue.directedAcceleration(payload);
-                GeometryWire.write(
-                    RgnSteeringDirectedAcceleration.direction(selected), acceleration.direction());
+                GeometryWire.write(RgnSteeringDirectedAcceleration.direction(selected),
+                                   acceleration.direction());
                 RgnSteeringDirectedAcceleration.magnitude(selected, acceleration.magnitude());
                 yield RgnNative.rgnSteeringDriveDirectedAcceleration();
             }
             case Acceleration acceleration -> {
-                GeometryWire.write(
-                    RgnSteeringDriveValue.acceleration(payload), acceleration.acceleration());
+                GeometryWire.write(RgnSteeringDriveValue.acceleration(payload),
+                                   acceleration.acceleration());
                 yield RgnNative.rgnSteeringDriveAcceleration();
             }
             case Brake brake -> {
@@ -683,7 +702,8 @@ public final class SteeringWire implements SegmentAllocator {
 
     public static Report report(Status status, MemorySegment report, long wireBytes) {
         var configuration = GeometryWire.revision(RgnSteeringReport.configuration(report));
-        return new Report(status, issue(RgnSteeringReport.issue(report)),
+        return new Report(
+            status, issue(RgnSteeringReport.issue(report)),
             RgnSteeringReport.hasVelocity(report) == 0
                 ? Optional.empty()
                 : Optional.of(GeometryWire.point(RgnSteeringReport.velocity(report))),
@@ -731,7 +751,6 @@ public final class SteeringWire implements SegmentAllocator {
                 throw new LinkageError("Incomplete RGN steering issue catalogue");
             issueCodes[issues[code].ordinal()] = code;
         }
-
     }
 
     /** O(1) decode and no per-call allocation; O(I) retained slots for I closed issues. */
@@ -740,7 +759,9 @@ public final class SteeringWire implements SegmentAllocator {
     }
 
     /** O(1) inverse of the same owned ABI catalogue, never an assumed enum ordinal. */
-    public static int issue(Issue issue) { return issueCodes[issue.ordinal()]; }
+    public static int issue(Issue issue) {
+        return issueCodes[issue.ordinal()];
+    }
 
     public static ExtendedReport readExtended(Status status, MemorySegment output, long wireBytes) {
         return new ExtendedReport(
@@ -751,12 +772,13 @@ public final class SteeringWire implements SegmentAllocator {
                 : OptionalDouble.of(RgnSteeringExtendedReport.terminalSpeedLimit(output)));
     }
     public static ExtendedReport composeRecipe(MemorySegment recipe, Input input,
-        ExtendedComposition observations, SpringSettings spring) {
+                                               ExtendedComposition observations,
+                                               SpringSettings spring) {
         Objects.requireNonNull(observations);
         return withWire(input, (wire, request) -> {
             var output = RgnSteeringExtendedReport.allocate(wire);
-            var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeCompose(recipe, request,
-                wire.extendedComposition(observations),
+            var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeCompose(
+                recipe, request, wire.extendedComposition(observations),
                 spring == null ? MemorySegment.NULL : wire.springSettings(spring), output));
             return readExtended(status, output, wire.used());
         }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()), true);
@@ -765,13 +787,13 @@ public final class SteeringWire implements SegmentAllocator {
         T run(SteeringWire wire, MemorySegment input);
     }
 
-    public static <T> T withWire(
-        Input input, WireCall<T> operation, Function<Report, T> onFailure) {
+    public static <T> T withWire(Input input, WireCall<T> operation,
+                                 Function<Report, T> onFailure) {
         return withWire(input, operation, onFailure, false);
     }
 
-    public static <T> T withWire(
-        Input input, WireCall<T> operation, Function<Report, T> onFailure, boolean recipeKeys) {
+    public static <T> T withWire(Input input, WireCall<T> operation, Function<Report, T> onFailure,
+                                 boolean recipeKeys) {
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, input.limits(), recipeKeys);
             try {
@@ -784,12 +806,12 @@ public final class SteeringWire implements SegmentAllocator {
 
     public static Report refusal(Status status, Issue issue, long wireBytes) {
         return new Report(status, issue, Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), 0, wireBytes, 0, 0);
+                          Optional.empty(), 0, wireBytes, 0, 0);
     }
     public static void writeFieldObservation(MemorySegment output, Observed input) {
         MovementWire.write(RgnSteeringFieldObservation.body(output), input.body());
-        SteeringWire.writeEpoch(
-            RgnSteeringFieldObservation.epoch(output), input.epoch().steering());
+        SteeringWire.writeEpoch(RgnSteeringFieldObservation.epoch(output),
+                                input.epoch().steering());
         GeometryWire.write(RgnSteeringFieldObservation.field(output), input.epoch().guide());
     }
 }

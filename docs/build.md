@@ -9311,3 +9311,63 @@ Steering utilisateur inchangé, SHA256
 Les nouveaux owners et rapports n'exposent pas encore les prepare/continue Java
 pour programmes. Leur C est qualifié ; la façade physique est l'unité suivante,
 sans fermeture de P35c2d, du DSL T172 ou de l'objectif global (backlog 17/22).
+
+
+<a id="steering-selected-data-source"></a>
+## Source de données choisi C/FFM — T172 P35c2d3a
+
+Qualification du 10 novembre 2026, Windows/Linux x64 : **27/27 contrats C et dix
+tâches JVM par OS passent**, Java direct/paquet. Cinq catégories nouvelles
+steering-data-source-phase : realization, validity, ownership, resources et
+continuation. Le même banc exerce Ground/Volume standalone/profil, préférence,
+axes réellement choisis, source absent/erreur/débit/exception/overspend, réponses
+fixes, thread/réentrance avant déréférencement, fermeture des sources, exact puis
+insuffisant, périmé avant acquisition et continuation/arrêt observé sur même owner.
+Les anciens tests/cardinalités restent exercés par les 22 régressions C directes.
+
+~~~text
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_steering_program_phase_contract rgn_java_steering_program_contract rgn_java_profile_steering_program_contract
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]java-(steering-(program-|data-source-|recipe-|contract$|phase-contract$)|profile-steering-program-)"
+:rgn-java-bindings:testSteeringProgram{Java,Package}
+:rgn-java-bindings:testProfileProgram{Java,Package}
+:rgn-java-bindings:testProfileComposition{Java,Package}
+:rgn-java-bindings:testSteeringRecipe{Java,Package}
+:rgn-java-bindings:testSteeringComposition{Java,Package}
+~~~
+
+Les accolades abrègent deux tâches distinctes. Gradle/JDK 25 offline/no-daemon ;
+FFM régénéré et compileJava réussis pour les deux OS avant les tâches ciblées,
+qui excluent buildNative/generateFfm. Packages/arbres réutilisés. Le warning du
+test négatif de chargement du JAR Linux reste celui documenté précédemment.
+Le premier lancement Windows sandboxé n'a pas pu ouvrir le verrou du cache
+Gradle ; la même commande avec accès au cache existant passe.
+
+Sonde C11/JVM temporaire, direct/paquet sur les deux OS : huit layouts et
+40 offsets comparés (sept antérieurs conservés), RgnSteeringDataSource 16 octets,
+alignement 8, offsets 0/8. Les cinq nouveaux exports sont réellement appelés,
+avec acquisitions et hôte physiques : Begin/reçus/frontier/continuation/nouveau
+permis/Stop/reçu Free, epoch non nul et temps de commande relatifs. La sonde
+vérifie aussi les métadonnées natives seek/arrive, refus et réentrance. Ses
+fichiers temporaires sont retirés après qualification.
+
+Java SteeringProgramContract vérifie copie paresseuse des axes, même valeur au
+second accès et **8 octets wire supplémentaires** pour la seule clé rgn.seek.
+Un maximumKeyBytes de 7 refuse cette lecture ; intercepter l'exception ne rend
+ni succès ni vélocité, et conserve les deux crédits hôte déclarés. Références
+inchangées : setup programme 35 crédits, garde 384 octets, programme 192/pic224,
+conversion240, contrôle96, handle24, wire456 ; composition profil 223 crédits,
+pic6190/wire1262 ; rapport profil858 octets/copie14 crédits/travail natif5.
+Pas de gain CPU/RSS revendiqué ni copie de la forêt par phase.
+
+Style C++ : clang-format 22.1.8 write/check, 471 fichiers possédés, zéro écart ;
+six chemins changés parsés par quatre unités, zéro diagnostic/non parsé,
+418 autres chemins hors audit ciblé. Cinq fichiers Java formatés puis compilés,
+LLVM/4/100/LF, littéraux et commentaires conservés. Git diff --check conforme.
+SHA256 steering utilisateur inchangé :
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+[Contrat](kernel.md#steering-selected-data-source),
+[décisions/alternatives/sources](architecture.md#steering-selected-data-source).
+Aucune campagne kernel/Studio/Paper, aucune nouvelle autorité. Préparation et
+continuation publiques Java encore ouvertes ; ni T172 ni le backlog global
+17/22 ne sont déclarés terminés par ce seul transport.

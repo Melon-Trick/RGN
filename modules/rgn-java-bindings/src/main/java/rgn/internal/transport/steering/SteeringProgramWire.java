@@ -5,15 +5,16 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import rgn.internal.ffm.RgnAcquireSteeringObservation;
+import rgn.internal.ffm.RgnAcquireSteeringData;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringExtendedComposition;
-import rgn.internal.ffm.RgnSteeringProgramObservations;
+import rgn.internal.ffm.RgnSteeringDataSource;
 import rgn.internal.ffm.RgnSteeringSelectionReport;
 import rgn.internal.ffm.RgnSteeringProgramInfo;
 import rgn.internal.ffm.RgnSteeringRecipeInfo;
@@ -27,7 +28,6 @@ import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.SteeringProgram.Acquisition;
 import rgn.motion.steering.SteeringProgram.Evaluation;
 import rgn.motion.steering.SteeringProgram.ObservationSource;
-import rgn.motion.steering.SteeringProgram.Snapshot;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringGuard;
@@ -39,25 +39,28 @@ import rgn.support.Status;
 /** Synchronous observation transport. No selection or native pointer escapes to user code. */
 public final class SteeringProgramWire {
     private final SteeringWire wire;
-    private final Snapshot snapshot;
     private final ObservationSource source;
     private Throwable failure;
+    private MemorySegment descriptor;
 
-    private SteeringProgramWire(SteeringWire wire, Snapshot snapshot, ObservationSource source) {
+    private SteeringProgramWire(SteeringWire wire, ObservationSource source) {
         this.wire = wire;
-        this.snapshot = snapshot;
         this.source = source;
     }
     private static final class Scope implements Acquisition {
         private final Thread owner = Thread.currentThread();
         private final long branch, available;
-        private final SteeringRecipe.Axes recipe;
+        private SteeringRecipe.Axes recipe;
+        private final SteeringWire wire;
+        private final MemorySegment metadata;
+        private SteeringWire.Failure metadataFailure;
         private long used;
         private boolean active = true, exhausted;
-        private Scope(long branch, long available, SteeringRecipe.Axes recipe) {
+        private Scope(long branch, long available, MemorySegment metadata, SteeringWire wire) {
             this.branch = branch;
             this.available = available;
-            this.recipe = recipe;
+            this.metadata = metadata;
+            this.wire = wire;
         }
         private void requireActive() {
             if (Thread.currentThread() != owner || !active)
@@ -72,7 +75,16 @@ public final class SteeringProgramWire {
         @Override
         public SteeringRecipe.Axes recipe() {
             requireActive();
-            return recipe;
+            if (metadataFailure != null)
+                throw metadataFailure;
+            try {
+                if (recipe == null)
+                    recipe = readRecipe(metadata, wire::readKey);
+                return recipe;
+            } catch (SteeringWire.Failure refused) {
+                metadataFailure = refused;
+                throw refused;
+            }
         }
         @Override
         public long remainingWork() {
@@ -96,12 +108,13 @@ public final class SteeringProgramWire {
         }
     }
 
-    private int acquire(MemorySegment user, long branch, long remaining, MemorySegment spent,
-                        MemorySegment issue, MemorySegment output) {
+    private int acquire(MemorySegment user, long branch, MemorySegment metadata, long remaining,
+                        MemorySegment spent, MemorySegment issue, MemorySegment output) {
         try {
             // Establish fixed output views before host work. No view allocation is
             // needed to record its debit in finally, including a host allocation failure.
             return acquireScoped(branch, remaining,
+                                 metadata.reinterpret(RgnSteeringRecipeInfo.sizeof()),
                                  spent.reinterpret(ValueLayout.JAVA_LONG.byteSize()),
                                  issue.reinterpret(ValueLayout.JAVA_INT.byteSize()),
                                  output.reinterpret(RgnSteeringExtendedComposition.sizeof()));
@@ -115,13 +128,15 @@ public final class SteeringProgramWire {
         }
     }
 
-    private int acquireScoped(long branch, long remaining, MemorySegment spent, MemorySegment issue,
-                              MemorySegment output) {
+    private int acquireScoped(long branch, long remaining, MemorySegment metadata,
+                              MemorySegment spent, MemorySegment issue, MemorySegment output) {
         Scope scope = null;
         try {
-            scope = new Scope(branch, remaining, snapshot.choice(branch));
+            scope = new Scope(branch, remaining, metadata, wire);
             var acquired = Objects.requireNonNull(source.acquire(scope),
                                                   "Missing steering observation result");
+            if (scope.metadataFailure != null)
+                throw scope.metadataFailure;
             issue.set(ValueLayout.JAVA_INT, 0, SteeringWire.issue(acquired.issue()));
             if (acquired.status() == Status.READY) {
                 if (acquired.composition() == null) {
@@ -138,6 +153,10 @@ public final class SteeringProgramWire {
             return NativeStatus.encode(refused.status);
         } catch (Throwable thrown) {
             failure = thrown;
+            if (scope != null && scope.metadataFailure != null) {
+                issue.set(ValueLayout.JAVA_INT, 0, SteeringWire.issue(scope.metadataFailure.issue));
+                return NativeStatus.encode(scope.metadataFailure.status);
+            }
             issue.set(ValueLayout.JAVA_INT, 0, SteeringWire.issue(Issue.NONE));
             return NativeStatus.encode(thrown instanceof OutOfMemoryError
                                            ? Status.ALLOCATION_FAILURE
@@ -149,23 +168,33 @@ public final class SteeringProgramWire {
         }
     }
 
-    public static Evaluation compose(MemorySegment program, Snapshot snapshot, Input input,
-                                     ObservationSource source, SpringSettings spring) {
+    /** One call arena/wire; keep this instance and all output buffers until the downcall returns. */
+    public static SteeringProgramWire open(Arena call, SteeringWire wire,
+                                           ObservationSource source) {
+        var codec = new SteeringProgramWire(wire, Objects.requireNonNull(source));
+        codec.descriptor = RgnSteeringDataSource.allocate(wire);
+        RgnSteeringDataSource.acquire(codec.descriptor,
+                                      RgnAcquireSteeringData.allocate(codec::acquire, call));
+        return codec;
+    }
+    public MemorySegment descriptor() {
+        return descriptor;
+    }
+    public Optional<Throwable> callbackFailure() {
+        return Optional.ofNullable(failure);
+    }
+    public static Evaluation compose(MemorySegment program, Input input, ObservationSource source,
+                                     SpringSettings spring) {
         Objects.requireNonNull(source);
         return SteeringWire.withWire(
             input,
             (wire, request)
                 -> {
                 try (var callbacks = Arena.ofConfined()) {
-                    var acquisition = new SteeringProgramWire(wire, snapshot, source);
-                    var observations = RgnSteeringProgramObservations.allocate(wire);
-                    RgnSteeringProgramObservations.choiceCount(observations, snapshot.choices());
-                    RgnSteeringProgramObservations.acquire(
-                        observations,
-                        RgnAcquireSteeringObservation.allocate(acquisition::acquire, callbacks));
+                    var acquisition = open(callbacks, wire, source);
                     var output = RgnSteeringSelectionReport.allocate(wire);
-                    var status = NativeStatus.decode(RgnNative.rgnSteeringProgramCompose(
-                        program, request, observations,
+                    var status = NativeStatus.decode(RgnNative.rgnSteeringProgramComposeSource(
+                        program, request, acquisition.descriptor(),
                         spring == null ? MemorySegment.NULL : wire.springSettings(spring), output));
                     return new Evaluation(
                         SteeringWire.readExtended(
@@ -173,7 +202,7 @@ public final class SteeringProgramWire {
                         RgnSteeringSelectionReport.hasBranch(output) == 0
                             ? OptionalLong.empty()
                             : OptionalLong.of(RgnSteeringSelectionReport.branch(output)),
-                        Optional.ofNullable(acquisition.failure));
+                        acquisition.callbackFailure());
                 }
             },
             refused
@@ -192,19 +221,24 @@ public final class SteeringProgramWire {
         String key(MemorySegment value);
     }
     public static SteeringRecipe.Axes readRecipe(MemorySegment input, InspectionBudget budget) {
+        return readRecipe(input, budget::key);
+    }
+    private static SteeringRecipe.Axes readRecipe(MemorySegment input,
+                                                  Function<MemorySegment, String> reader) {
         int normal = RgnSteeringRecipeInfo.normalVelocity(input);
         if (normal < 0 || normal > 1 || RgnSteeringRecipeInfo.reserved(input) != 0)
             throw new LinkageError("Invalid native recipe flags");
-        return new SteeringRecipe.Axes(key(RgnSteeringRecipeInfo.radial(input), budget),
-                                       key(RgnSteeringRecipeInfo.tangential(input), budget),
-                                       key(RgnSteeringRecipeInfo.linear(input), budget),
-                                       key(RgnSteeringRecipeInfo.normal(input), budget),
-                                       key(RgnSteeringRecipeInfo.facing(input), budget),
-                                       key(RgnSteeringRecipeInfo.drive(input), budget),
+        return new SteeringRecipe.Axes(key(RgnSteeringRecipeInfo.radial(input), reader),
+                                       key(RgnSteeringRecipeInfo.tangential(input), reader),
+                                       key(RgnSteeringRecipeInfo.linear(input), reader),
+                                       key(RgnSteeringRecipeInfo.normal(input), reader),
+                                       key(RgnSteeringRecipeInfo.facing(input), reader),
+                                       key(RgnSteeringRecipeInfo.drive(input), reader),
                                        normal != 0);
     }
-    private static Optional<String> key(MemorySegment input, InspectionBudget budget) {
-        var value = budget.key(input);
+    private static Optional<String> key(MemorySegment input,
+                                        Function<MemorySegment, String> reader) {
+        var value = reader.apply(input);
         return value.isEmpty() ? Optional.empty() : Optional.of(value);
     }
     private static void inspected(int code) {

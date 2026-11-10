@@ -2823,3 +2823,44 @@ prouve pas la grammaire Java : les compilations JDK 25 restent obligatoires.
 [Contrat](kernel.md#java-profile-steering-choice),
 [qualification et limites](build.md#java-profile-steering-choice).
 Préparation/continuation programme Java et DSL global restent les travaux suivants.
+
+
+<a id="steering-selected-data-source"></a>
+## Données du choix de steering — T172 P35c2d3a
+
+Contexte : SteeringObservationSource C++ reçoit déjà la recette choisie, alors
+que l'ancien callback C ne transmettait que branche et crédits. Copier le
+programme entier pour chaque phase Java aurait ajouté une forêt et des tables
+sans nécessité. Le kernel et son sélecteur ne changent pas.
+
+Décision : RgnSteeringDataSource (user/acquire) et RgnAcquireSteeringData donnent
+au callback la vue RgnSteeringRecipeInfo de la recette réellement reçue par
+l'adaptateur natif. Cinq exports Source additifs partagent les opérations de
+préférence, préparation et continuation existantes. ProgramSource est une
+alternative fermée absent/ancien/nouveau descripteur ; les consommateurs C
+anciens conservent leur cardinalité et leurs signatures ABI 5. Aucun champ
+réservé détourné, nouvel owner d'exécution ou getter réentrant.
+
+La vue recette ne vit que pendant l'acquisition. Sorties/contexte vivent jusqu'au
+retour du downcall ; SteeringProgramWire conserve la même arène/wire. Java copie
+les six axes seulement si Acquisition.recipe est demandé : O(K) temps et octets
+logiques pour K octets de clés choisies, copie mémorisée dans ce scope. Les caps
+maximumKeyBytes/maximumWireBytes s'appliquent avant allocation ; refus mémorisé
+même si le callback intercepte l'exception. Débit hôte conservé au refus, toutes
+les exceptions d'upcall contenues. Les objets VM/stubs fixes ne sont pas une
+mesure RSS, ni les crédits une mesure CPU. L'adaptation native est O(1), état
+fixe/six axes, sans allocation de métadonnées ou scan des choix inactifs.
+
+Alternatives exclues : TLS/current-recipe getter (état implicite et réentrance),
+cache/inspection de la forêt entière (O(N+C), versions et quotas supplémentaires),
+rupture ABI alors qu'un ajout suffit. Les anciens exports restent consommés et
+qualifiés ; les garder ne constitue pas un moteur concurrent.
+
+Trois travaux indépendants revérifiés le 10 novembre 2026 :
+[Oracle Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour l'ABI, les scopes et le confinement des exceptions ;
+[WG21 variant](https://eel.is/c++draft/variant) pour les alternatives détenues ;
+[Abrahams](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html)
+pour invariants/publication au refus. Ces sources soutiennent le transport,
+pas une nouvelle stratégie de navigation. Les API physiques publiques Java
+restent la prochaine unité de P35c2d3.
