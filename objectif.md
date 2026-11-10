@@ -148,155 +148,78 @@ restent ceux des documents propriétaires, pas une nouvelle architecture) :
 | Catalogue/sélection | MovementCatalogueBuilder, NavigationConfigurationBuilder | NavigationProfile.Builder.movements | Capture native disponible ; vocabulaire de famille à composer |
 | Routing/réparation | NavigationProfile et registres/NavigationBuilder | ProfileRouting et sessions | Sous-chaîne native et façade ciblée C/Java qualifiées ; composition générale restante |
 | Smoothing | SmoothingSettings.chain et SmoothingRegistry | Parameters/ProfileSmoothing et Settings | Sous-chaîne native then et façade ciblée C/Java qualifiées |
-| Steering/gardes | NavigationProfileBuilder::Steering, SteeringRecipeBuilder, SteeringGuardBuilder et sélecteur | ProfileSteering, SteeringRecipe, SteeringGuard, SteeringPhase | Trois blocs natifs/C/Java, programme imposé par profil natif, owner et couches C qualifiés ; acquisition physique C et façade Java restantes |
+| Steering/gardes | NavigationProfileBuilder::Steering, SteeringRecipeBuilder, SteeringGuardBuilder et sélecteur | ProfileSteering, SteeringRecipe, SteeringGuard, SteeringPhase | Trois blocs natifs/C/Java, programme natif et son transport C complet qualifiés (owner/couches/physique) ; façade Java du programme restante |
 | Réalisation/évitement | MovementExecution/PathFollowing/AvoidancePhase | ouvertures/continuations/reçus | Préférence distincte de faisabilité |
 | Monde/but/reprise | builders/sessions/régions | quatre chaînes rgn/dsl et services régionaux | Chaîne générale encore absente |
 
-### Action courante — P35c2c : acquisition physique C du programme
+### Action courante — P35c2d : façade Java propriétaire et chaînage du programme
 
-Contexte U06/U19/U25 : programme C++ possédé, profil natif autoritaire et
-SteeringProgramQuery sont déjà qualifiés en Ground/Volume. Son
-[owner C/préférence acquise](docs/kernel.md#steering-program-transport), puis son
-[choix dans les couches de profils C](docs/kernel.md#profile-steering-choice-transport)
-sont disponibles ; [décisions/sources](docs/architecture.md#profile-steering-choice-transport)
-et [preuves Windows/Linux](docs/build.md#profile-steering-choice-transport)
-sont archivées. Le grand DSL découle toujours du C++. Backlog global 17/22.
+Contexte U04/U06/U19/U25 : le programme est défini d'abord en C++, possédé et
+imposé par son profil, puis exposé par
+[owner/préférence C](docs/kernel.md#steering-program-transport),
+[couches de profils C](docs/kernel.md#profile-steering-choice-transport) et
+[préparation/continuation physique C](docs/kernel.md#steering-program-phase-transport).
+[Décisions et sources](docs/architecture.md#steering-program-phase-transport),
+[preuves ciblées Windows/Linux](docs/build.md#steering-program-phase-transport)
+sont archivées. Les quatre vrais downcalls FFM physiques passent en direct/paquet ;
+ce n'est pas encore une façade publique Java. Le périmètre global reste 17/22.
 
-Écart à fermer : une préférence et un profil programme C ne donnent pas encore
-accès à sa préparation/continuation physique acquise. Les anciens intents
-isolés restent refusés, ce qui est qualifié ; leur refus ne termine pas la
-réalisation. Exposer le programme via les owners et MovementExecution existants,
-puis sa façade/son chaînage Java. Aucun nouveau kernel/solveur/autorité.
+Écart à fermer : exposer le programme avec son vrai owner et la même composition
+native dans les familles/chaînes Java, les couches common/profile/request et
+la préférence/préparation/continuation Ground/Volume. La façade doit rester
+lisible et complète, sans calcul/validation/sélection concurrents ni nouvelle
+autorité. Le grand DSL reste fondé sur C++ ; une opération sémantique absente
+du contrat natif doit d'abord y être définie, pas inventée seulement en Java.
 
-Audit de départ dans steering_phase.cpp :
-- decodePhaseComposition traite sélection ad hoc et recette fixe ; le nouveau
-  source ProgramObservations existe déjà dans steering_program.cpp et dérive du
-  SteeringObservationSource natif. Ne pas ajouter un second source équivalent.
-- preparePhase et continuePhase construisent/réutilisent SteeringHostWorld,
-  RgnPlan et la configuration effective. Le builder natif accepte déjà
-  SteeringRequest/SteeringProgramQuery ; préserver l'unique sélection/acquisition
-  du programme configuré, pas un pré-bind puis composition isolée qui le contourne.
-- La continuation retient une configuration et ses quotas dans
-  SteeringHostWorld::Continuation. Choix programme et grant doivent suivre ce
-  même propriétaire, avec nouvelles observations et mêmes révisions/arrêts.
-- writePreparation et les wrappers de rapports sélectionnés doivent conserver
-  branche/refus/travail même si acquire échoue avant epoch. Auditer leurs
-  conditions de publication, ne pas inférer une absence de sélection d'un epoch
-  absent. Les contrôles natifs de réentrance/monde périmé restent obligatoires.
-- Les exports de recette standalone/profil et leurs consommateurs sont les
-  régressions directes ; les nouveaux types/profils C sont déjà additifs ABI 5.
+Audit initial lu dans les sources :
+- SteeringRecipe est un contrat AutoCloseable de famille avec limites/axes/
+  rapport et builder de valeurs ; NativeSteeringRecipe possède handle/thread,
+  snapshot, Borrow et Share, sans FFM dans les contrats publics.
+- ProfileSteering n'a que recipe/avoidance/end ; NavigationSections stocke
+  Optional<SteeringRecipe> et son inspection Optional<SteeringRecipe.Axes>.
+  Ce modèle doit représenter le même choix entier que SteeringChoice C++, pas
+  faire passer un programme pour une recette ou fusionner ses branches.
+- NativeNavigationProfile possède déjà capture, résolution, pins de recettes
+  et scopes d'arènes. Les codecs de sections et composition sélectionnent
+  encore les anciens exports fixes. Réutiliser ces parcours/permissions/
+  provenances et migrer leurs consommateurs ensemble, sans nouveau résolveur.
+- SteeringGuard est un arbre immuable de données Java. Il ne possède pas un
+  handle SteeringGuards natif ; réutiliser son encodage borné de forêt sans
+  évaluateur Java, parcours récursif non borné ou AST parallèle au runtime C++.
+- NativeSteeringPhase/SteeringPhase savent déjà préparer/continuer les recettes,
+  retenir les callbacks physiques, observer le frontier et appliquer les reçus.
+  Les exports programme gardent le choix dans la configuration ; leurs
+  continuations ne prennent aucun nouveau handle ni nouveau grant.
 
 Prochaine réalisation :
-1. Lire ensemble prepare/continue/decode/writePreparation, les overloads natifs,
-   les holders d'observations/recettes et les fixtures de réalisation Ground/
-   Volume. Définir le protocole C additif minimal, alternatives/limites et
-   trois sources primaires indépendantes avant code ; pas de nouvelle validation
-   utilisateur. Préserver les layouts/symboles existants.
-2. Consommer le programme configuré et son query/source natif dans les mêmes
-   chemins de préparation/continuation. Acquisition d'une seule branche,
-   mêmes callbacks physiques/certificats/mouvements hôtes et quotas. Le source
-   de données ne choisit pas la branche et ne renouvelle pas un grant.
-3. Définir les durées de vie : callback/contexte/buffers jusqu'au retour du
-   downcall, binding natif possédé ensuite, choix retenu par la configuration
-   effective. Fermeture des programmes/profils sources avant continuation,
-   sans conserver un pointeur vers un handle C fermé.
-4. Déclarer cinq catégories de tests ciblées dans tools/test/DEVELOPMENT.md :
-   réalisation standalone/profil, données/refus/branches inactives, ownership/
-   threads/réentrance, ressources/grant, continuation et arrêt observé. Couvrir
-   Ground et Volume, source manquant/exception/épuisement, monde devenu périmé,
-   refus avant epoch, aucune nouvelle autorité ni fallback de branche caché.
-5. Régénérer FFM pour tout ajout public, vérifier signatures/layouts et vrais
-   downcalls/upcalls Windows/Linux, régressions C et JVM directement concernées,
-   direct/paquet réutilisé. Aucun rebuild/campagne générale du kernel sans
-   changement qui le justifie. Archiver preuves/décisions dans docs/, commit/push,
-   puis remplacer ce bloc par la prochaine action du même contrat.
-
-Suite impérative : façade Java propriétaire du programme et raccord de ses
-choix aux familles/chaînes existantes, avec le même contrôle public que C++ et
-les scopes/pins/codecs existants. Gardes Java = arbres de données, pas un owner
-SteeringGuards natif déjà disponible. Aucun calcul/sélecteur ajouté en Java.
-La parité doit couvrir préférence ET préparation/continuation physique, pas
-seulement une sonde FFM interne ou un profil que le DSL ne peut pas consommer.
-
-#### Décision P35c2c — query native dans la phase existante
-
-Quatre exports additifs : ProgramPreparePhase standalone (handle fourni),
-ProfilePrepareSteeringProgramPhase (choix configuré uniquement), puis
-ProgramContinuePhase et ProgramContinueProfilePhase (choix déjà retenu, aucun
-nouveau handle). Même RgnPlan, SteeringHostWorld, callbacks, rapports et grant.
-Aucun layout ABI 5 existant ne change. Une continuation ne peut remplacer le
-programme ni revenir à une recette libre.
-
-Le standalone doit fixer ses settings AVANT l'acquisition. Nouveau DTO
-RgnSteeringResponseSettings : pointeurs spring, planeResponseTime,
-rendezvousResponseTime, complétant les champs existants du SteeringInput.
-Le profil conserve ses settings résolus ; la continuation ses settings retenus.
-L'extension de composition d'une branche ne peut changer ces réponses physiques.
-ProgramObservations reçoit optionnellement le SteeringSettings attendu et
-vérifie les réponses avant son bind. Le helper de comparaison actuel est partagé
-avec les phases fixes. Les préférences standalone existantes gardent leur
-contrat ; seule la nouvelle phase programme impose sa configuration préalable.
-
-prepare/continue acceptent en interne le source programme en alternative aux
-intents existants. Les entrées simples gardent leur décodage. La branche programme
-crée le même ProgramObservations, passe SteeringProgramQuery directement au
-NavigationBuilder, et laisse le programme configuré sélectionner/bind une seule
-fois sous le même grant. Pas de sélection en transport, pré-bind puis injection
-d'une composition libre ou resélection pour copier les diagnostics.
-
-La résolution du standalone programme dépense elle aussi le grant de phase,
-sans appeler le résolveur de commodité à budget séparé. Sa limite de validation
-des clés est dérivée des métadonnées immuables déjà possédées (clé structurelle
-de routing et maximum des recettes) ; chaque clé acquise continue à respecter
-le maximumKeyBytes public du SteeringInput dans le décodeur. Pas d'augmentation
-du grant, copie de clés ou parcours des branches pour calculer cette limite.
-
-Le standalone partage son programme dans sa configuration avant appel natif.
-La continuation conserve cette configuration déjà immuable ; profil, handles,
-callbacks et DTO sources peuvent être fermés après chaque downcall. Le binding
-possède les observations nécessaires ensuite ; le source/context et tous les
-pointeurs wire restent vivants jusqu'au retour du downcall. Pas de source stocké
-dans l'exécution. Corps/certificats/observations/permis restent ceux du propriétaire
-existant, sans substitution d'autorité, reset de grant ou retry caché.
-
-writePreparation écrit les diagnostics si epoch, branche OU configuration présents ; copie
-l'index natif dans le rapport sélectionné même au refus avant epoch. Une erreur
-du source a un coût réel et reste un refus de la branche choisie. En continuation,
-le refus du builder natif doit produire son arrêt/proposal habituel sur le même
-owner, sans le reconstruire. Le refus positionne interruptionRequested ;
-l'émission de la commande Stop reste un Propose explicite, suivi du reçu d'arrêt
-observé. Ne pas ajouter de Propose implicite dans le transport de continuation. Absence de descripteur reste un input invalide ;
-descripteur avec callback absent passe par la query et son refus contrôlé.
-
-Les nouveaux wrappers contrôlent busy avant toute mutation de sortie. Anciennes
-entrées et leurs règles restent compatibles. Les callbacks physiques sont
-retirés après l'appel, avec le mécanisme existant. Un monde publié périmé est
-refusé avant acquisition ; une preuve hôte d'une autre révision refuse la phase.
-Le monde C est sérialisé et sa révision change via PublishWorld hors appel actif ;
-ne pas annoncer un observateur de monde hôte implicite pendant acquire.
-
-Complexités propres : adaptation source/variant O(1) temps/état, aucun tableau
-de branches ni second parcours de N gardes/C recettes. Le coût O(N+K) de sélection/
-décodage, le travail externe déclaré, la validation physique et ses allocations
-restent débités par leurs mécanismes existants. Retenir une configuration partage
-ses payloads, hors coût fixe du holder et copies de settings déjà existants.
-
-Alternatives exclues : pré-bind avant le builder physique (dédouble sélection/
-contourne son contrat), source/owner parallèle, copie de programmes par phase,
-settings physiques dérivés silencieusement de la branche, remplacement du handle
-en continuation, réutilisation de réservés ABI ou réinitialisation des crédits.
-Le petit DTO de réponses complète un trou du wire existant ; il ne duplique pas
-les vitesses/caps du SteeringInput ni le bloc complet du profil.
-
-Sources primaires indépendantes revérifiées le 10 novembre avant code :
-- [WG21 N4861 variant](https://timsong-cpp.github.io/cppwp/n4861/variant) :
-  alternative typée/durée de vie ; la query reste l'alternative du contrat natif.
-- [Stroustrup/Sutter I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
-  propriétaires et interfaces explicites ; pas d'autorité concurrente.
-- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
-  invariants et publication atomique ; dépenses déjà faites non remboursées.
-- [Oracle 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
-  ABI/scopes/upcalls et exceptions contenues ; vérifier génération et appels réels.
+1. Lire les contrats/owners/codecs ci-dessus et leurs tests ciblés, les limites
+   de wire/payload, règles Borrow/thread/close et travail externe de callbacks.
+   Définir la façade typée, ses alternatives/limites et trois sources primaires
+   indépendantes avant code. Architecture déléguée, pas de validation à redemander.
+2. Exposer construction/inspection/partage/fermeture du programme via ses vrais
+   owners C/C++. Les gardes et recettes sont acquises immédiatement sous quotas,
+   survivent aux builders/sources et ne restent pas des handles empruntés fermés.
+   Représenter le choix complet dans les mêmes sections/profils/requêtes et
+   sous-chaînes natives ; retrait cohérent des chemins remplacés.
+3. Exposer l'acquisition de données choisies par le kernel : callback reçoit
+   seulement branche/recette et crédit restant, retourne ses observations et
+   coût déclaré. Aucune décision de branche Java, encodage des branches inactives,
+   remboursement de crédits ou exception traversant un upcall. Scopes/pins/
+   buffers jusqu'au retour ; binding possédé ensuite. Limites/wire publics.
+4. Raccorder les mêmes préférences et opérations physiques C++ en standalone/
+   profil, puis continuation sur le choix déjà retenu après fermeture des
+   programmes/profils sources. Même SteeringPhase/autorité/frontier/grant/reçus.
+   Réponses physiques fixes, diagnostics de branche/refus/travail avant epoch,
+   permis récent, Propose et reçu de Stop explicites ; pas d'effet caché.
+5. Déclarer cinq catégories ciblées avant tests : valeurs/couches/ordre,
+   observations/erreurs/capacités, ownership/thread/réentrance, ressources,
+   physique/continuation Ground/Volume. Java direct ET paquet Windows/Linux,
+   régressions de recettes/profils/phases directement affectées. Pas de campagne
+   globale native, Studio/Paper, SDK neuf ou rapports implicites.
+6. Archiver décisions/preuves dans docs/, actualiser seulement les preuves
+   acquises et audit de couverture, commit/push segmentés puis remplacer ce bloc.
+   Une capacité présente dans FFM interne ne suffit pas à qualifier son contrat
+   Java public. Ne pas réduire T172 ou le backlog au seul programme de steering.
 
 ### Critères de fin et suite de T172
 
