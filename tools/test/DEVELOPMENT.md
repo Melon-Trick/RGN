@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P36d2, ajouter cinq catégories JVM NavigationContext : values, ownership,
+journeys, resources, epochs. Setup Ground/Volume partagé, snapshot de profil après
+fermeture, valeurs détenues, deux plans, fermetures/mutations refusées, exceptions
+et réentrance, thread, remplacement borné des stubs, wire/grants exacts puis moins
+un, versions/refus, trajets statiques et LPA* par intégration des commandes natives.
+Rejouer les cinq C du contexte, le layout/ABI C/FFM et les seules régressions Java
+NativePlan/session directement touchées, deux OS et arbres existants. Aucun test
+Studio/Paper ni nouveau paquet par défaut ; ces preuves ne ferment pas tout U25.
+
 Pour P36d1 côté C, cibler `^rgn[.]java-context-` : values, ownership, journeys,
 resources et epochs. Créer les vrais NavigationContext/AgentPlanRequest natifs,
 Ground/Volume, puis les RgnPlan existants ; tester partage du setup, fermeture de
