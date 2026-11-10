@@ -13472,3 +13472,14 @@ les layouts C ne changent pas. afterStop et ces owners ne sont pas encore expos�
 par la façade Java : la parité complète du grand chaînage reste ouverte.
 [Décisions, alternatives et sources](architecture.md#explicit-navigation-restart),
 [preuves](build.md#explicit-navigation-restart).
+
+
+<a id="profile-following-recovery-bindings"></a>
+## Parité de suivi/reprise C/Java
+
+Les sous-chaînes C++ Following/Execution déjà décrites ci-dessus sont maintenant
+exposées par les sections C et les façades Java de profil, sans autre contrôleur.
+Les rapports transmettent le choix de reprise et l'arrêt réellement observé ;
+ce diagnostic ne remplace pas la preuve possédée de NavigationStop. Les refus
+orientés/actuateur demeurent explicites. [Contrats et preuves ABI 6](build.md#profile-following-recovery-bindings),
+[décisions sourcées](architecture.md#profile-following-recovery-bindings).

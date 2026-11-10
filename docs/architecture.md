@@ -3446,3 +3446,83 @@ resolve. NativeProfileBuilder est resté inchangé. Les fixtures créent désorm
 un nouveau builder explicite, conservent WORK_LIMIT et les refus physiques,
 et vérifient aussi le refus de réutilisation du builder consommé.
 [Contrat, exemple et preuves ciblées](build.md#java-native-context-chain).
+
+
+<a id="profile-following-recovery-bindings"></a>
+## Suivi et reprise des profils C/Java — P36e1
+
+U19/U25 demandent des chaînes définies par le C++, puis des bindings complets.
+Le problème était un raccord manquant de Following/Execution dans le transport,
+pas un algorithme absent à réimplémenter en Java. Les owners et le résolveur
+C++ existants demeurent l'unique autorité ; les façades par famille acquièrent
+les valeurs de setup et les encodeurs convertissent seulement les données.
+
+
+Le raccord utilise `ComposeSections`/`ComposeSteering` et le lecteur de sections
+existant : Following et Execution deviennent des additions natives autorisées.
+Aucun endpoint par combinaison, résolveur ou contrôleur supplémentaire. Le bloc
+Following fournit explicitement ses limites de candidats et de publication ;
+le setup ajoute maximumFollowingWeights, indépendant du cap de capture hérité.
+La chaîne native copie clé, poids et axes ; les sections capturées concurrentes
+restent refusées par le builder. L'évitement Following n'a pas de setter dans
+ce proxy : il reste un paramètre du même bloc natif, pas une nouvelle autorité.
+
+La reprise est un champ optionnel **du bloc Execution entier**, dans les sections
+profil et requête existantes, sous la permission Execution actuelle. L'absence
+lors d'une substitution entière retire cette politique, conformément au résolveur
+natif ; aucun merge caché. Distance en unités monde, vitesse en unités monde/s,
+zéro littéral, continuations typées, booléens vérifiés. Le rapport transmet
+l'option recovery (action et stopObserved), avec le problème original déjà
+présent. Une décision stopThenReplan ne lance aucune nouvelle recherche.
+
+Décision ABI : passer explicitement de 5 à **6**, avec reprise par valeur dans
+RgnNavigationExecution et diagnostics dans RgnExecutionReport, et poids dans
+les limites/statistiques de composition. Régénérer FFM et recompiler les
+consommateurs ; le contrôle de version refuse une ancienne bibliothèque avant
+les accès DTO. Alternatives rejetées : écrire dans reserved sans version
+(ambiguïté), multiplier fonctions/getters par champ (surface et lectures non
+atomiques), ajouter un second owner de politique. Ce SDK en refonte n'a pas
+une compatibilité binaire de release à conserver ; aucune réussite ABI 5 n'est
+revendiquée pour ces nouveaux layouts.
+
+Sources indépendantes consultées le 10 novembre 2026 :
+- [C++ Core Guidelines, R.1/R.34](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii) :
+  ressources possédées et partagées explicitement. Justifie le raccord aux owners
+  et snapshots actuels, pas la validité d'une trajectoire ni un budget CPU.
+- [ROS 2 Control, représentation de trajectoire](https://control.ros.org/rolling/doc/ros2_controllers/joint_trajectory_controller/doc/trajectory.html) :
+  la continuité dépend des états/dérivées fournis et des capacités du contrôleur.
+  Justifie la séparation réglage/prédiction/effet ; ne prouve ni notre arrêt
+  appliqué, ni nos modèles hôtes, et aucun comportement ROS n'est importé.
+- [Libabigail, overview](https://sourceware.org/libabigail/manual/libabigail-overview.html) :
+  tailles/layouts des types exportés font partie de l'ABI. Justifie version
+  explicite et probes C/FFM ; ce document concerne ELF et ne certifie pas PE.
+  Nos probes sont donc exécutées séparément sur les deux OS.
+
+Qualification prévue avant code : cinq catégories dans tools/test/DEVELOPMENT.md,
+valeurs/origines/permissions ; ownership/copies ; parcours/reprise/reçus ; quotas
+exacts et insuffisants ; versions/capacités/refus. Les unités C puis JVM seront
+qualifiées séparément et archivées sans clore T172 ni les obligations globales.
+
+
+La réalisation conserve les deux anciens overloads Java de réglages communs ;
+les overloads ProfileFollowing.Parameters et NavigationSections.Execution sont
+les sous-chaînes du profil, comme leurs homologues C++. StagingLimits à trois
+arguments conserve la sémantique zéro nouveau poids ; son quatrième argument
+est explicite pour le nouveau choix. Les Java Lists sont copiées après le cap
+public, les chaînes restent immuables, puis le builder natif possède ses clés,
+poids et axes sous PMR. Aucun état d'agent ni callback n'entre dans le profil.
+
+Les axes orientés gardent leurs restrictions natives : sans stratégie linéaire,
+lookAheadDistance et maximumLookAheadPhases valent zéro, aucun pont de reprise ;
+les combinaisons incompatibles sont refusées. Le contexte C/Java sans callbacks
+orientés refuse toujours ce profil. Ces refus sont testés, pas remplacés par des
+promesses de capacité. Le test Java d'actionneur refuse RETARGET ; le kernel
+conserve UNSUPPORTED comme problème d'origine et réalise l'arrêt demandé.
+
+`stopObserved` est un diagnostic transmis depuis le reçu natif, pas un jeton
+Java permettant de fabriquer une preuve pour afterStop. Les nouveaux blocs
+couvrent profil et requêtes autorisées ; l'entrée commune historique n'expose
+pas encore la politique de reprise complète. Ne pas attribuer une provenance
+commune à un choix de profil. afterStop, cette entrée commune, le contexte
+mixte/orienté et le reste du grand DSL gardent leurs écarts propres.
+[Qualification ciblée](build.md#profile-following-recovery-bindings).

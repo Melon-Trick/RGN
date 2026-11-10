@@ -39,8 +39,9 @@ d'arrêt. Le [raccord en phase](docs/kernel.md#engaged-phase-retarget) corrige
 les modèles autorisés sous la même autorité et la même échéance. Le
 [redémarrage explicite C++](docs/kernel.md#explicit-navigation-restart) compose une
 nouvelle requête possédée depuis un arrêt confirmé, avec validation du connector
-et admission distincte. Les capacités protégées/poses et la parité de ces nouvelles
-chaînes Java restent ouvertes.
+et admission distincte. Le [suivi/reprise de profil C/Java](docs/build.md#profile-following-recovery-bindings)
+expose les sous-chaînes natives et leurs diagnostics, avec ABI 6 explicite.
+Le raccord afterStop et les contextes mixtes/orientés restent ouverts.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)

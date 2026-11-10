@@ -10102,3 +10102,82 @@ par cette nouvelle chaîne. Les services Java directs déjà disponibles restent
 actifs. Les sous-chaînes following/execution/recovery natives et la parité complète
 restent à raccorder ; ce lot ne ferme ni T172 ni les cinq obligations globales
 (remaining 17/22). Steering utilisateur, licences et intégrations conservés.
+
+
+<a id="profile-following-recovery-bindings"></a>
+## Suivi/reprise du profil et diagnostics C/Java — P36e1
+
+Le 10 novembre 2026, Following/Execution sont raccordés aux mêmes sous-chaînes
+NavigationProfileBuilder via les sections C existantes. Java expose
+`following(ProfileFollowing.Parameters).linear(...).weights(...).axes(...)
+.guideRecovery(...).end()` et
+`execution(NavigationSections.Execution).recovery(...).end()`.
+Les overloads anciens règlent toujours le niveau commun. Aucune logique de
+navigation/récupération n'est copiée en Java. [Décision, alternatives et sources](architecture.md#profile-following-recovery-bindings).
+
+**ABI courante : 6.** Les DTO RgnNavigationExecution, RgnExecutionReport,
+RgnNavigationCompositionLimits et RgnNavigationCompositionReport ont changé.
+Les anciennes preuves ABI 5 des sections historiques restent historiques ;
+elles ne qualifient pas ces nouveaux layouts. Recompiler les consommateurs C,
+régénérer FFM et utiliser le JAR avec la bibliothèque de même ABI. Le contrôle
+NativeLibrary refuse une bibliothèque ABI 5 avant l'accès aux records. Aucun
+nouvel artefact SDK n'est publié et aucun ancien paquet n'est présenté comme
+compatible avec ces DTO.
+
+Le bloc Execution optionne NavigationRecoverySettings par valeur : enveloppe
+position/vitesse, afterDeviation, afterStaleInput et rejoinDuringPhase. Il
+utilise la permission Execution existante. Une substitution entière avec reprise
+absente la retire ; les snapshots principal et réparable conservent les origines
+réelles. Le rapport natif/Java transmet l'action et stopObserved, en conservant
+le problème initial (DEVIATION, source STALE, actionneur UNSUPPORTED). Un reçu
+inconnu conserve l'autorité et la commande, ne prouve aucun arrêt et n'est pas
+une autorisation de resoumettre l'effet. Seul le reçu appliqué d'interruption
+rend stopObserved vrai. STOP_THEN_REPLAN ne lance aucune recherche/admission.
+
+Les cinq catégories nouvelles sont définies avant code dans
+[le périmètre de développement](../tools/test/DEVELOPMENT.md) : valeurs/origines/
+permissions, ownership, parcours/reprise/reçus, quotas, versions/capacités/refus.
+Le banc JVM ajoute cinq tâches testProfileRecovery{Values,Ownership,Journeys,
+Resources,Epochs}Java, intégrées à check. Il utilise les mêmes fixtures Ground/
+Volume et l'actionneur d'intégration existant : les reçus de déplacement viennent
+de l'intégration des accélérations, jamais de l'affectation de la destination.
+Le retarget est réellement proposé par le kernel, puis refusé par cet actionneur
+sans support ; son arrêt est réellement appliqué sous la même autorité. Les cas
+de reprise font BEGIN puis ADVANCE intégré avant la perturbation : la vitesse
+observée est non nulle et l'interruption intègre un vrai freinage. Après ce
+renforcement, seules Journeys/Epochs sont relancées sur chaque OS et passent.
+
+Preuves Windows x64 et Linux x64 : **43 entrées distinctes par OS**
+(12 C, 16 JVM, 15 natives directes).
+
+- C : cinq rgn.java-section-request-* enrichis (composition native, copie de
+  clés/poids, deux snapshots, permissions, refus invalides et frontières exactes),
+  cinq rgn.java-context-*, rgn.java-ground-contract et rgn.java-volume-contract.
+- JVM : cinq testProfileRecovery*Java, testNativeAbiJava,
+  testProfileCompositionJava, testSectionRequestJava, cinq testNavigationContext*
+  Java, testGroundJava, testGroundSessionJava et testVolumeJava.
+- Natif direct : cinq rgn.navigation-profile-following-*, cinq
+  rgn.navigation-recovery-policy-* et cinq rgn.navigation-retarget-*.
+
+Le profil de référence suivant/reprise consomme **187 crédits**, **1 238 octets
+wire Java** et **1 472 octets au pic du staging natif** sur chaque OS. Les trois
+bornes exactes passent et chaque borne moins un refuse, sans profil publié.
+Trois poids passent, deux/zéro autorisés refusent. Ce sont des compteurs de
+ressources définis, pas une mesure CPU/RSS. Les anciens crédits de contextes
+Ground/Volume restent identiques dans leurs régressions directes.
+
+Les probes C/FFM comparent tailles, alignements et offsets, dont les quatre
+nouveaux layouts de reprise/Execution, et la bibliothèque incompatible est
+refusée. Jextract 25 et JDK 25 déjà présents sont réutilisés sur chaque OS.
+Clang-format 22.1.8 : 476 fichiers RGN conformes. Audit nommage ciblé : 6/6
+chemins C/C++ modifiés parsés, aucun diagnostic ; 426 chemins hors périmètre,
+aucune couverture globale revendiquée. Java formaté avec conservation des
+tokens/idempotence ; types qualifiés uniquement dans imports ou par owner
+imbriqué importé. Steering utilisateur préservé.
+
+Limites : les blocs nouveaux couvrent profil et requêtes autorisées ; l'entrée
+commune historique n'expose pas encore la politique de reprise complète. Aucun
+choix de profil n'est annoncé comme origine commune. Pas de campagne globale
+Studio/Paper, pas de publication de paquet, aucun gain de performance annoncé.
+Le contexte mixte/orienté et afterStop
+restent ouverts. Cette unité ne clôt ni T172 ni les cinq obligations globales.

@@ -4135,3 +4135,12 @@ Cinq catégories avant implémentation :
 Régressions directes : contrats composition/sections/contexte, exécution et
 layout ABI touchés, deux OS. Pas de campagne Studio/Paper globale. Une preuve
 C seule n'est pas une preuve de façade JVM ; noter distinctement les résultats.
+
+
+Résultat P36e1 (10 novembre 2026) : 43 entrées distinctes par OS qualifiées,
+12 C + 16 JVM + 15 natives directes, [détail et bornes](../../docs/build.md#profile-following-recovery-bindings).
+Les catégories Journeys/Epochs de reprise font d'abord avancer le corps à une
+vitesse mesurée non nulle, puis perturbent l'observation et intègrent son freinage.
+Le dernier renforcement de ces deux catégories est requalifié seul sur chaque
+OS ; il ne déclenche pas une répétition de campagne globale. Check inclut les
+cinq nouvelles catégories et NativeAbi (dépendances vérifiées par dry-run).

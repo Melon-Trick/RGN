@@ -1,6 +1,11 @@
 # Travail restant — refonte depuis zéro
 
-État du 5 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
+Le [raccord des sous-chaînes suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings)
+est qualifié dans son périmètre. ABI 6 explicite ; afterStop et les contextes
+mixtes/orientés et l'entrée commune complète de reprise restent ouverts.
+Le compteur global reste **17/22**.
+
+État du 10 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
 Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 

@@ -10,155 +10,112 @@ unité ne ferme ni cet objectif ni une obligation globale non démontrée.
 
 ### Contexte et résultat visé
 
-U19/U25 imposent les grands chaînages définis d'abord en C++, puis exposés par
-les vrais bindings Java : corps hôte, mouvements sélectionnés, routing/réparation,
-smoothing ordonné, steering/gardes/axes, évitement, reprise, limites et ouverture
-agent/monde/but. U04/U07 gardent configuration commune/par profil et quotas
-publics ; U20 garde mouvements et requêtes physiques chez l'hôte. Java expose
-ces contrats natifs ; aucune navigation, décision physique ou stratégie copiée.
+U19/U25 demandent les grands chaînages définis d'abord en C++, puis exposés par
+les vrais bindings Java : corps/mouvements, routing/réparation, smoothing,
+steering/gardes/axes, évitement/reprise, limites et agent/monde/but. U04/U07 gardent
+configurations publiques commune/par profil et ressources bornées. U20 garde
+les descriptions de mouvements et requêtes physiques chez l'hôte. Java compose
+et transporte ces contrats, sans algorithme ni autorité de navigation copiés.
 
-Les contrats présents et leur qualification appartiennent à :
-[profils/suivi C++](docs/kernel.md#native-profile-following-chain),
+Les contrats/propriétaires présents appartiennent aux docs :
+[profil C++](docs/kernel.md#native-profile-following-chain),
 [requête native](docs/kernel.md#native-agent-request),
-[contexte capturé C++](docs/kernel.md#native-navigation-context),
-[reprise](docs/kernel.md#native-recovery-policy),
-[suffixe engagé](docs/kernel.md#engaged-phase-retarget),
-[requête après arrêt](docs/kernel.md#explicit-navigation-restart),
-[transport C](docs/build.md#native-context-transport),
-[chaîne Java de contexte/requête](docs/build.md#java-native-context-chain) et
-[ses décisions sourcées](docs/architecture.md#java-native-context-chain).
+[contexte capturé](docs/kernel.md#native-navigation-context),
+[chaîne Java de contexte/requête](docs/build.md#java-native-context-chain),
+[suivi/reprise de profil C/Java et ABI 6](docs/build.md#profile-following-recovery-bindings),
+[décisions de ce raccord](docs/architecture.md#profile-following-recovery-bindings),
+[reprise native](docs/kernel.md#native-recovery-policy),
+[suffixe engagé](docs/kernel.md#engaged-phase-retarget) et
+[redémarrage explicite C++](docs/kernel.md#explicit-navigation-restart).
+Les nouveaux blocs couvrent le niveau profil et les requêtes autorisées ;
+l'entrée commune historique n'expose pas encore la politique de reprise complète.
+Ce raccord commun reste à traiter dans T172 avec les autres écarts, sans
+attribuer artificiellement une origine commune à un choix de profil.
 Le grand chaînage complet, sa parité et le produit entier restent l'objectif.
 remaining.md reste 17/22 ; une tranche ne ferme pas les cinq obligations larges.
 
-### Action courante — P36e1 — suivi/reprise du profil et diagnostics C/Java
+### Action courante — P36e2 — preuve d'arrêt possédée et afterStop C/Java
 
 #### Problème à résoudre
 
-Les requêtes Java composent désormais les vrais owners C++ et les profils
-résolus. La composition de profil dans navigation_profile.cpp ne raccorde pas
-encore les nouveaux proxies C++ Following et Execution/recovery. Les entrées
-Java following/settings et les sections C existantes ne prouvent pas à elles
-seules la parité de ces sous-chaînes possédées. NavigationRecoverySettings et
-les diagnostics recovery du kernel n'ont pas encore leur surface C/Java complète.
+C++ possède NavigationStop et AgentPlanRequest.afterStop : une preuve scellée
+vient de MovementExecution.stopped() ou NavigationSession.stopped(), puis une
+nouvelle requête peut choisir ses entrées canoniques, son connector et ses grants.
+La chaîne C/Java de contexte/requête n'expose pas encore ce contrat. Son diagnostic
+recovery.stopObserved n'est pas cette preuve et ne doit pas pouvoir la fabriquer.
+Les anciennes entrées régionales ou reanchorFromStop ne couvrent pas l'ouverture
+autonome d'une nouvelle requête native possédée.
 
-Il faut relier ces contrats, avec les mêmes origines/permissions, quotas,
-seuils et réalisations physiques, sans ajouter un résolveur ou contrôleur Java.
-L'arrêt/replanification ne doit pas devenir une promesse de déplacement tant
-que ses entrées et la preuve d'arrêt ne sont pas exposées. afterStop et le
-contexte mixte/orienté gardent leurs propres écarts à combler ; une sélection
-fluide seule ne les ferme pas.
+Relier le contrat existant jusqu'aux bindings, sans renouvellement implicite de
+budget/admission et sans conserver une ancienne exécution vivante par commodité.
+Le contexte mixte/orienté et les autres écarts du DSL gardent leur périmètre ;
+une nouvelle méthode ne les clôt pas à elle seule.
+
+#### Audit initial constaté
+
+NavigationStop est une valeur scellée (constructeur privé), contenant seulement
+MovementObservation et SourceRevision d'exécution. Sa capture lit stopped() ;
+celui-ci exige phase interrupted, interruption émise, aucune commande pending
+et autorité notOwned. Session.stopped() délègue à la même capture si elle n'est
+pas occupée. stop_origin.cpp vérifie corps, observation fraîche et connector,
+puis afterStop possède des champs fixes et au plus un modèle partagé, sans
+ancienne exécution retenue. Ces faits ne définissent pas encore leur transport.
+La recherche des entrées C de contexte/requête et de l'interface Java ne trouve
+aucun afterStop/NavigationStop : c'est le raccord à réaliser, pas un nouveau
+contrat natif à réinventer. Il reste à auditer les gardes/owners transport et à
+sourcer puis inscrire le choix C/Java avant code.
 
 #### Prochaine action concrète
 
-1. Auditer les proxies Following/Execution de NavigationProfileBuilder,
-   profile_composition.cpp, les tables following/configuration et les origines/
-   permissions, puis les encodeurs/owners C/Java correspondants. Cartographier
-   les données déjà exposées et celles qui manquent : clés/poids/axes possédés,
-   guideRecovery, enveloppe de reprise, afterDeviation/afterStaleInput,
-   rejoinDuringPhase et diagnostics action/stopObserved/problème physique.
-2. Examiner la surface de composition C actuelle avant d'ajouter un nouveau
-   point d'entrée par option. Comparer extensions typées/entrée agrégée et
-   compatibilité des DTO, propriétaires de setup, publication atomique et
-   quotas. Éviter la prolifération de variantes ou l'ABI cassée implicitement.
-   Conserver les consommateurs nécessaires ; ne supprimer des chemins qu'avec
-   leurs migrations effectives dans builds/tests/scripts/docs.
-3. Rechercher au moins trois sources primaires indépendantes pertinentes et
-   écrire ici la décision avant code : protocole de remplacement/configuration,
-   sûreté de mouvement et interop/ownership. Réutiliser les contrats décidés,
-   pas un nouveau comportement importé d'un papier. Documenter alternatives,
-   unités, coûts, capacités et limites sans nouvelle approbation d'architecture.
-4. Transmettre les paramètres aux mêmes sous-chaînes/résolveurs C++. Séparer
-   préférences/seuils comportementaux et tolérances physiques, garder sections
-   atomiques et interdiction d'élargir une permission par simple coût. Clés/
-   poids/tables vivent assez longtemps, sous limites publiques de setup/wire.
-   Les profils publiés partagent leurs snapshots, pas l'état mutable d'un agent.
-5. Exposer les résultats réels de reprise dans les rapports C/Java : décision,
-   tentative et arrêt effectivement observé ne sont pas équivalents. Inconnu
-   conserve la commande/autorité ; refus conserve son problème d'origine.
-   Aucun nouveau grant, nouvelle recherche ou admission implicite. Une host
-   capability absente reste un refus, pas un enum qui prétend la réaliser.
-6. Ajouter les façades par famille, au-dessus des owners actuels. Une chaîne
-   native doit être réellement exercée depuis Java sur contexte Ground/Volume,
-   avec préparation et commandes/reçus, pas seulement inspectée dans des records.
-   Les callbacks ont leurs scopes, racines fortes et erreurs conservées. Un
-   builder consommé au premier terminal reste consommé, même après refus.
-7. Avant tests, définir trois à cinq catégories pertinentes dans
-   tools/test/DEVELOPMENT.md : valeurs/origines/permissions, ownership/lifetimes,
-   parcours/reprise/arrêt, quotas exacts/insuffisants, versions/capacités/refus.
-   Couvrir le chemin principal et réparable réellement modifiés, puis leurs
-   seules régressions directes C++/C/JVM et layouts/ABI si changés, deux OS.
-   Réutiliser les outils/arbre/paquet existants ; aucun banc Studio/Paper global.
-8. Formatter C++ avec --write puis --check, format Java cohérent et types
-   qualifiés seulement dans imports, auditer nommage des unités touchées avec
-   bases existantes et annoncer branches non parsées. Commenter les coûts des
-   optimisations à l'implémentation, conserver preuves comparables ; aucun gain
-   CPU/RSS déduit d'un partage ou d'une flamme seule. Pas de copie SDK par retry.
-
-#### Décision documentée avant implémentation — P36e1
-
-Le raccord utilise `ComposeSections`/`ComposeSteering` et le lecteur de sections
-existant : Following et Execution deviennent des additions natives autorisées.
-Aucun endpoint par combinaison, résolveur ou contrôleur supplémentaire. Le bloc
-Following fournit explicitement ses limites de candidats et de publication ;
-le setup ajoute maximumFollowingWeights, indépendant du cap de capture hérité.
-La chaîne native copie clé, poids et axes ; les sections capturées concurrentes
-restent refusées par le builder. L'évitement Following n'a pas de setter dans
-ce proxy : il reste un paramètre du même bloc natif, pas une nouvelle autorité.
-
-La reprise est un champ optionnel **du bloc Execution entier**, dans les sections
-profil et requête existantes, sous la permission Execution actuelle. L'absence
-lors d'une substitution entière retire cette politique, conformément au résolveur
-natif ; aucun merge caché. Distance en unités monde, vitesse en unités monde/s,
-zéro littéral, continuations typées, booléens vérifiés. Le rapport transmet
-l'option recovery (action et stopObserved), avec le problème original déjà
-présent. Une décision stopThenReplan ne lance aucune nouvelle recherche.
-
-Décision ABI : passer explicitement de 5 à **6**, avec reprise par valeur dans
-RgnNavigationExecution et diagnostics dans RgnExecutionReport, et poids dans
-les limites/statistiques de composition. Régénérer FFM et recompiler les
-consommateurs ; le contrôle de version refuse une ancienne bibliothèque avant
-les accès DTO. Alternatives rejetées : écrire dans reserved sans version
-(ambiguïté), multiplier fonctions/getters par champ (surface et lectures non
-atomiques), ajouter un second owner de politique. Ce SDK en refonte n'a pas
-une compatibilité binaire de release à conserver ; aucune réussite ABI 5 n'est
-revendiquée pour ces nouveaux layouts.
-
-Sources indépendantes consultées le 10 novembre 2026 :
-- [C++ Core Guidelines, R.1/R.34](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii) :
-  ressources possédées et partagées explicitement. Justifie le raccord aux owners
-  et snapshots actuels, pas la validité d'une trajectoire ni un budget CPU.
-- [ROS 2 Control, représentation de trajectoire](https://control.ros.org/rolling/doc/ros2_controllers/joint_trajectory_controller/doc/trajectory.html) :
-  la continuité dépend des états/dérivées fournis et des capacités du contrôleur.
-  Justifie la séparation réglage/prédiction/effet ; ne prouve ni notre arrêt
-  appliqué, ni nos modèles hôtes, et aucun comportement ROS n'est importé.
-- [Libabigail, overview](https://sourceware.org/libabigail/manual/libabigail-overview.html) :
-  tailles/layouts des types exportés font partie de l'ABI. Justifie version
-  explicite et probes C/FFM ; ce document concerne ELF et ne certifie pas PE.
-  Nos probes sont donc exécutées séparément sur les deux OS.
-
-Qualification prévue avant code : cinq catégories dans tools/test/DEVELOPMENT.md,
-valeurs/origines/permissions ; ownership/copies ; parcours/reprise/reçus ; quotas
-exacts et insuffisants ; versions/capacités/refus. Les unités C puis JVM seront
-qualifiées séparément et archivées sans clore T172 ni les obligations globales.
+1. Auditer NavigationStop, NavigationStopConnector, AgentPlanRequest.afterStop,
+   stop_origin.cpp et les émetteurs stopped() statique/session ; puis RgnPlan,
+   execution/session transport et NativeAgentPlanRequest. Identifier les preuves
+   et champs effectivement possédés, les gardes de thread/réentrance, les sources
+   planning/courante, quotas, callbacks et échecs avant toute nouvelle API.
+2. Rechercher au moins trois sources primaires indépendantes pertinentes, puis
+   écrire ici la décision avant code : représentation C de la preuve immuable,
+   acquisition/fermeture et partage, transfert des champs/connector hôte et limites.
+   Comparer valeur/owner opaque et conservation d'anciens handles, compatibilité
+   additive ABI 6 et coût de surface. Aucun nouveau contrôleur ni résolveur Java.
+3. Exposer uniquement une preuve créée par le kernel après reçu appliqué : corps,
+   état, observation, source et ancienne identité gardent leurs contrôles natifs.
+   Inconnu, corps libre, fermeture et simple booléen stopObserved ne suffisent pas.
+   Détruire le plan/session après capture ne doit pas invalider une vraie preuve
+   possédée ; une capture absente ou un mauvais owner doit rester un refus explicite.
+4. Transmettre afterStop au même AgentPlanRequest natif. La requête possède ses
+   entrées de setup et garde les modèles/callbacks/scopes requis ; pas de nouveau
+   comportement walk/jump/dash du kernel. Un connector traverse le préparateur
+   physique commun, sous capacités et ressources explicites, jamais une téléportation.
+5. Garder nouvelle demande/recherche et admission explicites : from/goal/monde/
+   planning, révisions et grants fournis. Une ancienne autorité n'est pas réutilisée,
+   un remesh sans mapping n'utilise pas ses anciens IDs, et un source périmé ne
+   provoque ni retry ni recharge. Le problème physique d'origine reste observable.
+6. Définir avant tests trois à cinq catégories dans tools/test/DEVELOPMENT.md :
+   preuve et refus ; ownership après fermeture/GC ; vrais parcours Ground/Volume
+   statiques/réparables depuis arrêt avec/sans connector ; quotas exacts/insuffisants ;
+   révisions/capacités/callbacks. Vérifier les cas qui refusent aussi bien que le
+   chemin réussi. Un actionneur sans support ne doit pas prétendre l'avoir appliqué.
+7. Qualifier seulement les composants modifiés et leurs régressions directes
+   C++/C/JVM sur Windows/Linux, probes ABI si touchées. Réutiliser arbres, JDK,
+   jextract et produits existants, pas de copie SDK ni campagne Studio/Paper globale.
+   Formatter C++ --write puis --check avant compilation, Java lisible, nommage
+   audité avec bases existantes et unités non parsées annoncées. Pas de gain CPU/RSS
+   sans mesure comparable ; commenter les coûts des optimisations à l'implémentation.
 
 #### Frontières à conserver
 
-- C++ définit les chaînes et compose les algorithmes. Java transporte les valeurs
-  et ressources, sans nouvelle politique de routing/recovery ou contrôle physique.
-- Contexte partagé immuable ne signifie pas état d'agent partagé. Corps, modèle,
-  source et monde/planning gardent leurs capacités/révisions. Les quotas de wire,
-  capture, géométrie, calcul et exécution demeurent séparés, avec zéro explicite.
-- Une seule autorité. Planning, annulation, fermeture et corps libre ne sont pas
-  un reçu d'arrêt. Nouvelle admission et grants sont explicites ; jamais de reuse
-  d'ordinals après remesh sans mapping, de retry ou de grant renouvelé implicitement.
-- Les retargets poses/événements/passivité/coordination et évitement protégé gardent
-  leurs refus. L'hôte Java ExecutionDriver refuse encore RETARGET : ne pas
-  fabriquer son actuator. Le grand DSL, afterStop et les capacités non raccordées
-  restent au périmètre. Walk/jump/dash sont des descriptions hôtes.
-- Fermer plan/session, requête, contexte. Une fermeture refusée conserve les
-  scopes de callbacks ; un wrapper natif ne prolonge pas automatiquement une
-  arena JVM. Les remplacements de monde retirent l'ancien stub après publication,
-  sans historique. Les références et fences existantes protègent ces durées.
+- C++ définit le DSL, possède la logique et compose les services. Java n'ajoute
+  ni politique de reprise ni décision physique ou algorithme de recherche.
+- Une seule autorité : planning/annulation/fermeture ne sont pas un arrêt appliqué.
+  Un reçu inconnu conserve commande et autorité ; aucun effet n'est resoumis.
+- Profils/contextes partagés immuables ne signifient pas état d'agent partagé.
+  Capture, wire, géométrie, calcul, publication et exécution gardent leurs quotas.
+- Les capacités orientées/poses/coordination/passivité et l'évitement protégé gardent
+  leurs refus. Le contexte C/Java n'a pas encore les callbacks orientés ; les axes
+  orientés n'autorisent pas les ponts de reprise. ExecutionDriver refuse RETARGET.
+- Les callbacks ont scopes et racines fortes ; une fermeture refusée conserve ces
+  ressources. Aucun historique de stubs ou ancienne exécution retenue sans besoin.
+- Préserver docs/edgn/steering.txt, licences, FlameGraph et intégrations non concernées.
 
 ### Qualification et critères de fin de T172
 
@@ -171,7 +128,6 @@ ou une syntaxe ne qualifie pas un service absent ni toute une obligation globale
 Après chaque unité qualifiée : archiver contexte/décisions/sources/preuves dans
 docs/, commiter/pousser conventionnellement par lots cohérents, puis remplacer
 ce bloc par la prochaine lacune réelle. Aucun journal de tâches closes ici.
-Préserver steering utilisateur, licences, FlameGraph et intégrations non concernées.
 Architecture déléguée : poursuivre sans validation étape par étape, demander
 seulement une intention produit manquante ou un vrai changement de périmètre.
 L'objectif global reste actif tant que ses exigences complètes ne sont pas prouvées.
