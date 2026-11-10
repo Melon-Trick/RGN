@@ -9805,3 +9805,75 @@ Raccords protégés/coordonnés/régionaux, pose/actuateurs discrets, continuit�
 accélération/jerk, redémarrage explicite et nouvelles chaînes C/Java gardent leurs
 contrats et qualifications à terminer. Le grand DSL T172 et le backlog 17/22
 restent ouverts ; aucune obligation globale fermée par ce seul lot.
+
+<a id="explicit-navigation-restart"></a>
+## Requête de redémarrage native — P36c4
+
+Le contrat et les décisions sourcées sont dans
+[kernel](kernel.md#explicit-navigation-restart) et
+[architecture](architecture.md#explicit-navigation-restart). La composition reste
+C++ ; cette tranche ne livre pas encore ses nouveaux owners dans la chaîne Java.
+
+Cinq catégories nouvelles dans le même exécutable navigation-session-contracts :
+
+- values : preuve scellée/copiable, absence explicite refusée avant travail,
+  requête possédée après fermeture des anciens owners/contexte et mutation des
+  valeurs du caller ; setter/copie sans allocation PMR.
+- authority : pas de preuve pour corps libre ou mouvement engagé ; arrêt physique
+  sans reçu réconcilié toujours insuffisant ; nouvelle admission distincte, ancien
+  identifiant refusé sans travail, puis trajet observé jusqu'à libération.
+- journeys : huit parcours Ground/Volume, statique/réparable et arrêt sur/hors
+  ancrage ; vrai déplacement et freinage, requiresRestart de LPA*, nouvelle
+  génération mesh/SVO sans mapping, connector exigé hors ancrage, suivi natif
+  existant jusqu'à destination. Aucun ajustement de position après capture.
+- resources : mesure du vrai nouveau solveur, grant exact puis moins un, zéro
+  refusé avant allocation, échec upstream typé sans plan ni autorité publiée.
+- epochs : anciennes observations, nouveau monde sans connector et ancien
+  snapshot refusés ; éditions pendant validation du connector empêchant la
+  publication ; observation/snapshots frais avec connector stationnaire, arrivée.
+
+Arbres natifs existants : build/gradle/products/{rgn-kernel,rgn-studio,
+rgn-java-bindings}/native/{Windows,Linux}. Aucune copie de SDK, aucun paquet,
+reconstruction de scène ou profil disque implicite. Les consommateurs natifs
+sont reconstruits après changement des classes C++, sans modification du layout C.
+
+Commandes de qualification à conserver pour ce lot (Windows avec CMake configuré,
+Linux sous WSL dans le même checkout) :
+
+```text
+cmake --build <kernel> --parallel 2 --target rgn.navigation-session-contracts rgn.navigation-following-contracts rgn.native-regional-contracts
+ctest --test-dir <kernel> --output-on-failure --parallel 2 -R "^rgn[.](navigation-(restart-|agent-|context-|session-stop-|following-)|native-regional-restart-)"
+cmake --build <studio> --parallel 2 --target rgn.studio-force-regional
+ctest --test-dir <studio> --output-on-failure --parallel 2 -R "^rgn[.]studio-force-regional-(restart|passage-fallback|passage-fallback-refused)$"
+cmake --build <bindings> --parallel 2 --target rgn_java_regional_route_contract
+ctest --test-dir <bindings> --output-on-failure -R "^rgn[.]java-regional-route-contract$"
+```
+
+La sonde restart-resources donne sur Windows et Linux x64 **978 crédits**,
+**3040 octets de contrôle** et **128 octets de source résidente**, dans le cas
+Volume décrit par navigation_session_tests.cpp. Le grant978 réussit,977 échoue
+sans prepared/execution ; ce sont des compteurs de ce cas, pas une borne globale
+mémoire ni une comparaison de rapidité. La preuve et les métadonnées sont O(1),
+les coûts de recherche et de callbacks conservent leurs budgets propres.
+Les coûts physiques, géométrie, modèle, allocateur global et RSS sont exclus de
+ces deux champs ; aucune nouvelle revendication CPU/FlameGraph n'est faite.
+
+Résultat du 10 novembre 2026 : **33 entrées ciblées réussies par OS**,
+Windows/Linux : cinq restart, dix agent/contexte, quatre session-stop, six
+following, quatre restart régionaux, trois consommateurs Studio et un contrat C
+régional. Ces catégories sont distinctes ; les répétitions de vérification ne
+s'ajoutent pas au compteur. Aucun nouveau test JVM : aucune API Java ou C ABI
+modifiée, et cette tranche n'expose pas encore afterStop via FFM.
+
+Formatage clang-format 22.1.8 : 474 fichiers possédés, vérification finale sans
+différence. Audit clang-tidy 22 des neuf unités C++ changées avec les bases Linux
+kernel/bindings/Studio : 11/11 fichiers modifiés parsés, aucun diagnostic ; 381
+fichiers hors audit, aucune couverture globale déduite. Les huit liens Markdown
+locaux ajoutés sont vérifiés. Le vérificateur documentaire global existant lit
+encore un ancien exemple regex de cette page comme un lien ; ce faux positif
+n'est pas compté comme un succès global. Steering utilisateur, licences,
+FlameGraph et intégrations non concernées sont conservés.
+
+La parité complète, capacités protégées/poses et le produit entier restent ouverts.
+remaining.md demeure 17/22. Les tests de ce lot ne qualifient ni tous les scénarios
+Studio/Paper ni la coordination entière.

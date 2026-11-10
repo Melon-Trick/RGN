@@ -13331,7 +13331,9 @@ ne sont pas encore exposés par les bindings Java. Java ne calcule pas la repris
 
 Ce lot ne démontre pas le raccord générique en milieu de phase, les capacités
 orientées/avoidance de pont, ni le restart statique depuis une configuration
-principale non conservée par la session réparable. Il ne ferme pas le grand DSL.
+principale non conservée par la session réparable. Le [redémarrage explicite
+P36c4](#explicit-navigation-restart) complète ensuite ce point avec une nouvelle
+requête possédée. Il ne ferme pas le grand DSL.
 [Décision et sources](architecture.md#native-recovery-policy),
 [preuves ciblées](build.md#native-recovery-policy).
 
@@ -13400,3 +13402,73 @@ pas un actuateur absent. La sélection fluide de cette politique et ses diagnost
 restent natifs en attendant le raccord C/Java, sans algorithme dupliqué en Java.
 [Décision et sources](architecture.md#engaged-phase-retarget),
 [qualification ciblée](build.md#engaged-phase-retarget).
+
+<a id="explicit-navigation-restart"></a>
+## Nouvelle requête depuis un arrêt confirmé — P36c4
+
+Le DSL demeure natif : NavigationProfileBuilder compose les services,
+NavigationContext partage les providers/registries, et AgentPlanRequest possède
+les choix de profil, monde et but. afterStop complète cette même requête :
+
+```cpp
+auto stopped = oldSession.stopped();
+auto request = navigation.agent(body)
+                   .usingProfile(profile)
+                   .in(currentWorld)
+                   .planning(planningWorld)
+                   .from(anchor)
+                   .afterStop(stopped, observation, connector)
+                   .goal(destination);
+auto built = request.openSession(revisions, work, memory);
+```
+
+NavigationStop est une valeur scellée et copiable, capturée depuis le reçu
+d'interruption appliqué de MovementExecution, également accessible par la session.
+Un corps libre, une autorité engagée ou un reçu inconnu ne la produisent pas.
+La valeur ne conserve ni ancien owner, ni monde, ni profil, ni grant. La requête
+copie les métadonnées vérifiées et partage seulement le modèle du connector éventuel.
+L'ancien owner/contexte peuvent être fermés après capture ; les PMR, programmes
+et entrées hôtes conservent leurs propres obligations de durée de vie.
+
+L'observation fournie doit confirmer le même corps/état complet, sans owner,
+avec date/version cohérentes. Un changement de révision du même monde exige
+une observation plus récente et un connector explicite, même stationnaire.
+Monde courant et snapshot de planning doivent correspondre à cette observation ;
+leurs modifications pendant la validation empêchent la publication. Une autre
+identité de monde n'est pas un mapping physique implicite.
+
+from choisit le départ canonique du nouveau problème. Sans from, l'état arrêté
+sert de départ. Un départ différent exige un NavigationStopConnector validé par
+la préparation physique commune. Ce type remplace RegionalStopConnector dans
+les consommateurs régionaux natifs, Studio et transport, sans alias abandonné.
+Les champs model/duration restent publics et soumis aux mêmes checks/quota.
+
+open sélectionne le chemin statique du profil ; openSession son chemin réparable.
+Il faut fournir le nouveau contexte/provider si le maillage a changé sans mapping,
+les nouvelles identités de source/graphe/requête et un grant explicite. Le builder
+crée réellement un solveur neuf ; aucun ancien ordinal, delta ou épisode n'est
+présenté comme réutilisé. reanchorFromStop reste le chemin incrémental lorsqu'il
+est compatible, sans changement de contrat de sa réadmission.
+
+La préparation ne réadmet jamais l'agent. follow/admit/execution relie la nouvelle
+autorité à l'arrêt et exige une identité d'exécution distincte de la précédente,
+pas seulement une révision différente. Le premier effet garde la vérification
+d'observation existante. Le suivi statique non régional accepte cette origine ;
+le refus de suivi régional protégé reste conservé. Aucun grant n'est renouvelé
+implicitement et les commandes physiques utilisent l'autorité existante.
+
+Les erreurs restent typées : invalidInput sans preuve/corps/connector valide,
+stale pour observation ou monde, unsupported/endpoint lorsqu'un connector requis
+manque, invalidSettings pour un build incomplet, puis quotas/refus physiques des
+services existants. Une absence explicite de preuve ne devient pas une ouverture
+ordinaire. Une preuve décrit le passé et ne constitue ni verrou concurrent ni
+capacité d'engager le corps sans validation hôte.
+
+Capture, copie et métadonnées ajoutées sont O(1), sans allocation PMR dans les
+setters. Les ouvertures, préparation et calcul gardent leurs coûts et plafonds
+publics ; pic ancien+nouveau si les deux sont retenus. Aucun monde/graphe/guide
+n'est copié pour transporter la preuve. Les consommateurs natifs sont reconstruits ;
+les layouts C ne changent pas. afterStop et ces owners ne sont pas encore exposés
+par la façade Java : la parité complète du grand chaînage reste ouverte.
+[Décisions, alternatives et sources](architecture.md#explicit-navigation-restart),
+[preuves](build.md#explicit-navigation-restart).

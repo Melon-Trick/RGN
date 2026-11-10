@@ -33,8 +33,11 @@ clés, poids et axes, avec le cap de raccord de guide existant. La
 [politique de reprise native](docs/kernel.md#native-recovery-policy) ajoute les
 seuils publics et la décision arrêt/replanification/attente, derrière les reçus
 d'arrêt. Le [raccord en phase](docs/kernel.md#engaged-phase-retarget) corrige
-les modèles autorisés sous la même autorité et la même échéance. Les capacités
-protégées/poses et la parité de ces nouvelles chaînes Java restent ouvertes.
+les modèles autorisés sous la même autorité et la même échéance. Le
+[redémarrage explicite C++](docs/kernel.md#explicit-navigation-restart) compose une
+nouvelle requête possédée depuis un arrêt confirmé, avec validation du connector
+et admission distincte. Les capacités protégées/poses et la parité de ces nouvelles
+chaînes Java restent ouvertes.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)

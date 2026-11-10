@@ -103,9 +103,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue
   les seuils de raccord des tolérances physiques et conserve l'arrêt observé
   avant reprise. Le [raccord du suffixe engagé](docs/build.md#engaged-phase-retarget)
-  conserve l'autorité, l'endpoint et l'échéance pour les modèles admissibles ;
-  capacités protégées/poses, restart explicite et parité de ces nouvelles chaînes
-  restent ouverts.
+  conserve l'autorité, l'endpoint et l'échéance pour les modèles admissibles.
+  Le [redémarrage explicite C++](docs/build.md#explicit-navigation-restart) ouvre
+  une nouvelle requête après arrêt confirmé, avec nouveau contexte si remesh
+  sans mapping, connector validé et admission distincte. Les capacités
+  protégées/poses et la parité de ces nouvelles chaînes restent ouvertes.
   Le [steering fluent natif](docs/build.md#native-profile-steering-subchain) complète
   ses trois blocs dans le même propriétaire ; leur [façade C/Java](docs/build.md#fluent-profile-sections-binding)
   est qualifiée. Le [programme natif possédé de gardes/recettes](docs/build.md#owned-steering-program)

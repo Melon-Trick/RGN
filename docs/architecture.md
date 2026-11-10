@@ -3191,3 +3191,85 @@ Sources primaires indépendantes consultées le 10 novembre 2026 :
 4. [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
    invariants de publication/refus ; validation et effets inconnus ne sont pas
    un rollback de l'autorité.
+
+<a id="explicit-navigation-restart"></a>
+## Redémarrage depuis un arrêt confirmé — P36c4
+
+U19/U25 imposent les chaînes natives C++ avant leur transport Java. La reprise
+réparable existante peut renvoyer requiresRestart : LPA* ne déplace pas son départ,
+et un remesh sans mapping ne conserve pas les identités de l'ancien graphe.
+Le raccord ajoute une entrée à la requête native possédée, sans retenir un profil
+principal dormant dans chaque session ni créer un troisième planner.
+
+### Décision enregistrée avant implémentation
+
+L'audit trouve déjà la création de nouveaux solveurs dans NavigationBuilder,
+la liaison d'un arrêt dans le chemin régional statique, et la préparation de
+connector dans Session. Le manque est la composition de ces services pour une
+nouvelle requête possédée. Aucun profil principal ou registry dormant ne sera
+ajouté à chaque session, ni nouvelle machine d'état de planning.
+
+- D1 : NavigationStop, valeur scellée et copiable, se capture seulement depuis
+  MovementExecution::stopped(), avec sa révision d'exécution. NavigationSession
+  expose la même capture après ses reçus. Aucun owner, callback ou grant retenu.
+  La preuve décrit des faits passés ; elle ne dispense jamais d'observation fraîche
+  ni d'admission atomique. Une observation libre ou un stop inconnu ne la produit pas.
+- D2 : AgentPlanRequest.afterStop(optional<NavigationStop>, observation, connector)
+  valide puis possède les seules métadonnées nécessaires, sans référence à
+  l'ancien owner. Une absence explicite de preuve reste un refus, pas une demande
+  ordinaire. from conserve le départ canonique du NOUVEAU problème ; si omis,
+  afterStop choisit l'état arrêté. Le profil/contexte explicites sélectionnent le
+  chemin statique ou réparable existant, sans fallback de stratégie caché.
+- D3 : NavigationStopConnector remplace RegionalStopConnector (cinq consommateurs
+  trouvés, aucun usage builds/CI/docs distinct). Partager les contrôles d'arrêt
+  de l'ancien chemin régional ; supprimer le type spécifique remplacé. Monde
+  plus récent : même corps/état observé, nouvelle version et connector explicite
+  validé physiquement, même pour un ancrage identique. Un nouveau maillage/source
+  utilise ses nouvelles identités, jamais les anciens ordinals ou un faux delta.
+- D4 : le builder crée le plan/session existant avec ces entrées, nouvelles versions
+  et grant explicite. Un connector est préparé sous les checks et scratch communs,
+  puis assemblé par le noyau existant. L'admission reste séparée, liée à l'arrêt et
+  à une identité d'exécution différente. Réparer ne renouvelle aucun grant.
+  Le chemin static following accepte les départs arrêtés non régionaux et conserve
+  les protections régionales existantes. Les modèles/permissions ne sont pas relâchés.
+- D5 : l'arrêt validé et l'éventuel connector sont transmis à l'autorité existante
+  seulement à l'admission. Aucun calcul/callback/actuation implicite dans la capture
+  ou les setters. Les refus rendent les problèmes typés existants : invalidInput
+  sans preuve/corps/connector valide, stale pour observation/monde, unsupported
+  avec endpoint si connector requis absent, invalidSettings pour entrées de build
+  manquantes. Une recherche nouvelle est réellement créée, sans simuler un épisode.
+
+O(1) métadonnées de reprise et propriétaires partagés, aucune copie de geometry,
+profil, graphe ou catalogue pour porter la preuve. Le coût du nouveau problème
+reste celui des builders et quotas publics ; pic ancien+nouveau quand l'hôte les
+conserve ensemble. Les grants/PMR et données hôte gardent leurs durées de vie.
+Ne pas annoncer une continuité incrémentale ou un gain CPU à ce redémarrage.
+
+Alternatives rejetées : retenir main/factories sans consommateur ; ressusciter un
+solveur terminal ; modifier les identités d'un graphe remeshé ; pointer l'ancien
+owner dans une requête différée ; écrire un second pipeline de recherche ou de
+physique ; confondre un arrêt observé avec le droit d'engager un nouveau mouvement.
+
+Sources primaires indépendantes consultées le 10 novembre 2026 :
+
+1. [Koenig et Likhachev, D* Lite, 2002](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) :
+   réutilisation de recherche sous un problème et des changements définis ;
+   aucune identité géométrique ou autorité motrice fournie par l'algorithme.
+2. [C++ Core Guidelines R.34 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptrparam-owner) :
+   partager les ressources effectivement détenues et expliciter leurs durées ;
+   un snapshot immuable partagé ne crée pas d'autorité sur le corps.
+3. [Abrahams, Exception Safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+   invariants de publication/refus ; garder la preuve et les inputs précédents
+   jusqu'à publication cohérente. Aucun rollback d'effets physiques supposé.
+
+Qualification avant tests : cinq catégories restart-{values,authority,journeys,
+resources,epochs}. Corps/profil/contexte et fermeture des anciens owners, absence
+ou refus de preuve, inconnus et admission distincte, arrêt hors ancrage/connectors,
+LPA* nécessitant restart et nouveau contexte sans mapping Ground/Volume, limites
+exactes/insuffisantes, anciennes observations/sources. Régressions directes de
+reprise, contexte/agent, following et chemins régionaux modifiés ; deux OS,
+arbres existants seulement. Le chaînage C/Java de ces entrées reste la suite.
+
+[Contrat natif](kernel.md#explicit-navigation-restart) et
+[qualification ciblée](build.md#explicit-navigation-restart). La façade C/Java de
+cette nouvelle entrée reste à raccorder ; la composition est définie en C++.
