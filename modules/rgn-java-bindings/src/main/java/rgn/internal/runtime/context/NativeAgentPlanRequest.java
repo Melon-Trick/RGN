@@ -17,6 +17,9 @@ import rgn.movement.Observation;
 import rgn.navigation.execution.NavigationStop;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnAgentWorldInput;
+import rgn.internal.ffm.RgnAgentWorldBindings;
+import rgn.internal.ffm.RgnSnapshotPoseHost;
+import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSessionRevisions;
 import rgn.internal.ffm.RgnState;
@@ -97,12 +100,27 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
             staged = Arena.ofConfined();
             var validator = callbacks.validator(world.validator(), staged);
             ContextWire.world(input, world, validator);
-            var status =
-                NativeStatus.decode(snapshot ? RgnNative.rgnAgentRequestPlanning(handle, input)
-                                             : RgnNative.rgnAgentRequestIn(handle, input));
+            var bindings = RgnAgentWorldBindings.allocate(wire);
+            RgnAgentWorldBindings.world(bindings, input);
+            if (world.following().isPresent())
+                RgnAgentWorldBindings.following(
+                    bindings, OrientedFollowingWire.writeBinding(wire, staged, callbacks,
+                                                                 world.following().orElseThrow()));
+            if (world.snapshotPose().isPresent()) {
+                var pose = RgnSnapshotPoseHost.allocate(wire);
+                OrientedFollowingWire.writeSnapshotPose(pose, staged, callbacks,
+                                                        world.snapshotPose().orElseThrow());
+                RgnAgentWorldBindings.snapshotPose(bindings, pose);
+            }
+            var status = NativeStatus.decode(RgnNative.rgnAgentRequestBindWorld(
+                handle,
+                snapshot ? RgnNative.rgnAgentPlanningWorld() : RgnNative.rgnAgentCurrentWorld(),
+                bindings));
             NativeNavigationContext.check(status, callbacks);
-            // O(1) scopes, at most old+new during publication. No history list or GC
-            // retirement. Fixed JDK stub/arena metadata is outside the wire payload.
+            // Fixed descriptors/roles: O(1) encoding and scopes. Old+new coexist for
+            // the replaced role; the other world is retained. No scope history or
+            // GC retirement. Payload covers setup records; Binding separately caps
+            // callback buffers. Fixed JDK stub/arena/native controls are excluded.
             var previous = snapshot ? planning : current;
             if (snapshot)
                 planning = staged;

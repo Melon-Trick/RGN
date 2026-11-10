@@ -149,8 +149,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationProfileResolveMovementRequest",
             "rgnNavigationProfileAssemble", "rgnNavigationProfileResolveRequest",
             "rgnNavigationContextGround", "rgnNavigationContextVolume", "rgnNavigationContextDestroy",
-            "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestIn",
-            "rgnAgentRequestPlanning", "rgnAgentRequestFrom", "rgnAgentRequestGoal",
+            "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
+            "rgnAgentRequestFrom", "rgnAgentRequestGoal",
             "rgnAgentRequestOpen", "rgnAgentRequestOpenSession", "rgnAgentRequestDestroy",
             "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
             "rgnNavigationProfileOpenGroundSessionWithOrientation", "rgnNavigationProfileOpenVolumeSessionWithOrientation",
@@ -235,7 +235,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementRequest", "RgnMovementResolutionLimits", "RgnMovementConfigurationReport", "RgnMovementRequestReport",
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
             "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
-            "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput",
+            "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput", "RgnAgentWorldBindings",
             "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
             "RgnNavigationSmoothingSelection", "RgnNavigationProfileComposition",
             "RgnNavigationCompositionReport", "RgnNavigationProfileOptions", "RgnNavigationRequest", "RgnNavigationResolutionLimits",
@@ -290,7 +290,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
             "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
             "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
-            "AbiCurrent", "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost", "SmoothNaturalCubic",
+            "AbiCurrent", "AgentCurrentWorld", "AgentPlanningWorld", "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost", "SmoothNaturalCubic",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
             "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
@@ -362,7 +362,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java",
+    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
@@ -512,6 +512,10 @@ val profileCommonContracts = listOf("values", "permissions", "ownership", "resou
     bindingTest("testProfileCommon${category.replaceFirstChar { it.uppercase() }}Java", "rgn.ProfileCommonContract", category = category)
 }
 
+val orientedContextContracts = listOf("values", "ownership", "resources", "journeys", "epochs").map { category ->
+    bindingTest("testOrientedContext${category.replaceFirstChar { it.uppercase() }}Java", "rgn.OrientedContextContract", category = category)
+}
+
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")
@@ -558,7 +562,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, testNativeAbiJava)
+    dependsOn(contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,

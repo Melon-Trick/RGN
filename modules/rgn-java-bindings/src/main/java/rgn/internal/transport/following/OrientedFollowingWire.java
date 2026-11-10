@@ -54,8 +54,8 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 public final class OrientedFollowingWire {
     private OrientedFollowingWire() {}
 
-    public static MemorySegment write(
-        Arena call, Arena lifetime, HostCallbacks callbacks, Options options) {
+    public static MemorySegment write(Arena call, Arena lifetime, HostCallbacks callbacks,
+                                      Options options) {
         var settings = options.common().following();
         var limits = settings.limits();
         var wire = new SteeringWire(call, limits.maximumWireBytes(), limits.maximumKeyBytes());
@@ -77,7 +77,7 @@ public final class OrientedFollowingWire {
             writeAxes(RgnOrientedFollowingOptions.axes(oriented), wire, options.axes());
             var scratch = new SteeringWire(lifetime, limits.maximumWireBytes() - wire.used(), 0);
             writeHost(RgnOrientedFollowingOptions.live(oriented), lifetime, scratch, callbacks,
-                options.frame(), options.host(), options.pose());
+                      options.frame(), options.host(), options.pose());
             return output;
         } catch (SteeringWire.Failure failure) {
             throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
@@ -86,8 +86,8 @@ public final class OrientedFollowingWire {
 
     public record ProfileWire(MemorySegment common, MemorySegment orientation) {}
 
-    public static ProfileWire writeProfile(
-        SegmentAllocator call, Policy policy, PlanSmoothing.Settings smoothing) {
+    public static ProfileWire writeProfile(SegmentAllocator call, Policy policy,
+                                           PlanSmoothing.Settings smoothing) {
         var limits = policy.following().limits();
         var wire = new SteeringWire(call, limits.maximumWireBytes(), limits.maximumKeyBytes());
         var common = RgnNavigationOptions.allocate(wire);
@@ -104,8 +104,8 @@ public final class OrientedFollowingWire {
         return new ProfileWire(common, output);
     }
 
-    public static MemorySegment writeBinding(
-        Arena call, Arena lifetime, HostCallbacks callbacks, Binding binding) {
+    public static MemorySegment writeBinding(SegmentAllocator call, Arena lifetime,
+                                             HostCallbacks callbacks, Binding binding) {
         if (binding == null) {
             return MemorySegment.NULL;
         }
@@ -114,7 +114,7 @@ public final class OrientedFollowingWire {
             var output = RgnOrientedFollowingHost.allocate(wire);
             var scratch = new SteeringWire(lifetime, binding.maximumWireBytes() - wire.used(), 0);
             writeHost(output, lifetime, scratch, callbacks, binding.frame(), binding.host(),
-                binding.pose());
+                      binding.pose());
             return output;
         } catch (SteeringWire.Failure failure) {
             throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
@@ -122,7 +122,8 @@ public final class OrientedFollowingWire {
     }
 
     public static MemorySegment writeSessionBinding(Arena call, Arena lifetime, Arena snapshot,
-        HostCallbacks callbacks, SessionBinding binding) {
+                                                    HostCallbacks callbacks,
+                                                    SessionBinding binding) {
         if (binding == null) {
             return MemorySegment.NULL;
         }
@@ -132,17 +133,17 @@ public final class OrientedFollowingWire {
             var output = RgnProfileSessionOrientation.allocate(wire);
             var scratch = new SteeringWire(lifetime, live.maximumWireBytes() - wire.used(), 0);
             writeHost(RgnProfileSessionOrientation.live(output), lifetime, scratch, callbacks,
-                live.frame(), live.host(), live.pose());
+                      live.frame(), live.host(), live.pose());
             writeSnapshotPose(RgnProfileSessionOrientation.snapshot(output), snapshot, callbacks,
-                binding.snapshot());
+                              binding.snapshot());
             return output;
         } catch (SteeringWire.Failure failure) {
             throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
         }
     }
 
-    public static void writeSnapshotPose(
-        MemorySegment output, Arena lifetime, HostCallbacks callbacks, PoseSampler sampler) {
+    public static void writeSnapshotPose(MemorySegment output, Arena lifetime,
+                                         HostCallbacks callbacks, PoseSampler sampler) {
         RgnSnapshotPoseHost.sample(output, poseCallback(lifetime, callbacks, sampler));
     }
 
@@ -170,8 +171,8 @@ public final class OrientedFollowingWire {
             RgnOrientedFollowingAxes.reversalAxis(output, wire.vector(value.reversalAxis()));
         }
         if (value.prediction() != null) {
-            RgnOrientedFollowingAxes.prediction(
-                output, wire.predictionSettings(value.prediction()));
+            RgnOrientedFollowingAxes.prediction(output,
+                                                wire.predictionSettings(value.prediction()));
         }
         if (value.range() != null) {
             var range = RgnSteeringRangeSettings.allocate(wire);
@@ -181,17 +182,18 @@ public final class OrientedFollowingWire {
             RgnSteeringRangeSettings.responseTime(range, value.range().responseTime());
             RgnOrientedFollowingAxes.range(output, range);
         }
-        RgnOrientedFollowingAxes.tangentialSpeed(
-            output, wire.optionalScalar(value.tangentialSpeed()));
+        RgnOrientedFollowingAxes.tangentialSpeed(output,
+                                                 wire.optionalScalar(value.tangentialSpeed()));
         var angular = RgnOrientedFollowingAxes.angular(output);
         RgnSteeringFacingSettings.responseTime(angular, value.angular().responseTime());
         RgnSteeringFacingSettings.maximumSpeed(angular, value.angular().maximumSpeed());
-        RgnSteeringFacingSettings.maximumAcceleration(
-            angular, value.angular().maximumAcceleration());
+        RgnSteeringFacingSettings.maximumAcceleration(angular,
+                                                      value.angular().maximumAcceleration());
     }
 
     private static void writeHost(MemorySegment output, Arena lifetime, SteeringWire scratch,
-        HostCallbacks callbacks, Revision frame, Host host, PoseSampler poseSampler) {
+                                  HostCallbacks callbacks, Revision frame, Host host,
+                                  PoseSampler poseSampler) {
         GeometryWire.write(RgnOrientedFollowingHost.frame(output), frame);
         RgnOrientedFollowingHost.observe(
             output, RgnObserveFollowing.allocate((user, body, target, available, work) -> {
@@ -201,17 +203,19 @@ public final class OrientedFollowingWire {
                         available);
                     if (result.status() == Status.READY) {
                         writeSnapshot(target.reinterpret(RgnFollowingObservation.sizeof()),
-                            result.snapshot());
+                                      result.snapshot());
                     }
                     return CallbackStatus.outcome(result.status(), result.work(), available, work);
                 } catch (Throwable failure) {
                     return callbacks.failed(failure);
                 }
             }, lifetime));
-        RgnOrientedFollowingHost.resolve(output,
+        RgnOrientedFollowingHost.resolve(
+            output,
             RgnResolveFollowingPhase.allocate((user, input, guide, endpoint, available, work) -> {
                 try {
-                    var result = host.resolve(NativeSteeringPhase.readLocomotion(input),
+                    var result = host.resolve(
+                        NativeSteeringPhase.readLocomotion(input),
                         GeometryWire.state(guide.reinterpret(RgnState.sizeof())), available);
                     if (result.status() == Status.READY) {
                         GeometryWire.write(endpoint.reinterpret(RgnState.sizeof()), result.state());
@@ -221,13 +225,14 @@ public final class OrientedFollowingWire {
                     return callbacks.failed(failure);
                 }
             }, lifetime));
-        RgnOrientedFollowingHost.validate(output,
+        RgnOrientedFollowingHost.validate(
+            output,
             NativeSteeringPhase.retainedValidator(lifetime, scratch, callbacks, host::validate));
         RgnOrientedFollowingHost.samplePose(output, poseCallback(lifetime, callbacks, poseSampler));
     }
 
-    private static MemorySegment poseCallback(
-        Arena lifetime, HostCallbacks callbacks, PoseSampler sampler) {
+    private static MemorySegment poseCallback(Arena lifetime, HostCallbacks callbacks,
+                                              PoseSampler sampler) {
         return RgnSampleFollowingPose.allocate((user, input, time, pose, available, work) -> {
             try {
                 var result = sampler.sample(readPoseRequest(input), time, available);
@@ -244,9 +249,10 @@ public final class OrientedFollowingWire {
     private static PoseRequest readPoseRequest(MemorySegment input) {
         var value = input.reinterpret(RgnFollowingPoseRequest.sizeof());
         return new PoseRequest(GeometryWire.revision(RgnFollowingPoseRequest.model(value)),
-            GeometryWire.state(RgnFollowingPoseRequest.initial(value)),
-            GeometryWire.state(RgnFollowingPoseRequest.terminal(value)),
-            RgnFollowingPoseRequest.body(value), RgnFollowingPoseRequest.duration(value));
+                               GeometryWire.state(RgnFollowingPoseRequest.initial(value)),
+                               GeometryWire.state(RgnFollowingPoseRequest.terminal(value)),
+                               RgnFollowingPoseRequest.body(value),
+                               RgnFollowingPoseRequest.duration(value));
     }
 
     private static void writeSnapshot(MemorySegment output, Snapshot value) {
@@ -255,28 +261,28 @@ public final class OrientedFollowingWire {
         GeometryWire.write(RgnFollowingObservation.source(output), value.source());
         var facing = value.facing();
         GeometryWire.write(RgnFollowingObservation.forward(output), facing.forward());
-        GeometryWire.write(
-            RgnFollowingObservation.angularVelocity(output), facing.angularVelocity());
+        GeometryWire.write(RgnFollowingObservation.angularVelocity(output),
+                           facing.angularVelocity());
         SteeringWire.writeEpoch(RgnFollowingObservation.epoch(output), facing.epoch());
         if (facing.upHint() != null) {
             RgnFollowingObservation.hasUpHint(output, 1);
             GeometryWire.write(RgnFollowingObservation.upHint(output), facing.upHint());
         }
-        SteeringWire.writeOwnedTarget(
-            RgnFollowingObservation.target(output), value.translationTarget());
+        SteeringWire.writeOwnedTarget(RgnFollowingObservation.target(output),
+                                      value.translationTarget());
         if (value.facingTarget() != null) {
             RgnFollowingObservation.hasFacingTarget(output, 1);
-            SteeringWire.writeOwnedTarget(
-                RgnFollowingObservation.facingTarget(output), value.facingTarget());
+            SteeringWire.writeOwnedTarget(RgnFollowingObservation.facingTarget(output),
+                                          value.facingTarget());
         }
         if (value.prediction() != null) {
             var prediction = RgnFollowingObservation.prediction(output);
             RgnFollowingObservation.hasPrediction(output, 1);
             GeometryWire.write(RgnSteeringDisplacement.displacement(prediction),
-                value.prediction().displacement());
+                               value.prediction().displacement());
             RgnSteeringDisplacement.horizon(prediction, value.prediction().horizon());
-            SteeringWire.writeEpoch(
-                RgnSteeringDisplacement.epoch(prediction), value.prediction().epoch());
+            SteeringWire.writeEpoch(RgnSteeringDisplacement.epoch(prediction),
+                                    value.prediction().epoch());
         }
     }
 }

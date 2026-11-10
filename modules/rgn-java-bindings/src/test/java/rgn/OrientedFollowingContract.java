@@ -509,7 +509,7 @@ final class OrientedFollowingContract {
         return new Binding(FRAME, new Host(false, false, false), pose, 4096);
     }
 
-    private static Request admission(Guide guide) {
+    static Request admission(Guide guide) {
         return new Request(new Permissions(guide, new Revision(193, 1), List.of(0L), List.of()),
             new Revision(194, 1), EXECUTION, 4096, 4096, 65_536);
     }
@@ -1010,7 +1010,7 @@ final class OrientedFollowingContract {
         return execution.acknowledge(echo(apply(execution, driver, command), permit));
     }
 
-    private static Receipt apply(MovementExecution execution, ExecutionDriver driver, Command command) {
+    static Receipt apply(MovementExecution execution, ExecutionDriver driver, Command command) {
         var references = ExecutionDriver.references(execution, command);
         return driver.apply(command, references, state -> {
             var phase = command.phase();
@@ -1039,8 +1039,12 @@ final class OrientedFollowingContract {
 
     private static void drive(Admission admitted, Host host, long body, Revision source, State start, State goal,
                               boolean adjustable) {
+        drive(admitted, host, new ExecutionDriver(body, source, start), goal, adjustable);
+    }
+
+    static void drive(Admission admitted, Host host, ExecutionDriver driver, State goal,
+                      boolean adjustable) {
         require(admitted.status() == Status.READY && admitted.committed(), admitted.toString());
-        var driver = new ExecutionDriver(body, source, start);
         var execution = admitted.execution().orElseThrow();
         for (int step = 0; step < 2048; ++step) {
             var proposal = execution.propose(driver.current, .125);
@@ -1088,7 +1092,7 @@ final class OrientedFollowingContract {
         return pose < POSE_OFFSET / 2 ? 0 : (pose - POSE_OFFSET) / SCALE;
     }
 
-    private static long poseAt(State initial, State terminal, double duration, double time) {
+    static long poseAt(State initial, State terminal, double duration, double time) {
         if (time == 0 || initial.hostState() == terminal.hostState()) {
             return initial.hostState();
         }
@@ -1100,17 +1104,17 @@ final class OrientedFollowingContract {
         return POSE_OFFSET + Math.round((start + (end - start) * time / duration) * SCALE);
     }
 
-    private static final class Host implements OrientedFollowing.Host {
+    static final class Host implements OrientedFollowing.Host {
         private final boolean predict;
         private final boolean stale;
         private final boolean collision;
         private final boolean adaptive;
         private final MovementValidator physical;
-        private int turns;
-        private int observations;
-        private int poseSamples;
-        private boolean interior;
-        private Trajectory sweep;
+        int turns;
+        int observations;
+        int poseSamples;
+        boolean interior;
+        Trajectory sweep;
 
         Host(boolean predict, boolean stale, boolean collision) {
             this(predict, stale, collision, null);

@@ -4,6 +4,7 @@ package rgn.navigation.context;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.movement.Observation;
+import rgn.motion.following.OrientedFollowing;
 import rgn.navigation.execution.NavigationStop;
 import rgn.geometry.Vec3;
 import rgn.movement.MovementValidator;
@@ -24,11 +25,22 @@ public interface AgentPlanRequest extends AutoCloseable {
                 throw new IllegalArgumentException("Negative request wire cap");
         }
     }
-    record World(Revision revision, Vec3 gravity, MovementValidator validator) {
+    /** World queries, not profile behavior. Following and snapshot pose are exclusive.
+     * Callback services stay alive through dependent plans; they do not actuate an agent. */
+    record World(Revision revision, Vec3 gravity, MovementValidator validator,
+                 Optional<OrientedFollowing.Binding> following,
+                 Optional<OrientedFollowing.PoseSampler> snapshotPose) {
+        public World(Revision revision, Vec3 gravity, MovementValidator validator) {
+            this(revision, gravity, validator, Optional.empty(), Optional.empty());
+        }
         public World {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(gravity);
             Objects.requireNonNull(validator);
+            Objects.requireNonNull(following);
+            Objects.requireNonNull(snapshotPose);
+            if (following.isPresent() && snapshotPose.isPresent())
+                throw new IllegalArgumentException("Competing pose services in one world");
         }
     }
     record SessionRevisions(Revision source, Revision graph, Revision request) {
