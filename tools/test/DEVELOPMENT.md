@@ -3956,3 +3956,15 @@ JVM par OS (programme/recette/composition, direct/paquet). Aucun C++/ABI/FFM
 modifié, pas de campagne native globale. Preuves, compteurs et incident de
 lancement JVM Linux dans docs/build.md#java-steering-program-owner.
 La suite P35c2d reste couches/chaînes de profils puis phases Java du programme.
+
+T172 P35c2d2 : cinq catégories Java profile-program (layers/order,
+permissions/revisions, ownership, resources, consumers), common/profil capturé/
+sous-chaîne/configuré/requête et réparation ; programme/recette remplacés entiers.
+Inspections bornées et sources fermées avant terminal, thread/réentrance,
+plafonds exacts puis insuffisants du setup/résolveur/rapport. Direct/paquet
+Windows/Linux. Régressions profils/composition/sections/recettes/phases et
+ouvertures de leurs consommateurs directs. Extension du cas configuré C dans
+les cinq catégories existantes profile-steering-program ; rebuild transport
+seul, régressions C des profils/sections/recettes directement affectées, pas
+campagne kernel/Studio/Paper. ABI/FFM inchangés, arbres et paquets réutilisés.
+Préparation/continuation programme Java restent dans l'unité suivante P35c2d.

@@ -238,6 +238,61 @@ C existants : source choisi par le kernel, réponses physiques fixes, diagnostic
 avant epoch, même autorité/frontier/grant/permis récent et Stop/reçu explicites.
 Il ne faut pas de méthodes physiques factices pour compléter une interface.
 
+#### Décision de réalisation — variant, inspection et terminal configuré
+
+SteeringChoice est l'alternative fermée de famille C++ : les interfaces existantes
+SteeringRecipe et SteeringProgram en sont les deux branches Java non sealed.
+Aucun wrapper propriétaire supplémentaire ; les implémentations étrangères
+restent incapables de fabriquer un handle natif. NavigationSections contient
+Optional<SteeringChoice>, son rapport une inspection typée Recipe/Program de
+valeurs. Le bit Java STEERING_CHOICE garde son code ABI historique ; migrer les
+consommateurs au nouveau champ sans un accessor qui oublierait les programmes.
+Les setters recipe/program restent les noms explicites des deux alternatives.
+
+Un helper interne unique partage/pin/encode cette alternative par ses owners
+existants. La composition capture trois rôles fixes : common, profil capturé,
+steering fluent. commonSteering(settings, choice) configure le vrai common C++ ;
+la sous-chaîne steering(settings).program(value) configure le profil natif.
+Les sections simples restent des données empruntées jusqu'au terminal, comme
+le contrat existant ; les builders propriétaires capturent leurs handles.
+
+L'inspection C retourne une capability temporaire possédée ; le rapport en copie
+les valeurs puis la détruit même au refus. Pas d'adoption durable inutile, copie
+de clés recréant une recette ou résolution d'origines en Java. Le lecteur de
+programme utilise Info/Choice/Guard et un parcours itératif de données O(C+N+K),
+O(D) pile transitoire et O(C+N+K) snapshot. La limite maximumReportBytes existante
+additionne désormais les records de programme aux clés/doubles ; utiliser les
+tailles ABI de chaque record inspecté comme unités explicites, hors objets VM,
+stub/contrôles fixes et allocations héritées. La profondeur/les comptes sont
+bornés par ce plafond avant allocation. Ajouter maximumSteeringInspectionWork
+aux Limits de sections et steeringInspectionWork au rapport : un crédit par
+record programme Info/Choice/Guard copié, partagé entre snapshots principal et
+réparation. Ces crédits de copie Java sont distincts du grant de résolution
+natif ; aucun reset de celui-ci. Mettre à jour les appels avec des caps explicites,
+pas un overload injectant un défaut caché.
+
+Le C ComposeSteering exige actuellement un DTO de composition même pour le
+builder configuré sans sous-chaînes. Ne pas fabriquer capture/révisions/quotas
+pour masquer cette lacune. Étendre son cas composition==null uniquement à
+layers.profile avec options.configuration, sans common/composition/additions ;
+réutiliser le createProfile/resolve existant et son grant input.work. Aucun
+nouvel export/layout/FFM ou nouveau résolveur. Les anciens exports restent
+compatibles ; les nouveaux consommateurs Java utilisent le choix entier.
+Les settings communs et les sous-chaînes exigent toujours le terminal composé.
+
+Alternatives exclues : deux Optional indépendants recette/programme ; recettes
+reconstruites à partir des snapshots ; sélection/résolution Java ; inspection
+récursive non bornée ; budgets fabriqués pour convertir un builder configuré
+en builder composé ; laisser un terminal public accepter des programmes puis
+les perdre ou les refuser uniquement faute de transport. Retirer uniquement
+les codecs/branches remplacés, pas les exports ABI encore consommés en C.
+
+Sources primaires revérifiées avant code le 10 novembre : Oracle 25 Linker,
+Stroustrup/Sutter I.4/ressources et Abrahams exception safety, liens ci-dessus.
+Respectivement : scopes ABI/contenu des callbacks ; alternatives typées et owners ;
+publication/retrait atomiques. Leurs trois travaux ne définissent pas nos quotas,
+qui sont une décision explicite ci-dessus, ni une autorité Java concurrente.
+
 ### Critères de fin et suite de T172
 
 Le périmètre demeure corps/mouvements/domaines, recherche/réparation, smoothing,
