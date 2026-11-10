@@ -451,12 +451,17 @@ bindingTest("testNaturalCubicJava", "rgn.NaturalCubicContract")
 bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = true)
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
-bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
+val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
 val contextContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
 }
 
+
+val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
+    bindingTest("testProfileRecovery${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.NavigationContextContract", category = "chain-$category")
+}
 
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
@@ -504,7 +509,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(contextContracts)
+    dependsOn(contextContracts, profileRecoveryContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,

@@ -8,6 +8,8 @@ import java.util.OptionalDouble;
 import rgn.internal.runtime.profile.NativeNavigationProfile;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
+import rgn.motion.following.ProfileFollowing;
+import rgn.navigation.execution.ProfileExecution;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.ProfileSmoothing;
 import rgn.motion.steering.ProfileSteering;
@@ -136,6 +138,8 @@ public interface NavigationProfile extends AutoCloseable {
         public ProfileRouting routing();
 
         public Builder execution(PreparationSettings value);
+        /** Owned profile-layer execution/recovery; the legacy overload configures common values. */
+        public ProfileExecution execution(NavigationSections.Execution value);
 
         public Builder limits(Limits value);
 
@@ -147,6 +151,7 @@ public interface NavigationProfile extends AutoCloseable {
         public Builder commonSteering(SteeringSettings settings, SteeringChoice choice);
 
         public Builder following(PathFollowing.Settings value);
+        public ProfileFollowing following(ProfileFollowing.Parameters value);
 
         public Builder orientedFollowing(OrientedFollowing.Policy value);
 

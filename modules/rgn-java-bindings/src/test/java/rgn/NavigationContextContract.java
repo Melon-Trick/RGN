@@ -4,6 +4,8 @@ package rgn;
 import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.ArrayList;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -35,6 +37,19 @@ import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.ProfileComposition;
+import rgn.motion.following.ProfileFollowing;
+import rgn.motion.following.OrientedFollowing;
+import rgn.motion.steering.Steering;
+import rgn.motion.following.PathFollowing;
+import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.configuration.NavigationSections.Execution;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.execution.NavigationRecovery;
+import rgn.navigation.execution.NavigationRecovery.Continuation;
+import rgn.navigation.execution.NavigationRecovery.Action;
+import rgn.movement.Observation;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
@@ -506,6 +521,387 @@ public final class NavigationContextContract {
                     "synchronous classifier exception retained");
         }
     }
+    private static ProfileComposition.Settings chainSettings(long work, long wire, long weights,
+                                                             long stagingBytes) {
+        return new ProfileComposition.Settings(
+            new ProfileComposition.Revisions(new Revision(190, 1), new Revision(200, 1),
+                                             new Revision(200, 2)),
+            new NavigationProfile.SetupLimits(work, 262144, 1, 64, 8192, 8192),
+            new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
+            new ProfileComposition.StagingLimits(4096, 8, stagingBytes, weights), 128, wire);
+    }
+    private static ProfileComposition.Settings chainSettings() {
+        return chainSettings(WORK, 65536, 3, 65536);
+    }
+    private static NavigationRecovery recovery(boolean duringPhase) {
+        return new NavigationRecovery(Optional.of(new NavigationRecovery.DeviationLimits(.2, .3)),
+                                      Continuation.REPLAN, Continuation.WAIT_FOR_OBSERVATION,
+                                      duringPhase);
+    }
+    private static NavigationProfile.Builder chainBuilder(boolean flying,
+                                                          ProfileComposition.Settings settings,
+                                                          List<Double> weights, boolean duringPhase,
+                                                          boolean permit) {
+        var motion = new CubicMovement(
+            new Revision(3, 1), 100, 100, 100, 10, 100, 2, 1, 0, 0, MovementMetric.SPATIAL,
+            flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
+            flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED);
+        var builder = NavigationProfile.profile(settings);
+        boolean success = false;
+        try {
+            builder
+                .movements(List.of(new NamedMove("host.custom", motion, OptionalDouble.of(100))),
+                           List.of("host.custom"))
+                .routing(SearchStrategy.A_STAR)
+                .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
+                .limits(new NavigationProfile.Limits(1024, 2048, 1 << 22, 1 << 20, 1 << 20, 128,
+                                                     1 << 20, 1 << 20, 65536))
+                .routing()
+                .repair(new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR,
+                                           1 << 20, 128))
+                .end()
+                .steering(ProfileCompositionContract.steeringSettings())
+                .end()
+                .following(new ProfileFollowing.Parameters(
+                    1, 64, new ProfileFollowing.Limits(2, 4, 8, 3, 128, 65536, 65536),
+                    Optional.empty()))
+                .linear("rgn.seek")
+                .weights(weights)
+                .guideRecovery(4)
+                .end()
+                .execution(new Execution(1e-6, 1e-6, 1e-6, .125, 65536))
+                .recovery(recovery(duringPhase))
+                .end();
+            if (permit)
+                builder.requestPolicy(NavigationSections.Policy.allow(Section.EXECUTION));
+            success = true;
+            return builder;
+        } finally {
+            if (!success)
+                builder.close();
+        }
+    }
+    private static NavigationProfile.Builder chainBuilder(boolean flying,
+                                                          ProfileComposition.Settings settings) {
+        return chainBuilder(flying, settings, List.of(1., .5, 0.), false, true);
+    }
+    private static NavigationRequest inspectionRequest() {
+        return new NavigationRequest(new Revision(210, 1), Optional.of(new Revision(211, 1)),
+                                     Optional.empty(), OptionalLong.empty());
+    }
+    private static void chainAxes() {
+        var frame = new Revision(191, 1);
+        var normal = new Vec3(0, 1, 0);
+        var axes = new NavigationSections.Axes(
+            Optional.of("rgn.arrive"), Optional.of("rgn.strafe"), "rgn.look-ahead",
+            OrientedFollowing.FacingTarget.TRANSLATION, Optional.of(normal), Optional.of(normal),
+            Optional.of(new Vec3(1, 0, 0)));
+        var common = new OrientedFollowing.Policy(
+            new PathFollowing.Settings(
+                null, 0, 64, List.of(),
+                new PathFollowing.VelocityLimits(3, 8, .1, 1, OptionalDouble.empty(), 4, 65536),
+                new PathFollowing.Limits(0, 4, 8, 3, 128, 65536, 0, 65536, 65536, 65536)),
+            new OrientedFollowing.Axes("rgn.arrive", "rgn.strafe", "rgn.look-ahead",
+                                       OrientedFollowing.FacingTarget.TRANSLATION, normal, normal,
+                                       new Vec3(1, 0, 0), null, null, OptionalDouble.of(1),
+                                       new Steering.FacingSettings(2, 4, 8)),
+            frame, null);
+        try (var builder = ProfileCompositionContract.builder(chainSettings())) {
+            builder.orientedFollowing(common)
+                .routing()
+                .repair(new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR,
+                                           1 << 20, 128))
+                .end()
+                .following(new ProfileFollowing.Parameters(
+                    0, 64, new ProfileFollowing.Limits(0, 4, 8, 3, 128, 65536, 65536),
+                    Optional.empty()))
+                .axes(axes)
+                .guideRecovery(0)
+                .end();
+            try (var root = builder.resolve(new Revision(201, 1));
+                 var inspected =
+                     root.forRequest(inspectionRequest(), NavigationSections.builder().build(),
+                                     SectionRequestContract.LIMITS)) {
+                var report = inspected.sectionRequestReport().orElseThrow();
+                for (var config :
+                     List.of(report.configuration().orElseThrow(), report.repair().orElseThrow())) {
+                    var following = config.following().orElseThrow();
+                    require(following.axes().orElseThrow().equals(axes) &&
+                                following.strategy().isEmpty() && following.weights().isEmpty() &&
+                                following.maximumRecoveryPhases() == 0,
+                            "native owned axis keys and normals survive both snapshots");
+                }
+                var host = new Host();
+                try (var context = context(false, host, LIMITS);
+                     var request = context.agent(42, REQUEST_LIMITS)) {
+                    refused(Status.UNSUPPORTED, () -> request.usingProfile(root));
+                }
+            }
+        }
+        try (var builder = ProfileCompositionContract.builder(chainSettings())) {
+            builder.orientedFollowing(common)
+                .following(new ProfileFollowing.Parameters(
+                    0, 64, new ProfileFollowing.Limits(0, 4, 8, 3, 128, 65536, 65536),
+                    Optional.empty()))
+                .axes(axes)
+                .guideRecovery(4)
+                .end();
+            refused(Status.INVALID, () -> builder.resolve(new Revision(201, 1)));
+        }
+    }
+    private static void chainValues() {
+        chainAxes();
+        try (var builder = chainBuilder(false, chainSettings());
+             var root = builder.resolve(new Revision(201, 1));
+             var inspected =
+                 root.forRequest(inspectionRequest(), NavigationSections.builder().build(),
+                                 SectionRequestContract.LIMITS)) {
+            var report = inspected.sectionRequestReport().orElseThrow();
+            for (var config :
+                 List.of(report.configuration().orElseThrow(), report.repair().orElseThrow())) {
+                require(config.execution().recovery().orElseThrow().equals(recovery(false)),
+                        "native recovery values in both snapshots");
+                var following = config.following().orElseThrow();
+                require(following.strategy().orElseThrow().equals("rgn.seek") &&
+                            following.weights().equals(List.of(1., .5, 0.)) &&
+                            following.maximumRecoveryPhases() == 4 &&
+                            config.origins().profile().containsAll(
+                                List.of(Section.FOLLOWING, Section.EXECUTION)),
+                        "native following values/origins");
+            }
+            require(root.compositionReport().orElseThrow().staging().followingWeights() == 3,
+                    "native weight capture counted");
+            var replacement = NavigationSections.builder()
+                                  .execution(new Execution(1e-6, 1e-6, 1e-6, .125, 65536))
+                                  .build();
+            try (var child = root.forRequest(inspectionRequest(), replacement,
+                                             SectionRequestContract.LIMITS)) {
+                var config =
+                    child.sectionRequestReport().orElseThrow().configuration().orElseThrow();
+                require(config.execution().recovery().isEmpty() &&
+                            config.origins().request().contains(Section.EXECUTION),
+                        "whole authorized section clears absent recovery");
+            }
+        }
+        try (var builder = chainBuilder(false, chainSettings(), List.of(1., .5, 0.), false, false);
+             var root = builder.resolve(new Revision(201, 1))) {
+            refused(
+                Status.REFUSED,
+                ()
+                    -> root.forRequest(inspectionRequest(),
+                                       NavigationSections.builder()
+                                           .execution(new Execution(1e-6, 1e-6, 1e-6, .125, 65536,
+                                                                    Optional.of(recovery(false))))
+                                           .build(),
+                                       SectionRequestContract.LIMITS));
+        }
+    }
+    private static AgentPlanRequest chainedRequest(NavigationContext context, Host host,
+                                                   boolean flying, NavigationProfile profile) {
+        return context.agent(42, REQUEST_LIMITS)
+            .usingProfile(profile)
+            .in(world(flying, host))
+            .from(initial(flying))
+            .goal(terminal(flying));
+    }
+    private static PathFollowing.Request followRequest(PathFollowing.Guide guide) {
+        return new PathFollowing.Request(
+            new PathFollowing.Permissions(guide, new Revision(44, 1), List.of(0L), List.of()),
+            new Revision(46, 1), new Revision(45, 1), 65536, 65536, WORK);
+    }
+    private static void chainOwnership() {
+        var weights = new ArrayList<>(List.of(1., .5, 0.));
+        var host = new Host();
+        try (var context = context(false, host, LIMITS);
+             var builder = chainBuilder(false, chainSettings(), weights, false, true);
+             var root = builder.resolve(new Revision(201, 1));
+             var request = chainedRequest(context, host, false, root)) {
+            weights.set(0, 99.);
+            root.close();
+            try (var plan = request.open(REQUEST, WORK)) {
+                ready(plan);
+                var admitted = plan.follow(followRequest(plan.followingGuide().orElseThrow()));
+                require(admitted.status() == Status.READY && admitted.committed(),
+                        "owned following data after setup/profile close");
+                refused(Status.AUTHORITY_UNRESOLVED, request::close);
+                drive(admitted.execution().orElseThrow(),
+                      new ExecutionDriver(42, WORLD, initial(false)));
+            }
+        }
+    }
+    private static void chainJourneys() {
+        for (boolean flying : new boolean[] {false, true})
+            for (boolean repair : new boolean[] {false, true}) {
+                var host = new Host();
+                try (var context = context(flying, host, LIMITS);
+                     var builder = chainBuilder(flying, chainSettings());
+                     var root = builder.resolve(new Revision(201, 1));
+                     var request = chainedRequest(context, host, flying, root)) {
+                    var physical = new ExecutionDriver(42, WORLD, initial(flying));
+                    if (repair) {
+                        request.planning(world(flying, host));
+                        try (var session = request.openSession(REVISIONS, WORK)) {
+                            ready(session);
+                            var admitted = session.follow(
+                                followRequest(session.followingGuide().orElseThrow()));
+                            require(admitted.status() == Status.READY && admitted.committed(),
+                                    "session uses fluent following");
+                            drive(session.execution(), physical);
+                        }
+                    } else {
+                        try (var plan = request.open(REQUEST, WORK)) {
+                            ready(plan);
+                            var admitted =
+                                plan.follow(followRequest(plan.followingGuide().orElseThrow()));
+                            require(admitted.status() == Status.READY && admitted.committed(),
+                                    "static uses fluent following");
+                            drive(admitted.execution().orElseThrow(), physical);
+                        }
+                    }
+                }
+                recoveryJourney(flying, repair, false, false);
+            }
+    }
+    private static void recoverAndStop(MovementExecution execution, ExecutionDriver physical,
+                                       Action action, boolean retarget) {
+        var begin = execution.propose(physical.current, .125).command().orElseThrow();
+        execution.acknowledge(physical.apply(begin, references(execution, begin)));
+        var advance = execution.propose(physical.current, .125).command().orElseThrow();
+        require(advance.kind() == MovementExecution.CommandKind.ADVANCE,
+                "motion begins before the disturbance");
+        execution.acknowledge(physical.apply(advance, references(execution, advance)));
+        require(physical.current.state().velocity().x() > 0,
+                "observed moving body must brake after the disturbance");
+        var observed = physical.current;
+        var before = observed.state();
+        physical.current = new Observation(
+            observed.body(), observed.source(), observed.version() + 1, observed.time(),
+            new State(new Vec3(before.position().x() + (retarget ? .05 : 1), before.position().y(),
+                               before.position().z()),
+                      before.velocity(), before.support(), before.hostState()),
+            observed.owner());
+        if (action == Action.WAIT_FOR_OBSERVATION)
+            physical.revise();
+        var proposal = execution.propose(physical.current, .125);
+        if (retarget) {
+            var replacement = proposal.command().orElseThrow();
+            require(replacement.kind() == MovementExecution.CommandKind.RETARGET &&
+                        proposal.report().recovery().orElseThrow().action() == Action.REJOIN_PATH,
+                    "native supported model proposes same-authority retarget");
+            var declined = physical.apply(replacement, null);
+            require(declined.movement() == Status.UNSUPPORTED,
+                    "test actuator explicitly lacks retarget capability");
+            execution.acknowledge(declined);
+        } else
+            require(proposal.command().isEmpty(), "deviation/stale first requests interruption");
+        var report = execution.report();
+        require(report.recovery().orElseThrow().action() == action &&
+                    !report.recovery().orElseThrow().stopObserved(),
+                "decision is not an applied stop");
+        var originalIssue = report.issue();
+        var originalMovement = report.movement();
+        require(originalIssue == (retarget || action == Action.WAIT_FOR_OBSERVATION
+                                      ? MovementExecution.Issue.MOVEMENT_FAILURE
+                                      : MovementExecution.Issue.DEVIATION) &&
+                    originalMovement == (retarget ? Status.UNSUPPORTED
+                                         : action == Action.WAIT_FOR_OBSERVATION ? Status.STALE
+                                                                                 : Status.READY),
+                "native original cause agrees with the failed capability/source/deviation");
+        var interruption = execution.propose(physical.current, .125).command().orElseThrow();
+        require(interruption.kind() == MovementExecution.CommandKind.INTERRUPT,
+                "same authority prepares physical stop");
+        var unknown = new MovementExecution.Receipt(
+            interruption.execution(), interruption.sequence(),
+            MovementExecution.Disposition.UNKNOWN, MovementExecution.Issue.OUTCOME_UNKNOWN,
+            Status.READY, Optional.empty());
+        report = execution.acknowledge(unknown);
+        require(report.authority() == MovementExecution.Authority.UNKNOWN &&
+                    report.pendingSequence() == interruption.sequence() &&
+                    report.issue() == originalIssue && report.movement() == originalMovement &&
+                    !report.recovery().orElseThrow().stopObserved() &&
+                    report.recovery().orElseThrow().action() == action,
+                "unknown receipt keeps unresolved authority and intent");
+        require(execution.propose(physical.current, .125).command().isEmpty(),
+                "unknown command is not resubmitted");
+        report = execution.acknowledge(physical.apply(interruption, null));
+        require(report.phase() == MovementExecution.Phase.INTERRUPTED &&
+                    report.recovery().orElseThrow().stopObserved() &&
+                    report.recovery().orElseThrow().action() == action &&
+                    physical.current.owner().isEmpty(),
+                "only actual applied stop proves stopObserved");
+        require(report.issue() == originalIssue && report.movement() == originalMovement,
+                "original problem survives stop");
+    }
+    private static void recoveryJourney(boolean flying, boolean repair, boolean stale,
+                                        boolean retarget) {
+        var host = new Host();
+        try (var context = context(flying, host, LIMITS);
+             var builder =
+                 chainBuilder(flying, chainSettings(), List.of(1., .5, 0.), retarget, true);
+             var root = builder.resolve(new Revision(201, 1));
+             var request = chainedRequest(context, host, flying, root)) {
+            var physical = new ExecutionDriver(42, WORLD, initial(flying));
+            var action = stale ? Action.WAIT_FOR_OBSERVATION : Action.STOP_THEN_REPLAN;
+            if (repair) {
+                request.planning(world(flying, host));
+                try (var session = request.openSession(REVISIONS, WORK)) {
+                    ready(session);
+                    var admitted =
+                        session.follow(followRequest(session.followingGuide().orElseThrow()));
+                    require(admitted.committed(), "recovery session admitted");
+                    recoverAndStop(session.execution(), physical, action, retarget);
+                }
+            } else {
+                try (var plan = request.open(REQUEST, WORK)) {
+                    ready(plan);
+                    var admitted = plan.follow(followRequest(plan.followingGuide().orElseThrow()));
+                    require(admitted.committed(), "recovery static admitted");
+                    recoverAndStop(admitted.execution().orElseThrow(), physical, action, retarget);
+                }
+            }
+        }
+    }
+    private static ProfileComposition.Report compose(ProfileComposition.Settings settings) {
+        try (var builder = chainBuilder(false, settings);
+             var root = builder.resolve(new Revision(201, 1))) {
+            return root.compositionReport().orElseThrow();
+        }
+    }
+    private static void chainResources() {
+        var report = compose(chainSettings());
+        long work = report.work(), wire = report.wireBytes(), bytes = report.staging().peakBytes();
+        compose(chainSettings(work, wire, 3, bytes));
+        refused(Status.WORK_LIMIT, () -> compose(chainSettings(work - 1, wire, 3, bytes)));
+        refused(Status.MEMORY_LIMIT, () -> compose(chainSettings(work, wire - 1, 3, bytes)));
+        refused(Status.MEMORY_LIMIT, () -> compose(chainSettings(work, wire, 3, bytes - 1)));
+        refused(Status.MEMORY_LIMIT, () -> compose(chainSettings(work, wire, 2, bytes)));
+        refused(Status.MEMORY_LIMIT, () -> compose(chainSettings(work, wire, 0, bytes)));
+        System.out.println("following/recovery boundaries: work=" + work + " wire=" + wire +
+                           " staging=" + bytes);
+    }
+    private static void chainEpochs() {
+        for (boolean flying : new boolean[] {false, true}) {
+            recoveryJourney(flying, false, true, false);
+            recoveryJourney(flying, false, false, true);
+        }
+        try (var builder = chainBuilder(false, chainSettings())) {
+            builder.configuration(NavigationSections.builder()
+                                      .execution(new Execution(1e-6, 1e-6, 1e-6, .125, 65536))
+                                      .build(),
+                                  new NavigationProfile.ConfigurationLimits(128, 3, 65536));
+            refused(Status.INVALID, () -> builder.resolve(new Revision(201, 1)));
+            try {
+                builder.resolve(new Revision(201, 1));
+                throw new AssertionError("consumed builder accepted");
+            } catch (IllegalStateException expected) {
+            }
+        }
+        try (var builder = chainBuilder(false, chainSettings())) {
+            builder.execution(new Execution(1e-6, 1e-6, 1e-6, .125, 65536));
+            throw new AssertionError("duplicate execution accepted");
+        } catch (IllegalStateException expected) {
+        }
+    }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
         switch (args[1]) {
@@ -514,6 +910,11 @@ public final class NavigationContextContract {
         case "journeys" -> journeys();
         case "resources" -> resources();
         case "epochs" -> epochs();
+        case "chain-values" -> chainValues();
+        case "chain-ownership" -> chainOwnership();
+        case "chain-journeys" -> chainJourneys();
+        case "chain-resources" -> chainResources();
+        case "chain-epochs" -> chainEpochs();
         default -> throw new AssertionError("Unknown context category");
         }
         System.out.println("PASS fluent native context " + args[1]);

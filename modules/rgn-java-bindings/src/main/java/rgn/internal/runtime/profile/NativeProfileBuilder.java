@@ -8,6 +8,8 @@ import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
+import rgn.motion.following.ProfileFollowing;
+import rgn.navigation.execution.ProfileExecution;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.ProfileSmoothing;
 import rgn.motion.steering.ProfileSteering;
@@ -122,6 +124,16 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     @Override
     public NativeProfileBuilder execution(PreparationSettings value) {
         return change(() -> execution = Objects.requireNonNull(value));
+    }
+    @Override
+    public ProfileExecution execution(NavigationSections.Execution value) {
+        requireComposition();
+        return composition.execution(value);
+    }
+    @Override
+    public ProfileFollowing following(ProfileFollowing.Parameters value) {
+        requireComposition();
+        return composition.following(value);
     }
     @Override
     public NativeProfileBuilder limits(Limits value) {

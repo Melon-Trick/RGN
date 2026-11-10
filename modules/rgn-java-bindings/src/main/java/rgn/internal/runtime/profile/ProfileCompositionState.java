@@ -4,13 +4,20 @@ package rgn.internal.runtime.profile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import rgn.motion.following.ProfileFollowing;
+import rgn.navigation.execution.ProfileExecution;
+import rgn.navigation.execution.NavigationRecovery;
+import rgn.navigation.configuration.NavigationSections.Axes;
+import rgn.navigation.configuration.NavigationSections.Execution;
+import rgn.navigation.configuration.NavigationSections.Following;
 import java.util.function.Supplier;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.profile.ProfileCompositionWire.Input;
 import rgn.internal.transport.search.NavigationAlgorithmKey;
 import rgn.internal.transport.steering.NativeSteeringChoice;
 import rgn.internal.transport.steering.SteeringWire;
-import rgn.motion.smoothing.PlanSmoothing.Parameters;
+import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.PlanSmoothing.Strategy;
 import rgn.motion.smoothing.ProfileSmoothing;
 import rgn.motion.steering.ProfileSteering;
@@ -31,8 +38,8 @@ import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 /** Java setup acquisition only. Canonical resolution/physics remain native. */
-final class ProfileCompositionState
-    implements ProfileRouting, ProfileSmoothing, ProfileSteering, AutoCloseable {
+final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing, ProfileSteering,
+                                               ProfileFollowing, ProfileExecution, AutoCloseable {
     final Settings settings;
     private final NativeProfileBuilder parent;
     private final Thread owner = Thread.currentThread();
@@ -41,13 +48,20 @@ final class ProfileCompositionState
     private Search searchLimits;
     private long repairScratch, repairChanged, literalBytes;
     private Revision repairRevision;
-    private Parameters smoothing;
+    private PlanSmoothing.Parameters smoothing;
     private SteeringChoice choice;
     private SteeringChoice commonChoice;
     private SteeringSettings commonSettings;
     private SteeringSettings steering;
     private Avoidance avoidance;
     private SteeringChoice steeringChoice;
+    private ProfileFollowing.Parameters following;
+    private String followingKey;
+    private List<Double> followingWeights = List.of();
+    private boolean followingWeightsSpecified;
+    private Axes followingAxes;
+    private long guideRecovery;
+    private Execution execution;
     private boolean sealed, busy, fault;
 
     ProfileCompositionState(NativeProfileBuilder parent, Settings settings) {
@@ -115,6 +129,13 @@ final class ProfileCompositionState
         commonSettings = null;
         avoidance = null;
         literalBytes = 0;
+        following = null;
+        followingKey = null;
+        followingWeights = List.of();
+        followingWeightsSpecified = false;
+        followingAxes = null;
+        guideRecovery = 0;
+        execution = null;
     }
     private void releaseChoice() {
         if (choice != null) {
@@ -230,14 +251,125 @@ final class ProfileCompositionState
         if (steering == null)
             throw new IllegalStateException("Steering settings are missing");
     }
+    ProfileFollowing following(ProfileFollowing.Parameters value) {
+        mutate(() -> {
+            if (following != null)
+                throw new IllegalStateException("Following is already declared");
+            following = Objects.requireNonNull(value);
+        });
+        return this;
+    }
+    private void requireFollowing() {
+        if (following == null)
+            throw new IllegalStateException("Following parameters are missing");
+    }
+    private long addedKeyBytes(String key, boolean empty) {
+        Objects.requireNonNull(key);
+        if (empty && key.isEmpty())
+            return 0;
+        long bytes = SteeringWire.keyBytes(key, settings.staging().maximumKeyBytes());
+        if (bytes > settings.staging().maximumKeyBytes() - literalBytes)
+            throw BindingFailures.inputLimit();
+        return bytes;
+    }
+    @Override
+    public ProfileFollowing linear(String key) {
+        mutate(() -> {
+            requireFollowing();
+            if (followingKey != null)
+                throw new IllegalStateException("Following strategy is already declared");
+            long bytes = addedKeyBytes(key, false);
+            followingKey = key;
+            literalBytes += bytes;
+        });
+        return this;
+    }
+    @Override
+    public ProfileFollowing weights(List<Double> values) {
+        mutate(() -> {
+            requireFollowing();
+            Objects.requireNonNull(values);
+            if (followingWeightsSpecified)
+                throw new IllegalStateException("Following weights are already declared");
+            if (values.size() > settings.staging().maximumFollowingWeights() ||
+                values.size() > following.limits().maximumCandidates() ||
+                values.size() > settings.maximumWireBytes() / Double.BYTES)
+                throw BindingFailures.inputLimit();
+            // W values: O(W) setup time and retained references, bounded before copy.
+            // Native payload/work and VM controls are separate; no agent state is shared.
+            followingWeights = List.copyOf(values);
+            followingWeightsSpecified = true;
+        });
+        return this;
+    }
+    @Override
+    public ProfileFollowing axes(Axes value) {
+        mutate(() -> {
+            requireFollowing();
+            Objects.requireNonNull(value);
+            if (followingAxes != null)
+                throw new IllegalStateException("Following axes are already declared");
+            long bytes = addedKeyBytes(value.radial().orElse(""), true);
+            bytes = Math.addExact(bytes, addedKeyBytes(value.tangential().orElse(""), true));
+            bytes = Math.addExact(bytes, addedKeyBytes(value.facing(), false));
+            if (bytes > settings.staging().maximumKeyBytes() - literalBytes)
+                throw BindingFailures.inputLimit();
+            followingAxes = value;
+            literalBytes += bytes;
+        });
+        return this;
+    }
+    @Override
+    public ProfileFollowing guideRecovery(long maximumPhases) {
+        mutate(() -> {
+            requireFollowing();
+            if (maximumPhases < 0)
+                throw new IllegalArgumentException("Recovery limit must be nonnegative");
+            guideRecovery = maximumPhases;
+        });
+        return this;
+    }
+    ProfileExecution execution(Execution value) {
+        mutate(() -> {
+            if (execution != null)
+                throw new IllegalStateException("Execution is already declared");
+            execution = Objects.requireNonNull(value);
+        });
+        return this;
+    }
+    @Override
+    public ProfileExecution recovery(NavigationRecovery value) {
+        mutate(() -> {
+            if (execution == null)
+                throw new IllegalStateException("Execution parameters are missing");
+            execution = new Execution(execution.positionError(), execution.velocityError(),
+                                      execution.timeError(), execution.maximumStep(),
+                                      execution.samplingBytes(),
+                                      Optional.of(Objects.requireNonNull(value)));
+        });
+        return this;
+    }
     private NavigationSections additions() {
-        if (steering == null)
+        if (steering == null && following == null && execution == null)
             return null;
-        var values = NavigationSections.builder().steering(steering);
+        var values = NavigationSections.builder();
+        if (steering != null)
+            values.steering(steering);
         if (steeringChoice != null)
             values.steeringChoice(steeringChoice);
         if (avoidance != null)
             values.steeringAvoidance(avoidance);
+        if (following != null) {
+            var caps = following.limits();
+            values.following(new Following(
+                Optional.ofNullable(followingKey), followingWeights, following.lookAheadDistance(),
+                following.maximumPhaseCost(), caps.maximumLookAheadPhases(), caps.maximumModels(),
+                caps.maximumFixedJunctions(), caps.maximumCandidates(), caps.maximumKeyBytes(),
+                caps.scratchBytes(), caps.policyBytes(), guideRecovery,
+                Optional.ofNullable(followingAxes), following.avoidance()));
+        }
+        if (execution != null)
+            values.execution(execution);
         return values.build();
     }
     long changedStates() {
@@ -298,7 +430,7 @@ final class ProfileCompositionState
         repairChanged = changed;
         repairRevision = revision;
     }
-    ProfileSmoothing smoothing(Parameters value) {
+    ProfileSmoothing smoothing(PlanSmoothing.Parameters value) {
         mutate(() -> {
             if (smoothing != null)
                 throw new IllegalStateException("Smoothing is already declared");
