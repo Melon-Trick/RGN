@@ -2,12 +2,15 @@
 package rgn.navigation.search;
 
 import rgn.navigation.configuration.NavigationRequest.Search;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.support.Revision;
 
 /** Profile subchain borrowed from its parent; keys/limits are captured at each call. */
 public interface ProfileRouting {
+    /** Restrict the route to the selected providers. The common policy is an upper bound. */
+    ProfileRouting domains(Domain... domains);
     ProfileRouting search(String key, Search limits);
     ProfileRouting search(SearchStrategy strategy, Search limits);
     ProfileRouting repair(String key, long scratchBytes, long changedStates, Revision revision);

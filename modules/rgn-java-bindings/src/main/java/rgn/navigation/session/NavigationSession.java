@@ -69,7 +69,7 @@ public interface NavigationSession extends AutoCloseable {
 
     /** Empty for sources outside native composition. Counters describe opening only. */
     public Optional<Statistics> sourceComposition();
-    /** Copy declared port IDs in source order. Refusal writes no IDs and never retries. */
+    /** Copy active port IDs in declaration order. Refusal writes no IDs and never retries. */
     public PortCopy copySourcePorts(long[] ids, long maximumWireBytes);
 
     public Report report();

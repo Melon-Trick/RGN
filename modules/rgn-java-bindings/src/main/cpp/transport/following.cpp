@@ -89,6 +89,8 @@ RgnStatus rgn_java::configurationStatus(ConfigurationStatus status) noexcept {
     switch (status) {
         case ConfigurationStatus::ready:
             return rgnReady;
+        case ConfigurationStatus::forbiddenOverride:
+            return rgnRefused;
         case ConfigurationStatus::workLimit:
             return rgnWorkLimit;
         case ConfigurationStatus::memoryLimit:

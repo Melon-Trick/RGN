@@ -601,6 +601,63 @@ static void mixedSession(void) {
     RgnPlan* plan = NULL;
     RgnSessionReport output;
     RgnMixedSessionPorts ports;
+    RgnNamedProfileMove named[4] = {0};
+    for (unsigned index = 0; index < 4; ++index)
+        named[index].entry = catalogue[index];
+    const RgnNavigationProfileOptions options = {.repair = &repair};
+    const RgnNavigationProfileAssembly assembly = {.input = &settings,
+                                                   .catalogue = named,
+                                                   .catalogueCount = 4,
+                                                   .selection = keys,
+                                                   .selectionCount = 4,
+                                                   .options = &options};
+    RgnMixedProfileRequest local = request;
+    local.ground.terminal = request.departure.ground;
+    for (uint32_t domain = rgnRoutingGround; domain <= rgnRoutingVolume; ++domain) {
+        RgnNavigationCompositionReport assembled;
+        RgnNavigationProfile* restricted = NULL;
+        require(rgnNavigationProfileAssembleWithRoutingDomains(
+                    &assembly, NULL, 0, domain, &restricted, &assembled)
+                    == rgnReady,
+                "assemble restricted legacy mixed profile");
+        Host localHost = {.localBounds = scene.volume.localBounds};
+        const RgnMixedHost callbacks = {sample, classify, validate, &localHost};
+        RgnPlanReport report;
+        RgnStatus opened = rgnNavigationProfileOpenMixed(
+            restricted, &local, NULL, platforms, 4, &variant, 1, &callbacks, &plan, &report);
+        if (domain == rgnRoutingGround) {
+            require((opened == rgnPlanning || opened == rgnReady) && plan && localHost.samples,
+                    "legacy mixed Ground endpoints use the permitted provider");
+            while (opened == rgnPlanning)
+                opened = rgnPlanAdvance(plan, 32, &report);
+            require(opened == rgnReady && rgnPlanDestroy(plan) == rgnReady,
+                    "Ground-only legacy mixed route reaches its local goal");
+        } else {
+            require(opened == rgnUnsupported && !plan && !localHost.samples,
+                    "legacy mixed Ground endpoints refuse a Volume-only profile");
+        }
+        const unsigned samples = localHost.samples;
+        require(rgnNavigationProfileOpenMixedSession(restricted,
+                                                     &local,
+                                                     &revisions,
+                                                     NULL,
+                                                     platforms,
+                                                     4,
+                                                     &variant,
+                                                     1,
+                                                     &callbacks,
+                                                     validate,
+                                                     &live,
+                                                     NULL,
+                                                     &plan,
+                                                     &output,
+                                                     &ports)
+                        == rgnUnsupported
+                    && !plan && localHost.samples == samples,
+                "fixed legacy session ports require a mixed profile");
+        require(!localHost.classifications && rgnNavigationProfileDestroy(restricted) == rgnReady,
+                "excluded Volume classifier is never called");
+    }
     // Decoder/profile failures must retain native selection and quota checks.
     const RgnSteeringKey duplicate[] = {keys[0], keys[0]};
     for (unsigned scenario = 0; scenario < 8; ++scenario) {

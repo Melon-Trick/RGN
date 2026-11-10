@@ -83,6 +83,12 @@ const auto& namedMove(const auto& entry) noexcept {
 const RgnNamedNavigationMove& namedMove(const RgnNamedProfileMove& entry) noexcept {
     return entry.entry;
 }
+struct RoutingSelection {
+    std::optional<NavigationRoutingDomains> common, profile;
+};
+static_assert(static_cast<uint32_t>(NavigationRoutingDomains::ground) == rgnRoutingGround);
+static_assert(static_cast<uint32_t>(NavigationRoutingDomains::volume) == rgnRoutingVolume);
+static_assert(static_cast<uint32_t>(NavigationRoutingDomains::groundAndVolume) == rgnRoutingBoth);
 
 RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
                          const RgnNavigationProfileComposition& input,
@@ -94,7 +100,8 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
                          QuotaResource& scratch,
                          std::pmr::memory_resource& durable,
                          RgnNavigationCompositionReport& report,
-                         const NavigationOverrides* additions) {
+                         const NavigationOverrides* additions,
+                         std::optional<NavigationRoutingDomains> domains) {
     const auto& capture = input.capture;
     auto captured = source.capture({capture.maximumKeyBytes,
                                     capture.maximumPasses,
@@ -138,6 +145,8 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
         statistics();
         return status;
     };
+    if (domains)
+        builder.routing().domains(*domains);
     if (input.search) {
         const auto& selected = *input.search;
         std::string_view key;
@@ -255,7 +264,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   RgnNavigationCompositionReport* compositionReport,
                   const RgnNavigationProfileAssembly* assembly,
                   std::span<const RgnProfileGravityTransfer> transfers,
-                  std::span<const RgnProfileHostMovement> models) {
+                  std::span<const RgnProfileHostMovement> models,
+                  RoutingSelection routing) {
     const auto* additionalSections = assembly ? assembly->additions : nullptr;
     const auto* common = assembly ? assembly->common : nullptr;
     const auto strategy = strategyKey(input.strategy);
@@ -350,6 +360,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
          input.maximumStep,
          input.samplingBytes},
         input.pathBytes};
+    if (routing.common)
+        values.routingDomains = *routing.common;
     if (const auto status = configureProfileOptions(
             values,
             options,
@@ -530,7 +542,9 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                  .steeringChoice = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
             .movements(*available.catalogue, keys, profileRevision)
             .movementRequestPolicy(movementPolicy);
-    if (configuration || profileChoice)
+    if (!composition && routing.profile)
+        profileValues.routingDomains = routing.profile;
+    if (configuration || profileChoice || profileValues.routingDomains)
         builder.profile(profileValues, profileRevision);
     if (composition)
         return composeProfile(builder,
@@ -543,7 +557,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                               scratch,
                               memory,
                               *compositionReport,
-                              additionalSections ? &additions : nullptr);
+                              additionalSections ? &additions : nullptr,
+                              routing.profile);
     auto resolved = builder.resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
@@ -581,7 +596,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         RgnNavigationCompositionReport* compositionReport = nullptr,
                         const RgnNavigationProfileAssembly* assembly = nullptr,
                         std::span<const RgnProfileGravityTransfer> transfers = {},
-                        std::span<const RgnProfileHostMovement> models = {}) {
+                        std::span<const RgnProfileHostMovement> models = {},
+                        RoutingSelection routing = {}) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -622,7 +638,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          compositionReport,
                          assembly,
                          transfers,
-                         models);
+                         models,
+                         routing);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
@@ -874,6 +891,17 @@ rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembl
                                                const RgnProfileMovementExtensions* extensions,
                                                RgnNavigationProfile** profile,
                                                RgnNavigationCompositionReport* report) {
+    return rgnNavigationProfileAssembleWithRoutingDomains(
+        assembly, extensions, 0, 0, profile, report);
+}
+
+RgnStatus
+rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembly* assembly,
+                                               const RgnProfileMovementExtensions* extensions,
+                                               uint32_t commonDomains,
+                                               uint32_t profileDomains,
+                                               RgnNavigationProfile** profile,
+                                               RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -882,7 +910,7 @@ rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembl
         return rgnInvalid;
     }
     *report = {};
-    if (!assembly) {
+    if (!assembly || commonDomains > rgnRoutingBoth || profileDomains > rgnRoutingBoth) {
         if (profile)
             *profile = nullptr;
         return report->status = rgnInvalid;
@@ -912,6 +940,11 @@ rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembl
                                && !assembly->compositionChoice))
                        && (!assembly->profileChoice || options->configuration || composition);
     uint64_t work{};
+    const RoutingSelection routing{
+        commonDomains ? std::optional{static_cast<NavigationRoutingDomains>(commonDomains)}
+                      : std::nullopt,
+        profileDomains ? std::optional{static_cast<NavigationRoutingDomains>(profileDomains)}
+                       : std::nullopt};
     const auto status = createProfile(
         valid ? assembly->input : nullptr,
         assembly->catalogue,
@@ -940,7 +973,18 @@ rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembl
         report,
         valid ? assembly : nullptr,
         {rows.transfers, rows.transferCount},
-        {rows.models, rows.modelCount});
+        {rows.models, rows.modelCount},
+        routing);
     report->work = work;
     return report->status = status;
+}
+
+RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile* profile,
+                                             uint32_t* domains) {
+    if (const auto status = access(profile); status != rgnReady)
+        return status;
+    if (!domains)
+        return rgnInvalid;
+    *domains = static_cast<uint32_t>(profile->value.configuration.values().routingDomains);
+    return rgnReady;
 }

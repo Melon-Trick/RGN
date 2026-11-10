@@ -188,6 +188,12 @@ RgnStatus openComposition(RgnPlan& plan,
                           std::span<const RgnVolumeVariant> variants,
                           uint64_t inputBytes,
                           MixedSessionOpening* session) {
+    const auto domains = profile.values().routingDomains;
+    // The legacy session exposes four required port IDs. Use the general
+    // captured context for sessions with a projected port table.
+    if (session && domains != NavigationRoutingDomains::groundAndVolume)
+        return rgnUnsupported;
+    const bool useVolume = allowsRoutingDomain(domains, NavigationSourceDomain::volume);
     const auto& ground = input.ground;
     const auto& volume = input.volume;
     const auto& frame = input.frame;
@@ -264,16 +270,18 @@ RgnStatus openComposition(RgnPlan& plan,
         status != rgnReady)
         return status;
     VolumeInputs volumeInputs;
-    if (const auto status =
-            buildVolumeInputs(plan, volume, host.classify, host.user, variants, {}, volumeInputs);
-        status != rgnReady)
-        return status;
+    if (useVolume) {
+        if (const auto status = buildVolumeInputs(
+                plan, volume, host.classify, host.user, variants, {}, volumeInputs);
+            status != rgnReady)
+            return status;
+        composition.volume->volume = std::shared_ptr<Volume>(std::move(plan.volume));
+        composition.volume->variants = volumeInputs.variants;
+    }
     auto sampler = std::make_shared<HostWorld>(
         RgnGroundHost{host.sample, nullptr, host.user}, ground.world, ground.gravity);
     composition.ground->mesh = std::shared_ptr<GroundMesh>(std::move(plan.mesh));
     composition.ground->samplers = std::make_shared<ProfileSamplers>(body, std::move(sampler));
-    composition.volume->volume = std::shared_ptr<Volume>(std::move(plan.volume));
-    composition.volume->variants = volumeInputs.variants;
     NavigationBuilder builder;
     builder.body(body, plan.world()).composition(composition);
     RgnStatus status;
@@ -301,7 +309,7 @@ RgnStatus openComposition(RgnPlan& plan,
         status = openResolvedPlan(
             plan, builder, profile, body, ground.request, ground.initial, ground.terminal);
     }
-    if (status == rgnReady || status == rgnPlanning) {
+    if (useVolume && (status == rgnReady || status == rgnPlanning)) {
         if (const auto protection = protectProfileTransfers(plan, profile, transfers);
             protection != rgnReady)
             return protection;

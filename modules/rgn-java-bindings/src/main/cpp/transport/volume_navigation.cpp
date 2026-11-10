@@ -221,6 +221,9 @@ RgnStatus build(RgnPlan& plan,
                 std::span<const RgnVolumeMove> moves,
                 NavigationOpenOptions options,
                 const NavigationConfiguration* profile) {
+    if (profile
+        && !allowsRoutingDomain(profile->values().routingDomains, NavigationSourceDomain::volume))
+        return rgnUnsupported;
     std::optional<NavigationSettings> values;
     if (!profile) {
         const auto strategy = strategyKey(input.strategy);
@@ -469,6 +472,9 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
         return output->plan.status = rgnInvalid;
     if (!withinLimits(volume, variantCount, moveCount))
         return output->plan.status = rgnMemoryLimit;
+    if (profile
+        && !allowsRoutingDomain(profile->values().routingDomains, NavigationSourceDomain::volume))
+        return output->plan.status = rgnUnsupported;
 
     const CallGuard call;
     try {

@@ -143,6 +143,9 @@ RgnStatus build(RgnPlan& plan,
                 NavigationOpenOptions options,
                 const NavigationConfiguration* profile,
                 const RgnProfileSessionOrientation* orientation) {
+    if (profile
+        && !allowsRoutingDomain(profile->values().routingDomains, NavigationSourceDomain::ground))
+        return rgnUnsupported;
     if (!plan.work.consume(triangles.size()) || !plan.work.consume(moves.size()))
         return rgnWorkLimit;
     std::optional<NavigationSettings> settings;

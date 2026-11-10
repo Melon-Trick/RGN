@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
+import java.util.Set;
+import java.util.function.Consumer;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
@@ -58,6 +60,7 @@ import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
+import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.session.NavigationSession;
@@ -234,6 +237,10 @@ public final class SourceCompositionContract {
     }
     private static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
                                              HostMovementModel model) {
+        return profile(body, gravity, model, null);
+    }
+    private static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
+                                             HostMovementModel model, Consumer<NavigationProfile.Builder> routing) {
         var keys = List.of("surface", "space", "transfer");
         var moves = new ArrayList<CatalogueMove>();
         for (int i = 0; i < 3; ++i) {
@@ -265,17 +272,24 @@ public final class SourceCompositionContract {
                                            : EndpointSupport.ANY),
                 OptionalDouble.of(100), false, i == 2 ? gravity : Optional.empty()));
         }
-        try (var builder = NavigationProfile.profile()) {
-            return builder.movements(moves, keys)
+        var version = new Revision(200, body == 43 ? 2 : 1);
+        var catalogue = new Revision(201, 1);
+        var setup = new NavigationProfile.SetupLimits(WORK, 8192, 3, 64, 8192, 8192);
+        var repair = new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR, 1 << 24, 1024);
+        var composition = routing == null ? null : new ProfileComposition.Settings(
+            new ProfileComposition.Revisions(new Revision(199, 1), version, new Revision(203, 1)),
+            setup, new ProfileComposition.CaptureLimits(256, 8, 8, 16, 16, 8192),
+            new ProfileComposition.StagingLimits(256, 8, 8192), 128, 8192, 0, 0);
+        try (var builder = composition == null ? NavigationProfile.profile() : NavigationProfile.profile(composition)) {
+            builder.movements(moves, keys)
                 .routing(body == 43 ? SearchStrategy.DIJKSTRA : SearchStrategy.A_STAR)
                 .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
                 .limits(new NavigationProfile.Limits(
-                    4096, 8192, 1 << 24, 1 << 20, 1 << 20, 128, 1 << 20, 1 << 20, 65536))
-                .repair(new RepairSettings(
-                    new Revision(202, 1), IncrementalStrategy.LPA_STAR, 1 << 24, 1024))
-                .resolve(new Revision(200, body == 43 ? 2 : 1),
-                         new Revision(201, 1),
-                         new NavigationProfile.SetupLimits(WORK, 8192, 3, 64, 8192, 8192));
+                    4096, 8192, 1 << 24, 1 << 20, 1 << 20, 128, 1 << 20, 1 << 20, 65536));
+            if (routing == null)
+                return builder.repair(repair).resolve(version, catalogue, setup);
+            routing.accept(builder);
+            return builder.routing().repair(repair).end().resolve(catalogue);
         }
     }
     private static AgentPlanRequest
@@ -794,6 +808,56 @@ public final class SourceCompositionContract {
             require(stopped.authority() == Authority.FREE, "observed stop frees authority");
         }
     }
+    private static void routingDomains() {
+        var host = new Host();
+        try (var context = NavigationContext.composition(setup(host), LIMITS);
+             var air = profile(42, Optional.empty(), null, builder -> builder.routing().domains(Domain.VOLUME));
+             var ground = profile(42, Optional.empty(), null, builder -> builder.commonRoutingDomains(Domain.GROUND));
+             var mixed = profile(42, Optional.empty(), null, builder -> builder.routing().domains(Domain.GROUND, Domain.VOLUME));
+             var request = request(context, host, 42, false);
+             var floorRequest = request(context, host, 42, true)) {
+            require(air.routingDomains().equals(Set.of(Domain.VOLUME))
+                    && ground.routingDomains().equals(Set.of(Domain.GROUND))
+                    && mixed.routingDomains().equals(Set.of(Domain.GROUND, Domain.VOLUME)),
+                "effective policy is read from each native profile");
+            request.usingProfile(air);
+            long acquisitions = host.acquisitions;
+            refuses(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
+            request.from(Domain.VOLUME, air(3)).goal(Domain.VOLUME, air(13));
+            try (var plan = request.open(REQUEST, WORK)) {
+                ready(plan);
+                var stats = plan.sourceComposition().orElseThrow();
+                require(stats.ports() == 3 && stats.transfers() == 0 && host.acquisitions == acquisitions,
+                    "Volume policy never acquires Ground");
+            }
+            floorRequest.usingProfile(ground).goal(floor(5, 1));
+            try (var session = floorRequest.openSession(REVISIONS, WORK)) {
+                ready(session);
+                var ids = new long[3];
+                var before = session.copySourcePorts(ids, 4096);
+                require(before.status() == Status.READY && before.ports() == 3
+                        && session.sourceComposition().orElseThrow().transfers() == 0,
+                    "Ground session exposes active IDs");
+                var world = new Revision(7, 2);
+                var repaired = session.repair(new Change(before.source(), REVISIONS.graph(),
+                    new Revision(24, 2), new Revision(22, 2), world, WORK, 4096), ids, new Host());
+                require(repaired.committed() && session.publishWorld(world) == Status.READY,
+                    "restricted session repairs using the same active source");
+                ready(session);
+                var after = new long[ids.length];
+                require(session.copySourcePorts(after, 4096).status() == Status.READY && Arrays.equals(ids, after),
+                    "repair preserves the active port IDs");
+            }
+            request.usingProfile(mixed).from(floor(1, 1)).goal(floor(15, 2));
+            try (var plan = request.open(new Revision(22, 3), WORK)) {
+                ready(plan);
+                require(plan.sourceComposition().orElseThrow().transfers() == 3,
+                    "mixed policy keeps all declared transfers");
+            }
+        }
+        refuses(Status.REFUSED, () -> profile(42, Optional.empty(), null, builder -> builder
+            .commonRoutingDomains(Domain.GROUND).routing().domains(Domain.GROUND, Domain.VOLUME)));
+    }
     public static void main(String[] args) throws Exception {
         require(args.length == 2, "library/category");
         NavigationContext.load(Path.of(args[0]));
@@ -806,6 +870,7 @@ public final class SourceCompositionContract {
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "frames" -> frames();
+        case "domains" -> routingDomains();
         case "repair" -> repair();
         default -> throw new IllegalArgumentException(args[1]);
         }

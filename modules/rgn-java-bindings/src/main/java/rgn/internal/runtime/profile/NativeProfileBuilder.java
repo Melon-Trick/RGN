@@ -21,6 +21,7 @@ import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.ConfigurationLimits;
 import rgn.navigation.profile.NavigationProfile.Limits;
@@ -197,6 +198,12 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder common(NavigationSections value, ConfigurationLimits limits) {
         requireComposition();
         composition.common(value, limits);
+        return this;
+    }
+    @Override
+    public NativeProfileBuilder commonRoutingDomains(Domain... domains) {
+        requireComposition();
+        composition.commonRoutingDomains(domains);
         return this;
     }
     @Override

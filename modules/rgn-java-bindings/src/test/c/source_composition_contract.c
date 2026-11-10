@@ -183,12 +183,14 @@ static void setup(Setup* s, Host* host) {
                                                 rgnSourceGround,
                                                 {16, 16, 16, 1024, 1 << 23, 1 << 23}};
 }
-static RgnStatus assembleProfileWithExtensions(int alternate,
-                                               const RgnProfileMovementExtensions* extensions,
-                                               uint64_t bytes,
-                                               uint64_t work,
-                                               RgnNavigationProfile** result,
-                                               RgnNavigationCompositionReport* report) {
+static RgnStatus assembleProfileWithRouting(int alternate,
+                                            const RgnProfileMovementExtensions* extensions,
+                                            uint32_t commonDomains,
+                                            uint32_t profileDomains,
+                                            uint64_t bytes,
+                                            uint64_t work,
+                                            RgnNavigationProfile** result,
+                                            RgnNavigationCompositionReport* report) {
     const RgnNavigationProfileInput input = {.profile = {200, alternate ? 2 : 1},
                                              .catalogue = {201, 1},
                                              .strategy = alternate ? rgnDijkstra : rgnAStar,
@@ -245,7 +247,18 @@ static RgnStatus assembleProfileWithExtensions(int alternate,
                                                    .selection = keys,
                                                    .selectionCount = 3,
                                                    .options = &options};
+    if (commonDomains || profileDomains)
+        return rgnNavigationProfileAssembleWithRoutingDomains(
+            &assembly, extensions, commonDomains, profileDomains, result, report);
     return rgnNavigationProfileAssembleWithMovementModels(&assembly, extensions, result, report);
+}
+static RgnStatus assembleProfileWithExtensions(int alternate,
+                                               const RgnProfileMovementExtensions* extensions,
+                                               uint64_t bytes,
+                                               uint64_t work,
+                                               RgnNavigationProfile** result,
+                                               RgnNavigationCompositionReport* report) {
+    return assembleProfileWithRouting(alternate, extensions, 0, 0, bytes, work, result, report);
 }
 static RgnStatus assembleProfile(int alternate,
                                  const RgnProfileGravityTransfer* transfers,
@@ -657,6 +670,58 @@ static void frames(void) {
                 == rgnInvalid
             && !context);
 }
+static void domains(void) {
+    RgnNavigationCompositionReport resolved;
+    RgnNavigationProfile* profile = NULL;
+    REQUIRE(assembleProfileWithRouting(
+                0, NULL, rgnRoutingGround, rgnRoutingBoth, 8192, CREDITS, &profile, &resolved)
+                == rgnRefused
+            && !profile);
+    REQUIRE(assembleProfileWithRouting(0, NULL, 0, UINT32_MAX, 8192, CREDITS, &profile, &resolved)
+                == rgnInvalid
+            && !profile && !resolved.work);
+    Host host = {0};
+    Setup s;
+    setup(&s, &host);
+    RgnNavigationContext* context;
+    RgnNavigationContextReport captured;
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &captured)
+            == rgnReady);
+    for (uint32_t selection = rgnRoutingVolume; selection >= rgnRoutingGround; --selection) {
+        REQUIRE(
+            assembleProfileWithRouting(0, NULL, 0, selection, 8192, CREDITS, &profile, &resolved)
+            == rgnReady);
+        uint32_t effective = 0;
+        REQUIRE(rgnNavigationProfileRoutingDomains(profile, &effective) == rgnReady
+                && effective == selection);
+        RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
+        REQUIRE(rgnAgentRequestUsingProfile(request, profile) == rgnReady);
+        REQUIRE(rgnNavigationProfileDestroy(profile) == rgnReady);
+        RgnPlan* plan;
+        RgnPlanReport report;
+        const unsigned acquisitions = host.acquisitions;
+        if (selection == rgnRoutingVolume) {
+            REQUIRE(open(request, 0, CREDITS, &plan, &report) == rgnUnsupported && !plan
+                    && host.acquisitions == acquisitions);
+            const RgnState start = {.position = {3, 1, 2}};
+            const RgnState end = {.position = {13, 1, 2}};
+            REQUIRE(rgnAgentRequestFromDomain(request, rgnSourceVolume, &start) == rgnReady);
+            REQUIRE(rgnAgentRequestGoalDomain(request, rgnSourceVolume, &end) == rgnReady);
+        } else {
+            const RgnState end = {.position = {5, .5, 0}, .support = 1, .hasSupport = 1};
+            REQUIRE(rgnAgentRequestGoal(request, &end) == rgnReady);
+        }
+        RgnStatus status = open(request, 0, CREDITS, &plan, &report);
+        REQUIRE(finish(plan, &report, status) == rgnReady);
+        RgnNavigationSourceCompositionReport stats;
+        REQUIRE(rgnPlanSourceComposition(plan, &stats) == rgnReady && stats.ports == 3
+                && stats.transfers == 0);
+        REQUIRE(host.acquisitions == acquisitions + (selection == rgnRoutingGround ? 1 : 0));
+        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+        REQUIRE(rgnAgentRequestDestroy(request) == rgnReady);
+    }
+    REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
+}
 static void repair(void) {
     Host host = {0};
     Setup s;
@@ -762,6 +827,8 @@ int main(int argc, char** argv) {
         resources();
     else if (!strcmp(argv[1], "frames"))
         frames();
+    else if (!strcmp(argv[1], "domains"))
+        domains();
     else if (!strcmp(argv[1], "host-table"))
         hostTable();
     else if (!strcmp(argv[1], "gravity-table"))

@@ -6,6 +6,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import rgn.internal.ffm.RgnMovementRequestReport;
 import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNamedProfileMove;
@@ -33,6 +34,7 @@ import rgn.internal.transport.configuration.MovementRequestWire;
 import rgn.internal.transport.configuration.NavigationRequestWire;
 import rgn.internal.transport.configuration.NavigationSectionReportWire;
 import rgn.internal.transport.configuration.NavigationSectionsWire;
+import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
@@ -53,6 +55,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Attempt;
@@ -70,6 +73,7 @@ import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 /** Sole native profile owner; public values and fluent contracts expose no native handles. */
 public final class NativeNavigationProfile implements NavigationProfile {
@@ -122,6 +126,20 @@ public final class NativeNavigationProfile implements NavigationProfile {
     @Override
     public Optional<ProfileComposition.Report> compositionReport() {
         return compositionReport;
+    }
+
+    @Override
+    public Set<Domain> routingDomains() {
+        enter();
+        try (var call = Arena.ofConfined()) {
+            var result = call.allocate(JAVA_INT);
+            var status = NativeStatus.decode(RgnNative.rgnNavigationProfileRoutingDomains(handle, result));
+            if (status != Status.READY)
+                throw failure(status, 0);
+            return SourceCompositionWire.routingDomains(result.get(JAVA_INT, 0));
+        } finally {
+            leave();
+        }
     }
 
     public static NavigationProfile.Builder builder() {
@@ -308,17 +326,26 @@ public final class NativeNavigationProfile implements NavigationProfile {
             }
             var nativeReport = RgnNavigationCompositionReport.allocate(allocator);
             int code;
-            if (modelCount == 0) {
+            int commonDomains = composition == null ? 0 : composition.commonRoutingDomains();
+            int profileDomains = composition == null ? 0 : composition.routingDomains();
+            boolean routing = commonDomains != 0 || profileDomains != 0;
+            if (modelCount == 0 && !routing) {
                 code = RgnNative.rgnNavigationProfileAssembleWithGravityTransfers(
                     assembly, transfers, transferCount, result, nativeReport);
             } else {
-                var extensions = RgnProfileMovementExtensions.allocate(wire);
-                RgnProfileMovementExtensions.transfers(extensions, transfers);
-                RgnProfileMovementExtensions.models(extensions, models);
-                RgnProfileMovementExtensions.transferCount(extensions, transferCount);
-                RgnProfileMovementExtensions.modelCount(extensions, modelCount);
-                code = RgnNative.rgnNavigationProfileAssembleWithMovementModels(
-                    assembly, extensions, result, nativeReport);
+                var extensions = MemorySegment.NULL;
+                if (modelCount != 0 || transferCount != 0) {
+                    extensions = RgnProfileMovementExtensions.allocate(wire);
+                    RgnProfileMovementExtensions.transfers(extensions, transfers);
+                    RgnProfileMovementExtensions.models(extensions, models);
+                    RgnProfileMovementExtensions.transferCount(extensions, transferCount);
+                    RgnProfileMovementExtensions.modelCount(extensions, modelCount);
+                }
+                code = routing
+                    ? RgnNative.rgnNavigationProfileAssembleWithRoutingDomains(
+                        assembly, extensions, commonDomains, profileDomains, result, nativeReport)
+                    : RgnNative.rgnNavigationProfileAssembleWithMovementModels(
+                        assembly, extensions, result, nativeReport);
             }
             var handle = result.get(ADDRESS, 0);
             try {

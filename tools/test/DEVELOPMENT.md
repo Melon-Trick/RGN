@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour P37b, sélectionner `rgn.navigation-source-*` et
+`rgn.navigation-profile-fluent-*`. Couvrir les trois ensembles de
+providers sur un seul contexte, la validation des permissions communes
+et des surcharges, le préflight des clés actives, la réparation et
+les IDs exportés, ainsi que les budgets de préparation. Rejouer les
+contrats de requête de profil, de contexte et les cas régionaux joints.
+Sous C, sélectionner `rgn.java-composition-*`, `rgn.java-context-journeys`
+et les contrats directs Ground, Volume et mixte. Sous JVM, cibler
+`SourceCompositionContract` (domains, frames, repair, resources,
+gravity et modèles hôtes), `NavigationContextContract journeys` et
+`MixedContract`. Memcheck cible le contrat C de domaines sous Linux.
+Arbres existants Windows/Linux, jextract et JDK locaux.
+
 Pour P37a, sélectionner `rgn.navigation-source-frames`,
 `rgn.navigation-source-repair`, `rgn.java-composition-frames` et
 `rgn.java-composition-repair`, puis les catégories JVM `frames` et

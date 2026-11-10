@@ -149,6 +149,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationProfileResolveMovementRequest",
             "rgnNavigationProfileAssemble", "rgnNavigationProfileAssembleWithGravityTransfers",
             "rgnNavigationProfileAssembleWithMovementModels", "rgnHostMovementModelCreate", "rgnHostMovementModelDestroy", "rgnNavigationProfileResolveRequest",
+            "rgnNavigationProfileAssembleWithRoutingDomains", "rgnNavigationProfileRoutingDomains",
             "rgnNavigationContextGround", "rgnNavigationContextVolume", "rgnNavigationContextDestroy",
             "rgnNavigationContextComposition", "rgnPlanSourceComposition", "rgnSessionSourcePorts",
             "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
@@ -300,7 +301,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
             "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
             "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
-            "SourceGround", "SourceVolume", "AbiCurrent", "AgentCurrentWorld", "AgentPlanningWorld", "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost", "SmoothNaturalCubic",
+            "SourceGround", "SourceVolume", "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent", "AgentCurrentWorld", "AgentPlanningWorld", "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost", "SmoothNaturalCubic",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
             "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
@@ -503,7 +504,7 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
-val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "gravity", "gravityRefusals", "hostJourney", "hostRefusals").map { category ->
+val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "domains", "gravity", "gravityRefusals", "hostJourney", "hostRefusals").map { category ->
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceCompositionContract", category = category)
 }

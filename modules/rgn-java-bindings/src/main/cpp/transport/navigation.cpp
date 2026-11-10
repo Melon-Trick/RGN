@@ -707,6 +707,9 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
     if (!input || !triangles || !triangleCount || (!profile && (!moves || !moveCount)) || !host
         || !host->sample || !host->validate || (anchor && !*anchor))
         return output->status = rgnInvalid;
+    if (profile
+        && !allowsRoutingDomain(profile->values().routingDomains, NavigationSourceDomain::ground))
+        return output->status = rgnUnsupported;
     if (!groundInputWithinLimits(*input, triangleCount, moveCount))
         return output->status = rgnMemoryLimit;
     const CallGuard call;

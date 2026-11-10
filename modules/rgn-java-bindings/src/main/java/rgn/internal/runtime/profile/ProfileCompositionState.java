@@ -13,6 +13,7 @@ import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.configuration.NavigationSections.Following;
 import java.util.function.Supplier;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.internal.transport.profile.ProfileCompositionWire.Input;
 import rgn.internal.transport.search.NavigationAlgorithmKey;
 import rgn.internal.transport.steering.NativeSteeringChoice;
@@ -30,6 +31,7 @@ import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.ProfileComposition.Settings;
@@ -45,6 +47,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     private final Thread owner = Thread.currentThread();
     private final List<NavigationAlgorithmKey> passes = new ArrayList<>();
     private NavigationAlgorithmKey search, repair;
+    private int commonDomains, routingDomains;
     private Search searchLimits;
     private long repairScratch, repairChanged, literalBytes;
     private Revision repairRevision;
@@ -123,6 +126,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     private void clearValues() {
         passes.clear();
         search = repair = null;
+        commonDomains = routingDomains = 0;
         searchLimits = null;
         repairRevision = null;
         smoothing = null;
@@ -184,6 +188,20 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     }
     NavigationSections common() {
         return common;
+    }
+    void commonRoutingDomains(Domain[] domains) {
+        mutate(() -> commonDomains = SourceCompositionWire.routingDomains(domains));
+    }
+    int commonRoutingDomains() {
+        return commonDomains;
+    }
+    int routingDomains() {
+        return routingDomains;
+    }
+    @Override
+    public ProfileRouting domains(Domain... domains) {
+        mutate(() -> routingDomains = SourceCompositionWire.routingDomains(domains));
+        return this;
     }
     NavigationProfile.ConfigurationLimits commonLimits() {
         return commonLimits;

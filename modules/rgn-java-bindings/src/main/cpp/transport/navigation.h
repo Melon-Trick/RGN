@@ -2591,6 +2591,22 @@ rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembl
                                                const RgnProfileMovementExtensions*,
                                                RgnNavigationProfile**,
                                                RgnNavigationCompositionReport*);
+enum {
+    rgnRoutingGround = 1,
+    rgnRoutingVolume = 2,
+    rgnRoutingBoth = 3
+};
+/* Zero leaves the corresponding layer unspecified. Other values are one of
+   the three declared nonempty provider sets. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembly*,
+                                               const RgnProfileMovementExtensions*,
+                                               uint32_t commonDomains,
+                                               uint32_t profileDomains,
+                                               RgnNavigationProfile**,
+                                               RgnNavigationCompositionReport*);
+RGN_JAVA_API RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile*,
+                                                          uint32_t* domains);
 
 typedef struct RgnNavigationSectionLimits {
     RgnMovementResolutionLimits movement;
@@ -3863,7 +3879,7 @@ RGN_JAVA_API RgnStatus rgnNavigationContextComposition(const RgnNavigationSource
                                                        RgnNavigationContextReport*);
 RGN_JAVA_API RgnStatus rgnPlanSourceComposition(const RgnPlan*,
                                                 RgnNavigationSourceCompositionReport*);
-/* IDs borrow no caller memory. Insufficient capacity returns memoryLimit with
+/* Copies active port IDs in declaration order. Insufficient capacity returns memoryLimit with
  * required count/source and writes no IDs. No query, repair or hidden retry. */
 RGN_JAVA_API RgnStatus rgnSessionSourcePorts(const RgnPlan*,
                                              uint64_t* ids,

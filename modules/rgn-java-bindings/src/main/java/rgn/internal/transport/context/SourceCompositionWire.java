@@ -6,6 +6,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationGroundDomain;
 import rgn.internal.ffm.RgnNavigationVolumeDomain;
@@ -44,6 +45,31 @@ public final class SourceCompositionWire {
             case GROUND -> RgnNative.rgnSourceGround();
             case VOLUME -> RgnNative.rgnSourceVolume();
         };
+    }
+    public static int routingDomains(Domain[] values) {
+        Objects.requireNonNull(values);
+        if (values.length == 0 || values.length > 2)
+            throw new IllegalArgumentException("Select one or two routing domains");
+        int selected = 0;
+        for (var value : values) {
+            int flag = switch (value) {
+                case GROUND -> RgnNative.rgnRoutingGround();
+                case VOLUME -> RgnNative.rgnRoutingVolume();
+            };
+            if ((selected & flag) != 0)
+                throw new IllegalArgumentException("Duplicate routing domain");
+            selected |= flag;
+        }
+        return selected;
+    }
+    public static Set<Domain> routingDomains(int value) {
+        if (value == RgnNative.rgnRoutingGround())
+            return Set.of(Domain.GROUND);
+        if (value == RgnNative.rgnRoutingVolume())
+            return Set.of(Domain.VOLUME);
+        if (value == RgnNative.rgnRoutingBoth())
+            return Set.of(Domain.GROUND, Domain.VOLUME);
+        throw new LinkageError("Invalid native routing domains");
     }
     private static MemorySegment keys(SteeringWire wire, List<String> keys) {
         var output = RgnSteeringKey.allocateArray(keys.size(), wire);

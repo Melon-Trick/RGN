@@ -2,6 +2,7 @@
 package rgn.navigation.profile;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -27,6 +28,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Attempt;
@@ -171,6 +173,8 @@ public interface NavigationProfile extends AutoCloseable {
         /** Whole typed common blocks, constructed before native capture. Composed mode only.
          * Replaces the preceding common selection; absent fields use legacy inputs of the same layer. */
         public Builder common(NavigationSections values, ConfigurationLimits limits);
+        /** Common upper bound for the composed profile. Omission permits both providers. */
+        public Builder commonRoutingDomains(Domain... domains);
 
         public Builder following(PathFollowing.Settings value);
         public ProfileFollowing following(ProfileFollowing.Parameters value);
@@ -199,6 +203,8 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Present only for a profile created by the native composition terminal. */
     public Optional<ProfileComposition.Report> compositionReport();
+    /** Effective provider permission. The captured context supplies available providers. */
+    public Set<Domain> routingDomains();
 
     /** Resolve an independent request snapshot through the native typed resolver.
      * A request-derived snapshot cannot be used as another request's base. */
