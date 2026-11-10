@@ -244,6 +244,13 @@ NavigationBuilder, et laisse le programme configuré sélectionner/bind une seul
 fois sous le même grant. Pas de sélection en transport, pré-bind puis injection
 d'une composition libre ou resélection pour copier les diagnostics.
 
+La résolution du standalone programme dépense elle aussi le grant de phase,
+sans appeler le résolveur de commodité à budget séparé. Sa limite de validation
+des clés est dérivée des métadonnées immuables déjà possédées (clé structurelle
+de routing et maximum des recettes) ; chaque clé acquise continue à respecter
+le maximumKeyBytes public du SteeringInput dans le décodeur. Pas d'augmentation
+du grant, copie de clés ou parcours des branches pour calculer cette limite.
+
 Le standalone partage son programme dans sa configuration avant appel natif.
 La continuation conserve cette configuration déjà immuable ; profil, handles,
 callbacks et DTO sources peuvent être fermés après chaque downcall. Le binding
@@ -252,11 +259,13 @@ pointeurs wire restent vivants jusqu'au retour du downcall. Pas de source stock�
 dans l'exécution. Corps/certificats/observations/permis restent ceux du propriétaire
 existant, sans substitution d'autorité, reset de grant ou retry caché.
 
-writePreparation écrit les diagnostics si epoch OU branche présents ; copie
+writePreparation écrit les diagnostics si epoch, branche OU configuration présents ; copie
 l'index natif dans le rapport sélectionné même au refus avant epoch. Une erreur
 du source a un coût réel et reste un refus de la branche choisie. En continuation,
 le refus du builder natif doit produire son arrêt/proposal habituel sur le même
-owner, sans le reconstruire. Absence de descripteur reste un input invalide ;
+owner, sans le reconstruire. Le refus positionne interruptionRequested ;
+l'émission de la commande Stop reste un Propose explicite, suivi du reçu d'arrêt
+observé. Ne pas ajouter de Propose implicite dans le transport de continuation. Absence de descripteur reste un input invalide ;
 descripteur avec callback absent passe par la query et son refus contrôlé.
 
 Les nouveaux wrappers contrôlent busy avant toute mutation de sortie. Anciennes

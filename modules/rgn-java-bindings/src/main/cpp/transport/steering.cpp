@@ -631,6 +631,15 @@ SteeringBranchSelection selectGuards(const RgnSteeringInput& input,
 } // namespace
 
 namespace rgn_java::steering_wire {
+bool matchingResponseSettings(const RgnSteeringExtendedComposition& composition,
+                              const SteeringSettings& settings) noexcept {
+    return (!composition.planeResponseTime
+            || (settings.plane && *composition.planeResponseTime == settings.plane->responseTime))
+           && (!composition.rendezvousResponseTime
+               || (settings.rendezvousResponseTime
+                   && *composition.rendezvousResponseTime == *settings.rendezvousResponseTime));
+}
+
 SteeringStatus readGuardNodes(std::span<const RgnSteeringGuardNode> input,
                               std::pmr::vector<SteeringGuardNode>& nodes,
                               WorkBudget& work) {

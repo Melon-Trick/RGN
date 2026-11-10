@@ -33,6 +33,8 @@ struct CompositionStorage {
 rgn::SteeringSettings settings(const RgnSteeringInput&,
                                const RgnSteeringExtendedComposition* = nullptr,
                                const RgnSteeringSpringSettings* = nullptr) noexcept;
+bool matchingResponseSettings(const RgnSteeringExtendedComposition&,
+                              const rgn::SteeringSettings&) noexcept;
 inline bool validSpringIntent(const RgnSteeringSpringRequest& request) noexcept {
     return unsigned(bool(request.composition)) + bool(request.selection) + bool(request.guards)
            == 1;

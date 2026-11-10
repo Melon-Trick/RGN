@@ -3931,3 +3931,12 @@ FFM, layouts/signatures et vrais downcalls/upcalls direct/paquet Windows/Linux.
 Rebuild du transport seul, régressions C programme/profil/recette/phases et JVM
 de leurs consommateurs directs. Kernel inchangé : aucune campagne globale
 native/Studio/Paper ; façade Java publique du programme toujours la suite.
+
+P35c2c qualifié Windows/Linux : cinq catégories physiques nouvelles, 45 C et
+19 tâches JVM distinctes par OS ; FFM régénéré, nouveau DTO de réponses (24/8,
+offsets 0/8/16), sept records additifs/38 offsets, quatre vrais downcalls physiques
+et upcalls de données/hôte, direct/paquet. Même autorité/grant, continuation et
+arrêt observé, diagnostics avant epoch. Format 471 fichiers, nommage sept chemins
+changés parsés/zéro diagnostic. Kernel inchangé : aucune campagne native globale.
+Preuves et exclusions dans docs/build.md#steering-program-phase-transport.
+Façade publique Java et grand DSL entier encore ouverts.

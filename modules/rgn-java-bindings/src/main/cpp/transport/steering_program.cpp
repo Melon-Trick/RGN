@@ -41,8 +41,9 @@ RgnStatus borrowProgram(const RgnSteeringProgram* handle, const SteeringProgram*
     return rgnReady;
 }
 ProgramObservations::ProgramObservations(const RgnSteeringInput& input,
-                                         RgnSteeringProgramObservations source) noexcept
-    : input_(input), source_(source) {}
+                                         RgnSteeringProgramObservations source,
+                                         const SteeringSettings* expected) noexcept
+    : input_(input), source_(source), expectedSettings_(expected) {}
 const RgnSteeringExtendedComposition& ProgramObservations::current() const noexcept {
     return current_;
 }
@@ -86,6 +87,8 @@ ProgramObservations::acquire(std::size_t branch, const SteeringRecipe& recipe, W
     const auto decoded = callbackStatus(status, issue);
     if (decoded != SteeringStatus::ready)
         return {decoded, {}, work.used() - before};
+    if (expectedSettings_ && !matchingResponseSettings(current_, *expectedSettings_))
+        return {SteeringStatus::invalidSettings, {}, work.used() - before};
     // One selected fixed descriptor, O(K) charged key decoding/binding and O(1)
     // inline snapshot. Never traverse/allocate a table of inactive observations.
     // Callback work is declared/debited separately; registry/physics are later.

@@ -11,7 +11,9 @@ RgnSteeringProgram* shareProgram(const rgn::SteeringProgram&);
 // Wire records and callback/context remain owned by the caller through the call.
 class ProgramObservations final : public rgn::SteeringObservationSource {
 public:
-    ProgramObservations(const RgnSteeringInput&, RgnSteeringProgramObservations) noexcept;
+    ProgramObservations(const RgnSteeringInput&,
+                        RgnSteeringProgramObservations,
+                        const rgn::SteeringSettings* = nullptr) noexcept;
     rgn::SteeringRecipeBinding
     acquire(std::size_t, const rgn::SteeringRecipe&, rgn::WorkBudget&) override;
     const RgnSteeringExtendedComposition& current() const noexcept;
@@ -20,5 +22,6 @@ private:
     const RgnSteeringInput& input_;
     RgnSteeringProgramObservations source_;
     RgnSteeringExtendedComposition current_{};
+    const rgn::SteeringSettings* expectedSettings_{};
 };
 } // namespace rgn_java::steering_wire

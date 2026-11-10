@@ -12902,3 +12902,55 @@ La nouvelle acquisition physique C/Java et la façade Java restent à réaliser.
 
 [Décisions, alternatives et sources](architecture.md#profile-steering-choice-transport),
 [preuves et mesures](build.md#profile-steering-choice-transport).
+
+
+<a id="steering-program-phase-transport"></a>
+## Programme : préparation et continuation physiques C — T172 P35c2c
+
+U06/U19/U25 : quatre exports additifs consomment le SteeringProgramQuery natif,
+dans les mêmes preparePhase/continuePhase, NavigationBuilder, SteeringHostWorld
+et RgnPlan. ProgramPreparePhase partage son programme dans la configuration
+standalone ; ProfilePrepareSteeringProgramPhase utilise seulement le choix
+résolu. ProgramContinuePhase et ProgramContinueProfilePhase gardent ce choix,
+l'autorité existante et le grant déjà consommé, sans nouveau handle programme.
+
+Le DTO RgnSteeringResponseSettings complète le SteeringInput standalone avec
+spring, réponse de plan et rendez-vous. Le profil et la continuation réutilisent
+leurs settings résolus. Le source vérifie ces réponses avant de lier la recette ;
+une branche ne peut pas changer la physique du profil. Les wrappers nouveaux
+refusent la réentrance avant de toucher les sorties. Les données/contextes/
+pointeurs du callback vivent jusqu'au retour du downcall ; source non conservé,
+snapshot natif possédé ensuite.
+
+Le programme choisit/acquiert une fois dans le builder physique. Aucun pré-bind,
+évaluateur ou modèle d'autorité parallèle n'est introduit. Le décodeur des
+intents simples conserve son chemin. Le source partagé dérive déjà de
+SteeringObservationSource ; seules ses contraintes de réponses optionnelles
+s'ajoutent. Configuration programme standalone résolue sous le grant original ;
+métadonnées de clés possédées bornées, chaque clé choisie respecte aussi la
+limite publique de décodage.
+
+Les diagnostics de préférence sont écrits si configuration, branche ou epoch
+existe. Branche/refus/crédits restent lisibles après erreur du source avant
+epoch ; une préférence ne prouve jamais admission physique. Le coût externe
+déclaré est débité même au refus/exception. Ni retry de branche ni grant renouvelé.
+
+Le refus d'une continuation positionne interruptionRequested sur le même owner.
+L'hôte appelle ensuite Propose, applique le Stop et fournit son observation/
+reçu ; la libération n'est pas fabriquée par le transport. Une nouvelle frontière
+retenue exige un permis de révision strictement plus récente. Les temps begin/end
+de la commande sont relatifs à la phase ; Observation.time et l'epoch sont des
+temps hôte absolus. Additionner l'origine de phase lors de la reproduction des
+échantillons. Ne pas confondre ces axes dans un adaptateur de joueur.
+
+Le monde C est sérialisé et publie une révision explicitement hors callback
+actif. Un monde publié périmé refuse avant acquisition ; une preuve physique
+portant une autre révision refuse avant publication d'exécution. Les tests
+n'impliquent pas une observation implicite du monde externe pendant un callback.
+
+Adaptation O(1) temps/état propre ; pas de tableau de branches ou seconde
+traversée des N gardes/C recettes. Le coût natif de sélection/décodage et celui
+de physique/validation/allocateur restent distincts et débités normalement.
+[Décisions, alternatives, sources](architecture.md#steering-program-phase-transport),
+[qualification ciblée](build.md#steering-program-phase-transport).
+La façade Java du programme et le grand DSL complet restent ouverts.

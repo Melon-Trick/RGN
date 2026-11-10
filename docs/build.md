@@ -9037,3 +9037,96 @@ exposées, et la façade publique Java n'accepte pas encore le programme dans so
 chaînage. La phase recette de ce lot est une fixture hôte simple ; aucun
 déplacement programme C/Java Ground/Volume, GUI, Paper, sanitizer ou gain
 FlameGraph n'est qualifié ici. Objectif global actif, backlog 17/22 inchangé.
+
+
+<a id="steering-program-phase-transport"></a>
+## Programme physique C acquis — T172 P35c2c
+
+U06/U19/U25, [contrat](kernel.md#steering-program-phase-transport),
+[décisions/alternatives et quatre sources indépendantes](architecture.md#steering-program-phase-transport).
+Le kernel reste inchangé ; le source/query natif alimente l'autorité existante.
+Quatre exports et un DTO additifs, sans changement d'ancien layout ABI 5.
+
+Qualification du 10 novembre 2026 : **45/45 C et 19 tâches JVM distinctes par OS
+passent**, Windows et Linux, direct et paquets réutilisés. Cinq catégories C
+nouvelles steering-program-phase :
+
+- realization : préférences réelles puis trajectoires/certificats physiques
+  standalone/profil, Ground/Volume, une acquisition initiale et un seul owner ;
+- validity : source missing-data, réponse physique modifiée, recette
+  contradictoire, collision, couverture endpoints-only, mauvaise révision de
+  preuve, cardinalité et callback absent. Aucune exécution sur refus ;
+  branche/refus avant epoch conservés, stale avant acquire et réponse explicite
+  identique acceptée ;
+- ownership : source temporaire détruit après retour, programmes/profils fermés
+  avant exécution/continuation, thread étranger et réentrance refusés sans
+  écrasement des sorties ou destruction de l'autorité ;
+- resources : grant physique exact puis un de moins, crédit source excessif,
+  bad_alloc et autre exception contenus/débités, épuisement du grant retenu
+  demandant l'arrêt sur le même owner puis Stop proposé et reçu observé ;
+- continuation : huit combinaisons Ground/Volume × standalone/profil × succès/
+  refus. Nouvelle branche déterminée par la vitesse observée au vrai frontier,
+  même programme/exécution et crédits cumulés. Transition avec permis récent,
+  erreur de source sans fallback et arrêt observé ; monde publié changé refusé
+  sans deuxième acquisition, puis arrêt de cette autorité.
+
+Les 40 autres C sont les régressions ciblées de profils/sections/requêtes,
+owners programme/recette, steering/phases et ouvertures Ground/Volume/mixte.
+Les 19 tâches JVM restent celles de profile-steering-choice-transport :
+consommateurs directs, aucune campagne générale native/Studio/Paper.
+
+~~~text
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_steering_program_phase_contract rgn_java_profile_steering_program_contract rgn_java_steering_program_contract rgn_java_steering_recipe_contract rgn_java_steering_contract rgn_java_steering_phase_contract rgn_java_profile_steering_contract rgn_java_section_request_contract rgn_java_profile_request_contract rgn_java_movement_request_contract rgn_java_contract rgn_java_volume_contract rgn_java_mixed_contract rgn_java_profile_layout
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]java-(steering-(program-|recipe-|contract$|phase-contract$)|profile-steering-|section-request-|profile-request-|movement-request-|ground-contract$|volume-contract$|mixed-contract$)"
+~~~
+
+FFM régénéré et compilé sur les deux OS, jextract/JDK 25 locaux et mode offline.
+Après build explicite du transport, les tâches JVM excluent buildNative kernel/
+binding et generateFfm déjà exécutés ; paquet existant remis à jour sans copie
+SDK par essai. Le warning Linux du JAR reste le test négatif documenté auparavant.
+
+Sondes temporaires C11/Java vérifiant **sept records additifs et 38 offsets**,
+direct/paquet Windows/Linux ; les six records précédents restent identiques.
+Nouveau DTO :
+
+| Record | Taille | Alignement | Offsets dans l'ordre déclaré |
+| --- | ---: | ---: | --- |
+| RgnSteeringResponseSettings | 24 | 8 | 0, 8, 16 |
+
+Les quatre nouveaux downcalls FFM sont réellement exercés, avec upcalls Java
+d'acquisition, résolution locomotrice, validation physique et frontière. Deux
+parcours sur hôte Ground simple, standalone/profil : préparation, commande Begin,
+reçus, échantillons natifs reproduits jusqu'au frontier, continuation sur même
+révision d'exécution sous le grant initial, transition avec permis suivant,
+puis interruption explicite/commande/reçu de Stop et autorité Free.
+La sonde commence à l'epoch absolu 2 et reproduit les commandes à temps relatif
+de phase ; elle contrôle aussi pendingSequence/authority après chaque reçu.
+Exceptions des upcalls contenues. La JVM Windows du paquet n'a que System32
+au PATH. Le programme de la sonde a une garde de support ; la variation de
+branche en Ground/Volume est qualifiée par le banc C à garde de vitesse.
+Ces sondes ne constituent pas la future façade publique Java du programme.
+
+Les anciens layouts ABI 5/sept records de composition et leur downcall de refus
+restent contrôlés, direct/paquet deux OS. Répertoires temporaires sous
+build/gradle/validation, chemins canoniques vérifiés et nettoyage après exécution.
+
+Fixture physique standalone à deux choix/une garde, une unité de durée,
+acquisition externe déclarant deux crédits : **44 crédits réels**, identiques
+Windows/Linux, incluant la résolution de configuration sous ce même grant.
+Le grant exact passe, un de moins refuse sans owner. Ce compteur n'est pas une
+mesure CPU/RSS et n'inclut pas le stockage hérité ; aucun gain de débit revendiqué.
+La composition Java antérieure conserve 223 crédits, pic natif 6190, wire 1262
+sur les quatre exécutions direct/paquet Windows/Linux.
+
+clang-format 22.1.8 write/check : **471 fichiers possédés, zéro écart**.
+Nommage clang-tidy 22 : quatre unités, **sept chemins changés parsés**, aucun
+diagnostic/changé non parsé ; **418 autres chemins** hors audit ciblé.
+git diff --check conforme. Steering utilisateur conservé, SHA256 :
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+Limites : hôtes de test sans géométrie complexe/gravité, leurs certificats
+déclarent le sweep/fallback ; pas de qualification Paper, GUI, sanitizer,
+FlameGraph ou de tous les modes/corps/mouvements. Monde C explicitement sérialisé,
+pas de watcher externe implicite. La façade propriétaire/chaînage Java du
+programme reste à réaliser ; pas de DSL complet déduit des sondes internes.
+Objectif global actif, backlog 17/22 inchangé.

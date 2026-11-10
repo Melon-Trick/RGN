@@ -2552,3 +2552,98 @@ ouvertes. Une sonde FFM de création/requête/inspection n'est pas le chaînage
 Java public ni une qualification de déplacement programme via C.
 [Contrat](kernel.md#profile-steering-choice-transport),
 [preuves ciblées et limites](build.md#profile-steering-choice-transport).
+
+
+<a id="steering-program-phase-transport"></a>
+## Programme physique acquis via C — T172 P35c2c
+
+
+Quatre exports additifs : ProgramPreparePhase standalone (handle fourni),
+ProfilePrepareSteeringProgramPhase (choix configuré uniquement), puis
+ProgramContinuePhase et ProgramContinueProfilePhase (choix déjà retenu, aucun
+nouveau handle). Même RgnPlan, SteeringHostWorld, callbacks, rapports et grant.
+Aucun layout ABI 5 existant ne change. Une continuation ne peut remplacer le
+programme ni revenir à une recette libre.
+
+Le standalone doit fixer ses settings AVANT l'acquisition. Nouveau DTO
+RgnSteeringResponseSettings : pointeurs spring, planeResponseTime,
+rendezvousResponseTime, complétant les champs existants du SteeringInput.
+Le profil conserve ses settings résolus ; la continuation ses settings retenus.
+L'extension de composition d'une branche ne peut changer ces réponses physiques.
+ProgramObservations reçoit optionnellement le SteeringSettings attendu et
+vérifie les réponses avant son bind. Le helper de comparaison actuel est partagé
+avec les phases fixes. Les préférences standalone existantes gardent leur
+contrat ; seule la nouvelle phase programme impose sa configuration préalable.
+
+prepare/continue acceptent en interne le source programme en alternative aux
+intents existants. Les entrées simples gardent leur décodage. La branche programme
+crée le même ProgramObservations, passe SteeringProgramQuery directement au
+NavigationBuilder, et laisse le programme configuré sélectionner/bind une seule
+fois sous le même grant. Pas de sélection en transport, pré-bind puis injection
+d'une composition libre ou resélection pour copier les diagnostics.
+
+La résolution du standalone programme dépense elle aussi le grant de phase,
+sans appeler le résolveur de commodité à budget séparé. Sa limite de validation
+des clés est dérivée des métadonnées immuables déjà possédées (clé structurelle
+de routing et maximum des recettes) ; chaque clé acquise continue à respecter
+le maximumKeyBytes public du SteeringInput dans le décodeur. Pas d'augmentation
+du grant, copie de clés ou parcours des branches pour calculer cette limite.
+
+Le standalone partage son programme dans sa configuration avant appel natif.
+La continuation conserve cette configuration déjà immuable ; profil, handles,
+callbacks et DTO sources peuvent être fermés après chaque downcall. Le binding
+possède les observations nécessaires ensuite ; le source/context et tous les
+pointeurs wire restent vivants jusqu'au retour du downcall. Pas de source stocké
+dans l'exécution. Corps/certificats/observations/permis restent ceux du propriétaire
+existant, sans substitution d'autorité, reset de grant ou retry caché.
+
+writePreparation écrit les diagnostics si epoch, branche OU configuration présents ; copie
+l'index natif dans le rapport sélectionné même au refus avant epoch. Une erreur
+du source a un coût réel et reste un refus de la branche choisie. En continuation,
+le refus du builder natif doit produire son arrêt/proposal habituel sur le même
+owner, sans le reconstruire. Le refus positionne interruptionRequested ;
+l'émission de la commande Stop reste un Propose explicite, suivi du reçu d'arrêt
+observé. Ne pas ajouter de Propose implicite dans le transport de continuation. Absence de descripteur reste un input invalide ;
+descripteur avec callback absent passe par la query et son refus contrôlé.
+
+Les nouveaux wrappers contrôlent busy avant toute mutation de sortie. Anciennes
+entrées et leurs règles restent compatibles. Les callbacks physiques sont
+retirés après l'appel, avec le mécanisme existant. Un monde publié périmé est
+refusé avant acquisition ; une preuve hôte d'une autre révision refuse la phase.
+Le monde C est sérialisé et sa révision change via PublishWorld hors appel actif ;
+ne pas annoncer un observateur de monde hôte implicite pendant acquire.
+
+Complexités propres : adaptation source/variant O(1) temps/état, aucun tableau
+de branches ni second parcours de N gardes/C recettes. Le coût O(N+K) de sélection/
+décodage, le travail externe déclaré, la validation physique et ses allocations
+restent débités par leurs mécanismes existants. Retenir une configuration partage
+ses payloads, hors coût fixe du holder et copies de settings déjà existants.
+
+Alternatives exclues : pré-bind avant le builder physique (dédouble sélection/
+contourne son contrat), source/owner parallèle, copie de programmes par phase,
+settings physiques dérivés silencieusement de la branche, remplacement du handle
+en continuation, réutilisation de réservés ABI ou réinitialisation des crédits.
+Le petit DTO de réponses complète un trou du wire existant ; il ne duplique pas
+les vitesses/caps du SteeringInput ni le bloc complet du profil.
+
+Sources primaires indépendantes revérifiées le 10 novembre avant code :
+- [WG21 N4861 variant](https://timsong-cpp.github.io/cppwp/n4861/variant) :
+  alternative typée/durée de vie ; la query reste l'alternative du contrat natif.
+- [Stroustrup/Sutter I.4 et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed) :
+  propriétaires et interfaces explicites ; pas d'autorité concurrente.
+- [Abrahams, exception safety](https://www.boost.org/doc/libs/1_31_0/more/generic_exception_safety.html) :
+  invariants et publication atomique ; dépenses déjà faites non remboursées.
+- [Oracle 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  ABI/scopes/upcalls et exceptions contenues ; vérifier génération et appels réels.
+
+
+Le raccord est implémenté dans les préparations/continuations existantes.
+La comparaison des réponses est partagée avec le source de données ; le kernel
+n'est pas modifié. Les réglages statiques précèdent le choix de branche,
+l'acquisition est unique et le propriétaire d'exécution conserve ses crédits.
+Une révision de permis plus récente est obligatoire en transition retenue.
+Un refus demande l'interruption ; Propose et reçu d'arrêt restent explicites.
+
+[Contrat](kernel.md#steering-program-phase-transport),
+[preuves et limites](build.md#steering-program-phase-transport).
+La façade publique Java reste à réaliser ; des downcalls FFM réels ne l'achèvent pas.

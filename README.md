@@ -28,7 +28,8 @@ Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-prog
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).
 Son [owner C et son acquisition de données via FFM](docs/build.md#steering-program-transport)
 sont qualifiés. Son [choix dans les couches et profils C](docs/build.md#profile-steering-choice-transport)
-est raccordé ; sa façade Java et l'acquisition physique C/Java restent ouvertes.
+est raccordé. La [préparation et continuation physiques C](docs/build.md#steering-program-phase-transport)
+utilisent la même autorité native ; la façade publique Java du programme reste ouverte.
 L'[acquisition native à la demande](docs/kernel.md#steering-observation-acquisition)
 fournit seulement les observations de la branche choisie, dans le même profil.
 
