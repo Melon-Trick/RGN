@@ -4,6 +4,9 @@
 
 namespace rgn_java::steering_wire {
 RgnStatus borrowProgram(const RgnSteeringProgram*, const rgn::SteeringProgram*&) noexcept;
+// Internal conversion/publication under the enclosing CallGuard.
+RgnStatus copyChoice(const RgnSteeringChoice&, std::optional<rgn::SteeringChoice>&) noexcept;
+RgnSteeringProgram* shareProgram(const rgn::SteeringProgram&);
 // Per-call transport adapter: no selection/authority or persistent observation.
 // Wire records and callback/context remain owned by the caller through the call.
 class ProgramObservations final : public rgn::SteeringObservationSource {

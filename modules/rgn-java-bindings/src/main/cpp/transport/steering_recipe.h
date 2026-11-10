@@ -12,6 +12,8 @@ RgnStatus copyRecipe(const RgnSteeringRecipe*, std::optional<rgn::SteeringRecipe
 RgnStatus copyRecipe(const RgnSteeringRecipe*, std::optional<rgn::SteeringChoice>&) noexcept;
 const rgn::SteeringRecipe* fixedRecipe(const std::optional<rgn::SteeringChoice>&) noexcept;
 RgnSteeringRecipeInfo recipeInfo(const rgn::SteeringRecipe&) noexcept;
+// Internal publication under the enclosing CallGuard; may throw on allocation.
+RgnSteeringRecipe* shareRecipe(const rgn::SteeringRecipe&);
 rgn::SteeringStatus decodeRecipeComposition(const rgn::SteeringRecipe&,
                                             const RgnSteeringInput&,
                                             const RgnSteeringExtendedComposition*,

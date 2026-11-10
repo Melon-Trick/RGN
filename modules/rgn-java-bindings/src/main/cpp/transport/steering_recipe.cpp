@@ -12,6 +12,9 @@ struct RgnSteeringRecipe {
 
 namespace rgn_java::steering_wire {
 using namespace rgn;
+RgnSteeringRecipe* shareRecipe(const SteeringRecipe& value) {
+    return new RgnSteeringRecipe(value);
+}
 RgnStatus borrowRecipe(const RgnSteeringRecipe* handle, const SteeringRecipe*& recipe) noexcept {
     recipe = nullptr;
     if (CallGuard::busy())
@@ -238,7 +241,7 @@ extern "C" RgnStatus rgnSteeringRecipeShare(const RgnSteeringRecipe* handle,
     try {
         // O(1) sharing of immutable keys; one fixed handle. Allocator/refcount,
         // upstream lifetime and last-owner retirement costs remain separate.
-        *output = new RgnSteeringRecipe(*recipe);
+        *output = shareRecipe(*recipe);
         return rgnReady;
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;

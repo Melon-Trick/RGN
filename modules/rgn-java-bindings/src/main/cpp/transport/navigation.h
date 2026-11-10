@@ -377,6 +377,12 @@ typedef struct RgnSteeringSelectionReport {
  * The final choice is the explicit fallback. Limits are independent requested
  * allocation caps; inherited recipes and fixed handle/controller bytes are separate. */
 typedef struct RgnSteeringProgram RgnSteeringProgram;
+/* Borrowed whole native choice: exactly one typed handle is required.
+ * A null pointer to this record inherits; an empty/double record is invalid. */
+typedef struct RgnSteeringChoice {
+    const RgnSteeringRecipe* recipe;
+    const RgnSteeringProgram* program;
+} RgnSteeringChoice;
 typedef struct RgnSteeringProgramInput {
     const RgnSteeringGuardNode* nodes;
     const RgnSteeringRecipe* const* choices;
@@ -2410,6 +2416,28 @@ typedef struct RgnNavigationSections {
     const RgnNavigationAvoidance* steeringAvoidance;
     const RgnSteeringRecipe* steeringRecipe; /* Borrowed until resolution; absence inherits. */
 } RgnNavigationSections;
+/* Additive ABI 5 roles, borrowed until ComposeSteering returns. Explicit common
+ * settings replace the complete steering block derived from legacy following.
+ * Same-layer legacy recipe plus a choice is invalid. Composition choices require
+ * additions.steering. All limits/grants/revisions remain the enclosing Compose's. */
+typedef struct RgnNavigationSteeringLayers {
+    const RgnNavigationSteering* commonSettings;
+    const RgnSteeringChoice* common;
+    const RgnSteeringChoice* profile;
+    const RgnSteeringChoice* composition;
+} RgnNavigationSteeringLayers;
+RGN_JAVA_API RgnStatus rgnNavigationProfileComposeSteering(const RgnNavigationProfileInput*,
+                                                           const RgnNamedProfileMove*,
+                                                           uint64_t catalogueCount,
+                                                           const RgnSteeringKey*,
+                                                           uint64_t selectionCount,
+                                                           const RgnNavigationProfileOptions*,
+                                                           const RgnMovementRequestPolicy*,
+                                                           const RgnNavigationProfileComposition*,
+                                                           const RgnNavigationSections* additions,
+                                                           const RgnNavigationSteeringLayers*,
+                                                           RgnNavigationProfile**,
+                                                           RgnNavigationCompositionReport*);
 /* Optional profile layer in the SAME atomic creation. Uses input.work/inputBytes;
    these caps bound all common/profile keys and following tables. Incremental
    creation uses repair; oriented axes use the existing profile frame context. */
@@ -2448,6 +2476,17 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationPr
                                                            const RgnNavigationSectionLimits* limits,
                                                            RgnNavigationProfile** profile,
                                                            RgnNavigationSectionReport* report);
+/* Same resolver, atomic replacement of the whole choice under the existing
+ * steeringRecipe permission bit. Null choice inherits; sections is required. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileResolveSectionsWithChoice(const RgnNavigationProfile*,
+                                              const RgnNavigationRequest*,
+                                              const RgnNavigationSections*,
+                                              const RgnMovementRequest*,
+                                              const RgnNavigationSectionLimits*,
+                                              const RgnSteeringChoice*,
+                                              RgnNavigationProfile**,
+                                              RgnNavigationSectionReport*);
 /* Inspection values are not inputs. Scalar fields are copied. Keys/weights
    borrow the immutable profile until its destruction on the owner thread.
    Java must copy those views before releasing the profile. No self-referential
@@ -2519,6 +2558,16 @@ typedef struct RgnNavigationSectionInfo {
 RGN_JAVA_API RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profile,
                                                            uint32_t repair,
                                                            RgnNavigationSectionInfo* output);
+/* Scalars/views have InspectSections' lifetime. A present choice additionally
+ * returns exactly one OWNED handle, independent of the profile; use its existing
+ * Destroy/Share. A single fixed handle allocation is outside payload quotas.
+ * Failure clears all outputs except reentrant refusal, which touches none.
+ * Legacy InspectSections refuses programs with a fully cleared output. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileInspectSectionsWithChoice(const RgnNavigationProfile*,
+                                                                     uint32_t repair,
+                                                                     RgnNavigationSectionInfo*,
+                                                                     RgnSteeringRecipe**,
+                                                                     RgnSteeringProgram**);
 RGN_JAVA_API RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,
                                                         uint32_t repair,
                                                         uint64_t index,

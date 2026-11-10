@@ -13,6 +13,22 @@ struct RgnSteeringProgram {
 
 namespace rgn_java::steering_wire {
 using namespace rgn;
+RgnSteeringProgram* shareProgram(const SteeringProgram& value) {
+    return new RgnSteeringProgram(value);
+}
+RgnStatus copyChoice(const RgnSteeringChoice& input,
+                     std::optional<SteeringChoice>& output) noexcept {
+    if (bool(input.recipe) == bool(input.program))
+        return rgnInvalid;
+    if (input.recipe)
+        return copyRecipe(input.recipe, output);
+    if (input.program->owner != std::this_thread::get_id())
+        return rgnWrongThread;
+    // O(1) shared immutable choice, no traversal of nodes/recipe keys. Refcount,
+    // allocator metadata and last-owner retirement remain external costs.
+    output = input.program->value;
+    return rgnReady;
+}
 RgnStatus borrowProgram(const RgnSteeringProgram* handle, const SteeringProgram*& output) noexcept {
     output = nullptr;
     if (CallGuard::busy())
@@ -258,7 +274,7 @@ extern "C" RgnStatus rgnSteeringProgramShare(const RgnSteeringProgram* handle,
         return status;
     const CallGuard call;
     try {
-        *output = new RgnSteeringProgram(*program);
+        *output = shareProgram(*program);
         return rgnReady;
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;

@@ -20,12 +20,14 @@ struct RgnGroundProfile {
 
 namespace rgn_java {
 RgnNavigationSectionOrigins navigationSectionOrigins(const rgn::NavigationConfiguration&) noexcept;
-uint32_t requestedSections(const RgnNavigationSections&) noexcept;
+uint32_t requestedSections(const RgnNavigationSections&,
+                           const RgnSteeringChoice* = nullptr) noexcept;
 RgnStatus readNavigationSections(const RgnNavigationSections&,
                                  const RgnNavigationResolutionLimits&,
                                  rgn::SourceRevision frame,
                                  rgn::NavigationOverrides&,
-                                 rgn::WorkBudget&);
+                                 rgn::WorkBudget&,
+                                 const RgnSteeringChoice* = nullptr);
 RgnStatus catalogueStatus(rgn::MovementCatalogueStatus) noexcept;
 uint32_t movementIssue(rgn::MovementCatalogueStatus) noexcept;
 RgnStatus profileKey(RgnSteeringKey, uint64_t limit, std::string_view&) noexcept;

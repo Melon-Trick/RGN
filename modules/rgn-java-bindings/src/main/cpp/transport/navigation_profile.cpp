@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "steering_recipe.h"
+#include "steering_program.h"
 #include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
 
@@ -193,10 +193,10 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
     if (additions && additions->steering) {
         auto steering = builder.steering(*additions->steering);
         if (additions->steeringChoice) {
-            const auto* recipe = steering_wire::fixedRecipe(additions->steeringChoice);
-            if (!recipe)
-                return failed(rgnUnsupported);
-            steering.recipe(*recipe);
+            if (const auto* recipe = std::get_if<SteeringRecipe>(&*additions->steeringChoice))
+                steering.recipe(*recipe);
+            else
+                steering.program(std::get<SteeringProgram>(*additions->steeringChoice));
         }
         if (additions->steeringAvoidance)
             steering.avoidance(*additions->steeringAvoidance);
@@ -230,7 +230,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   const RgnNavigationProfileSections* configuration,
                   const RgnNavigationProfileComposition* composition,
                   RgnNavigationCompositionReport* compositionReport,
-                  const RgnNavigationSections* additionalSections) {
+                  const RgnNavigationSections* additionalSections,
+                  const RgnNavigationSteeringLayers* steeringLayers) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
@@ -302,6 +303,24 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                                     work);
         status != rgnReady)
         return status;
+    if (steeringLayers) {
+        if (!composition)
+            return rgnInvalid;
+        const RgnNavigationSections common{.steering = steeringLayers->commonSettings};
+        NavigationOverrides converted;
+        RgnNavigationResolutionLimits sectionLimits{};
+        sectionLimits.maximumStrategyKeyBytes = composition->maximumStrategyKeyBytes;
+        if (const auto status = readNavigationSections(
+                common, sectionLimits, {}, converted, work, steeringLayers->common);
+            status != rgnReady)
+            return status;
+        // Four fixed roles: O(1) conversion/stack and shared choice acquisition.
+        // Explicit common settings replace the entire legacy-derived block.
+        // Native capture/resolution costs and inherited payloads are separate.
+        if (converted.steering)
+            values.steering = converted.steering;
+        values.steeringChoice = std::move(converted.steeringChoice);
+    }
     auto maximumKeyBytes = std::max(strategy.size(), repairStrategy.size());
     if (values.smoothing) {
         for (const auto& key : values.smoothing->strategies())
@@ -311,26 +330,33 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     if (following)
         maximumKeyBytes = std::max(maximumKeyBytes, std::size_t{following->maximumKeyBytes});
     NavigationOverrides profileValues;
-    if (configuration) {
-        if (!configuration->values)
+    const auto* profileChoice = steeringLayers ? steeringLayers->profile : nullptr;
+    if (configuration || profileChoice) {
+        if (configuration && !configuration->values)
             return rgnInvalid;
-        if (configuration->values->incremental)
+        const RgnNavigationSections empty{};
+        const auto& sections = configuration ? *configuration->values : empty;
+        if (sections.incremental)
             return rgnUnsupported; // Repair owns its strategy/revision and separate snapshot.
         RgnNavigationResolutionLimits sectionLimits{};
-        sectionLimits.maximumStrategyKeyBytes = configuration->maximumKeyBytes;
-        sectionLimits.followingCandidates = configuration->maximumFollowingCandidates;
+        sectionLimits.maximumStrategyKeyBytes =
+            configuration ? configuration->maximumKeyBytes : composition->maximumStrategyKeyBytes;
+        sectionLimits.followingCandidates =
+            configuration ? configuration->maximumFollowingCandidates : 0;
         const auto status =
-            readNavigationSections(*configuration->values,
+            readNavigationSections(sections,
                                    sectionLimits,
                                    orientation ? revision(orientation->frame) : SourceRevision{},
                                    profileValues,
-                                   work);
+                                   work,
+                                   profileChoice);
         if (status != rgnReady)
             return status;
-        maximumKeyBytes = configuration->maximumKeyBytes;
+        maximumKeyBytes = sectionLimits.maximumStrategyKeyBytes;
     }
     NavigationOverrides additions;
-    if (additionalSections) {
+    const auto* compositionChoice = steeringLayers ? steeringLayers->composition : nullptr;
+    if (additionalSections || compositionChoice) {
         // Three fixed roles: O(1) conversion/stack, no copied recipe key payload.
         // The shared reader charges present descriptors; the native subchain
         // charges its mutations separately under the same enclosing grant.
@@ -339,19 +365,22 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
             return rgnInvalid;
         constexpr uint32_t supported = rgnProfileRequestSteering | rgnProfileRequestSteeringRecipe
                                        | rgnProfileRequestSteeringAvoidance;
-        const auto present = requestedSections(*additionalSections);
+        const RgnNavigationSections empty{};
+        const auto& sections = additionalSections ? *additionalSections : empty;
+        const auto present = requestedSections(sections, compositionChoice);
         if (present & ~supported)
             return rgnUnsupported;
-        if (present && !additionalSections->steering)
+        if (present && !sections.steering)
             return rgnInvalid;
         RgnNavigationResolutionLimits sectionLimits{};
         sectionLimits.maximumStrategyKeyBytes = composition->maximumStrategyKeyBytes;
-        if (const auto status = readNavigationSections(*additionalSections,
+        if (const auto status = readNavigationSections(sections,
                                                        sectionLimits,
                                                        orientation ? revision(orientation->frame)
                                                                    : SourceRevision{},
                                                        additions,
-                                                       work);
+                                                       work,
+                                                       compositionChoice);
             status != rgnReady)
             return status;
     }
@@ -386,7 +415,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                  .steeringChoice = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
             .movements(*available.catalogue, keys, profileRevision)
             .movementRequestPolicy(movementPolicy);
-    if (configuration)
+    if (configuration || profileChoice)
         builder.profile(profileValues, profileRevision);
     if (composition)
         return composeProfile(builder,
@@ -435,7 +464,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         const RgnNavigationProfileSections* profileSections = nullptr,
                         const RgnNavigationProfileComposition* composition = nullptr,
                         RgnNavigationCompositionReport* compositionReport = nullptr,
-                        const RgnNavigationSections* additionalSections = nullptr) {
+                        const RgnNavigationSections* additionalSections = nullptr,
+                        const RgnNavigationSteeringLayers* steeringLayers = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -471,7 +501,8 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          profileSections,
                          composition,
                          compositionReport,
-                         additionalSections);
+                         additionalSections,
+                         steeringLayers);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
@@ -736,6 +767,32 @@ RgnStatus rgnNavigationProfileComposeSections(const RgnNavigationProfileInput* i
                                               const RgnNavigationSections* additions,
                                               RgnNavigationProfile** profile,
                                               RgnNavigationCompositionReport* report) {
+    return rgnNavigationProfileComposeSteering(input,
+                                               catalogue,
+                                               catalogueCount,
+                                               selection,
+                                               selectionCount,
+                                               options,
+                                               policy,
+                                               composition,
+                                               additions,
+                                               nullptr,
+                                               profile,
+                                               report);
+}
+
+RgnStatus rgnNavigationProfileComposeSteering(const RgnNavigationProfileInput* input,
+                                              const RgnNamedProfileMove* catalogue,
+                                              uint64_t catalogueCount,
+                                              const RgnSteeringKey* selection,
+                                              uint64_t selectionCount,
+                                              const RgnNavigationProfileOptions* options,
+                                              const RgnMovementRequestPolicy* policy,
+                                              const RgnNavigationProfileComposition* composition,
+                                              const RgnNavigationSections* additions,
+                                              const RgnNavigationSteeringLayers* steeringLayers,
+                                              RgnNavigationProfile** profile,
+                                              RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -773,7 +830,8 @@ RgnStatus rgnNavigationProfileComposeSections(const RgnNavigationProfileInput* i
         valid ? options->configuration : nullptr,
         valid ? composition : nullptr,
         report,
-        valid ? additions : nullptr);
+        valid ? additions : nullptr,
+        valid ? steeringLayers : nullptr);
     report->work = work;
     report->status = status;
     return status;

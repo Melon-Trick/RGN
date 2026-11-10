@@ -167,7 +167,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                 RgnMovementRequestReport* movementReport,
                                 const RgnNavigationSections* sections = nullptr,
                                 const RgnNavigationSectionLimits* sectionLimits = nullptr,
-                                RgnNavigationSectionReport* sectionReport = nullptr) {
+                                RgnNavigationSectionReport* sectionReport = nullptr,
+                                const RgnSteeringChoice* choice = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -187,7 +188,7 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
     if (sections) {
         // The root's repair derivation needs native strategy/incremental grants.
         // Only explicit EXTERNAL bits authorize user-supplied sections.
-        if (requestedSections(*sections) & ~parent->allowedRequestSections)
+        if (requestedSections(*sections, choice) & ~parent->allowedRequestSections)
             return finish(rgnRefused);
         if (sections->incremental && !parent->value.repair)
             return finish(rgnUnsupported);
@@ -222,8 +223,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
         if (request->sections & rgnProfileRequestPath)
             changes.maximumPathBytes = request->pathBytes;
         if (sections) {
-            const auto read =
-                readNavigationSections(*sections, *limits, parent->orientationFrame, changes, work);
+            const auto read = readNavigationSections(
+                *sections, *limits, parent->orientationFrame, changes, work, choice);
             if (read != rgnReady)
                 return finishWork(read);
         }
@@ -339,6 +340,18 @@ RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationProfile* parent
                                               const RgnNavigationSectionLimits* limits,
                                               RgnNavigationProfile** profile,
                                               RgnNavigationSectionReport* report) {
+    return rgnNavigationProfileResolveSectionsWithChoice(
+        parent, navigation, sections, movements, limits, nullptr, profile, report);
+}
+
+RgnStatus rgnNavigationProfileResolveSectionsWithChoice(const RgnNavigationProfile* parent,
+                                                        const RgnNavigationRequest* navigation,
+                                                        const RgnNavigationSections* sections,
+                                                        const RgnMovementRequest* movements,
+                                                        const RgnNavigationSectionLimits* limits,
+                                                        const RgnSteeringChoice* choice,
+                                                        RgnNavigationProfile** profile,
+                                                        RgnNavigationSectionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -359,5 +372,6 @@ RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationProfile* parent
                                  &report->movement,
                                  sections,
                                  limits,
-                                 report);
+                                 report,
+                                 choice);
 }

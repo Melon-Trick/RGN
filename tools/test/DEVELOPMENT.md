@@ -3910,3 +3910,12 @@ programmes/phases ; JVM consommateurs directs des mêmes familles dans les
 paquets réutilisés. Aucun changement d'algorithme kernel : pas de campagne
 native générale/Studio/Paper. Acquisition physique du programme et façade Java
 restent la suite du même contrat, sans être déclarées qualifiées par ces profils.
+
+P35c2b qualifié Windows/Linux : cinq catégories C nouvelles, 40 C ciblés et
+19 tâches JVM distinctes par OS ; FFM régénéré, deux nouveaux layouts/six
+offsets et quatre précédents (35 au total), trois vrais downcalls de profil,
+direct/paquet, anciens layouts ABI 5 préservés. Format 470 fichiers, nommage
+dix chemins changés parsés/zéro diagnostic. Aucun changement kernel ni campagne
+native globale. Preuves, commandes et exclusions dans
+docs/build.md#profile-steering-choice-transport ; acquisition physique C et
+façade Java du programme restent la suite du même contrat.

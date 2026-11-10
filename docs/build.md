@@ -8948,3 +8948,92 @@ La façade Java du programme, ses couches/profils C/Java et leur préparation/
 continuation physique acquise restent ouverts dans P35c2. Pas de nouvelle
 qualification GUI/Paper/sanitizers/FlameGraph ou du DSL complet déduite de ce lot.
 Objectif global actif ; backlog 17/22 inchangé.
+
+
+<a id="profile-steering-choice-transport"></a>
+## Programme dans les profils C — T172 P35c2b
+
+U04/U06/U19/U25 : [choix et couches natives exposés](kernel.md#profile-steering-choice-transport)
+sans autre résolveur. [Décisions, alternatives, quatre sources indépendantes](architecture.md#profile-steering-choice-transport)
+revérifiées avant code. Deux DTO et trois exports additifs, aucun ancien layout
+ABI 5 modifié. Les anciens exports délèguent aux mêmes helpers avec choix absent.
+
+Le 10 novembre, **40/40 C et 19 tâches JVM distinctes par OS passent**,
+Windows et Linux. Cinq catégories nouvelles profile-steering-program :
+
+- layers : programme commun, remplacement entier par recette du profil capturé,
+  programme dans la sous-chaîne native, choix de profil héritant des settings
+  communs, absence, origines et snapshot de réparation ;
+- permissions : même bit externe/native, changement physique interdit sous une
+  permission de choix, requête recette/programme entière et héritage, parents
+  immuables, snapshots ordinaire/réparation cohérents, record vide/double,
+  collisions anciennes/nouvelles et révision de réparation obligatoire ;
+- ownership : sources programme/recettes fermées, héritage puis parent fermé,
+  inspection conservée après fermeture du dernier profil, thread étranger
+  refusé avec sorties effacées et fermeture interdite ;
+- resources : setup travail/octets exacts puis un de moins, requête exacte puis
+  crédit insuffisant, aucune publication sur échec et restauration explicite ;
+- consumers : inspection ancienne entièrement effacée au refus, programme
+  inspecté exécutant les vraies gardes et préférences, inspection/destruction
+  réentrantes refusées avec sorties intactes ; phase physique de recette fixe
+  réellement préparée, puis intent isolé sur programme refusé sans résolution
+  locomotrice/validation ni owner d'exécution.
+
+Les 35 autres C sont les régressions ciblées du transport précédent :
+sections/profils/requêtes, owners recette/programme, steering/phases et ouvertures
+Ground/Volume/mixte. Aucun code du kernel changé et aucune campagne native,
+Studio ou Paper relancée pour ce lot de transport.
+
+~~~text
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_profile_steering_program_contract rgn_java_steering_program_contract rgn_java_steering_recipe_contract rgn_java_steering_contract rgn_java_steering_phase_contract rgn_java_profile_steering_contract rgn_java_section_request_contract rgn_java_profile_request_contract rgn_java_movement_request_contract rgn_java_contract rgn_java_volume_contract rgn_java_mixed_contract rgn_java_profile_layout
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]java-(steering-(program-|recipe-|contract$|phase-contract$)|profile-steering-|section-request-|profile-request-|movement-request-|ground-contract$|volume-contract$|mixed-contract$)"
+~~~
+
+FFM régénéré puis compilé Windows/Linux avec jextract/JDK 25 locaux, offline.
+Les 19 tâches JVM sont les 17 de steering-observation-acquisition, plus
+testSteeringRecipeJava et testSteeringRecipePackage : consommateurs directs
+profils/sections/requêtes, propriétaires, partage de recettes, composition,
+phases et parités de domaines. Les builds natifs sont exécutés explicitement,
+puis exclus de Gradle ; generateFfm exclu seulement après sa vraie génération.
+Les paquets existants sont remis à jour, pas copiés à chaque essai. L'agrégateur
+plus large testSteeringJava n'a pas été relancé pour ce lot.
+Le warning Linux du JAR reste le test négatif décrit dans les lots précédents.
+
+Sondes temporaires C11/Java sous build/gradle/validation, nettoyées après
+contrôle canonique : tailles/alignements/tous les offsets des deux nouveaux
+records ET des quatre précédents, **35 offsets** identiques, direct/paquet
+Windows/Linux. Les nouveaux résultats sont :
+
+| Record | Taille | Alignement | Offsets dans l'ordre déclaré |
+| --- | ---: | ---: | --- |
+| RgnSteeringChoice | 16 | 8 | 0, 8 |
+| RgnNavigationSteeringLayers | 32 | 8 | 0, 8, 16, 24 |
+
+Les trois nouveaux downcalls FFM sont réellement exercés : création d'un profil
+avec programme commun, inspection partageant l'owner et requête de remplacement
+avec origine request. L'ancien inspecteur refuse avec scalaires/vues effacés.
+Le handle inspecté donne encore une préférence native après fermeture du profil.
+La sonde réexerce le programme conditionnel et son upcall de données ; elle
+n'introduit aucun choix de branche Java. Sous Windows, la JVM du paquet utilise
+un PATH réduit à System32. Les layouts ABI 5 antérieurs/sept records de
+composition et leur downcall de refus restent vérifiés, direct/paquet deux OS.
+
+Fixture commune d'un mouvement et programme à deux choix/une garde :
+**73 crédits** au setup, **6032 octets** au pic de conversion/capture/setup,
+**4 crédits** à la requête remplaçant le choix. Valeurs identiques Windows/Linux.
+Ce n'est ni le payload total hérité ni une mesure RSS/CPU ; aucune amélioration
+de débit ou qualification globale de budget n'est revendiquée.
+La composition Java préexistante conserve 223 crédits, pic natif 6190 et wire
+1262 dans les quatre exécutions direct/paquet Windows/Linux.
+
+clang-format 22.1.8 write/check : **470 fichiers possédés, zéro écart**.
+Nommage clang-tidy 22 : six unités, **dix chemins changés parsés**, zéro
+diagnostic/chemin changé non parsé ; **421 autres chemins** hors audit ciblé.
+git diff --check conforme. SHA256 du steering utilisateur conservé :
+611E43B7E3431198402D001069D207B261FE963E78D66BCF9C530BC280428BAE.
+
+Limites : la phase programme C acquise et sa continuation ne sont pas encore
+exposées, et la façade publique Java n'accepte pas encore le programme dans son
+chaînage. La phase recette de ce lot est une fixture hôte simple ; aucun
+déplacement programme C/Java Ground/Volume, GUI, Paper, sanitizer ou gain
+FlameGraph n'est qualifié ici. Objectif global actif, backlog 17/22 inchangé.

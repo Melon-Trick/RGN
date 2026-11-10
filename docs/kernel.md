@@ -12858,3 +12858,47 @@ d'augmentation implicite de budget. Les optimisations/mécanismes sont commenté
 La façade Java de programme, les couches/profils C/Java et leur réalisation
 physique acquise restent à raccorder. Le grand chaînage complet et le backlog
 global ne sont pas terminés par ce transport.
+
+
+<a id="profile-steering-choice-transport"></a>
+## Programme dans les couches de profils C — T172 P35c2b
+
+U04/U06/U19/U25 : le transport des profils rejoint le choix natif, sans autre
+résolveur. RgnSteeringChoice accepte exactement un handle recette/programme ;
+un pointeur de choix absent hérite, un record vide/double refuse.
+RgnNavigationSteeringLayers explicite settings communs et choix
+common/profile/composition. Le nouveau ComposeSteering partage capture,
+résolution et sous-chaînes C++ avec l'ancien ComposeSections, qui lui délègue
+sans nouvelles couches. Les settings communs explicites remplacent entièrement
+le bloc dérivé du following historique.
+
+Le choix capturé du profil peut hériter des settings communs ; la sous-chaîne
+de composition conserve son propre bloc steering obligatoire. Une présence
+ancienne recette/nouveau choix dans la même couche refuse. Les inputs et
+handles sources peuvent être fermés dès publication du profil ; chaque couche
+capture/share la valeur native sous les quotas et révisions existants.
+
+ResolveSectionsWithChoice remplace le choix entier sous la permission native
+et le bit C historique recette, sans privilège programme distinct. Le contrôle
+externe précède la conversion ; le résolveur natif reste autoritaire. Choix et
+origines se retrouvent dans les deux snapshots ordinaire/réparation, dont les
+révisions restent obligatoires. Une permission de choix ne permet pas de changer
+les settings physiques ; une requête absente ne supprime pas la section.
+
+InspectSectionsWithChoice publie scalaires/vues et un handle recette/programme
+partagé indépendamment du profil. Ses Destroy/Share existants suffisent.
+Les vues de scalaires restent empruntées au profil. L'ancien InspectSections
+refuse un programme avec la sortie complètement effacée, avant toute publication
+de vue. La nouvelle inspection publie après acquisition du handle ; réentrance
+ne touche aucune sortie et un thread étranger est refusé.
+
+Conversion des quatre rôles et acquisition d'un choix O(1) temps/état propre,
+aucune copie/traversée de N gardes/C recettes. Validation/capture/résolution
+native, allocateur, refcount, payloads hérités et retrait final sont des coûts
+distincts ; les commentaires d'implémentation donnent ces exclusions.
+Les anciennes entrées de phase ne traitent pas un programme comme une recette
+libre : le builder natif refuse l'intent isolé avant effet physique.
+La nouvelle acquisition physique C/Java et la façade Java restent à réaliser.
+
+[Décisions, alternatives et sources](architecture.md#profile-steering-choice-transport),
+[preuves et mesures](build.md#profile-steering-choice-transport).
