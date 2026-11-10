@@ -3919,3 +3919,15 @@ dix chemins changés parsés/zéro diagnostic. Aucun changement kernel ni campag
 native globale. Preuves, commandes et exclusions dans
 docs/build.md#profile-steering-choice-transport ; acquisition physique C et
 façade Java du programme restent la suite du même contrat.
+
+T172 P35c2c : programme de steering physique C. Cinq catégories ciblées
+steering-program-phase : realization (standalone/profil Ground/Volume),
+validity (source/forme/données/epoch/réponses/proof), ownership (fermeture,
+threads/réentrance), resources (exact puis insuffisant, coût source/exception,
+grant retenu), continuation (branche fraîche, même owner/grant, arrêt observé,
+périmé avant acquisition). Réutiliser le builder/mouvement/certificat/exécution
+natifs, jamais un nouvel owner. Quatre exports et un DTO additifs : génération
+FFM, layouts/signatures et vrais downcalls/upcalls direct/paquet Windows/Linux.
+Rebuild du transport seul, régressions C programme/profil/recette/phases et JVM
+de leurs consommateurs directs. Kernel inchangé : aucune campagne globale
+native/Studio/Paper ; façade Java publique du programme toujours la suite.
