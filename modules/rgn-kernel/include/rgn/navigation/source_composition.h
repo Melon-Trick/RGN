@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include <rgn/navigation/domain.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/volume_movement.h>
 #include <rgn/world/rigid_rotation.h>
@@ -19,10 +20,6 @@ class GroundSamplerProvider {
 public:
     virtual ~GroundSamplerProvider() = default;
     virtual GroundSamplerAcquisition acquire(MovementBody, WorkContext&) = 0;
-};
-enum class NavigationSourceDomain {
-    ground,
-    volume
 };
 struct NavigationGroundDomain {
     std::shared_ptr<const GroundMesh> mesh;

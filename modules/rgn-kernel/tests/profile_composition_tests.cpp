@@ -338,6 +338,40 @@ void lifetime() {
 void permissions() {
     rgn_tests::TrackingResource memory;
     WorkBudget work{credits};
+    {
+        auto common = settings();
+        common.routingDomains = NavigationRoutingDomains::ground;
+        auto captured = NavigationConfigurationBuilder()
+                            .common(common, {1, 1})
+                            .requestPolicy(allowed)
+                            .capture(captureLimits, work, memory);
+        require(bool(captured.input), "captured common routing policy");
+        NavigationProfileBuilder refused(
+            *captured.input, {2, 1}, {3, 1}, composeLimits, work, memory);
+        refused.routing().domains(NavigationRoutingDomains::groundAndVolume);
+        require(refused.build(limits, work, memory).status
+                    == ConfigurationStatus::forbiddenOverride,
+                "a profile cannot widen the common provider policy");
+        NavigationProfileBuilder inherited(
+            *captured.input, {2, 1}, {3, 1}, composeLimits, work, memory);
+        auto built = inherited.build(limits, work, memory);
+        require(built.profile
+                    && built.profile->configuration.values().routingDomains
+                           == NavigationRoutingDomains::ground
+                    && built.profile->configuration.origins().routingDomains
+                           == ConfigurationOrigin::common,
+                "common routing policy is captured and inherited");
+        NavigationOverrides changes;
+        changes.routingDomains = NavigationRoutingDomains::groundAndVolume;
+        require(built.profile->request({changes, {4, 1}}, limits, work, memory).status
+                    == ConfigurationStatus::forbiddenOverride,
+                "request resolution cannot change provider permission");
+        NavigationProfileBuilder invalid(
+            *captured.input, {2, 1}, {3, 1}, composeLimits, work, memory);
+        invalid.routing().domains(static_cast<NavigationRoutingDomains>(0));
+        require(invalid.build(limits, work, memory).status == ConfigurationStatus::invalidSettings,
+                "an empty provider set is refused");
+    }
     for (unsigned collision = 0; collision < 3; ++collision) {
         auto common = settings();
         common.steering = localSettings();

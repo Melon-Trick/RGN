@@ -27,6 +27,7 @@ struct ProfileComposition {
         : search(&memory), repair(&memory), passes(&memory) {}
     std::pmr::string search, repair;
     std::optional<SearchLimits> searchLimits;
+    std::optional<NavigationRoutingDomains> routingDomains;
     std::optional<NavigationIncrementalResources> repairLimits;
     SourceRevision repairRevision{};
     std::optional<SmoothingSettings> smoothing;
@@ -150,6 +151,15 @@ bool NavigationProfileBuilder::compositionKey(std::pmr::string& key,
 bool NavigationProfileBuilder::routeKey(bool incremental, std::string_view value) noexcept {
     return compositionKey(incremental ? composition_->repair : composition_->search, value);
 }
+void NavigationProfileBuilder::selectDomains(NavigationRoutingDomains domains) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!validRoutingDomains(domains))
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition())
+        composition_->routingDomains = domains;
+}
 void NavigationProfileBuilder::selectSearch(std::string_view key, SearchLimits limits) noexcept {
     if (!enterComposition())
         return;
@@ -170,6 +180,11 @@ void NavigationProfileBuilder::selectRepair(std::string_view key,
 }
 NavigationProfileBuilder::Routing NavigationProfileBuilder::routing() & noexcept {
     return Routing(*this);
+}
+NavigationProfileBuilder::Routing
+NavigationProfileBuilder::Routing::domains(NavigationRoutingDomains value) noexcept {
+    owner_.selectDomains(value);
+    return *this;
 }
 NavigationProfileBuilder::Routing
 NavigationProfileBuilder::Routing::search(std::string_view key, SearchLimits limits) noexcept {
@@ -484,6 +499,7 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
         // observation or physical authority is retained by these setup blocks.
         charge();
         NavigationOverrides changes;
+        changes.routingDomains = composition_->routingDomains;
         if (composition_->searchLimits) {
             changes.strategy = copied(composition_->search);
             changes.search = *composition_->searchLimits;

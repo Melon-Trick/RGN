@@ -4,16 +4,18 @@
 namespace rgn {
 namespace navigation_detail {
 struct CompositionInputStatistics {
-    std::size_t movementKeys{}, keyBytes{};
+    std::size_t movementKeys{}, keyBytes{}, activePorts{};
 };
-CompositionInputStatistics checkComposition(const NavigationSourceComposition&, WorkBudget&);
+CompositionInputStatistics
+checkComposition(const NavigationSourceComposition&,
+                 WorkBudget&,
+                 NavigationRoutingDomains = NavigationRoutingDomains::groundAndVolume);
 }
 
 // Common result for both terminals; source alias pins all child dependencies,
 // even if a registered solver retains it after the navigation owner retires.
 struct NavigationBuilder::PreparedSource {
     std::shared_ptr<MovementSource> source;
-    std::shared_ptr<GroundStateSampler> sampler;
     SearchState initial, terminal;
     MovementState initialState, terminalState;
     std::size_t residentBytes{}, peakBytes{}, controlBytes{};

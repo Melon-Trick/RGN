@@ -29,6 +29,12 @@ void declared(const NavigationSourceComposition& input, NavigationSourceDomain d
     require(isGround(domain) ? input.ground.has_value() : input.volume.has_value(),
             NavigationIssue::invalidSettings);
 }
+void checkEndpoints(const NavigationSourceComposition& input, NavigationRoutingDomains domains) {
+    for (const auto domain : {input.initialDomain, input.terminalDomain}) {
+        declared(input, domain);
+        require(allowsRoutingDomain(domains, domain), NavigationIssue::unsupported);
+    }
+}
 // Small unchanged ownership scheme for the existing single-domain builders.
 // O(1) owners/control per opening, zero geometry copy. Source dies before
 // dependencies, including aliases retained by solvers. Generation, host/model
@@ -155,7 +161,13 @@ void compose(Result& output,
              std::pmr::memory_resource& upstream,
              Health&& healthy) {
     const auto started = work.used();
-    navigation_detail::checkComposition(input, work);
+    const auto domains = profile.values().routingDomains;
+    const auto shape = navigation_detail::checkComposition(input, work, domains);
+    const bool ground =
+        input.ground && allowsRoutingDomain(domains, NavigationSourceDomain::ground);
+    const bool volume =
+        input.volume && allowsRoutingDomain(domains, NavigationSourceDomain::volume);
+    const auto transfers = ground && volume ? input.transfers : input.transfers.first(0);
     require(profile.hasMovements(), NavigationIssue::invalidSettings);
     QuotaResource scratch(input.limits.maximumScratchBytes, upstream);
     std::shared_ptr<CompositionRoot> root;
@@ -175,15 +187,23 @@ void compose(Result& output,
         };
         const auto initialAnchor = append(input.initialDomain, initial);
         const auto terminalAnchor = append(input.terminalDomain, terminal);
-        root->ports.reserve(input.ports.size());
-        for (const auto& port : input.ports)
-            root->ports.push_back(append(port.domain, port.state));
-        if (input.ground) {
+        // P declared ports: O(P) charged projection, O(A) retained IDs for A
+        // active ports. Preserve order and all ordinals when transfers are active.
+        // A single domain uses no cross-domain links, so no remap table is needed.
+        // Child generation, host callbacks and allocator metadata are separate.
+        root->ports.reserve(shape.activePorts);
+        for (const auto& port : input.ports) {
+            if (allowsRoutingDomain(domains, port.domain))
+                root->ports.push_back(append(port.domain, port.state));
+            else
+                charge(work);
+        }
+        if (ground) {
             root->mesh = input.ground->mesh;
             root->samplers = input.ground->samplers;
             select(input.ground->movements, profile, groundChoices, work);
         }
-        if (input.volume) {
+        if (volume) {
             root->volume = input.volume->volume;
             select(input.volume->movements, profile, volumeChoices, work);
         }
@@ -192,13 +212,13 @@ void compose(Result& output,
             // O(R*M*K) charged revalidation, O(1) new storage. Reuses lookup,
             // avoiding a retained version cache. Run after host callbacks and
             // before publication; later model immutability remains required.
-            if (input.ground)
+            if (ground)
                 for (auto key : input.ground->movements)
                     static_cast<void>(lookup(profile, key, work));
-            if (input.volume)
+            if (volume)
                 for (auto key : input.volume->movements)
                     static_cast<void>(lookup(profile, key, work));
-            for (const auto& transfer : input.transfers)
+            for (const auto& transfer : transfers)
                 static_cast<void>(lookup(profile, transfer.movement, work));
             healthy();
         };
@@ -212,12 +232,16 @@ void compose(Result& output,
             sourceStatus(encoded ? SearchSourceStatus::ready : SearchSourceStatus::numericRange);
             return *encoded;
         };
-        for (std::size_t index = 0; index < input.ports.size(); ++index) {
+        std::size_t activePort{};
+        for (const auto& port : input.ports) {
             charge(work);
-            root->ports[index] = tagged(input.ports[index].domain, root->ports[index]);
+            if (allowsRoutingDomain(domains, port.domain)) {
+                root->ports[activePort] = tagged(port.domain, root->ports[activePort]);
+                ++activePort;
+            }
         }
-        root->links.reserve(input.transfers.size());
-        for (const auto& transfer : input.transfers) {
+        root->links.reserve(transfers.size());
+        for (const auto& transfer : transfers) {
             const auto choice = transferChoice(profile, transfer, work);
             root->links.push_back({root->ports[transfer.from],
                                    root->ports[transfer.target],
@@ -350,13 +374,12 @@ void compose(Result& output,
         output.peakBytes = root->memory.peak() + scratch.peak();
         output.controlBytes = sizeof(CompositionRoot) + childControls;
         output.composition = NavigationSourceCompositionStatistics{work.used() - started,
-                                                                   input.ports.size(),
-                                                                   input.transfers.size(),
+                                                                   root->ports.size(),
+                                                                   transfers.size(),
                                                                    root->memory.resident(),
                                                                    root->memory.peak(),
                                                                    scratch.peak()};
         output.ports = root->ports;
-        output.sampler = root->sampler;
         output.source = std::shared_ptr<MovementSource>(root, &*root->joined);
     } catch (const std::bad_alloc&) {
         throw navigation_detail::Failure{{scratch.exhausted() || (root && root->memory.exhausted())
@@ -367,14 +390,14 @@ void compose(Result& output,
 } // namespace
 namespace navigation_detail {
 CompositionInputStatistics checkComposition(const NavigationSourceComposition& input,
-                                            WorkBudget& work) {
-    const auto statistics = selectionShape(input, work);
-    declared(input, input.initialDomain);
-    declared(input, input.terminalDomain);
-    if (input.ground)
+                                            WorkBudget& work,
+                                            NavigationRoutingDomains domains) {
+    checkEndpoints(input, domains);
+    auto statistics = selectionShape(input, work);
+    if (input.ground && allowsRoutingDomain(domains, NavigationSourceDomain::ground))
         require(owned(input.ground->mesh) && owned(input.ground->samplers),
                 NavigationIssue::invalidSettings);
-    if (input.volume)
+    if (input.volume && allowsRoutingDomain(domains, NavigationSourceDomain::volume))
         require(owned(input.volume->volume) && !input.volume->variants.empty(),
                 NavigationIssue::invalidSettings);
     for (const auto& port : input.ports) {
@@ -383,6 +406,8 @@ CompositionInputStatistics checkComposition(const NavigationSourceComposition& i
         require(port.state.position.finite() && port.state.velocity.finite()
                     && (isGround(port.domain) || !port.state.support),
                 NavigationIssue::invalidInput);
+        if (allowsRoutingDomain(domains, port.domain))
+            ++statistics.activePorts;
     }
     for (const auto& transfer : input.transfers) {
         charge(work);
@@ -401,6 +426,8 @@ NavigationProblem checkNavigationSourceSelection(const NavigationConfiguration& 
                                                  std::pmr::memory_resource& upstream) noexcept {
     QuotaResource scratch(input.limits.maximumScratchBytes, upstream);
     try {
+        const auto domains = profile.values().routingDomains;
+        checkEndpoints(input, domains);
         static_cast<void>(selectionShape(input, work));
         require(profile.hasMovements(), NavigationIssue::invalidSettings);
         // R role/transfer references, M entries, K compared bytes, D durations:
@@ -408,13 +435,14 @@ NavigationProblem checkNavigationSourceSelection(const NavigationConfiguration& 
         // under the explicit scratch quota, zero retained payload. Geometry,
         // models, allocator metadata and the later opening are separate.
         std::pmr::vector<MovementChoice> choices(&scratch);
-        if (input.ground)
+        if (input.ground && allowsRoutingDomain(domains, NavigationSourceDomain::ground))
             select(input.ground->movements, profile, choices, work);
         choices.clear();
-        if (input.volume)
+        if (input.volume && allowsRoutingDomain(domains, NavigationSourceDomain::volume))
             select(input.volume->movements, profile, choices, work);
-        for (const auto& transfer : input.transfers)
-            static_cast<void>(transferChoice(profile, transfer, work));
+        if (domains == NavigationRoutingDomains::groundAndVolume)
+            for (const auto& transfer : input.transfers)
+                static_cast<void>(transferChoice(profile, transfer, work));
         require(!work.exhausted(), NavigationIssue::workLimit);
         require(!scratch.exhausted(), NavigationIssue::memoryLimit);
         require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
@@ -466,6 +494,10 @@ NavigationBuilder::prepareSource(MovementState initial,
                 [&] { require(!fault_, NavigationIssue::invalidInput); });
         return output;
     }
+    require(allowsRoutingDomain(configuration_->values().routingDomains,
+                                ground_ ? NavigationSourceDomain::ground
+                                        : NavigationSourceDomain::volume),
+            NavigationIssue::unsupported);
     require(movementsSelected_ || configuration_->hasMovements(), NavigationIssue::invalidSettings);
     auto root = std::make_shared<SourceRoot>();
     root->mesh = meshOwner_;
@@ -515,7 +547,6 @@ NavigationBuilder::prepareSource(MovementState initial,
         output.terminal = built.goalState;
         root->source = std::move(built.source);
     }
-    output.sampler = root->sampler;
     output.source = std::shared_ptr<MovementSource>(root, root->source.get());
     return output;
 }

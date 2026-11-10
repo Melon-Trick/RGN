@@ -7,6 +7,7 @@
 #include <rgn/planning/volume_movement.h>
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -1298,7 +1299,8 @@ struct NativeSetup {
                 NavigationSourceDomain::ground,
                 {16, 16, 16, 1024, 1 << 21, 1 << 20}};
     }
-    NavigationProfile profile(bool overrideCost = false) {
+    NavigationProfile profile(bool overrideCost = false,
+                              std::optional<NavigationRoutingDomains> domains = {}) {
         WorkBudget work(credits);
         const std::array<double, 1> groundTime{1}, airTime{2};
         const std::array<double, 2> transferTime{2, 4};
@@ -1322,7 +1324,7 @@ struct NativeSetup {
         const std::array<MovementOverride, 1> overrides{
             {{"transfer", {}, MovementObjectiveOverride{{2, 0, 0}, {51, 9}}, {}}}};
         auto values = Fixture::configuration(searchAlgorithms::aStar).values();
-        auto resolved =
+        auto configuration =
             NavigationConfigurationBuilder()
                 .common(values, {71, 1})
                 .requestPolicy({.strategy = true, .incremental = true})
@@ -1331,8 +1333,28 @@ struct NativeSetup {
                            {72, overrideCost ? 2U : 1U},
                            overrideCost ? std::span<const MovementOverride>{overrides}
                                         : std::span<const MovementOverride>{})
-                .movementRequestPolicy({true, true, true})
-                .resolve({73, overrideCost ? 3U : 1U}, {256, {8, 1024, 16, 1 << 20}}, work, memory);
+                .movementRequestPolicy({true, true, true});
+        const NavigationResolutionLimits limits{256, {8, 1024, 16, 1 << 20}};
+        if (domains) {
+            auto captured = configuration.capture({256, 8, 8, 16, 16, 1 << 20}, work, memory);
+            require(bool(captured.input), "native fluent routing input");
+            NavigationProfileBuilder builder(
+                std::move(*captured.input), {73, 1}, {73, 3}, {256, 8, 1 << 20}, work, memory);
+            auto built = builder.routing()
+                             .domains(*domains)
+                             .search(searchAlgorithms::aStar, values.search)
+                             .repair(searchAlgorithms::lpaStar, {1 << 18, 32}, {73, 2})
+                             .end()
+                             .build(limits, work, memory);
+            require(built.profile && built.profile->repair
+                        && built.profile->configuration.values().routingDomains == *domains
+                        && built.profile->configuration.origins().routingDomains
+                               == ConfigurationOrigin::profile
+                        && built.profile->repair->values().routingDomains == *domains,
+                    "both configurations resolve the same fluent domain policy");
+            return std::move(*built.profile);
+        }
+        auto resolved = configuration.resolve({73, overrideCost ? 3U : 1U}, limits, work, memory);
         require(bool(resolved.configuration), "resolved native composition profile");
         auto built = NavigationProfileBuilder()
                          .configuration(*resolved.configuration)
@@ -1873,6 +1895,102 @@ void nativeRepair() {
     require(session.stopped() && !session.arrival(),
             "only applied stop releases composed authority");
 }
+
+void nativeDomains() {
+    NativeSetup setup;
+    const auto ground = setup.profile(false, NavigationRoutingDomains::ground);
+    const auto volume = setup.profile(false, NavigationRoutingDomains::volume);
+    const auto mixed = setup.profile(false, NavigationRoutingDomains::groundAndVolume);
+    WorkBudget work(credits);
+    auto captured = setup.contextBuilder(mixed).capture({32, 32, 32, 1 << 20}, work, setup.memory);
+    require(bool(captured.context), "one captured context for three profiles");
+    auto& context = *captured.context;
+    auto airRequest = context.agent(body)
+                          .usingProfile(volume)
+                          .in(setup.world)
+                          .from(NavigationSourceDomain::volume, setup.ports[1].state)
+                          .goal(NavigationSourceDomain::volume, setup.ports[2].state);
+    auto air = airRequest.open({74, 1}, work, setup.memory);
+    require(air.plan && finish(*air.plan).phase == NavigationPhase::ready
+                && air.plan->report().sourceComposition->ports == 3
+                && air.plan->report().sourceComposition->transfers == 0
+                && setup.samplers->calls == 0,
+            "Volume projection keeps Volume anchors and never acquires Ground");
+    airRequest.goal(setup.scene->floor.back());
+    const auto beforeRefusal = work.used();
+    require(airRequest.open({74, 2}, work, setup.memory).problem.issue
+                    == NavigationIssue::unsupported
+                && work.used() == beforeRefusal && setup.samplers->calls == 0,
+            "profile forbids even an inherited endpoint domain before provider work");
+
+    const NavigationProfile inconsistent{ground.configuration, mixed.repair};
+    auto invalid = context.agent(body)
+                       .usingProfile(inconsistent)
+                       .in(setup.world)
+                       .planning(std::make_shared<Host>(setup.world->origin, false))
+                       .from(setup.scene->floor.front())
+                       .goal(setup.scene->floor[1])
+                       .openSession({{75, 1}, {76, 1}, {77, 1}}, work, setup.memory);
+    require(!invalid.session && invalid.problem.issue == NavigationIssue::invalidSettings
+                && work.used() == beforeRefusal && setup.samplers->calls == 0,
+            "a manually assembled profile cannot bypass routing permissions through repair");
+
+    auto floor = context.agent(body)
+                     .usingProfile(ground)
+                     .in(setup.world)
+                     .planning(std::make_shared<Host>(setup.world->origin, false))
+                     .from(setup.scene->floor.front())
+                     .goal(setup.scene->floor[1])
+                     .openSession({{75, 1}, {76, 1}, {77, 1}}, work, setup.memory);
+    require(bool(floor.session), "Ground-only session opens on the shared context");
+    auto& session = *floor.session;
+    const auto settle = [&] {
+        auto report = session.report();
+        while (report.phase == NavigationSessionPhase::planning)
+            report = session.advance(32);
+        return report;
+    };
+    const auto report = settle();
+    require(report.phase == NavigationSessionPhase::ready && report.sourceComposition->ports == 3
+                && report.sourceComposition->transfers == 0 && setup.samplers->calls == 1,
+            "Ground session keeps Ground anchors only");
+    const std::vector<SearchState> ids(session.sourcePorts().begin(), session.sourcePorts().end());
+    auto snapshot = std::make_shared<Host>(setup.world->origin, false);
+    snapshot->version.revision = 2;
+    WorkBudget producer(credits), refreshed(credits);
+    auto delta = SearchChangeSetBuilder().states(ids).build(
+        report.search.graph, {76, 2}, {32, 1 << 16}, producer, setup.memory);
+    require(bool(delta.changes), "restricted source change set");
+    setup.world->version = snapshot->version;
+    const auto update = session.update(snapshot, *delta.changes, {77, 2}, refreshed);
+    const auto repaired = update.committed ? settle() : session.report();
+    if (!update.committed || repaired.phase != NavigationSessionPhase::ready)
+        std::fprintf(stderr,
+                     "restricted update=%d issue=%d source=%d phase=%d search=%d\n",
+                     int(update.search.status),
+                     int(update.problem.issue),
+                     int(update.problem.source),
+                     int(repaired.phase),
+                     int(repaired.search.search.status));
+    require(update.committed && repaired.phase == NavigationSessionPhase::ready
+                && std::ranges::equal(ids, session.sourcePorts()),
+            "restricted source repairs without changing its active port IDs");
+
+    auto both = setup.plan(mixed, work);
+    require(both.plan && finish(*both.plan).phase == NavigationPhase::ready
+                && both.plan->report().sourceComposition->ports == setup.ports.size()
+                && both.plan->report().sourceComposition->transfers == setup.transfers.size(),
+            "explicit mixed profile retains the full connectivity");
+    auto inactive = setup.input();
+    const std::array<std::string_view, 1> unknown{"host.inactive"};
+    inactive.volume->movements = unknown;
+    require(checkNavigationSourceSelection(ground.configuration, inactive, work, setup.memory).issue
+                    == NavigationIssue::none
+                && checkNavigationSourceSelection(mixed.configuration, inactive, work, setup.memory)
+                           .issue
+                       == NavigationIssue::invalidSettings,
+            "preflight resolves only active role keys");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1932,6 +2050,8 @@ int main(int argc, char** argv) {
             nativeFrames();
         else if (category == "native-repair")
             nativeRepair();
+        else if (category == "native-domains")
+            nativeDomains();
         else {
             return 2;
         }

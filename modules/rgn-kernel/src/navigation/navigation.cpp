@@ -829,6 +829,12 @@ public:
         }
         if (request.profile_) {
             const auto& profile = *request.profile_;
+            if (repair && profile.repair
+                && profile.repair->values().routingDomains
+                       != profile.configuration.values().routingDomains) {
+                problem_.issue = NavigationIssue::invalidSettings;
+                return;
+            }
             if (repair && !profile.repair && !profile.configuration.values().incremental) {
                 problem_.issue = NavigationIssue::unsupported;
                 return;
@@ -999,6 +1005,10 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                 NavigationIssue::invalidSettings);
         require(!regional || (!ground_ && !volume_ && !composition_ && !source_),
                 NavigationIssue::invalidSettings);
+        require((!source_ && !regional)
+                    || configuration_->values().routingDomains
+                           == NavigationRoutingDomains::groundAndVolume,
+                NavigationIssue::unsupported);
         if (regional) {
             require(regional->endpoints().request.body.value == body_->value,
                     NavigationIssue::invalidInput);
@@ -1047,11 +1057,6 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
             plan->report_.sourceControlBytes = prepared.controlBytes;
             plan->report_.sourceComposition = prepared.composition;
             plan->generatedSourceOwner_ = std::move(prepared.source);
-            if (composition_) {
-                plan->meshOwner_ = composition_->ground ? composition_->ground->mesh : nullptr;
-                plan->volumeOwner_ = composition_->volume ? composition_->volume->volume : nullptr;
-                plan->samplerOwner_ = prepared.sampler;
-            }
             start = prepared.initial;
             goal = prepared.terminal;
             initial = prepared.initialState;

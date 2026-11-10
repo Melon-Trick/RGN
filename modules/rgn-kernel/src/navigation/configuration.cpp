@@ -75,6 +75,7 @@ bool steeringKeysFit(const SteeringChoice& choice, std::size_t maximum) {
 }
 bool valid(const NavigationOverrides& values, std::size_t maximum) {
     return (!values.strategy || (!values.strategy->empty() && values.strategy->size() <= maximum))
+           && (!values.routingDomains || validRoutingDomains(*values.routingDomains))
            && (!values.checks || valid(*values.checks))
            && (!values.execution || valid(*values.execution))
            && (!values.steering || validSteeringSettings(*values.steering))
@@ -98,7 +99,7 @@ bool forbidden(const NavigationOverrides& patch, NavigationOverridePolicy allowe
            || (patch.incremental && !allowed.incremental) || (patch.steering && !allowed.steering)
            || (patch.smoothing && !allowed.smoothing) || (patch.following && !allowed.following)
            || (patch.steeringAvoidance && !allowed.steeringAvoidance)
-           || (patch.steeringChoice && !allowed.steeringChoice);
+           || (patch.steeringChoice && !allowed.steeringChoice) || patch.routingDomains;
 }
 void apply(NavigationSettings& values,
            NavigationOrigins& origins,
@@ -151,6 +152,10 @@ void apply(NavigationSettings& values,
     if (patch.steeringChoice) {
         values.steeringChoice = *patch.steeringChoice;
         origins.steeringChoice = origin;
+    }
+    if (patch.routingDomains) {
+        values.routingDomains = *patch.routingDomains;
+        origins.routingDomains = origin;
     }
 }
 }
@@ -276,6 +281,7 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
             || keyLimit(profile_, maximum) || keyLimit(request_, maximum))
             return {ConfigurationStatus::keyLimit, {}};
         if (common->strategy.empty() || !valid(common->checks) || !valid(common->execution)
+            || !validRoutingDomains(common->routingDomains)
             || (common->steering && !validSteeringSettings(*common->steering))
             || (common->steeringChoice && !valid(*common->steeringChoice))
             || (common->steeringAvoidance
@@ -283,6 +289,9 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
             || (common->smoothing && !validSmoothingSettings(*common->smoothing))
             || (profile_ && !valid(*profile_, maximum)) || (request_ && !valid(*request_, maximum)))
             return {ConfigurationStatus::invalidSettings, {}};
+        if (profile_ && profile_->routingDomains
+            && !allowsRoutingDomains(common->routingDomains, *profile_->routingDomains))
+            return {ConfigurationStatus::forbiddenOverride, {}};
         if (request_ && forbidden(*request_, *policy))
             return {ConfigurationStatus::forbiddenOverride, {}};
         const auto charge = [&](std::uint64_t n = 1) {

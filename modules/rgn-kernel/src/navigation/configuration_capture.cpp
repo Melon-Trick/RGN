@@ -71,7 +71,8 @@ NavigationSettings shell(const NavigationSettings& value) {
                               {},
                               {},
                               value.steeringAvoidance,
-                              value.steeringChoice};
+                              value.steeringChoice,
+                              value.routingDomains};
     if (value.smoothing)
         result.smoothing = smoothing_detail::copySmoothingParameters(*value.smoothing);
     if (value.following)
@@ -95,6 +96,7 @@ NavigationOverrides shell(const NavigationOverrides& value) {
         result.following = shell(*value.following);
     result.steeringAvoidance = value.steeringAvoidance;
     result.steeringChoice = value.steeringChoice;
+    result.routingDomains = value.routingDomains;
     return result;
 }
 std::string_view strategy(const NavigationSettings& value) {
@@ -130,6 +132,8 @@ void completeProfile(NavigationOverrides& captured,
     complete(&NavigationOverrides::following);
     complete(&NavigationOverrides::steeringAvoidance);
     complete(&NavigationOverrides::steeringChoice);
+    if (composition.routingDomains)
+        complete(&NavigationOverrides::routingDomains);
 }
 struct Layer {
     explicit Layer(std::pmr::memory_resource& memory)

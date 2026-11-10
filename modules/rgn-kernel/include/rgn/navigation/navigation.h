@@ -288,7 +288,7 @@ public:
     // borrowed immutable proposal until the next mutation/admission, NOT proof
     // of future validity. copyPath uses the current planning grant, no new grant.
     virtual SearchCopyStatus copyPath(std::span<SearchPathStep>) noexcept = 0;
-    // Immutable declared composition ports in input order, borrowed through
+    // Immutable active composition ports in input order, borrowed through
     // this session's lifetime. Empty for sources without declared port metadata.
     // Helps publishers identify incident changes; never proves delta coverage.
     virtual std::span<const SearchState> sourcePorts() const noexcept {

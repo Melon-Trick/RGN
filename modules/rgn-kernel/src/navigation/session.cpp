@@ -798,6 +798,10 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
                     && (ground_ || volume_ || composition_ || source_),
                 NavigationIssue::invalidSettings);
         require(configuration_->values().incremental.has_value(), NavigationIssue::invalidSettings);
+        require(!source_
+                    || configuration_->values().routingDomains
+                           == NavigationRoutingDomains::groundAndVolume,
+                NavigationIssue::unsupported);
         const bool resolved = configuration_->hasMovements();
         require(!resolved || !movementsSelected_, NavigationIssue::invalidSettings);
         require(!source_ || !movementsSelected_, NavigationIssue::invalidSettings);

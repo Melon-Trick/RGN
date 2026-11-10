@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include <rgn/navigation/domain.h>
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
 #include <rgn/motion/steering_program.h>
@@ -46,6 +47,7 @@ struct NavigationSettings {
     // every upstream outlives the last configuration/binding. Absence inherits
     // in overrides, never an implicit clear or permission to replace an axis.
     std::optional<SteeringChoice> steeringChoice{};
+    NavigationRoutingDomains routingDomains{NavigationRoutingDomains::groundAndVolume};
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -65,6 +67,8 @@ struct NavigationOverrides {
     // Whole immutable recipe/program choice, with one permission and origin.
     // Absence inherits; a value replaces the entire choice, never its physics.
     std::optional<SteeringChoice> steeringChoice{};
+    // A profile can narrow the common set. Request overrides cannot change it.
+    std::optional<NavigationRoutingDomains> routingDomains{};
 };
 struct NavigationOverridePolicy {
     bool strategy, search, checks, sequence, execution, path;
@@ -86,6 +90,7 @@ struct NavigationOrigins {
     std::optional<ConfigurationOrigin> following;
     std::optional<ConfigurationOrigin> steeringAvoidance{};
     std::optional<ConfigurationOrigin> steeringChoice{};
+    ConfigurationOrigin routingDomains{ConfigurationOrigin::common};
 };
 struct NavigationProvenance {
     SourceRevision effective, common;

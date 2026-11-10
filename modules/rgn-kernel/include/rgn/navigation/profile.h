@@ -84,6 +84,7 @@ public:
     // at each setter, not retained in these proxies. end returns the same owner.
     class Routing {
     public:
+        Routing domains(NavigationRoutingDomains) noexcept;
         Routing search(std::string_view, SearchLimits) noexcept;
         Routing repair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
         NavigationProfileBuilder& end() const noexcept;
@@ -197,6 +198,7 @@ private:
     void selectFollowingAxes(PathSteeringAxes) noexcept;
     void selectGuideRecovery(std::size_t) noexcept;
     void selectSearch(std::string_view, SearchLimits) noexcept;
+    void selectDomains(NavigationRoutingDomains) noexcept;
     void selectRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
     void appendSmoothing(std::string_view) noexcept;
     void selectSteeringChoice(const SteeringChoice&) noexcept;

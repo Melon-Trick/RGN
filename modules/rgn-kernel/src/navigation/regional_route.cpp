@@ -247,7 +247,8 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
         return {{NavigationIssue::invalidInput}, {}};
     if (!configuration_ || !search_ || ground_ || volume_ || source_ || movementsSelected_)
         return {{NavigationIssue::invalidSettings}, {}};
-    if (configuration_->hasMovements())
+    if (configuration_->hasMovements()
+        || configuration_->values().routingDomains != NavigationRoutingDomains::groundAndVolume)
         return {{NavigationIssue::unsupported}, {}};
     const auto worldRevision = world_->revision();
     StoppedDeparture accepted{};
@@ -309,7 +310,8 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         return failure({NavigationIssue::invalidSettings});
     if (configuration_->provenance().effective != repair.configuration_)
         return failure({NavigationIssue::invalidSettings});
-    if (configuration_->hasMovements())
+    if (configuration_->hasMovements()
+        || configuration_->values().routingDomains != NavigationRoutingDomains::groundAndVolume)
         return failure({NavigationIssue::unsupported});
     std::optional<StoppedDeparture> acceptedDeparture;
     if (departure) {
