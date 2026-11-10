@@ -71,6 +71,7 @@ struct Root {
         {190, 1}, {200, 2}, {8192, 16, 32, 32, 64, 65536}, {4096, 8, 65536}, 128};
     RgnNavigationRepairSettings repair{{202, 1}, rgnDStarLite, 0, 1 << 20, 1024};
     RgnNavigationProfileOptions options{};
+    bool configured{};
     Root() {
         input.profile = {200, 1};
         input.catalogue = {201, 1};
@@ -112,7 +113,7 @@ struct Root {
                                                    1,
                                                    &options,
                                                    nullptr,
-                                                   &composition,
+                                                   configured ? nullptr : &composition,
                                                    additions,
                                                    &layers,
                                                    &output.handle,
@@ -186,6 +187,45 @@ void layers() {
     Inspection second(captured);
     require(second.fixed("rgn.arrive") && (second.values.origins.profile & bit),
             "whole fixed choice replaces program");
+    // The configured terminal must preserve the same profile choice, without
+    // synthesizing common/effective revisions or allocating capture/staging state.
+    Root configured;
+    configured.configured = true;
+    RgnNavigationSections configuredValues{};
+    configuredValues.steering = &settings;
+    const RgnNavigationProfileSections configuredCaps{&configuredValues, 128, 0, 0};
+    configured.options.configuration = &configuredCaps;
+    configured.options.repair = &configured.repair;
+    Profile direct;
+    require(configured.compose({nullptr, nullptr, &program, nullptr}, direct, report) == rgnReady,
+            "configured whole profile choice");
+    Inspection configuredInfo(direct), configuredRepair(direct, 1);
+    require(configuredInfo.conditional() && configuredRepair.conditional()
+                && (configuredInfo.values.origins.profile & bit) && !report.captureWork,
+            "configured program retains origins/repair without composition work");
+    const auto configuredWork = report.work, configuredBytes = report.conversionPeakBytes;
+    direct.close();
+    configured.input.work = configuredWork;
+    configured.input.inputBytes = configuredBytes;
+    require(configured.compose({nullptr, nullptr, &program, nullptr}, direct, report) == rgnReady,
+            "configured exact original grants");
+    direct.close();
+    --configured.input.work;
+    require(configured.compose({nullptr, nullptr, &program, nullptr}, direct, report)
+                    == rgnWorkLimit
+                && !direct.handle,
+            "configured one credit less publishes nothing");
+    configured.input.work = configuredWork;
+    --configured.input.inputBytes;
+    require(configured.compose({nullptr, nullptr, &program, nullptr}, direct, report)
+                    == rgnMemoryLimit
+                && !direct.handle,
+            "configured one byte less publishes nothing");
+    configured.input.inputBytes = configuredBytes;
+    require(configured.compose({&settings, nullptr, &program, nullptr}, direct, report)
+                    == rgnInvalid
+                && !direct.handle,
+            "configured terminal cannot fabricate a common layer");
     root.options.configuration = nullptr;
     Profile composed;
     RgnNavigationSections additions{};

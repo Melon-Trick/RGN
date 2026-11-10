@@ -2426,7 +2426,10 @@ typedef struct RgnNavigationSections {
 /* Additive ABI 5 roles, borrowed until ComposeSteering returns. Explicit common
  * settings replace the complete steering block derived from legacy following.
  * Same-layer legacy recipe plus a choice is invalid. Composition choices require
- * additions.steering. All limits/grants/revisions remain the enclosing Compose's. */
+ * additions.steering. All limits/grants/revisions remain the enclosing Compose's.
+ * composition may be null only for a configured profile choice: options.configuration
+ * and layers.profile are required; no additions/common/composition layers. In that
+ * case input.work/inputBytes and configured profile limits remain authoritative. */
 typedef struct RgnNavigationSteeringLayers {
     const RgnNavigationSteering* commonSettings;
     const RgnSteeringChoice* common;

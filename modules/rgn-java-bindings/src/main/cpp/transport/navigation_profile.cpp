@@ -303,9 +303,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                                     work);
         status != rgnReady)
         return status;
-    if (steeringLayers) {
-        if (!composition)
-            return rgnInvalid;
+    if (steeringLayers && composition) {
         const RgnNavigationSections common{.steering = steeringLayers->commonSettings};
         NavigationOverrides converted;
         RgnNavigationResolutionLimits sectionLimits{};
@@ -802,8 +800,15 @@ RgnStatus rgnNavigationProfileComposeSteering(const RgnNavigationProfileInput* i
     }
     *report = {};
     uint64_t work{};
-    const bool valid = validProfileOptions(options, policy) && composition
-                       && !(options->repair && composition->repair);
+    // Configured profiles use the same resolver/grant without fabricating capture
+    // revisions or staging limits. Only the existing profile layer is allowed:
+    // O(1) checks/state; payload conversion and resolution retain their own costs.
+    const bool configuredChoice = !composition && steeringLayers && options
+                                  && options->configuration && steeringLayers->profile
+                                  && !steeringLayers->commonSettings && !steeringLayers->common
+                                  && !steeringLayers->composition && !additions;
+    const bool valid = validProfileOptions(options, policy) && (composition || configuredChoice)
+                       && !(options->repair && composition && composition->repair);
     const auto status = createProfile(
         valid ? input : nullptr,
         catalogue,
