@@ -42,6 +42,9 @@ import rgn.navigation.profile.ProfileComposition;
 import rgn.motion.following.ProfileFollowing;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringProgram;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.following.PathFollowing;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.configuration.NavigationSections.Section;
@@ -102,6 +105,7 @@ public final class NavigationContextContract {
         implements MovementValidator, GroundHost.Sampler, VolumeHost.Classifier {
         long samples, classifications, validations;
         Status validation = Status.READY;
+        boolean upperVolumeBlocked;
         RuntimeException sampleError, validateError, classifyError;
         Runnable reenter;
         @Override
@@ -118,7 +122,10 @@ public final class NavigationContextContract {
             ++classifications;
             if (classifyError != null)
                 throw classifyError;
-            return new VolumeHost.Classification(Status.READY, VolumeHost.Region.FREE, 1);
+            var region = !upperVolumeBlocked || bounds.maximum().y() <= 4
+                ? VolumeHost.Region.FREE
+                : bounds.minimum().y() >= 4 ? VolumeHost.Region.BLOCKED : VolumeHost.Region.MIXED;
+            return new VolumeHost.Classification(Status.READY, region, 1);
         }
         @Override
         public Validation validate(long body, MovementPhase phase, Bounds bounds, long available) {
@@ -140,8 +147,15 @@ public final class NavigationContextContract {
     }
     static NavigationProfile.Builder profileBuilder(boolean flying,
                                                     ProfileComposition.Settings settings) {
+        return profileBuilder(flying, settings, 100);
+    }
+
+    private static NavigationProfile.Builder profileBuilder(boolean flying,
+                                                             ProfileComposition.Settings settings,
+                                                             double generationDistance) {
         var motion = new CubicMovement(
-            new Revision(3, 1), 100, 100, 100, 10, 100, 2, 1, 0, 0, MovementMetric.SPATIAL,
+            new Revision(3, 1), 100, 100, 100, 10, generationDistance, 2, 1, 0, 0,
+            MovementMetric.SPATIAL,
             flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
             flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED);
         var builder =
@@ -558,20 +572,34 @@ public final class NavigationContextContract {
                                                           ProfileComposition.Settings settings,
                                                           List<Double> weights, boolean duringPhase,
                                                           boolean permit) {
-        var builder = profileBuilder(flying, settings);
+        return chainBuilder(flying, settings, weights, duringPhase, permit, null);
+    }
+    private static NavigationProfile.Builder chainBuilder(boolean flying,
+                                                          ProfileComposition.Settings settings,
+                                                          List<Double> weights, boolean duringPhase,
+                                                          boolean permit, SteeringProgram program) {
+        var builder = program == null ? profileBuilder(flying, settings)
+                                      : profileBuilder(flying, settings, 4);
         boolean success = false;
         try {
-            builder.routing()
-                .repair(new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR,
+            var steering = builder.routing()
+                .repair(new RepairSettings(new Revision(202, 1),
+                                           flying && program != null
+                                               ? IncrementalStrategy.D_STAR_LITE
+                                               : IncrementalStrategy.LPA_STAR,
                                            1 << 20, 128))
                 .end()
-                .steering(ProfileCompositionContract.steeringSettings())
-                .end()
-                .following(new ProfileFollowing.Parameters(
+                .steering(ProfileCompositionContract.steeringSettings());
+            if (program != null)
+                steering.program(program);
+            var following = steering.end().following(new ProfileFollowing.Parameters(
                     1, 64, new ProfileFollowing.Limits(2, 4, 8, 3, 128, 65536, 65536),
-                    Optional.empty()))
-                .linear("rgn.seek")
-                .weights(weights)
+                    Optional.empty()));
+            if (program == null)
+                following.linear("rgn.seek");
+            else
+                following.useSteeringProgram();
+            following.weights(weights)
                 .guideRecovery(4)
                 .end()
                 .execution(new Execution(1e-6, 1e-6, 1e-6, .125, 65536))
@@ -782,6 +810,185 @@ public final class NavigationContextContract {
                 recoveryJourney(flying, repair, false, false);
             }
     }
+    private static SteeringProgram followingProgram() {
+        var limits = new SteeringRecipe.Limits(128, 8192, 4096, 2048);
+        try (var builder = SteeringProgram.builder(new SteeringProgram.Limits(
+                 new SteeringGuard.Limits(1, 1, 1), 8192, 2, 8192, 8192, 8192, 32768));
+             var ground = SteeringRecipe.builder(limits).linear("rgn.seek").normalVelocity()
+                              .build().recipe().orElseThrow();
+             var air = SteeringRecipe.builder(limits).linear("rgn.seek")
+                           .build().recipe().orElseThrow()) {
+            return builder.when(SteeringGuard.test(new Steering.Condition(
+                                    Steering.SupportCondition.PRESENT, OptionalDouble.empty())), ground)
+                .otherwise(air).build().program().orElseThrow();
+        }
+    }
+
+    private static final class ProgramHost implements PathFollowing.ProgramCallbacks {
+        private final boolean flying, stale;
+        private int calls;
+        private SteeringProgram.Acquisition expired;
+        private RuntimeException failure;
+
+        ProgramHost(boolean flying, boolean stale) {
+            this.flying = flying;
+            this.stale = stale;
+        }
+
+        @Override
+        public Revision frame() {
+            return new Revision(99, 1);
+        }
+
+        @Override
+        public PathFollowing.ProgramObservation acquire(PathFollowing.ProgramQuery query,
+                                                        SteeringProgram.Acquisition selected) {
+            ++calls;
+            expired = selected;
+            if (failure != null)
+                throw failure;
+            var recipe = selected.recipe();
+            require(selected.branch() == (flying ? 1 : 0) && recipe.normalVelocity() != flying
+                        && query.epoch().time() == query.observed().time()
+                        && query.epoch().frame().equals(frame()) && selected.consume(2),
+                    "selected recipe and observed guide query reach Java under the grant");
+            var value = new Steering.ExtendedComposition(
+                new Steering.Composition(new Steering.Target(query.guidePoint(), null),
+                                         null, null, null, null),
+                null, null, null, OptionalDouble.of(2),
+                flying ? null : new Steering.NormalVelocity(new Vec3(0, 1, 0), 0, query.epoch()),
+                null, null, null,
+                new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()));
+            var observed = query.observed();
+            return new PathFollowing.ProgramObservation(
+                SteeringProgram.Observation.ready(value), observed.body(), observed.source(),
+                observed.version() + (stale ? 1 : 0), query.epoch());
+        }
+    }
+
+    private static PathFollowing.Request programRequest(PathFollowing.Guide guide,
+                                                        ProgramHost host, long bytes) {
+        return programRequest(guide, host, bytes, new Revision(45, 1));
+    }
+
+    private static PathFollowing.Request programRequest(PathFollowing.Guide guide,
+                                                        ProgramHost host, long bytes,
+                                                        Revision execution) {
+        var request = followRequest(guide);
+        return new PathFollowing.Request(request.permissions(), request.policy(), execution,
+            request.maximumPermissionBytes(), request.maximumWireBytes(), request.work(),
+            Optional.of(new PathFollowing.ProgramSource(host, bytes)));
+    }
+
+    private static void programSource() {
+        for (boolean flying : List.of(false, true)) {
+            var host = new Host();
+            host.upperVolumeBlocked = flying;
+            var observed = new ProgramHost(flying, false);
+            try (var context = context(flying, host, LIMITS);
+                 var program = followingProgram();
+                 var builder = chainBuilder(flying, chainSettings(), List.of(1., .5, 0.),
+                                            false, false, program);
+                 var profile = builder.resolve(new Revision(201, 1));
+                 var request = chainedRequest(context, host, flying, profile)) {
+                program.close();
+                if (flying) {
+                    request.planning(world(flying, host));
+                    try (var session = request.openSession(REVISIONS, WORK)) {
+                        ready(session);
+                        var guide = session.followingGuide().orElseThrow();
+                        var admitted = session.follow(programRequest(guide, observed, 8192));
+                        require(admitted.committed() && observed.calls == 0,
+                                "session retains callback without eager acquisition");
+                        var refused = new ProgramHost(flying, false);
+                        require(!session.follow(programRequest(guide, refused, 8192)).committed()
+                                    && refused.calls == 0,
+                                "refused admission preserves the active callback");
+                        var physical = new ExecutionDriver(42, WORLD, initial(flying));
+                        drive(session.execution(), physical);
+                        int retiredCalls = observed.calls;
+                        var states = new long[32];
+                        var path = session.copyPath(states, 4096);
+                        require(path.status() == Status.READY && path.states() >= 4,
+                                "canonical path retains a second editable departure");
+                        var moved = session.reanchor(new NavigationSession.Departure(
+                            path.source(), path.graph(), path.request(), new Revision(22, 2),
+                            states[1], WORK));
+                        require(moved.committed(), "settled authority allows a fresh departure");
+                        var report = session.report().plan();
+                        for (int tick = 0; tick < 10000 && report.status() == Status.PLANNING;
+                             ++tick)
+                            report = session.advance(64).plan();
+                        require(report.status() == Status.READY && report.phases() >= 2,
+                                "replacement guide contains an editable junction");
+                        var start = session.phase(0).orElseThrow().initial();
+                        var fresh = new ProgramHost(flying, false);
+                        var replacement = session.follow(programRequest(
+                            session.followingGuide().orElseThrow(), fresh, 8192,
+                            new Revision(45, 2)));
+                        require(replacement.committed(), "replacement source is admitted");
+                        var next = new ExecutionDriver(42, WORLD, start);
+                        next.current = new Observation(42, WORLD, physical.current.version() + 1,
+                            physical.current.time(), start, Optional.empty());
+                        drive(session.execution(), next);
+                        require(fresh.calls > 0 && observed.calls == retiredCalls,
+                                "only the replacement source is called after the new admission");
+                    }
+                } else {
+                    try (var plan = request.open(REQUEST, WORK)) {
+                        ready(plan);
+                        var guide = plan.followingGuide().orElseThrow();
+                        require(!plan.follow(followRequest(guide)).committed(),
+                                "multi-axis program requires the host observations");
+                        var admitted = plan.follow(programRequest(guide, observed, 8192));
+                        require(admitted.committed() && observed.calls == 0,
+                                "plan retains callback without eager acquisition");
+                        drive(admitted.execution().orElseThrow(),
+                              new ExecutionDriver(42, WORLD, initial(flying)));
+                    }
+                }
+                require(observed.calls > 0, "the followed route used the retained callback");
+                try {
+                    observed.expired.branch();
+                    throw new AssertionError("expired branch acquisition is still usable");
+                } catch (IllegalStateException expected) {
+                }
+            }
+        }
+        for (var failure : List.of(Status.MEMORY_LIMIT, Status.STALE, Status.CALLBACK_FAILURE)) {
+            var host = new Host();
+            var observations = new ProgramHost(false, failure == Status.STALE);
+            if (failure == Status.CALLBACK_FAILURE)
+                observations.failure = new IllegalStateException("guide observation failed");
+            try (var context = context(false, host, LIMITS);
+                 var program = followingProgram();
+                 var builder = chainBuilder(false, chainSettings(), List.of(1., .5, 0.),
+                                            false, false, program);
+                 var profile = builder.resolve(new Revision(201, 1));
+                 var request = chainedRequest(context, host, false, profile);
+                 var plan = request.open(REQUEST, WORK)) {
+                ready(plan);
+                var admitted = plan.follow(programRequest(plan.followingGuide().orElseThrow(),
+                    observations, failure == Status.MEMORY_LIMIT ? 0 : 8192));
+                require(admitted.committed(), "observation limits apply during acquisition");
+                var execution = admitted.execution().orElseThrow();
+                var driver = new ExecutionDriver(42, WORLD, initial(false));
+                try {
+                    var proposal = execution.propose(driver.current, .125);
+                    require(proposal.command().isEmpty() &&
+                                proposal.report().authority() == MovementExecution.Authority.FREE &&
+                                proposal.report().movement() == failure &&
+                                failure != Status.CALLBACK_FAILURE,
+                            "stale or oversized observations publish no command " + proposal);
+                } catch (MovementExecution.ExecutionException error) {
+                    require(failure == Status.CALLBACK_FAILURE && error.status() == failure &&
+                                error.getCause() == observations.failure &&
+                                execution.report().authority() == MovementExecution.Authority.FREE,
+                            "callback cause and lack of physical authority are preserved");
+                }
+            }
+        }
+    }
     static void recoverAndStop(MovementExecution execution, ExecutionDriver physical, Action action,
                                boolean retarget) {
         var begin = execution.propose(physical.current, .125).command().orElseThrow();
@@ -935,6 +1142,7 @@ public final class NavigationContextContract {
         case "chain-journeys" -> chainJourneys();
         case "chain-resources" -> chainResources();
         case "chain-epochs" -> chainEpochs();
+        case "programSource" -> programSource();
         default -> throw new AssertionError("Unknown context category");
         }
         System.out.println("PASS fluent native context " + args[1]);

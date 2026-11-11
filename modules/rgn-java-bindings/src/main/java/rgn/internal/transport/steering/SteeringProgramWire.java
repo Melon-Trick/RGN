@@ -43,7 +43,7 @@ public final class SteeringProgramWire {
     private Throwable failure;
     private MemorySegment descriptor;
 
-    private SteeringProgramWire(SteeringWire wire, ObservationSource source) {
+    public SteeringProgramWire(SteeringWire wire, ObservationSource source) {
         this.wire = wire;
         this.source = source;
     }
@@ -108,8 +108,8 @@ public final class SteeringProgramWire {
         }
     }
 
-    private int acquire(MemorySegment user, long branch, MemorySegment metadata, long remaining,
-                        MemorySegment spent, MemorySegment issue, MemorySegment output) {
+    public int acquire(MemorySegment user, long branch, MemorySegment metadata, long remaining,
+                       MemorySegment spent, MemorySegment issue, MemorySegment output) {
         try {
             // Establish fixed output views before host work. No view allocation is
             // needed to record its debit in finally, including a host allocation failure.

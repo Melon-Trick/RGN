@@ -5,6 +5,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.OptionalLong;
 import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.navigation.NavigationPlan;
@@ -77,6 +78,10 @@ public final class PlanAccess {
         }
         public Throwable callbackFailure() {
             return active().callbackFailure();
+        }
+        public PathFollowing.Admission follow(MovementExecution execution,
+                                               PathFollowing.Request request) {
+            return active().admitFollowing(execution, request);
         }
 
         @Override

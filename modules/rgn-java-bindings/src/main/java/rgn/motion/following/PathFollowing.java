@@ -2,8 +2,13 @@
 package rgn.motion.following;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import rgn.geometry.Vec3;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.SteeringProgram;
+import rgn.movement.Observation;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -44,10 +49,43 @@ public final class PathFollowing {
     public record Permissions(
         Guide guide, Revision revision, List<Long> modelPhases, List<Long> fixedJunctions) {}
 
+    public record ProgramQuery(Observation observed, Epoch epoch, Vec3 guidePoint,
+                               double duration, long phase) {}
+
+    public record ProgramObservation(SteeringProgram.Observation value, long body,
+                                     Revision source, long version, Epoch epoch) {
+        public ProgramObservation {
+            Objects.requireNonNull(value);
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(epoch);
+        }
+    }
+
+    /** Owner-thread reads. The acquisition scope ends when the callback returns. */
+    public interface ProgramCallbacks {
+        Revision frame();
+        ProgramObservation acquire(ProgramQuery query, SteeringProgram.Acquisition selected);
+    }
+
+    public record ProgramSource(ProgramCallbacks callbacks, long maximumObservationBytes) {
+        public ProgramSource {
+            Objects.requireNonNull(callbacks);
+            if (maximumObservationBytes < 0)
+                throw new IllegalArgumentException("Following observation bytes must be nonnegative");
+        }
+    }
+
     /** Plan work prepares the policy. Session work also funds the execution it admits. */
     public record Request(Permissions permissions, Revision policy, Revision execution,
-        long maximumPermissionBytes, long maximumWireBytes, long work) {
+        long maximumPermissionBytes, long maximumWireBytes, long work,
+        Optional<ProgramSource> programSource) {
+        public Request(Permissions permissions, Revision policy, Revision execution,
+                       long maximumPermissionBytes, long maximumWireBytes, long work) {
+            this(permissions, policy, execution, maximumPermissionBytes, maximumWireBytes, work,
+                 Optional.empty());
+        }
         public Request {
+            Objects.requireNonNull(programSource);
             if (maximumPermissionBytes < 0 || maximumWireBytes < 0 || work < 0) {
                 throw new IllegalArgumentException(
                     "Following admission quotas must be nonnegative");

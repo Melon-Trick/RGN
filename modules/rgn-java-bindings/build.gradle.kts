@@ -141,7 +141,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnGroundSessionWithOrientedFollowing", "rgnVolumeSessionWithOrientedFollowing",
             "rgnGroundPlanWithAvoidingFollowing", "rgnVolumePlanWithAvoidingFollowing",
             "rgnGroundSessionWithAvoidingFollowing", "rgnVolumeSessionWithAvoidingFollowing",
-            "rgnFollowingGuide", "rgnFollowingAdmit", "rgnAvoidanceSnapshotBuild", "rgnAvoidanceSnapshotDestroy",
+            "rgnFollowingGuide", "rgnFollowingAdmit", "rgnFollowingAdmitWithProgramSource",
+            "rgnAvoidanceSnapshotBuild", "rgnAvoidanceSnapshotDestroy",
             "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnGroundProfileCreate", "rgnGroundProfileOpen", "rgnGroundProfileDestroy",
             "rgnNavigationProfileResolveSections", "rgnNavigationProfileInspectSections",
@@ -226,6 +227,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringPhaseReport", "RgnSteeringSelectedPhaseReport", "RgnSteeringBoundary",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
             "RgnFollowingAdmissionReport", "RgnOrientedFollowingOptions", "RgnOrientedFollowingAxes",
+            "RgnFollowingProgramQuery", "RgnFollowingProgramObservation", "RgnFollowingProgramSource",
+            "RgnFollowingProgramFrame", "RgnAcquireFollowingProgram",
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnGroundProfileInput", "RgnGroundProfileRequest", "RgnNamedGroundMove",
@@ -512,7 +515,7 @@ val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "f
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceCompositionContract", category = category)
 }
-val contextContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
+val contextContracts = listOf("values", "ownership", "journeys", "resources", "epochs", "programSource").map { category ->
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
 }

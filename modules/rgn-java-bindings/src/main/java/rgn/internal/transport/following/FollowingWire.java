@@ -6,6 +6,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import rgn.internal.ffm.RgnFollowingAdmissionInput;
 import rgn.internal.ffm.RgnFollowingAdmissionReport;
 import rgn.internal.ffm.RgnFollowingGuide;
@@ -98,14 +99,28 @@ public final class FollowingWire {
     }
 
     public static Admission admit(MemorySegment handle, HostCallbacks callbacks,
-        MovementExecution execution, Request request) {
+        MovementExecution execution, Request request, Consumer<FollowingProgramWire> adopt) {
+        FollowingProgramWire candidate = null;
         try (var call = Arena.ofConfined()) {
             var wire = new SteeringWire(call, request.maximumWireBytes(), 0);
             var output = RgnFollowingAdmissionReport.allocate(wire);
-            var status = NativeStatus.decode(
-                RgnNative.rgnFollowingAdmit(handle, write(wire, request), output));
+            var input = write(wire, request);
+            int code;
+            if (request.programSource().isPresent()) {
+                candidate = new FollowingProgramWire(request.programSource().orElseThrow(), callbacks);
+                code = RgnNative.rgnFollowingAdmitWithProgramSource(
+                    handle, input, candidate.descriptor(wire), output);
+            } else {
+                code = RgnNative.rgnFollowingAdmit(handle, input, output);
+            }
             var admission = RgnFollowingAdmissionReport.admission(output);
             boolean committed = RgnSessionAdmissionReport.committed(admission) != 0;
+            if (committed) {
+                var retained = candidate;
+                candidate = null;
+                adopt.accept(retained);
+            }
+            var status = NativeStatus.decode(code);
             var report = RgnSessionAdmissionReport.hasExecution(admission) == 0
                 ? Optional.<MovementExecution.Report>empty()
                 : Optional.of(NativeExecution.readNativeReport(
@@ -116,6 +131,9 @@ public final class FollowingWire {
         } catch (SteeringWire.Failure failure) {
             return new Admission(failure.status, false, Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), 0);
+        } finally {
+            if (candidate != null)
+                candidate.close();
         }
     }
 

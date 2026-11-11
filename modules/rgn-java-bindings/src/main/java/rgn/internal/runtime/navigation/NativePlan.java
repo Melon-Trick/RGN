@@ -20,6 +20,7 @@ import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
+import rgn.internal.transport.following.FollowingProgramWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.navigation.PlanWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
@@ -92,6 +93,7 @@ public final class NativePlan implements NavigationPlan {
     private final MemorySegment handle;
     private final Arena lifetime;
     private final HostCallbacks callbacks;
+    private FollowingProgramWire followingProgram;
     private final MemorySegment reportBuffer;
     private final MemorySegment phaseBuffer;
     private final Thread owner = Thread.currentThread();
@@ -246,9 +248,18 @@ public final class NativePlan implements NavigationPlan {
 
     public PathFollowing.Admission follow(PathFollowing.Request request) {
         Objects.requireNonNull(request);
-        return installExecution(execution
-                                -> FollowingWire.admit(handle, callbacks, execution, request),
+        return installExecution(execution -> admitFollowing(execution, request),
                                 PathFollowing.Admission::committed);
+    }
+
+    PathFollowing.Admission admitFollowing(MovementExecution execution,
+                                            PathFollowing.Request request) {
+        return FollowingWire.admit(handle, callbacks, execution, request, candidate -> {
+            var previous = followingProgram;
+            followingProgram = candidate;
+            if (previous != null)
+                previous.close();
+        });
     }
 
     private <T> T installExecution(Function<NativeExecution, T> initialize,
@@ -302,6 +313,10 @@ public final class NativePlan implements NavigationPlan {
             }
             if (executionArena != null) {
                 executionArena.close();
+            }
+            if (followingProgram != null) {
+                followingProgram.close();
+                followingProgram = null;
             }
             lifetime.close();
             retainedInputs = null;

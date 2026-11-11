@@ -405,7 +405,7 @@ public class NativeNavigationSession implements NavigationSession {
     public PathFollowing.Admission follow(PathFollowing.Request request) {
         Objects.requireNonNull(request);
         try (var access = PlanAccess.borrow(plan)) {
-            return FollowingWire.admit(access.handle(), access.callbacks(), execution, request);
+            return access.follow(execution, request);
         }
     }
 
