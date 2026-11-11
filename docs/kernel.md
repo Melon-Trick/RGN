@@ -14152,3 +14152,53 @@ spécialisées ont leurs entrées Java directes dans le
 personnalisés et les propriétaires avancés qui y sont absents restent
 des écarts de parité. Cette correspondance ne ferme pas leur backlog.
 [Qualification ciblée du parcours complet](build.md#native-dsl-delivery-audit).
+
+<a id="c-steering-registry"></a>
+## Registre de steering personnalisé depuis C
+
+T172 P38a expose les stratégies du `SteeringRegistry` natif via le
+transport de `rgn-java-bindings`. `rgnSteeringRegistryCreate` reçoit
+les plafonds d'inscriptions, d'octets de clés et les crédits de setup.
+Les modes intégrés restent disponibles dans ce même registre.
+`rgnSteeringRegistryAdd` copie la clé et inscrit calcul, validation
+optionnelle et axe. Une clé existante est refusée. L'ajout consomme
+le budget cumulatif initial et ne le renouvelle pas après un échec.
+
+Le callback reçoit les vues normalisées de `SteeringInput` et
+`SteeringSettings`. Positions, vitesses, support, état hôte, repère,
+cibles et options conservent leurs sens natifs. Le token permet
+`rgnSteeringAlgorithmRemaining`, `rgnSteeringAlgorithmConsume` et
+`rgnSteeringAlgorithmAllocate`. Le scratch et les pointeurs empruntés
+ne sortent pas de la portée du callback. Un épuisement ignoré refuse
+quand même la préférence. Les erreurs du callback passent par le
+catalogue existant de statuts et d'issues.
+
+| Usage | Entrée du transport |
+| --- | --- |
+| Contributions pondérées | `rgnSteeringRegistryEvaluate` |
+| Composition des axes | `rgnSteeringRegistryCompose` |
+| Construction d'une recette avec clés personnalisées | `rgnSteeringRecipeCreateWithRegistry` |
+| Composition d'une recette | `rgnSteeringRegistryComposeRecipe` |
+| Programme conditionnel et acquisition choisie | `rgnSteeringRegistryComposeProgram` |
+| Admission du suivi sous le registre retenu | `rgnFollowingAdmitWithRegistry` |
+
+L'évaluation et la composition restent des préférences. Le suivi
+prépare et valide le mouvement avant sa commande. Il conserve une
+référence au registre et la même autorité de mouvement. Les signatures
+antérieures conservent leur choix intégré. Les wrappers historiques
+de création/composition de recette et de suivi utilisent les mêmes
+fonctions avec leur sélection par défaut.
+
+`rgnSteeringRegistryDestroy` refuse pendant un callback, depuis un
+autre thread et tant qu'une politique native retient le registre.
+Le contexte hôte et les callbacks restent valides jusqu'à la fermeture
+réussie. Détruire le plan retire sa politique et libère cette référence.
+Le rapport d'inspection décrit les inscriptions personnalisées et
+le handle, avec le périmètre mémoire déclaré.
+
+ABI 11 reste explicite. Ce lot fournit le transport C et un trajet
+Ground dont les commandes et reçus sont réellement exercés par l'hôte
+de test. La façade Java personnalisée, sa génération FFM et les phases
+locales avec registre personnalisé restent au travail courant.
+[Décisions et limites](architecture.md#c-steering-registry),
+[qualification ciblée](build.md#c-steering-registry).

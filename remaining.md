@@ -151,6 +151,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les entrées actuelles. Restent notamment les registres personnalisés,
   le catalogue Java autonome et les sources/mesures avancées explicitement
   relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
+  Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
+  accepte désormais les calculs et validations hôtes et les utilise dans
+  un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
+  Son exposition Java personnalisée et les phases locales restent ouvertes.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

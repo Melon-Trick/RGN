@@ -24,61 +24,64 @@ Le transport ABI 11 expose les sources Ground/Volume, ports/transferts, profils
 et corps. Le même catalogue natif compose les mouvements déclaratifs et
 les modèles hôtes.
 
-### Action courante — P38 — exposition des registres de calcul natifs
+### Action courante — P38b — façade Java du registre de steering et phases locales
 
 #### Contexte et résultat visé
 
-L'[audit des contrats](docs/build.md#binding-contract-coverage) et
-l'[usage du DSL](docs/kernel.md#native-dsl-usage) situent les raccords
-ordinaires et les écarts avancés. `SearchRegistry`,
-`IncrementalSearchRegistry`, `SteeringRegistry` et `SmoothingRegistry`
-permettent au consommateur C++ d'inscrire ses calculs. Les bindings
-utilisent leurs registres intégrés. Le callback Java `SmoothingPass.Strategy`
-permet une passe directe, sans exposer tout le registre natif.
+U25 demande la parité des capacités de calcul et d'extension. Le
+[registre de steering possédé côté C](docs/build.md#c-steering-registry)
+repose sur le `SteeringRegistry` natif. Il sert aux contributions,
+compositions, recettes/programmes et au suivi admis. Le
+[contrat de propriété et de ressources](docs/architecture.md#c-steering-registry)
+est fixé et ses limites sont documentées. ABI 11 reste explicite.
 
-Commencer par le steering. Son contrat de préférence synchrone permet
-une première inscription substituable sans exposer l'état d'une query
-ou d'une session de recherche. Conserver le calcul et la validation
-native des compositions, puis la préparation physique et l'autorité.
-Les autres familles et le catalogue autonome restent au backlog. Ce
-séquencement garde le périmètre complet de parité U25.
+Exposer maintenant cet owner dans la famille Java de steering et
+raccorder les phases locales. Le noyau C++ porte les calculs,
+validations d'axes, régulations et preuves physiques. Les autres
+registres et le catalogue autonome restent au backlog global 17/22.
 
 #### Prochaine action concrète
 
-1. Relire `SteeringRegistry.add`, ses contrats de calcul et de validation,
-   ainsi que les appels du transport dans `steering.cpp`,
-   `steering_recipe.cpp`, `steering_phase.cpp` et `following.cpp`.
-   Identifier le point de composition commun qui permet d'injecter un
-   registre possédé sans copier ses algorithmes ou multiplier les propriétaires.
-2. Définir le transport C additif, la façade Java par famille et la
-   rétention des callbacks jusqu'au dernier consommateur. Réutiliser
-   les mécanismes de confinement, erreurs et dépendances existants,
-   notamment le modèle hôte retenu. Documenter choix, alternatives,
-   limites et trois sources indépendantes avant le contrat et le code.
-3. Raccorder les points d'entrée ordinaires de recette, programme,
-   profil et suivi. Préserver les signatures et registres intégrés
-   existants. Les clés et axes restent extensibles selon le C++ ;
-   la composition n'accepte aucune inscription factice.
-4. Qualifier trois à cinq catégories sur Windows et Linux dans les
-   arbres existants. Couvrir le calcul personnalisé réellement appelé,
-   sa validation y compris à poids nul, les axes incompatibles, les
-   quotas, les exceptions, la réentrance et les durées de vie jusqu'au
-   mouvement admis. Garder l'arrêt et les reçus sous l'autorité existante.
+1. Ajouter les symboles, types et constantes du registre à la sélection
+   jextract de `modules/rgn-java-bindings/build.gradle.kts`. Régénérer
+   hors ligne avec les distributions locales Windows/Linux. Qualifier
+   les nouveaux records et callbacks à travers les appels réels.
+2. Définir la façade `SteeringRegistry` et les contrats de calcul/
+   validation dans la famille appropriée. Transmettre tous les paramètres
+   du callback C++ avec leurs options et variantes. Réutiliser les types
+   existants et les mécanismes de transport, confinement et erreurs.
+   Les crédits et le scratch passent par la portée native temporaire.
+   Documenter choix, alternatives et limites avant toute nouvelle API.
+3. Injecter le registre dans les terminaux de recette et de composition,
+   puis dans la demande d'admission de suivi. Garder l'injection explicite
+   du C++. Une recette est un owner de données. Elle ne possède pas son
+   registre de calcul. Retenir les stubs Java jusqu'au dernier consommateur
+   natif et conserver la règle de fermeture du modèle hôte existant.
+   Une admission refusée ne retire pas le registre du suivi engagé.
+4. Relire les helpers communs de `steering_phase.cpp`. Raccorder le
+   registre aux préparations et continuations locales, y compris les
+   recettes et programmes choisis dans le profil. Ajouter des entrées C
+   compatibles qui réutilisent ces helpers. Les signatures existantes
+   gardent les modes intégrés. Aucun choix par état ambiant.
+5. Qualifier trois à cinq catégories ciblées Windows/Linux. Exercer le
+   calcul et la validation personnalisés depuis Java, dont le poids nul,
+   les variantes/axes, les crédits et scratch refusés même si ignorés,
+   les exceptions, la réentrance, les tokens expirés et le confinement.
+   Exercer le suivi et les phases jusqu'aux commandes et reçus, avec
+   fermeture refusée tant qu'un consommateur natif retient le registre.
    Archiver les preuves dans docs/, commiter et pousser les unités cohérentes.
 
-#### Contraintes de conception
+#### Contraintes et références
 
-Les callbacks de calcul et de validation sont synchrones et sans effet
-sur le monde. La configuration capturée est immuable et ne contient pas
-d'historique d'agent partagé. Les crédits et le scratch natifs restent
-cumulatifs ; les allocations VM et celles de l'hôte gardent leur périmètre
-explicite. Une fermeture, un remplacement ou une exception ne peut
-invalider un stub encore utilisé par un consommateur natif.
+Préserver le schéma de rétention existant et les surcharges compatibles.
+Vérifier le point de publication natif avant de remplacer une dépendance
+Java. La fermeture d'un stub encore retenu doit être impossible. Les
+allocations VM et la configuration de l'hôte gardent leur périmètre
+explicite. Aucun calcul natif intégré n'est réimplémenté dans Java.
 
-La ressemblance d'une méthode Java avec le C++ ne prouve pas sa parité.
-Vérifier les données et capacités effectivement transmises. Les
-sources de l'audit motivent cette première analyse ; compléter les
-sources du contrat retenu avant l'implémentation.
-[C++ Core Guidelines, interfaces et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
-[Java 25 Arena, durée de vie et confinement](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
+Ces références motivent le contrat déjà retenu. Compléter les sources
+si une nouvelle décision sort de ce contrat. Les décisions d'architecture
+sont déléguées et ne demandent aucune nouvelle approbation par étape.
+[C++ Core Guidelines, interfaces et RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii),
+[Java 25 Linker, ABI et durée de vie des upcalls](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
 [Google AIP-180, compatibilités de contrat](https://google.aip.dev/180).

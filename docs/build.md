@@ -5416,7 +5416,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
-| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding) et [regard](#guide-program-facing) | Les registres du binding restent intégrés ; aucune inscription d'un calcul de steering personnalisé depuis Java |
+| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding) et [regard](#guide-program-facing) | [Registre et calculs personnalisés exposés en C](#c-steering-registry). Façade Java personnalisée et phases locales avec registre encore ouvertes |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | Les contextes partagent leur géométrie ; les ressources natives individuelles et chaque source C++ opaque n'ont pas toutes un handle Java autonome |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
@@ -11396,3 +11396,75 @@ nomme les entrées avancées et les écarts encore présents. Les
 registres personnalisés et les propriétaires avancés non exposés
 gardent le point bindings ouvert et le compteur global à **17/22**.
 [Méthode et sources](architecture.md#native-dsl-delivery-audit).
+
+<a id="c-steering-registry"></a>
+## Registre de steering possédé et callbacks C
+
+T172 P38a ajoute les entrées C d'inscription et d'injection dans le
+registre existant. Le 11 novembre 2026, Windows et Linux passent chacun
+28 contrats C/C++ et cinq invocations JVM de régression, soit
+**66 exécutions ciblées** pour cette fondation.
+
+- La composition utilise réellement un calcul personnalisé dans les
+  contributions pondérées, les recettes, l'axe angulaire et un drive
+  passif. Le rôle angulaire reçoit sa normale normalisée et sa pose.
+  L'absence de la clé dans le registre intégré reste un refus explicite.
+- La validation à poids nul est exécutée et son refus conservé. Les
+  résultats mal formés, exceptions C++ et axes incompatibles refusent
+  la préférence. Le calcul n'est pas appelé pour un rôle incompatible.
+- Les plafonds d'inscriptions et de clés et le budget cumulatif de
+  setup sont exercés. Les allocations de scratch réussies sont comptées
+  par le noyau. Une consommation ou allocation refusée reste effective
+  si le callback l'ignore.
+- Les clés survivent à la mutation de la source. Le programme conserve
+  ses recettes après destruction des handles initiaux. Les tokens
+  expirés ne peuvent lire les crédits, en consommer ou allouer. Le
+  confinement et la fermeture pendant le callback sont vérifiés.
+- Le suivi Ground admet ce registre, appelle son calcul, prépare les
+  commandes, les applique avec l'intégrateur existant et confirme
+  l'arrivée par les reçus. La fermeture du registre est refusée pendant
+  sa rétention par la politique. Elle réussit après destruction du plan.
+
+Les six cibles de base et celle de phases ci-dessous sont reconstruites
+avant CTest dans chaque arbre `rgn-java-bindings/native/<OS>` existant.
+
+```text
+rgn_java_steering_registry_contract
+rgn_java_contract
+rgn_java_steering_recipe_contract
+rgn_java_steering_program_contract
+rgn_java_profile_steering_program_contract
+rgn_java_steering_contract
+rgn_java_steering_program_phase_contract
+```
+
+```text
+^rgn[.]java-(steering-registry-|following-shared-driver$|steering-recipe-|steering-program-|profile-steering-program-|steering-contract$)
+```
+
+Le filtre sélectionne les phases du programme. Une première commande
+avait omis leur cible de build et trois anciens exécutables ont échoué.
+La reconstruction de cette cible rétablit les cinq contrats de phases
+sur les deux OS. Le périmètre de développement exige maintenant cette
+cible avant l'exécution du filtre. La vérification finale des 28 cas
+passe sur chaque système.
+
+Les invocations JVM utilisent les façades intégrées existantes et
+qualifient leurs régressions sur la bibliothèque modifiée.
+
+```text
+SteeringRecipeContract
+SteeringProgramContract
+SteeringProgramPhaseContract
+NativeAbiContract
+OrientedContextContract program-facing
+```
+
+Les records ABI antérieurs et les layouts FFM existants sont conservés.
+Les nouveaux symboles et vues C restent à générer/exposer dans la façade
+Java personnalisée. Ce lot ne qualifie pas ce consommateur futur.
+clang-format 22.1.8 contrôle 490 fichiers possédés. L'analyse de nommage
+couvre les neuf fichiers C/C++ modifiés, sans diagnostic ni fichier
+non analysé, avec 481 fichiers hors de ce périmètre.
+[Décisions](architecture.md#c-steering-registry) et
+[contrat](kernel.md#c-steering-registry).

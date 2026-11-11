@@ -4752,3 +4752,65 @@ ce point ouvert. Les registres C++ personnalisés de recherche,
 réparation, steering et smoothing, ainsi que le catalogue Java
 autonome, font partie des écarts concrets encore relevés.
 [Qualification ciblée](build.md#native-dsl-delivery-audit).
+
+<a id="c-steering-registry"></a>
+## Registre de steering possédé dans le transport C
+
+T172 P38a expose l'owner C du `SteeringRegistry` existant. Les clés,
+axes, callbacks de calcul et validations s'inscrivent dans ce registre.
+Le noyau conserve sa sélection, son contrôle d'axes, sa régulation et
+la validation physique ultérieure. Les fonctions additives conservent
+ABI 11 et les dispositions publiques antérieures.
+
+Le registre est injecté explicitement dans l'évaluation, la création
+et la composition des recettes, la composition des programmes et
+l'admission du suivi. La recette possède ses clés et données. Elle ne
+possède pas le registre. Les programmes conservent leurs recettes selon
+leur contrat existant. Un registre implicite choisi par état ambiant
+changerait le sens d'un appel selon son contexte d'exécution. Un registre
+attaché à la recette changerait son rôle natif de données immuables.
+[C++ Core Guidelines, interfaces et RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii).
+
+L'owner C partage son état avec le registre retenu par le suivi. Les
+alias `shared_ptr` gardent le même contrôle et le même registre. La
+fermeture refuse tant qu'un consommateur le retient, y compris après
+l'arrivée si le plan conserve encore sa politique. L'appelant conserve
+le stockage des callbacks et de leur contexte jusqu'à la fermeture
+réussie. La façade Java devra conserver ses stubs pendant cette même
+durée. Les vues de données ne dépassent pas le callback.
+[Java 25 Linker, ABI et durée de vie des upcalls](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
+
+Les signatures historiques utilisent toujours leur registre intégré.
+Les fonctions avec registre réutilisent les mêmes convertisseurs,
+binders et préparations. Les nouveaux descripteurs représentent les
+paramètres de `SteeringInput` et `SteeringSettings` effectivement reçus
+par le calcul, avec leurs options et variantes. Les anciens records
+conservent leurs champs, tailles et alignements.
+[Google AIP-180, compatibilités de contrat](https://google.aip.dev/180).
+
+Les limites d'inscription portent sur N clés personnalisées et B
+octets, sous un budget de setup cumulatif. Le registre retient O(N+B)
+stockage standard supplémentaire. Les modes intégrés ont leur coût
+fixe de construction. Contrôles standard, coûts d'allocation et
+configuration capturée de l'hôte restent hors de ces compteurs. Le
+rapport expose nombre de clés, octets de clés, crédits et taille du
+handle. Il ne mesure pas un total RSS.
+
+Chaque validation ou calcul reçoit un token temporaire donnant accès
+au même `WorkContext`. Consommation de crédits et allocation de scratch
+utilisent ses ressources natives. Les épuisements restent effectifs
+même si le callback les ignore. Le token est invalidé au retour et sur
+exception. Le contrôle thread-local de cette portée ne sélectionne
+aucun registre. Un callback ne peut détruire ou réentrer son registre.
+La validation reste requise pour une contribution à poids nul.
+
+Le transfert de records est O(1) en temps et stockage local. L'ajout
+d'une clé de K octets facture K octets et une opération, avec
+O(log(R+N)) comparaisons de carte pouvant chacune lire O(K) caractères,
+pour R modes intégrés. Les calculs de l'hôte et la physique gardent
+leurs coûts et contrats distincts. Le lot ne revendique pas de gain
+de performance mesuré.
+
+La façade Java personnalisée et l'injection dans toutes les phases
+locales restent à raccorder. Les [preuves C et régressions Java](build.md#c-steering-registry)
+qualifient cette fondation. [Contrat et entrées](kernel.md#c-steering-registry).
