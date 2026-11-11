@@ -162,11 +162,15 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
                                            SourceRevision frame,
                                            NavigationOverrides& output,
                                            WorkBudget& work,
-                                           const RgnSteeringChoice* choice) {
+                                           const RgnSteeringChoice* choice,
+                                           bool useFollowingProgram) {
     // Ten optional descriptors: O(1) fixed conversion, plus the charged
     // following key/smoothing chain costs. Inputs borrow scalars and spans only
     // until resolution; the kernel owns published settings and immutable tables.
-    if (choice && input.steeringRecipe)
+    if ((choice && input.steeringRecipe)
+        || (useFollowingProgram
+            && (!input.following || input.following->strategy.data
+                || input.following->strategy.bytes)))
         return rgnInvalid;
     if (!work.consume(std::popcount(requestedSections(input, choice))))
         return rgnWorkLimit;
@@ -245,6 +249,7 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
         if (const auto status = following(*input.following, limits, frame, values, work);
             status != rgnReady)
             return status;
+        values.useSteeringProgram = useFollowingProgram;
         output.following = std::move(values);
     }
     if (input.steeringAvoidance) {
@@ -519,6 +524,25 @@ RgnStatus rgnNavigationProfileInspectSectionsWithChoice(const RgnNavigationProfi
                                                         RgnSteeringRecipe** recipe,
                                                         RgnSteeringProgram** program) {
     return inspectSections(profile, repair, output, recipe, program, true);
+}
+RgnStatus rgnNavigationProfileFollowingProgram(const RgnNavigationProfile* profile,
+                                               uint32_t repair,
+                                               uint32_t* enabled) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!enabled)
+        return rgnInvalid;
+    *enabled = 0;
+    if (const auto status = access(profile); status != rgnReady)
+        return status;
+    if (repair > 1)
+        return rgnInvalid;
+    const auto* config = inspected(*profile, repair);
+    if (!config)
+        return rgnAbsent;
+    if (const auto& following = config->values().following)
+        *enabled = following->useSteeringProgram;
+    return rgnReady;
 }
 RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,
                                            uint32_t repair,

@@ -83,8 +83,9 @@ const auto& namedMove(const auto& entry) noexcept {
 const RgnNamedNavigationMove& namedMove(const RgnNamedProfileMove& entry) noexcept {
     return entry.entry;
 }
-struct RoutingSelection {
+struct ProfilePolicies {
     std::optional<NavigationRoutingDomains> common, profile;
+    uint32_t followingProgramLayers{};
 };
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::ground) == rgnRoutingGround);
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::volume) == rgnRoutingVolume);
@@ -220,7 +221,9 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
         auto parameters = selected.selection;
         parameters.strategy.clear();
         auto chain = builder.following(parameters, selected.maximumPolicyBytes);
-        if (!selected.selection.strategy.empty())
+        if (selected.useSteeringProgram)
+            chain.useSteeringProgram();
+        else if (!selected.selection.strategy.empty())
             chain.linear(selected.selection.strategy);
         chain.weights(selected.weights).guideRecovery(selected.selection.maximumRecoveryPhases);
         if (selected.oriented)
@@ -265,7 +268,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                   const RgnNavigationProfileAssembly* assembly,
                   std::span<const RgnProfileGravityTransfer> transfers,
                   std::span<const RgnProfileHostMovement> models,
-                  RoutingSelection routing) {
+                  ProfilePolicies policies) {
     const auto* additionalSections = assembly ? assembly->additions : nullptr;
     const auto* common = assembly ? assembly->common : nullptr;
     const auto strategy = strategyKey(input.strategy);
@@ -360,8 +363,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
          input.maximumStep,
          input.samplingBytes},
         input.pathBytes};
-    if (routing.common)
-        values.routingDomains = *routing.common;
+    if (policies.common)
+        values.routingDomains = *policies.common;
     if (const auto status = configureProfileOptions(
             values,
             options,
@@ -385,13 +388,14 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         sectionLimits.maximumStrategyKeyBytes =
             common ? common->maximumKeyBytes : composition->maximumStrategyKeyBytes;
         sectionLimits.followingCandidates = common ? common->maximumFollowingCandidates : 0;
-        if (const auto status = readNavigationSections(sections,
-                                                       sectionLimits,
-                                                       orientation ? revision(orientation->frame)
-                                                                   : SourceRevision{},
-                                                       converted,
-                                                       work,
-                                                       assembly->commonChoice);
+        if (const auto status = readNavigationSections(
+                sections,
+                sectionLimits,
+                orientation ? revision(orientation->frame) : SourceRevision{},
+                converted,
+                work,
+                assembly->commonChoice,
+                policies.followingProgramLayers & rgnFollowingProgramCommon);
             status != rgnReady)
             return status;
         // Fixed typed common blocks: O(1) assembly over the shared decoder.
@@ -457,7 +461,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                                    orientation ? revision(orientation->frame) : SourceRevision{},
                                    profileValues,
                                    work,
-                                   profileChoice);
+                                   profileChoice,
+                                   policies.followingProgramLayers & rgnFollowingProgramProfile);
         if (status != rgnReady)
             return status;
         maximumKeyBytes = sectionLimits.maximumStrategyKeyBytes;
@@ -486,13 +491,14 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         sectionLimits.maximumStrategyKeyBytes = composition->maximumStrategyKeyBytes;
         sectionLimits.followingCandidates =
             sections.following ? sections.following->maximumCandidates : 0;
-        if (const auto status = readNavigationSections(sections,
-                                                       sectionLimits,
-                                                       orientation ? revision(orientation->frame)
-                                                                   : SourceRevision{},
-                                                       additions,
-                                                       work,
-                                                       compositionChoice);
+        if (const auto status = readNavigationSections(
+                sections,
+                sectionLimits,
+                orientation ? revision(orientation->frame) : SourceRevision{},
+                additions,
+                work,
+                compositionChoice,
+                policies.followingProgramLayers & rgnFollowingProgramComposition);
             status != rgnReady)
             return status;
     }
@@ -542,8 +548,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                  .steeringChoice = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
             .movements(*available.catalogue, keys, profileRevision)
             .movementRequestPolicy(movementPolicy);
-    if (!composition && routing.profile)
-        profileValues.routingDomains = routing.profile;
+    if (!composition && policies.profile)
+        profileValues.routingDomains = policies.profile;
     if (configuration || profileChoice || profileValues.routingDomains)
         builder.profile(profileValues, profileRevision);
     if (composition)
@@ -558,7 +564,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                               memory,
                               *compositionReport,
                               additionalSections ? &additions : nullptr,
-                              routing.profile);
+                              policies.profile);
     auto resolved = builder.resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
@@ -597,7 +603,7 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                         const RgnNavigationProfileAssembly* assembly = nullptr,
                         std::span<const RgnProfileGravityTransfer> transfers = {},
                         std::span<const RgnProfileHostMovement> models = {},
-                        RoutingSelection routing = {}) {
+                        ProfilePolicies policies = {}) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !workUsed)
@@ -639,7 +645,7 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          assembly,
                          transfers,
                          models,
-                         routing);
+                         policies);
         if (status == rgnReady)
             *profile = publish(std::move(*configuration));
     } catch (const std::bad_alloc&) {
@@ -902,6 +908,17 @@ rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembl
                                                uint32_t profileDomains,
                                                RgnNavigationProfile** profile,
                                                RgnNavigationCompositionReport* report) {
+    const RgnNavigationProfilePolicies policies{commonDomains, profileDomains, 0, 0};
+    return rgnNavigationProfileAssembleWithPolicies(
+        assembly, extensions, &policies, profile, report);
+}
+
+RgnStatus
+rgnNavigationProfileAssembleWithPolicies(const RgnNavigationProfileAssembly* assembly,
+                                         const RgnProfileMovementExtensions* extensions,
+                                         const RgnNavigationProfilePolicies* inputPolicies,
+                                         RgnNavigationProfile** profile,
+                                         RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -910,7 +927,13 @@ rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembl
         return rgnInvalid;
     }
     *report = {};
-    if (!assembly || commonDomains > rgnRoutingBoth || profileDomains > rgnRoutingBoth) {
+    const RgnNavigationProfilePolicies defaults{};
+    const auto& selected = inputPolicies ? *inputPolicies : defaults;
+    constexpr uint32_t programLayers =
+        rgnFollowingProgramCommon | rgnFollowingProgramProfile | rgnFollowingProgramComposition;
+    if (!assembly || selected.commonDomains > rgnRoutingBoth
+        || selected.profileDomains > rgnRoutingBoth || selected.reserved
+        || (selected.followingProgramLayers & ~programLayers)) {
         if (profile)
             *profile = nullptr;
         return report->status = rgnInvalid;
@@ -933,18 +956,30 @@ rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembl
     const auto* options = assembly->options;
     const auto* policy = assembly->policy;
     const auto* composition = assembly->composition;
-    const bool valid = validProfileOptions(options, policy)
-                       && !(options->repair && composition && composition->repair)
-                       && (composition
-                           || (!assembly->common && !assembly->commonChoice && !assembly->additions
-                               && !assembly->compositionChoice))
-                       && (!assembly->profileChoice || options->configuration || composition);
+    const auto hasFollowing = [](const RgnNavigationProfileSections* section) {
+        return section && section->values && section->values->following;
+    };
+    const auto layers = selected.followingProgramLayers;
+    const bool valid =
+        validProfileOptions(options, policy)
+        && !(options->repair && composition && composition->repair)
+        && (composition
+            || (!assembly->common && !assembly->commonChoice && !assembly->additions
+                && !assembly->compositionChoice))
+        && (!assembly->profileChoice || options->configuration || composition)
+        && (!(layers & rgnFollowingProgramCommon) || hasFollowing(assembly->common))
+        && (!(layers & rgnFollowingProgramProfile) || hasFollowing(options->configuration))
+        && (!(layers & rgnFollowingProgramComposition)
+            || (assembly->additions && assembly->additions->following));
     uint64_t work{};
-    const RoutingSelection routing{
-        commonDomains ? std::optional{static_cast<NavigationRoutingDomains>(commonDomains)}
-                      : std::nullopt,
-        profileDomains ? std::optional{static_cast<NavigationRoutingDomains>(profileDomains)}
-                       : std::nullopt};
+    const ProfilePolicies policies{
+        selected.commonDomains
+            ? std::optional{static_cast<NavigationRoutingDomains>(selected.commonDomains)}
+            : std::nullopt,
+        selected.profileDomains
+            ? std::optional{static_cast<NavigationRoutingDomains>(selected.profileDomains)}
+            : std::nullopt,
+        layers};
     const auto status = createProfile(
         valid ? assembly->input : nullptr,
         assembly->catalogue,
@@ -974,7 +1009,7 @@ rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembl
         valid ? assembly : nullptr,
         {rows.transfers, rows.transferCount},
         {rows.models, rows.modelCount},
-        routing);
+        policies);
     report->work = work;
     return report->status = status;
 }

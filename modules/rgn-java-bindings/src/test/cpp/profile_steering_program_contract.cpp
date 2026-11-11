@@ -67,6 +67,7 @@ struct Profile {
 struct ChoiceLayers {
     const RgnNavigationSteering* commonSettings{};
     const RgnSteeringChoice *common{}, *profile{}, *composition{};
+    const RgnNavigationFollowing* commonFollowing{};
 };
 struct Root {
     RgnNavigationProfileInput input{};
@@ -109,9 +110,12 @@ struct Root {
     RgnStatus compose(const ChoiceLayers& layers,
                       Profile& output,
                       RgnNavigationCompositionReport& report,
-                      const RgnNavigationSections* additions = nullptr) {
-        const RgnNavigationSections common{.steering = layers.commonSettings};
-        const RgnNavigationProfileSections commonInput{&common, 128, 0, 0};
+                      const RgnNavigationSections* additions = nullptr,
+                      const RgnNavigationProfilePolicies* policies = nullptr) {
+        const RgnNavigationSections common{.steering = layers.commonSettings,
+                                           .following = layers.commonFollowing};
+        const RgnNavigationProfileSections commonInput{
+            &common, 128, policies ? 8U : 0U, policies ? 65536U : 0U};
         const RgnNavigationProfileAssembly assembly{
             .input = &input,
             .catalogue = &movement,
@@ -120,12 +124,16 @@ struct Root {
             .selectionCount = 1,
             .options = &options,
             .composition = configured ? nullptr : &composition,
-            .common = layers.commonSettings ? &commonInput : nullptr,
+            .common = layers.commonSettings || layers.commonFollowing ? &commonInput : nullptr,
             .additions = additions,
             .commonChoice = layers.common,
             .profileChoice = layers.profile,
-            .compositionChoice = layers.composition};
-        return rgnNavigationProfileAssemble(&assembly, &output.handle, &report);
+            .compositionChoice = layers.composition,
+            .maximumFollowingCandidates = policies ? 8U : 0U,
+            .maximumFollowingBytes = policies ? 65536U : 0U};
+        return policies ? rgnNavigationProfileAssembleWithPolicies(
+                              &assembly, nullptr, policies, &output.handle, &report)
+                        : rgnNavigationProfileAssemble(&assembly, &output.handle, &report);
     }
 };
 const RgnNavigationSteering settings{3, 8, .1, 1, 4, 65536};
@@ -162,14 +170,95 @@ RgnStatus request(const Profile& parent,
                   RgnNavigationSectionReport& report,
                   const RgnNavigationSections& sections = {},
                   uint64_t work = 8192,
-                  bool repair = false) {
+                  bool repair = false,
+                  uint32_t followingProgram = 0) {
     RgnNavigationRequest navigation{};
     navigation.revision = {203, 1};
     if (repair)
         navigation.repairRevision = {204, 1};
     RgnNavigationSectionLimits limits{{{work, 128, 4, 64, 4, 8}, 4096, 32768}, 8192};
-    return rgnNavigationProfileResolveSectionsWithChoice(
-        parent.handle, &navigation, &sections, nullptr, &limits, choice, &child.handle, &report);
+    return followingProgram ? rgnNavigationProfileResolveSectionsWithPolicies(parent.handle,
+                                                                              &navigation,
+                                                                              &sections,
+                                                                              nullptr,
+                                                                              &limits,
+                                                                              choice,
+                                                                              followingProgram,
+                                                                              &child.handle,
+                                                                              &report)
+                            : rgnNavigationProfileResolveSectionsWithChoice(parent.handle,
+                                                                            &navigation,
+                                                                            &sections,
+                                                                            nullptr,
+                                                                            &limits,
+                                                                            choice,
+                                                                            &child.handle,
+                                                                            &report);
+}
+void followingProgram() {
+    Sources source;
+    const RgnSteeringChoice program{nullptr, source.program};
+    const std::array weights{1., .5, 0.};
+    RgnNavigationFollowing following{};
+    following.weights = weights.data();
+    following.weightCount = weights.size();
+    following.lookAheadDistance = 1;
+    following.maximumPhaseCost = 64;
+    following.maximumLookAheadPhases = 2;
+    following.maximumModels = 4;
+    following.maximumFixedJunctions = 8;
+    following.maximumCandidates = 3;
+    following.maximumKeyBytes = 32;
+    following.scratchBytes = 65536;
+    following.policyBytes = 65536;
+    const RgnNavigationSections selected{.steering = &settings, .following = &following};
+    const RgnNavigationProfileSections profileValues{&selected, 128, 8, 65536};
+    Root root;
+    root.composition.setup.maximumFollowingWeights = weights.size();
+    root.options.repair = &root.repair;
+    root.options.allowedRequestSections = rgnProfileRequestFollowing;
+    RgnNavigationCompositionReport report{};
+    Profile common, profile, fluent;
+    const RgnNavigationProfilePolicies commonSelection{0, 0, rgnFollowingProgramCommon, 0};
+    const RgnNavigationProfilePolicies profileSelection{0, 0, rgnFollowingProgramProfile, 0};
+    const RgnNavigationProfilePolicies fluentSelection{0, 0, rgnFollowingProgramComposition, 0};
+    require(root.compose({&settings, &program, nullptr, nullptr, &following},
+                         common,
+                         report,
+                         nullptr,
+                         &commonSelection)
+                == rgnReady,
+            "common section selects conditional following");
+    root.options.configuration = &profileValues;
+    require(root.compose(
+                {nullptr, nullptr, &program, nullptr}, profile, report, nullptr, &profileSelection)
+                == rgnReady,
+            "profile section selects conditional following");
+    root.options.configuration = nullptr;
+    require(root.compose(
+                {nullptr, nullptr, nullptr, &program}, fluent, report, &selected, &fluentSelection)
+                == rgnReady,
+            "fluent subchain selects conditional following");
+    source.close();
+    for (const auto* owner : {&common, &profile, &fluent})
+        for (uint32_t repair = 0; repair < 2; ++repair) {
+            uint32_t enabled{};
+            require(rgnNavigationProfileFollowingProgram(owner->handle, repair, &enabled)
+                            == rgnReady
+                        && enabled == 1 && Inspection(*owner, repair).conditional(),
+                    "both native snapshots own the selected program and policy");
+        }
+    const RgnNavigationSections patch{.following = &following};
+    RgnNavigationSectionReport requestReport{};
+    Profile child;
+    require(request(fluent, nullptr, child, requestReport, patch, 8192, true, 1) == rgnReady
+                && (requestReport.configuration.request & rgnProfileRequestFollowing),
+            "request replaces following and inherits the program");
+    Profile refused;
+    following.strategy = {"rgn.seek", 8};
+    require(request(fluent, nullptr, refused, requestReport, patch, 8192, true, 1) == rgnInvalid
+                && !refused.handle,
+            "request cannot mix the fixed key and program");
 }
 void layers() {
     Sources source;
@@ -570,6 +659,8 @@ int main(int argc, char** argv) {
         resources();
     else if (name == "consumers")
         consumers();
+    else if (name == "following")
+        followingProgram();
     else
         require(false, "unknown profile program category");
     return 0;

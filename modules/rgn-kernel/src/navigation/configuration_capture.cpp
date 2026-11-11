@@ -57,7 +57,8 @@ NavigationFollowingSettings shell(const NavigationFollowingSettings& value) {
              s.maximumRecoveryPhases},
             {},
             value.maximumPolicyBytes,
-            value.oriented};
+            value.oriented,
+            value.useSteeringProgram};
 }
 NavigationSettings shell(const NavigationSettings& value) {
     NavigationSettings result{"",

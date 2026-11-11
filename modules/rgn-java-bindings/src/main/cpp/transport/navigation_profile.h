@@ -27,7 +27,8 @@ RgnStatus readNavigationSections(const RgnNavigationSections&,
                                  rgn::SourceRevision frame,
                                  rgn::NavigationOverrides&,
                                  rgn::WorkBudget&,
-                                 const RgnSteeringChoice* = nullptr);
+                                 const RgnSteeringChoice* = nullptr,
+                                 bool useFollowingProgram = false);
 RgnStatus catalogueStatus(rgn::MovementCatalogueStatus) noexcept;
 uint32_t movementIssue(rgn::MovementCatalogueStatus) noexcept;
 RgnStatus profileKey(RgnSteeringKey, uint64_t limit, std::string_view&) noexcept;

@@ -168,7 +168,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                 const RgnNavigationSections* sections = nullptr,
                                 const RgnNavigationSectionLimits* sectionLimits = nullptr,
                                 RgnNavigationSectionReport* sectionReport = nullptr,
-                                const RgnSteeringChoice* choice = nullptr) {
+                                const RgnSteeringChoice* choice = nullptr,
+                                bool useFollowingProgram = false) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -223,8 +224,13 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
         if (request->sections & rgnProfileRequestPath)
             changes.maximumPathBytes = request->pathBytes;
         if (sections) {
-            const auto read = readNavigationSections(
-                *sections, *limits, parent->orientationFrame, changes, work, choice);
+            const auto read = readNavigationSections(*sections,
+                                                     *limits,
+                                                     parent->orientationFrame,
+                                                     changes,
+                                                     work,
+                                                     choice,
+                                                     useFollowingProgram);
             if (read != rgnReady)
                 return finishWork(read);
         }
@@ -352,13 +358,27 @@ RgnStatus rgnNavigationProfileResolveSectionsWithChoice(const RgnNavigationProfi
                                                         const RgnSteeringChoice* choice,
                                                         RgnNavigationProfile** profile,
                                                         RgnNavigationSectionReport* report) {
+    return rgnNavigationProfileResolveSectionsWithPolicies(
+        parent, navigation, sections, movements, limits, choice, 0, profile, report);
+}
+
+RgnStatus rgnNavigationProfileResolveSectionsWithPolicies(const RgnNavigationProfile* parent,
+                                                          const RgnNavigationRequest* navigation,
+                                                          const RgnNavigationSections* sections,
+                                                          const RgnMovementRequest* movements,
+                                                          const RgnNavigationSectionLimits* limits,
+                                                          const RgnSteeringChoice* choice,
+                                                          uint32_t useFollowingProgram,
+                                                          RgnNavigationProfile** profile,
+                                                          RgnNavigationSectionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
         return rgnInvalid;
     *profile = nullptr;
     *report = {};
-    if (!sections || !limits) {
+    if (!sections || !limits || useFollowingProgram > 1
+        || (useFollowingProgram && !sections->following)) {
         report->movement.navigation.status = rgnInvalid;
         return rgnInvalid;
     }
@@ -373,5 +393,6 @@ RgnStatus rgnNavigationProfileResolveSectionsWithChoice(const RgnNavigationProfi
                                  sections,
                                  limits,
                                  report,
-                                 choice);
+                                 choice,
+                                 useFollowingProgram != 0);
 }

@@ -2607,6 +2607,21 @@ rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembl
                                                RgnNavigationCompositionReport*);
 RGN_JAVA_API RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile*,
                                                           uint32_t* domains);
+enum {
+    rgnFollowingProgramCommon = 1,
+    rgnFollowingProgramProfile = 2,
+    rgnFollowingProgramComposition = 4
+};
+/* The flag for each layer requires a following section at that layer.
+   It selects the effective native steering program instead of a fixed key. */
+typedef struct RgnNavigationProfilePolicies {
+    uint32_t commonDomains, profileDomains, followingProgramLayers, reserved;
+} RgnNavigationProfilePolicies;
+RGN_JAVA_API RgnStatus rgnNavigationProfileAssembleWithPolicies(const RgnNavigationProfileAssembly*,
+                                                                const RgnProfileMovementExtensions*,
+                                                                const RgnNavigationProfilePolicies*,
+                                                                RgnNavigationProfile**,
+                                                                RgnNavigationCompositionReport*);
 
 typedef struct RgnNavigationSectionLimits {
     RgnMovementResolutionLimits movement;
@@ -2650,6 +2665,21 @@ rgnNavigationProfileResolveSectionsWithChoice(const RgnNavigationProfile*,
                                               const RgnSteeringChoice*,
                                               RgnNavigationProfile**,
                                               RgnNavigationSectionReport*);
+/* useFollowingProgram is 0 or 1 for this request's following section.
+   An absent following section inherits its existing selection. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileResolveSectionsWithPolicies(const RgnNavigationProfile*,
+                                                const RgnNavigationRequest*,
+                                                const RgnNavigationSections*,
+                                                const RgnMovementRequest*,
+                                                const RgnNavigationSectionLimits*,
+                                                const RgnSteeringChoice*,
+                                                uint32_t useFollowingProgram,
+                                                RgnNavigationProfile**,
+                                                RgnNavigationSectionReport*);
+RGN_JAVA_API RgnStatus rgnNavigationProfileFollowingProgram(const RgnNavigationProfile*,
+                                                            uint32_t repair,
+                                                            uint32_t* enabled);
 /* Inspection values are not inputs. Scalar fields are copied. Keys/weights
    borrow the immutable profile until its destruction on the owner thread.
    Java must copy those views before releasing the profile. No self-referential
