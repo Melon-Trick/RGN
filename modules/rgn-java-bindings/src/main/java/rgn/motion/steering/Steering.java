@@ -16,7 +16,6 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringExtendedReport;
 import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringSelectionReport;
-import rgn.internal.ffm.RgnSteeringTerm;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.steering.SteeringWire;
@@ -32,7 +31,7 @@ public final class Steering {
     public enum TimeModel { LINEAR, INSTANTANEOUS }
 
     public record TargetMotion(Vec3 velocity, Revision frame, Revision observation,
-        double sampledAt, double validUntil, TimeModel timeModel) {}
+                               double sampledAt, double validUntil, TimeModel timeModel) {}
 
     /** A null motion denotes a point already expressed at the evaluation epoch. */
     public record Target(Vec3 position, TargetMotion motion) {}
@@ -42,29 +41,30 @@ public final class Steering {
     public record PredictionSettings(double maximumTime, OptionalDouble maximumAcceleration) {}
 
     public record RangeSettings(double minimumDistance, double preferredDistance,
-        double maximumDistance, double responseTime) {}
+                                double maximumDistance, double responseTime) {}
 
     public record
         FacingSettings(double responseTime, double maximumSpeed, double maximumAcceleration) {}
 
     /** Gains in inverse host time squared and inverse host time, with an optional distance in host units. */
     public record SpringSettings(double stiffness, double damping, double maximumInterval,
-        OptionalDouble preferredDistance) {
+                                 OptionalDouble preferredDistance) {
         public SpringSettings {
             Objects.requireNonNull(preferredDistance);
         }
     }
 
     /** Null prediction, range or facing settings disable that block. All limits are literal. */
-    public record Settings(double maximumSpeed, double maximumAcceleration, double arrivalRadius,
-        double slowingRadius, OptionalDouble fleeDistance, PredictionSettings prediction,
-        RangeSettings range, OptionalDouble tangentialSpeed, FacingSettings facing) {}
+    public record
+        Settings(double maximumSpeed, double maximumAcceleration, double arrivalRadius,
+                 double slowingRadius, OptionalDouble fleeDistance, PredictionSettings prediction,
+                 RangeSettings range, OptionalDouble tangentialSpeed, FacingSettings facing) {}
 
     public record Limits(long maximumTerms, long maximumKeyBytes, long maximumWireBytes,
-        long maximumConversionBytes, long maximumScratchBytes, long work) {
+                         long maximumConversionBytes, long maximumScratchBytes, long work) {
         public Limits {
-            if (maximumTerms < 0 || maximumKeyBytes < 0 || maximumWireBytes < 0
-                || maximumConversionBytes < 0 || maximumScratchBytes < 0 || work < 0) {
+            if (maximumTerms < 0 || maximumKeyBytes < 0 || maximumWireBytes < 0 ||
+                maximumConversionBytes < 0 || maximumScratchBytes < 0 || work < 0) {
                 throw new IllegalArgumentException("Steering limits must be nonnegative");
             }
         }
@@ -72,7 +72,7 @@ public final class Steering {
 
     /** A null epoch is allowed for static targets without orientation observations. */
     public record Input(State observed, Revision configuration, Epoch epoch, double interval,
-        Settings settings, Limits limits) {}
+                        Settings settings, Limits limits) {}
 
     /** A null up hint leaves the host's roll unspecified. */
     public record FacingObservation(Vec3 forward, Vec3 angularVelocity, Epoch epoch, Vec3 upHint) {}
@@ -81,11 +81,11 @@ public final class Steering {
 
     /** Except for strategy, nullable fields are populated as required by the chosen strategy. */
     public record Facing(String strategy, FacingObservation observed, Vec3 planeNormal,
-        Vec3 reversalAxis, Target target, Displacement prediction) {}
+                         Vec3 reversalAxis, Target target, Displacement prediction) {}
 
     /** Null axis keys and null facing mean that the corresponding axis is absent. */
-    public record Composition(
-        Target target, String radial, String tangential, Vec3 tangentNormal, Facing facing) {}
+    public record Composition(Target target, String radial, String tangential, Vec3 tangentNormal,
+                              Facing facing) {}
 
     public sealed interface DriveTarget permits Direction, Velocity, DirectedAcceleration,
         Acceleration, Brake, Coast {}
@@ -99,8 +99,8 @@ public final class Steering {
 
     public record Drive(String strategy, Epoch epoch, DriveTarget target) {}
 
-    public record PlaneCorrection(
-        String strategy, Vec3 origin, Vec3 normal, double signedDistance, Epoch epoch) {}
+    public record PlaneCorrection(String strategy, Vec3 origin, Vec3 normal, double signedDistance,
+                                  Epoch epoch) {}
 
     public record NormalVelocity(Vec3 normal, double signedSpeed, Epoch epoch) {}
 
@@ -118,20 +118,21 @@ public final class Steering {
 
     /** Local axes are forward, left and up. Velocities use world axes. */
     public record Frame(Vec3 origin, Vec3 forward, Vec3 upHint, Vec3 linearVelocity,
-        Vec3 angularVelocity, Epoch epoch, Revision observation) {}
+                        Vec3 angularVelocity, Epoch epoch, Revision observation) {}
 
     /** With a frame, the plane normal and ellipse axis are expressed in its local basis. */
     public record Orbit(Vec3 planeNormal, RadiusProgram radius, Ellipse ellipse, Frame frame) {}
 
     public record Lead(Vec3 acceleration, double anticipation, double modelUntil) {}
 
-    public record CompositionSettings(
-        OptionalDouble planeResponseTime, OptionalDouble rendezvousResponseTime) {}
+    public record CompositionSettings(OptionalDouble planeResponseTime,
+                                      OptionalDouble rendezvousResponseTime) {}
 
     /** Nullable components are absent. The common axes and settings are required. */
     public record ExtendedComposition(Composition axes, String linear, PlaneCorrection normal,
-        Drive drive, OptionalDouble terminalSpeedLimit, NormalVelocity normalVelocity, Orbit orbit,
-        Lead lead, FacingTarget facingTarget, CompositionSettings settings) {}
+                                      Drive drive, OptionalDouble terminalSpeedLimit,
+                                      NormalVelocity normalVelocity, Orbit orbit, Lead lead,
+                                      FacingTarget facingTarget, CompositionSettings settings) {}
 
     public enum Issue {
         NONE,
@@ -161,13 +162,14 @@ public final class Steering {
     }
 
     /** Vectors are preferences in world units and radians per host time unit. */
-    public record Report(Status status, Issue issue, Optional<Vec3> velocity,
-        Optional<Vec3> angularVelocity, Optional<Revision> configuration, Optional<Epoch> epoch,
-        long work, long wireBytes, long conversionPeakBytes, long scratchPeakBytes) {}
+    public record
+        Report(Status status, Issue issue, Optional<Vec3> velocity, Optional<Vec3> angularVelocity,
+               Optional<Revision> configuration, Optional<Epoch> epoch, long work, long wireBytes,
+               long conversionPeakBytes, long scratchPeakBytes) {}
 
     /** Passive translation requests no driven linear preference. The optional bound uses world units. */
-    public record ExtendedReport(
-        Report preference, boolean passiveTranslation, OptionalDouble terminalSpeedLimit) {}
+    public record ExtendedReport(Report preference, boolean passiveTranslation,
+                                 OptionalDouble terminalSpeedLimit) {}
 
     public enum SupportCondition { ANY, PRESENT, ABSENT }
 
@@ -243,14 +245,15 @@ public final class Steering {
     }
 
     /** Prepare one host-described, physically checked phase under the execution protocol. */
-    public SteeringPhase.Preparation preparePhase(
-        SteeringPhase.Request request, SteeringPhase.Host host) {
+    public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request,
+                                                  SteeringPhase.Host host) {
         return SteeringPhase.prepare(request, host);
     }
 
     /** Prepare a phase whose endpoint may retain authority under a certified host fallback. */
-    public SteeringPhase.Preparation prepareRetainedPhase(
-        SteeringPhase.Request request, SteeringPhase.Host host, SteeringPhase.Boundary boundary) {
+    public SteeringPhase.Preparation prepareRetainedPhase(SteeringPhase.Request request,
+                                                          SteeringPhase.Host host,
+                                                          SteeringPhase.Boundary boundary) {
         return SteeringPhase.prepare(request, host, Objects.requireNonNull(boundary));
     }
 
@@ -270,28 +273,18 @@ public final class Steering {
             return SteeringWire.refusal(Status.MEMORY_LIMIT, Issue.TERM_LIMIT, 0);
         }
         return call(input, (wire, request, output) -> {
-            var nativeTerms =
-                count == 0 ? MemorySegment.NULL : RgnSteeringTerm.allocateArray(count, wire);
-            int index = 0;
-            for (var term : terms) {
-                if (index >= count) {
-                    return RgnNative.rgnInvalid();
-                }
-                wire.writeTerm(RgnSteeringTerm.asSlice(nativeTerms, index++), term);
-            }
-            if (index != count) {
-                return RgnNative.rgnInvalid();
-            }
+            var nativeTerms = wire.terms(terms, count);
             return spring == null
                 ? RgnNative.rgnSteeringEvaluate(request, nativeTerms, count, output)
-                : RgnNative.rgnSteeringEvaluateWithSpring(
-                      request, nativeTerms, count, wire.springSettings(spring), output);
+                : RgnNative.rgnSteeringEvaluateWithSpring(request, nativeTerms, count,
+                                                          wire.springSettings(spring), output);
         });
     }
 
     public Report compose(Input input, Composition composition) {
         Objects.requireNonNull(composition);
-        return call(input,
+        return call(
+            input,
             (wire, request, output)
                 -> RgnNative.rgnSteeringCompose(request, wire.composition(composition), output));
     }
@@ -306,16 +299,18 @@ public final class Steering {
         }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()));
     }
 
-    public ExtendedReport composeExtended(
-        Input input, ExtendedComposition composition, SpringSettings spring) {
+    public ExtendedReport composeExtended(Input input, ExtendedComposition composition,
+                                          SpringSettings spring) {
         Objects.requireNonNull(composition);
         Objects.requireNonNull(spring);
-        return composeSelection(input,
-            (wire, request, output)
-                -> RgnNative.rgnSteeringComposeWithSpring(request,
-                    wire.springRequest(spring, wire.extendedComposition(composition),
-                        MemorySegment.NULL, MemorySegment.NULL),
-                    output))
+        return composeSelection(
+                   input,
+                   (wire, request, output)
+                       -> RgnNative.rgnSteeringComposeWithSpring(
+                           request,
+                           wire.springRequest(spring, wire.extendedComposition(composition),
+                                              MemorySegment.NULL, MemorySegment.NULL),
+                           output))
             .selected();
     }
 
@@ -323,59 +318,65 @@ public final class Steering {
     public SelectionReport composeSelection(Input input, Selection selection) {
         Objects.requireNonNull(selection);
         return composeSelection(input,
-            (wire, request, output)
-                -> RgnNative.rgnSteeringComposeSelection(
-                    request, wire.selection(selection), output));
+                                (wire, request, output)
+                                    -> RgnNative.rgnSteeringComposeSelection(
+                                        request, wire.selection(selection), output));
     }
 
-    public SelectionReport composeSelection(
-        Input input, Selection selection, SpringSettings spring) {
+    public SelectionReport composeSelection(Input input, Selection selection,
+                                            SpringSettings spring) {
         Objects.requireNonNull(selection);
         Objects.requireNonNull(spring);
-        return composeSelection(input,
+        return composeSelection(
+            input,
             (wire, request, output)
-                -> RgnNative.rgnSteeringComposeWithSpring(request,
-                    wire.springRequest(
-                        spring, MemorySegment.NULL, wire.selection(selection), MemorySegment.NULL),
+                -> RgnNative.rgnSteeringComposeWithSpring(
+                    request,
+                    wire.springRequest(spring, MemorySegment.NULL, wire.selection(selection),
+                                       MemorySegment.NULL),
                     output));
     }
 
     public SelectionReport composeGuards(Input input, SteeringGuard.Selection selection) {
         Objects.requireNonNull(selection);
-        return composeSelection(input,
+        return composeSelection(
+            input,
             (wire, request, output)
                 -> RgnNative.rgnSteeringComposeGuardSelection(
                     request, wire.guardSelection(selection, input.limits().work()), output));
     }
 
-    public SelectionReport composeGuards(
-        Input input, SteeringGuard.Selection selection, SpringSettings spring) {
+    public SelectionReport composeGuards(Input input, SteeringGuard.Selection selection,
+                                         SpringSettings spring) {
         Objects.requireNonNull(selection);
         Objects.requireNonNull(spring);
-        return composeSelection(input,
+        return composeSelection(
+            input,
             (wire, request, output)
-                -> RgnNative.rgnSteeringComposeWithSpring(request,
+                -> RgnNative.rgnSteeringComposeWithSpring(
+                    request,
                     wire.springRequest(spring, MemorySegment.NULL, MemorySegment.NULL,
-                        wire.guardSelection(selection, input.limits().work())),
+                                       wire.guardSelection(selection, input.limits().work())),
                     output));
     }
 
     private static SelectionReport composeSelection(Input input, NativeCall operation) {
-        return SteeringWire.withWire(input,
+        return SteeringWire.withWire(
+            input,
             (wire, request)
                 -> {
                 var output = RgnSteeringSelectionReport.allocate(wire);
                 var status = NativeStatus.decode(operation.run(wire, request, output));
                 return new SelectionReport(
-                    SteeringWire.readExtended(
-                        status, RgnSteeringSelectionReport.selected(output), wire.used()),
+                    SteeringWire.readExtended(status, RgnSteeringSelectionReport.selected(output),
+                                              wire.used()),
                     RgnSteeringSelectionReport.hasBranch(output) == 0
                         ? OptionalLong.empty()
                         : OptionalLong.of(RgnSteeringSelectionReport.branch(output)));
             },
             failure
-            -> new SelectionReport(
-                new ExtendedReport(failure, false, OptionalDouble.empty()), OptionalLong.empty()));
+            -> new SelectionReport(new ExtendedReport(failure, false, OptionalDouble.empty()),
+                                   OptionalLong.empty()));
     }
 
     private interface NativeCall {

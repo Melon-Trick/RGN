@@ -332,6 +332,21 @@ public final class SteeringWire implements SegmentAllocator {
         return output;
     }
 
+    /** T terms: O(T + total UTF-8 key bytes) encoding under the existing wire cap.
+     * The list must stay coherent for this synchronous call; native calculation is separate. */
+    public MemorySegment terms(List<Term> values, int count) {
+        var output = count == 0 ? MemorySegment.NULL : RgnSteeringTerm.allocateArray(count, this);
+        int index = 0;
+        for (var term : values) {
+            if (index >= count)
+                throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
+            writeTerm(RgnSteeringTerm.asSlice(output, index++), term);
+        }
+        if (index != count)
+            throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
+        return output;
+    }
+
     public MemorySegment input(Input input) {
         var output = RgnSteeringInput.allocate(this);
         writeInput(output, input);

@@ -185,6 +185,10 @@ public final class SteeringProgramWire {
     }
     public static Evaluation compose(MemorySegment program, Input input, ObservationSource source,
                                      SpringSettings spring) {
+        return compose(program, input, source, spring, MemorySegment.NULL);
+    }
+    public static Evaluation compose(MemorySegment program, Input input, ObservationSource source,
+                                     SpringSettings spring, MemorySegment registry) {
         Objects.requireNonNull(source);
         return SteeringWire.withWire(
             input,
@@ -193,9 +197,15 @@ public final class SteeringProgramWire {
                 try (var callbacks = Arena.ofConfined()) {
                     var acquisition = open(callbacks, wire, source);
                     var output = RgnSteeringSelectionReport.allocate(wire);
-                    var status = NativeStatus.decode(RgnNative.rgnSteeringProgramComposeSource(
-                        program, request, acquisition.descriptor(),
-                        spring == null ? MemorySegment.NULL : wire.springSettings(spring), output));
+                    var parameters =
+                        spring == null ? MemorySegment.NULL : wire.springSettings(spring);
+                    var status = NativeStatus.decode(
+                        registry.address() == 0
+                            ? RgnNative.rgnSteeringProgramComposeSource(
+                                  program, request, acquisition.descriptor(), parameters, output)
+                            : RgnNative.rgnSteeringRegistryComposeProgram(
+                                  registry, program, request, acquisition.descriptor(), parameters,
+                                  output));
                     return new Evaluation(
                         SteeringWire.readExtended(
                             status, RgnSteeringSelectionReport.selected(output), wire.used()),

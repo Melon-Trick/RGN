@@ -13,6 +13,7 @@ import rgn.internal.ffm.RgnSteeringRecipeInfo;
 import rgn.internal.ffm.RgnSteeringRecipeInput;
 import rgn.internal.ffm.RgnSteeringRecipeReport;
 import rgn.internal.transport.NativeStatus;
+import rgn.internal.runtime.steering.NativeSteeringRegistry;
 import rgn.motion.steering.Steering.ExtendedComposition;
 import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
@@ -20,6 +21,7 @@ import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.motion.steering.SteeringRegistry;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.support.Status;
 
@@ -56,30 +58,32 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
      * Required observation blocks, epochs, settings and all native checks still apply.
      */
     @Override
-    public ExtendedReport compose(
-        Input input, ExtendedComposition observations, SpringSettings spring) {
+    public ExtendedReport compose(Input input, ExtendedComposition observations,
+                                  SpringSettings spring) {
         try (var access = borrow(this)) {
             return SteeringWire.composeRecipe(access.handle(), input, observations, spring);
         } catch (ExecutionException refused) {
             if (refused.status() != Status.REENTRANT)
                 throw refused;
-            return new ExtendedReport(
-                new Steering.Report(Status.REENTRANT, Steering.Issue.NONE, Optional.empty(),
-                    Optional.empty(), Optional.empty(), Optional.empty(), 0, 0, 0, 0),
-                false, OptionalDouble.empty());
+            return new ExtendedReport(new Steering.Report(Status.REENTRANT, Steering.Issue.NONE,
+                                                          Optional.empty(), Optional.empty(),
+                                                          Optional.empty(), Optional.empty(), 0, 0,
+                                                          0, 0),
+                                      false, OptionalDouble.empty());
         }
     }
 
     /** Prepare a direct composition through the existing physical authority builder. */
     @Override
-    public SteeringPhase.Preparation preparePhase(
-        SteeringPhase.Request request, SteeringPhase.Host host) {
+    public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request,
+                                                  SteeringPhase.Host host) {
         return preparePhase(request, host, null);
     }
 
     @Override
-    public SteeringPhase.Preparation preparePhase(
-        SteeringPhase.Request request, SteeringPhase.Host host, SteeringPhase.Boundary boundary) {
+    public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request,
+                                                  SteeringPhase.Host host,
+                                                  SteeringPhase.Boundary boundary) {
         requireOpen();
         return SteeringPhase.prepareRecipe(this, request, host, boundary);
     }
@@ -133,7 +137,7 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
             if (handle.equals(MemorySegment.NULL))
                 throw new LinkageError("RGN returned no shared recipe handle");
             try {
-                var source = (NativeSteeringRecipe) recipe;
+                var source = (NativeSteeringRecipe)recipe;
                 return new NativeSteeringRecipe(handle, source.axes, source.report);
             } catch (RuntimeException | Error failure) {
                 RgnNative.rgnSteeringRecipeDestroy(handle);
@@ -168,7 +172,21 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
     }
 
     public static Build create(Limits limits, String radial, String tangential, String linear,
-        String normal, String facing, String drive, boolean normalVelocity) {
+                               String normal, String facing, String drive, boolean normalVelocity) {
+        return create(limits, radial, tangential, linear, normal, facing, drive, normalVelocity,
+                      MemorySegment.NULL);
+    }
+    public static Build create(Limits limits, String radial, String tangential, String linear,
+                               String normal, String facing, String drive, boolean normalVelocity,
+                               SteeringRegistry registry) {
+        try (var access = NativeSteeringRegistry.borrow(registry)) {
+            return create(limits, radial, tangential, linear, normal, facing, drive, normalVelocity,
+                          access.handle());
+        }
+    }
+    private static Build create(Limits limits, String radial, String tangential, String linear,
+                                String normal, String facing, String drive, boolean normalVelocity,
+                                MemorySegment registry) {
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, limits.maximumWireBytes(), limits.maximumKeyBytes());
             try {
@@ -188,12 +206,12 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
                 // Reserve the inspection buffer before publication: a wire refusal
                 // cannot strand a successfully allocated native owner.
                 var info = RgnSteeringRecipeInfo.allocate(wire);
-                var status =
-                    NativeStatus.decode(RgnNative.rgnSteeringRecipeCreate(input, address, output));
+                var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeCreateWithRegistry(
+                    input, registry, address, output));
                 var nativeHandle = address.get(ValueLayout.ADDRESS, 0);
                 try {
-                    var report = new Report(status,
-                        SteeringWire.issue(RgnSteeringRecipeReport.issue(output)),
+                    var report = new Report(
+                        status, SteeringWire.issue(RgnSteeringRecipeReport.issue(output)),
                         RgnSteeringRecipeReport.work(output),
                         RgnSteeringRecipeReport.keyBytes(output),
                         RgnSteeringRecipeReport.residentBytes(output),
@@ -208,12 +226,12 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
                         throw new ExecutionException(inspected, null);
                     var remaining = new long[] {limits.maximumKeyBytes()};
                     var axes = new Axes(readKey(RgnSteeringRecipeInfo.radial(info), remaining),
-                        readKey(RgnSteeringRecipeInfo.tangential(info), remaining),
-                        readKey(RgnSteeringRecipeInfo.linear(info), remaining),
-                        readKey(RgnSteeringRecipeInfo.normal(info), remaining),
-                        readKey(RgnSteeringRecipeInfo.facing(info), remaining),
-                        readKey(RgnSteeringRecipeInfo.drive(info), remaining),
-                        RgnSteeringRecipeInfo.normalVelocity(info) != 0);
+                                        readKey(RgnSteeringRecipeInfo.tangential(info), remaining),
+                                        readKey(RgnSteeringRecipeInfo.linear(info), remaining),
+                                        readKey(RgnSteeringRecipeInfo.normal(info), remaining),
+                                        readKey(RgnSteeringRecipeInfo.facing(info), remaining),
+                                        readKey(RgnSteeringRecipeInfo.drive(info), remaining),
+                                        RgnSteeringRecipeInfo.normalVelocity(info) != 0);
                     return new Build(
                         report, Optional.of(new NativeSteeringRecipe(nativeHandle, axes, report)));
                 } catch (RuntimeException | Error failure) {
@@ -247,7 +265,7 @@ public final class NativeSteeringRecipe implements SteeringRecipe {
         if (bytes <= 0 || bytes > remaining[0] || data.equals(MemorySegment.NULL))
             throw new LinkageError("Invalid native recipe inspection");
         remaining[0] -= bytes;
-        return Optional.of(new String(
-            data.reinterpret(bytes).toArray(ValueLayout.JAVA_BYTE), StandardCharsets.UTF_8));
+        return Optional.of(new String(data.reinterpret(bytes).toArray(ValueLayout.JAVA_BYTE),
+                                      StandardCharsets.UTF_8));
     }
 }

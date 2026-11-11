@@ -1,5 +1,19 @@
 # Validation pendant la conception de la refonte
 
+Pour la façade de registre P38b.2, cibler les cinq catégories de
+`SteeringRegistryContract` : composition, metadata, contracts, resources,
+ownership. Elles exercent recettes/programmes personnalisés, acquisition
+choisie, toutes les variantes de drive et les blocs de callback,
+confinement, scratch expiré et refus de quotas. Rejouer les quatre
+catégories FFM ci-dessous et les six régressions directes
+`SteeringRecipeContract`, `SteeringProgramContract`,
+`SteeringProgramPhaseContract`, `SteeringCompositionContract`,
+`NativeAbiContract` et `OrientedContextContract program-facing`.
+Les tâches `testSteeringRegistry{Composition,Metadata,Contracts,Resources,Ownership}Java`
+sont enregistrées dans `check`. Compilation/JVM locales ciblées, sans
+reconstruction native globale. Le suivi personnalisé Java reste hors
+de ce lot de préférences, même si la régression du suivi intégré passe.
+
 Pour la génération FFM P38b.1, cibler les quatre catégories de
 `SteeringRegistryFfmContract` : composition, contracts, resources et
 ownership. Elles traversent les stubs générés, y compris la clé C par

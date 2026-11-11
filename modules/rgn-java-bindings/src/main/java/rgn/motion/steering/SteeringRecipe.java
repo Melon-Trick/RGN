@@ -108,5 +108,14 @@ public non-sealed interface SteeringRecipe extends SteeringChoice {
             return NativeSteeringRecipe.create(limits, radial, tangential, linear, normal, facing,
                                                drive, normalVelocity);
         }
+
+        /** Validates custom keys with this registry; the recipe retains data only. */
+        public Build build(SteeringRegistry registry) {
+            requireSetup();
+            Objects.requireNonNull(registry);
+            sealed = true;
+            return NativeSteeringRecipe.create(limits, radial, tangential, linear, normal, facing,
+                                               drive, normalVelocity, registry);
+        }
     }
 }
