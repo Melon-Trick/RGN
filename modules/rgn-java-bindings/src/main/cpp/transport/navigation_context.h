@@ -22,5 +22,17 @@ RgnStatus captureNavigationContext(rgn::NavigationBuilder&,
                                    rgn::WorkBudget&,
                                    RgnNavigationContext**,
                                    RgnNavigationContextReport&,
-                                   std::size_t extraControlBytes = 0);
+                                   std::size_t extraControlBytes = 0,
+                                   std::shared_ptr<const rgn::SearchRegistry> search = {});
+inline RgnStatus refuseContext(RgnStatus status,
+                               RgnNavigationContext** output,
+                               RgnNavigationContextReport* report) noexcept {
+    if (output)
+        *output = nullptr;
+    if (report) {
+        *report = {};
+        report->status = status;
+    }
+    return status;
+}
 }

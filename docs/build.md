@@ -11793,3 +11793,70 @@ ou contextes de navigation. Ni façade FFM typée Java, ni réparation incrémen
 personnalisée, ni preuve physique/coordination ne sont qualifiées par ce lot.
 Backlog global inchangé **17/22**. [Contrat](kernel.md#static-search-registry-transport),
 [décisions et sources](architecture.md#static-search-registry-transport).
+
+<a id="navigation-search-registry"></a>
+## Qualification du registre dans les chaînes C — T172 P39.3
+
+Le 11 novembre 2026, **39/39 tests ciblés passent sur Windows et 39/39 sur
+Linux**, dans les arbres existants. Six cibles reconstruites :
+rgn_java_navigation_context_contract, rgn_java_source_composition_contract,
+rgn_java_section_request_contract, rgn_java_search_query_contract,
+rgn_java_steering_registry_contract et rgn_java_contract. Filtre CTest :
+
+```text
+^rgn[.]java-((context|composition|section-request)-|search-(query|registry)-|steering-registry-)
+```
+
+Six nouvelles entrées couvrent cinq catégories de contexte enregistré
+(journeys, ownership, resources, epochs, keys) et le parcours mixte enregistré.
+Les 33 régressions sont les cinq contextes intégrés, huit compositions, cinq
+résolutions de sections, dix recherches query/registry et cinq usages du
+registre de steering. Les deux derniers groupes vérifient aussi la garde
+commune modifiée. Aucune campagne générale kernel, Studio ou JVM.
+
+L'extension test.native délègue à l'A* natif par les vues de source C, dans le
+workspace du query parent. Elle ne connaît ni coordonnées de fixture ni chemin
+précalculé. Les compteurs prouvent create/advance/copy et la destruction des
+états. Chaque delta de travail du solveur est chargé au grant original avant
+publication ; les requêtes de source sont déjà comptées par le service natif.
+
+Les clés commune, profil et routing sont consommées par les parcours statiques
+Ground/Volume, jusqu'aux commandes, reçus et arrivée au repos. Les ouvertures
+réparables conservent leur LPA* distinct et atteignent aussi l'arrivée. La
+composition Ground–Volume–Ground est exécutée pour deux corps, en statique et
+en session. L'hôte intègre les accélérations affines des phases cubiques ; il
+déduit ses contacts des deux plateformes géométriques. Les poses/vitesses des
+reçus ne copient ni cible ni échantillon de position du plan. Ce banc analytique
+ne remplace pas une qualification de physique Minecraft ou d'un autre moteur.
+
+Les refus de fermeture du registre/contexte/demande vivant sont vérifiés.
+Révisions, mauvais thread, callbacks réentrants, mémoire et budgets exacts ou
+insuffisants gardent leurs refus. La requête de clé statique conserve la branche
+réparation et son origine. Cap de clé insuffisant, enum/clé simultanés et droit
+STRATEGY absent sont refusés ; le dernier cas ne consomme aucun crédit. Une clé
+inconnue se compose comme valeur, puis refuse Unsupported à l'ouverture sans
+plan ni appel à une factory de repli. Les trois créateurs refusent un registre
+null avant préparation, avec sorties remises à zéro.
+
+Échec corrigé : la première composition enregistrée désarmait la garde de
+l'appel extérieur après une garde interne. L'assertion de refus réentrant
+dans le validateur physique reste active et passe après restauration de l'état
+précédent. Autre échec : lancement sans PATH MinGW bloqué avant le test ; les
+imports DLL ont été inspectés et ce processus identifié a été arrêté. CTest
+transmet maintenant le répertoire du compilateur aux seuls processus de test.
+Le lot Windows final passe depuis un PATH parent limité à Windows et System32,
+sans DLL copiée, modification de PATH utilisateur ou liaison statique nouvelle.
+Ce contrôle ne change pas le contrat d'un lancement direct hors CTest.
+
+clang-format épinglé 22.1.8 : **496 fichiers possédés, zéro à formater** après
+write/check. Audit par bases de compilation Linux existantes : **14 fichiers
+modifiés couverts, zéro non analysé, zéro diagnostic** ; 482 autres fichiers
+hors audit. Les arbres et SDK existants sont réutilisés. Aucune collecte runtime
+implicite ni gain CPU revendiqué. Les objets VM/hôtes, métadonnées d'allocateur
+et contrôleurs conservent leurs scopes mémoire distincts.
+
+Limites : le protocole n'établit pas l'optimalité d'une extension arbitraire.
+La génération FFM/façade Java de ces factories et leur sélection dans ses
+chaînes restent à faire ; la réparation personnalisée demeure distincte.
+Le backlog global reste **17/22**. [Contrat](kernel.md#navigation-search-registry),
+[choix, alternatives et sources](architecture.md#navigation-search-registry).

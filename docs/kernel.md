@@ -14438,6 +14438,45 @@ Sa copie est atomique et vérifie forme, coûts publiés et but terminal ; les
 arcs, l'objectif exact et l'optimalité restent des obligations de l'extension.
 Aucune autorité de mouvement n'est créée. destroy ne doit pas lever ; ses
 violations C++ sont comptées dans retirementFailures sans nouveau callback.
-Le raccord aux profils/contextes et la façade Java restent à implémenter.
+Le [raccord aux profils/contextes](#navigation-search-registry) complète ce
+service ; la façade Java des factories reste à implémenter.
 [Décisions](architecture.md#static-search-registry-transport),
 [qualification bornée](build.md#static-search-registry-transport).
+
+<a id="navigation-search-registry"></a>
+## Recherche personnalisée dans les contextes et profils C — T172 P39.3
+
+Les créateurs GroundWithSearchRegistry, VolumeWithSearchRegistry et
+CompositionWithSearchRegistry capturent un vrai registre statique partagé.
+Les anciennes entrées continuent de choisir les modes intégrés. Le handle
+doit être vivant sur son thread propriétaire pendant la création ; contexte,
+demande et plan gardent ensuite leurs propriétaires natifs. La fermeture
+du registre est refusée pendant cette détention. Les callbacks/userdata hôtes
+doivent rester valides jusqu'à sa fermeture réussie.
+
+NavigationProfileComposition.search garde son choix extensible existant.
+AssembleWithSearchKeys accepte en plus common/profile par descripteur de
+section ; ResolveSectionsWithSearchKey expose le même choix à une requête.
+Les clés sont copiées sous caps/crédits, avec les mêmes révisions et origines.
+Clé et enum stratégie dans la même section sont exclusifs, comme clé et bloc
+incremental. La surcharge requiert le droit externe STRATEGY ; elle conserve
+le choix de réparation séparé du profil. Un profil ne contient pas de fonction
+de recherche. Une clé inconnue est refusée à sa consommation sans fallback.
+
+Le test d'extension délègue à l'A* C++ existant au travers des vues C de source,
+avec un workspace fourni par le parent. Son ledger local débite chaque delta
+au grant de production avant publication ; il ne renouvelle aucun budget.
+Il exerce les providers réels et la préparation physique commune, puis les
+commandes et reçus observés Ground, Volume et Ground–Volume–Ground. Aucun
+nouvel algorithme ni graphe n'est implémenté dans le binding ou le test.
+
+Les scopes internes du registre conservent désormais la garde de l'appel
+extérieur. Le validateur physique du parcours mixte vérifie le refus réentrant
+après retour de la factory, avant admission. La copie/destruction de la garde
+ne peut pas désarmer un appel vivant.
+
+Limites : l'extension arbitraire reste responsable de son objectif/coût et de
+son optimalité. Found ne donne ni mouvement ni permission d'admission. Le
+lot ne qualifie pas la façade Java personnalisée, la réparation extensible
+ou la coordination globale. [Décisions et sources](architecture.md#navigation-search-registry),
+[preuves ciblées](build.md#navigation-search-registry).

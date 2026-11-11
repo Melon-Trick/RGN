@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
+#include "search_factory_fixture.h"
 #include "oriented_following_contract.h"
 #include <math.h>
 #include <stdio.h>
@@ -19,6 +20,10 @@ static void check(int valid, int line) {
     }
 }
 #define REQUIRE(value) check((value), __LINE__)
+static RgnTestSearchFactory* selectedFactory;
+static unsigned selectedRole;
+static uint32_t keyPermission = rgnProfileRequestStrategy;
+static const RgnSearchKey selectedSearch = {"test.native", 11};
 typedef struct Host {
     uint64_t samples, classifications, validations;
     RgnStatus validation;
@@ -121,6 +126,29 @@ static RgnStatus create(int flying,
                         const RgnNavigationContextLimits* caps,
                         RgnNavigationContext** context,
                         RgnNavigationContextReport* report) {
+    if (selectedFactory) {
+        RgnSearchRegistry* registry = rgnTestSearchRegistry(selectedFactory);
+        return flying ? rgnNavigationContextVolumeWithSearchRegistry(registry,
+                                                                     &worldRevision,
+                                                                     &volume,
+                                                                     &variant,
+                                                                     1,
+                                                                     classify,
+                                                                     host,
+                                                                     caps,
+                                                                     context,
+                                                                     report)
+                      : rgnNavigationContextGroundWithSearchRegistry(registry,
+                                                                     &ground,
+                                                                     &groundSource,
+                                                                     triangles,
+                                                                     2,
+                                                                     sample,
+                                                                     host,
+                                                                     caps,
+                                                                     context,
+                                                                     report);
+    }
     if (flying)
         return rgnNavigationContextVolume(
             &worldRevision, &volume, &variant, 1, classify, host, caps, context, report);
@@ -169,7 +197,47 @@ profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* o
     const RgnNavigationRepairSettings repair = {{202, 1}, rgnLpaStar, 0, 1 << 20, 128};
     RgnNavigationProfile* result = NULL;
     uint64_t work = 0;
-    if (unknownRepair) {
+    if (selectedFactory && !unknownRepair && !orientation) {
+        const RgnNamedProfileMove entry = {.entry = move};
+        const RgnNavigationSections empty = {0};
+        const RgnNavigationProfileSections layer = {&empty, 128, 0, 0};
+        const RgnNavigationProfileOptions options = {.repair = &repair,
+                                                     .configuration =
+                                                         selectedRole == 1 ? &layer : NULL,
+                                                     .allowedRequestSections = keyPermission};
+        const RgnNavigationSearchSelection search = {{selectedSearch.data, selectedSearch.bytes},
+                                                     input.searchStates,
+                                                     input.queueEntries,
+                                                     input.searchBytes};
+        const RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                             .effective = {200, 2},
+                                                             .capture = {8192, 8, 8, 8, 8, 65536},
+                                                             .setup = {4096, 8, 65536},
+                                                             .maximumStrategyKeyBytes = 128,
+                                                             .search = selectedRole == 2 ? &search
+                                                                                         : NULL};
+        const RgnNavigationProfileAssembly assembly = {.input = &input,
+                                                       .catalogue = &entry,
+                                                       .catalogueCount = 1,
+                                                       .selection = &move.key,
+                                                       .selectionCount = 1,
+                                                       .options = &options,
+                                                       .common = selectedRole == 0 ? &layer : NULL,
+                                                       .composition = &composition};
+        const RgnNavigationProfileSearchKeys keys = {selectedRole == 0 ? &selectedSearch : NULL,
+                                                     selectedRole == 1 ? &selectedSearch : NULL};
+        RgnNavigationCompositionReport report;
+        REQUIRE(rgnNavigationProfileAssembleWithSearchKeys(
+                    &assembly, NULL, NULL, &keys, &result, &report)
+                    == rgnReady
+                && result);
+        RgnNavigationSectionInfo info;
+        REQUIRE(rgnNavigationProfileInspectSections(result, 0, &info) == rgnReady
+                && info.strategy.bytes == selectedSearch.bytes
+                && !memcmp(info.strategy.data, selectedSearch.data, selectedSearch.bytes));
+        REQUIRE((info.origins.profile & rgnProfileRequestStrategy)
+                == (selectedRole ? rgnProfileRequestStrategy : 0));
+    } else if (unknownRepair) {
         const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationRepairSelection selected = {
             {"host.missing", 12}, {202, 1}, 1 << 20, 128};
@@ -313,6 +381,8 @@ static void ownership(void) {
     RgnNavigationContext* context = NULL;
     RgnNavigationContextReport setup;
     REQUIRE(create(0, &host, &limits, &context, &setup) == rgnReady);
+    if (selectedFactory)
+        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnAuthorityUnresolved);
     RgnAgentRequest* request = agent(context, &host, 0, 0);
 #ifdef _WIN32
     HANDLE thread = CreateThread(NULL, 0, wrongThread, request, 0, NULL);
@@ -909,8 +979,128 @@ static void orientedCases(int category) {
             REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
         }
 }
+static void registeredCases(const char* category) {
+    selectedFactory = rgnTestSearchCreate();
+    REQUIRE(selectedFactory != NULL);
+    if (!strcmp(category, "journeys")) {
+        for (selectedRole = 0; selectedRole < 3; ++selectedRole)
+            journeys();
+        const RgnTestSearchCounts counts = rgnTestSearchCounts(selectedFactory);
+        REQUIRE(counts.created >= 6 && counts.advanced && counts.copied >= 6
+                && counts.destroyed == counts.created);
+    } else if (!strcmp(category, "ownership")) {
+        ownership();
+        const RgnTestSearchCounts counts = rgnTestSearchCounts(selectedFactory);
+        REQUIRE(counts.created && counts.destroyed == counts.created);
+    } else if (!strcmp(category, "epochs")) {
+        epochs();
+    } else if (!strcmp(category, "resources")) {
+        resources();
+    } else if (!strcmp(category, "keys")) {
+        RgnNavigationContext* invalidContext = (RgnNavigationContext*)(uintptr_t)1;
+        RgnNavigationContextReport invalidReport;
+        REQUIRE(rgnNavigationContextGroundWithSearchRegistry(
+                    NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, &invalidContext, &invalidReport)
+                    == rgnInvalid
+                && !invalidContext && invalidReport.status == rgnInvalid && !invalidReport.work);
+        invalidContext = (RgnNavigationContext*)(uintptr_t)1;
+        REQUIRE(rgnNavigationContextVolumeWithSearchRegistry(
+                    NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, &invalidContext, &invalidReport)
+                    == rgnInvalid
+                && !invalidContext && invalidReport.status == rgnInvalid && !invalidReport.work);
+        invalidContext = (RgnNavigationContext*)(uintptr_t)1;
+        REQUIRE(rgnNavigationContextCompositionWithSearchRegistry(
+                    NULL, NULL, NULL, &invalidContext, &invalidReport)
+                    == rgnInvalid
+                && !invalidContext && invalidReport.status == rgnInvalid && !invalidReport.work);
+        for (selectedRole = 0; selectedRole < 3; ++selectedRole) {
+            RgnNavigationProfile* parent = profile(0, 0);
+            const RgnNavigationRequest request = {.revision = {300, 1}, .repairRevision = {301, 1}};
+            const RgnNavigationSections empty = {0};
+            RgnNavigationSectionLimits caps = {
+                .movement = {.navigation = {CREDITS, 128, 8, 128, 8, 0},
+                             .inputBytes = 8192,
+                             .movementBytes = 65536}};
+            RgnSearchKey key = {"rgn.dijkstra", 12};
+            RgnNavigationProfile* child = NULL;
+            RgnNavigationSectionReport report;
+            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
+                        parent, &request, &empty, NULL, &caps, NULL, 0, &key, &child, &report)
+                        == rgnReady
+                    && child);
+            RgnNavigationSectionInfo info;
+            REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady
+                    && info.strategy.bytes == 12 && !memcmp(info.strategy.data, "rgn.dijkstra", 12)
+                    && (info.origins.request & rgnProfileRequestStrategy));
+            REQUIRE(rgnNavigationProfileInspectSections(child, 1, &info) == rgnReady
+                    && info.strategy.bytes == 11 && !memcmp(info.strategy.data, "rgn.lpastar", 11));
+            REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+            child = NULL;
+            caps.movement.navigation.maximumStrategyKeyBytes = 1;
+            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
+                        parent, &request, &empty, NULL, &caps, NULL, 0, &key, &child, &report)
+                        == rgnMemoryLimit
+                    && !child);
+            caps.movement.navigation.maximumStrategyKeyBytes = 128;
+            const uint32_t legacy = rgnAStar;
+            RgnNavigationSections duplicate = {.strategy = &legacy};
+            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
+                        parent, &request, &duplicate, NULL, &caps, NULL, 0, &key, &child, &report)
+                        == rgnInvalid
+                    && !child);
+            const RgnSearchKey absent = {"test.missing", 12};
+            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
+                        parent, &request, &empty, NULL, &caps, NULL, 0, &absent, &child, &report)
+                        == rgnReady
+                    && child);
+            Host host = {0};
+            RgnNavigationContext* context = NULL;
+            RgnNavigationContextReport captured;
+            REQUIRE(create(0, &host, &limits, &context, &captured) == rgnReady);
+            RgnAgentRequest* demand = agent(context, &host, 0, 0);
+            REQUIRE(rgnAgentRequestUsingProfile(demand, child) == rgnReady);
+            REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+            child = NULL;
+            const RgnTestSearchCounts before = rgnTestSearchCounts(selectedFactory);
+            RgnPlan* plan = NULL;
+            RgnPlanReport refused;
+            REQUIRE(rgnAgentRequestOpen(demand, &requestRevision, CREDITS, &plan, &refused)
+                        == rgnUnsupported
+                    && !plan);
+            REQUIRE(rgnTestSearchCounts(selectedFactory).created == before.created);
+            REQUIRE(rgnAgentRequestDestroy(demand) == rgnReady
+                    && rgnNavigationContextDestroy(context) == rgnReady);
+            REQUIRE(rgnNavigationProfileDestroy(parent) == rgnReady);
+        }
+        keyPermission = 0;
+        selectedRole = 0;
+        RgnNavigationProfile* parent = profile(0, 0);
+        RgnNavigationProfile* child = NULL;
+        const RgnNavigationRequest request = {.revision = {300, 1}, .repairRevision = {301, 1}};
+        const RgnNavigationSections empty = {0};
+        const RgnNavigationSectionLimits caps = {
+            .movement = {.navigation = {CREDITS, 128, 8, 128, 8, 0},
+                         .inputBytes = 8192,
+                         .movementBytes = 65536}};
+        RgnNavigationSectionReport report;
+        REQUIRE(
+            rgnNavigationProfileResolveSectionsWithSearchKey(
+                parent, &request, &empty, NULL, &caps, NULL, 0, &selectedSearch, &child, &report)
+                == rgnRefused
+            && !child && !report.movement.navigation.work);
+        REQUIRE(rgnNavigationProfileDestroy(parent) == rgnReady);
+        keyPermission = rgnProfileRequestStrategy;
+    } else
+        REQUIRE(0);
+    REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
+    selectedFactory = NULL;
+}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    if (!strncmp(argv[1], "registry-", 9)) {
+        registeredCases(argv[1] + 9);
+        return 0;
+    }
     if (!strncmp(argv[1], "stop-", 5)) {
         const char* categories[] = {"proof", "ownership", "journeys", "resources", "epochs"};
         int found = 0;

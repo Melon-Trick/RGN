@@ -5207,3 +5207,74 @@ protocole ; à la revue, le [draft C++ monotonic_buffer_resource](https://eel.is
 confirme la libération groupée et l'absence de free individuel. Aucun code repris.
 [Contrat](kernel.md#static-search-registry-transport),
 [preuves et limites](build.md#static-search-registry-transport).
+
+<a id="navigation-search-registry"></a>
+## Registre statique capturé et clés de profil — T172 P39.3
+
+U05/U25 demandent les stratégies extensibles dans les mêmes chaînes natives
+et bindings. L'ouverture directe C des factories ne suffisait pas : le helper
+de capture installait toujours les modes intégrés, et les sections de profil
+convertissaient seulement un enum. Le builder C++ possédait déjà les contrats
+nécessaires. Aucun nouveau moteur ou résolveur n'est ajouté.
+
+Les trois créations additives Ground/Volume/Composition WithSearchRegistry
+acquièrent shareRegistry avant leur garde d'entrée, puis délèguent aux mêmes
+helpers de préparation/capture. Le contexte conserve l'alias partagé au vrai
+SearchRegistry ; demandes et plans conservent leurs propriétaires existants.
+Le registre refuse sa fermeture tant qu'il reste retenu. Les anciennes entrées
+gardent les modes intégrés. Pas de copie du graphe ou du registre par agent.
+
+RgnNavigationProfileComposition.search portait déjà une clé extensible : son
+raccord routing().search est conservé. AssembleWithSearchKeys ajoute seulement
+les deux rôles common/profile, et ResolveSectionsWithSearchKey le rôle request,
+dans le lecteur de sections canonique. Descripteurs, caps de clé, crédits,
+provenance et permissions continuent d'appartenir à leur couche. Enum et clé
+simultanés sont refusés ; une clé n'est pas un bloc incremental. Le droit
+externe STRATEGY est vérifié avant la lecture d'une surcharge. La résolution
+statique conserve la stratégie de réparation distincte. Les profils possèdent
+des valeurs, jamais les fonctions d'un solveur. Une clé inconnue ne sélectionne
+pas un autre algorithme.
+
+Les entrées restent additives sous ABI 11 : aucun ancien record n'est agrandi.
+Alternatives rejetées : un second format de profil, un registre global, un
+registre capturé dans le profil, mutation du contexte ou enum par extension.
+Partager la sélection est O(1), hors allocation et destruction du dernier
+owner ; copier K octets de clé est O(K) temps/stockage sous caps. Ce ne sont
+ni un quota mémoire total ni un gain CPU mesuré.
+
+Le premier parcours mixte a révélé une faute de la garde commune : une garde
+interne retirait le booléen de l'appel extérieur. CallGuard conserve maintenant
+son état précédent et le restaure au destructeur, avec copie interdite.
+L'appel public réentrant reste refusé ; les scopes internes imbriqués ne
+confèrent aucune permission. O(1) temps et stockage par scope, sans compteur
+à borner ni allocation. Retirer les gardes du registre aurait affaibli ses
+utilisations directes. La même assertion de refus dans le validateur du
+parcours mixte couvre désormais cette imbrication réelle.
+
+Sources indépendantes relues : [Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+pour les propriétaires/scopes RAII,
+[Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour les durées des upcalls et leurs appels natifs imbriqués,
+[Google AIP-180](https://google.aip.dev/180) pour distinguer compatibilités de
+source, transport et sémantique (analogie réseau, pas une preuve d'ABI C).
+La correction de garde utilise aussi le principe de restauration et de
+non-copie des [Boost.IO State Savers](https://www.boost.org/doc/libs/latest/libs/io/doc/html/io.html),
+sans dépendance Boost ni reprise de code. Ces sources motivent les choix ;
+les tests C doivent prouver les propriétaires et commandes physiques réels.
+
+Le passage du test de contexte à C++ requiert le runtime du compilateur pour
+son exécutable. Une relance CTest sans PATH MinGW s'est bloquée au chargement ;
+objdump confirme ses imports libgcc_s_seh-1.dll et libstdc++-6.dll. Les tests
+Windows/MinGW reçoivent désormais le répertoire du compilateur configuré via
+ENVIRONMENT_MODIFICATION. Pas de modification du PATH utilisateur, de copie
+de DLL ou de liaison statique supplémentaire par exécutable. Cette règle
+concerne CTest ; un lancement direct garde le contrat de son lanceur. Sources
+indépendantes : [CMake 3.23](https://cmake.org/cmake/help/v3.23/prop_test/ENVIRONMENT_MODIFICATION.html),
+[Microsoft DLL search order](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order),
+[GCC Link Options](https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html).
+
+Limites : le transport ne prouve pas l'optimalité d'une extension arbitraire.
+Source, coûts, candidats, validation du corps et admission restent obligatoires.
+La façade Java des factories et la réparation personnalisée demeurent ouvertes.
+[Contrat](kernel.md#navigation-search-registry),
+[qualification ciblée](build.md#navigation-search-registry).

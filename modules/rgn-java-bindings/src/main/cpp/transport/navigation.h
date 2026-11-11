@@ -4404,6 +4404,66 @@ RGN_JAVA_API RgnStatus rgnSearchWorkspaceAllocate(uint64_t token,
                                                   uint64_t alignment,
                                                   void**);
 
+/* Selected static registry is shared by the captured context and its users.
+ * A valid live handle on its owning thread is required during creation.
+ * Null/wrong-thread selections are errors; old creators use integrated modes. */
+RGN_JAVA_API RgnStatus
+rgnNavigationContextGroundWithSearchRegistry(const RgnSearchRegistry* registry,
+                                             const RgnGroundGeometryInput* input,
+                                             const RgnGroundProfileSource* source,
+                                             const RgnTriangle* triangles,
+                                             uint64_t triangleCount,
+                                             RgnGroundSample sampler,
+                                             void* user,
+                                             const RgnNavigationContextLimits* limits,
+                                             RgnNavigationContext** output,
+                                             RgnNavigationContextReport* report);
+RGN_JAVA_API RgnStatus
+rgnNavigationContextVolumeWithSearchRegistry(const RgnSearchRegistry* registry,
+                                             const RgnRevision* source,
+                                             const RgnVolumeRegionInput* input,
+                                             const RgnVolumeVariant* variants,
+                                             uint64_t variantCount,
+                                             RgnVolumeClassify classify,
+                                             void* user,
+                                             const RgnNavigationContextLimits* limits,
+                                             RgnNavigationContext** output,
+                                             RgnNavigationContextReport* report);
+RGN_JAVA_API RgnStatus
+rgnNavigationContextCompositionWithSearchRegistry(const RgnSearchRegistry* registry,
+                                                  const RgnNavigationSourceComposition* input,
+                                                  const RgnNavigationContextLimits* limits,
+                                                  RgnNavigationContext** output,
+                                                  RgnNavigationContextReport* report);
+
+/* Pure strategy values in explicit common/profile roles. Their corresponding
+ * section descriptor supplies the key cap; no registry/callback is retained. */
+typedef struct RgnNavigationProfileSearchKeys {
+    const RgnSearchKey* common;
+    const RgnSearchKey* profile;
+} RgnNavigationProfileSearchKeys;
+
+/* Keys and legacy enum strategy are exclusive within each section. Null keys
+ * preserve legacy behavior. Requests still need the external STRATEGY grant. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* assembly,
+                                           const RgnProfileMovementExtensions* extensions,
+                                           const RgnNavigationProfilePolicies* inputPolicies,
+                                           const RgnNavigationProfileSearchKeys* searchKeys,
+                                           RgnNavigationProfile** profile,
+                                           RgnNavigationCompositionReport* report);
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationProfile* parent,
+                                                 const RgnNavigationRequest* navigation,
+                                                 const RgnNavigationSections* sections,
+                                                 const RgnMovementRequest* movements,
+                                                 const RgnNavigationSectionLimits* limits,
+                                                 const RgnSteeringChoice* choice,
+                                                 uint32_t useFollowingProgram,
+                                                 const RgnSearchKey* strategy,
+                                                 RgnNavigationProfile** profile,
+                                                 RgnNavigationSectionReport* report);
+
 #ifdef __cplusplus
 }
 #endif

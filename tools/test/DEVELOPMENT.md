@@ -1,5 +1,21 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.3, construire rgn_java_navigation_context_contract,
+rgn_java_source_composition_contract et rgn_java_section_request_contract.
+Cibler les cinq rgn.java-context-registry-{journeys,ownership,resources,epochs,keys}
+et rgn.java-composition-registry, puis les régressions directes
+rgn.java-context-{journeys,ownership,resources,epochs,values},
+rgn.java-composition-* et rgn.java-section-request-* présentes dans CTest.
+L'extension de test délègue à A* natif par les vues de source C ; vérifier
+les callbacks réels, les propriétaires, les clés commune/profil/requête,
+les permissions et les commandes/reçus des parcours admis. Utiliser les
+arbres Windows/Linux existants, format et audit ciblé. Ce raccord C ne
+qualifie pas la façade Java des stratégies personnalisées.
+La correction de CallGuard touche aussi les callbacks déjà exposés : rejouer
+les dix rgn.java-search-{query,registry}-* et les cinq
+rgn.java-steering-registry-* après reconstruction de leurs deux cibles.
+Scope final : 39 tests C par OS ; pas de campagne kernel/Studio/JVM générale.
+
 Pour P39.2, reconstruire rgn_java_search_query_contract et cibler les cinq
 rgn.java-search-registry-{search,validity,resources,ownership,publication}
 ainsi que les cinq rgn.java-search-query-* existants. Vérifier le vrai cycle

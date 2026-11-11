@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_context.h"
+#include "search_query.h"
 #include "navigation_profile.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
@@ -328,10 +329,12 @@ void add(uint64_t& value, std::size_t count) {
 }
 }
 
-RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition* input,
-                                          const RgnNavigationContextLimits* limits,
-                                          RgnNavigationContext** output,
-                                          RgnNavigationContextReport* report) {
+namespace {
+RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
+                             const RgnNavigationContextLimits* limits,
+                             RgnNavigationContext** output,
+                             RgnNavigationContextReport* report,
+                             std::shared_ptr<const SearchRegistry> search) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
@@ -379,8 +382,13 @@ RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition* 
         }
         NavigationBuilder builder;
         builder.composition(draft.value);
-        status = captureNavigationContext(
-            builder, *limits, work, output, *report, input->ground ? sizeof(BodySamplers) : 0);
+        status = captureNavigationContext(builder,
+                                          *limits,
+                                          work,
+                                          output,
+                                          *report,
+                                          input->ground ? sizeof(BodySamplers) : 0,
+                                          std::move(search));
     } catch (Failure failure) {
         status = failure.status;
     } catch (const std::bad_alloc&) {
@@ -390,6 +398,28 @@ RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition* 
     }
     report->work = work.used();
     return report->status = status;
+}
+}
+RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition* input,
+                                          const RgnNavigationContextLimits* limits,
+                                          RgnNavigationContext** output,
+                                          RgnNavigationContextReport* report) {
+    return compositionContext(input, limits, output, report, {});
+}
+RgnStatus
+rgnNavigationContextCompositionWithSearchRegistry(const RgnSearchRegistry* registry,
+                                                  const RgnNavigationSourceComposition* input,
+                                                  const RgnNavigationContextLimits* limits,
+                                                  RgnNavigationContext** output,
+                                                  RgnNavigationContextReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output || !report)
+        return rgnInvalid;
+    std::shared_ptr<const SearchRegistry> selected;
+    if (const auto status = search_wire::shareRegistry(registry, selected); status != rgnReady)
+        return refuseContext(status, output, report);
+    return compositionContext(input, limits, output, report, std::move(selected));
 }
 
 RgnStatus rgnPlanSourceComposition(const RgnPlan* plan,

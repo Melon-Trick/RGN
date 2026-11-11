@@ -86,6 +86,8 @@ const RgnNamedNavigationMove& namedMove(const RgnNamedProfileMove& entry) noexce
 struct ProfilePolicies {
     std::optional<NavigationRoutingDomains> common, profile;
     uint32_t followingProgramLayers{};
+    const RgnSearchKey* commonSearch{};
+    const RgnSearchKey* profileSearch{};
 };
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::ground) == rgnRoutingGround);
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::volume) == rgnRoutingVolume);
@@ -273,7 +275,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     const auto* common = assembly ? assembly->common : nullptr;
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty()
-        && !(common && common->values && (common->values->strategy || common->values->incremental)))
+        && !(common && common->values
+             && (common->values->strategy || common->values->incremental || policies.commonSearch)))
         return rgnInvalid;
     const auto repairStrategy =
         repair ? incrementalStrategyKey(repair->strategy) : std::string_view{};
@@ -393,7 +396,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                 converted,
                 work,
                 assembly->commonChoice,
-                policies.followingProgramLayers & rgnFollowingProgramCommon);
+                policies.followingProgramLayers & rgnFollowingProgramCommon,
+                policies.commonSearch);
             status != rgnReady)
             return status;
         // Fixed typed common blocks: O(1) assembly over the shared decoder.
@@ -460,7 +464,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                                    profileValues,
                                    work,
                                    profileChoice,
-                                   policies.followingProgramLayers & rgnFollowingProgramProfile);
+                                   policies.followingProgramLayers & rgnFollowingProgramProfile,
+                                   policies.profileSearch);
         if (status != rgnReady)
             return status;
         maximumKeyBytes = sectionLimits.maximumStrategyKeyBytes;
@@ -917,6 +922,16 @@ rgnNavigationProfileAssembleWithPolicies(const RgnNavigationProfileAssembly* ass
                                          const RgnNavigationProfilePolicies* inputPolicies,
                                          RgnNavigationProfile** profile,
                                          RgnNavigationCompositionReport* report) {
+    return rgnNavigationProfileAssembleWithSearchKeys(
+        assembly, extensions, inputPolicies, nullptr, profile, report);
+}
+RgnStatus
+rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* assembly,
+                                           const RgnProfileMovementExtensions* extensions,
+                                           const RgnNavigationProfilePolicies* inputPolicies,
+                                           const RgnNavigationProfileSearchKeys* searchKeys,
+                                           RgnNavigationProfile** profile,
+                                           RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -960,6 +975,10 @@ rgnNavigationProfileAssembleWithPolicies(const RgnNavigationProfileAssembly* ass
     const auto layers = selected.followingProgramLayers;
     const bool valid =
         validProfileOptions(options, policy)
+        && (!searchKeys
+            || ((!searchKeys->common || (assembly->common && assembly->common->values))
+                && (!searchKeys->profile
+                    || (options->configuration && options->configuration->values))))
         && !(options->repair && composition && composition->repair)
         && (composition
             || (!assembly->common && !assembly->commonChoice && !assembly->additions
@@ -977,7 +996,9 @@ rgnNavigationProfileAssembleWithPolicies(const RgnNavigationProfileAssembly* ass
         selected.profileDomains
             ? std::optional{static_cast<NavigationRoutingDomains>(selected.profileDomains)}
             : std::nullopt,
-        layers};
+        layers,
+        searchKeys ? searchKeys->common : nullptr,
+        searchKeys ? searchKeys->profile : nullptr};
     const auto status = createProfile(
         valid ? assembly->input : nullptr,
         assembly->catalogue,

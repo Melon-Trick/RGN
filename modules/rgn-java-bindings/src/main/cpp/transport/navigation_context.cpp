@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include "navigation_context.h"
+#include "search_query.h"
 #include "navigation_stop.h"
 #include <limits>
 
@@ -67,11 +68,12 @@ RgnStatus rgn_java::captureNavigationContext(NavigationBuilder& builder,
                                              WorkBudget& work,
                                              RgnNavigationContext** output,
                                              RgnNavigationContextReport& report,
-                                             std::size_t extraControlBytes) {
-    // One shared pair of built-in registries per captured setup, O(1) owners.
+                                             std::size_t extraControlBytes,
+                                             std::shared_ptr<const SearchRegistry> search) {
+    // One shared static registry (selected or integrated) and repair registry, O(1) owners.
     // Kernel capture accounts V variant payload once; geometry/registry/control
     // allocations and host retirement costs are separate, never per-agent copies.
-    builder.search(std::make_shared<const SearchRegistry>())
+    builder.search(search ? std::move(search) : std::make_shared<const SearchRegistry>())
         .repair(std::make_shared<const IncrementalSearchRegistry>());
     auto captured = builder.capture({limits.maximumChoices,
                                      limits.maximumDurations,
@@ -188,15 +190,17 @@ RgnStatus orientationStatus(const AgentData& data, bool repair) noexcept {
     return frame == data.orientationFrame ? rgnReady : rgnStale;
 }
 }
-RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
-                                     const RgnGroundProfileSource* source,
-                                     const RgnTriangle* triangles,
-                                     uint64_t triangleCount,
-                                     RgnGroundSample sampler,
-                                     void* user,
-                                     const RgnNavigationContextLimits* limits,
-                                     RgnNavigationContext** output,
-                                     RgnNavigationContextReport* report) {
+namespace {
+RgnStatus contextGround(const RgnGroundGeometryInput* input,
+                        const RgnGroundProfileSource* source,
+                        const RgnTriangle* triangles,
+                        uint64_t triangleCount,
+                        RgnGroundSample sampler,
+                        void* user,
+                        const RgnNavigationContextLimits* limits,
+                        RgnNavigationContext** output,
+                        RgnNavigationContextReport* report,
+                        std::shared_ptr<const SearchRegistry> search) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
@@ -230,7 +234,8 @@ RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
                                                            RgnVec3{}),
                                {source->edgeSpacing, source->projectionDistance},
                                {source->sourceStates, source->sourceBytes});
-                status = captureNavigationContext(builder, *limits, work, output, *report);
+                status = captureNavigationContext(
+                    builder, *limits, work, output, *report, 0, std::move(search));
             }
         }
     } catch (const std::bad_alloc&) {
@@ -241,15 +246,59 @@ RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
     report->work = work.used();
     return report->status = status;
 }
-RgnStatus rgnNavigationContextVolume(const RgnRevision* source,
-                                     const RgnVolumeRegionInput* input,
-                                     const RgnVolumeVariant* variants,
-                                     uint64_t variantCount,
-                                     RgnVolumeClassify classify,
+}
+RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
+                                     const RgnGroundProfileSource* source,
+                                     const RgnTriangle* triangles,
+                                     uint64_t triangleCount,
+                                     RgnGroundSample sampler,
                                      void* user,
                                      const RgnNavigationContextLimits* limits,
                                      RgnNavigationContext** output,
                                      RgnNavigationContextReport* report) {
+    return contextGround(
+        input, source, triangles, triangleCount, sampler, user, limits, output, report, {});
+}
+RgnStatus rgnNavigationContextGroundWithSearchRegistry(const RgnSearchRegistry* registry,
+                                                       const RgnGroundGeometryInput* input,
+                                                       const RgnGroundProfileSource* source,
+                                                       const RgnTriangle* triangles,
+                                                       uint64_t triangleCount,
+                                                       RgnGroundSample sampler,
+                                                       void* user,
+                                                       const RgnNavigationContextLimits* limits,
+                                                       RgnNavigationContext** output,
+                                                       RgnNavigationContextReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output || !report)
+        return rgnInvalid;
+    std::shared_ptr<const SearchRegistry> selected;
+    if (const auto status = search_wire::shareRegistry(registry, selected); status != rgnReady)
+        return refuseContext(status, output, report);
+    return contextGround(input,
+                         source,
+                         triangles,
+                         triangleCount,
+                         sampler,
+                         user,
+                         limits,
+                         output,
+                         report,
+                         std::move(selected));
+}
+
+namespace {
+RgnStatus contextVolume(const RgnRevision* source,
+                        const RgnVolumeRegionInput* input,
+                        const RgnVolumeVariant* variants,
+                        uint64_t variantCount,
+                        RgnVolumeClassify classify,
+                        void* user,
+                        const RgnNavigationContextLimits* limits,
+                        RgnNavigationContext** output,
+                        RgnNavigationContextReport* report,
+                        std::shared_ptr<const SearchRegistry> search) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
@@ -288,7 +337,8 @@ RgnStatus rgnNavigationContextVolume(const RgnRevision* source,
                     std::shared_ptr<Volume>(std::move(built.volume)),
                     converted,
                     {input->sourceBytes, input->sourceScratchBytes, input->proposalsPerState});
-                status = captureNavigationContext(builder, *limits, work, output, *report);
+                status = captureNavigationContext(
+                    builder, *limits, work, output, *report, 0, std::move(search));
             }
         }
     } catch (const std::bad_alloc&) {
@@ -299,6 +349,48 @@ RgnStatus rgnNavigationContextVolume(const RgnRevision* source,
     report->work = work.used();
     return report->status = status;
 }
+}
+RgnStatus rgnNavigationContextVolume(const RgnRevision* source,
+                                     const RgnVolumeRegionInput* input,
+                                     const RgnVolumeVariant* variants,
+                                     uint64_t variantCount,
+                                     RgnVolumeClassify classify,
+                                     void* user,
+                                     const RgnNavigationContextLimits* limits,
+                                     RgnNavigationContext** output,
+                                     RgnNavigationContextReport* report) {
+    return contextVolume(
+        source, input, variants, variantCount, classify, user, limits, output, report, {});
+}
+RgnStatus rgnNavigationContextVolumeWithSearchRegistry(const RgnSearchRegistry* registry,
+                                                       const RgnRevision* source,
+                                                       const RgnVolumeRegionInput* input,
+                                                       const RgnVolumeVariant* variants,
+                                                       uint64_t variantCount,
+                                                       RgnVolumeClassify classify,
+                                                       void* user,
+                                                       const RgnNavigationContextLimits* limits,
+                                                       RgnNavigationContext** output,
+                                                       RgnNavigationContextReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output || !report)
+        return rgnInvalid;
+    std::shared_ptr<const SearchRegistry> selected;
+    if (const auto status = search_wire::shareRegistry(registry, selected); status != rgnReady)
+        return refuseContext(status, output, report);
+    return contextVolume(source,
+                         input,
+                         variants,
+                         variantCount,
+                         classify,
+                         user,
+                         limits,
+                         output,
+                         report,
+                         std::move(selected));
+}
+
 RgnStatus rgnNavigationContextDestroy(RgnNavigationContext* context) {
     if (const auto status = accessContext(context); status != rgnReady)
         return status;

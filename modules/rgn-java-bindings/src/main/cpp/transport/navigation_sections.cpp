@@ -144,8 +144,9 @@ rgn_java::navigationSectionOrigins(const NavigationConfiguration& config) noexce
 }
 
 uint32_t rgn_java::requestedSections(const RgnNavigationSections& input,
-                                     const RgnSteeringChoice* choice) noexcept {
-    return (input.strategy ? rgnProfileRequestStrategy : 0)
+                                     const RgnSteeringChoice* choice,
+                                     const RgnSearchKey* strategy) noexcept {
+    return (input.strategy || strategy ? rgnProfileRequestStrategy : 0)
            | (input.checks ? rgnProfileRequestChecks : 0)
            | (input.sequence ? rgnProfileRequestSequence : 0)
            | (input.execution ? rgnProfileRequestExecution : 0)
@@ -163,18 +164,30 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
                                            NavigationOverrides& output,
                                            WorkBudget& work,
                                            const RgnSteeringChoice* choice,
-                                           bool useFollowingProgram) {
+                                           bool useFollowingProgram,
+                                           const RgnSearchKey* strategy) {
     // Ten optional descriptors: O(1) fixed conversion, plus the charged
     // following key/smoothing chain costs. Inputs borrow scalars and spans only
     // until resolution; the kernel owns published settings and immutable tables.
-    if ((choice && input.steeringRecipe)
+    if ((strategy && (input.strategy || input.incremental)) || (choice && input.steeringRecipe)
         || (useFollowingProgram
             && (!input.following || input.following->strategy.data
                 || input.following->strategy.bytes)))
         return rgnInvalid;
-    if (!work.consume(std::popcount(requestedSections(input, choice))))
+    if (!work.consume(std::popcount(requestedSections(input, choice, strategy))))
         return rgnWorkLimit;
-    if (input.strategy) {
+    if (strategy) {
+        std::string_view key;
+        if (const auto status =
+                profileKey({strategy->data, strategy->bytes}, limits.maximumStrategyKeyBytes, key);
+            status != rgnReady)
+            return status;
+        // K key bytes: bounded O(K) conversion/copy. The native resolver still
+        // checks permissions/provenance; value allocators/control are separate.
+        if (!work.consume(key.size()))
+            return rgnWorkLimit;
+        output.strategy = std::string(key);
+    } else if (input.strategy) {
         const auto key = strategyKey(*input.strategy);
         if (key.empty())
             return rgnUnsupported;

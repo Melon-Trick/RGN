@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
+#include "search_factory_fixture.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,6 +50,16 @@ static const RgnVolumeVariant variant = {{0, 0, 0}, 0};
 static const RgnSteeringKey surface = {"surface", 7}, space = {"space", 5},
                             transfer = {"transfer", 8};
 static const RgnNavigationContextLimits contextLimits = {16, 16, 16, 1 << 20, CREDITS, 65536};
+static RgnTestSearchFactory* selectedFactory;
+static RgnStatus captureComposition(const RgnNavigationSourceComposition* input,
+                                    const RgnNavigationContextLimits* limits,
+                                    RgnNavigationContext** output,
+                                    RgnNavigationContextReport* report) {
+    return selectedFactory
+               ? rgnNavigationContextCompositionWithSearchRegistry(
+                     rgnTestSearchRegistry(selectedFactory), input, limits, output, report)
+               : rgnNavigationContextComposition(input, limits, output, report);
+}
 typedef struct Host {
     unsigned acquisitions, samples, classifications, validations;
     unsigned body42, body43, multiple;
@@ -247,6 +258,23 @@ static RgnStatus assembleProfileWithRouting(int alternate,
                                                    .selection = keys,
                                                    .selectionCount = 3,
                                                    .options = &options};
+    if (selectedFactory) {
+        const RgnSearchKey key = {"test.native", 11};
+        const RgnNavigationProfileSearchKeys keys = {&key, NULL};
+        const RgnNavigationSections empty = {0};
+        const RgnNavigationProfileSections common = {&empty, 128, 0, 0};
+        const RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                             .effective = {200, alternate ? 4 : 3},
+                                                             .capture = {8192, 8, 8, 8, 16, 65536},
+                                                             .setup = {4096, 8, 65536},
+                                                             .maximumStrategyKeyBytes = 128};
+        RgnNavigationProfileAssembly selected = assembly;
+        selected.common = &common;
+        selected.composition = &composition;
+        const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0, 0};
+        return rgnNavigationProfileAssembleWithSearchKeys(
+            &selected, extensions, &policies, &keys, result, report);
+    }
     if (commonDomains || profileDomains)
         return rgnNavigationProfileAssembleWithRoutingDomains(
             &assembly, extensions, commonDomains, profileDomains, result, report);
@@ -440,14 +468,97 @@ static void release(RgnPlan* plan, RgnAgentRequest* request, RgnNavigationContex
     REQUIRE(rgnAgentRequestDestroy(request) == rgnReady);
     REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
 }
+static void
+integrateAxis(double* position, double* velocity, double first, double last, double dt) {
+    *position += *velocity * dt + (2 * first + last) * dt * dt / 6;
+    *velocity += (first + last) * dt / 2;
+}
+static void drive(RgnPlan* plan, uint64_t body, int repair) {
+    const RgnRevision grant = {45, 1};
+    RgnExecutionReport report;
+    if (repair) {
+        RgnSessionAdmissionReport admission;
+        REQUIRE(rgnSessionAdmit(plan, &grant, CREDITS, &admission) == rgnReady
+                && admission.committed);
+        report = admission.execution;
+    } else
+        REQUIRE(rgnExecutionAdmit(plan, &grant, &report) == rgnReady);
+    RgnObservation observed = {.source = worldRevision,
+                               .state = {.position = {1, .5, 0}, .support = 1, .hasSupport = 1},
+                               .body = body,
+                               .version = 1};
+    unsigned advances = 0, transfers = 0;
+    for (unsigned tick = 0; tick < 10000 && report.phase != rgnExecCompleted; ++tick) {
+        RgnExecutionCommand command;
+        REQUIRE(rgnExecutionPropose(plan, &observed, .125, &command, &report) == rgnReady
+                && command.sequence);
+        observed.owner = grant;
+        observed.hasOwner = 1;
+        if (command.kind == rgnCommandAdvance) {
+            ++advances;
+            if (command.phase.model.identity == 4)
+                ++transfers;
+            RgnExecutionSamples samples;
+            REQUIRE(rgnExecutionSample(plan, command.sequence, &worldRevision, 64, &samples)
+                    == rgnReady);
+            const double dt = command.end - command.begin;
+            // Cubic fixture acceleration is affine: integrate it exactly. Poses
+            // and velocities in receipts never copy a planner target/sample.
+            integrateAxis(&observed.state.position.x,
+                          &observed.state.velocity.x,
+                          samples.begin.acceleration.x,
+                          samples.end.acceleration.x,
+                          dt);
+            integrateAxis(&observed.state.position.y,
+                          &observed.state.velocity.y,
+                          samples.begin.acceleration.y,
+                          samples.end.acceleration.y,
+                          dt);
+            integrateAxis(&observed.state.position.z,
+                          &observed.state.velocity.z,
+                          samples.begin.acceleration.z,
+                          samples.end.acceleration.z,
+                          dt);
+            observed.time += dt;
+            // Host contacts come from the two fixture platforms, including
+            // takeoff and landing; no candidate support ID is trusted here.
+            observed.state.hasSupport =
+                fabs(observed.state.position.y - .5) < 1e-6
+                && fabs(observed.state.velocity.y) < 1e-6 && observed.state.position.z >= -3
+                && observed.state.position.z <= 3
+                && ((observed.state.position.x >= 0 && observed.state.position.x <= 6)
+                    || (observed.state.position.x >= 12 && observed.state.position.x <= 18));
+            observed.state.support =
+                observed.state.hasSupport ? (observed.state.position.x < 8 ? 1 : 2) : 0;
+            if (command.phaseFinal && command.releasesAtPhaseEnd)
+                observed.hasOwner = 0;
+        } else
+            REQUIRE(command.kind == rgnCommandBegin || command.kind == rgnCommandTransition);
+        ++observed.version;
+        const RgnExecutionReceipt receipt = {.observation = observed,
+                                             .execution = grant,
+                                             .sequence = command.sequence,
+                                             .disposition = rgnReceiptApplied,
+                                             .hasObservation = 1};
+        REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &report) == rgnReady);
+    }
+    REQUIRE(advances && transfers && report.phase == rgnExecCompleted && report.hasArrival
+            && !report.arrival.hasOwner);
+    REQUIRE(fabs(observed.state.position.x - 15) < 1e-6
+            && fabs(observed.state.position.y - .5) < 1e-6 && fabs(observed.state.position.z) < 1e-6
+            && observed.state.hasSupport && observed.state.support == 2
+            && fabs(observed.state.velocity.x) < 1e-6 && fabs(observed.state.velocity.y) < 1e-6
+            && fabs(observed.state.velocity.z) < 1e-6);
+}
 static void journeys(void) {
     Host host = {0};
     Setup s;
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport created;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-            == rgnReady);
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
+    if (selectedFactory)
+        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnAuthorityUnresolved);
     const unsigned classified = host.classifications;
     // Mutate setup arrays after capture: no borrowed DTO table survives creation.
     s.ports[0].state.position.x = 999;
@@ -481,6 +592,7 @@ static void journeys(void) {
                 }
             }
             REQUIRE(departures == 1 && host.classifications == classified);
+            drive(plan, body, repair);
             REQUIRE(rgnPlanDestroy(plan) == rgnReady
                     && rgnAgentRequestDestroy(request) == rgnReady);
         }
@@ -493,8 +605,7 @@ static void ownership(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport created;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-            == rgnReady);
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
     host.context = context;
     RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
     REQUIRE(rgnNavigationContextDestroy(context) == rgnAuthorityUnresolved);
@@ -522,8 +633,7 @@ static void ownership(void) {
         s.ground.movements = &unknown;
         if (mode)
             s.ground.movementCount = 0;
-        REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-                == rgnReady);
+        REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
         request = agent(context, &untouched, 42, 0, rgnSourceGround);
         RgnStatus status = open(request, 0, CREDITS, &plan, &report);
         if (!mode)
@@ -542,8 +652,7 @@ static void resources(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport created;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-            == rgnReady);
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
     const uint64_t setupWork = created.work, setupBytes = created.peakBytes;
     RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
     uint64_t exact = 0;
@@ -570,8 +679,7 @@ static void resources(void) {
                 s.input.limits.maximumRetainedBytes = measured.peakRetainedBytes - shortBy;
             else
                 s.input.limits.maximumScratchBytes = measured.peakScratchBytes - shortBy;
-            REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-                    == rgnReady);
+            REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
             request = agent(context, &host, 42, 0, rgnSourceGround);
             RgnPlan* plan;
             RgnPlanReport report;
@@ -583,15 +691,13 @@ static void resources(void) {
     RgnNavigationContextLimits cap = contextLimits;
     cap.work = setupWork;
     cap.maximumBytes = setupBytes;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnReady);
+    REQUIRE(captureComposition(&s.input, &cap, &context, &created) == rgnReady);
     REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
     cap.work--;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnWorkLimit
-            && !context);
+    REQUIRE(captureComposition(&s.input, &cap, &context, &created) == rgnWorkLimit && !context);
     cap.work = setupWork;
     cap.maximumBytes--;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnMemoryLimit
-            && !context);
+    REQUIRE(captureComposition(&s.input, &cap, &context, &created) == rgnMemoryLimit && !context);
     for (int mode = 0; mode < 5; ++mode) {
         setup(&s, &host);
         cap = contextLimits;
@@ -606,7 +712,7 @@ static void resources(void) {
             s.sampling.maximumConversionBytes--;
         if (mode == 4)
             cap.work = 0;
-        REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created)
+        REQUIRE(captureComposition(&s.input, &cap, &context, &created)
                     == (mode == 4 ? rgnWorkLimit : rgnMemoryLimit)
                 && !context && classified == host.classifications);
     }
@@ -628,8 +734,7 @@ static void frames(void) {
             s.input.volume = NULL;
         else
             s.input.ground = NULL;
-        REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-                == rgnReady);
+        REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
         RgnAgentRequest* request = agent(context, &host, 42, 0, domain);
         if (domain == rgnSourceGround) {
             RgnState goal = {.position = {5, .5, 0}, .support = 1, .hasSupport = 1};
@@ -661,13 +766,11 @@ static void frames(void) {
     setup(&s, &host);
     s.volume.frame = &invalid;
     unsigned classified = host.classifications;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-                == rgnInvalid
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnInvalid
             && !context && classified == host.classifications);
     setup(&s, &host);
     s.ports[1].state.hasSupport = 1;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-                == rgnInvalid
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnInvalid
             && !context);
 }
 static void domains(void) {
@@ -685,8 +788,7 @@ static void domains(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport captured;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &captured)
-            == rgnReady);
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &captured) == rgnReady);
     for (uint32_t selection = rgnRoutingVolume; selection >= rgnRoutingGround; --selection) {
         REQUIRE(
             assembleProfileWithRouting(0, NULL, 0, selection, 8192, CREDITS, &profile, &resolved)
@@ -728,8 +830,7 @@ static void repair(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport created;
-    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
-            == rgnReady);
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
     RgnAgentRequest* request = agent(context, &host, 42, 1, rgnSourceGround);
     Host initialSnapshot = {0};
     const RgnAgentWorldInput initialWorld = {
@@ -819,6 +920,16 @@ static void repair(void) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    if (!strcmp(argv[1], "registry")) {
+        selectedFactory = rgnTestSearchCreate();
+        REQUIRE(selectedFactory != NULL);
+        journeys();
+        const RgnTestSearchCounts counts = rgnTestSearchCounts(selectedFactory);
+        REQUIRE(counts.created >= 2 && counts.advanced && counts.copied
+                && counts.created == counts.destroyed);
+        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
+        return 0;
+    }
     if (!strcmp(argv[1], "journeys"))
         journeys();
     else if (!strcmp(argv[1], "ownership"))

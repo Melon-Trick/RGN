@@ -76,7 +76,12 @@ class CallGuard {
 public:
     CallGuard() noexcept;
     ~CallGuard();
+    CallGuard(const CallGuard&) = delete;
+    CallGuard& operator=(const CallGuard&) = delete;
     static bool busy() noexcept;
+
+private:
+    bool previous_;
 };
 
 RgnStatus access(const RgnPlan* plan) noexcept;

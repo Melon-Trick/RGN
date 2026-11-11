@@ -169,7 +169,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                 const RgnNavigationSectionLimits* sectionLimits = nullptr,
                                 RgnNavigationSectionReport* sectionReport = nullptr,
                                 const RgnSteeringChoice* choice = nullptr,
-                                bool useFollowingProgram = false) {
+                                bool useFollowingProgram = false,
+                                const RgnSearchKey* strategy = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -189,7 +190,7 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
     if (sections) {
         // The root's repair derivation needs native strategy/incremental grants.
         // Only explicit EXTERNAL bits authorize user-supplied sections.
-        if (requestedSections(*sections, choice) & ~parent->allowedRequestSections)
+        if (requestedSections(*sections, choice, strategy) & ~parent->allowedRequestSections)
             return finish(rgnRefused);
         if (sections->incremental && !parent->value.repair)
             return finish(rgnUnsupported);
@@ -230,7 +231,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                                      changes,
                                                      work,
                                                      choice,
-                                                     useFollowingProgram);
+                                                     useFollowingProgram,
+                                                     strategy);
             if (read != rgnReady)
                 return finishWork(read);
         }
@@ -371,6 +373,27 @@ RgnStatus rgnNavigationProfileResolveSectionsWithPolicies(const RgnNavigationPro
                                                           uint32_t useFollowingProgram,
                                                           RgnNavigationProfile** profile,
                                                           RgnNavigationSectionReport* report) {
+    return rgnNavigationProfileResolveSectionsWithSearchKey(parent,
+                                                            navigation,
+                                                            sections,
+                                                            movements,
+                                                            limits,
+                                                            choice,
+                                                            useFollowingProgram,
+                                                            nullptr,
+                                                            profile,
+                                                            report);
+}
+RgnStatus rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationProfile* parent,
+                                                           const RgnNavigationRequest* navigation,
+                                                           const RgnNavigationSections* sections,
+                                                           const RgnMovementRequest* movements,
+                                                           const RgnNavigationSectionLimits* limits,
+                                                           const RgnSteeringChoice* choice,
+                                                           uint32_t useFollowingProgram,
+                                                           const RgnSearchKey* strategy,
+                                                           RgnNavigationProfile** profile,
+                                                           RgnNavigationSectionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -394,5 +417,6 @@ RgnStatus rgnNavigationProfileResolveSectionsWithPolicies(const RgnNavigationPro
                                  limits,
                                  report,
                                  choice,
-                                 useFollowingProgram != 0);
+                                 useFollowingProgram != 0,
+                                 strategy);
 }
