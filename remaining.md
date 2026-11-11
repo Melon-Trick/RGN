@@ -65,10 +65,11 @@ et ses statistiques complètes ; ses alias ne retiennent pas le graphe. Les
 champs physiques partagent le même protocole de lifetime. Les autres lignes de
 parité restent à vérifier ; aucun point global n'est fermé par ce lot.
 L’[audit géométrie/source](docs/kernel.md#geometry-source-parity) confirme le partage
-dans les contextes, mais relève les callbacks physiques MovementSource absents,
-les lectures/injections GroundMesh/Volume et la réutilisation entre contextes,
-les rotations cardinales exactes et le résultat complet des contrôles planaires.
-Le raccord source physique est prioritaire ; ces écarts U25 restent ouverts.
+dans les contextes. Le [raccord source physique C](docs/build.md#host-physical-source-transport)
+et le profil explicite sans sélection sont qualifiés ; stubs/layouts et façade
+Java restent à réaliser. Lectures/injections GroundMesh/Volume, réutilisation
+entre contextes, rotations cardinales exactes et résultat complet des contrôles
+planaires restent ouverts. Aucun point U25 global n’est fermé par ce lot C.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

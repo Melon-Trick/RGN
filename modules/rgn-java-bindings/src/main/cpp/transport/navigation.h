@@ -4970,6 +4970,79 @@ RGN_JAVA_API RgnStatus rgnDestinationTableBuild(const RgnDestinationTableInput*,
 RGN_JAVA_API RgnStatus rgnDestinationTableInspect(const RgnDestinationField*,
                                                   RgnDestinationTableReport*);
 
+/* Advanced physical sources own their proposals. No resolved movement selection
+ * is attached to this profile (not even an empty selection). Reuses the common
+ * profile resolver, sections, permissions and repair. assembly catalogue and
+ * selection pointers/counts, input.catalogue revision and movement policy grants
+ * must be absent/zero. Existing assembly terminals keep their original rules. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileAssembleForSource(const RgnNavigationProfileAssembly*,
+                                                             const RgnNavigationProfilePolicies*,
+                                                             const RgnNavigationProfileSearchKeys*,
+                                                             const RgnNavigationRepairLayers*,
+                                                             RgnNavigationProfile**,
+                                                             RgnNavigationCompositionReport*);
+
+typedef struct RgnMovementNodeResult {
+    uint32_t status, hasState;
+    RgnState state;
+} RgnMovementNodeResult;
+typedef struct RgnMovementTransition {
+    uint64_t from, target, action, model;
+    RgnHostMovementRequest request;
+} RgnMovementTransition;
+typedef struct RgnMovementLookup {
+    uint32_t status, hasTransition;
+    RgnMovementTransition transition;
+} RgnMovementLookup;
+typedef RgnStatus (*RgnMovementSourceState)(void*,
+                                            uint64_t token,
+                                            uint64_t state,
+                                            RgnMovementNodeResult*);
+typedef RgnStatus (*RgnMovementSourceExpand)(void*,
+                                             uint64_t token,
+                                             uint64_t state,
+                                             uint32_t* sourceStatus);
+typedef RgnStatus (*RgnMovementSourceDescribe)(void*,
+                                               uint64_t token,
+                                               uint64_t action,
+                                               RgnMovementLookup*);
+typedef struct RgnMovementSourceCallbacks {
+    void* user;
+    RgnSearchRevision revision;
+    RgnMovementSourceState state;
+    RgnMovementSourceExpand expand;
+    RgnMovementSourceDescribe describe;
+    RgnGraphPresence presence;
+    RgnMovementSourceExpand incoming;
+    RgnSearchExhaustion exhaustion;
+} RgnMovementSourceCallbacks;
+/* Copies fixed descriptors; shares catalogue/models in their sorted key order.
+ * transition.model is an index in THAT immutable catalogue version, not a model
+ * ID or a profile-selected generation. No source graph/model copy, implicit
+ * neighbors, catalogue duration filtering or new execution authority.
+ * State IDs include all velocity/support/host state; describe must reproduce
+ * expand/incoming under revision. Requests/states use the host's common frame.
+ * All callbacks/userdata live through accepted context/dependent destruction.
+ * Owner-thread, synchronous, non-reentrant. Required: revision/state/expand/
+ * describe. Missing presence/incoming stays Unsupported; missing exhaustion
+ * defaults to SourceReady for the declared finite problem. Metadata is coherent
+ * and nonthrowing. SourceReady expansion means COMPLETE enumeration.
+ * Tokens support existing rgnSearchRemaining/Consume/ScratchAllocate; their
+ * scratch and sink expire at callback return. Stop after any Emit refusal.
+ * Registries may be null to select both integrated roles. Existing capture
+ * limits cover capture payload; inputBytes must cover the copied descriptors.
+ * Catalogue/host/JDK/allocator payloads and shared-control metadata are separate.
+ */
+RGN_JAVA_API RgnStatus rgnNavigationContextSource(const RgnMovementSourceCallbacks*,
+                                                  const RgnMovementCatalogue*,
+                                                  uint64_t initial,
+                                                  uint64_t terminal,
+                                                  const RgnNavigationRegistries*,
+                                                  const RgnNavigationContextLimits*,
+                                                  RgnNavigationContext**,
+                                                  RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnMovementSourceEmit(uint64_t token, const RgnMovementTransition*);
+
 #ifdef __cplusplus
 }
 #endif

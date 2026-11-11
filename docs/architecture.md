@@ -6709,3 +6709,73 @@ explicite la rétention nécessaire des objets callbacks utilisés par C.
 Ces sources appuient les contraintes de frontière et de durée de vie. La
 composition par les propriétaires RGN est une déduction de l'audit local,
 non une architecture prétendument prescrite par ces documentations.
+
+<a id="host-physical-source-transport"></a>
+## Source physique hôte et profil sans sélection — T172 P43b1
+
+U19/U25 demandent la même composition du C++ vers Java. L'audit P43b confirme
+que les contextes Ground/Volume ne remplacent pas MovementSource : une source
+physique propose états, modèles et requêtes reproductibles, pas seulement des
+coûts. Le profil C/Java imposait en outre une sélection de mouvements résolue,
+que le kernel refuse sur une source possédant déjà ses propositions.
+
+Décisions réalisées dans le transport C :
+
+- rgnNavigationProfileAssembleForSource réutilise assembleProfile/resolve et le
+  NavigationConfigurationBuilder existant. Ce terminal explicite ne résout
+  aucun catalogue de mouvements, y compris vide. Il refuse les pointeurs,
+  compteurs, révision catalogue et permissions de mouvement concurrents.
+  Les anciens terminaux conservent leur sélection et leurs règles de validation.
+- rgnNavigationContextSource copie les callbacks fixes et partage un catalogue
+  natif immuable. Le modèle d'une transition est un index dans son répertoire
+  trié ; cet index n'est stable que sous cette version. Le catalogue fournit
+  les modèles et leur durée de vie, sans générer de voisins ni filtrer les
+  durées que la source fournit explicitement. Le modèle et la préparation
+  physique conservent leurs propres limites de faisabilité.
+- L'adaptateur implémente seulement MovementSource et passe par
+  NavigationBuilder::source/capture. Aucun nouveau solveur, graphe recopié,
+  protocole d'exécution ou owner public de source n'est ajouté. Le même contexte
+  retient ses callbacks avec demandes/plans/sessions. Le catalogue C d'origine
+  peut être fermé ; ses données immuables restent partagées par l'adaptateur.
+- Les callbacks de calcul partagent SourceScope : rgnSearchRemaining/Consume/
+  ScratchAllocate sont les mêmes services temporaires. Une émission physique
+  acquiert le modèle avant retour, garde les 64 bits des IDs et ne renouvelle
+  aucune quota. Un sink actif refuse sa réémission depuis un validateur aval ;
+  les erreurs/quotas ignorés sont latched. Les tokens expirent au retour et
+  restent sur leur thread. Métadonnées cohérentes, constantes et nonthrowing.
+  Une métadonnée invalide/exceptionnelle conserve un défaut de source : une
+  série de sentinelles zéro ne constitue pas une vue valide et ne déclenche
+  pas de retry. Le contexte défectueux doit être remplacé explicitement.
+
+Contrat conservé : les états hôtes sont canoniques, chaque transition reproduit
+les mêmes modèles/from/target/action/requête sous révision ; le corps et le
+mouvement passent par la préparation commune. presence/incoming absents restent
+unsupported ; exhaustion absent garde le ready natif du problème fini déclaré.
+Pour une session, revisions.source est la révision réelle de la source hôte ;
+un numéro destiné à une source générée ne convient pas. Après réparation,
+les snapshots de planning et la publication du monde courant restent distincts.
+
+Une séquence statique préparée possède ses modèles et ne réinterroge plus le
+graphe de recherche à l'admission. Un changement de topologie seule n'est pas
+un changement du monde physique ; ce transport n'invente pas un refus ajouté
+à la sémantique native. Toute capacité physique reste validée dans le monde
+courant. Les userdata des anciens snapshots restent immuables jusqu'à leur retraite.
+
+Alternatives et limites : [audit](#geometry-source-parity), plutôt que fabriquer
+une source Ground/Volume, retourner des pointeurs de modèles temporaires, ou
+supprimer les mouvements d'un profil existant. Le transport ne borne pas le
+stockage propre à l'hôte et ne certifie pas une physique arbitraire. Les comptes
+séparent capture, contrôles fixes, catalogue, allocateur et hôte. ABI 11 et
+anciens layouts inchangés ; nouveaux exports/records additifs. Génération FFM,
+layouts des nouveaux records et façade Java ne sont pas qualifiés par ce lot C.
+
+Trois sources indépendantes relues pour le contrat avant implémentation :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(layouts, arenas et exceptions d'upcall),
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks)
+(thread des callbacks synchrones et unwind),
+[CPython ctypes](https://docs.python.org/3/library/ctypes.html#callback-functions)
+(rétention des objets callbacks). Elles justifient les contraintes de frontière ;
+la composition par catalogue/contexte découle de l'audit des propriétaires RGN.
+[Contrat d'utilisation](kernel.md#host-physical-source-transport),
+[qualification et exclusions](build.md#host-physical-source-transport).

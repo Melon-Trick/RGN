@@ -92,6 +92,7 @@ struct ProfilePolicies {
     const RgnNavigationRepairLayers* repairs{};
     const MovementCatalogue* catalogue{};
     const RgnMovementCatalogueUse* catalogueUse{};
+    bool sourceManaged{};
 };
 struct RepairChoices {
     std::optional<NavigationRepairSettings> common, profile;
@@ -398,11 +399,11 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         if (policies.catalogue->revision() != revision(input.catalogue))
             return rgnStale;
         available.catalogue = *policies.catalogue;
-    } else {
+    } else if (!policies.sourceManaged) {
         available = MovementCatalogueBuilder().entries(entries).build(
             revision(input.catalogue), limits, work, memory);
     }
-    if (!available.catalogue) {
+    if (!policies.sourceManaged && !available.catalogue) {
         if (compositionReport)
             compositionReport->movementIssue = movementIssue(available.status);
         return catalogueStatus(available.status);
@@ -631,8 +632,12 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                  .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
                  .steeringAvoidance =
                      (allowedRequestSections & rgnProfileRequestSteeringAvoidance) != 0,
-                 .steeringChoice = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
-            .movements(*available.catalogue, keys, profileRevision, overrides)
+                 .steeringChoice =
+                     (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0});
+    // Source-managed profiles deliberately have NO movement selection, including
+    // an empty one. Preserve advanced-source validation; never strip a snapshot.
+    if (!policies.sourceManaged)
+        builder.movements(*available.catalogue, keys, profileRevision, overrides)
             .movementRequestPolicy(movementPolicy);
     if (!composition && policies.profile)
         profileValues.routingDomains = policies.profile;
@@ -702,8 +707,15 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
     *profile = nullptr;
     *workUsed = 0;
     if (!input || input->reserved || !input->profile.identity || !input->profile.revision
-        || !input->catalogue.identity || !input->catalogue.revision
-        || (!policies.catalogue && (!catalogue || !catalogueCount || !selectionCount))
+        || (!policies.sourceManaged
+            && (!input->catalogue.identity || !input->catalogue.revision
+                || (!policies.catalogue && (!catalogue || !catalogueCount || !selectionCount))))
+        || (policies.sourceManaged
+            && (input->catalogue.identity || input->catalogue.revision || catalogue
+                || catalogueCount || selection || selectionCount || policies.catalogue
+                || policies.catalogueUse || !transfers.empty() || !models.empty()
+                || movementPolicy.selection || movementPolicy.objective
+                || movementPolicy.generation))
         || (selectionCount && !selection))
         return rgnInvalid;
     if (catalogueCount > input->movementEntries || selectionCount > input->movementEntries
@@ -1039,15 +1051,16 @@ rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*
     return rgnNavigationProfileAssembleWithCatalogue(
         assembly, extensions, inputPolicies, searchKeys, repairs, nullptr, profile, report);
 }
-RgnStatus
-rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* assembly,
-                                          const RgnProfileMovementExtensions* extensions,
-                                          const RgnNavigationProfilePolicies* inputPolicies,
-                                          const RgnNavigationProfileSearchKeys* searchKeys,
-                                          const RgnNavigationRepairLayers* repairs,
-                                          const RgnMovementCatalogueUse* availability,
-                                          RgnNavigationProfile** profile,
-                                          RgnNavigationCompositionReport* report) {
+namespace {
+RgnStatus assembleProfile(const RgnNavigationProfileAssembly* assembly,
+                          const RgnProfileMovementExtensions* extensions,
+                          const RgnNavigationProfilePolicies* inputPolicies,
+                          const RgnNavigationProfileSearchKeys* searchKeys,
+                          const RgnNavigationRepairLayers* repairs,
+                          const RgnMovementCatalogueUse* availability,
+                          RgnNavigationProfile** profile,
+                          RgnNavigationCompositionReport* report,
+                          bool sourceManaged) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -1132,7 +1145,8 @@ rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* as
         searchKeys ? searchKeys->profile : nullptr,
         repairs,
         availability ? &availability->catalogue->value : nullptr,
-        availability};
+        availability,
+        sourceManaged};
     const auto status = createProfile(
         valid ? assembly->input : nullptr,
         assembly->catalogue,
@@ -1165,6 +1179,28 @@ rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* as
         policies);
     report->work = work;
     return report->status = status;
+}
+
+} // namespace
+RgnStatus rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* assembly,
+                                                    const RgnProfileMovementExtensions* extensions,
+                                                    const RgnNavigationProfilePolicies* policies,
+                                                    const RgnNavigationProfileSearchKeys* keys,
+                                                    const RgnNavigationRepairLayers* repairs,
+                                                    const RgnMovementCatalogueUse* catalogue,
+                                                    RgnNavigationProfile** profile,
+                                                    RgnNavigationCompositionReport* report) {
+    return assembleProfile(
+        assembly, extensions, policies, keys, repairs, catalogue, profile, report, false);
+}
+RgnStatus rgnNavigationProfileAssembleForSource(const RgnNavigationProfileAssembly* assembly,
+                                                const RgnNavigationProfilePolicies* policies,
+                                                const RgnNavigationProfileSearchKeys* keys,
+                                                const RgnNavigationRepairLayers* repairs,
+                                                RgnNavigationProfile** profile,
+                                                RgnNavigationCompositionReport* report) {
+    return assembleProfile(
+        assembly, nullptr, policies, keys, repairs, nullptr, profile, report, true);
 }
 
 RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile* profile,

@@ -4814,3 +4814,32 @@ C++ : format 478 fichiers sans écart ; nommage du probe 1/1 chemin parsé,
 zéro diagnostic, 476 hors périmètre. Six Java idempotents/tokens conservés,
 fixture partagé limité aux plages modifiées. Générations/probes des deux OS
 réutilisent outils/builds existants, aucune campagne globale ni nouveau package.
+
+
+### T172 P43b1 — source physique hôte dans le contexte C
+
+Scope avant tests : cinq catégories movement-source-{composition,contracts,
+resources,ownership,publication}, consommateur C++ du seul ABI C. Graphe hôte
+aux IDs 64 bits non contigus, catalogue partagé, profil explicitement sans
+sélection. Composition statique A*/Dijkstra et sessions LPA*/D* Lite ; phases,
+admission, commandes/échantillons et reçus observés. Contrats requis/optionnels,
+refus physiques et callbacks, crédits/scratch/capture, thread/réentrance/tokens,
+révisions et publication/réparation. Les diagnostics du profil doivent distinguer
+absence de sélection et sélection vide ; aucune suppression implicite de données.
+
+Régressions directes seulement : context-{values,ownership,journeys,resources,
+epochs}, cinq movement-catalogue et composition-{journeys,ownership,resources,
+frames,repair}. Réutiliser les deux builds natifs Windows/Linux. Ce lot C ne
+qualifie pas de nouveaux stubs/layouts ou une façade Java, qui restent à réaliser.
+Pas de campagne globale ni Studio/Paper, nouveau package ou arbre de build.
+
+
+P43b1 C qualifié : 20 CTests/OS, soit **40 contrôles natifs ciblés**. Les cinq
+catégories nouvelles et quinze régressions prévues passent sous Windows/Linux.
+Les snapshots de réparation sont distincts et immuables ; le monde live est
+publié explicitement. Le premier défaut de métadonnées est conservé, sans vue
+zéro faussement cohérente. Format 516 fichiers sans écart ; nommage 4/4 chemins
+parsés (3 TUs + 1 header), zéro diagnostic, unparsed [], 512 hors périmètre.
+[Résultats, commande et exclusions](../../docs/build.md#host-physical-source-transport).
+Les nouveaux stubs/layouts et la façade Java restent l'étape suivante ; aucune
+qualification globale ou campagne supplémentaire n'est déduite de ce passage.

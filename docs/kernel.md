@@ -15548,3 +15548,61 @@ explicitement ouverts dans remaining.md, sans nouvelle liste de tickets.
 
 [Décisions et sources](architecture.md#geometry-source-parity),
 [preuves existantes et portée de l'audit](build.md#geometry-source-parity).
+
+<a id="host-physical-source-transport"></a>
+## Brancher une source physique hôte par le contexte C
+
+L'entrée additive rgnNavigationContextSource adapte le MovementSource C++
+existant. L'hôte fournit RgnMovementSourceCallbacks : revision/state/expand/
+describe requis, presence/incoming/exhaustion optionnels. Les callbacks de
+calcul reçoivent un token SourceScope et retournent un RgnStatus de transport ;
+les résultats status/sourceStatus utilisent les valeurs rgnSearchSource*.
+state et describe distinguent explicitement absence et valeur fournie. Les
+métadonnées ont identité/révision non nulles. Une exception ou valeur invalide
+conserve un défaut dans l’adaptateur ; recréer le contexte après correction,
+sans retry implicite ni vue zéro acceptée comme une source cohérente.
+
+Une RgnMovementTransition contient from, target, action, model et une
+RgnHostMovementRequest complète (états initial/terminal, corps, durée).
+model est un index du catalogue immuable, dans l'ordre trié de ses entrées.
+Il ne désigne ni l'ID du modèle ni son ordre à l'entrée du builder. La source
+conserve sa propre génération de propositions ; les durées du catalogue ne
+remplacent pas la durée explicitement déclarée dans la requête. Le kernel
+prépare et valide le modèle dans les limites physiques existantes.
+
+expand/incoming émettent les propositions avec rgnMovementSourceEmit et
+arrêtent dès refus. rgnSearchConsume/Remaining/ScratchAllocate restent les
+services temporaires de crédits/mémoire ; une allocation refusée ou un crédit
+épuisé ne peut être effacé par un retour READY. Le sink et son token expirent
+au retour, sont confinés au thread, et le sink refuse une émission récursive
+pendant le traitement aval de la précédente. Aucune copie ou cache de graphe
+n'est retenu par l'adaptateur. La capture partage le catalogue et les registres,
+avec son quota de payload et ses contrôles fixes séparément comptés.
+
+Le profil se crée avec rgnNavigationProfileAssembleForSource : même assembly,
+sections et réparation, mais aucune sélection de mouvements. input.catalogue
+et les pointeurs/compteurs de catalogue/sélection restent nuls ; aucune permission
+de surcharge de mouvement concurrente n'est accordée. Les anciens terminaux
+avec sélection conservent leur refus sur une source avancée, même pour une
+sélection vide. Les endpoints ne portent pas de tags Ground/Volume inventés.
+
+Le contexte produit ensuite les AgentPlanRequest habituels, .usingProfile,
+.in/.planning, .from/.goal et terminaux statique/session. Les IDs d'ancrage
+proviennent du setup source ; les états demandés doivent leur correspondre.
+Pour openSession, revisions.source doit correspondre à callbacks.revision.
+La réparation change le graphe/monde de planning sous batch explicite ; la
+publication du monde courant reste un appel distinct rgnSessionPublishWorld.
+Une source sans présence/voisins entrants n'obtient pas cette capacité par
+inférence. Un changement d'identités exige le restart explicite prévu par le
+contrat, pas une réutilisation silencieuse.
+
+Le contexte conserve les descripteurs, mais l'hôte C conserve userdata/stubs
+jusqu'à la destruction acceptée des dépendants. Le catalogue original peut
+être fermé après capture ; les modèles natifs restent partagés. Les modèles
+hôtes gardent leur règle de lifetime de callbacks. Une fermeture refusée ne
+doit libérer aucune de ces données. La future façade Java devra retenir une
+part indépendante de catalogue et ses stubs avec le contexte ; elle n'est pas
+encore exposée par ce lot C.
+
+[Décisions et sources](architecture.md#host-physical-source-transport),
+[tests et portée](build.md#host-physical-source-transport).

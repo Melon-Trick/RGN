@@ -5419,7 +5419,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | --- | --- | --- | --- |
 | `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; lectures/injection/réutilisation inter-contextes et source physique personnalisée manquantes, indépendamment du nombre de handles |
+| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport) qualifiés, stubs/façade Java encore absents ; lectures/injection/réutilisation inter-contextes restent à exposer |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
@@ -13199,3 +13199,50 @@ CardinalRotation exacte et le résultat complet de PlanarControls. Les DTO de
 base ne prouvent pas l'exposition de leurs opérations natives. Aucune de ces
 opérations n'est déclarée implémentée par l'inventaire. Le compteur global
 reste 17/22 et T172 demeure ouvert.
+
+<a id="host-physical-source-transport"></a>
+## Source physique hôte C — T172 P43b1
+
+Le 11 novembre 2026 : **40 contrôles natifs ciblés passent**, vingt par OS
+Windows MinGW x64 / Linux GCC x64. Ce sont des consommateurs C/C++ du transport,
+malgré le préfixe historique rgn.java des noms CTest ; aucune nouvelle façade
+Java n'est déduite de ces résultats. Les deux arbres natifs existants sont
+réutilisés ; pas de nouveau package, rapport/profil ou cache créé à l'exécution.
+
+Nouvelles catégories :
+
+| Catégorie movement-source | Preuve exercée |
+| --- | --- |
+| composition | A*/Dijkstra statiques et sessions LPA*/D* Lite sur source hôte, IDs non contigus de 64 bits dont zéro et bit haut, actions originales dont zéro, modèles dans le répertoire trié, durée de proposition distincte de la durée de génération catalogue ; admission, commandes, intégration des échantillons et reçus jusqu'à l'arrivée libérée |
+| contracts | Callbacks requis manquants, présence/entrants optionnels non inventés, exhaustion absent avec NoPath, modèle hors table, mauvais flag et endpoint canonique, exception d'état/métadonnées, révision zéro, réémission aval refusée et latched ; profils concurrents à sélection explicite ou vide refusés avant callbacks ; domaine et révision de session incompatibles refusés |
+| resources | Capture bytes/work exacts puis moins un, limite de copie du descripteur, absence de callbacks à la capture ; crédits/scratch épuisés ignorés par l'hôte toujours refusés ; budget de planning mesuré puis exact et moins un |
+| ownership | Descripteurs stack copiés, catalogue/profil originaux fermés avant parcours, contexte retenu par demande, demande retenue par plan, mutation/fermeture refusées, thread et réentrance, sorties intactes au refus, tokens/sinks expirés ; retrait explicite du plan avant destruction des userdata de snapshots |
+| publication | Dérive de source pendant recherche refusée ; séquence préparée indépendante de la topologie retirée ; snapshots de planning immuables distincts, blocage puis réouverture sous batches et publication explicite du monde live, puis exécution observée du trajet réparé |
+
+Quinze régressions directes par OS : cinq movement-catalogue, cinq
+context-{values,ownership,journeys,resources,epochs}, cinq
+composition-{journeys,ownership,resources,frames,repair}. Les terminaux existants
+restent sur le résolveur commun ; ils conservent leur sélection et leurs refus.
+
+Construction des seules cibles rgn_java_movement_source_contract,
+rgn_java_navigation_context_contract, rgn_java_movement_catalogue_contract et
+rgn_java_source_composition_contract, avec --parallel 2. Sélection CTest :
+
+```text
+^rgn\.java-(movement-source-(composition|contracts|resources|ownership|publication)|movement-catalogue-(composition|contracts|resources|ownership|publication)|context-(values|ownership|journeys|resources|epochs)|composition-(journeys|ownership|resources|frames|repair))$
+```
+
+Style : python tools/format_cpp.py --write puis --check, clang-format 22.1.8,
+**516 fichiers, zéro écart**. Nommage sur les bases Linux existantes : trois TUs
+et un header modifiés, **4/4 chemins parsés**, zéro diagnostic, unparsed [],
+512 chemins hors scope. Ce parse Linux ne prouve pas une analyse des branches
+Windows. Les builds et tests eux-mêmes passent sur les deux OS.
+
+Le banc de source fournit trois états et deux transitions avec modèle cubique
+et validateur hôte déclaré. Il prouve les frontières et les parcours énumérés,
+pas toute géométrie ou physique hôte. Pas de gain CPU/RSS annoncé, de lecture
+concurrente, de campagne Studio/Paper ou de parité exhaustive. ABI 11 et anciens
+layouts conservés ; stubs/layouts des quatre nouveaux records et façade Java
+restent à réaliser. Le point bindings, T172 et compteur **17/22** restent ouverts.
+[Contrat](kernel.md#host-physical-source-transport),
+[décisions et trois sources](architecture.md#host-physical-source-transport).

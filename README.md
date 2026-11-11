@@ -46,6 +46,9 @@ Ground/Volume/mixte, avec versions et quotas explicites.
 La [table de destination générique](docs/build.md#generic-destination-table)
 expose le même champ C++ sur un graphe révisable hôte, sans retenir ses callbacks,
 avec ses compteurs complets ; les champs physiques Ground/Volume partagent son propriétaire.
+Le [raccord de source physique hôte C](docs/build.md#host-physical-source-transport)
+expose aussi MovementSource par le contexte partagé, avec profil sans sélection
+concurrente et parcours statiques/réparables ; sa façade Java reste à réaliser.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)
