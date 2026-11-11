@@ -7,6 +7,7 @@ RgnStatus borrowProgram(const RgnSteeringProgram*, const rgn::SteeringProgram*&)
 // Internal conversion/publication under the enclosing CallGuard.
 RgnStatus copyChoice(const RgnSteeringChoice&, std::optional<rgn::SteeringChoice>&) noexcept;
 RgnSteeringProgram* shareProgram(const rgn::SteeringProgram&);
+rgn::SteeringStatus observationStatus(RgnStatus, RgnSteeringIssue) noexcept;
 // Closed wire alternatives only; fixed descriptor copies, never owned callbacks.
 // Null input is absence. The modern source asks for data, not a caller-sized table.
 class ProgramSource {

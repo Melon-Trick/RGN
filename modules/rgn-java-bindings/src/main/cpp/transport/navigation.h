@@ -2075,6 +2075,39 @@ RGN_JAVA_API RgnStatus rgnFollowingGuide(RgnPlan* plan, RgnFollowingGuide* outpu
 RGN_JAVA_API RgnStatus rgnFollowingAdmit(RgnPlan* plan,
                                          const RgnFollowingAdmissionInput* input,
                                          RgnFollowingAdmissionReport* output);
+typedef struct RgnFollowingProgramQuery {
+    RgnObservation observed;
+    RgnSteeringEpoch epoch;
+    RgnVec3 guidePoint;
+    double duration;
+    uint64_t phase, branch;
+} RgnFollowingProgramQuery;
+typedef struct RgnFollowingProgramObservation {
+    RgnSteeringExtendedComposition composition;
+    RgnRevision source;
+    RgnSteeringEpoch epoch;
+    uint64_t body, version;
+} RgnFollowingProgramObservation;
+typedef void (*RgnFollowingProgramFrame)(void* user, RgnRevision* output);
+typedef RgnStatus (*RgnAcquireFollowingProgram)(void* user,
+                                                const RgnFollowingProgramQuery*,
+                                                const RgnSteeringRecipeInfo*,
+                                                uint64_t remainingWork,
+                                                uint64_t* spent,
+                                                RgnSteeringIssue*,
+                                                RgnFollowingProgramObservation*);
+typedef struct RgnFollowingProgramSource {
+    void* user;
+    RgnFollowingProgramFrame frame;
+    RgnAcquireFollowingProgram acquire;
+} RgnFollowingProgramSource;
+/* The descriptor is copied. Callback/context survive until replacement is
+ * committed or the plan/session is destroyed. Query and recipe are borrowed
+ * during acquire. Observation buffers survive the enclosing downcall. */
+RGN_JAVA_API RgnStatus rgnFollowingAdmitWithProgramSource(RgnPlan*,
+                                                          const RgnFollowingAdmissionInput*,
+                                                          const RgnFollowingProgramSource*,
+                                                          RgnFollowingAdmissionReport*);
 typedef struct RgnReferenceSample {
     RgnVec3 position, velocity, acceleration;
     uint64_t hostState;

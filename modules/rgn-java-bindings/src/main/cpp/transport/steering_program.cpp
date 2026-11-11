@@ -87,8 +87,7 @@ ProgramObservations::ProgramObservations(const RgnSteeringInput& input,
 const RgnSteeringExtendedComposition& ProgramObservations::current() const noexcept {
     return current_;
 }
-namespace {
-SteeringStatus callbackStatus(RgnStatus status, RgnSteeringIssue issue) noexcept {
+SteeringStatus observationStatus(RgnStatus status, RgnSteeringIssue issue) noexcept {
     // S closed native statuses: O(S) on a refusal, O(1) for ready/zero issue.
     // Reuse the canonical status/issue catalogue; no duplicate error taxonomy.
     if (status == rgnReady)
@@ -101,7 +100,6 @@ SteeringStatus callbackStatus(RgnStatus status, RgnSteeringIssue issue) noexcept
             return native;
     }
     return SteeringStatus::invalidInput;
-}
 }
 SteeringRecipeBinding
 ProgramObservations::acquire(std::size_t branch, const SteeringRecipe& recipe, WorkBudget& work) {
@@ -124,7 +122,7 @@ ProgramObservations::acquire(std::size_t branch, const SteeringRecipe& recipe, W
     }
     if (!work.consume(spent))
         return {SteeringStatus::workLimit, {}, work.used() - before};
-    const auto decoded = callbackStatus(status, issue);
+    const auto decoded = observationStatus(status, issue);
     if (decoded != SteeringStatus::ready)
         return {decoded, {}, work.used() - before};
     if (expectedSettings_ && !matchingResponseSettings(current_, *expectedSettings_))
