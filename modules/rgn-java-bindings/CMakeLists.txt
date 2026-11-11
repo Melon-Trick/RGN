@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.23)
 project(RGNJavaNative LANGUAGES C CXX)
 
 find_package(RGNKernel CONFIG REQUIRED)
-add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/execution.cpp
+add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
     src/main/cpp/transport/source_composition.cpp
@@ -94,6 +94,9 @@ if(BUILD_TESTING)
             COMMAND rgn_java_search_query_contract "${category}")
         add_test(NAME "rgn.java-search-registry-${category}"
             COMMAND rgn_java_search_query_contract "${category}" registry)
+        add_test(NAME "rgn.java-search-delegation-${category}"
+            COMMAND rgn_java_search_query_contract "${category}" delegation)
+        set_tests_properties("rgn.java-search-delegation-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
 
     add_executable(rgn_java_profile_steering_contract src/test/c/profile_steering_contract.c)

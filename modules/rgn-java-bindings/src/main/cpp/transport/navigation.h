@@ -4315,8 +4315,8 @@ typedef struct RgnSearchOpenInput {
     uint64_t maximumKeyBytes, maximumOutputBytes;
 } RgnSearchOpenInput;
 /* Open publishes an owner on Ready; the report initially says InProgress.
- * This first entry selects the integrated registry; custom factories are a
- * separate, not-yet-exposed contract. No navigation authority is created. */
+ * This entry selects the integrated registry; OpenWithRegistry below selects
+ * the same query contract with custom factories. No authority is created. */
 RGN_JAVA_API RgnStatus rgnSearchOpen(const RgnSearchOpenInput*, RgnSearchQuery**, RgnSearchReport*);
 RGN_JAVA_API RgnStatus rgnSearchQueryRead(const RgnSearchQuery*, RgnSearchReport*);
 RGN_JAVA_API RgnStatus rgnSearchQueryAdvance(RgnSearchQuery*,
@@ -4380,6 +4380,15 @@ typedef struct RgnSearchAlgorithmDefinition {
 RGN_JAVA_API RgnStatus rgnSearchRegistryCreate(const RgnSearchRegistryInput*,
                                                RgnSearchRegistry**,
                                                RgnSearchRegistryReport*);
+/* Explicit aggregate creation/depth/key bounds for delegated query trees.
+ * Old Create disables delegation. No layout change to existing records. */
+typedef struct RgnSearchDelegationLimits {
+    uint64_t maximumQueries, maximumDepth, maximumKeyBytes;
+} RgnSearchDelegationLimits;
+RGN_JAVA_API RgnStatus rgnSearchRegistryCreateWithDelegation(const RgnSearchRegistryInput*,
+                                                             const RgnSearchDelegationLimits*,
+                                                             RgnSearchRegistry**,
+                                                             RgnSearchRegistryReport*);
 RGN_JAVA_API RgnStatus rgnSearchRegistryAdd(RgnSearchRegistry*,
                                             RgnSearchKey,
                                             const RgnSearchAlgorithmDefinition*,
@@ -4403,6 +4412,28 @@ RGN_JAVA_API RgnStatus rgnSearchWorkspaceAllocate(uint64_t token,
                                                   uint64_t bytes,
                                                   uint64_t alignment,
                                                   void**);
+/* Algorithm-token services, not public query reentry. Children share the exact
+ * source/work and parent memory; state/queue capacities partition among siblings.
+ * Parent owns every child through retirement. IDs are never reused or pointers.
+ * Copy callbacks cannot create children or expand states. Nested initialization
+ * inherits the remaining expansion slice of its creating callback.
+ * Ready means the operation ran: inspect report.status for the query phase. */
+RGN_JAVA_API RgnStatus rgnSearchDelegateCreate(
+    uint64_t token, RgnSearchKey, const RgnSearchLimits*, uint64_t* child, RgnSearchReport*);
+RGN_JAVA_API RgnStatus rgnSearchDelegateRead(uint64_t token, uint64_t child, RgnSearchReport*);
+RGN_JAVA_API RgnStatus rgnSearchDelegateAdvance(uint64_t token,
+                                                uint64_t child,
+                                                uint64_t maximumExpansions,
+                                                RgnSearchReport*);
+RGN_JAVA_API RgnStatus rgnSearchDelegateCancel(uint64_t token, uint64_t child, RgnSearchReport*);
+/* Small capacity returns Refused with required count, consumes no copy credit
+ * and writes no steps. Complete staging before publication; no child free API. */
+RGN_JAVA_API RgnStatus rgnSearchDelegateCopyPath(uint64_t token,
+                                                 uint64_t child,
+                                                 RgnSearchPathStep*,
+                                                 uint64_t capacity,
+                                                 uint64_t* count,
+                                                 RgnSearchReport*);
 
 /* Selected static registry is shared by the captured context and its users.
  * A valid live handle on its owning thread is required during creation.

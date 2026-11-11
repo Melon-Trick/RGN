@@ -26,7 +26,7 @@ struct Graph {
     double heuristic{};
     std::function<void()> onExhaustion;
     bool workFailure{}, memoryFailure{}, throwing{}, badGoal{}, reenter{}, metadataThrow{},
-        invalidEmit{}, secondGoal{};
+        invalidEmit{}, secondGoal{}, delegateFromSource{};
     unsigned evaluations{}, expansions{};
     RgnSearchSpace source() {
         return {
@@ -41,6 +41,11 @@ struct Graph {
                 auto& graph = *static_cast<Graph*>(user);
                 graph.token = token;
                 ++graph.evaluations;
+                if (graph.delegateFromSource) {
+                    RgnSearchReport rejected{};
+                    require(rgnSearchDelegateRead(token, 1, &rejected) == rgnInvalid,
+                            "source callback cannot impersonate an algorithm owner");
+                }
                 if (graph.throwing)
                     throw std::runtime_error("evaluate callback");
                 uint64_t remaining{};
@@ -671,12 +676,423 @@ void registryPublication() {
             "custom cancellation is explicit and terminal");
 }
 
+struct DelegatingFactory {
+    struct State {
+        DelegatingFactory& factory;
+        RgnSearchFactoryInput input;
+        uint64_t child{}, second{}, token{};
+        RgnSearchReport last{}, secondReport{};
+    };
+    std::string_view childKey{"rgn.astar"};
+    uint64_t lastToken{}, lastChild{}, foreignChild{};
+    unsigned created{}, destroyed{};
+    bool halfCaps{}, portfolio{}, ignore{}, overslice{}, cancelChild{}, omitCounts{};
+    bool late{}, eager{}, expandOnCopy{}, createOnCopy{};
+    std::vector<unsigned>* order{};
+    unsigned ordinal{};
+    static RgnStatus openChildren(State& state, uint64_t token) {
+        auto& factory = state.factory;
+        auto limits = state.input.limits;
+        if (factory.halfCaps) {
+            limits.maximumStates /= 2;
+            limits.maximumQueuedEntries /= 2;
+        }
+        auto code = rgnSearchDelegateCreate(token,
+                                            {factory.childKey.data(), factory.childKey.size()},
+                                            &limits,
+                                            &state.child,
+                                            &state.last);
+        factory.lastChild = state.child;
+        if (code == rgnReady && factory.portfolio)
+            code = rgnSearchDelegateCreate(token,
+                                           {factory.childKey.data(), factory.childKey.size()},
+                                           &limits,
+                                           &state.second,
+                                           &state.secondReport);
+        if (code == rgnReady && factory.eager)
+            code = rgnSearchDelegateAdvance(token, state.child, 2, &state.last);
+        return code;
+    }
+    RgnSearchAlgorithmDefinition definition() {
+        return {this,
+                [](void* user,
+                   uint64_t token,
+                   const RgnSearchFactoryInput* input,
+                   void** handle,
+                   RgnSearchReport* output) {
+                    auto& factory = *static_cast<DelegatingFactory*>(user);
+                    ++factory.created;
+                    void* storage{};
+                    auto code =
+                        rgnSearchWorkspaceAllocate(token, sizeof(State), alignof(State), &storage);
+                    if (code != rgnReady)
+                        return code;
+                    auto* state = new (storage) State{factory, *input};
+                    *handle = state;
+                    state->token = factory.lastToken = token;
+                    state->last.revision = input->revision;
+                    code = factory.late ? RgnStatus{rgnReady} : openChildren(*state, token);
+                    if (factory.ignore && code != rgnReady) {
+                        *output = {};
+                        output->revision = input->revision;
+                        output->status = rgnSearchInProgress;
+                        return RgnStatus{rgnReady};
+                    }
+                    *output = state->last;
+                    return code;
+                },
+                [](void* handle, uint64_t token, uint64_t maximum, RgnSearchReport* output) {
+                    auto& state = *static_cast<State*>(handle);
+                    auto& factory = state.factory;
+                    state.token = factory.lastToken = token;
+                    if (factory.late && !state.child) {
+                        const auto created = openChildren(state, token);
+                        if (created != rgnReady)
+                            return created;
+                    }
+                    const auto id = factory.foreignChild ? factory.foreignChild : state.child;
+                    RgnSearchReport cached{};
+                    const auto read = rgnSearchDelegateRead(token, id, &cached);
+                    if (read != rgnReady)
+                        return read;
+                    auto code = factory.cancelChild
+                                    ? rgnSearchDelegateCancel(token, id, &state.last)
+                                    : rgnSearchDelegateAdvance(token,
+                                                               id,
+                                                               factory.overslice   ? maximum + 1
+                                                               : factory.portfolio ? maximum / 2
+                                                                                   : maximum,
+                                                               &state.last);
+                    if (code == rgnReady && factory.portfolio) {
+                        code = rgnSearchDelegateAdvance(
+                            token, state.second, maximum / 2, &state.secondReport);
+                        state.last.statistics.states += state.secondReport.statistics.states;
+                        state.last.statistics.queued += state.secondReport.statistics.queued;
+                    }
+                    *output = state.last;
+                    if (factory.omitCounts) {
+                        output->statistics.states = 0;
+                        output->statistics.queued = 0;
+                    }
+                    return factory.ignore ? RgnStatus{rgnReady} : code;
+                },
+                [](void* handle, uint64_t token, RgnSearchPathStep* output, uint64_t count) {
+                    auto& state = *static_cast<State*>(handle);
+                    state.token = state.factory.lastToken = token;
+                    if (state.factory.expandOnCopy)
+                        return rgnSearchDelegateAdvance(token, state.child, 1, &state.last);
+                    if (state.factory.createOnCopy) {
+                        uint64_t child{};
+                        const RgnSearchLimits limits{1, 1, state.input.limits.maximumBytes};
+                        return rgnSearchDelegateCreate(
+                            token, {"rgn.astar", 9}, &limits, &child, &state.last);
+                    }
+                    uint64_t required{};
+                    uint64_t before{}, after{};
+                    require(count && rgnSearchRemaining(token, &before) == rgnReady,
+                            "copy retains original grant");
+                    output[0].state = 198;
+                    require(rgnSearchDelegateCopyPath(
+                                token, state.child, output, count - 1, &required, &state.last)
+                                    == rgnRefused
+                                && required == count && output[0].state == 198
+                                && rgnSearchRemaining(token, &after) == rgnReady && after == before,
+                            "small child copy is atomic and spends no credit");
+                    return rgnSearchDelegateCopyPath(
+                        token, state.child, output, count, &required, &state.last);
+                },
+                [](void*) { return RgnStatus{rgnReady}; },
+                [](void* handle) {
+                    auto& state = *static_cast<State*>(handle);
+                    ++state.factory.destroyed;
+                    if (state.factory.order)
+                        state.factory.order->push_back(state.factory.ordinal);
+                    RgnSearchReport untouched{};
+                    untouched.pathSize = 171;
+                    require(rgnSearchDelegateRead(state.token, state.child, &untouched) == rgnStale
+                                && untouched.pathSize == 171,
+                            "retired callback token cannot access even a still-owned child");
+                    state.~State();
+                }};
+    }
+};
+struct DelegatingRegistry {
+    RgnSearchRegistry* handle{};
+    explicit DelegatingRegistry(RgnSearchDelegationLimits limits) {
+        const RgnSearchRegistryInput input{8, 512, 10000};
+        RgnSearchRegistryReport report{};
+        require(rgnSearchRegistryCreateWithDelegation(&input, &limits, &handle, &report)
+                    == rgnReady,
+                "delegation registry created");
+    }
+    ~DelegatingRegistry() {
+        RgnSearchRegistryReport report{};
+        require(rgnSearchRegistryInspect(handle, &report) == rgnReady && !report.retirementFailures,
+                "host destroy assertions are observed, not swallowed at the C boundary");
+        require(rgnSearchRegistryDestroy(handle) == rgnReady, "delegation registry retired");
+    }
+    void add(std::string_view name, DelegatingFactory& factory) {
+        const auto definition = factory.definition();
+        RgnSearchRegistryReport report{};
+        require(rgnSearchRegistryAdd(handle, {name.data(), name.size()}, &definition, &report)
+                    == rgnReady,
+                "composed factory registered");
+    }
+};
+void delegationSearch() {
+    for (const auto key : {"rgn.astar", "rgn.dijkstra"}) {
+        Graph graph;
+        DelegatingFactory outer, inner;
+        outer.childKey = "host.inner";
+        inner.childKey = key;
+        std::vector<unsigned> order;
+        outer.order = inner.order = &order;
+        outer.ordinal = 1;
+        inner.ordinal = 2;
+        DelegatingRegistry registry({2, 2, 128});
+        registry.add("host.outer", outer);
+        registry.add("host.inner", inner);
+        {
+            Query query(graph, "host.outer");
+            query.registry = registry.handle;
+            require(query.open() == rgnReady && query.run() == rgnReady && query.report.cost == 2
+                        && query.report.pathSize == 3 && query.report.statistics.expansions == 2,
+                    "custom -> custom -> real native solver, one original graph and slice");
+            std::array<RgnSearchPathStep, 3> path{};
+            uint64_t count{};
+            require(rgnSearchQueryCopyPath(
+                        query.handle, path.data(), path.size(), &count, &query.report)
+                            == rgnReady
+                        && count == 3 && path[1].state == 2 && path[2].action == 201,
+                    "nested native exact solution published through the same copy validators");
+            require(query.report.statistics.residentBytes <= query.input.limits.maximumBytes
+                        && query.report.statistics.controlBytes > 0,
+                    "shared PMR byte cap, separate aggregate controls");
+        }
+        require(order == std::vector<unsigned>({1, 2}) && outer.destroyed == 1
+                    && inner.destroyed == 1,
+                "parent host state retired before its nested host state, exactly once");
+    }
+}
+void delegationValidity() {
+    for (unsigned fault = 0; fault < 6; ++fault) {
+        Graph graph;
+        DelegatingFactory factory;
+        factory.ignore = true;
+        if (fault == 0)
+            factory.childKey = "host.unknown";
+        if (fault == 1)
+            factory.overslice = true;
+        if (fault == 2) {
+            graph.edges[0].clear();
+            graph.exhaustion = rgnSearchSourceMissingData;
+        }
+        if (fault == 3)
+            factory.cancelChild = true;
+        if (fault == 4)
+            graph.delegateFromSource = true;
+        if (fault == 5)
+            factory.omitCounts = true;
+        DelegatingRegistry registry({2, 2, 128});
+        registry.add("host.outer", factory);
+        Query query(graph, "host.outer");
+        query.registry = registry.handle;
+        require(query.open() == rgnReady, "owner published even for create query refusal");
+        const auto result = query.run();
+        require(
+            result
+                == (fault == 0   ? rgnUnsupported
+                    : fault == 1 ? rgnInvalid
+                    : fault == 2 ? rgnMissingData
+                    : fault == 3 ? rgnCancelled
+                                 : rgnInvalid),
+            "unknown/slice/partial source refusal cannot be ignored; explicit child cancellation preserved");
+        if (fault == 1)
+            require(graph.expansions == 0, "overslice rejected before delegated expansion");
+    }
+}
+void delegationCreationSlice() {
+    Graph graph;
+    DelegatingFactory outer, inner;
+    outer.childKey = "host.inner";
+    outer.late = true;
+    inner.eager = true;
+    DelegatingRegistry registry({2, 2, 128});
+    registry.add("host.outer", outer);
+    registry.add("host.inner", inner);
+    Query query(graph, "host.outer");
+    query.registry = registry.handle;
+    require(
+        query.open() == rgnReady && query.run(1) == rgnInvalid && graph.expansions == 0,
+        "factory initialization during advance inherits the remaining slice before any expansion");
+}
+void delegationResources() {
+    for (const auto limits : {RgnSearchDelegationLimits{0, 2, 128}, {2, 0, 128}, {2, 2, 1}}) {
+        Graph graph;
+        DelegatingFactory factory;
+        factory.ignore = true;
+        DelegatingRegistry registry(limits);
+        registry.add("host.outer", factory);
+        Query query(graph, "host.outer");
+        query.registry = registry.handle;
+        require(query.open() == rgnReady && query.run() == rgnMemoryLimit,
+                "explicit creation/depth/key quotas remain latched when ignored");
+    }
+    {
+        Graph bounded;
+        DelegatingFactory outer, inner;
+        outer.childKey = "host.inner";
+        DelegatingRegistry shared({1, 4, 128});
+        shared.add("host.outer", outer);
+        shared.add("host.inner", inner);
+        Query query(bounded, "host.outer");
+        query.registry = shared.handle;
+        require(query.open() == rgnReady && query.run() == rgnMemoryLimit && outer.created == 1
+                    && inner.created == 1,
+                "one aggregate creation grant is not renewed by the intermediate factory");
+    }
+    Graph graph;
+    DelegatingFactory recursive, siblings, single;
+    recursive.childKey = "host.recursive";
+    DelegatingRegistry registry({8, 2, 128});
+    registry.add("host.recursive", recursive);
+    {
+        Query query(graph, "host.recursive");
+        query.registry = registry.handle;
+        require(query.open() == rgnReady && query.run() == rgnMemoryLimit && recursive.created == 3,
+                "recursive custom factories bounded by shared depth, not C stack exhaustion");
+    }
+    require(recursive.created == recursive.destroyed, "all recursive partial states retired");
+    siblings.portfolio = true;
+    registry.add("host.siblings", siblings);
+    {
+        Query query(graph, "host.siblings");
+        query.registry = registry.handle;
+        require(query.open() == rgnReady && query.run() == rgnMemoryLimit,
+                "siblings cannot each reserve the parent's entire state/queue capacity");
+    }
+    single.halfCaps = true;
+    registry.add("host.single", single);
+    uint64_t peak{}, work{};
+    {
+        Query query(graph, "host.single");
+        query.registry = registry.handle;
+        require(query.open() == rgnReady && query.run() == rgnReady,
+                "measure a single bounded child");
+        peak = query.report.statistics.peakBytes;
+        work = query.report.statistics.work;
+    }
+    {
+        Query query(graph, "host.single");
+        query.registry = registry.handle;
+        query.input.limits.maximumBytes = peak;
+        require(query.open() == rgnReady && query.run() == rgnReady,
+                "single child fits the measured byte cap");
+    }
+    siblings.halfCaps = true;
+    {
+        Query query(graph, "host.siblings");
+        query.registry = registry.handle;
+        query.input.limits.maximumBytes = peak;
+        require(query.open() == rgnReady && query.run(64) == rgnMemoryLimit,
+                "two children share parent PMR cap, not two independent envelopes");
+    }
+    {
+        Query query(graph, "host.single");
+        query.registry = registry.handle;
+        query.input.work = work - 1;
+        require(query.open() == rgnReady && query.run() == rgnWorkLimit,
+                "delegated source/algorithm retain original work grant across calls");
+    }
+}
+void delegationOwnership() {
+    Graph graph;
+    DelegatingFactory factory;
+    DelegatingRegistry registry({2, 2, 128});
+    registry.add("host.outer", factory);
+    Query first(graph, "host.outer");
+    first.registry = registry.handle;
+    require(first.open() == rgnReady, "first delegated owner");
+    const auto firstId = factory.lastChild;
+    RgnSearchReport output{};
+    output.pathSize = 712;
+    require(rgnSearchDelegateRead(factory.lastToken, firstId, &output) == rgnStale
+                && output.pathSize == 712,
+            "ended create token rejected before output mutation");
+    Query second(graph, "host.outer");
+    second.registry = registry.handle;
+    require(second.open() == rgnReady && factory.lastChild != firstId, "unique cross-parent IDs");
+    factory.foreignChild = firstId;
+    require(second.run() == rgnInvalid, "current token cannot access another parent's child");
+    factory.foreignChild = 0;
+    require(first.run() == rgnReady, "other query remains intact");
+    require(rgnSearchRegistryDestroy(registry.handle) == rgnAuthorityUnresolved,
+            "registry retained through all nested queries");
+}
+void delegationPublication() {
+    Graph graph;
+    DelegatingFactory factory;
+    std::array<DelegatingFactory, 2> copyFactories;
+    DelegatingRegistry registry({2, 2, 128});
+    registry.add("host.outer", factory);
+    Query query(graph, "host.outer");
+    query.registry = registry.handle;
+    require(query.open() == rgnReady && query.run() == rgnReady, "composed query found");
+    std::array<RgnSearchPathStep, 3> output{};
+    output[0].state = 818;
+    uint64_t count{};
+    const auto work = query.report.statistics.work;
+    require(rgnSearchQueryCopyPath(query.handle, output.data(), 2, &count, &query.report)
+                    == rgnRefused
+                && count == 3 && output[0].state == 818 && query.report.statistics.work == work,
+            "small outer output is atomic before child copy and spends no credit");
+    graph.revision.revision++;
+    require(rgnSearchQueryCopyPath(query.handle, output.data(), 3, &count, &query.report)
+                    == rgnStale
+                && output[0].state == 818,
+            "stale composed source never publishes a partial path");
+    for (bool create : {false, true}) {
+        Graph stable;
+        auto& guarded = copyFactories[create ? 1 : 0];
+        guarded.halfCaps = true;
+        registry.add(create ? "host.copyCreate" : "host.copyExpand", guarded);
+        Query copy(stable, create ? "host.copyCreate" : "host.copyExpand");
+        copy.registry = registry.handle;
+        require(copy.open() == rgnReady && copy.run() == rgnReady,
+                "prepared path before invalid copy mutation");
+        guarded.createOnCopy = create;
+        guarded.expandOnCopy = !create;
+        output[0].state = 918;
+        require(
+            rgnSearchQueryCopyPath(copy.handle, output.data(), output.size(), &count, &copy.report)
+                    == rgnInvalid
+                && output[0].state == 918 && stable.expansions == 2,
+            "copy cannot create or expand searches behind the cached result");
+    }
+}
+
 }
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 3)
         return 2;
     const std::string_view category = argv[1];
     if (argc == 3) {
+        if (std::string_view(argv[2]) == "delegation") {
+            if (category == "search")
+                delegationSearch();
+            else if (category == "validity") {
+                delegationValidity();
+                delegationCreationSlice();
+            } else if (category == "resources")
+                delegationResources();
+            else if (category == "ownership")
+                delegationOwnership();
+            else if (category == "publication")
+                delegationPublication();
+            else
+                return 2;
+            return 0;
+        }
         if (std::string_view(argv[2]) != "registry")
             return 2;
         if (category == "search")

@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.4b.2c, construire uniquement rgn_java_search_query_contract puis cibler
+les cinq rgn.java-search-delegation-{search,validity,resources,ownership,publication}
+et les dix rgn.java-search-{query,registry}-* de la même cible. Couvre délégation
+intégrée/personnalisée, arbre borné, PMR/crédits communs, partition états/file,
+tranche, IDs/tokens, retirement et copie atomique. Windows/Linux, format épinglé
+et audit des unités touchées avec compdb existantes. Pas de campagne générale
+ou qualification Java déduite : FFM/façade/parcours physiques restent à raccorder.
+
 Pour P39.4b.2b, compiler Java hors ligne et cibler SearchContextContract :
 journeys, contracts, resources, ownership et publication. Trajets physiques
 Ground/Volume statiques et réparables, composition mixte à deux corps avec le

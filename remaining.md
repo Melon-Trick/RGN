@@ -37,7 +37,9 @@ Le [registre/factories Java direct](docs/build.md#public-static-registry) est
 qualifié avec états isolés, quotas et retirement. La [rétention dans les contextes
 Java](docs/build.md#captured-java-search-registry) et les diagnostics par plan sont
 qualifiés ; la délégation à un solveur natif depuis une factory Java, les clés par
-couche et les parcours physiques personnalisés restent ouverts.
+couche et les parcours physiques personnalisés restent ouverts. Le [service de
+délégation C](docs/build.md#native-search-delegation) est qualifié, y compris les
+chaînes de factories personnalisées ; génération FFM et façade Java manquent encore.
 Le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).

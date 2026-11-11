@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "search_query.h"
 #include "plan.h"
+#include "search_delegation.h"
 #include <rgn/support/quota_resource.h>
 #include <cmath>
 #include <limits>
@@ -46,6 +47,8 @@ class AlgorithmQuery final : public SearchQuery {
 public:
     AlgorithmQuery(RgnSearchAlgorithmDefinition definition,
                    std::shared_ptr<Lifetime> lifetime,
+                   const SearchRegistry& registry,
+                   RgnSearchDelegationLimits delegation,
                    SearchSpace& source,
                    SearchState initial,
                    WorkBudget& work,
@@ -53,7 +56,8 @@ public:
                    std::pmr::memory_resource& upstream)
         : definition_(definition), lifetime_(std::move(lifetime)), source_(source),
           initial_(initial), work_(work), limits_(limits), memory_(limits.maximumBytes, upstream),
-          workspace_(&memory_) {
+          workspace_(&memory_),
+          delegates_(registry, delegation, source, initial, work, limits, memory_) {
         result_.revision = source_.revision();
         if (!result_.revision.identity || !result_.revision.revision) {
             fail(SearchStatus::invalidSource);
@@ -68,6 +72,8 @@ public:
         const CallGuard guard;
         WorkContext context{work_, memory_};
         SourceScope scope(context, nullptr, &source_, &workspace_);
+        scope.delegation = &delegates_;
+        scope.maximumExpansions = delegates_.creationExpansions();
         try {
             if (!scope.token) {
                 fail(SearchStatus::numericRange);
@@ -114,6 +120,9 @@ public:
                     ++lifetime_->retirementFailures;
             }
         }
+        // Host destroy can still inspect its child aliases/workspace. Retire
+        // children afterwards, before this owner's workspace and quota resource.
+        delegates_.clear();
         if (retained_)
             --lifetime_->queries;
     }
@@ -122,7 +131,7 @@ public:
         result.statistics.work = work_.used();
         result.statistics.residentBytes = memory_.resident();
         result.statistics.peakBytes = memory_.peak();
-        result.statistics.controlBytes = sizeof(AlgorithmQuery);
+        result.statistics.controlBytes = sizeof(AlgorithmQuery) + delegates_.controlBytes();
         return result;
     }
     SearchReport advance(uint64_t maximumExpansions) override {
@@ -131,6 +140,7 @@ public:
         const CallGuard guard;
         WorkContext context{work_, memory_};
         SourceScope scope(context, nullptr, &source_, &workspace_);
+        scope.delegation = &delegates_;
         scope.maximumExpansions = maximumExpansions;
         try {
             if (!scope.token) {
@@ -180,6 +190,11 @@ public:
         const CallGuard guard;
         WorkContext context{work_, memory_};
         SourceScope scope(context, nullptr, &source_, &workspace_);
+        scope.delegation = &delegates_;
+        // Copy retrieves the existing result; it cannot grow the query tree or
+        // expand states behind the cached snapshot. These are operation invariants.
+        scope.mayDelegateCreate = false;
+        scope.maximumExpansions = 0;
         try {
             if (!scope.token) {
                 fail(SearchStatus::numericRange);
@@ -249,8 +264,11 @@ public:
 
 private:
     void accept(const RgnSearchReport& output) noexcept {
-        if (output.status > rgnSearchNumericRange || output.reserved || !std::isfinite(output.cost)
-            || output.cost < 0 || output.revision.identity != result_.revision.identity
+        if (output.statistics.states < delegates_.states()
+            || output.statistics.queued < delegates_.queued()
+            || output.status > rgnSearchNumericRange || output.reserved
+            || !std::isfinite(output.cost) || output.cost < 0
+            || output.revision.identity != result_.revision.identity
             || output.revision.revision != result_.revision.revision
             || output.statistics.staleEntries < result_.statistics.staleEntries
             || output.statistics.staleEntries > work_.used()
@@ -312,14 +330,17 @@ private:
     SearchLimits limits_;
     QuotaResource memory_;
     std::pmr::monotonic_buffer_resource workspace_;
+    SearchDelegation delegates_;
     SearchReport result_;
     void* state_{};
     bool ownsState_{}, retained_{};
 };
 struct RegistryState {
-    explicit RegistryState(RgnSearchRegistryInput input)
-        : limits(input), work(input.work), lifetime(std::make_shared<Lifetime>()) {}
+    explicit RegistryState(RgnSearchRegistryInput input, RgnSearchDelegationLimits delegated)
+        : limits(input), delegation(delegated), work(input.work),
+          lifetime(std::make_shared<Lifetime>()) {}
     RgnSearchRegistryInput limits;
+    RgnSearchDelegationLimits delegation;
     WorkBudget work;
     std::shared_ptr<Lifetime> lifetime;
     SearchRegistry registry;
@@ -358,18 +379,26 @@ rgn_java::search_wire::shareRegistry(const RgnSearchRegistry* handle,
 extern "C" RgnStatus rgnSearchRegistryCreate(const RgnSearchRegistryInput* input,
                                              RgnSearchRegistry** handle,
                                              RgnSearchRegistryReport* output) {
+    const RgnSearchDelegationLimits disabled{};
+    return rgnSearchRegistryCreateWithDelegation(input, &disabled, handle, output);
+}
+extern "C" RgnStatus
+rgnSearchRegistryCreateWithDelegation(const RgnSearchRegistryInput* input,
+                                      const RgnSearchDelegationLimits* delegation,
+                                      RgnSearchRegistry** handle,
+                                      RgnSearchRegistryReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
     *output = {};
-    if (!input)
+    if (!input || !delegation)
         return rgnInvalid;
     const CallGuard guard;
     try {
         auto value = std::make_unique<RgnSearchRegistry>();
-        value->state = std::make_shared<RegistryState>(*input);
+        value->state = std::make_shared<RegistryState>(*input, *delegation);
         if (!value->state->work.consume(1))
             return rgnWorkLimit;
         registryReport(*value, *output);
@@ -406,14 +435,17 @@ extern "C" RgnStatus rgnSearchRegistryAdd(RgnSearchRegistry* handle,
     try {
         const auto owned = *definition;
         const auto lifetime = state.lifetime;
+        const auto delegation = state.delegation;
+        const auto* registry = &state.registry;
         // N custom factories/B key bytes: O(N+B) retained standard storage.
         // K-byte add/hash lookup: average O(K), worst O(N*K). Key/setup work
         // is charged; allocator/host captures and integrated entries are separate.
         const bool added = state.registry.add(
             std::string(key.data, key.bytes),
-            [owned, lifetime](auto& source, auto initial, auto& work, auto limits, auto& memory) {
+            [owned, lifetime, delegation, registry](
+                auto& source, auto initial, auto& work, auto limits, auto& memory) {
                 return std::make_unique<AlgorithmQuery>(
-                    owned, lifetime, source, initial, work, limits, memory);
+                    owned, lifetime, *registry, delegation, source, initial, work, limits, memory);
             });
         if (added) {
             ++state.strategies;

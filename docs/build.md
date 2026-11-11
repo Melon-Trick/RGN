@@ -12065,3 +12065,47 @@ Pas de modification C++, campagne Studio ou nouveau gain CPU annoncé.
 Les cinq tâches testSearchContext*Java sont inscrites dans check.
 [Contrat](kernel.md#captured-java-search-registry),
 [choix et trois sources indépendantes](architecture.md#captured-java-search-registry).
+
+<a id="native-search-delegation"></a>
+## Qualification C de la délégation — T172 P39.4b.2c
+
+Le 11 novembre 2026, **15 tests C ciblés passent par OS**, Windows et Linux,
+sur les sources finales, dont les refus de création eager et de mutation en copie.
+Cible unique rgn_java_search_query_contract dans les arbres natifs existants :
+cinq rgn.java-search-delegation-{search,validity,resources,ownership,publication}
+et les dix rgn.java-search-{query,registry}-* de régression directe. Aucune
+campagne Studio, reconstruction de kernel ou qualification JVM globale.
+
+- Chaîne personnalisée -> personnalisée -> A*/Dijkstra natif, sur le graphe
+  branchant partagé. Le chemin optimal conserve trois états, coût 2, actions
+  originales et deux expansions, copié par les mêmes validateurs natifs.
+- Clé absente, dépassement de tranche, source partielle et token de source
+  refusent sans succès inventé ; enfant annulé garde sa phase explicite. Une
+  factory ne peut sous-déclarer les états/files de ses enfants dans son rapport.
+  Une initialisation eager créée pendant une tranche hérite du reste de cette
+  tranche avant toute expansion. La copie refuse création et expansion de
+  recherches derrière le snapshot cached, sans modifier la sortie.
+- Quotas nombre/profondeur/clé, création globale à travers une factory
+  intermédiaire, récursion bornée et capacités états/file des frères. Un enfant
+  passe sous son peak mesuré ; deux enfants refusent sous cette même enveloppe
+  parent. Un crédit en moins refuse avec le grant original, sans renouvellement.
+- IDs uniques et accès inter-parent refusé, tokens expirés avant écriture,
+  registre retenu et ordre de retirement parent puis enfant. Les assertions des
+  destructeurs sont observées via retirementFailures, pas avalées silencieusement.
+- Copies enfant et parent trop courtes : aucune publication ni crédit de copie ;
+  révision modifiée avant publication : sortie inchangée et Stale. Le premier
+  test attendait à tort MemoryLimit pour une capacité de sortie courte ; le
+  contrat existant retourne Refused. Le noyau n'a pas été modifié pour ce test.
+
+Format épinglé clang-format 22.1.8, 498 fichiers détenus ; audit ciblé de six
+fichiers, trois unités parsées, zéro diagnostic/non-parsé (492 hors scope).
+Ces contrôles portent sur la version finale du contrat. Windows
+CTest utilise un PATH parent Windows/System32 et son environnement de test
+configuré ; le compilateur, lui, requiert le bin MinGW dans le PATH du build.
+L'échec initial sans cette configuration ne justifie aucune copie de DLL/SDK.
+
+Aucun gain CPU mesuré, rapport/profil runtime ou dépendance distante ajoutée.
+Ce lot C ne qualifie ni les nouveaux stubs FFM, ni leur façade Java, ni les
+parcours physiques avec factories personnalisées. Backlog **17/22**, action
+P39.4b.2/T172/objectifs globaux actifs.
+[Contrat](kernel.md#native-search-delegation), [décisions](architecture.md#native-search-delegation).

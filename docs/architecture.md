@@ -5510,3 +5510,69 @@ de ces contraintes ; ces sources ne prouvent pas notre implémentation.
 
 
 [Contrat](kernel.md#captured-java-search-registry), [validation ciblée](build.md#captured-java-search-registry).
+
+<a id="native-search-delegation"></a>
+## Délégation bornée des recherches — T172 P39.4b.2c
+
+Le transport du registre sélectionné possède une création additive WithDelegation
+avec maximumQueries, maximumDepth et maximumKeyBytes explicites. L'ancien
+Create conserve zéro délégation. La factory pourra créer/lire/avancer/copier/
+annuler un enfant par son token courant, dans le même SearchRegistry (modes
+intégrés ET personnalisés). Pas de second Open public ni garde affaiblie.
+
+AlgorithmQuery possède les enfants jusqu'à son retirement. IDs de borrowToken
+uniques, vérifiés dans le propriétaire, jamais pointeurs hôtes ni IDs réutilisés.
+Les limites nombre/profondeur appartiennent à la racine et couvrent tout l'arbre ;
+la profondeur est transmise seulement pendant create par une frame RAII interne.
+Les enfants partagent exactement SearchSpace et WorkBudget. Leurs ressources PMR
+remontent au QuotaResource parent, sans nouvelle enveloppe globale. Chaque enfant
+reçoit des caps explicites <= ceux du parent ; les réservations de capacités
+états/file des frères sont disjointes et ne sont pas renouvelées par cancel.
+Les rapports hôtes doivent couvrir au moins les états/files des enfants encore
+possédés ; la mémoire native et les compteurs de travail restent autoritatifs.
+Les contrôles hors PMR restent séparés et sont bornés par maximumQueries.
+
+Un composant SearchDelegation privé, membre du seul AlgorithmQuery, regroupe
+les enfants et leurs services dans search_delegation.h/.cpp : responsabilité
+distincte du registre, pointeur de scope typé, pas un second owner public.
+Une liste PMR évite l'invalidation des owners pendant croissance ; Q enfants :
+O(Q) recherche de handle et O(Q) stockage des contrôles de liste sous quota,
+aucune table globale. Les agrégats états/file/contrôles sont mis à jour aux
+mutations pour garder report et sa validation en O(1), sans callback hôte.
+Les capacités sont réservées explicitement à create ;
+pas de rééquilibrage implicite d'un portfolio. Les enfants sont détruits après
+State.destroy parent, avant son workspace ; pas de destruction manuelle d'un
+handle pendant qu'un State hôte peut encore le référencer. Copie avec staging
+PMR et publication atomique. Les statistiques de visites/expansions sont
+propagées par différences, l'avance cumulée reste sous la tranche parent.
+La frame transmet aussi la tranche d'expansions restante aux factories
+initialisées pendant une avance : un create eager ne peut contourner la tranche.
+La copie ne crée pas d'enfant et n'autorise aucune expansion ; c'est une
+restitution bornée, pas une seconde recherche. Ces invariants structurels ne
+renouvellent pas les quotas publics. Les refus de ressources, état/clé invalide,
+profondeur et révision sont latched
+sur le scope parent même si le callback ignore le code. Un enfant noPath ou
+cancelled ne force pas une annulation de toute la composition.
+
+Alternatives écartées : limiter les enfants aux builtins (composabilité moindre),
+réouvrir une requête publique (réentrance/grants/owners concurrents), état global
+ou handles libres (durées non vérifiables), partager seulement les plafonds sans
+ressource/budget communs (multiplication des ressources), partition dynamique
+des capacités (changement transversal du noyau best-first injustifié ici).
+Limites assumées : sérialisation, nombre/profondeur et partition explicites,
+coûts hôtes/VM hors PMR, pas de parallélisme de portfolios, ni promesse de parité
+avec tout code C++ arbitraire. La façade Java et les parcours restent requis.
+
+Sources primaires relues le 11 novembre (quatre travaux indépendants) :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(upcalls confinés et exceptions contenues),
+[Core Guidelines R.1/R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(propriété RAII explicite),
+[OMPL AnytimePathShortening](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1AnytimePathShortening.html)
+(composition de planners réels partageant le problème ; ses threads/budgets ne
+sont pas notre modèle), [draft C++ memory_resource](https://eel.is/c++draft/mem.res.class)
+(délégation d'allocation/désallocation). Les quotas, tokens et partitions sont
+nos choix déduits ; ces textes ne prouvent ni notre protocole ni ses bornes.
+
+
+[Contrat](kernel.md#native-search-delegation), [preuves ciblées](build.md#native-search-delegation).

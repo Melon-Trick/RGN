@@ -5,6 +5,7 @@
 #include <memory_resource>
 
 namespace rgn_java::search_wire {
+class SearchDelegation;
 RgnStatus queryStatus(rgn::SearchStatus) noexcept;
 rgn::SearchSourceStatus sourceCode(uint32_t) noexcept;
 rgn::SearchSourceStatus callbackCode(RgnStatus) noexcept;
@@ -16,9 +17,11 @@ struct SourceScope {
     const uint64_t token;
     SourceScope* previous;
     rgn::SearchSourceStatus failure{rgn::SearchSourceStatus::ready};
-    bool stopped{}, sourceBusy{}, callbackActive{true};
+    bool stopped{}, sourceBusy{}, callbackActive{true}, mayDelegateCreate{true};
     rgn::SearchSpace* source{};
     std::pmr::memory_resource* workspace{};
+    // Private AlgorithmQuery component; absent on source/consumer callbacks.
+    SearchDelegation* delegation{};
     uint64_t sourceCalls{}, expansions{}, generated{}, maximumExpansions{UINT64_MAX};
     std::pmr::monotonic_buffer_resource scratch;
     SourceScope(rgn::WorkContext&,

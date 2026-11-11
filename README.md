@@ -35,7 +35,9 @@ solveurs intégrés. Le [registre/factories Java direct](docs/build.md#public-st
 est qualifié dans son lot ; sa [rétention dans les contextes Java](docs/build.md#captured-java-search-registry)
 et les diagnostics par plan sont qualifiés. La délégation à un solveur natif
 depuis une factory Java, les clés par couche et les parcours physiques
-personnalisés restent ouverts.
+personnalisés restent ouverts. Le [service C de délégation](docs/build.md#native-search-delegation)
+compose maintenant des factories intégrées/personnalisées sur la source et les
+ressources du parent ; il reste à l'exposer en Java.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)

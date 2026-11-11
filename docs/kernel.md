@@ -14633,3 +14633,51 @@ A* en Java. Les clés commune/requête et les parcours physiques personnalisés
 restent dans l'action P39.4b.2. Le grand DSL et T172 ne sont pas terminés.
 [Décisions et sources](architecture.md#captured-java-search-registry),
 [preuves ciblées](build.md#captured-java-search-registry).
+
+<a id="native-search-delegation"></a>
+## Composition native depuis une factory C — T172 P39.4b.2c
+
+ABI 11 additive : RgnSearchDelegationLimits et les six nouvelles fonctions
+CreateWithDelegation/DelegateCreate/Read/Advance/Cancel/CopyPath, sans modifier
+les anciens layouts. L'ancien RegistryCreate désactive cette capacité ; la
+création explicite fixe nombre total de créations, profondeur et octets de clé.
+
+Un callback create/advance peut demander un enfant du même registre,
+intégré ou personnalisé. La copie restitue seulement le chemin existant : elle
+ne crée pas d'enfant et n'autorise aucune expansion. Source, état initial, WorkBudget et ressource PMR
+parent sont conservés ; aucune requête Open publique, grant supplémentaire,
+source copiée ou autorité de mouvement. L'ID unique n'est pas une adresse.
+Le token doit être actif sur le bon owner ; source/consommateur/ancien callback
+ne donnent pas accès à ce service. Les fonctions read/advance/cancel valides
+rendent Ready pour l'opération : le rapport porte la phase réelle de l'enfant.
+
+Les capacités états/file des enfants se répartissent explicitement dans celles
+du parent, sans renouvellement par annulation ou tentative échouée. Leurs octets
+passent réellement par le QuotaResource parent, y compris listes et staging.
+Les contrôles hors PMR sont rapportés séparément, bornés par le nombre de
+créations ; les coûts hôtes et VM restent coopératifs. Un plafond de profondeur
+reste à choisir en tenant compte de la pile de l'hôte : ce contrat ne transforme
+pas des callbacks synchrones arbitraires en coroutines ou tâches parallèles.
+
+SearchDelegation est un composant privé d'AlgorithmQuery. Le State hôte parent
+est détruit avant ses enfants, eux-mêmes avant le workspace et son quota. Pas
+de free de handle enfant ; l'annulation d'un enfant exige un token de callback
+algorithme actif (cancel/destroy hôtes n'en reçoivent pas). Parent annulé ne
+s'exécute plus ; ses états restent possédés jusqu'au retirement de la query.
+Les durées des éventuelles vues VM devront suivre ce propriétaire.
+
+Un refus fatal de délégation reste sur le scope même si le callback l'ignore ;
+les opérations suivantes ne l'effacent pas. NoPath et annulation explicite d'un
+enfant ne choisissent pas implicitement la politique de toute la composition.
+La somme des expansions d'une opération respecte la tranche parent, y compris
+si une factory est créée et avance un enfant pendant son initialisation. Le rapport
+hôte doit couvrir au moins les états/files de ses enfants ; Root bytes/work
+restent natifs. Lookup O(Q), stockage O(Q), agrégats/report O(1) ; copie O(P)
+sous PMR avec publication atomique, hors coûts du solveur/hôte/allocateur.
+
+Ce service permet un décorateur réel A*/Dijkstra ou une chaîne de factories
+personnalisées. Les bindings Java existants n'exposent pas encore ce nouveau
+service ; génération FFM, façade, clés par couche et parcours personnalisés
+restent dans objectif.md. Aucun algorithme de recherche n'est recopié dans
+le transport. [Choix et sources](architecture.md#native-search-delegation),
+[qualification](build.md#native-search-delegation).
