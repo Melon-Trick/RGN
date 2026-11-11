@@ -15517,7 +15517,7 @@ headers publics world et les propriétaires de navigation à leur transport et
 | GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
 | GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | ContextData possède NavigationContext ; le kernel capture le shared_ptr mesh et sampler | Réutilisation dans un contexte démontrée. Pas d'entrée Java pour injecter/partager un mesh entre contextes, lire vertices/polygons/corners/settings effectifs ou utiliser le témoin de réutilisation de topologie. Ce sont des opérations manquantes, pas seulement un handle absent |
 | VolumeGeometry, VolumeBuilder et Volume | NavigationContext.Volume/VolumeSource, Classifier, quotas/revision ; SourceCompositionWire puis buildVolumeGeometry | Classification synchrone pendant construction, stub temporaire fermé ensuite, volume natif retenu par contexte. Pas d'entrée Java directe locate/cell/visit/classify sur ce volume, fullyKnown, statistiques complètes ou injection d'une autre implémentation Volume |
-| CardinalRotation et RigidRotation | MixedRequest.Frame, RegionalGeometry.Rotation, source_composition.cpp | Les quaternions et bornes de round-trip atteignent RigidRotation natif. L'entrée quaternion construit une matrice : elle n'est pas une exposition des 24 permutations signées exactes CardinalRotation. Pas d'opération Java directe rotate/unrotate ; ne pas déclarer leur parité sur la seule présence d'un quaternion |
+| CardinalRotation et RigidRotation | Rotation.Cardinal/Quaternion, PlacementRotation et decoder commun C++ | [Rotations exactes et opérations directes](#exact-placement-rotations) exposées en C/Java, consommées par placements mixtes, sources composées et régions. Permutations explicites sans matrice ; quaternions généraux et bornes conservés, ABI 12 |
 | selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
 | NavigationBuilder::source(MovementSource&, ...) et surcharge partagée | RgnMovementSourceCallbacks/rgnNavigationContextSource et NavigationContext.source/MovementSource | Écart initial corrigé par le [transport C](#host-physical-source-transport), les [layouts FFM](#host-physical-source-ffm), le [profil sans sélection](#java-source-profile) et la [façade physique Java](#host-physical-source-java). Ce contrat physique conserve modèles/demandes/validations, distinct du graphe de coûts SearchSpace |
@@ -15541,8 +15541,9 @@ Au socle audité, le resolve C/Java imposait encore movements(...) et la sélect
 Les nouveaux terminaux [C](#host-physical-source-transport) et
 [Java](#java-source-profile) exposent désormais l'absence explicite de sélection,
 sans retirer les mouvements d'un profil. La [façade de source physique Java](#host-physical-source-java)
-complète le raccord. Les écarts de requêtes sur géométrie, rotations exactes
-et partage entre contextes restent ouverts dans remaining.md. Le
+complète le raccord. Les [rotations cardinales exactes](#exact-placement-rotations)
+sont ensuite raccordées. Les écarts de requêtes sur géométrie et de partage entre
+contextes restent ouverts dans remaining.md. Le
 [résultat planaire complet](#complete-planar-controls) est ensuite exposé et
 qualifié, sans déclarer fermées les autres lignes.
 
@@ -15750,3 +15751,43 @@ résultat. Ce lot ne qualifie pas les opérations de rotation cardinales exactes
 ni les lectures/injections/partages GroundMesh/Volume encore au backlog.
 [Décisions et trois sources](architecture.md#complete-planar-controls),
 [scope et résultats](build.md#complete-planar-controls).
+
+<a id="exact-placement-rotations"></a>
+## Rotations exactes des bindings — T172 P43d
+
+Rotation.Cardinal décrit les images parent des trois axes locaux positifs ;
+Rotation.Quaternion conserve le scalaire puis le vecteur du quaternion, dont
+la norme n'est pas une échelle géométrique. Les déclarations immuables Java ne
+recopient pas le validateur : inspect, rotate et unrotate délèguent au kernel.
+Les 24 permutations directes sont acceptées ; axes répétés et réflexions sont
+refusés. Les quaternions ne deviennent jamais implicitement cardinaux.
+
+RgnRotationInput (48 octets, alignement 8 sur les deux plateformes qualifiées)
+porte le choix explicite ; RgnPlacementRotation (64 octets, alignement 8) y joint
+les bornes publiques maximumPositionError/maximumVelocityError. Le decoder C++
+commun appelle CardinalRotation::fromAxes ou RigidRotation::fromQuaternion.
+Placements mixtes, compositions de sources et chargements régionaux consomment
+cette même valeur ; aucune seconde rotation Java ni approximation quaternion
+d'une déclaration cardinale. PlacementRotation remplace les anciennes classes
+nichées et RgnMixedFrame dans l'ABI **12** ; les consommateurs C recompilent.
+
+Exemple de description Java, avec imports des types rgn.geometry :
+
+```java
+var rotation = new Rotation.Cardinal(Rotation.Axis.NEGATIVE_Z,
+    Rotation.Axis.POSITIVE_Y, Rotation.Axis.POSITIVE_X);
+var placement = new PlacementRotation(rotation, 0, 0);
+var transformed = rotation.rotate(new Vec3(1, 2, 3)); // READY, (3, 2, -1)
+```
+
+Le placement se transmet à volumeFrame ou au champ optionnel des sources/régions.
+Un résultat Applied expose une valeur uniquement si READY ; INVALID refuse
+descripteur/vecteur non valide, NUMERIC_RANGE refuse une sortie générale non
+finie. La permutation cardinale conserve exactement les composantes finies et
+leurs signes, y compris subnormaux et zéro signé. Cette garantie ne supprime pas
+les erreurs des translations ou matrices générales ; leurs bornes ne sont pas
+augmentées par le binding. Temps/pile natifs O(1), sans heap, historique ou handle
+par valeur ; allocations VM/FFM et coûts hôtes distincts.
+
+[Décision, alternatives et trois sources](architecture.md#exact-placement-rotations),
+[qualification ciblée et limites](build.md#exact-placement-rotations).

@@ -71,6 +71,40 @@ primaires pertinentes pour tout nouveau choix algorithmique ; ce lot ne suppose
 pas de remplacer l'algorithme. Alternatives : matrice/quaternion seuls perdraient
 la représentation exacte ; du calcul Java dupliquerait le kernel.
 
+#### Décision de format — avant implémentation
+
+Les trois consommateurs C partagent RgnMixedFrame (quaternion et deux bornes).
+Remplacer ce type mal nommé par RgnPlacementRotation, composé d'un descripteur
+RgnRotationInput explicite et des deux bornes existantes. Le descripteur distingue
+Cardinal (trois axes nommés) et Quaternion (scalaire/vecteur), sans repurposer de
+champ. Un decoder C++ commun construit le RigidRotation natif ; validation et
+permutation ne sont pas recopiées. Deux opérations C inspect/apply servent aussi
+les opérations Java directes (rotate/unrotate). Entrées non finies refusées,
+débordement de sortie NumericRange, aucun résultat partiel.
+
+Migration coordonnée ABI 12 : ce SDK n'est pas publié comme produit stable ;
+maintenir tous les anciens formats/export variants imposerait des chemins de
+conversion supplémentaires pour la même donnée. Les pointeurs de frame existants
+changent de type, tous consommateurs du dépôt migrent ensemble. Aucun alias
+RgnMixedFrame ni MixedRequest.Frame/RegionalGeometry.Rotation obsolète conservé.
+Le contrôle ABI Java rejette une ancienne bibliothèque avant navigation ; les
+clients C doivent vérifier/recompiler selon le contrat déjà en tête de navigation.h.
+Les exécutables de test C du binding devenus inactifs/stales doivent être retirés
+avec chemins vérifiés et absence de processus, objets conservés ; les cibles du
+scope sont relinkées, pas une campagne reconstruite en bloc. Ne pas toucher les
+références, sauvegardes ou SDK conservés : ne pas les présenter comme cette version.
+
+Java : une déclaration Rotation scellée, Cardinal/Quaternion immuables, avec
+inspect/rotate/unrotate délégués au codec interne. PlacementRotation devient le
+type commun des trois consommateurs, avec un constructeur quaternion à quatre
+arguments réellement utilisé par leurs appels existants migrés. Aucune validation
+mathématique Java ; les données invalides restent diagnostiquées par le kernel.
+Pas de handle, registry ou cache par valeur. La rotation générale est construite
+sur pile pour une opération directe, puis cachée une fois par le placement natif
+comme auparavant. Temps/mémoire fixes O(1), coûts FFM/VM et hôte distincts.
+Les trois sources de frontière ci-dessus sont reconsultées ; le choix de migration
+est une décision RGN déléguée, les garanties mathématiques restent celles du C++.
+
 #### Validation, stockage et fin
 
 Fixer le scope avant tests dans tools/test/DEVELOPMENT.md, trois à cinq catégories

@@ -4,7 +4,7 @@ package rgn.internal.transport.regional;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import rgn.internal.ffm.RgnGroundInput;
-import rgn.internal.ffm.RgnMixedFrame;
+import rgn.internal.transport.geometry.RotationWire;
 import rgn.internal.ffm.RgnRegionalGroundView;
 import rgn.internal.ffm.RgnRegionalNativeLoad;
 import rgn.internal.ffm.RgnRegionalNativeView;
@@ -41,7 +41,7 @@ public final class RegionalGeometryWire implements AutoCloseable {
     }
 
     private int load(MemorySegment user, MemorySegment region, MemorySegment output, long bytes,
-        long available, MemorySegment work) {
+                     long available, MemorySegment work) {
         try {
             close();
             var requested = GeometryWire.revision(region.reinterpret(RgnRevision.sizeof()));
@@ -69,11 +69,7 @@ public final class RegionalGeometryWire implements AutoCloseable {
             GeometryWire.write(RgnRegionalNativeView.bounds(wire), value.bounds());
             GeometryWire.write(RgnRegionalNativeView.translation(wire), value.translation());
             value.rotation().ifPresent(rotation -> {
-                var frame = RgnMixedFrame.allocate(transfer);
-                RgnMixedFrame.scalar(frame, rotation.scalar());
-                GeometryWire.write(RgnMixedFrame.vector(frame), rotation.vector());
-                RgnMixedFrame.maximumPositionError(frame, rotation.maximumPositionError());
-                RgnMixedFrame.maximumVelocityError(frame, rotation.maximumVelocityError());
+                var frame = RotationWire.placement(transfer, rotation);
                 RgnRegionalNativeView.frame(wire, frame);
             });
             return status;
@@ -83,7 +79,7 @@ public final class RegionalGeometryWire implements AutoCloseable {
     }
 
     private int ground(MemorySegment wire, Ground value, long bytes, long available, long used,
-        MemorySegment work) {
+                       MemorySegment work) {
         var triangles = value.mesh().triangles();
         var moves = value.moves();
         var geometry = new GroundWire.Geometry(triangles, moves, triangles.size(), moves.size());
@@ -91,9 +87,9 @@ public final class RegionalGeometryWire implements AutoCloseable {
         if (geometry.moveCount() > value.limits().movementChoices()) {
             return NativeStatus.encode(Status.MEMORY_LIMIT);
         }
-        long encodeWork = (long) geometry.triangleCount() + geometry.moveCount() + anchorCount;
+        long encodeWork = (long)geometry.triangleCount() + geometry.moveCount() + anchorCount;
         int status = charge(geometry.wireBytes() + anchorCount * RgnState.sizeof(), encodeWork,
-            bytes, available, used, work);
+                            bytes, available, used, work);
         if (status != NativeStatus.encode(Status.READY)) {
             return status;
         }
@@ -123,17 +119,17 @@ public final class RegionalGeometryWire implements AutoCloseable {
         RgnRegionalGroundView.moveCount(detail, geometry.moveCount());
         RgnRegionalGroundView.anchors(detail, anchors);
         RgnRegionalGroundView.anchorCount(detail, anchorCount);
-        RgnRegionalGroundView.sample(
-            detail, GroundHostWire.sampler(value.sampler(), transfer, callbacks));
+        RgnRegionalGroundView.sample(detail,
+                                     GroundHostWire.sampler(value.sampler(), transfer, callbacks));
         RgnRegionalNativeView.ground(wire, detail);
         return status;
     }
 
     private int volume(MemorySegment wire, Volume value, long bytes, long available, long used,
-        MemorySegment work) {
+                       MemorySegment work) {
         var inputs = VolumeWire.inputs(value.variants(), value.moves());
-        int status = charge(inputs.wireBytes(), (long) inputs.variantCount() + inputs.moveCount(),
-            bytes, available, used, work);
+        int status = charge(inputs.wireBytes(), (long)inputs.variantCount() + inputs.moveCount(),
+                            bytes, available, used, work);
         if (status != NativeStatus.encode(Status.READY)) {
             return status;
         }
@@ -162,8 +158,8 @@ public final class RegionalGeometryWire implements AutoCloseable {
         return status;
     }
 
-    private static int charge(
-        long bytes, long encodeWork, long limit, long available, long used, MemorySegment work) {
+    private static int charge(long bytes, long encodeWork, long limit, long available, long used,
+                              MemorySegment work) {
         if (bytes > limit) {
             return NativeStatus.encode(Status.MEMORY_LIMIT);
         }

@@ -6984,3 +6984,44 @@ existants et trois sources primaires indépendantes consultées dans le lot :
 [GCC, conventions de génération](https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html)
 (structs, enums et incompatibilités de conventions).
 [Contrat](kernel.md#complete-planar-controls), [preuves](build.md#complete-planar-controls).
+
+<a id="exact-placement-rotations"></a>
+## Rotation commune des placements — T172 P43d
+
+U09/U19/U25 demandent la précision, des services natifs communs et des bindings
+fidèles. Le quaternion seul de l'ABI 11 ne représente pas explicitement les
+permutations exactes déjà disponibles dans CardinalRotation. Décision déléguée
+du 12 novembre : Rotation.Cardinal/Quaternion Java décrivent les deux formes ;
+PlacementRotation porte cette déclaration et les bornes publiques de round-trip
+position/vitesse. Le même codec et le même decoder C++ servent les placements
+mixtes, les compositions de sources et les régions. Les images des axes locaux
+positifs sont exprimées dans le repère parent ; le kernel vérifie leur orientation.
+
+Migration coordonnée ABI **12** : RgnRotationInput possède un tag nommé, trois
+axes nommés et un quaternion, avec champs inactifs nuls. RgnPlacementRotation
+remplace RgnMixedFrame ; le protocole ne réinterprète pas silencieusement les
+champs d'un ancien struct. Les consommateurs actifs et la génération migrent
+ensemble ; Java refuse l'ancienne bibliothèque avant navigation, les clients C
+doivent recompiler et vérifier la version. Aucun alias obsolète ni ancien export
+de placement concurrent conservé. Le constructeur quaternion à quatre arguments
+de PlacementRotation est une entrée active, pas une validation Java de substitution.
+
+Les opérations inspect/rotate/unrotate sont des appels natifs synchrones sur des
+valeurs fixes, sans handle, historique ou cache par rotation. Decoder et calcul
+natif ont un coût O(1) en temps et pile ; le quaternion direct reconstruit sa petite
+matrice, les placements gardent leur valeur native décodée une fois. Les records,
+arenas, coûts VM/FFM et traitements hôtes sont distincts. Les entrées non finies
+et formats inconnus sont refusés ; un débordement de sortie ne publie pas de valeur.
+La permutation exacte n'annule pas les erreurs d'une translation ou d'un quaternion.
+
+Alternatives : conserver uniquement les quaternions perdrait la représentation
+exacte ; ajouter des formats ABI 11 parallèles maintiendrait plusieurs conversions
+pour la même donnée dans ce prototype non publié ; calculer en Java dupliquerait
+le kernel. La migration est un choix RGN, pas une obligation de ces sources.
+Trois références indépendantes reconsultées : [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour signatures, layouts et padding, [Microsoft, exports de DLL](https://learn.microsoft.com/en-us/cpp/build/exporting-from-a-dll?view=msvc-170)
+pour les points d'entrée publics, et [GCC, conventions de génération](https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html)
+pour les conventions binaires et leur incompatibilité possible. Les garanties
+mathématiques restent celles des headers natifs lus et de leur qualification,
+pas de ces documents de frontière. [Contrat](kernel.md#exact-placement-rotations),
+[preuves et portée](build.md#exact-placement-rotations).

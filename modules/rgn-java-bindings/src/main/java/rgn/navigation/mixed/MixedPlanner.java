@@ -8,7 +8,7 @@ import rgn.internal.runtime.planning.NativeMixedPlanner;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
-import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.geometry.PlacementRotation;
 import rgn.navigation.volume.VolumeHost.Classifier;
 
 /** Typed domain planning and session opening; implementations use the shared native kernel. */
@@ -23,12 +23,14 @@ public interface MixedPlanner {
     public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier);
 
     /** Rotate Volume-local axes into the world frame while preserving the region's origin. */
-    public NavigationPlan open(
-        MixedRequest request, GroundHost host, Classifier classifier, Frame frame);
+    public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier,
+                               PlacementRotation frame);
 
     public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
-        Classifier classifier, PlanSmoothing.Settings smoothing);
+                                            Classifier classifier,
+                                            PlanSmoothing.Settings smoothing);
 
     public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
-        Classifier classifier, Frame frame, PlanSmoothing.Settings smoothing);
+                                            Classifier classifier, PlacementRotation frame,
+                                            PlanSmoothing.Settings smoothing);
 }

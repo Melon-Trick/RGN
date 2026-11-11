@@ -844,7 +844,7 @@ static void frames(void) {
         REQUIRE(rgnAgentRequestGoalDomain(request, domain, &start) == rgnAuthorityUnresolved);
         release(plan, request, context);
     }
-    const RgnMixedFrame invalid = {0};
+    const RgnPlacementRotation invalid = {0};
     setup(&s, &host);
     s.volume.frame = &invalid;
     unsigned classified = host.classifications;

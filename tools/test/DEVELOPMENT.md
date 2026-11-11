@@ -4991,3 +4991,35 @@ probe nouveau DTO taille/alignement/tous offsets, arguments FFM 64152/64121 sous
 513 hors scope, 2 TU sans diagnostic. Quatre Java formatés/idempotents/tokens
 conservés. Pas de SDK/package/arbre/rapport brut nouveau, ni campagne globale.
 [Preuves et limites](../../docs/build.md#complete-planar-controls).
+
+
+### T172 P43d — rotation commune exacte, migration ABI 12
+
+Scope fixé avant tests : Rotation{Axes,Values,Wire,Placements}Java (quatre
+catégories). 216 triples d'axes/24 directs, refus réflexions et doublons ;
+rotate/unrotate exacts finis/valeurs extrêmes et quaternion général sans snap ;
+wire/tags/inactifs/null/overflow/ABI ; placement mixte cardinal explicite avec
+bornes conservées, préparation puis effets observés. Régressions directes :
+NativeAbiJava, BindingRuntimeJava, MixedJava/MixedParityJava, SourceCompositionFrames/RepairJava,
+RegionalRouteJava (inclut RegionalRepairContract). C : mixed-contract et source-composition
+frames suivant noms CTest existants ; probes layout et ABI mismatch. Cibles
+explicites seulement, générations locales/bornées, pas de nouveau SDK/arbre.
+Le format ABI 12 retire RgnMixedFrame, met à jour tous consommateurs de source
+actifs et les probes. CPP format/naming ciblés, Java idempotence/tokens ;
+steering.txt/foxglove/FlameGraph inchangés. Aucune ancienne preuve ABI 11 ne
+qualifie automatiquement ce format ; archiver les nouvelles preuves du scope.
+
+Complément avant rerun de SourceCompositionFramesJava et RegionalRouteJava
+seulement : la composition garde son témoin quaternion 180 degrés en plus de la
+déclaration cardinale équivalente ; le corpus régional alterne absence de rotation
+et identité cardinale explicite. Ne pas perdre les chemins optionnels antérieurs
+en introduisant le nouveau type. Les deux catégories sont rejouées sur chaque OS,
+sans rebuild natif ni nouvelle génération.
+
+Résultat : 28 contrôles distincts passent (11 JVM et trois C par OS), puis les
+deux catégories enrichies passent également sur chaque OS. ABI 12 et tous les
+nouveaux offsets qualifiés, génération locale 64653/64622 octets sous 65536.
+CPP 518 propres, naming ciblé neuf fichiers couverts / unparsed [] / sept TU /
+509 hors scope / zéro diagnostic. Dix-neuf Java formatés et deux compléments,
+tokens conservés/idempotence. Aucun SDK/arbre/package natif/archive nouveau.
+[Commandes, résultats et limites](../../docs/build.md#exact-placement-rotations).

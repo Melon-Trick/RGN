@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 11
+    rgnAbiCurrent = 12
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1212,11 +1212,31 @@ typedef struct RgnMixedProfileRequest {
     const RgnSteeringKey* volumeMovements;
     uint64_t groundMovementCount, volumeMovementCount;
 } RgnMixedProfileRequest;
-typedef struct RgnMixedFrame {
+enum {
+    rgnRotationCardinal = 1,
+    rgnRotationQuaternion = 2,
+    rgnAxisPositiveX = 0,
+    rgnAxisNegativeX = 1,
+    rgnAxisPositiveY = 2,
+    rgnAxisNegativeY = 3,
+    rgnAxisPositiveZ = 4,
+    rgnAxisNegativeZ = 5
+};
+/* Inactive fields must be zero. Cardinal axes are named tags, not C++ ordinals. */
+typedef struct RgnRotationInput {
+    uint32_t kind, x, y, z;
     double scalar;
     RgnVec3 vector;
+} RgnRotationInput;
+typedef struct RgnPlacementRotation {
+    RgnRotationInput rotation;
     double maximumPositionError, maximumVelocityError;
-} RgnMixedFrame;
+} RgnPlacementRotation;
+RGN_JAVA_API RgnStatus rgnRotationInspect(const RgnRotationInput*, uint32_t* cardinal);
+RGN_JAVA_API RgnStatus rgnRotationApply(const RgnRotationInput*,
+                                        RgnVec3,
+                                        uint32_t inverse,
+                                        RgnVec3*);
 typedef struct RgnRegionalGroundView {
     // Only mesh, frame, sampling settings and their limits are read.
     const RgnGroundInput* geometry;
@@ -1240,7 +1260,7 @@ typedef struct RgnRegionalNativeView {
     RgnRevision region;
     RgnBounds bounds; // Anchor bounds in the common world frame.
     RgnVec3 translation;
-    const RgnMixedFrame* frame;
+    const RgnPlacementRotation* frame;
     const RgnRegionalGroundView* ground;
     const RgnRegionalVolumeView* volume;
 } RgnRegionalNativeView;
@@ -1635,7 +1655,7 @@ RGN_JAVA_API RgnStatus rgnMixedPlan(const RgnMixedInput* input,
 // A null frame selects the translated rgnMixedPlan contract. Otherwise
 // inputBytes also covers the borrowed descriptor, copied during opening.
 RGN_JAVA_API RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
-                                           const RgnMixedFrame* frame,
+                                           const RgnPlacementRotation* frame,
                                            const RgnTriangle* triangles,
                                            uint64_t triangleCount,
                                            const RgnMove* groundMoves,
@@ -1654,7 +1674,7 @@ RGN_JAVA_API RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
    must be among that entry's declared durations. Source roles are ordered. */
 RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
                                                      const RgnMixedProfileRequest* input,
-                                                     const RgnMixedFrame* frame,
+                                                     const RgnPlacementRotation* frame,
                                                      const RgnTriangle* triangles,
                                                      uint64_t triangleCount,
                                                      const RgnVolumeVariant* variants,
@@ -1663,7 +1683,7 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile*
                                                      RgnPlan** plan,
                                                      RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
-                                                 const RgnMixedFrame* frame,
+                                                 const RgnPlacementRotation* frame,
                                                  const RgnTriangle* triangles,
                                                  uint64_t triangleCount,
                                                  const RgnMove* groundMoves,
@@ -2884,7 +2904,7 @@ rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfile* profil
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
                                              const RgnMixedProfileRequest* input,
-                                             const RgnMixedFrame* frame,
+                                             const RgnPlacementRotation* frame,
                                              const RgnTriangle* triangles,
                                              uint64_t triangleCount,
                                              const RgnVolumeVariant* variants,
@@ -2904,7 +2924,7 @@ RGN_JAVA_API RgnStatus
 rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
                                      const RgnMixedProfileRequest* input,
                                      const RgnSessionRevisions* revisions,
-                                     const RgnMixedFrame* frame,
+                                     const RgnPlacementRotation* frame,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,
                                      const RgnVolumeVariant* variants,
@@ -3959,7 +3979,7 @@ typedef struct RgnNavigationVolumeDomain {
     uint64_t variantCount;
     const RgnSteeringKey* movements;
     uint64_t movementCount;
-    const RgnMixedFrame* frame;
+    const RgnPlacementRotation* frame;
     RgnVolumeClassify classify;
     void* user;
 } RgnNavigationVolumeDomain;

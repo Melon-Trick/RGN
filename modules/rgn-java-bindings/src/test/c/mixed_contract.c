@@ -166,7 +166,7 @@ static RgnStatus validate(void* user,
 }
 
 static RgnStatus prepare(const RgnMixedInput* input,
-                         const RgnMixedFrame* frame,
+                         const RgnPlacementRotation* frame,
                          const RgnMixedHost* host,
                          RgnPlan** plan,
                          RgnPlanReport* report) {
@@ -217,7 +217,7 @@ enum FrameCase {
     noncardinal
 };
 
-static RgnMixedFrame orient(RgnMixedInput* input, enum FrameCase mode) {
+static RgnPlacementRotation orient(RgnMixedInput* input, enum FrameCase mode) {
     if (mode == cardinal) {
         // The independent +90 degree Y oracle maps (x,y,z) to (z,y,-x).
         input->volume.localBounds = (RgnBounds){{-4, 0, 0}, {6, 4, 10}};
@@ -225,7 +225,10 @@ static RgnMixedFrame orient(RgnMixedInput* input, enum FrameCase mode) {
         input->arrival.volume.position = (RgnVec3){-2, 1, 9};
         input->departure.volume.velocity = (RgnVec3){0, 1, 1};
         input->arrival.volume.velocity = (RgnVec3){0, -1, 1};
-        return (RgnMixedFrame){1, {0, 1, 0}, 0, 0};
+        return (RgnPlacementRotation){
+            {rgnRotationCardinal, rgnAxisNegativeZ, rgnAxisPositiveY, rgnAxisPositiveX, 0, {0}},
+            0,
+            0};
     }
     // Quaternion (2,0,1,0) has cos=3/5, sin=4/5 around Y.
     input->volume.origin = (RgnVec3){4, 2, 0};
@@ -234,7 +237,7 @@ static RgnMixedFrame orient(RgnMixedInput* input, enum FrameCase mode) {
     input->arrival.volume.position = (RgnVec3){24.0 / 5, 1, 32.0 / 5};
     input->departure.volume.velocity = (RgnVec3){1, 1, 0};
     input->arrival.volume.velocity = (RgnVec3){1, -1, 0};
-    return (RgnMixedFrame){2, {0, 1, 0}, 1e-10, 1e-12};
+    return (RgnPlacementRotation){{rgnRotationQuaternion, 0, 0, 0, 2, {0, 1, 0}}, 1e-10, 1e-12};
 }
 
 static int sameState(RgnState a, RgnState b) {
@@ -251,7 +254,7 @@ static int sameTransfer(RgnPhase a, RgnPhase b) {
 }
 
 static RgnStatus openSmoothed(const RgnMixedInput* input,
-                              const RgnMixedFrame* frame,
+                              const RgnPlacementRotation* frame,
                               const RgnMixedHost* host,
                               RgnPlan** plan,
                               RgnPlanReport* report) {
@@ -348,20 +351,20 @@ static void journey(int interrupt, enum FrameCase mode, int smoothing) {
     Host host = {0};
     const RgnMixedHost callbacks = {sample, classify, validate, &host};
     RgnMixedInput input = fixture();
-    RgnMixedFrame frame = {0};
+    RgnPlacementRotation frame = {0};
     if (mode != translated)
         frame = orient(&input, mode);
     host.localBounds = input.volume.localBounds;
     RgnPlan* plan = NULL;
     RgnPlanReport planning;
-    const RgnMixedFrame* orientation = mode == translated ? NULL : &frame;
+    const RgnPlacementRotation* orientation = mode == translated ? NULL : &frame;
     RgnStatus status = smoothing ? openSmoothed(&input, orientation, &callbacks, &plan, &planning)
                                  : prepare(&input, orientation, &callbacks, &plan, &planning);
     require(plan && host.classifications && host.samples, "both child sources constructed");
     const unsigned samples = host.samples, classifications = host.classifications;
     // Construction borrows the request and geometry arrays only for the call.
     input.departure.transfer.model.identity = 0;
-    frame.scalar = 0;
+    frame.rotation.scalar = 0;
     status = finish(plan, &planning, status);
     if (status != rgnReady)
         fprintf(stderr, "mixed status=%u work=%llu\n", status, (unsigned long long)planning.work);
@@ -460,7 +463,7 @@ static void journey(int interrupt, enum FrameCase mode, int smoothing) {
 }
 
 static void rejectInFrame(RgnMixedInput input,
-                          const RgnMixedFrame* frame,
+                          const RgnPlacementRotation* frame,
                           Host host,
                           int missingClassifier,
                           RgnStatus expected) {
@@ -487,8 +490,8 @@ static void reject(RgnMixedInput input, Host host, int missingClassifier, RgnSta
 
 static void frameFailures(void) {
     RgnMixedInput input = fixture();
-    const RgnMixedFrame valid = orient(&input, noncardinal);
-    RgnMixedFrame frame = {0};
+    const RgnPlacementRotation valid = orient(&input, noncardinal);
+    RgnPlacementRotation frame = {0};
     rejectInFrame(input, &frame, (Host){0}, 0, rgnInvalid);
     frame = valid;
     frame.maximumPositionError = -1;

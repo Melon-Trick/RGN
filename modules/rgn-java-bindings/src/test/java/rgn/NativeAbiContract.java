@@ -36,6 +36,8 @@ import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnExecutionProposalDetails;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPlanarControlSelection;
+import rgn.internal.ffm.RgnRotationInput;
+import rgn.internal.ffm.RgnPlacementRotation;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
 import rgn.internal.ffm.RgnNavigationGroundDomain;
 import rgn.internal.ffm.RgnNavigationVolumeDomain;
@@ -149,7 +151,9 @@ public final class NativeAbiContract {
                           "RgnMovementTransition",
                           "RgnMovementLookup",
                           "RgnMovementSourceCallbacks",
-                          "RgnPlanarControlSelection"};
+                          "RgnPlanarControlSelection",
+                          "RgnRotationInput",
+                          "RgnPlacementRotation"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -325,7 +329,15 @@ public final class NativeAbiContract {
              RgnMovementSourceCallbacks.exhaustion$offset()},
             {RgnPlanarControlSelection.sizeof(), RgnPlanarControlSelection.layout().byteAlignment(),
              RgnPlanarControlSelection.selection$offset(), RgnPlanarControlSelection.axes$offset(),
-             RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()}};
+             RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()},
+            {RgnRotationInput.sizeof(), RgnRotationInput.layout().byteAlignment(),
+             RgnRotationInput.kind$offset(), RgnRotationInput.x$offset(),
+             RgnRotationInput.y$offset(), RgnRotationInput.z$offset(),
+             RgnRotationInput.scalar$offset(), RgnRotationInput.vector$offset()},
+            {RgnPlacementRotation.sizeof(), RgnPlacementRotation.layout().byteAlignment(),
+             RgnPlacementRotation.rotation$offset(),
+             RgnPlacementRotation.maximumPositionError$offset(),
+             RgnPlacementRotation.maximumVelocityError$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))

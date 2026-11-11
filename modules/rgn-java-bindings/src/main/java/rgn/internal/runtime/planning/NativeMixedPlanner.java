@@ -4,7 +4,7 @@ package rgn.internal.runtime.planning;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
-import rgn.internal.ffm.RgnMixedFrame;
+import rgn.internal.ffm.RgnPlacementRotation;
 import rgn.internal.ffm.RgnMixedPort;
 import rgn.internal.ffm.RgnMixedSessionPorts;
 import rgn.internal.ffm.RgnNative;
@@ -32,7 +32,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.mixed.MixedPlanner;
 import rgn.navigation.mixed.MixedRequest.Attempt;
-import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.geometry.PlacementRotation;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
@@ -53,35 +53,36 @@ public final class NativeMixedPlanner implements MixedPlanner {
     }
 
     /** Rotate Volume-local axes into the world frame while preserving the region's origin. */
-    public NavigationPlan open(
-        MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
+    public NavigationPlan open(MixedRequest request, GroundHost host, Classifier classifier,
+                               PlacementRotation frame) {
         return openMixed(request, host, classifier, Objects.requireNonNull(frame), null);
     }
 
     public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
-        Classifier classifier, PlanSmoothing.Settings smoothing) {
+                                            Classifier classifier,
+                                            PlanSmoothing.Settings smoothing) {
         return openMixed(request, host, classifier, null, Objects.requireNonNull(smoothing));
     }
 
     public NavigationPlan openWithSmoothing(MixedRequest request, GroundHost host,
-        Classifier classifier, Frame frame, PlanSmoothing.Settings smoothing) {
+                                            Classifier classifier, PlacementRotation frame,
+                                            PlanSmoothing.Settings smoothing) {
         return openMixed(request, host, classifier, Objects.requireNonNull(frame),
-            Objects.requireNonNull(smoothing));
+                         Objects.requireNonNull(smoothing));
     }
 
     private NavigationPlan openMixed(MixedRequest request, GroundHost host, Classifier classifier,
-        Frame frame, PlanSmoothing.Settings smoothing) {
+                                     PlacementRotation frame, PlanSmoothing.Settings smoothing) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
         var ground = GroundWire.geometry(request.ground());
         var volume = request.volume();
         var air = VolumeWire.inputs(volume.variants(), volume.moves());
         var limits = request.ground().limits();
-        long frameBytes = frame == null ? 0 : RgnMixedFrame.sizeof();
-        if (ground.wireBytes() + air.wireBytes() + PORT_COUNT * RgnMixedPort.sizeof() + frameBytes
-                > limits.inputBytes()
-            || (long) ground.moveCount() + air.moveCount() + PORT_COUNT
-                > limits.movementChoices()) {
+        long frameBytes = frame == null ? 0 : RgnPlacementRotation.sizeof();
+        if (ground.wireBytes() + air.wireBytes() + PORT_COUNT * RgnMixedPort.sizeof() + frameBytes >
+                limits.inputBytes() ||
+            (long)ground.moveCount() + air.moveCount() + PORT_COUNT > limits.movementChoices()) {
             throw BindingFailures.inputLimit();
         }
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
@@ -94,26 +95,29 @@ public final class NativeMixedPlanner implements MixedPlanner {
             var volumeMoves = air.moves(call);
             var orientation = MixedWire.writeFrame(call, frame);
             if (smoothing != null) {
-                return RgnNative.rgnMixedPlanWithSmoothing(input, orientation, triangles,
-                    ground.triangleCount(), groundMoves, ground.moveCount(), variants,
-                    air.variantCount(), volumeMoves, air.moveCount(), callbacks,
-                    SmoothingWire.write(call, smoothing), handle, report);
+                return RgnNative.rgnMixedPlanWithSmoothing(
+                    input, orientation, triangles, ground.triangleCount(), groundMoves,
+                    ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(),
+                    callbacks, SmoothingWire.write(call, smoothing), handle, report);
             }
             if (frame == null) {
                 return RgnNative.rgnMixedPlan(input, triangles, ground.triangleCount(), groundMoves,
-                    ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(),
-                    callbacks, handle, report);
+                                              ground.moveCount(), variants, air.variantCount(),
+                                              volumeMoves, air.moveCount(), callbacks, handle,
+                                              report);
             }
-            return RgnNative.rgnMixedPlanInFrame(input, orientation, triangles,
-                ground.triangleCount(), groundMoves, ground.moveCount(), variants,
-                air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
+            return RgnNative.rgnMixedPlanInFrame(
+                input, orientation, triangles, ground.triangleCount(), groundMoves,
+                ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(),
+                callbacks, handle, report);
         });
     }
 
     /** Open against one borrowed resolved profile and its exact configuration. */
     public static NavigationPlan openResolvedProfile(NavigationProfile profile,
-        MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame,
-        OrientedFollowing.Binding following) {
+                                                     MixedRequest.Attempt attempt, GroundHost host,
+                                                     Classifier classifier, PlacementRotation frame,
+                                                     OrientedFollowing.Binding following) {
         try (var access = ProfileAccess.borrow(profile)) {
             Objects.requireNonNull(host);
             Objects.requireNonNull(classifier);
@@ -122,7 +126,8 @@ public final class NativeMixedPlanner implements MixedPlanner {
             var air = inputs.volume();
             try {
                 return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
-                    return RgnNative.rgnNavigationProfileOpenMixedWithOrientation(access.handle(),
+                    return RgnNative.rgnNavigationProfileOpenMixedWithOrientation(
+                        access.handle(),
                         MixedProfileWire.writeRequest(call, attempt, inputs.keyBytes()),
                         MixedWire.writeFrame(call, frame), geometry.triangles(call),
                         geometry.triangleCount(), air.variants(call), air.variantCount(),
@@ -136,9 +141,9 @@ public final class NativeMixedPlanner implements MixedPlanner {
         }
     }
 
-    public static MixedSession openResolvedProfileSession(NavigationProfile profile,
-        MixedRequest.Attempt attempt, SessionRevisions revisions, GroundHost initial,
-        Classifier classifier, MovementValidator live, Frame frame,
+    public static MixedSession openResolvedProfileSession(
+        NavigationProfile profile, MixedRequest.Attempt attempt, SessionRevisions revisions,
+        GroundHost initial, Classifier classifier, MovementValidator live, PlacementRotation frame,
         OrientedFollowing.SessionBinding following) {
         try (var access = ProfileAccess.borrow(profile)) {
             Objects.requireNonNull(initial);
@@ -150,20 +155,22 @@ public final class NativeMixedPlanner implements MixedPlanner {
             var air = inputs.volume();
             try (var resultArena = Arena.ofConfined()) {
                 var ports = RgnMixedSessionPorts.allocate(resultArena);
-                return NativeNavigationSession.open(access.changedStates(),
+                return NativeNavigationSession.open(
+                    access.changedStates(),
                     (plan, snapshot, limit)
-                        -> new NativeMixedSession(
-                            plan, snapshot, limit, MixedProfileWire.readPorts(ports)),
+                        -> new NativeMixedSession(plan, snapshot, limit,
+                                                  MixedProfileWire.readPorts(ports)),
                     (call, lifetime, snapshot, callbacks, handle, report)
-                        -> RgnNative.rgnNavigationProfileOpenMixedSession(access.handle(),
+                        -> RgnNative.rgnNavigationProfileOpenMixedSession(
+                            access.handle(),
                             MixedProfileWire.writeRequest(call, attempt, inputs.keyBytes()),
                             NavigationProfileWire.session(call, revisions),
                             MixedWire.writeFrame(call, frame), geometry.triangles(call),
                             geometry.triangleCount(), air.variants(call), air.variantCount(),
                             MixedWire.mixedHost(call, snapshot, callbacks, initial, classifier),
                             callbacks.validator(live, lifetime), MemorySegment.NULL,
-                            OrientedFollowingWire.writeSessionBinding(
-                                call, lifetime, snapshot, callbacks, following),
+                            OrientedFollowingWire.writeSessionBinding(call, lifetime, snapshot,
+                                                                      callbacks, following),
                             handle, report, ports));
             } catch (SteeringWire.Failure error) {
                 throw new PlanningException(new Report(error.status, 0, 0, 0, 0), null);

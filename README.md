@@ -30,6 +30,10 @@ aux propriétaires natifs existants.
 Les [contrôles planaires complets](docs/build.md#complete-planar-controls)
 exposent aussi le repère et les diagnostics natifs en Java, avec consommateur
 Minecraft vérifié hors serveur.
+Les [rotations cardinales exactes](docs/build.md#exact-placement-rotations)
+et les quaternions partagent désormais un descripteur C/Java consommé par les
+placements mixtes, sources composées et régions. ABI actuelle **12** ; les
+anciens consommateurs C doivent recompiler.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux
@@ -113,7 +117,8 @@ Les profils C et Java exposent les intervalles de transfert sous gravité et les
 changements de vitesse des phases. [Validation](docs/build.md#profile-gravity-transfer-binding)
 Les [modèles de mouvement hôtes](docs/build.md#host-movement-model-binding)
 rejoignent le même catalogue. Leur programme atteint le validateur et
-les commandes d’exécution. ABI 11 expose leurs [capacités cubiques et de reciblage](docs/build.md#host-movement-capabilities-binding).
+les commandes d’exécution. Leurs [capacités cubiques et de reciblage](docs/build.md#host-movement-capabilities-binding)
+restent disponibles dans l'ABI 12 actuelle.
 Le [suivi fluent C++](docs/kernel.md#native-profile-following-chain) possède
 clés, poids et axes, avec le cap de raccord de guide existant. La
 [politique de reprise native](docs/kernel.md#native-recovery-policy) ajoute les

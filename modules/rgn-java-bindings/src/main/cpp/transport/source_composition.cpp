@@ -1,4 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "rotation.h"
 #include "navigation_context.h"
 #include "search_query.h"
 #include "navigation_profile.h"
@@ -279,10 +280,9 @@ void decode(const RgnNavigationSourceComposition& input,
                                                   {},
                                                   {}};
         if (v.frame) {
-            reserve(bytes, 1, sizeof(RgnMixedFrame));
+            reserve(bytes, 1, sizeof(RgnPlacementRotation));
             charge(work);
-            const auto rotation =
-                RigidRotation::fromQuaternion(v.frame->scalar, vector(v.frame->vector));
+            const auto rotation = decodeRotation(v.frame->rotation);
             require(rotation && std::isfinite(v.frame->maximumPositionError)
                         && std::isfinite(v.frame->maximumVelocityError)
                         && v.frame->maximumPositionError >= 0 && v.frame->maximumVelocityError >= 0,

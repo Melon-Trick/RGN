@@ -1,4 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "rotation.h"
 #include "regional_input.h"
 #include "declared_input.h"
 #include <cmath>
@@ -219,8 +220,7 @@ public:
         RigidRotation rotation;
         std::optional<double> positionError, velocityError;
         if (view.frame) {
-            const auto frame =
-                RigidRotation::fromQuaternion(view.frame->scalar, vector(view.frame->vector));
+            const auto frame = decodeRotation(view.frame->rotation);
             if (!frame || !std::isfinite(view.frame->maximumPositionError)
                 || view.frame->maximumPositionError < 0
                 || !std::isfinite(view.frame->maximumVelocityError)

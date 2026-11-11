@@ -67,7 +67,8 @@ import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.NavigationRecovery;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundSamplingProvider;
-import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.geometry.PlacementRotation;
+import rgn.geometry.Rotation;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
@@ -816,31 +817,38 @@ public final class SourceCompositionContract {
     private static void frames() {
         var host = new Host();
         var original = setup(host);
-        for (var domain : Domain.values()) {
-            var volume = original.volume().get();
-            var rotated = new Volume(volume.setup(), host, volume.movements(),
-                                     Optional.of(new Frame(0, new Vec3(0, 1, 0), 0, 0)));
-            var only = new NavigationSourceComposition(
-                domain == Domain.GROUND ? original.ground() : Optional.empty(),
-                domain == Domain.VOLUME ? Optional.of(rotated) : Optional.empty(), List.of(),
-                List.of(), domain, domain, SOURCE_LIMITS);
-            try (var context = NavigationContext.composition(only, LIMITS);
-                 var request = request(context, host, 42, false)) {
-                var startState = domain == Domain.GROUND ? floor(1, 1) : air(1);
-                var goalState = domain == Domain.GROUND ? floor(5, 1) : air(13);
-                var absent = domain == Domain.GROUND ? Domain.VOLUME : Domain.GROUND;
-                request.from(absent, startState).goal(domain, goalState);
-                long acquisitions = host.acquisitions;
-                refuses(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
-                require(acquisitions == host.acquisitions,
-                        "unavailable provider refused before sampling");
-                request.from(domain, startState);
-                try (var plan = request.open(REQUEST, WORK)) {
-                    ready(plan);
-                    var start = plan.phase(0).orElseThrow().initial().position();
-                    require(start.equals(domain == Domain.GROUND ? new Vec3(1, .5, 0)
-                                                                 : new Vec3(-1, 3, -4)),
-                            "explicit rotated/local endpoint");
+        var frames = List.of(new PlacementRotation(0, new Vec3(0, 1, 0), 0, 0),
+                             new PlacementRotation(new Rotation.Cardinal(Rotation.Axis.NEGATIVE_X,
+                                                                         Rotation.Axis.POSITIVE_Y,
+                                                                         Rotation.Axis.NEGATIVE_Z),
+                                                   0, 0));
+        for (var frame : frames) {
+            for (var domain : Domain.values()) {
+                var volume = original.volume().get();
+                var rotated =
+                    new Volume(volume.setup(), host, volume.movements(), Optional.of(frame));
+                var only = new NavigationSourceComposition(
+                    domain == Domain.GROUND ? original.ground() : Optional.empty(),
+                    domain == Domain.VOLUME ? Optional.of(rotated) : Optional.empty(), List.of(),
+                    List.of(), domain, domain, SOURCE_LIMITS);
+                try (var context = NavigationContext.composition(only, LIMITS);
+                     var request = request(context, host, 42, false)) {
+                    var startState = domain == Domain.GROUND ? floor(1, 1) : air(1);
+                    var goalState = domain == Domain.GROUND ? floor(5, 1) : air(13);
+                    var absent = domain == Domain.GROUND ? Domain.VOLUME : Domain.GROUND;
+                    request.from(absent, startState).goal(domain, goalState);
+                    long acquisitions = host.acquisitions;
+                    refuses(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
+                    require(acquisitions == host.acquisitions,
+                            "unavailable provider refused before sampling");
+                    request.from(domain, startState);
+                    try (var plan = request.open(REQUEST, WORK)) {
+                        ready(plan);
+                        var start = plan.phase(0).orElseThrow().initial().position();
+                        require(start.equals(domain == Domain.GROUND ? new Vec3(1, .5, 0)
+                                                                     : new Vec3(-1, 3, -4)),
+                                "explicit rotated/local endpoint");
+                    }
                 }
             }
         }

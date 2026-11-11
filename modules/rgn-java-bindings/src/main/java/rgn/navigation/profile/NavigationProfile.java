@@ -35,7 +35,7 @@ import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundSession;
-import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.geometry.PlacementRotation;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.search.IncrementalStrategy;
@@ -303,11 +303,11 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Open a mixed attempt with an explicit Volume-to-world rotation. */
     public NavigationPlan openMixed(MixedRequest.Attempt attempt, GroundHost host,
-                                    Classifier classifier, Frame frame);
+                                    Classifier classifier, PlacementRotation frame);
 
     /** Open an oriented plan. A null Volume frame keeps the Volume axes aligned with world axes. */
     public NavigationPlan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host,
-                                                   Classifier classifier, Frame frame,
+                                                   Classifier classifier, PlacementRotation frame,
                                                    OrientedFollowing.Binding following);
 
     /** Open a revisable mixed route with aligned Volume axes. */
@@ -318,7 +318,7 @@ public interface NavigationProfile extends AutoCloseable {
     /** A null frame aligns Volume axes. Snapshot and live pose callbacks have independent lifetimes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
                                          GroundHost snapshot, Classifier classifier,
-                                         MovementValidator live, Frame frame,
+                                         MovementValidator live, PlacementRotation frame,
                                          OrientedFollowing.SessionBinding following);
 
     /** Prepare a local phase using this immutable configuration and selected movement. */

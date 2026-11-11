@@ -115,6 +115,21 @@ int main(void) {
            offsetof(RgnPlanarControlSelection, axes),
            offsetof(RgnPlanarControlSelection, forward),
            offsetof(RgnPlanarControlSelection, right));
+    printf("RgnRotationInput %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnRotationInput),
+           _Alignof(RgnRotationInput),
+           offsetof(RgnRotationInput, kind),
+           offsetof(RgnRotationInput, x),
+           offsetof(RgnRotationInput, y),
+           offsetof(RgnRotationInput, z),
+           offsetof(RgnRotationInput, scalar),
+           offsetof(RgnRotationInput, vector));
+    printf("RgnPlacementRotation %zu %zu %zu %zu %zu\n",
+           sizeof(RgnPlacementRotation),
+           _Alignof(RgnPlacementRotation),
+           offsetof(RgnPlacementRotation, rotation),
+           offsetof(RgnPlacementRotation, maximumPositionError),
+           offsetof(RgnPlacementRotation, maximumVelocityError));
 #undef COMPOSITION_LAYOUT
     return 0;
 }

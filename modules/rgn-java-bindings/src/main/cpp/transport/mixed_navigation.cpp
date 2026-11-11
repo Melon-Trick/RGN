@@ -1,4 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "rotation.h"
 #include "navigation_profile.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
@@ -51,14 +52,15 @@ bool validPort(const RgnMixedPort& port) noexcept {
            && port.transfer.duration > 0 && port.transfer.duration <= port.transfer.maximumDuration;
 }
 
-RgnStatus readFrame(const RgnMixedFrame* frame, WorkBudget& work, VolumeFrame& result) noexcept {
+RgnStatus
+readFrame(const RgnPlacementRotation* frame, WorkBudget& work, VolumeFrame& result) noexcept {
     if (!frame)
         return rgnReady;
     // Convert the fixed descriptor once in O(1) time and scratch.
     // The joined source reuses the rotation for every transported state.
     if (!work.consume(1))
         return rgnWorkLimit;
-    const auto rotation = RigidRotation::fromQuaternion(frame->scalar, vector(frame->vector));
+    const auto rotation = decodeRotation(frame->rotation);
     if (!rotation || !std::isfinite(frame->maximumPositionError)
         || !std::isfinite(frame->maximumVelocityError) || frame->maximumPositionError < 0
         || frame->maximumVelocityError < 0)
@@ -86,7 +88,7 @@ bool withinLimits(RgnGroundInput input,
         return false;
     const auto moves = groundMoves + volumeMoves + ports;
     auto wireBytes = input.inputBytes;
-    if ((hasFrame && !reserveBytes(wireBytes, 1, sizeof(RgnMixedFrame)))
+    if ((hasFrame && !reserveBytes(wireBytes, 1, sizeof(RgnPlacementRotation)))
         || !reserveBytes(wireBytes, ports, sizeof(RgnMixedPort))
         || !reserveBytes(wireBytes, triangles, sizeof(RgnTriangle))
         || !reserveBytes(wireBytes, groundMoves, sizeof(RgnMove))
@@ -469,7 +471,7 @@ RgnStatus buildRaw(RgnPlan& plan,
 
 RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
                                         const RgnMixedProfileRequest* request,
-                                        const RgnMixedFrame* frame,
+                                        const RgnPlacementRotation* frame,
                                         const RgnTriangle* triangles,
                                         uint64_t triangleCount,
                                         const RgnVolumeVariant* variants,
@@ -493,7 +495,7 @@ RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
 namespace {
 RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
                            const RgnMixedProfileRequest* request,
-                           const RgnMixedFrame* frame,
+                           const RgnPlacementRotation* frame,
                            const RgnTriangle* triangles,
                            uint64_t triangleCount,
                            const RgnVolumeVariant* variants,
@@ -526,7 +528,7 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
     constexpr auto roleBytes = std::max(sizeof(MovementChoice), sizeof(RgnSteeringKey));
     const auto selected = configuration.movements().size();
     if (request->groundMovementCount > selected || request->volumeMovementCount > selected
-        || (frame && !reserveBytes(bytes, 1, sizeof(RgnMixedFrame)))
+        || (frame && !reserveBytes(bytes, 1, sizeof(RgnPlacementRotation)))
         || !reserveBytes(
             bytes,
             1,
@@ -584,7 +586,7 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
 
 RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
                                                        const RgnMixedProfileRequest* request,
-                                                       const RgnMixedFrame* frame,
+                                                       const RgnPlacementRotation* frame,
                                                        const RgnTriangle* triangles,
                                                        uint64_t triangleCount,
                                                        const RgnVolumeVariant* variants,
@@ -610,7 +612,7 @@ RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfil
 RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
                                                const RgnMixedProfileRequest* request,
                                                const RgnSessionRevisions* revisions,
-                                               const RgnMixedFrame* frame,
+                                               const RgnPlacementRotation* frame,
                                                const RgnTriangle* triangles,
                                                uint64_t triangleCount,
                                                const RgnVolumeVariant* variants,
@@ -687,7 +689,7 @@ RgnStatus rgnMixedPlan(const RgnMixedInput* input,
 }
 
 RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
-                              const RgnMixedFrame* frame,
+                              const RgnPlacementRotation* frame,
                               const RgnTriangle* triangles,
                               uint64_t triangleCount,
                               const RgnMove* groundMoves,
@@ -716,7 +718,7 @@ RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
 }
 
 RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
-                                    const RgnMixedFrame* frame,
+                                    const RgnPlacementRotation* frame,
                                     const RgnTriangle* triangles,
                                     uint64_t triangleCount,
                                     const RgnMove* groundMoves,

@@ -13,7 +13,7 @@ import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Mesh;
-import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.geometry.PlacementRotation;
 import rgn.navigation.mixed.MixedRequest.ProfilePort;
 import rgn.navigation.mixed.MixedRequest.VolumeGeometry;
 import rgn.navigation.mixed.MixedRequest;
@@ -35,9 +35,7 @@ public final class MixedNavigation {
         }
     }
 
-    public Request agent(long body) {
-        return new Request(body);
-    }
+    public Request agent(long body) { return new Request(body); }
 
     public static final class Request {
         private final long body;
@@ -50,11 +48,9 @@ public final class MixedNavigation {
         private ProfilePort arrival;
         private List<String> groundMovements;
         private List<String> volumeMovements;
-        private Frame frame;
+        private PlacementRotation frame;
 
-        private Request(long body) {
-            this.body = body;
-        }
+        private Request(long body) { this.body = body; }
 
         public Request usingProfile(NavigationProfile value) {
             profile = Objects.requireNonNull(value);
@@ -88,7 +84,7 @@ public final class MixedNavigation {
             return this;
         }
 
-        public Request volumeFrame(Frame value) {
+        public Request volumeFrame(PlacementRotation value) {
             frame = Objects.requireNonNull(value);
             return this;
         }
@@ -103,39 +99,46 @@ public final class MixedNavigation {
             return this;
         }
 
-        public NavigationPlan open(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits) {
+        public NavigationPlan open(Revision revision, GroundHost host, Classifier classifier,
+                                   AttemptLimits limits) {
             var attempt = attempt(revision, limits);
             return frame == null ? profile.openMixed(attempt, host, classifier)
-                : profile.openMixed(attempt, host, classifier, frame);
+                                 : profile.openMixed(attempt, host, classifier, frame);
         }
 
-        public NavigationPlan openOriented(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits,
-                                 Binding following) {
+        public NavigationPlan openOriented(Revision revision, GroundHost host,
+                                           Classifier classifier, AttemptLimits limits,
+                                           Binding following) {
             var attempt = attempt(revision, limits);
             return profile.openMixedWithOrientation(attempt, host, classifier, frame, following);
         }
 
-        public MixedSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
-                                        Classifier classifier, MovementValidator live, AttemptLimits limits) {
+        public MixedSession openSession(Revision revision, SessionRevisions revisions,
+                                        GroundHost snapshot, Classifier classifier,
+                                        MovementValidator live, AttemptLimits limits) {
             return openSession(revision, revisions, snapshot, classifier, live, limits, null);
         }
 
-        public MixedSession openSession(Revision revision, SessionRevisions revisions, GroundHost snapshot,
-                                        Classifier classifier, MovementValidator live, AttemptLimits limits,
+        public MixedSession openSession(Revision revision, SessionRevisions revisions,
+                                        GroundHost snapshot, Classifier classifier,
+                                        MovementValidator live, AttemptLimits limits,
                                         SessionBinding following) {
             var attempt = attempt(revision, limits);
-            return profile.openMixedSession(attempt, revisions, snapshot, classifier, live, frame, following);
+            return profile.openMixedSession(attempt, revisions, snapshot, classifier, live, frame,
+                                            following);
         }
 
         private MixedRequest.Attempt attempt(Revision revision, AttemptLimits limits) {
-            if (profile == null || world == null || groundSource == null || initial == null || destination == null
-                || departure == null || groundMovements == null || volumeMovements == null) {
-                throw new IllegalStateException("Mixed request requires profile, world, source, roles, ports, start and goal");
+            if (profile == null || world == null || groundSource == null || initial == null ||
+                destination == null || departure == null || groundMovements == null ||
+                volumeMovements == null) {
+                throw new IllegalStateException(
+                    "Mixed request requires profile, world, source, roles, ports, start and goal");
             }
-            var ground = new Attempt(world.revision(), Objects.requireNonNull(revision), body, world.ground(),
-                world.gravity(), initial, destination);
-            return new MixedRequest.Attempt(ground, groundSource, limits, world.volume(), departure, arrival,
-                groundMovements, volumeMovements);
+            var ground = new Attempt(world.revision(), Objects.requireNonNull(revision), body,
+                                     world.ground(), world.gravity(), initial, destination);
+            return new MixedRequest.Attempt(ground, groundSource, limits, world.volume(), departure,
+                                            arrival, groundMovements, volumeMovements);
         }
     }
 }

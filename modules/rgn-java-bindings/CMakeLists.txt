@@ -8,7 +8,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/source_composition.cpp
     src/main/cpp/transport/movement_source.cpp
     src/main/cpp/transport/navigation_sections.cpp
-    src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
+    src/main/cpp/transport/rotation.cpp src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_recipe.cpp
     src/main/cpp/transport/steering_registry.cpp

@@ -13537,3 +13537,64 @@ Aucun nouveau package, SDK, arbre de build ou archive. Le compteur global reste
 17/22 ; autres écarts U25 conservés.
 [Contrat](kernel.md#complete-planar-controls),
 [décisions et sources](architecture.md#complete-planar-controls).
+
+<a id="exact-placement-rotations"></a>
+## Rotations cardinales exactes C/Java — T172 P43d
+
+Le 12 novembre 2026, **28 contrôles distincts passent**, 14 par OS : quatre
+catégories RotationAxes/Values/Wire/PlacementsJava, sept régressions JVM
+(NativeAbiJava, BindingRuntimeJava, MixedJava, MixedParityJava,
+SourceCompositionFramesJava, SourceCompositionRepairJava, RegionalRouteJava),
+et trois contrats C. RegionalRouteJava inclut RegionalRepairContract. Les deux
+catégories enrichies Frames/RegionalRoute repassent ensuite sur chaque OS.
+
+- Axes : 216 triples, exactement 24 directs ; réflexions et répétitions refusées.
+  Oracle déterminant indépendant au test et images des trois axes vérifiées.
+- Valeurs : 24 aller-retours bit à bit sur plusieurs vecteurs finis, dont maximum
+  double, subnormaux, minimum normal et zéro signé ; témoin quart de tour explicite.
+  Quaternion général et inverse vérifiés, aucun snap ; invalides/non-finis et
+  débordement refusés sans valeur partielle.
+- Wire : tags nommés, champs inactifs, axes hors ensemble, nulls, direction invalide,
+  sortie/flag nettoyés. ABI **12** ; sizeof/alignof et tous les offsets des deux
+  nouveaux DTO correspondent au C compilé sur les deux OS. Bibliothèque ABI 11
+  volontairement incompatible rejetée avant navigation.
+- Placements : séquence mixte préparée, admise puis arrivée observée, positions et
+  vitesses world-space contre oracles, composition résolue avec smoothing ; axes
+  invalides et bornes négatives/NaN refusés. Les régressions gardent quaternions,
+  replanification, reçus et sources composées. Le témoin source 180 degrés conserve
+  les deux déclarations quaternion/cardinale. Le corpus régional alterne absence
+  de rotation et identité cardinale explicite ; il ne prouve pas à lui seul une
+  rotation régionale non triviale.
+
+Arbres natifs existants Windows/Linux, uniquement les cibles :
+
+```text
+rgn_java rgn_java_profile_layout rgn_java_abi_mismatch
+rgn_java_mixed_contract rgn_java_mixed_parity
+rgn_java_source_composition_contract rgn_java_regional_route_contract
+```
+
+CTest --output-on-failure -R
+`^rgn[.]java-(mixed-contract|composition-frames|regional-route-contract)$`.
+JVM : tâches testRotation{Axes,Values,Wire,Placements}Java et les sept tâches de
+régression ci-dessus, préfixées :rgn-java-bindings:, -x :rgn-java-bindings:buildNative,
+JDK25 locaux/offline. generateFfm tourne avec les jextract25 locaux existants ;
+arguments **64653/64622 octets** Windows/Linux sous le cap inchangé 65536.
+Le rerun des deux catégories exclut aussi generateFfm, inputs C inchangés.
+Linux garde --project-cache-dir build/gradle/root/cache. Aucun ancien type
+RgnMixedFrame, MixedRequest.Frame ou RegionalGeometry.Rotation dans les sources
+actives, générations ou JAR vérifiés ; références historiques conservées.
+
+Formatter C++ 22.1.8 write/check : 518 fichiers propres. Naming ciblé : sept TU
+réelles de la base Linux existante, neuf fichiers C/C++ modifiés couverts,
+unparsed [], 509 hors scope et zéro diagnostic. Manifeste filtré temporaire
+supprimé ; aucune fausse commande de compilation. Dix-neuf Java formatés avec
+tokens conservés/idempotence, puis les deux compléments vérifiés de même.
+Pas de nouveau SDK, arbre, package natif, profil ou archive ; objets/bibliothèques
+réutilisés et 56 anciens exécutables hors scope retirés dans le nettoyage séparé.
+
+Ce lot ne ferme ni U25 ni l'objectif : compteur **17/22**. Les lectures/injections
+GroundMesh/Volume et leur partage entre contextes restent ouverts. Aucune
+campagne Paper/Studio/kernel générale, qualification matérielle ou performance
+CPU/RSS annoncée. [Contrat](kernel.md#exact-placement-rotations),
+[décision et trois sources](architecture.md#exact-placement-rotations).

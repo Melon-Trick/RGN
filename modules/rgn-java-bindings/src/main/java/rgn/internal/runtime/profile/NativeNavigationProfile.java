@@ -67,7 +67,7 @@ import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundSession;
-import rgn.navigation.mixed.MixedRequest.Frame;
+import rgn.geometry.PlacementRotation;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile;
@@ -715,7 +715,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
 
     /** Open a mixed attempt with an explicit Volume-to-world rotation. */
     public NavigationPlan openMixed(MixedRequest.Attempt attempt, GroundHost host,
-                                    Classifier classifier, Frame frame) {
+                                    Classifier classifier, PlacementRotation frame) {
         requireOpen();
         return NativeMixedPlanner.openResolvedProfile(this, attempt, host, classifier,
                                                       Objects.requireNonNull(frame), null);
@@ -723,7 +723,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
 
     /** Open an oriented plan. A null Volume frame keeps the Volume axes aligned with world axes. */
     public NavigationPlan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host,
-                                                   Classifier classifier, Frame frame,
+                                                   Classifier classifier, PlacementRotation frame,
                                                    OrientedFollowing.Binding following) {
         requireOpen();
         return NativeMixedPlanner.openResolvedProfile(this, attempt, host, classifier, frame,
@@ -740,7 +740,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
     /** A null frame aligns Volume axes. Snapshot and live pose callbacks have independent lifetimes. */
     public MixedSession openMixedSession(MixedRequest.Attempt attempt, SessionRevisions revisions,
                                          GroundHost snapshot, Classifier classifier,
-                                         MovementValidator live, Frame frame,
+                                         MovementValidator live, PlacementRotation frame,
                                          OrientedFollowing.SessionBinding following) {
         requireOpen();
         return NativeMixedPlanner.openResolvedProfileSession(this, attempt, revisions, snapshot,
