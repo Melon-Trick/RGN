@@ -5070,3 +5070,65 @@ pas preuve de compatibilité binaire des records. Les sources ne prouvent pas
 la sûreté physique, qualifiée par les tests ciblés.
 [Contrat](kernel.md#java-registered-steering-phases),
 [preuves et limites](build.md#java-registered-steering-phases).
+
+
+<a id="static-search-query-transport"></a>
+## Contrat commun de requête statique C — T172 P39.1
+
+U05/U25 demandent de vrais solveurs enregistrables, pas seulement une
+heuristique configurable. L'inventaire relève SearchFactory/SearchQuery d'une
+part et IncrementalSearchFactory/IncrementalSearchSession d'autre part.
+Le transport doit préserver leurs états et cycles de vie distincts.
+
+Première fondation : RgnSearchQuery possède le SearchQuery natif, le WorkBudget
+original, un adaptateur SearchSpace, la ressource de staging des sorties et
+son thread. La description de source C et ses callbacks sont copiés ; userdata
+et les stubs éventuels restent empruntés jusqu'à la fermeture. L'ouverture
+choisit une clé bornée dans le registre intégré existant, puis publie le
+query sans lancer son evaluate/expand. Aucun algorithme, graphe, plan de
+navigation ou autorité de mouvement n'est ajouté au transport.
+
+Avancer, annuler, lire le rapport et copier le chemin utilisent ces mêmes
+objets. Les codes fermés préservent états/frontière/mémoire/travail et les
+refus de source ; des static_assert protègent chaque correspondance. Ces
+enums ne constituent pas un catalogue de stratégies extensibles. ABI 11
+conserve ses anciens records ; les nouveaux types et symboles sont additifs.
+
+La source fournit revision, evaluate, expand et exhaustion. Les deux
+métadonnées sont constantes et non lançables comme recherches. Un jeton
+synchronise émission dans le sink natif, crédits et scratch du callback.
+L'arena de scratch s'appuie sur la ressource bornée du solveur et meurt au
+retour du callback. Un épuisement ignoré reste refusé. Pas de graphe ou
+collecteur de voisins supplémentaire. Ready après expand promet une
+énumération complète ; une source partielle refuse MissingData plutôt que
+prouver NoPath. Le callback reste coopératif : aucun cap de temps mural.
+
+La sortie est copiée d'abord par SearchQuery puis convertie seulement après
+succès complet. Un plafond maximumOutputBytes borne le staging distinct du
+workspace. Pour P étapes, O(P) temps et O(P) temporaire ; pour K octets de clé,
+O(K) setup. Métadonnées de vue O(1), hors contention du générateur de jetons.
+Calculs et données hôtes, VM, allocations
+techniques et contrôleurs fixes restent des périmètres séparés. Aucun gain
+mesuré annoncé. La copie conserve le grant initial, sans retry ni croissance.
+
+Alternatives écartées : callback de score assimilé à un solveur complet,
+A* Java dupliqué, graphe copié par requête, second runner de navigation,
+vtable de factory avant d'avoir un résultat/source transportables. La
+fondation n'expose pas encore les factories personnalisées, leurs sources
+natives empruntées ou la façade Java : ces raccords restent des obligations.
+
+Quatre sources indépendantes relues avant code :
+
+- [OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
+  objet de solveur, problème distinct et continuation sur problème inchangé ;
+  les planners continus ne prouvent pas nos contrats d'IDs/coûts discrets.
+- [Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html) :
+  graphe, heuristique, visiteurs et poids non négatifs ; aucun code repris.
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  ABI et stubs valides pendant tout usage, exceptions contenues.
+- [Koenig, Likhachev et Furcy, LPA*](https://idm-lab.org/bib/abstracts/Koen04a.html) :
+  réutilisation d'état entre problèmes proches ; justifie de ne pas rabattre
+  la réparation incrémentale sur une recherche statique relancée.
+
+[Entrées et limites](kernel.md#static-search-query-transport),
+[qualification](build.md#static-search-query-transport).

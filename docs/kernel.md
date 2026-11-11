@@ -14364,3 +14364,39 @@ Un refus de physique, de crédit ou de mémoire ne publie pas de transition et
 n'efface pas la nécessité d'un arrêt observé. Les anciens constructeurs restent
 présents ; l'arité des record patterns a changé. [Décisions](architecture.md#java-registered-steering-phases),
 [qualification et limites](build.md#java-registered-steering-phases).
+
+
+<a id="static-search-query-transport"></a>
+## SearchQuery et SearchSpace en C — T172 P39.1
+
+rgnSearchOpen adapte une description RgnSearchSpace au même SearchRegistry
+natif. La stratégie est une clé bornée ; cette entrée utilise les modes
+intégrés, sans repli pour une clé inconnue. L'owner RgnSearchQuery possède
+requête, crédits et ressource de copie. La description C est copiée mais
+ses callbacks/userdata doivent vivre jusqu'à rgnSearchQueryDestroy.
+
+rgnSearchQueryAdvance applique une tranche de maximumExpansions, avec le
+même grant jusqu'au résultat ou à l'annulation. rgnSearchQueryRead expose le
+rapport conservé, pas une nouvelle certification du monde courant. Les codes
+RgnSearchReport.status gardent les causes natives distinctes, dont StateLimit
+et FrontierLimit ; le RgnStatus de l'opération peut les regrouper en MemoryLimit.
+
+Dans evaluate/expand, rgnSearchRemaining, rgnSearchConsume et
+rgnSearchScratchAllocate utilisent le token courant. rgnSearchEmit est réservé
+à expand et transmet le sink natif. Le jeton et les allocations de scratch
+expirent au retour ; ne pas conserver ou forger une vue non bornée. Un refus
+d'émission impose d'arrêter l'énumération. Un résultat source incomplet reste
+MissingData/Unsupported ; seul l'exhaustion complète autorise NoPath.
+
+rgnSearchQueryCopyPath écrit tout ou rien dans la sortie fournie. Une capacité
+trop petite expose la taille requise sans dépenser les crédits de copie.
+maximumOutputBytes borne le staging natif ; un refus de ce cap ne nie pas
+qu'un chemin a été trouvé. Les IDs/actions et coûts publiés restent liés à
+la révision de recherche. La copie elle-même recontrôle cette révision.
+
+Réentrance et mauvais thread sont refusés avant callbacks et sorties ; les
+exceptions sont contenues. Aucune autorité de mouvement n'est créée par ce
+service de recherche générique. Cette fondation ne qualifie pas les factories
+personnalisées, les sessions incrémentales C/Java ou une trajectoire physique.
+[Décisions et sources](architecture.md#static-search-query-transport),
+[preuves](build.md#static-search-query-transport).

@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.1, construire rgn_java_search_query_contract et cibler les cinq
+rgn.java-search-query-{search,validity,resources,ownership,publication}.
+Le socle transporte SearchQuery/SearchSpace réels : A*/Dijkstra, source
+complète/partielle, crédits/scratch, révisions, annulation, confinement,
+réentrance et publication atomique du chemin. Rejouer seulement les
+rgn.search-* et rgn.dijkstra-* du target kernel rgn.search-contracts.
+Arbres Windows/Linux existants, format puis audit des unités modifiées.
+Aucune campagne de navigation, Studio ou JVM nécessaire tant que
+l'enregistrement de factories et la façade Java ne sont pas raccordés.
+Ce socle direct ne qualifie pas ces extensions encore absentes.
+
 Pour P38b.3b, construire les six cibles C concernées dans les arbres
 Windows/Linux existants : steering_program_phase, steering_phase,
 steering_registry, steering_recipe, steering_program et

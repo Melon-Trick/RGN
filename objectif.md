@@ -79,6 +79,68 @@ réutiliser leurs durées de vie au lieu d'ajouter un moteur ou runner Java.
    bases existantes. Archiver les preuves dans docs/, commiter/pousser
    les unités cohérentes, puis remplacer cette action sans journal clos.
 
+#### Décision P39.1 — socle de requête statique, avant code
+
+L'inventaire confirme deux contrats natifs distincts. Avant de transporter
+les factories de SearchRegistry, exposer leur objet de résultat réel :
+SearchQuery, son SearchSpace emprunté, WorkBudget original, avance par tranches,
+annulation, rapport et copie atomique. Une requête C générique n'est pas un
+moteur parallèle : elle possède ces mêmes objets natifs et les adapte.
+Cette fondation ne qualifie ni l'enregistrement de factory, ni son raccord
+aux contextes/profils, ni la façade Java ; P39 reste ouvert après ce socle.
+
+Ajouter une description C de source (révision constante, evaluate, expand,
+exhaustion), des DTO fermés préservant les statuts natifs, et un owner C de
+requête. La stratégie est une clé bornée, pas un nouvel enum de choix. Les
+services d'émission, crédits et scratch utilisent un jeton d'emprunt valide
+uniquement dans le callback, sur son thread. Le scratch est un arena local
+sur la ressource native déjà bornée ; sa destruction précède le retour au
+solveur. Les refus ignorés restent latched. L'émission transmet le sink
+natif, sans collecteur/graphe supplémentaire. Un second appel après refus
+du sink est invalide ; une énumération tronquée n'autorise pas noPath.
+
+L'owner garde la description et son userdata emprunté jusqu'à fermeture ;
+le futur Java devra conserver leurs stubs/racines. Révision et exhaustion
+restent des métadonnées constantes, non lançables comme recherches. Les
+exceptions C++ dans les callbacks sont contenues. Aucun callback ne peut
+réentrer une API d'owner ; ses seuls services synchrones sont autorisés.
+Les statuts de résultat ne masquent pas frontier/state limits en noPath.
+
+La copie de chemin est native puis convertie dans la mémoire du demandeur,
+après succès complet. Un plafond explicite maximumOutputBytes borne son
+staging distinct du workspace ; il n'agrandit aucun grant. Adaptation de
+métadonnées O(1), encodage de K octets de clé O(K), copie de P étapes O(P)
+temps et O(P) temporaire. Graphes hôtes, calcul/source, VM, metadata des
+allocateurs et contrôleurs fixes restent distincts des comptes payload.
+Aucun gain mesuré annoncé et aucune promesse de borne du temps d'un callback.
+
+Alternatives : callback de score seul (ne représente pas SearchQuery),
+réimplémentation Java d'A* (interdite), copie du graphe par requête (mémoire),
+plan/navigation parallèle (propriétaires concurrents), vtable arbitraire
+avant de disposer des sources/résultats transportables (contrat incomplet).
+Le protocole de factory complet et l'incrémental seront raccordés à ces
+propriétaires ; ne pas déclarer ces obligations closes par le socle direct.
+
+Sources indépendantes relues pour cette décision :
+
+- [OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
+  objet de solveur distinct de son problème, reprise de solve sur problème
+  inchangé et terminaison explicite ; ses planners continus ne prouvent
+  pas la sémantique de nos IDs/coûts discrets.
+- [Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html) :
+  distinction graphe/heuristique/visiteurs et exigences sur les coûts ;
+  référence de contrat, aucune source ni dépendance reprise.
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  layouts ABI, stubs valides pendant tout usage et exceptions contenues.
+- [Koenig, Likhachev et Furcy, LPA*](https://idm-lab.org/bib/abstracts/Koen04a.html) :
+  réutilisation d'état pour une série de problèmes proches ; motive la
+  distinction avec le cycle statique, pas un nouveau solveur incrémental.
+
+Validation du socle : cinq catégories C ciblées (search, validity,
+resources, ownership, publication), plus les seuls contrats natifs
+A*/Dijkstra existants comme régressions. Construire les cibles concernées
+dans les arbres existants des deux OS. Ne pas lancer de campagne générale.
+
 #### Contraintes et sources initiales
 
 Architecture déléguée : pas de nouvelle demande d'approbation par étape.

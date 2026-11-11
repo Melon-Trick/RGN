@@ -4226,6 +4226,118 @@ RGN_JAVA_API RgnStatus rgnSteeringContinueRegisteredProfilePhase(RgnPlan*,
                                                                  RgnRevision*,
                                                                  RgnSteeringSelectedPhaseReport*);
 
+/* Static SearchQuery/SearchSpace transport. These are result/source codes,
+ * not an extensible algorithm catalogue. Existing ABI records are unchanged. */
+typedef struct RgnSearchQuery RgnSearchQuery;
+enum {
+    rgnSearchInProgress = 0,
+    rgnSearchFound,
+    rgnSearchNoPath,
+    rgnSearchWorkLimit,
+    rgnSearchMemoryLimit,
+    rgnSearchStateLimit,
+    rgnSearchFrontierLimit,
+    rgnSearchMissingData,
+    rgnSearchStale,
+    rgnSearchUnsupported,
+    rgnSearchInvalidSource,
+    rgnSearchCancelled,
+    rgnSearchAllocationFailure,
+    rgnSearchCallbackFailure,
+    rgnSearchNumericRange
+};
+enum {
+    rgnSearchSourceReady = 0,
+    rgnSearchSourceMissingData,
+    rgnSearchSourceUnsupported,
+    rgnSearchSourceInvalid,
+    rgnSearchSourceWorkLimit,
+    rgnSearchSourceMemoryLimit,
+    rgnSearchSourceStateLimit,
+    rgnSearchSourceStale,
+    rgnSearchSourceAllocationFailure,
+    rgnSearchSourceCallbackFailure,
+    rgnSearchSourceNumericRange
+};
+typedef struct RgnSearchKey {
+    const char* data;
+    uint64_t bytes;
+} RgnSearchKey;
+typedef struct RgnSearchLimits {
+    uint64_t maximumStates, maximumQueuedEntries, maximumBytes;
+} RgnSearchLimits;
+typedef struct RgnSearchStatistics {
+    uint64_t work, sourceCalls, expansions, generated, staleEntries;
+    uint64_t states, queued, residentBytes, peakBytes, controlBytes;
+} RgnSearchStatistics;
+typedef struct RgnSearchReport {
+    RgnRevision revision;
+    uint32_t status, reserved;
+    uint64_t pathSize;
+    double cost;
+    RgnSearchStatistics statistics;
+    uint64_t outputPeakBytes, transportControlBytes;
+} RgnSearchReport;
+typedef struct RgnSearchEvaluation {
+    uint32_t status, goal;
+    double heuristic;
+} RgnSearchEvaluation;
+typedef struct RgnSearchTransition {
+    uint64_t target, action;
+    double cost;
+    int32_t priority;
+    uint32_t reserved;
+} RgnSearchTransition;
+typedef struct RgnSearchPathStep {
+    uint64_t state, action;
+    double cost;
+    uint32_t hasAction, reserved;
+} RgnSearchPathStep;
+typedef RgnRevision (*RgnSearchRevision)(void*);
+typedef RgnStatus (*RgnSearchEvaluate)(void*, uint64_t token, uint64_t state, RgnSearchEvaluation*);
+typedef RgnStatus (*RgnSearchExpand)(void*, uint64_t token, uint64_t state, uint32_t* sourceStatus);
+typedef uint32_t (*RgnSearchExhaustion)(void*);
+/* Callbacks/userdata outlive the query. revision/exhaustion are constant,
+ * nonthrowing metadata. evaluate/expand may only use their synchronous services;
+ * expand returns SourceReady only after COMPLETE enumeration. No nested calls. */
+typedef struct RgnSearchSpace {
+    void* user;
+    RgnSearchRevision revision;
+    RgnSearchEvaluate evaluate;
+    RgnSearchExpand expand;
+    RgnSearchExhaustion exhaustion;
+} RgnSearchSpace;
+typedef struct RgnSearchOpenInput {
+    RgnSearchKey strategy;
+    RgnSearchSpace source;
+    uint64_t initial, work;
+    RgnSearchLimits limits;
+    uint64_t maximumKeyBytes, maximumOutputBytes;
+} RgnSearchOpenInput;
+/* Open publishes an owner on Ready; the report initially says InProgress.
+ * This first entry selects the integrated registry; custom factories are a
+ * separate, not-yet-exposed contract. No navigation authority is created. */
+RGN_JAVA_API RgnStatus rgnSearchOpen(const RgnSearchOpenInput*, RgnSearchQuery**, RgnSearchReport*);
+RGN_JAVA_API RgnStatus rgnSearchQueryRead(const RgnSearchQuery*, RgnSearchReport*);
+RGN_JAVA_API RgnStatus rgnSearchQueryAdvance(RgnSearchQuery*,
+                                             uint64_t maximumExpansions,
+                                             RgnSearchReport*);
+RGN_JAVA_API RgnStatus rgnSearchQueryCancel(RgnSearchQuery*, RgnSearchReport*);
+/* Count is required size on Found. Small capacity makes no writes/consumes no
+ * copy credit. Publication is all-or-nothing; output staging has its own cap. */
+RGN_JAVA_API RgnStatus rgnSearchQueryCopyPath(
+    RgnSearchQuery*, RgnSearchPathStep*, uint64_t capacity, uint64_t* count, RgnSearchReport*);
+RGN_JAVA_API RgnStatus rgnSearchQueryDestroy(RgnSearchQuery*);
+/* Tokens/scratch expire at callback return. Emit is expand-only. A refusal
+ * must stop enumeration; ignoring work/allocation/emit refusal cannot succeed. */
+RGN_JAVA_API RgnStatus rgnSearchEmit(uint64_t token, const RgnSearchTransition*);
+RGN_JAVA_API RgnStatus rgnSearchRemaining(uint64_t token, uint64_t*);
+RGN_JAVA_API RgnStatus rgnSearchConsume(uint64_t token, uint64_t credits);
+RGN_JAVA_API RgnStatus rgnSearchScratchAllocate(uint64_t token,
+                                                uint64_t bytes,
+                                                uint64_t alignment,
+                                                void**);
+
 #ifdef __cplusplus
 }
 #endif

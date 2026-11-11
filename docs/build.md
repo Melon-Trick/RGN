@@ -11705,3 +11705,43 @@ Le backlog reste **17/22** ; recherche/réparation personnalisées, catalogue
 Java autonome et autres écarts du tableau restent ouverts.
 [Contrat](kernel.md#java-registered-steering-phases),
 [décisions sourcées](architecture.md#java-registered-steering-phases).
+
+
+<a id="static-search-query-transport"></a>
+## Qualification de la requête statique C — T172 P39.1
+
+Le 11 novembre 2026, arbres existants Windows/MinGW et Linux : **16 tests
+ciblés passent par OS**. Les cinq rgn.java-search-query-* (search, validity,
+resources, ownership, publication) construisent et exercent la vraie requête
+native. Dix régressions rgn.search-* / rgn.dijkstra-* couvrent paths,
+identities, resources, invalidation et composition. Le consommateur C
+rgn.java-steering-phase-contract est reconstruit et passe avec le header
+étendu. Aucune campagne générale de navigation, Studio ou JVM.
+
+Le lot vérifie les deux modes intégrés sur un graphe pondéré où le chemin
+optimal passe par un intermédiaire, avec avances bornées, zéro tranche,
+IDs/actions/coûts copiés et source complète/partielle. Refus sur mauvaise clé,
+cap de clé, valeurs invalides, exception de calcul/métadonnées, émission depuis
+un callback non autorisé ; réentrance refusée avant accès aux inputs/outputs.
+Les limites natives de travail, workspace, états et file restent distinctes,
+y compris quand le callback ignore l'épuisement de crédits ou de scratch.
+
+La source peut changer de révision entre avances : l'ancienne recherche
+refuse Stale. Le mauvais thread n'invoque pas la source et ne touche pas la
+sortie. Jetons expirés refusés et annulation terminale vérifiée. La publication
+reste atomique sous capacité insuffisante, cap de staging nul, crédit de
+copie épuisé et révision changée ; aucune écriture partielle du chemin.
+
+Format épinglé 22.1.8 : 492 fichiers possédés, zéro à formater après write/check.
+Audit de nommage des deux nouvelles unités et de leur header consommé : trois
+fichiers couverts, zéro non analysé, zéro diagnostic ; 489 autres hors audit.
+Les comptes de workspace incluent le scratch natif du callback. Staging,
+contrôleurs fixes, graphes hôtes, VM et metadata d'allocateur ont leurs scopes
+séparés. Aucun nouveau build tree, copie SDK, profil ou rapport runtime.
+
+Limites : registre intégré uniquement dans rgnSearchOpen. L'enregistrement
+de factories, son raccord à la chaîne capturée et la façade Java restent à
+implémenter ; aucune preuve physique, coordination ou parité globale n'est
+déduite de ces graphes. Le backlog reste **17/22**.
+[Contrat](kernel.md#static-search-query-transport),
+[choix sourcés](architecture.md#static-search-query-transport).
