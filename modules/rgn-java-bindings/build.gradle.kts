@@ -372,12 +372,14 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSearchSourceEvaluate", "rgnSearchSourceExpand", "rgnSearchSourceExhaustion", "rgnSearchWorkspaceAllocate",
             "rgnNavigationContextGroundWithSearchRegistry", "rgnNavigationContextVolumeWithSearchRegistry",
             "rgnNavigationContextCompositionWithSearchRegistry", "rgnNavigationProfileAssembleWithSearchKeys",
-            "rgnNavigationProfileResolveSectionsWithSearchKey"))
+            "rgnNavigationProfileResolveSectionsWithSearchKey", "rgnSearchRegistryCreateWithDelegation",
+            "rgnSearchDelegateCreate", "rgnSearchDelegateRead", "rgnSearchDelegateAdvance",
+            "rgnSearchDelegateCancel", "rgnSearchDelegateCopyPath"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnSearchKey", "RgnSearchLimits", "RgnSearchStatistics", "RgnSearchReport",
             "RgnSearchEvaluation", "RgnSearchTransition", "RgnSearchPathStep", "RgnSearchSpace", "RgnSearchOpenInput",
             "RgnSearchRegistryInput", "RgnSearchRegistryReport", "RgnSearchFactoryInput", "RgnSearchAlgorithmDefinition",
-            "RgnNavigationProfileSearchKeys"))
+            "RgnNavigationProfileSearchKeys", "RgnSearchDelegationLimits"))
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         for (name in listOf("RgnSearchRevision", "RgnSearchEvaluate", "RgnSearchExpand", "RgnSearchExhaustion",
             "RgnSearchCreateAlgorithm", "RgnSearchAdvanceAlgorithm", "RgnSearchCopyAlgorithm", "RgnSearchCancelAlgorithm",
@@ -415,7 +417,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java",
+    "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
     "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
@@ -565,6 +567,11 @@ val searchContextContracts = listOf("journeys", "contracts", "resources", "owner
     bindingTest("testSearchContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SearchContextContract", category = category)
 }
+val searchDelegationContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testSearchDelegation${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.SearchDelegationContract", category = category)
+}
+
 val steeringRegistryFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->
     bindingTest("testSteeringRegistryFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SteeringRegistryFfmContract", category = category)
@@ -655,7 +662,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(searchFfmContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, testSampledSearchJava)
+    dependsOn(searchFfmContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,

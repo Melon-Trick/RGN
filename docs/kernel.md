@@ -14676,8 +14676,68 @@ restent natifs. Lookup O(Q), stockage O(Q), agrégats/report O(1) ; copie O(P)
 sous PMR avec publication atomique, hors coûts du solveur/hôte/allocateur.
 
 Ce service permet un décorateur réel A*/Dijkstra ou une chaîne de factories
-personnalisées. Les bindings Java existants n'exposent pas encore ce nouveau
-service ; génération FFM, façade, clés par couche et parcours personnalisés
-restent dans objectif.md. Aucun algorithme de recherche n'est recopié dans
+personnalisées. La [façade Java](#java-search-delegation) expose maintenant ce
+service, avec sa génération FFM et ses parcours physiques qualifiés dans leur
+lot. Les clés par couche restent dans objectif.md. Aucun algorithme de recherche n'est recopié dans
 le transport. [Choix et sources](architecture.md#native-search-delegation),
 [qualification](build.md#native-search-delegation).
+
+<a id="java-search-delegation"></a>
+## Factories Java composant les solveurs C++ — T172 P39.4b.2d
+
+SearchRegistry.create(limits, DelegationLimits) active explicitement les trois
+plafonds natifs de l'arbre : créations totales, profondeur et octets par clé.
+create(limits) conserve la délégation désactivée. Les slots VM du registre,
+bytes/work de recherche partagés et wire par callback restent distincts.
+
+SearchAlgorithm.Context.delegate(key, limits) renvoie une Delegate empruntée,
+possédée par C jusqu'au retirement parent. Elle offre snapshot (dernière valeur
+immuable obtenue), read/advance/copy/cancel avec le Context actif du même Entry.
+La vue reste confinée au thread ; le snapshot de valeurs peut être conservé
+après retirement. Aucun close/free de l'enfant. State.cancel/close n'ont pas de
+token : le parent natif arrête le travail et libère son arbre à son retirement.
+Les limites états/file des frères sont explicitement partitionnées et les
+bytes/work passent par les mêmes ressources natives.
+
+~~~java
+SearchAlgorithm strategy = (input, context) -> {
+    var child = context.delegate("rgn.astar", input.limits());
+    return new SearchAlgorithm.State() {
+        public SearchAlgorithm.Snapshot report() { return child.snapshot(); }
+        public SearchAlgorithm.Snapshot advance(SearchAlgorithm.Context current, long slice) {
+            return child.advance(current, slice);
+        }
+        public Status copy(SearchAlgorithm.Context current, SearchAlgorithm.PathSink output) {
+            return child.copy(current, output);
+        }
+        public Status cancel() { return Status.READY; }
+        public void close() { /* Seule la vue est détenue ici ; C possède l'enfant. */ }
+    };
+};
+~~~
+
+Cette factory s'inscrit sous une clé choisie, utilisée par ProfileRouting.search
+et le NavigationContext sélectionnant le registre. Elle adapte un solveur réel ;
+le calcul reste celui d'A* C++. Une autre clé peut désigner Dijkstra ou une autre
+factory du même registre. Les contextes Ground/Volume/composition et l'admission
+existante restent les seuls propriétaires de préparation/mouvement.
+
+Les nouveaux stubs couvrent six fonctions et RgnSearchDelegationLimits, ABI 11
+additive. Les vues valident identité Entry/thread/lease ; contexte parent
+suspendu lors des upcalls imbriqués et sérialisation jusqu'à la fin de l'émission
+au sink. Les slots report/id/count/limits et le buffer chemin sont réutilisés
+sous le Payload existant, chaque visite étant chargée. O(1) contrôles par vue et
+callback ; O(P) staging/DTO pour P pas par copie, somme sous cap callback.
+VM/hôte/allocateur et PMR/work natifs restent séparés ; aucun gain CPU annoncé.
+
+NativeSearchQuery active le diagnostic de sa query pendant ses opérations,
+comme NativePlan, pour les factories créées tardivement. Les refus inter-query
+restent des rapports Reentrant dans sa frontière de refus. Un enfant échoué ou
+mal retiré conserve sa cause sur la bonne query ; les compteurs de retirement
+Java et C++ restent distincts. Found ne donne jamais une autorité de mouvement.
+
+Les parcours physiques statiques Ground/Volume/mixte via factories personnalisées
+sont qualifiés dans ce lot ; les clés commune/requête restent ouvertes. Ni
+réparation personnalisée, ni tout le DSL/bindings ne sont déclarés terminés.
+[Décisions et trois sources](architecture.md#java-search-delegation),
+[preuves et limites](build.md#java-search-delegation).

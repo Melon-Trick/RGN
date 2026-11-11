@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.4b.2d, générer FFM/compiler Java hors ligne et cibler les cinq catégories
+SearchDelegationContract (composition/contracts/resources/ownership/publication),
+avec commandes/reçus des parcours Ground/Volume/mixte et vraies factories
+imbriquées vers A*/Dijkstra C++. Régressions directes : SearchFfmContract,
+SearchRegistryContract, SearchContextContract (cinq chacune), SearchQueryContract
+(cinq, emprunt direct modifié), SourceCompositionContract journeys/ownership.
+Windows/Linux : 27 invocations JVM par OS, bibliothèques natives/arbres existants,
+aucune reconstruction C++ ni campagne générale. Vérifier les six fonctions et
+le record générés, quotas, vues/Entry, réentrance et publication atomique.
+Les clés par couche et le DSL complet restent ouverts.
+
 Pour P39.4b.2c, construire uniquement rgn_java_search_query_contract puis cibler
 les cinq rgn.java-search-delegation-{search,validity,resources,ownership,publication}
 et les dix rgn.java-search-{query,registry}-* de la même cible. Couvre délégation

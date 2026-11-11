@@ -5576,3 +5576,59 @@ nos choix déduits ; ces textes ne prouvent ni notre protocole ni ses bornes.
 
 
 [Contrat](kernel.md#native-search-delegation), [preuves ciblées](build.md#native-search-delegation).
+
+<a id="java-search-delegation"></a>
+## Façade Java des recherches déléguées — T172 P39.4b.2d
+
+Ajouter SearchRegistry.create(Limits, DelegationLimits) : trois limites natives
+explicites (créations/profondeur/clé). Garder create(Limits) désactivé, les slots
+VM séparés et le même NativeSearchRegistry. Générer six fonctions et un record,
+sans nouvel ABI ni remplacement du transport existant.
+
+SearchAlgorithm.Context.delegate(key, limits) produit une vue Delegate, pas un
+State/AutoCloseable. C possède l'enfant jusqu'au retirement parent ; State.cancel
+et close n'ont pas de token et ne doivent pas inventer un free. La vue expose
+snapshot immuable déjà obtenu, read/advance/copy/cancel sous le Context actif du
+même Entry. L'identité Entry, son thread et sa lease refusent vues/contextes
+étrangers ou expirés ; un snapshot de valeurs peut être retenu après retirement.
+Les upcalls imbriqués suspendent le contexte Java parent via pause/resume avant
+le downcall. Les enfants personnalisés consomment les slots VM du registre et
+partagent le diagnostic de la query racine, sans contaminer une autre query.
+NativeSearchQuery emprunte lui aussi le même registre/Diagnostic pendant ses
+opérations (déjà le cas de NativePlan), car un enfant peut être créé à advance.
+Acquisition dans la frontière de refus existante : une réentrée inter-query
+rend le rapport Reentrant sans perdre le snapshot ni changer le diagnostic.
+
+Les slots report/id/count/limits sont réutilisés dans le callback ; chaque
+visite et buffer est chargée au Payload existant. Clés UTF-8 bornées avant
+allocation. Copie C complète vers staging borné avant émission au PathSink ;
+aucune expansion/création en copie. Un sink qui interrompt arrête l'émission ;
+la publication finale reste celle du parent C. Un flag de sérialisation reste
+acquis jusqu'à la fin de l'émission au sink, pas seulement pendant le downcall :
+la garde C ne couvre pas cette conversion Java après retour. Une copie imbriquée
+ne peut donc écraser le buffer réutilisé ; allouer un nouveau buffer par réentrée
+ajouterait rétention et récursion. Les refus de wire demeurent
+latched même si le host les ignore. O(1) contrôles par vue/callback ; O(P) staging
+et DTO pour P pas, hors VM/hôte et calculs natifs déjà bornés par C. Pas de graphe,
+ranking, budget ni algorithme Java supplémentaire.
+
+Alternatives écartées : faire de Delegate un State propriétaire (cancel/close
+sans token, durées ambiguës), rouvrir SearchQuery (réentrance/nouveaux grants),
+regroupement global des vues (rétention/confinement), recopier A*/Dijkstra en
+Java pour les tests. La vue est interne à une query : pas de partage entre
+parents, de parallélisme de portfolios ou de promesse d'extensions C++ arbitraires.
+Les clés par couche gardent leur qualification propre ; les parcours physiques
+de ce lot sont documentés dans les preuves ci-dessous.
+
+Sources primaires relues le 11 novembre, trois travaux indépendants :
+[Oracle MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+(bornes temporelles/spatiales, confinement ; avec Linker/Arena un seul écosystème),
+[Core Guidelines R.1/R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(propriété explicite, analogie C++ et non preuve de GC),
+[OMPL AnytimePathShortening](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1AnytimePathShortening.html)
+(composition de planners existants, pas notre modèle de threads/budget).
+Identité Entry, quotas wire et vue empruntée sont nos choix déduits, qualifiés
+dans le lot ciblé ci-dessous.
+
+
+[Contrat](kernel.md#java-search-delegation), [preuves ciblées](build.md#java-search-delegation).

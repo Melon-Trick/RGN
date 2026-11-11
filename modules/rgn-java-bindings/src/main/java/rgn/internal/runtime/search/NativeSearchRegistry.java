@@ -12,6 +12,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSearchKey;
 import rgn.internal.ffm.RgnSearchRegistryInput;
 import rgn.internal.ffm.RgnSearchRegistryReport;
+import rgn.internal.ffm.RgnSearchDelegationLimits;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.search.SearchAlgorithmWire;
 import rgn.internal.transport.search.SearchAlgorithmWire.Diagnostic;
@@ -38,6 +39,9 @@ public final class NativeSearchRegistry implements SearchRegistry {
         slots = new SearchAlgorithmWire.Slots(limits.maximumLiveQueries());
     }
     public static Build create(Limits limits) {
+        return create(limits, null);
+    }
+    public static Build create(Limits limits, DelegationLimits delegation) {
         var result = new NativeSearchRegistry(limits);
         boolean transferred = false;
         try (var arena = Arena.ofConfined()) {
@@ -50,7 +54,16 @@ public final class NativeSearchRegistry implements SearchRegistry {
                 RgnSearchRegistryInput.maximumKeyBytes(input, limits.maximumKeyBytes());
                 RgnSearchRegistryInput.work(input, limits.work());
                 Status status;
-                try { status = NativeStatus.decode(RgnNative.rgnSearchRegistryCreate(input, address, output)); }
+                try {
+                    if (delegation == null) status = NativeStatus.decode(RgnNative.rgnSearchRegistryCreate(input, address, output));
+                    else {
+                        var config = RgnSearchDelegationLimits.allocate(wire);
+                        RgnSearchDelegationLimits.maximumQueries(config, delegation.maximumQueries());
+                        RgnSearchDelegationLimits.maximumDepth(config, delegation.maximumDepth());
+                        RgnSearchDelegationLimits.maximumKeyBytes(config, delegation.maximumKeyBytes());
+                        status = NativeStatus.decode(RgnNative.rgnSearchRegistryCreateWithDelegation(input, config, address, output));
+                    }
+                }
                 finally { result.handle = address.get(ValueLayout.ADDRESS, 0); }
                 result.latest = result.capture(status, output, wire.used());
                 if (status != Status.READY) return new Build(result.latest, Optional.empty());

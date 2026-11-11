@@ -110,7 +110,7 @@ public final class NativeSearchQuery implements SearchQuery {
         enter();
         try (var arena = Arena.ofConfined()) {
             var wire = new SearchWire.Payload(arena, request.transport().maximumWireBytes());
-            try {
+            try (var selected = registry == null ? null : NativeSearchRegistry.borrow(registry, diagnostic)) {
                 var output = RgnSearchReport.allocate(wire);
                 var status = NativeStatus.decode(operation.call(output));
                 if (status == Status.REENTRANT) return refusal(status, wire.used());
@@ -132,7 +132,7 @@ public final class NativeSearchQuery implements SearchQuery {
         long required = 0;
         try (var arena = Arena.ofConfined()) {
             var wire = new SearchWire.Payload(arena, request.transport().maximumWireBytes());
-            try {
+            try (var selected = registry == null ? null : NativeSearchRegistry.borrow(registry, diagnostic)) {
                 var output = RgnSearchReport.allocate(wire);
                 var status = NativeStatus.decode(RgnNative.rgnSearchQueryRead(handle, output));
                 if (status != Status.READY) return new Copy(refusal(status, wire.used()), 0, List.of());

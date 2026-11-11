@@ -23,7 +23,18 @@ public interface SearchRegistry extends AutoCloseable {
                   long nativeRetirementFailures, int liveJavaQueries, long javaRetirementFailures,
                   Optional<Throwable> retirementFailure, long wireBytes) {}
     record Build(Report report, Optional<SearchRegistry> registry) {}
+    /** Aggregate native child creations/depth and bytes per strategy key, distinct
+     * from VM slots and the parent's shared search bytes/work. */
+    record DelegationLimits(long maximumQueries, long maximumDepth, long maximumKeyBytes) {
+        public DelegationLimits {
+            if (maximumQueries < 0 || maximumDepth < 0 || maximumKeyBytes < 0)
+                throw new IllegalArgumentException("Negative delegation limit");
+        }
+    }
     static Build create(Limits limits) { return NativeSearchRegistry.create(Objects.requireNonNull(limits)); }
+    static Build create(Limits limits, DelegationLimits delegation) {
+        return NativeSearchRegistry.create(Objects.requireNonNull(limits), Objects.requireNonNull(delegation));
+    }
     Report add(String key, SearchAlgorithm algorithm);
     Report inspect();
     /** First VM retirement cause, inspectable even after successful close. */

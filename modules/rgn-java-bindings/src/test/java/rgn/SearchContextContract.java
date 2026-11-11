@@ -38,7 +38,7 @@ public final class SearchContextContract {
                                               SearchRegistry search) {
         return NavigationContextContract.selectedContext(flying, host, LIMITS, search);
     }
-    private static NavigationProfile profile(boolean flying, String key) {
+    static NavigationProfile profile(boolean flying, String key) {
         if (key == null) return NavigationContextContract.profile(flying);
         try (var builder = NavigationContextContract.profileBuilder(flying,
                  NavigationContextContract.chainSettings(WORK, 65536, 3, 65536))) {
@@ -46,7 +46,7 @@ public final class SearchContextContract {
                 .resolve(new Revision(201, 1));
         }
     }
-    private static AgentPlanRequest request(NavigationContext context, NavigationContextContract.Host host,
+    static AgentPlanRequest request(NavigationContext context, NavigationContextContract.Host host,
                                             boolean flying, String key) {
         var request = context.agent(42, new AgentPlanRequest.Limits(4096));
         boolean transferred = false;

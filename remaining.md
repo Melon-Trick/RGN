@@ -36,10 +36,11 @@ expose les solveurs intégrés, callbacks et quotas dans son lot ciblé.
 Le [registre/factories Java direct](docs/build.md#public-static-registry) est
 qualifié avec états isolés, quotas et retirement. La [rétention dans les contextes
 Java](docs/build.md#captured-java-search-registry) et les diagnostics par plan sont
-qualifiés ; la délégation à un solveur natif depuis une factory Java, les clés par
-couche et les parcours physiques personnalisés restent ouverts. Le [service de
-délégation C](docs/build.md#native-search-delegation) est qualifié, y compris les
-chaînes de factories personnalisées ; génération FFM et façade Java manquent encore.
+qualifiés ; la [délégation Java](docs/build.md#java-search-delegation) compose
+aussi les vrais solveurs C++ et ses parcours physiques personnalisés Ground,
+Volume et mixte sont qualifiés dans leur lot. Les clés par couche restent ouvertes.
+Le [service C](docs/build.md#native-search-delegation) conserve les mêmes owners,
+ressources et limites, y compris dans les chaînes de factories personnalisées.
 Le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
@@ -167,8 +168,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   rejoignent la même autorité et la validation physique en C++ et Java.
   Le [tableau de couverture réconcilié](docs/build.md#binding-contract-coverage)
   et l'[usage des chaînes natives](docs/kernel.md#native-dsl-usage) décrivent
-  les entrées actuelles. Restent notamment les registres de recherche/réparation personnalisés,
-  le catalogue Java autonome et les sources/mesures avancées explicitement
+  les entrées actuelles. Le [registre statique et sa délégation Java](docs/build.md#java-search-delegation)
+  sont qualifiés dans leurs lots ; restent notamment les clés de recherche par
+  couche, le registre de réparation personnalisé, le catalogue Java autonome et les sources/mesures avancées explicitement
   relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans

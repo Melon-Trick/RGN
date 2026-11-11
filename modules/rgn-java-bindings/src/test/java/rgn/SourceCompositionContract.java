@@ -318,8 +318,14 @@ public final class SourceCompositionContract {
     private static AgentPlanRequest request(NavigationContext context, Host host, long body,
                                             boolean repair, Optional<GravityTransfer> gravity,
                                             HostMovementModel model) {
+        return request(context, host, body, repair, gravity, model, null);
+    }
+    private static AgentPlanRequest request(NavigationContext context, Host host, long body,
+                                            boolean repair, Optional<GravityTransfer> gravity,
+                                            HostMovementModel model, String strategy) {
         var request = context.agent(body, new AgentPlanRequest.Limits(4096));
-        try (var profile = profile(body, gravity, model)) {
+        try (var profile = profile(body, gravity, model, strategy == null ? null : builder -> builder.routing()
+                 .search(strategy, new NavigationRequest.Search(4096, 8192, 1 << 24)))) {
             request.usingProfile(profile)
                 .in(new World(WORLD, new Vec3(0, -10, 0), host))
                 .from(floor(1, 1))
@@ -349,6 +355,9 @@ public final class SourceCompositionContract {
     static void selectedRegistryJourneys(SearchRegistry search) {
         journeys(Optional.empty(), search);
     }
+    static void selectedRegistryJourneys(SearchRegistry search, String strategy) {
+        journeys(Optional.empty(), search, strategy);
+    }
     static void selectedRegistryRefusal(SearchRegistry search, String key, Throwable expected) {
         var host = new Host();
         try (var context = NavigationContext.composition(setup(host), LIMITS, search);
@@ -369,6 +378,9 @@ public final class SourceCompositionContract {
         }
     }
     private static void journeys(Optional<GravityTransfer> gravity, SearchRegistry search) {
+        journeys(gravity, search, null);
+    }
+    private static void journeys(Optional<GravityTransfer> gravity, SearchRegistry search, String strategy) {
         var host = new Host();
         var setup = setup(host);
         try (var context = search == null ? NavigationContext.composition(setup, LIMITS)
@@ -385,7 +397,7 @@ public final class SourceCompositionContract {
             setup.ports().clear();
             setup.transfers().clear();
             for (long body = 42; body < 44; ++body) {
-                try (var request = request(context, host, body, false, gravity);
+                try (var request = request(context, host, body, false, gravity, null, strategy);
                      var plan = request.open(REQUEST, WORK)) {
                     var report = ready(plan);
                     var stats = plan.sourceComposition().orElseThrow();

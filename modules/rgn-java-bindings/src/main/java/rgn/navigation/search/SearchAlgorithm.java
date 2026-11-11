@@ -23,11 +23,28 @@ public interface SearchAlgorithm {
         MemorySegment workspace(long bytes, long alignment);
     }
     interface Context extends Workspace {
+        /** Child shares this query's source, initial state, work and bytes.
+         * Requires explicit registry delegation limits. Forbidden during copy. */
+        Delegate delegate(String strategy, SearchQuery.Limits limits);
         SearchSpace.Evaluation evaluate(long state);
         /** Calls the consumer synchronously; its context expires at consumer return.
          * Workspace allocations keep their query lease, while scratch expires immediately. */
         SearchSpace.Availability expand(long state, Consumer consumer);
         SearchSpace.Availability exhaustion();
+    }
+    /** Borrowed native query; C owns it until the parent retires. No close/free.
+     * Every operation requires a live callback Context of the creating parent.
+     * State.cancel/close have no such context: parent cancellation prevents
+     * further work and parent retirement releases its children automatically. */
+    interface Delegate {
+        /** Last obtained immutable value, safe to retain after parent retirement. */
+        Snapshot snapshot();
+        Snapshot read(Context context);
+        Snapshot advance(Context context, long maximumExpansions);
+        Snapshot cancel(Context context);
+        /** Complete native staging before emission. Refused sinks must stop;
+         * this does not admit movement or publish the parent's final path. */
+        Status copy(Context context, PathSink output);
     }
     @FunctionalInterface
     interface Consumer {

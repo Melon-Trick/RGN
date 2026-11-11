@@ -12109,3 +12109,50 @@ Ce lot C ne qualifie ni les nouveaux stubs FFM, ni leur façade Java, ni les
 parcours physiques avec factories personnalisées. Backlog **17/22**, action
 P39.4b.2/T172/objectifs globaux actifs.
 [Contrat](kernel.md#native-search-delegation), [décisions](architecture.md#native-search-delegation).
+
+<a id="java-search-delegation"></a>
+## Qualification de la délégation Java — T172 P39.4b.2d
+
+Le 11 novembre 2026, **27 invocations JVM ciblées passent par OS**, Windows et
+Linux, après compilation main/bindingContract hors ligne avec JDK/jextract 25
+locaux et les bibliothèques natives existantes. Aucune reconstruction C++ ni
+copie SDK ou campagne globale. Windows passe avec un PATH parent Windows/System32.
+
+La génération recherche sélectionne maintenant 30 fonctions, 15 records et dix
+callbacks ; les six nouveaux exports et le layout de délégation (24 octets x64)
+sont exercés par la façade. Fichiers arguments : 56 002 octets Windows,
+55 971 Linux, sous la limite 65 536 ; sorties propres à chaque plateforme et
+réécrites dans le scratch existant. ABI 11, anciens layouts inchangés.
+
+- SearchDelegationContract composition : factories Java imbriquées vers les
+  vrais A*/Dijkstra, graphe branchant, chemin optimal/coûts/actions uint64.
+  Les parcours Ground/Volume et mixte à deux corps vont jusqu'aux commandes
+  d'accélération, reçus et arrivée observée avec ces factories ; tous les états
+  VM sont retirés une fois. Aucun ranking ou graphe de recherche recopié en Java.
+- contracts : source complète/partielle, clé absente sans fallback, enfant créé
+  à advance et cause isolée de la racine, nouvelle query non contaminée.
+  L'initialisation eager hérite du reste de tranche avant expansion ; collisions
+  physiques Ground/Volume restent NoPath, sans phase exécutable.
+- resources : plafonds créations/profondeur/clé, slots VM partagés dans l'arbre,
+  création historique désactivée, crédit original moins un et refus du staging
+  de copie sous cap wire. La query trouvée ne publie aucun chemin partiel.
+- ownership : Context expiré, vue sur mauvais thread, Entry étranger, parent
+  suspendu depuis la source. Les refus ignorés invalident la bonne opération,
+  l'autre query reste utilisable et les snapshots sont des valeurs après close.
+- publication : révision périmée, réentrée du sink sur un buffer partagé,
+  annulation explicite de l'enfant, retirement imbriqué levé mais contenu/compté
+  une fois. Les causes restent sur la query d'origine après fermeture.
+
+Régressions directes : cinq catégories SearchFfmContract, cinq
+SearchRegistryContract, cinq SearchContextContract, cinq SearchQueryContract,
+et SourceCompositionContract journeys/ownership. Avec les cinq catégories
+nouvelles : 27 par OS. Les cinq tâches testSearchDelegation*Java sont dans check.
+Le premier essai du contrat utilisait le getter inexistant Copy.steps ; seul le
+test a été corrigé vers Copy.path, sans changement de cette API.
+
+Aucune source C/C++ modifiée ni qualification de format/nommage C++ globale
+induite. Pas de nouvelle mesure CPU/FlameGraph ou garantie sur le RSS complet ;
+la mémoire hôte/VM demeure coopérative. Les clés par couche, réparation
+personnalisée et autres écarts gardent bindings, T172 et le backlog **17/22**
+ouverts. [Contrat](kernel.md#java-search-delegation),
+[choix et sources](architecture.md#java-search-delegation).

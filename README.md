@@ -33,11 +33,11 @@ est qualifié jusqu'aux commandes et reçus Ground/Volume/mixte. Les
 [source/requête Java publique](docs/build.md#public-static-query) pour les
 solveurs intégrés. Le [registre/factories Java direct](docs/build.md#public-static-registry)
 est qualifié dans son lot ; sa [rétention dans les contextes Java](docs/build.md#captured-java-search-registry)
-et les diagnostics par plan sont qualifiés. La délégation à un solveur natif
-depuis une factory Java, les clés par couche et les parcours physiques
-personnalisés restent ouverts. Le [service C de délégation](docs/build.md#native-search-delegation)
-compose maintenant des factories intégrées/personnalisées sur la source et les
-ressources du parent ; il reste à l'exposer en Java.
+et les diagnostics par plan sont qualifiés. La [délégation Java](docs/build.md#java-search-delegation)
+compose maintenant des factories vers les solveurs C++ sur la même source et
+les mêmes ressources ; ses parcours physiques Ground/Volume/mixte sont qualifiés
+dans leur lot. Les clés par couche restent ouvertes. Le [service C](docs/build.md#native-search-delegation)
+conserve les propriétaires, quotas et tranches de cette composition.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)
