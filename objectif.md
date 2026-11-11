@@ -25,110 +25,107 @@ et corps. Le même catalogue natif compose les mouvements déclaratifs et
 les modèles hôtes. Le DSL existe en C++ ; la façade Java ne constitue pas
 un second moteur et ne doit pas contenir une copie des algorithmes natifs.
 
-### Action courante — P40b.2 — Réparation extensible dans la navigation capturée
+### Action courante — P40b.2b — Clés de réparation commune, profil et requête
 
 #### Contexte et résultat requis
 
-U05/U07/U25 demandent les stratégies incrémentales personnalisées dans les mêmes
-chaînes natives et Java, sous quotas communs et par profil. T15 garde les IDs
-stables, graphes/changements immuables, sessions isolées et grants explicites.
-LPA*/D* Lite/D* sont les solveurs existants ; aucune copie de leurs calculs.
+U04/U05/U07/U25 demandent des stratégies incrémentales extensibles configurables
+par couche, avec les mêmes contrats natifs et Java. T15 garde IDs stables,
+changements immuables, ressources explicites et refus de remesh sans mapping.
+Les solveurs LPA*/D* Lite/D* et la résolution C++ sont autoritatifs.
 
-Le [registre incrémental C](docs/kernel.md#incremental-registry-transport),
-commit 4e5150657, est une dépendance qualifiée. Son contrat, ses alternatives,
-sources et preuves sont dans docs/architecture.md, docs/kernel.md et docs/build.md.
-Ce transport direct ne raccorde pas encore les contextes ni les clés de réparation
-commune/profil/requête. Ces consommateurs réels sont le périmètre du lot courant.
-P40/T172, le grand DSL et le backlog **17/22** restent ouverts.
+Le [raccord des registres aux contextes C](docs/kernel.md#captured-incremental-registry),
+commit 30eaaea34, est la dépendance physique. Ses décisions, alternatives,
+sources et 66 validations ciblées sont archivées dans docs/architecture.md,
+docs/kernel.md et docs/build.md. Les fixtures de délégation et les drivers
+Ground/Volume/mixte existent ; leurs algorithmes ne doivent pas être recopiés.
+Le lot courant porte les clés par couche. P40/T172, le grand DSL et le backlog
+**17/22** restent ouverts ; Java incrémental vient après ce contrat natif.
 
-#### État constaté et propriétaires canoniques
+#### État constaté et limite de l’API actuelle
 
-- navigation_context.cpp::captureNavigationContext injecte déjà le registre
-  statique choisi, mais crée toujours un IncrementalSearchRegistry intégré.
-  Les entrées Ground/Volume et source_composition.cpp partagent cette capture.
-  incremental_registry.h::shareRegistry permet désormais de retenir le vrai
-  registre natif derrière le handle C. Aucune nouvelle session propriétaire.
-- NavigationBuilder::repair accepte le shared_ptr canonique ; NavigationContext
-  partage les ressources et AgentPlanRequest conserve ce contexte. Le plan et
-  NavigationSession restent les seuls propriétaires du planning/exécution.
-  Vérifier leur destruction avant les callbacks et le grant qu'ils empruntent.
-- NavigationProfileBuilder::Routing::repair accepte une clé ouverte C++.
-  NavigationProfile::request applique NavigationRepairOverride dans le résolveur
-  existant, avec snapshots/révisions séparés. Le transport profile/request utilise
-  encore les enums historiques à certains endroits. La composition possède déjà
-  RgnNavigationRepairSelection à clé ouverte ; ne pas créer une seconde résolution.
-- RgnNavigationProfileSearchKeys et ResolveSectionsWithSearchKey concernent le
-  statique. Ils ne sont pas une clé de réparation : le second refuse actuellement
-  les données incremental combinées. Les profils sont des valeurs sans registre.
-  Les permissions externes de stratégie/incremental sont distinctes des droits
-  internes nécessaires pour dériver le snapshot réparable.
-- Les entrées historiques d'incremental_navigation.cpp doivent garder leur
-  comportement intégré. Les nouveaux consommateurs utilisent la capture commune,
-  pas une réouverture du service direct avec budget ou autorité renouvelés.
+- NavigationProfileBuilder::Routing::repair accepte une clé ouverte, des
+  ressources et une révision. ProfileComposition prépare une unique sélection
+  de réparation ; NavigationProfileBuilder::build en dérive un snapshot au
+  moyen du NavigationConfigurationBuilder existant.
+- NavigationProfile possède la configuration ordinaire et son snapshot repair.
+  NavigationProfile::request applique NavigationRepairOverride via la même
+  résolution native. La requête ne garde pas de pointeur vers ses DTO empruntés.
+- La dérivation interne actuelle utilise request(strategy + incremental).
+  Son origine interne ne doit pas être présentée comme une sélection externe
+  commune/profil. Auditer le propriétaire natif avant d'exposer ces rôles :
+  les bindings ne doivent pas inventer une seconde hiérarchie de résolution.
+- RgnNavigationProfileComposition::repair porte déjà une clé ouverte.
+  RgnNavigationProfileOptions::repair et les sections/requêtes incremental
+  gardent des enums historiques. RgnNavigationProfileSearchKeys et
+  ResolveSectionsWithSearchKey ne concernent que le statique ; ils ne doivent
+  pas devenir implicitement des paramètres de réparation.
+- Les permissions externes restent distinctes des droits internes nécessaires
+  pour dériver le snapshot réparable. Les profils restent des valeurs sans
+  registre/callback ; NavigationContext retient les registres sélectionnés et
+  refuse leur fermeture prématurée. NavigationSession garde planning/autorité.
 
-#### Décisions de raccord et limites
+#### Décisions et audit préalable au code
 
-1. Conserver la capture commune et y transmettre les propriétaires partagés des
-   registres statique et incrémental sélectionnés. Les créateurs existants gardent
-   leurs choix intégrés ; une API additive doit distinguer absence de sélection,
-   handle invalide et mauvais thread. Le contexte/session retient les callbacks
-   après fermeture du handle public. O(1) propriétaires partagés par capture,
-   jamais copie du registre par agent. Contrôles/refcounts/VM restent hors PMR.
-2. Transporter des clés de réparation ouvertes vers le builder/résolveur C++
-   existant, avec ressources, permissions et révisions explicites. Auditer d'abord
-   les rôles commun/profil/requête et leurs origines : ne pas substituer une clé
-   statique ni faire deviner un enum inactif. Les anciens records ABI 11 restent
-   inchangés ; valeurs ambiguës rejetées avant décodage, aucune sélection cachée.
-   Si le builder natif ne porte pas un rôle requis, corriger ce propriétaire
-   avant son portage C/Java, plutôt que simuler la priorité dans le binding.
-3. Qualifier une vraie factory sélectionnée déléguant aux solveurs C++ sur les
-   parcours physiques Ground/Volume/mixte jusqu'aux commandes et reçus. Retenir
-   un registre inutilisé ou seulement tester un solveur intégré est insuffisant.
-   Réparer le planning ne remplace jamais une autorité engagée ni son échéance.
-   L'adoption d'épisode doit fonctionner avec le WorkBudget cumulatif réel.
+1. Définir le choix de réparation par couche d'abord dans le propriétaire natif,
+   au moyen de valeurs typées possédées et du résolveur existant. Conserver les
+   ressources et révisions explicites, l'héritage par absence et le sens des zéros.
+   Distinguer l'origine du choix externe de la dérivation technique du snapshot.
+   Si une nouvelle donnée/primitive native est nécessaire, la documenter avec
+   alternatives et trois sources pertinentes avant de la porter en C/Java.
+2. Garder la séparation recherche statique/réparation. Un changement de l'une
+   ne réécrit pas l'autre. Refuser les formes ambiguës et vérifier les permissions
+   avant de décoder la nouvelle clé. Le résolveur canonique décide et possède
+   le résultat ; aucune priorité reconstituée seulement dans Java ou le transport.
+3. Porter le contrat par API/records additifs ABI 11, sans modifier les layouts
+   historiques ni deviner un enum inactif. Les anciennes entrées restent intégrées
+   et consommables. Aucun registre dans le profil, nouveau budget, retry caché,
+   grant renouvelé ou remplacement d'une autorité engagée.
 
-Alternatives écartées : changer les layouts historiques, ajouter une seconde
-navigation Java/C, conserver un pointeur brut de handle, rouvrir une requête
-indépendante depuis une factory, renouveler grants/autorité, ou qualifier les
-parcours par la seule existence d'un registre. Une clé ouverte ne prouve pas
-l'optimalité/physique d'une extension ; les validateurs existants restent requis.
-Ces décisions sont nos déductions des contrats et des sources, pas des garanties
-que ces références apporteraient sur l'ABI RGN.
+Alternatives à comparer explicitement : ajouter une valeur de politique native
+résolue avec les sections, compléter les entrées du builder de profil sur le
+même résolveur, ou une nouvelle résolution indépendante. Cette dernière serait
+une architecture concurrente et doit être écartée. Ne pas figer un record C
+avant d'avoir établi sa signification et ses origines côté C++.
 
-Sources primaires relues le 11 novembre 2026, trois travaux indépendants :
-[Core Guidelines R.1/R.3/I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
-(propriété explicite/RAII et pointeurs empruntés),
+Sources de départ, trois travaux indépendants déjà consultés :
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(contrats/propriété/emprunts),
 [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(ABI, upcalls et durée de vie ; un seul écosystème),
+(ABI, scopes et upcalls),
 [Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
-(réutilisation d'état, changements d'arcs orientés et déplacement du départ ;
-ni protocole FFM ni validation du corps). Préserver les capacités réellement
-supportées et le refus explicite de remesh sans mapping.
+(état révisable, capacités et changements orientés).
+Elles ne spécifient pas la priorité des configurations RGN : compléter par des
+sources primaires adaptées à la résolution des couches avant ce choix. Les
+règles de hiérarchie convenues avec l'utilisateur sont des exigences séparées.
 
 #### Prochaine action et critères de fin
 
-1. Tracer capture Ground/Volume/composition, profils, requêtes et teardown, puis
-   préciser les nouveaux descripteurs de sélection et leurs ambiguïtés rejetées.
-   Réutiliser les fixtures de navigation physique et de délégation ; les assertions
-   du graphe scalaire 0..3 ne doivent pas être imposées aux sources physiques.
-2. Implémenter le raccord propriétaire et les clés dans les propriétaires actuels,
-   avec ressources/origines/capacités et erreurs par session. Ne pas recopier
-   algorithmes, tokens, budgets, providers ni protocole de publication.
-3. Fixer le scope dans tools/test/DEVELOPMENT.md avant les tests : trois à cinq
-   catégories composition/réparation réelle, contrats/couches/révisions, ressources,
-   ownership/confinement et publication/refus physiques. Windows/Linux, arbres
-   existants, régressions directes seulement. C++ : formatter épinglé write/check
-   et naming ciblé par compdb, fichiers non parsés signalés.
-4. Archiver les résultats dans docs/, commit/push segmentés et remplacer ce bloc
-   lorsque ce lot est démontré. La génération FFM/façade Java complète du registre
-   incrémental et ses parcours physiques vient ensuite ; vérifier le plafond
-   d'arguments jextract Windows. Aucun algorithme natif recopié en Java.
+1. Auditer configuration.h/configuration_capture.cpp/configuration.cpp et
+   profile.h/profile_composition.cpp/profile.cpp ; tracer C sections/profile/request
+   et les origines exposées. Consigner le contrat retenu et ses limites ici avant code.
+2. Implémenter le choix commun/profil/requête dans le propriétaire natif, puis
+   son transport. Qualifier héritage, priorité, révisions, permissions, propriété
+   et quotas au même endroit ; pas de copie des calculs de recherche.
+3. Fixer le scope dans tools/test/DEVELOPMENT.md : trois à cinq catégories ciblées
+   et régressions directes seulement. Les tests doivent vraiment choisir des clés
+   distinctes par rôle et atteindre les factories/réparations et commandes/reçus
+   Ground/Volume/mixte. Une clé stockée mais non employée n'est pas une preuve.
+   Windows/Linux, mêmes arbres, formatter épinglé write/check, naming avec les
+   compdb existantes et fichiers non parsés explicitement signalés.
+4. Archiver les résultats dans docs/, commit/push segmentés puis remplacer ce
+   bloc. Poursuivre génération FFM/façade Java complète et ses parcours physiques,
+   avec audit du plafond d'arguments jextract Windows et durée des callbacks.
 
 #### Contraintes et continuité
 
 ABI additive, C++ autoritatif, runtime indépendant du Studio/profilage/hôte.
-Distinguer work natif/grantWork, PMR/scratch, wire et VM/hôte/allocateur : aucun
-plafond RSS déduit des bytes logiques. Pas de retry, fallback implicite, quota
-augmenté, copie SDK, campagne globale ou cache/profil runtime implicite.
+Distinguer work/grantWork, PMR/scratch, wire et VM/hôte/allocateur ; aucun RSS
+plafonné déduit des bytes logiques. Les consommateurs C de réparation possèdent
+un candidat explicite par épisode. Ils ne qualifient pas le cas d'un appelant
+C++ gardant la même adresse de WorkBudget entre épisodes ; cette limite reste
+visible dans docs/ et doit être traitée avec un consommateur réel si nécessaire,
+sans ajouter une API artificielle ou un nouveau grant pour rendre le test vert.
+Pas de copie SDK, campagne globale ou cache/profil runtime implicite.
 L'édition utilisateur docs/edgn/steering.txt reste hors modifications et index.
 L'objectif complet et ses cinq obligations globales restent actifs.
