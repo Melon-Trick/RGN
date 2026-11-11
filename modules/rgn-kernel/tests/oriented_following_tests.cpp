@@ -1202,6 +1202,32 @@ AvoidancePopulation avoidancePopulation(OwnerFixture& f,
 
 constexpr PathAvoidanceSettings facingAvoidance{frame, 0, 2, 5};
 
+class OrientedGuideSource final : public PathSteeringProgramSource {
+public:
+    static constexpr double speedCap = 3;
+    explicit OrientedGuideSource(SourceRevision revision) noexcept : revision_(revision) {}
+
+    SourceRevision frame() const noexcept override {
+        return revision_;
+    }
+    PathSteeringRecipeObservation acquire(const PathSteeringRecipeQuery& query,
+                                          const SteeringRecipe& recipe,
+                                          WorkContext& work) override {
+        ++calls;
+        return {recipe.bind(SteeringComposition{.target = {query.guidePoint},
+                                                .terminalSpeedLimit = speedCap},
+                            work.work),
+                query.observed.body,
+                query.observed.source,
+                query.observed.version,
+                query.epoch};
+    }
+    std::size_t calls{};
+
+private:
+    SourceRevision revision_;
+};
+
 void adaptiveAvoidance(bool persistent, bool planar = false, bool conditional = false) {
     OwnerFixture f(persistent,
                    true,
@@ -1214,11 +1240,15 @@ void adaptiveAvoidance(bool persistent, bool planar = false, bool conditional = 
                    {},
                    conditional);
     OwnerFixture alone(persistent, true, 8192, FacingCase::adaptive);
+    auto observations = conditional ? std::make_shared<OrientedGuideSource>(frame) : nullptr;
     for (auto* route : {&f, &alone}) {
         auto& host = route->host;
         host.facingTarget =
             PathSteeringTargetObservation{host.center - cross(host.normal, radial) * 2.0};
-        require(route->follow(route->input(route->prepared()->revision())).committed,
+        auto admission = route->input(route->prepared()->revision());
+        if (route == &f)
+            admission.programSource = observations;
+        require(route->follow(std::move(admission)).committed,
                 "admit the configured follow policy");
     }
     const auto unprojected = propose(alone);
@@ -1243,6 +1273,10 @@ void adaptiveAvoidance(bool persistent, bool planar = false, bool conditional = 
             input.velocityPlane = AvoidanceVelocityPlane{f.host.normal, 0, 0};
         const auto proposed = propose(f, &input);
         require(proposed.command.has_value(), "oriented and neighbor sweeps admit the command");
+        if (conditional)
+            require(proposed.command->candidate().request().terminal.velocity.length()
+                        <= OrientedGuideSource::speedCap,
+                    "projected and pose-resolved endpoint respects the source speed cap");
         if (planar)
             require(dot(proposed.command->candidate().request().terminal.velocity, f.host.normal)
                         == 0,
@@ -1264,6 +1298,8 @@ void adaptiveAvoidance(bool persistent, bool planar = false, bool conditional = 
             require(decode(self.state.hostState).angle > .36,
                     "the look target still turns the body");
     }
+    require(!observations || observations->calls > 0,
+            "oriented avoidance consumes the admitted translation source");
 }
 
 void adaptiveAvoidanceRefusals() {

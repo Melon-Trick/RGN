@@ -358,21 +358,28 @@ void selection() {
                 "following consumes configured registry strategy, no algorithm branch by key");
     }
 }
-SteeringProgram guideProgram(Fixture& f, std::string_view primary, std::string_view fallback) {
+SteeringProgram guideProgram(Fixture& f,
+                             const SteeringRecipe& first,
+                             const SteeringRecipe& last,
+                             double speedThreshold) {
     const auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, f.setup, f.memory)
-                            .test({SteeringSupportCondition::any, .5})
+                            .test({SteeringSupportCondition::any, speedThreshold})
                             .build();
+    require(guards.guards.has_value(), "owned guide guards");
+    auto program = SteeringProgramBuilder(*guards.guards, {2, 4096}, f.setup, f.memory)
+                       .when(first)
+                       .otherwise(last)
+                       .build();
+    require(program.program.has_value(), "owned guide program");
+    return std::move(*program.program);
+}
+SteeringProgram guideProgram(Fixture& f, std::string_view primary, std::string_view fallback) {
     const auto first =
         SteeringRecipeBuilder({128, 4096}, f.setup, f.memory).linear(primary).build(*f.registry);
     const auto last =
         SteeringRecipeBuilder({128, 4096}, f.setup, f.memory).linear(fallback).build(*f.registry);
-    require(guards.guards && first.recipe && last.recipe, "owned guide recipes");
-    auto program = SteeringProgramBuilder(*guards.guards, {2, 4096}, f.setup, f.memory)
-                       .when(*first.recipe)
-                       .otherwise(*last.recipe)
-                       .build();
-    require(program.program.has_value(), "owned guide program");
-    return std::move(*program.program);
+    require(first.recipe && last.recipe, "owned guide recipes");
+    return guideProgram(f, *first.recipe, *last.recipe, .5);
 }
 
 void programJourney() {
@@ -438,6 +445,182 @@ void programRefusals() {
     require(retained.target.endpoint.status == MovementStatus::ready
                 && !retained.statistics.selectedBranch && !retained.preference,
             "a fixed junction does not evaluate a steering branch");
+}
+enum class GuideSourceCase {
+    ready,
+    stale,
+    wrongFrame,
+    absent,
+    work,
+    revoke
+};
+
+class GuideSource final : public PathSteeringProgramSource {
+public:
+    SourceRevision frame() const noexcept override {
+        return frame_;
+    }
+    void revoke() noexcept {
+        ++frame_.revision;
+    }
+    PathSteeringRecipeObservation acquire(const PathSteeringRecipeQuery& query,
+                                          const SteeringRecipe& recipe,
+                                          WorkContext& work) override {
+        require(query.branch < calls.size() && query.epoch.frame == frame_
+                    && query.epoch.time == query.observed.time && query.duration == 2
+                    && query.guidePoint.finite(),
+                "branch callback receives the exact live epoch and bounded guide target");
+        ++calls[query.branch];
+        if (behavior == GuideSourceCase::work) {
+            static_cast<void>(work.work.consume(work.work.limit() - work.work.used()));
+            static_cast<void>(work.work.consume(1));
+        }
+        SteeringTargetMotion motion{{.125, 0, 0},
+                                    frame_,
+                                    {201, query.observed.version},
+                                    query.epoch.time,
+                                    query.epoch.time + query.duration};
+        if (behavior == GuideSourceCase::wrongFrame)
+            ++motion.frame.revision;
+        SteeringComposition composition{.target = {query.guidePoint}};
+        if (recipe.axes().tangential) {
+            composition.tangentNormal = Vec3{0, 1, 0};
+            composition.target.motion = &motion;
+            composition.terminalSpeedLimit = .8;
+        }
+        auto binding = behavior == GuideSourceCase::absent
+                           ? SteeringRecipeBinding{SteeringStatus::missingRegionCandidate, {}, 0}
+                           : recipe.bind(composition, work.work);
+        if (behavior == GuideSourceCase::revoke)
+            revoke();
+        return {std::move(binding),
+                query.observed.body,
+                query.observed.source,
+                query.observed.version + (behavior == GuideSourceCase::stale),
+                query.epoch};
+    }
+    GuideSourceCase behavior{GuideSourceCase::ready};
+    std::array<std::size_t, 2> calls{};
+
+private:
+    SourceRevision frame_{200, 1};
+};
+
+SteeringProgram observedProgram(Fixture& f) {
+    f.settings.strategy.clear();
+    f.steering.maximumTerms = 2;
+    f.steering.range = SteeringRangeSettings{0, .25, 10, 2};
+    f.steering.tangential = SteeringTangentialSettings{.2};
+    const auto first = SteeringRecipeBuilder({128, 4096}, f.setup, f.memory)
+                           .radial(steeringAlgorithms::maintainRange)
+                           .tangential(steeringAlgorithms::strafe)
+                           .build(*f.registry);
+    const auto last = SteeringRecipeBuilder({128, 4096}, f.setup, f.memory)
+                          .linear(steeringAlgorithms::seek)
+                          .build(*f.registry);
+    require(first.recipe && last.recipe, "translation axes and fallback");
+    return guideProgram(f, *first.recipe, *last.recipe, .25);
+}
+
+void observedProgramJourney() {
+    Fixture f;
+    auto guide = f.guide();
+    const auto program = observedProgram(f);
+    require(f.builder(*guide)
+                    .program(program)
+                    .build(*guide, f.world, {95, 1}, 65536, f.setup, f.memory)
+                    .status
+                == MovementStatus::unsupported,
+            "a guide point alone cannot realize the multi-axis recipe");
+    auto source = std::make_shared<GuideSource>();
+    std::weak_ptr<GuideSource> lifetime = source;
+    const auto built = f.builder(*guide).program(program).programSource(source).build(
+        *guide, f.world, {95, 1}, 65536, f.setup, f.memory);
+    require(built.policy && built.status == MovementStatus::ready
+                && source->calls == std::array<std::size_t, 2>{},
+            "admission retains metadata without querying any branch");
+    source.reset();
+    WorkBudget work(credits);
+    const auto proposal = f.evaluate(*built.policy, *guide, work);
+    require(proposal.target.endpoint.state && proposal.preference
+                && proposal.statistics.selectedBranch == 0,
+            "multi-axis preference produces a prepared endpoint");
+    const auto selectedVelocity = proposal.target.endpoint.state->velocity;
+    require(selectedVelocity.length() <= .8 && selectedVelocity.length() > .25,
+            "the proposed junction stays within the declared cap and changes branch");
+    auto execution = f.execution(std::move(guide), built.policy, work);
+    f.boundary(execution);
+    require(near(f.host.snapshot().state.velocity, selectedVelocity),
+            "the host observes the regulated multi-axis endpoint");
+    f.finish(execution);
+    const auto retained = lifetime.lock();
+    require(retained && retained->calls[0] > 0 && retained->calls[1] > 0,
+            "both branches acquire only their own inputs in the same physical journey");
+}
+
+void observedProgramRefusals() {
+    for (const auto behavior : {GuideSourceCase::stale,
+                                GuideSourceCase::wrongFrame,
+                                GuideSourceCase::absent,
+                                GuideSourceCase::work,
+                                GuideSourceCase::revoke}) {
+        Fixture f;
+        auto guide = f.guide();
+        const auto program = observedProgram(f);
+        auto source = std::make_shared<GuideSource>();
+        const auto built = f.builder(*guide).program(program).programSource(source).build(
+            *guide, f.world, {95, 1}, 65536, f.setup, f.memory);
+        require(built.policy && built.status == MovementStatus::ready, "host source admission");
+        source->behavior = behavior;
+        WorkBudget work(credits);
+        const auto result = f.evaluate(*built.policy, *guide, work);
+        const auto status = behavior == GuideSourceCase::work         ? MovementStatus::workLimit
+                            : behavior == GuideSourceCase::absent     ? MovementStatus::missingData
+                            : behavior == GuideSourceCase::wrongFrame ? MovementStatus::invalidInput
+                                                                      : MovementStatus::stale;
+        require(result.target.endpoint.status == status && result.statistics.selectedBranch == 0
+                    && source->calls == std::array<std::size_t, 2>{1, 0}
+                    && !f.host.snapshot().owner,
+                "selected host refusal cannot publish, fall back or acquire the body");
+    }
+    Fixture f;
+    auto guide = f.guide();
+    const auto program = observedProgram(f);
+    auto source = std::make_shared<GuideSource>();
+    f.fixed = {1};
+    const auto built = f.builder(*guide).program(program).programSource(source).build(
+        *guide, f.world, {95, 1}, 65536, f.setup, f.memory);
+    require(built.policy && built.status == MovementStatus::ready, "admit source with fence");
+    WorkBudget work(credits);
+    const auto result = f.evaluate(*built.policy, *guide, work);
+    require(result.target.endpoint.status == MovementStatus::ready
+                && !result.statistics.selectedBranch
+                && source->calls == std::array<std::size_t, 2>{},
+            "fixed junction stays independent of observation acquisition");
+}
+void observedProgramPublication() {
+    Fixture f;
+    auto guide = f.guide();
+    const auto program = observedProgram(f);
+    auto source = std::make_shared<GuideSource>();
+    const auto built = f.builder(*guide).program(program).programSource(source).build(
+        *guide, f.world, {95, 1}, 65536, f.setup, f.memory);
+    require(built.policy && built.status == MovementStatus::ready, "host source admission");
+    std::size_t preparations{};
+    f.world.hook = [&](const MovementCandidate&, WorkContext&) {
+        // The first two checks certify the candidate and its next junction.
+        // Revoke during the actual command preparation, after policy evaluation.
+        if (++preparations == 3)
+            source->revoke();
+        return std::optional<MovementBodyCheck>{};
+    };
+    WorkBudget work(credits);
+    auto execution = f.execution(std::move(guide), built.policy, work);
+    const auto result = f.propose(execution);
+    require(preparations == 3 && !result.command
+                && result.update.report.problem.movement == MovementStatus::stale
+                && !f.host.snapshot().owner,
+            "final physical validation detects revoked preference data before publication");
 }
 struct Metrics {
     std::uint64_t navigation{}, physics{}, steps{};
@@ -968,6 +1151,12 @@ int main(int argc, char** argv) {
             programJourney();
         else if (category == "program-refusals")
             programRefusals();
+        else if (category == "program-observations-journey")
+            observedProgramJourney();
+        else if (category == "program-observations-refusals")
+            observedProgramRefusals();
+        else if (category == "program-observations-publication")
+            observedProgramPublication();
         else if (category == "physics")
             physics();
         else if (category == "authority")

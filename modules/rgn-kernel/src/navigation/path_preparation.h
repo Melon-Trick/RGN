@@ -123,7 +123,9 @@ inline PathFollowingBuild prepareFollowing(const NavigationConfiguration& config
                                   : nullptr;
         if (!program)
             return {MovementStatus::invalidSettings, {}, {}};
-        builder.program(*program);
+        builder.program(*program).programSource(input.programSource);
+    } else if (input.programSource) {
+        return {MovementStatus::invalidSettings, {}, {}};
     }
     if (settings.following->oriented) {
         // One capability lookup per adoption, against the same world the

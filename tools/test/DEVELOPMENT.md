@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+Pour P37c3a, cibler `rgn.path-following-*`, `rgn.navigation-source-chain`
+et les contrats de suivi orienté et d’évitement directement concernés.
+Vérifier l’acquisition de la branche sélectionnée, les refus d’époque
+et de quota, le plafond terminal et le trajet observé. Arbres
+Windows/Linux existants.
+
 Pour P37c2a, sélectionner `rgn.path-following-*`,
 `rgn.navigation-source-chain`, le suivi orienté et les contrats directs
 d’évitement et de composition de profil. Vérifier la sélection par état

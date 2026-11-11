@@ -77,6 +77,7 @@ struct NavigationFollowingInput {
     std::shared_ptr<const SteeringRegistry> registry;
     PathFollowingPermissions permissions;
     SourceRevision policy;
+    std::shared_ptr<PathSteeringProgramSource> programSource{};
 };
 struct NavigationFollowingReport {
     SourceRevision input, policy, permissions, configuration;

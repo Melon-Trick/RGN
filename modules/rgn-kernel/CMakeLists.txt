@@ -240,7 +240,9 @@ if(BUILD_TESTING)
     add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
     target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.path-following-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category selection physics authority resources integration recovery recovery-window recovery-refusals program-journey program-refusals)
+    foreach(category selection physics authority resources integration recovery recovery-window recovery-refusals
+            program-journey program-refusals program-observations-journey program-observations-refusals
+            program-observations-publication)
         add_test(NAME "rgn.path-following-${category}" COMMAND rgn.path-following-contracts "${category}")
         set_tests_properties("rgn.path-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

@@ -61,6 +61,30 @@ public:
     virtual PathSteeringObservationResult observeSteering(const MovementObservation&,
                                                           WorkContext&) = 0;
 };
+struct PathSteeringRecipeQuery {
+    const MovementObservation& observed;
+    SteeringEpoch epoch;
+    Vec3 guidePoint;
+    double duration;
+    std::size_t phase, branch;
+};
+struct PathSteeringRecipeObservation {
+    SteeringRecipeBinding binding;
+    MovementBody body;
+    SourceRevision source;
+    std::uint64_t version;
+    SteeringEpoch epoch;
+};
+// Serialized synchronous reads in the guide's world coordinates. The returned
+// binding must own the selected recipe and all borrowed input records. Use the
+// supplied work and scratch. No physical effect or retained query.
+class PathSteeringProgramSource {
+public:
+    virtual ~PathSteeringProgramSource() = default;
+    virtual SourceRevision frame() const noexcept = 0;
+    virtual PathSteeringRecipeObservation
+    acquire(const PathSteeringRecipeQuery&, const SteeringRecipe&, WorkContext&) = 0;
+};
 struct PathFollowingStatistics {
     std::uint64_t work{};
     std::size_t scannedPhases{}, attempts{}, peakBytes{};
@@ -109,6 +133,9 @@ public:
     // Replaces the fixed linear strategy. Shares the immutable program;
     // guide look-ahead supplies the selected linear recipe's target.
     PathFollowingBuilder& program(const SteeringProgram&) noexcept;
+    // Optional source for selected translation recipes requiring host inputs.
+    // Retained with the policy. Its frame is pinned at admission.
+    PathFollowingBuilder& programSource(std::shared_ptr<PathSteeringProgramSource>) noexcept;
     PathFollowingBuilder& permissions(PathFollowingPermissions) noexcept;
     PathFollowingBuilder& weights(std::span<const double>) noexcept;
     PathFollowingBuilder& checks(MovementChecks) noexcept;
@@ -126,6 +153,7 @@ private:
     std::shared_ptr<const SteeringRegistry> steering_;
     const PathFollowingSettings* settings_{};
     std::optional<SteeringProgram> program_;
+    std::shared_ptr<PathSteeringProgramSource> programSource_;
     std::optional<PathFollowingPermissions> permissions_;
     std::span<const double> weights_;
     std::optional<MovementChecks> checks_;
