@@ -5422,7 +5422,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
-| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; stubs et façade Java personnalisée restent ouverts ; remesh sans mapping exige un redémarrage |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM généré](#incremental-search-ffm) qualifié ; façade Java personnalisée encore ouverte ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
@@ -12506,3 +12506,60 @@ restent requis dans P40/T172 ; aucune qualification globale du SDK, de l'échell
 multi-agent ou du RSS n'en est déduite. Le backlog reste **17/22**.
 [Contrat](kernel.md#repair-layer-transport),
 [décisions et trois sources](architecture.md#repair-layer-transport).
+
+<a id="incremental-search-ffm"></a>
+## Protocole incrémental FFM qualifié — T172 P40c.1
+
+Le 11 novembre 2026, generateFfm puis compileJava/compileBindingContractJava
+passent hors ligne sur Windows et Linux, avec les outils locaux existants.
+Les fichiers d'arguments mesurent respectivement 60 981 / 60 950 octets sous
+le cap inchangé de 65 536. Après génération, la compilation ciblée peut exclure
+generateFfm ; aucune source native n'a changé ni nécessité de rebuild C++.
+
+Chaque OS passe onze invocations JVM, soit **22 exécutions ciblées** : cinq
+IncrementalFfmContract, cinq SearchFfmContract et NativeAbiContract. Ce dernier
+vérifie les anciens layouts natifs/FFM et le refus d'une bibliothèque à ABI
+incompatible avant navigation. Les nouvelles structures sont utilisées via
+leurs accessors générés et vrais appels ; aucun nouveau probe exhaustif de leurs
+offsets n'est déduit de ce contrôle historique.
+
+~~~text
+:rgn-java-bindings:generateFfm
+:rgn-java-bindings:compileJava :rgn-java-bindings:compileBindingContractJava
+java --enable-native-access=ALL-UNNAMED -cp <main;bindingContract> \
+  rgn.IncrementalFfmContract <bibliothèque native> <catégorie>
+~~~
+
+Catégories :
+
+- search : trois backends intégrés puis trois factories déléguées réelles,
+  route de coût 1 puis 4 après suppression d'arc, batch trié/dédupliqué détruit
+  avant fin de réparation, copie avec action uint64, reanchor et refresh.
+- contracts : clé absente sans fallback, exception hôte, données manquantes,
+  présence malformée, batch invalide et symboles/descripteurs capture/couches
+  appelés avec Invalid. Ces derniers ne qualifient aucun parcours physique.
+- resources : grant original exact puis un de moins, intégré et délégué,
+  épuisements hôtes work/scratch ignorés mais latched, cap d'enfants nul.
+- ownership : fermeture du registre refusée pendant session, thread étranger,
+  trois vues expirées, création partielle retirée une fois, annulation,
+  contradiction après adoption enfant et changement de métadonnées périmées.
+- publication : capacité/staging insuffisants, chemin custom invalide et release
+  interdite depuis copy gardent chaque octet appelant intact ; erreur de
+  retirement contenue, mémorisée et comptée une fois.
+
+Le premier essai du nouveau test attendait Ready pour un reanchor LPA* ; le
+contrat C renvoie explicitement Unsupported/RequiresRestart. L'attente a été
+corrigée selon le code natif, sans modification du solveur ni élargissement des
+grants. Les tests passent ensuite avec ce refus obligatoire.
+
+Scopes inscrits avant exécution dans tools/test/DEVELOPMENT.md. Le build Gradle
+possède les cinq entrées testIncrementalFfm*Java et leur inscription à check ;
+ce lot lance les mains directement sur les classes/bibliothèques existantes.
+Pas de campagne globale, package copié, profil ou écriture runtime implicite.
+Le C++ étant inchangé, aucun format/naming ou résultat natif nouveau n'est
+annoncé. L'édition utilisateur de steering est préservée.
+
+La façade Java publique graphe/batch/session/factory, sa capture et les choix
+par couche restent à raccorder ; P40c/T172 et backlog **17/22** restent ouverts.
+[Contrat](kernel.md#incremental-search-ffm),
+[décisions et sources](architecture.md#incremental-search-ffm).

@@ -391,6 +391,94 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "SourceMemoryLimit", "SourceStateLimit", "SourceStale", "SourceAllocationFailure", "SourceCallbackFailure",
             "SourceNumericRange"))
             arguments.addAll(listOf("--include-constant", "rgnSearch$name"))
+        // Incremental transport: the C header remains the single ABI authority.
+        for (name in listOf("rgnSearchChangesCreate",
+            "rgnSearchChangesInspect",
+            "rgnSearchChangesDestroy",
+            "rgnIncrementalOpen",
+            "rgnIncrementalRead",
+            "rgnIncrementalAdvance",
+            "rgnIncrementalUpdate",
+            "rgnIncrementalReanchor",
+            "rgnIncrementalRefresh",
+            "rgnIncrementalCancel",
+            "rgnIncrementalCopyPath",
+            "rgnIncrementalDestroy",
+            "rgnSearchArcEmit",
+            "rgnIncrementalRegistryCreate",
+            "rgnIncrementalRegistryAdd",
+            "rgnIncrementalRegistryInspect",
+            "rgnIncrementalRegistryDestroy",
+            "rgnIncrementalOpenWithRegistry",
+            "rgnIncrementalGraphPresence",
+            "rgnIncrementalGraphEstimate",
+            "rgnIncrementalGraphArcs",
+            "rgnIncrementalChangedState",
+            "rgnIncrementalRemainingSteps",
+            "rgnIncrementalDelegateCreate",
+            "rgnIncrementalDelegateRead",
+            "rgnIncrementalDelegateAdvance",
+            "rgnIncrementalDelegateMutate",
+            "rgnIncrementalDelegateCopy",
+            "rgnIncrementalDelegateRelease",
+            "rgnIncrementalDelegateCancel",
+            "rgnNavigationContextGroundWithRegistries",
+            "rgnNavigationContextVolumeWithRegistries",
+            "rgnNavigationContextCompositionWithRegistries",
+            "rgnNavigationProfileAssembleWithRepairLayers",
+            "rgnNavigationProfileResolveSectionsWithStrategies",
+            "rgnNavigationProfileInspectRepairChoice"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnSearchPresence",
+            "RgnSearchBound",
+            "RgnSearchArc",
+            "RgnRevisableGraph",
+            "RgnIncrementalLimits",
+            "RgnIncrementalRequest",
+            "RgnIncrementalOpenInput",
+            "RgnIncrementalReport",
+            "RgnIncrementalUpdateReport",
+            "RgnSearchChangesInput",
+            "RgnSearchChangesReport",
+            "RgnIncrementalFactoryInput",
+            "RgnIncrementalMutationInput",
+            "RgnIncrementalAlgorithmSnapshot",
+            "RgnIncrementalAlgorithmUpdate",
+            "RgnIncrementalAlgorithmDefinition",
+            "RgnNavigationRegistries",
+            "RgnNavigationRepairLayers",
+            "RgnNavigationRepairOverride",
+            "RgnNavigationRepairProvenance"))
+            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+        for (name in listOf("RgnGraphPresence",
+            "RgnGraphArcs",
+            "RgnGraphEstimate",
+            "RgnSearchArcConsumer",
+            "RgnIncrementalCreateAlgorithm",
+            "RgnIncrementalAdvanceAlgorithm",
+            "RgnIncrementalMutateAlgorithm"))
+            arguments.addAll(listOf("--include-typedef", name))
+        for (name in listOf("rgnSearchOutgoing",
+            "rgnSearchIncoming",
+            "rgnIncrementalAccepted",
+            "rgnIncrementalBusy",
+            "rgnIncrementalTerminal",
+            "rgnIncrementalInvalidUpdate",
+            "rgnIncrementalRequiresRestart",
+            "rgnIncrementalRefused",
+            "rgnIncrementalMovingStart",
+            "rgnIncrementalCanRefresh",
+            "rgnIncrementalUpdateOperation",
+            "rgnIncrementalReanchorOperation",
+            "rgnIncrementalRefreshOperation",
+            "rgnSearchChangesReady",
+            "rgnSearchChangesInvalidRevision",
+            "rgnSearchChangesStateLimit",
+            "rgnSearchChangesWorkLimit",
+            "rgnSearchChangesMemoryLimit",
+            "rgnSearchChangesAllocationFailure",
+            "rgnSearchChangesResourceFailure"))
+            arguments.addAll(listOf("--include-constant", name))
         arguments.add(header.asFile.absolutePath)
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
@@ -417,7 +505,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
+    "rgn/IncrementalFfmContract.java", "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
     "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
@@ -555,6 +643,10 @@ val searchFfmContracts = listOf("search", "contracts", "resources", "ownership",
     bindingTest("testSearchFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SearchFfmContract", category = category)
 }
+val incrementalFfmContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testIncrementalFfm${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.IncrementalFfmContract", category = category)
+}
 val searchQueryContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testSearchQuery${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SearchQueryContract", category = category)
@@ -667,7 +759,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(searchFfmContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
+    dependsOn(searchFfmContracts, incrementalFfmContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,

@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P40c.1, générer FFM puis compiler Java main/bindingContract hors ligne
+avec les distributions JDK/jextract 25 existantes. Exécuter cinq
+IncrementalFfmContract {search,contracts,resources,ownership,publication} et cinq
+SearchFfmContract identiques plus NativeAbiContract : 11 invocations JVM par OS.
+Vérifier vrais solveurs, graphes/batches/délégation et upcalls, ressources
+originales, capacités, ownership et copie atomique. Les records capture/profils
+sont générés mais aucune façade/parcours personnalisé Java n'est annoncé.
+Pas de rebuild natif, package copié ou campagne globale ; classes/arbres existants.
+Conserver le plafond d'arguments jextract et relever la taille réelle par OS.
+
 Pour P40b.2b.2 (transport des couches), construire rgn_java_repair_layers_contract,
 rgn_java_navigation_context_contract, rgn_java_source_composition_contract,
 rgn_java_section_request_contract et rgn_java_incremental_registry_contract.

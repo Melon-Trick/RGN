@@ -15002,3 +15002,31 @@ L'inspection est O(1), sans copie de clé ou propriétaire supplémentaire.
 
 Ces entrées C ne qualifient pas encore les nouveaux stubs FFM ou leur façade
 Java incrémentale. [Décision et trois sources](architecture.md#repair-layer-transport).
+
+<a id="incremental-search-ffm"></a>
+## Protocole incrémental FFM généré — T172 P40c.1
+
+Les déclarations Java internes proviennent du header ABI 11 : graphe révisable,
+batch immutable partagé, session incrémentale, factory complète et délégation
+vers les solveurs natifs. Les ID zéro et bits uint64 des actions sont conservés.
+Les callbacks de graphes/factories restent vivants jusqu'au retirement natif,
+contiennent les exceptions Java et ne partagent aucun calcul de recherche Java.
+Le registre refuse sa fermeture tant qu'une session le retient.
+
+Les tranches utilisent le grant cumulatif original ; update/reanchor/refresh
+reçoivent explicitement un nouveau grant d'épisode. Le statut de l'opération
+reste distinct de la disposition de mutation : LPA* refuse le moving-start par
+Unsupported/RequiresRestart ; D* Lite/D* l'acceptent. Un enfant qui adopte une
+mutation avant un refus contradictoire de son parent conduit à un épisode
+accepté en échec terminal, sans retry caché ni retour à une publication périmée.
+
+Les vues de graphe/consumer/algorithme expirent au retour de callback. Les copies
+sur capacité insuffisante, staging insuffisant, chemin invalide ou tentative de
+mutation depuis copy ne publient aucun octet partiel. Les erreurs de retirement
+sont contenues et comptées sans répéter la destruction.
+
+Ceci qualifie le protocole généré, pas une nouvelle façade publique Java ou une
+nouvelle intégration physique capture/profil. Les appels Invalid aux nouveaux
+records de capture/couches vérifient leurs symboles/descripteurs et sorties,
+sans preuve de navigation. [Décision et sources](architecture.md#incremental-search-ffm),
+[qualification](build.md#incremental-search-ffm).

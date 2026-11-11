@@ -50,7 +50,8 @@ C personnalisé](docs/build.md#incremental-registry-transport) compose maintenan
 les solveurs natifs sous les mêmes grants. Son [raccord aux contextes C](docs/build.md#captured-incremental-registry)
 atteint les commandes/reçus Ground/Volume/mixte et la réparation sous autorité
 engagée. Les [clés de réparation par couche C](docs/build.md#repair-layer-transport)
-sont qualifiées ; les nouveaux stubs et la façade Java restent à raccorder.
+sont qualifiées ; le [protocole FFM incrémental](docs/build.md#incremental-search-ffm)
+est également qualifié. La façade Java publique reste à raccorder.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)

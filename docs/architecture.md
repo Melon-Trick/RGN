@@ -6035,3 +6035,40 @@ Les snapshots publiés sont construits par les mêmes owners natifs et gardent l
 permissions externes du profil C. Les fixtures testent trois clés/factories
 réelles sur les providers existants, sans copier les calculs de recherche.
 [Contrat](kernel.md#repair-layer-transport).
+
+<a id="incremental-search-ffm"></a>
+## Génération incrémentale FFM — T172 P40c.1
+
+U05/U07/U19/U25 imposent des bindings complets des services natifs, sans second
+solveur Java. Le 11 novembre, la sélection jextract du header C unique ajoute
+36 fonctions, 20 records, sept typedefs de callback et 20 constantes. Les vues
+et descripteurs restent générés ; aucun offset/layout parallèle n'est écrit à
+la main. Le générateur conserve son plafond de 65 536 octets d'arguments :
+60 981 Windows, 60 950 Linux. Il utilise les JDK/jextract 25 locaux et les mêmes
+arbres Gradle. Aucune dépendance distante ni copie supplémentaire de SDK.
+
+Alternatives écartées : réécrire les layouts ou calculs en Java, relever le cap
+pour éviter l'audit, séparer artificiellement les moteurs ou annoncer une façade
+publique après les seuls stubs. Le contrat brut exerce les vrais solveurs,
+mutations, délégations et refus ; les callbacks contiennent Throwable et leur
+arena survit aux sessions. Les cinq catégories sont accessibles par
+`testIncrementalFfm{Search,Contracts,Resources,Ownership,Publication}Java`, avec
+les autres contrats dans check. La qualification du lot utilise directement
+les classes compilées et les bibliothèques natives déjà qualifiées pour éviter
+un rebuild natif sans changement C++.
+
+Sources relues le 11 novembre, au moins trois travaux indépendants :
+[guide OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
+(filtres et dépendances),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI, durée des upcalls et exceptions à contenir ; même écosystème),
+[Core Guidelines I.1/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(contrats et ownership),
+[D* Lite de Koenig/Likhachev](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+(état révisable, distinct du transport). Ce choix et les limites RGN sont nos
+déductions ; ces sources ne prouvent pas nos quotas, layouts ou résultats.
+
+Les records de capture/profil sont générés et leurs descripteurs sont appelés
+avec entrée invalide. Cela ne qualifie ni leurs parcours Java physiques ni le
+registre incrémental public, encore à exposer. [Contrat](kernel.md#incremental-search-ffm),
+[preuves ciblées](build.md#incremental-search-ffm).
