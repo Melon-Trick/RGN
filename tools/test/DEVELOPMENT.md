@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P40c.2, compiler Java main/bindingContract hors ligne, FFM existant, puis
+cinq IncrementalQueryContract {search,contracts,resources,ownership,publication}.
+Régressions directes : cinq IncrementalFfmContract, cinq SearchQueryContract et
+cinq SearchFfmContract, soit 20 invocations JVM par OS. Vérifier graphes orientés,
+batches partagés, vrais trois solveurs, update/reanchor/refresh, grants exacts,
+quotas wire/callback, confinement/vues et publication. Pas de rebuild natif sans
+modification C++, campagne globale ou copie de package ; mêmes arbres/outils.
+Le registre/factories custom, les captures et couches Java restent le lot suivant.
+
 Pour P40c.1, générer FFM puis compiler Java main/bindingContract hors ligne
 avec les distributions JDK/jextract 25 existantes. Exécuter cinq
 IncrementalFfmContract {search,contracts,resources,ownership,publication} et cinq

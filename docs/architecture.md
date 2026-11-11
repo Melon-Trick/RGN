@@ -6072,3 +6072,50 @@ Les records de capture/profil sont générés et leurs descripteurs sont appelé
 avec entrée invalide. Cela ne qualifie ni leurs parcours Java physiques ni le
 registre incrémental public, encore à exposer. [Contrat](kernel.md#incremental-search-ffm),
 [preuves ciblées](build.md#incremental-search-ffm).
+
+<a id="public-incremental-query"></a>
+## Graphe et session incrémentale Java — T172 P40c.2
+
+U05/U07/U19/U25 demandent un accès complet aux services natifs, avec les mêmes
+owners et ressources. Le 11 novembre, RevisableSearchGraph, SearchChanges et
+IncrementalQuery rejoignent rgn.navigation.search. Availability, Context,
+Phase, Step, Statistics, TransportLimits et SearchException restent ceux de la
+recherche existante. Les nouveaux records portent uniquement les concepts
+incrémentaux : anchors/requête, limites scratch/changedStates, graphe/épisode,
+travail total/grant, pending et dispositions de mutation.
+
+SearchSourceCallbacks mutualise les métadonnées, le confinement et la première
+cause d'erreur des sources statiques/révisables. SearchCallback conserve le
+mécanisme unique de token, travail, scratch, views et plafonds visités. La source
+incrémentale adapte seulement presence/estimate/arcs ; aucun algorithme Java.
+Interfaces publiques, adaptation wire et ownership natif gardent leurs familles.
+
+SearchChanges possède un batch C immutable. L'entrée IDs est copiée sous caps
+avant le tri/dedup natif. Un borrow confiné protège l'appel update et sa durée ;
+le batch peut être fermé après retour, avant fin de recherche. Les sessions
+partagent son stockage natif, sans copie de graphe par agent. Les quotas wire,
+input, retained et travail restent distincts des allocations/metadata VM.
+
+Une mutation construit un candidat et ses stubs dans une arena distincte. Seule
+l'adoption native remplace le graphe courant ; une conversion/refus de preflight
+ne ferme pas le courant. Une exception après entrée native garde les deux
+sources incertaines jusqu'à destruction et n'autorise ensuite que close : aucune
+adoption devinée, retry ou troisième source incertaine. Les mutations normales
+conservent les statuts/dispositions distincts du C. Les copies ne publient une
+liste possédée qu'après succès complet, sous caps wire/path/output existants.
+
+Alternatives écartées : graphe sans arcs entrants, deuxième protocole de
+callbacks, tri Java par session, nouveau solveur Java, restart implicite,
+fermeture prématurée de stubs ou handles MemorySegment publics. Les registres
+custom/captures/couches Java restent requis dans P40c ; ce lot intégré ne les
+remplace pas et ne qualifie pas une autorité physique.
+
+Sources relues avant code le 11 novembre, au moins trois travaux indépendants :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf),
+[guide jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
+(même écosystème qu'Oracle). Elles motivent ABI/lifetimes, ownership et état
+révisable ; les DTO/caps et ce protocole RGN sont nos déductions du contrat C,
+pas une garantie fournie par un article. [Contrat](kernel.md#public-incremental-query),
+[preuves](build.md#public-incremental-query).

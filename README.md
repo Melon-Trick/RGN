@@ -26,8 +26,9 @@ Son [transport C borné](docs/build.md#native-profile-composition-transport) et 
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux
-commandes/reçus et réparations physiques. Sa façade Java incrémentale reste à
-exposer. Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
+commandes/reçus et réparations physiques. La [session incrémentale Java directe](docs/build.md#public-incremental-query)
+expose maintenant graphes et batches ; le registre custom, les captures et couches
+Java restent à raccorder. Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)
@@ -51,7 +52,8 @@ les solveurs natifs sous les mêmes grants. Son [raccord aux contextes C](docs/b
 atteint les commandes/reçus Ground/Volume/mixte et la réparation sous autorité
 engagée. Les [clés de réparation par couche C](docs/build.md#repair-layer-transport)
 sont qualifiées ; le [protocole FFM incrémental](docs/build.md#incremental-search-ffm)
-est également qualifié. La façade Java publique reste à raccorder.
+est également qualifié, ainsi que la [façade directe de graphes/batches/sessions](docs/build.md#public-incremental-query).
+Le registre custom, les captures et couches Java restent à raccorder.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)

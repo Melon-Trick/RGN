@@ -15030,3 +15030,45 @@ nouvelle intégration physique capture/profil. Les appels Invalid aux nouveaux
 records de capture/couches vérifient leurs symboles/descripteurs et sorties,
 sans preuve de navigation. [Décision et sources](architecture.md#incremental-search-ffm),
 [qualification](build.md#incremental-search-ffm).
+
+<a id="public-incremental-query"></a>
+## Graphe/batch/session Java publics — T172 P40c.2
+
+RevisableSearchGraph fournit présence d'ID, estimation entre deux IDs et arcs
+entrants/sortants dans leur orientation dirigée d'origine. Révision et exhaustion
+sont des métadonnées constantes nonthrowing ; les callbacks utilisent le contexte
+travail/scratch commun. READY exige une énumération complète. Le host reste
+responsable de l'admissibilité/consistance des bornes et du signalement de tous
+les états incidents modifiés ; aucun détecteur d'omissions ou mapping de remesh
+n'est inventé. Les IDs/actions gardent leurs bits uint64, dont zéro.
+
+SearchChanges.create reçoit from/to, un tableau d'IDs et cinq limites publiques.
+Le tableau n'est pas retenu. Le native trie/déduplique et publie un batch immutable
+partagé, ou aucun handle sur refus. Un refus réentrant avant le builder indique
+NOT_STARTED, sans inventer une phase de succès ou de panne native. inspect/close sont confinés ; un borrow
+interdit close depuis un callback d'update. Après retour, close du batch ne
+retire pas les données déjà consommées/partagées par les sessions natives.
+
+IncrementalQuery.open sélectionne le registre intégré ; une clé absente refuse
+sans fallback. read/advance/cancel/copyPath et update/reanchor/refresh appellent
+les véritables services C. Les mutations prennent un request revision et un
+grant explicites. Status d'opération, Disposition, problem et snapshot courant
+restent distincts. Un refus préflight garde les anciennes données/grant ; il
+ne prouve pas leur validité dans le nouveau monde physique. Une adoption
+invalide l'ancienne publication, même si l'épisode finit ensuite en WorkLimit.
+LPA* refuse un moving-start ; D* Lite/D* l'acceptent selon leur contrat natif.
+
+Report distingue révision composite du request et révision de graphe, counters
+d'épisode, totalWork, pending, scratch peak et grantWork. Les coûts/path prefixes
+restent les résumés arrondis du native ; aucun recalcul en Java. copyPath rend
+une liste possédée immuable complète, ou vide sur refus. Le cap de pas est
+vérifié avant copie et ne dépense aucun crédit natif ; le staging natif garde
+son cap distinct. Les caps logiques excluent VM/heap/RSS et temps de callbacks.
+
+La session retient le graphe courant et ses stubs, les remplace seulement après
+adoption, conserve la première cause Java après close, et n'autorise aucun retry
+après entrée native incertaine. Tous les owners sont confinés, nonréentrants et
+sans IO implicite. Cette façade directe ne fournit pas encore la factory custom,
+la capture ou le choix par couche Java, ni une nouvelle admission de mouvement.
+[Décision/sources](architecture.md#public-incremental-query),
+[qualification](build.md#public-incremental-query).
