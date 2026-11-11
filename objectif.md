@@ -8,130 +8,123 @@ ne ferme aucune obligation globale non démontrée.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43b2 — Source physique et profil hôte dans les bindings Java
+### Action courante — P43b2b — Façade Java de source physique et profil hôte
 
 #### Contexte et résultat requis
 
-U03/U20 laissent les mouvements et les requêtes physiques à l'hôte ; U04/U07
+U03/U20 laissent mouvements, topologie physique et requêtes à l'hôte. U04/U07
 imposent profils explicites, partage borné et lifetimes contrôlés. U19/U25
-imposent les contrats natifs puis une façade Java complète, sans moteur Java
-parallèle. L'[audit géométrie/source](docs/kernel.md#geometry-source-parity)
-reste l'inventaire des capacités exposées et des écarts avancés ; T172 et le
-backlog global **17/22** restent ouverts.
+imposent la composition C++ puis ses bindings réels, sans moteur Java parallèle.
+Le [transport C](docs/kernel.md#host-physical-source-transport) et le
+[protocole FFM/layouts](docs/kernel.md#host-physical-source-ffm) sont disponibles,
+commits 69873498a et ba31905d8 poussés ; preuves archivées dans docs/build.md.
+Ces contrôles n'exposent pas une façade publique MovementSource ou le terminal
+fluent de profil sans sélection. Résultat requis : les implémenter sur ces
+mêmes propriétaires, puis qualifier le chemin Java jusqu'aux commandes/reçus
+statiques et réparables. T172, l'objectif complet et backlog **17/22** restent ouverts.
 
-Le [transport C de source physique](docs/kernel.md#host-physical-source-transport)
-et le profil sans sélection résolue sont maintenant disponibles, commit
-69873498a poussé. Leurs [40 contrôles ciblés](docs/build.md#host-physical-source-transport)
-ne prouvent ni nouveaux layouts FFM ni façade Java. Résultat requis de cette
-action : exposer ce même contrat aux chaînes et appels directs Java, avec
-modèles possédés, callbacks hôtes, quotas/diagnostics et parcours physiques
-statique/réparable jusqu'aux commandes et reçus. Pas d'alias factice.
+#### Contrat et décisions à appliquer
 
-#### Raccord retenu et décisions à appliquer
+1. Définir la surface Java de source physique dans une famille dédiée :
+   revision/state/expand/describe requis, présence/entrants/completeness
+   optionnels, états canoniques et transitions complètes avec from/target/
+   action/index de modèle et HostMovementModel.Request existant. Pas de graphe
+   de coûts seul ou de mouvements nommés du kernel. Les indices suivent le
+   répertoire trié du catalogue immuable sous cette version. Les IDs opaques
+   conservent leurs 64 bits, dont zéro et bit haut ; pas de conversion en int.
+2. Réutiliser les services de token SourceScope et les codecs Java de travail/
+   scratch après lecture de SearchCallback, SearchSourceCallbacks, SearchWire
+   et des familles voisines. Un adapter d'émission physique est nécessaire ;
+   ne pas recopier le protocole de crédits, expiry ou erreurs. Si une extraction
+   ou visibilité interne est nécessaire, conserver les mêmes contrats et
+   régresser ses consommateurs directs, sans nouveau framework. Les quotas
+   de staging par callback sont publics et explicites, distincts du work/
+   scratch natif et des allocations VM/hôte ; pas de réglage caché.
+3. Raccorder NavigationContext.source(...) à NativeNavigationContext.create,
+   HostCallbacks et aux owners de registres existants. Le C capture déjà les
+   modèles/catalogue immuables et les descripteurs ; inspecter borrow/share du
+   catalogue avant d'ajouter une rétention Java. La fermeture de l'original
+   après capture doit fonctionner, sans copier le catalogue ni créer un arbre
+   d'ancêtres/répertoire Java parallèle de modèles. Les HostMovementModel restent
+   caller-owned et suivent leur contrat de stubs : fermeture native refusée
+   tant qu'ils sont utilisés, arena conservé. Documenter et tester les racines
+   Java réellement nécessaires plutôt que supposer qu'un handle supplémentaire
+   garantit le lifetime. Les callbacks de source sont retenus avec le contexte.
+4. Ajouter un terminal explicite au builder commun de profil (resolveForSource
+   si compatible avec ses variantes existantes). Réutiliser assembly/options/
+   sections/recherche/réparation natifs. Aucune sélection résolue, y compris vide.
+   Refuser toute donnée de mouvements concurrente ; distinguer absence de setter
+   et sélection explicitement vide. Ne pas supprimer de données d'un profil ni
+   déduire ce mode de son contexte. Lire les captures et leur retraite avant
+   modification ; les anciens terminaux conservent leur comportement.
+5. Garder owner-thread/non réentrant, close refusé sans libération de stubs,
+   callbacks synchrones et causes hôtes préservées. Le callback de révision FFM
+   renvoie une valeur sans RgnStatus : une exception Java traitée produit zéro,
+   refusé INVALID par le C, avec cause Java. Le callback d'état peut retourner
+   CALLBACK_FAILURE. Préserver la différence réelle de statut ; aucune exception
+   d'upcall ne traverse C et aucun retour zéro ne vaut succès.
+6. Examiner précisément les resets de HostCallbacks et les diagnostics des
+   plans/requêtes existants. Le défaut natif de métadonnées reste latched dans
+   la source, sans nouvel upcall : sa cause doit survivre à un nouvel appel
+   sur ce contexte défectueux. Une erreur transitoire d'un calcul ne doit pas
+   devenir la cause périmée d'un plan indépendant. Réutiliser les failure fences
+   actuelles en tenant compte du lifetime contexte versus query ; ne pas ajouter
+   de registre global ni attribuer toutes les erreurs à la dernière source.
+7. revisions.source d'une session est la révision réelle du callback hôte.
+   Les snapshots de planning restent immuables jusqu'à retraite ; les batches
+   de réparation et la publication du monde courant sont séparés. La séquence
+   statique préparée possède ses modèles, sans réinterroger la topologie retirée.
+   Conserver les admissions et l'unique autorité existantes. Les tags Ground/
+   Volume ne sont pas inventés sur une source avancée ; capabilities absentes
+   restent unsupported. Pas de retry, renewal de grant ou succès factice.
 
-1. Générer depuis le même navigation.h : ajouter les trois exports
-   rgnNavigationProfileAssembleForSource, rgnNavigationContextSource et
-   rgnMovementSourceEmit à la whitelist, et les quatre records
-   RgnMovementNodeResult, RgnMovementTransition, RgnMovementLookup,
-   RgnMovementSourceCallbacks avec leurs typedefs de callbacks nécessaires.
-   Étendre le probe C/FFM des tailles, alignements et offsets réels. Ne pas
-   recopier manuellement les layouts. ABI 11 et anciens records inchangés ;
-   cap d'arguments 65 536 inchangé. Outils JDK/jextract 25 locaux, deux OS.
-2. Exposer le contrat physique dans une famille Java dédiée, plutôt que le
-   confondre avec SearchSpace/RevisableSearchGraph : revision/state/expand/
-   describe, présence/entrants/completeness optionnels, transition complète
-   avec modèles du catalogue immuable et MovementRequest. Réutiliser les
-   services de callback existants (crédits, scratch, statuts et failure fence)
-   après lecture de leurs codecs, sans second protocole de quotas ou calcul.
-   Les index de modèles suivent le répertoire trié de cette version, pas les
-   IDs de modèles ni l'ordre d'entrée. Les IDs d'états/actions conservent leurs
-   64 bits, dont zéro et bit haut ; ne pas les tronquer en ordinal Java int.
-3. Ajouter NavigationContext.source(...) en réutilisant create/Lifetime/
-   HostCallbacks et les owners de registres actuels. Retenir une part native
-   indépendante du catalogue et les références Java nécessaires aux modèles
-   hôtes/stubs. Lire MovementCatalogue.share et ses accès internes avant
-   d'ajouter une rétention ; fermer l'original après capture doit fonctionner
-   sans copier le catalogue ni créer un répertoire Java parallèle. Un modèle
-   hôte encore utilisé doit conserver son refus de fermeture et ses stubs.
-4. Exposer le terminal explicite de profil pour source hôte dans le builder
-   commun (resolveForSource si compatible avec les terminaux existants).
-   Réutiliser l'assemblage/options/sections/réparation natifs, sans catalogue
-   ni sélection résolus. Refuser les données de mouvements concurrentes,
-   y compris une sélection explicitement vide ; conserver la distinction
-   absence/vide. Ne jamais retirer des mouvements d'un profil déjà publié ni
-   déduire ce mode automatiquement du contexte ou de l'absence d'une liste.
-   Les terminaux existants et leurs lifetimes restent qualifiés séparément.
-5. Garder le contrat native owner-thread/non réentrant. Stubs et objets de
-   callback restent vivants jusqu'à destruction acceptée des dépendants ;
-   aucun arena libéré après un close refusé. Catcher toute exception d'upcall,
-   conserver sa cause hôte et laisser le défaut/les limites natifs latched.
-   Une exception de métadonnées ne devient pas une vue zéro valide ; ce défaut
-   exige un nouveau contexte explicite. Pas de retry ou croissance de grant.
-6. Les révisions source des sessions sont celles du callback hôte. Les
-   snapshots de planning restent immuables jusqu'à leur retraite ; une
-   réparation ne publie pas le monde courant. rgnSessionPublishWorld reste
-   explicite. Une séquence statique préparée possède ses modèles et ne
-   réinterroge pas la topologie retirée ; ne pas inventer un nouveau refus
-   d'admission. L'autorité existante réalise et observe chaque mouvement.
+Les signatures exactes découlent de la lecture des interfaces/owners existants.
+Les décisions sont déléguées : documenter toute précision avant implémentation,
+sans nouvelle demande de validation d'architecture. Les mêmes contrats C++
+gouvernent les façades ; corriger une contrainte de frontend qui les rétrécit.
+Les ressources PMR, contrôles fixes et VM/hôte restent séparées des payloads.
 
-Les signatures Java exactes se choisissent après lecture du builder et de ses
-lifetimes ; les décisions de conception sont déléguées, pas de nouvelle porte
-d'approbation. Conserver le même contrat public natif et corriger les consumers
-si une forme de façade le contraint. Les ressources techniques PMR, userdata
-et contrôles JDK/allocateur restent explicitement distingués des quotas de
-payload ; pas de prétention RSS. Les appels Java réels deviennent la preuve.
+Alternatives exclues : un deuxième moteur Java, adapter artificiellement en
+Ground/Volume, des modèles temporaires non retenus, effacer une sélection pour
+ouvrir la source, ou un nouveau handle par type C++ sans capacité démontrée.
+Ce lot ne ferme pas les lectures/injections géométriques, rotations exactes et
+contrôles planaires recensés dans l'audit ; ne pas les effacer de remaining.md.
 
-Alternatives exclues : produire seulement un graphe de coûts, forcer cette
-source dans Ground/Volume, retourner des modèles temporaires non retenus,
-recréer le moteur dans Java ou effacer une sélection pour accepter le profil.
-Un nouveau handle par classe C++ ne prouve pas une capacité. Ne pas étendre
-ce lot aux lectures/injections GroundMesh/Volume, rotations exactes ou contrôles
-planaires déjà listés comme écarts distincts dans remaining.md.
-
-Trois sources indépendantes du contrat à reconsulter pour les détails FFM :
+Trois sources indépendantes reconsultées le 11 novembre pour la frontière :
 [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(layouts/upcalls/arenas et exceptions),
+(signatures, layouts, arenas et exceptions d'upcall),
 [Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks)
-(callbacks synchrones sur le thread appelant et unwind),
+(thread des callbacks synchrones et unwind),
 [CPython ctypes](https://docs.python.org/3/library/ctypes.html#callback-functions)
-(rétention des callbacks utilisés par C). Alternatives, déductions RGN et limites
-sont archivées dans docs/architecture.md#host-physical-source-transport ; les
-sources ne sont pas présentées comme une prescription du vocabulaire RGN.
-
-#### Étape de génération P43b2a
-
-Le protocole est qualifié séparément avant la façade : le probe compare tous
-les offsets des quatre nouveaux records, avec le même contrôle strict pour
-chaque ancien record (longueur attendue propre à sa ligne, pas un nombre libre).
-Trois catégories JVM appellent réellement profil/contexte/émission/callbacks
-et search ; une sonde d'exports à pointeurs nuls ne constitue pas la preuve.
-Leurs erreurs et lifetimes sont testés dans leur contrat FFM brut. Les hôtes
-et mouvements sont des fixtures de test, sans nouveau service de production.
-La façade et son test physique complet restent l'action après cette étape.
+(rétention des callbacks utilisés par C). Oracle Arena appartient au même travail
+et n'est pas une quatrième source indépendante. Déductions, alternatives et
+limites RGN : docs/architecture.md#host-physical-source-transport et
+#host-physical-source-ffm. Reconsulter les pratiques spécifiques d'un choix nouveau.
 
 #### Validation et fin
 
-Inscrire le scope avant tests dans tools/test/DEVELOPMENT.md. Cinq catégories
-Java significatives : composition physique statique/réparable ; contrats et
-causes hôtes ; ressources/staging ; ownership/threads/réentrance/GC ; révisions,
-réparation/publication et receipts. Réutiliser les fixtures génériques et les
-owners de suivi/exécution. Inclure la fermeture des catalogues/profils d'origine,
-les modèles hôtes retenus, index/IDs exacts, flags/refus natifs, optionalité des
-capacités et absence de callback après retraite. Les étapes FFM seules peuvent
-être qualifiées séparément, sans prétendre clore la façade.
+Fixer le scope avant tests dans tools/test/DEVELOPMENT.md. Cinq catégories Java :
+composition physique statique/réparable ; contrats/causes ; ressources/staging ;
+ownership/thread/réentrance/GC ; révisions/réparation/publication et receipts.
+Réutiliser fixtures génériques et owners de suivi/exécution. Vérifier source
+à IDs/actions non contigus et bit haut, catalogue/profil originaux fermés,
+modèles hôtes retenus et close refusé, absence de callback après retraite,
+profil à sélection vide refusé avant callbacks, crédits/scratch exacts et
+moins un, optionalité et défaut de métadonnées persistant avec cause originale.
 
-Régresser seulement ABI et consommateurs directs de profils/contextes/catalogue
-modifiés. Pas de campagne entière, Studio/Paper, nouveau package/arbre/SDK ou
-rapports implicites. Windows/Linux x64, builds et caches existants ; cache WSL
---project-cache-dir build/gradle/root/cache. Ne supprimer buildNative/generateFfm
-des commandes que si leurs produits correspondent aux inputs réellement qualifiés.
-C++ formatter 22.1.8 via tools/format_cpp.py write/check ; nommage ciblé sur bases
-existantes avec non parsés explicites. Java possédé : format idempotent et garde
-de tokens, commentaires/littéraux conservés. UTF-8 explicite sous Windows.
-Préserver steering.txt, foxglove et FlameGraph. Commit/push des unités validées.
+Régressions directes ABI/protocole FFM, puis consommateurs de codecs/profils/
+contextes/catalogue effectivement changés. Pas de campagne globale, Studio/Paper,
+nouveau package/arbre/SDK ou rapports implicites. Les deux générations/probes
+actuels correspondent à ba31905d8 (arguments 63 743/63 712, cap 65 536 conservé).
+Ne pas reconstruire/régénérer sans changement de leurs inputs ; les façades ne
+justifient pas un nouveau moteur natif. JDK 25 locaux ; cache WSL existant
+--project-cache-dir build/gradle/root/cache. Formatter C++ 22.1.8 write/check et
+nommage ciblé avec non parsés explicites si C/C++ change. Java possédé : format
+idempotent/tokens conservés, commentaires/littéraux inchangés. UTF-8 explicite
+sous Windows. Préserver steering.txt, foxglove et FlameGraph.
 
-À la fin, archiver contexte/décisions/preuves/limites dans docs/, actualiser la
-matrice de parité et le backlog sans fermer d'obligation globale non prouvée,
-puis remplacer ce bloc entier par l'écart suivant. L'objectif complet demeure
-actif. Prochaine action : lire whitelist/probe et codecs de callbacks/catalogue,
-puis générer et qualifier les nouveaux stubs/layouts avant la façade Java.
+À la fin : archiver contexte/décisions/preuves/limites dans docs/, mettre à jour
+la matrice et le backlog sans fermeture globale non prouvée, commit/push puis
+remplacer tout ce bloc. Prochaine action : lire le builder de profil, ses
+terminaux/captures et les codecs de callbacks/diagnostics, préciser les signatures
+et le lifetime avant d'ajouter la façade et les cinq catégories.
