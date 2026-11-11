@@ -15085,3 +15085,16 @@ Elle n'autorise aucune délégation/progression récursive depuis ce consumer.
 Un refus d'allocation ignoré reste propagé du scope consommateur au parent.
 [Choix/sources](architecture.md#incremental-consumer-workspace),
 [qualification ciblée](build.md#incremental-consumer-workspace).
+
+<a id="incremental-cancel-publication"></a>
+## Annulation des résultats incrémentaux personnalisés
+
+Cancel invalide aussi une publication Found/NoPath de CallbackSession. Son
+callback hôte est appelé une seule fois pour un épisode sain ; chemin et coût
+sont retirés, sans nouveau grant. Un échec de callback produit un état terminal
+CallbackFailure. La copie reste Absent et refresh ne peut renouveler un épisode
+annulé/échoué. L'acknowledgement C de cancel est Ready si l'appel est entré ;
+l'erreur éventuelle reste dans le snapshot de session. Statut d'opération et
+phase de recherche ne sont donc pas interchangeables.
+[Décision/sources](architecture.md#incremental-cancel-publication),
+[qualification](build.md#incremental-cancel-publication).

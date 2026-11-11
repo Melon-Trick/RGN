@@ -571,7 +571,9 @@ IncrementalSearchUpdate CallbackSession::mutate(std::shared_ptr<const RevisableS
             grant.used() - before};
 }
 void CallbackSession::cancel() noexcept {
-    if (result_.search.status != SearchStatus::inProgress)
+    if (result_.search.status != SearchStatus::inProgress
+        && result_.search.status != SearchStatus::found
+        && result_.search.status != SearchStatus::noPath)
         return;
     const CallGuard guard;
     try {
@@ -580,6 +582,9 @@ void CallbackSession::cancel() noexcept {
     } catch (...) {
         fail(SearchStatus::callbackFailure);
     }
+    // O(1) invalidation, no new grant. Retiring a completed publication obeys
+    // the same contract as integrated sessions; host callback costs excluded.
+    result_.search.cost = 0;
 }
 SearchCopyStatus CallbackSession::copyPath(std::span<SearchPathStep> output) noexcept {
     if (result_.search.status != SearchStatus::found)

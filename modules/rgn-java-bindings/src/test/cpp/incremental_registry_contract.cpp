@@ -5,11 +5,12 @@ namespace {
 using namespace rgn_test::incremental;
 struct Factory {
     std::vector<std::string> targets{"rgn.lpastar"};
-    unsigned created{}, advanced{}, mutated{}, destroyed{}, arcs{};
+    unsigned created{}, advanced{}, mutated{}, destroyed{}, arcs{}, cancelled{};
     uint64_t token{};
     bool throwMutate{}, ownWork{}, pendingWork{}, badSteps{}, replaceOnMutation{}, copyRelease{};
     bool late{}, eager{}, inspectGraph{}, overSlice{}, rejectBefore{}, rejectAfter{}, omitSecond{};
-    bool badSnapshot{}, badCopy{}, copyAdvance{}, throwCreate{}, throwAdvance{}, failDestroy{};
+    bool badSnapshot{}, badCopy{}, copyAdvance{}, throwCreate{}, throwAdvance{}, failDestroy{},
+        failCancel{};
     std::function<void(uint64_t)> duringAdvance;
     struct State {
         Factory* owner;
@@ -277,7 +278,11 @@ struct Factory {
                     path[0].state = 99;
                 return code;
             },
-            [](void*) { return RgnStatus(rgnReady); },
+            [](void* state) {
+                auto& self = *static_cast<State*>(state)->owner;
+                ++self.cancelled;
+                return RgnStatus(self.failCancel ? rgnCallbackFailure : rgnReady);
+            },
             [](void* state) {
                 auto* value = static_cast<State*>(state);
                 auto& self = *value->owner;
@@ -524,6 +529,44 @@ void resources() {
     require(inner.created == 1, "nested eager creation respects shared slice");
 }
 void ownership() {
+    for (int mode = 0; mode < 4; ++mode) {
+        Graph graph;
+        if (mode == 2)
+            graph.edges.clear();
+        Factory factory;
+        factory.failCancel = mode == 3;
+        Registry registry;
+        registry.add("host.cancel", factory);
+        Query query(input(graph, "host.cancel"), registry.value);
+        if (mode == 1 || mode == 2)
+            query.finish(mode == 1 ? rgnSearchFound : rgnSearchNoPath);
+        const auto before = query.report;
+        const auto expected = mode == 3 ? rgnSearchCallbackFailure : rgnSearchCancelled;
+        // Cancel's operation status acknowledges entry; callback failures are
+        // preserved in the session snapshot, not promoted to a decode failure.
+        const auto status = rgnReady;
+        require(rgnIncrementalCancel(query.value, &query.report) == status
+                    && query.report.search.status == expected && !query.report.search.pathSize
+                    && query.report.search.cost == 0 && factory.cancelled == 1
+                    && query.report.grantWork == before.grantWork,
+                "cancel pending/found/noPath invalidates publication without new grant");
+        require(rgnIncrementalCancel(query.value, &query.report) == status
+                    && factory.cancelled == 1,
+                "cancel callback is not repeated after cancellation/failure");
+        std::array<RgnSearchPathStep, 4> output{};
+        output[0].state = 77;
+        uint64_t count = 999;
+        require(
+            rgnIncrementalCopyPath(query.value, output.data(), output.size(), &count, &query.report)
+                    == rgnAbsent
+                && !count && output[0].state == 77,
+            "cancel leaves no old path publication");
+        RgnIncrementalRequest request{0, 3, {502, 2}};
+        RgnIncrementalUpdateReport updated{};
+        require(rgnIncrementalRefresh(query.value, &request, 100000, &updated) != rgnReady
+                    && updated.status == rgnIncrementalTerminal,
+                "cancel/failure cannot be refreshed into a new grant");
+    }
     Graph graph;
     Factory factory;
     Registry registry;

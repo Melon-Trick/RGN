@@ -12639,3 +12639,22 @@ couverture complète sont documentés avec la façade de registre séparément.
 Le backlog reste **17/22** ; aucun résultat d'échelle/performance ou qualification
 physique nouvelle n'est déduit. [Contrat](kernel.md#incremental-consumer-workspace),
 [décision et trois sources](architecture.md#incremental-consumer-workspace).
+
+<a id="incremental-cancel-publication"></a>
+## Annulation native qualifiée — T172 P40c.3
+
+Le 11 novembre, les cinq incremental-registry-* et cinq incremental-query-*
+passent sur Windows et Linux après reconstruction ciblée des deux cibles
+existantes : **20 exécutions natives**. Le contrat ownership couvre pending,
+Found, NoPath et callback cancel défaillant ; chaque cas vérifie publication
+retirée, grant inchangé, callback non répété, sortie copy intacte/Absent et refus
+terminal de refresh. Le statut d'entrée de cancel reste Ready même si son
+snapshot est CallbackFailure ; le nouveau test distingue ces deux informations.
+
+clang-format 22.1.8 write/check : 507 fichiers, un reformaté puis zéro restant.
+L'audit naming des deux unités modifiées donne zéro diagnostic et zéro fichier
+non parsé ; 505 fichiers restent hors qualification. Aucun nouveau package,
+quota implicite, campagne globale ou ABI modifiée. La façade Java et ses
+régressions sont documentées avec son propre lot. Backlog **17/22** inchangé.
+[Contrat](kernel.md#incremental-cancel-publication),
+[choix et trois sources](architecture.md#incremental-cancel-publication).

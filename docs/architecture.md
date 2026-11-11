@@ -6144,3 +6144,24 @@ Sources relues le 11 novembre :
 [Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
 (état persistant de session). Le pointeur exact, ses quotas et la correction sont
 nos déductions du code RGN, pas une garantie de ces travaux. [Preuves](build.md#incremental-consumer-workspace).
+
+<a id="incremental-cancel-publication"></a>
+## Annuler une publication incrémentale — T172 P40c.3
+
+Le raccord Java compare cancel aux sessions intégrées : le callback personnalisé
+ignorait l'annulation après Found/NoPath et conservait donc un résultat réparable.
+Le 11 novembre, CallbackSession annule aussi ces deux états sains, en plus de
+InProgress. Une première annulation invoque l'hôte, retire chemin/coût et rend
+l'épisode terminal ; une répétition ou un échec terminal n'invoque plus cet hôte.
+Une erreur de cancel reste CallbackFailure et ne permet aucune copie/reprise.
+Le dispatch/invalidation est O(1), hors coût du callback et du teardown hôtes.
+
+L'alternative conservant seulement un test pending aurait masqué l'incohérence
+avec les solveurs intégrés. L'attente Java après Found est rétablie et le contrat
+C couvre aussi NoPath. Aucun budget nouveau, mutation silencieuse ou owner.
+Les sources de [Core Guidelines I.1/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+et [Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf),
+relues le 11 novembre, motivent cohérence des contrats, frontière de callbacks
+et état révisable. L'annulation exacte RGN résulte du code/contrat, pas d'une
+prescription de ces travaux. [Preuves](build.md#incremental-cancel-publication).
