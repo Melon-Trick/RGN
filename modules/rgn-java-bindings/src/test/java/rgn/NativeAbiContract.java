@@ -35,6 +35,7 @@ import rgn.internal.ffm.RgnSmoothingPhase;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnExecutionProposalDetails;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnPlanarControlSelection;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
 import rgn.internal.ffm.RgnNavigationGroundDomain;
 import rgn.internal.ffm.RgnNavigationVolumeDomain;
@@ -147,7 +148,8 @@ public final class NativeAbiContract {
                           "RgnMovementNodeResult",
                           "RgnMovementTransition",
                           "RgnMovementLookup",
-                          "RgnMovementSourceCallbacks"};
+                          "RgnMovementSourceCallbacks",
+                          "RgnPlanarControlSelection"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -320,7 +322,10 @@ public final class NativeAbiContract {
              RgnMovementSourceCallbacks.describe$offset(),
              RgnMovementSourceCallbacks.presence$offset(),
              RgnMovementSourceCallbacks.incoming$offset(),
-             RgnMovementSourceCallbacks.exhaustion$offset()}};
+             RgnMovementSourceCallbacks.exhaustion$offset()},
+            {RgnPlanarControlSelection.sizeof(), RgnPlanarControlSelection.layout().byteAlignment(),
+             RgnPlanarControlSelection.selection$offset(), RgnPlanarControlSelection.axes$offset(),
+             RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))

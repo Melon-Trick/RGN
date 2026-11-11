@@ -109,7 +109,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
-        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnSteeringEvaluate", "rgnSteeringCompose",
+        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnSelectPlanarControlsDetailed", "rgnSteeringEvaluate", "rgnSteeringCompose",
             "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd", "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy",
             "rgnSteeringAlgorithmRemaining", "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate",
             "rgnSteeringRegistryEvaluate", "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
@@ -200,7 +200,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPlanSmoothWithRegistry", "rgnSessionSmoothWithRegistry", "rgnSmoothingPassSettings", "rgnSmoothingPassKey",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape", "rgnSmoothingPassReshapeConstrained"))
             arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
+        for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnPlanarControlSelection", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnSteeringRegistryInput", "RgnSteeringRegistryReport", "RgnSteeringAlgorithmDefinition",
             "RgnSteeringAlgorithmPlane", "RgnSteeringAlgorithmDrive", "RgnSteeringAlgorithmInput",
             "RgnSteeringAlgorithmSettings", "RgnSteeringAlgorithmResult",
@@ -306,7 +306,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("AlgorithmSearch", "AlgorithmIncremental", "AlgorithmSmoothing", "ProfileRequestStrategy", "ProfileRequestChecks",
+        for (name in listOf("PlanarUnavailable", "PlanarReady", "PlanarNeutral", "PlanarInvalidView", "PlanarInvalidInput", "PlanarInvalidSettings", "AlgorithmSearch", "AlgorithmIncremental", "AlgorithmSmoothing", "ProfileRequestStrategy", "ProfileRequestChecks",
             "SteeringAxisLinear", "SteeringAxisRadial", "SteeringAxisTangential", "SteeringAxisAngular", "SteeringAxisNormal", "SteeringAxisDrive",
             "ProfileRequestSequence", "ProfileRequestExecution", "ProfileRequestIncremental",
             "ProfileRequestSteering", "ProfileRequestSmoothing", "ProfileRequestFollowing",
@@ -528,7 +528,7 @@ sourceSets.main {
     java.srcDir(generateFfm)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -685,6 +685,10 @@ val movementSourceFfmContracts = listOf("composition", "resources", "ownership")
     bindingTest("testMovementSourceFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementSourceFfmContract", category = category)
 }
+val planarControlsContracts = listOf("frames", "diagnostics", "wire").map { category ->
+    bindingTest("testPlanarControls${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.PlanarControlsContract", category = category)
+}
 val movementSourceContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testMovementSource${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementSourceContract", category = category)
@@ -838,6 +842,7 @@ tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceFfmContracts)
     dependsOn(movementSourceContracts)
+    dependsOn(planarControlsContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)

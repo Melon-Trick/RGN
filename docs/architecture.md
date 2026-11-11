@@ -6941,3 +6941,46 @@ Trois sources primaires de frontière reconsultées dans ce lot :
 Elles étayent lifetimes et confinement FFI ; la notion d'épisode/commit vient du
 contrat C++/RgnRepairReport existant. Aucun algorithme ou protocole C ne change.
 [Preuves et scope](build.md#episode-planning-diagnostics).
+
+
+<a id="complete-planar-controls"></a>
+## Résultat planaire complet dans les bindings — T172 P43c
+
+U23/U25 demandent une commande relative au regard et les contrats natifs complets.
+Le calcul selectPlanarControls existait ; le transport perdait son repère et
+confondait invalidView/invalidInput/invalidSettings. Le nouvel export
+rgnSelectPlanarControlsDetailed transporte selection, axes, forward/right.
+Les tags C nommés sont indépendants des ordinaux C++ ; Unavailable distingue
+un wire refusé avant calcul des cinq résultats algorithmiques. RgnStatus garde
+READY/ABSENT/INVALID. Le kernel reste l'unique propriétaire du classement des
+actions, de la projection et de la construction du repère.
+
+Extension additive de l'ABI 11 : aucun ancien struct, tag ou export n'est changé.
+RgnPlanarControlSelection est un nouveau DTO ; l'ancien export reste une
+projection utilisée par le contrat C actif, avec un appel au chemin détaillé.
+Pas de deuxième calcul ou owner. Les bibliothèques antérieures sans nouvel
+export échouent au lookup FFM ; aucun fallback ne prétend fournir le détail.
+Le résultat de refus est nettoyé, padding inclus. Neutral conserve le frame nul
+du kernel, même si le regard était valide : aucun repère n'est inventé en Java.
+
+PlanarControls.Selection expose Detail et Frame en plus des accesseurs existants.
+Le code FFM est dans internal.transport.controls.PlanarControlsWire, la façade
+publique n'importe plus les DTO générés. Aucun consommateur recensé ne construit
+Selection ; pas de constructeur rétrocompatible qui fabriquerait un diagnostic.
+Les consommateurs Minecraft ne recalculent pas la sélection. Leurs actions,
+fraîcheur, refus et remise au neutre conservent leur contrat hors serveur.
+
+Coût : un calcul natif existant et une projection fixe O(1), sans heap ni état
+retenu côté C. Le wire Java alloue les deux DTO fixes, puis retourne ses records ;
+le coût VM/arena et l'observation/application hôte sont séparés, pas une promesse
+RSS ou d'absence d'allocations Java. Alternatives écartées : agrandir l'ancien
+struct, supprimer un export actif, perdre les erreurs dans INVALID, ou copier
+normalisation/classement en Java. Le choix est délégué, fondé sur les propriétaires
+existants et trois sources primaires indépendantes consultées dans le lot :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(layouts/signatures et ABI),
+[Microsoft, export de DLL](https://learn.microsoft.com/en-us/cpp/build/exporting-from-a-dll?view=msvc-170)
+(points d'entrée exportés),
+[GCC, conventions de génération](https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html)
+(structs, enums et incompatibilités de conventions).
+[Contrat](kernel.md#complete-planar-controls), [preuves](build.md#complete-planar-controls).

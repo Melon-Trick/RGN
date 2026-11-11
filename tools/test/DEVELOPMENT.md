@@ -4960,3 +4960,34 @@ scénarios avant/après commit et arrivée observée. Windows 7 s, Linux 3 min 1
 compilation incluse ; aucune prétention de benchmark. Quatre Java formatés
 22.1.8, idempotents/tokens conservés. Aucun input C/FFM/build natif, package ou
 arbre ajouté. [Preuves et limites](../../docs/build.md#episode-planning-diagnostics).
+
+
+### T172 P43c — sélection planaire complète
+
+Scope avant tests : trois catégories PlanarControls{Frames,Diagnostics,Wire}Java
+et NativeAbiJava, BindingRuntimeJava ; contrat C rgn.java-ground-contract pour
+l'appel existant. Nouveau test FFM vérifie l'ancien export par projection sur
+les mêmes entrées et le nouveau résultat (wire invalide/nul nettoyé, tags exacts,
+axes et frame). Représenter plusieurs plans, directions et choix diagonaux,
+neutral et les trois refus algorithmiques, seuils publics/ordre de validation.
+Direct : cinq catégories Minecraft --check-client-input hors serveur, aucune
+campagne Paper/Studio. Construire seulement rgn_java, rgn_java_profile_layout,
+rgn_java_contract et l'ABI mismatch si ses inputs changent. Régénérer FFM sur les
+deux OS ; garder le cap 65536. Réutiliser tous les arbres/caches/outils existants.
+Pas de package, arbre, SDK ou archive nouvelle. C++ format/naming ciblés et Java
+idempotence/tokens requis avant clôture ; unparsed explicites.
+
+Le codec FFM planaire est séparé de la façade publique dans
+internal.transport.controls.PlanarControlsWire. Rerun des cinq tâches JVM et
+cinq catégories client sur les deux OS après ce déplacement ; aucune nouvelle
+compilation native/génération nécessaire. CTest et nommage C/C++ précédents
+restent pertinents : leurs sources n'ont pas changé.
+
+Résultat : 22 contrôles distincts passent, 11 par OS (5 tâches JVM, un contrat C,
+5 catégories client hors serveur). Les mêmes cinq JVM et cinq client passent
+après séparation du codec. ABI 11, tous anciens layouts/exports/tags conservés ;
+probe nouveau DTO taille/alignement/tous offsets, arguments FFM 64152/64121 sous
+65536. C++ write/check 516 propres ; naming ciblé 3 couverts / unparsed [] /
+513 hors scope, 2 TU sans diagnostic. Quatre Java formatés/idempotents/tokens
+conservés. Pas de SDK/package/arbre/rapport brut nouveau, ni campagne globale.
+[Preuves et limites](../../docs/build.md#complete-planar-controls).

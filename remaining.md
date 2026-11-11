@@ -72,10 +72,12 @@ Le [terminal public Java du profil source](docs/build.md#java-source-profile)
 est qualifié jusqu'aux reçus statiques. La
 [façade publique Java de source](docs/build.md#host-physical-source-java) raccorde
 les callbacks physiques, leurs diagnostics et les parcours statiques/réparables.
-Lectures/injections GroundMesh/Volume, réutilisation entre contextes, rotations cardinales exactes et résultat complet des contrôles
-planaires restent ouverts. Aucun point U25 global n’est fermé par ces raccords.
+Le [résultat planaire complet](docs/build.md#complete-planar-controls) expose
+axes, repère et diagnostics natifs en C/Java, avec consommateur client qualifié
+hors serveur. Lectures/injections GroundMesh/Volume, réutilisation entre contextes
+et rotations cardinales exactes restent ouvertes. Aucun point U25 global n’est fermé par ces raccords.
 
-État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
+État du 12 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
 Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 

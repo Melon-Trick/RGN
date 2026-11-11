@@ -100,6 +100,21 @@ typedef struct RgnPlanarControlInput {
 typedef struct RgnPlanarControlAxes {
     int32_t longitudinal, lateral;
 } RgnPlanarControlAxes;
+/* Fixed-width tags, independent of C++ enum ordinals. Unavailable means the
+ * transport rejected the wire without running the native selection. */
+enum {
+    rgnPlanarUnavailable = 0,
+    rgnPlanarReady = 1,
+    rgnPlanarNeutral = 2,
+    rgnPlanarInvalidView = 3,
+    rgnPlanarInvalidInput = 4,
+    rgnPlanarInvalidSettings = 5
+};
+typedef struct RgnPlanarControlSelection {
+    uint32_t selection;
+    RgnPlanarControlAxes axes;
+    RgnVec3 forward, right;
+} RgnPlanarControlSelection;
 typedef struct RgnBounds {
     RgnVec3 minimum, maximum;
 } RgnBounds;
@@ -1288,6 +1303,10 @@ RGN_JAVA_API uint32_t rgnAbiVersion(void);
 // every refusal and on rgnAbsent (a valid direction with no planar intent).
 RGN_JAVA_API RgnStatus rgnSelectPlanarControls(const RgnPlanarControlInput* input,
                                                RgnPlanarControlAxes* axes);
+/* Same native calculation; preserves its complete result. Every rejection clears
+ * output. Neutral/algorithm failures preserve the kernel's zero axes/frame. */
+RGN_JAVA_API RgnStatus rgnSelectPlanarControlsDetailed(const RgnPlanarControlInput*,
+                                                       RgnPlanarControlSelection*);
 // Synchronous preferences only. Input records, keys and arrays are borrowed.
 // Absent optional keys use {NULL, 0}; all other keys are counted byte spans.
 // The output must not overlap inputs. A refusal never returns a vector.

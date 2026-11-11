@@ -27,6 +27,9 @@ Le [terminal Java pour source physique hôte](docs/build.md#java-source-profile)
 compose un profil sans sélection ; la [source physique Java](docs/build.md#host-physical-source-java)
 raccorde callbacks hôtes, contexte, diagnostics et parcours statiques/réparables
 aux propriétaires natifs existants.
+Les [contrôles planaires complets](docs/build.md#complete-planar-controls)
+exposent aussi le repère et les diagnostics natifs en Java, avec consommateur
+Minecraft vérifié hors serveur.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux

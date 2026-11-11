@@ -15518,7 +15518,7 @@ headers publics world et les propriétaires de navigation à leur transport et
 | GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | ContextData possède NavigationContext ; le kernel capture le shared_ptr mesh et sampler | Réutilisation dans un contexte démontrée. Pas d'entrée Java pour injecter/partager un mesh entre contextes, lire vertices/polygons/corners/settings effectifs ou utiliser le témoin de réutilisation de topologie. Ce sont des opérations manquantes, pas seulement un handle absent |
 | VolumeGeometry, VolumeBuilder et Volume | NavigationContext.Volume/VolumeSource, Classifier, quotas/revision ; SourceCompositionWire puis buildVolumeGeometry | Classification synchrone pendant construction, stub temporaire fermé ensuite, volume natif retenu par contexte. Pas d'entrée Java directe locate/cell/visit/classify sur ce volume, fullyKnown, statistiques complètes ou injection d'une autre implémentation Volume |
 | CardinalRotation et RigidRotation | MixedRequest.Frame, RegionalGeometry.Rotation, source_composition.cpp | Les quaternions et bornes de round-trip atteignent RigidRotation natif. L'entrée quaternion construit une matrice : elle n'est pas une exposition des 24 permutations signées exactes CardinalRotation. Pas d'opération Java directe rotate/unrotate ; ne pas déclarer leur parité sur la seule présence d'un quaternion |
-| selectPlanarControls | PlanarControls.select et rgnSelectPlanarControls | Quantification native disponible ; le résultat C/Java omet frame.forward/right et regroupe invalidView/invalidInput/invalidSettings dans INVALID. READY/neutral restent distingués par READY/ABSENT. Écart de diagnostics/résultat, pas absence du service |
+| selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
 | NavigationBuilder::source(MovementSource&, ...) et surcharge partagée | RgnMovementSourceCallbacks/rgnNavigationContextSource et NavigationContext.source/MovementSource | Écart initial corrigé par le [transport C](#host-physical-source-transport), les [layouts FFM](#host-physical-source-ffm), le [profil sans sélection](#java-source-profile) et la [façade physique Java](#host-physical-source-java). Ce contrat physique conserve modèles/demandes/validations, distinct du graphe de coûts SearchSpace |
 | NavigationContext::capture, AgentPlanRequest | NativeNavigationContext, NativeAgentPlanRequest et navigation_context.cpp | Capture possédée, snapshots de profil partagés, mondes live/planning distincts. Les surcharges empruntées C++ ne sont pas reproduites comme pointeurs Java ; le contrat possédé évite leur lifetime dangereux, sans prouver les opérations d'injection absentes ci-dessus |
@@ -15541,9 +15541,10 @@ Au socle audité, le resolve C/Java imposait encore movements(...) et la sélect
 Les nouveaux terminaux [C](#host-physical-source-transport) et
 [Java](#java-source-profile) exposent désormais l'absence explicite de sélection,
 sans retirer les mouvements d'un profil. La [façade de source physique Java](#host-physical-source-java)
-complète le raccord. Les écarts de requêtes sur géométrie, rotations exactes,
-contrôles et partage entre contextes restent explicitement ouverts dans
-remaining.md, sans nouvelle liste de tickets.
+complète le raccord. Les écarts de requêtes sur géométrie, rotations exactes
+et partage entre contextes restent ouverts dans remaining.md. Le
+[résultat planaire complet](#complete-planar-controls) est ensuite exposé et
+qualifié, sans déclarer fermées les autres lignes.
 
 [Décisions et sources](architecture.md#geometry-source-parity),
 [preuves existantes et portée de l'audit](build.md#geometry-source-parity).
@@ -15712,6 +15713,40 @@ de vie du nouvel épisode et retire l'ancien défaut ; un refus avant commit
 conserve la préparation précédente. Les trois transitions de réparation utilisent
 le même propriétaire, sans nouveau grant implicite ou autorité.
 Ce raccord ne qualifie pas les opérations GroundMesh/Volume manquantes,
-les rotations cardinales exactes ni le résultat complet des contrôles planaires.
+ni les rotations cardinales exactes. Le
+[résultat complet des contrôles planaires](#complete-planar-controls) est raccordé
+ensuite dans son propre lot.
 [Décisions et sources](architecture.md#host-physical-source-java),
 [tests et exclusions](build.md#host-physical-source-java).
+
+
+<a id="complete-planar-controls"></a>
+## Sélection planaire : axes, repère et diagnostics C/Java
+
+Le kernel conserve selectPlanarControls. Le nouveau DTO C
+RgnPlanarControlSelection transporte selection/axes/forward/right, via
+rgnSelectPlanarControlsDetailed. Le RgnStatus de transport conserve READY,
+ABSENT et INVALID ; les tags détaillés distinguent Ready, Neutral, InvalidView,
+InvalidInput et InvalidSettings. Unavailable signifie que le wire a été refusé
+avant le calcul. Les tags ne dépendent pas des ordinaux du C++.
+
+Java PlanarControls.select retourne Selection(status, detail, longitudinal,
+lateral, frame). Frame contient les deux vecteurs natifs. La façade délègue
+l'encodage/appel/décodage au codec interne ; elle ne normalise ni ne choisit
+l'action en Java. Un résultat inconnu refuse par LinkageError. Les cas neutral
+et invalides ont les axes et le frame nuls exactement comme le kernel.
+
+Les paramètres restent publics, dont le plan up, minimumPlanarFraction,
+tieTolerance et diagonal. L'hôte possède toujours la fraîcheur du regard,
+l'association aux actions, leur application et les observations. Les repères
+hors plan Y sont vérifiés au niveau du service ; le banc Minecraft reste son
+consommateur avec son plan d'entrée propre.
+
+Les anciens appels C projettent le même résultat vers les axes, sans seconde
+implémentation. ABI 11 et anciens layouts conservés, nouveau DTO sondé avec
+sizeof/alignof et tous ses offsets sur Windows/Linux. Le nouveau select Java
+requiert l'export détaillé ; une bibliothèque sans cet export ne simule pas le
+résultat. Ce lot ne qualifie pas les opérations de rotation cardinales exactes
+ni les lectures/injections/partages GroundMesh/Volume encore au backlog.
+[Décisions et trois sources](architecture.md#complete-planar-controls),
+[scope et résultats](build.md#complete-planar-controls).

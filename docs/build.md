@@ -13435,7 +13435,8 @@ du sink partagé. La conservation locale du premier diagnostic terminal corrige
 ce cas sans conserver l'erreur sur une demande indépendante. Les assertions
 natives et les quotas restent inchangés. Pas de campagne Kernel/Studio/Paper.
 Le lot ne clôt pas U25 ni le backlog global 17/22 : lectures/injection/partage
-GroundMesh/Volume, rotations cardinales et contrôles planaires restent ouverts.
+GroundMesh/Volume et rotations cardinales restent ouverts ; les
+[contrôles planaires complets](#complete-planar-controls) sont raccordés ensuite.
 [Contrat](kernel.md#host-physical-source-java),
 [décisions et trois sources](architecture.md#host-physical-source-java).
 
@@ -13468,3 +13469,49 @@ Quatre Java formatés avec 22.1.8, idempotence/tokens conservés. Aucun input C/
 build natif, package, arbre, SDK ou archive brute nouveau. Le correctif ne
 réinitialise pas les grants, ne publie pas le monde et ne relance pas le solveur.
 [Décision et trois sources](architecture.md#episode-planning-diagnostics).
+
+
+<a id="complete-planar-controls"></a>
+## Contrôles planaires complets C/Java — T172 P43c, 12 novembre 2026
+
+Trois nouvelles catégories PlanarControls{Frames,Diagnostics,Wire}Java : plusieurs
+plans et bases, axes/diagonales/départage axial ; neutral, trois refus natifs et
+ordre de validation, seuil de projection public ; tags C nommés, comparaison de
+l'ancien export par projection, pointeurs/flags invalides avec sortie nettoyée,
+padding inclus. Le probe C compare taille/alignement et les quatre offsets du
+nouveau DTO au layout généré ; aucune ligne précédente n'est supprimée.
+
+Les cinq tâches JVM (ces trois catégories, NativeAbiJava et BindingRuntimeJava)
+passent sur Windows et Linux avant séparation du codec. CTest
+rgn.java-ground-contract passe sur chaque OS avec le consommateur C actif ;
+les cinq catégories du client Minecraft --check-client-input passent aussi
+sur chaque OS, hors serveur. Après séparation du codec, les cinq tâches JVM et
+les cinq catégories client passent de nouveau sur chaque OS (Gradle Windows
+14 s, Linux 2 min 46 s, compilation incluse ; pas un benchmark du kernel).
+Le total du scope est 22 contrôles distincts, 11 par OS (5 JVM + 1 C + 5 client).
+Ce n'est pas une qualification Studio/Paper connecté ou une campagne générale.
+
+Reconstruction explicite dans les deux arbres existants : rgn_java,
+rgn_java_profile_layout, rgn_java_contract et rgn_java_abi_mismatch. Le header
+commun impose de recompiler le transport ; les anciens exécutables Kernel/Studio
+retirés ne sont pas régénérés. La génération utilise les deux jextract 25 locaux,
+arguments **64 152/64 121 octets**, sous le cap inchangé **65 536**. Aucun ancien
+symbole/type/tag ne disparaît de la whitelist. ABI 11 conservée. Une bibliothèque
+incompatible reste rejetée avant navigation.
+
+Gradle : testPlanarControls{Frames,Diagnostics,Wire}Java, testNativeAbiJava,
+testBindingRuntimeJava du module rgn-java-bindings, noms développés, avec
+-x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm après construction
+ciblée/génération. JDK 25 locaux/offline ; WSL garde
+--project-cache-dir build/gradle/root/cache. CTest -R '^rgn[.]java-ground-contract$'.
+Client : python platform-test/minecraft/run.py --jdk <JDK25-local> --check-client-input.
+
+C++ 22.1.8 write/check : 516 fichiers possédés, zéro à reformater à la fin.
+Nommage ciblé par le checker existant : deux TU de la base Linux, trois fichiers
+modifiés couverts (navigation.h, planar_controls.cpp, profile_layout.c), aucune
+anomalie, unparsed [], 513 fichiers hors scope. Base/inventaire filtrés temporaires,
+aucun rapport brut conservé. Quatre Java formatés, tokens conservés et idempotents.
+Aucun nouveau package, SDK, arbre de build ou archive. Le compteur global reste
+17/22 ; autres écarts U25 conservés.
+[Contrat](kernel.md#complete-planar-controls),
+[décisions et sources](architecture.md#complete-planar-controls).

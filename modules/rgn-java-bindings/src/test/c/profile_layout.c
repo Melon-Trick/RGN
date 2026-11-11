@@ -108,6 +108,13 @@ int main(void) {
            offsetof(RgnMovementSourceCallbacks, presence),
            offsetof(RgnMovementSourceCallbacks, incoming),
            offsetof(RgnMovementSourceCallbacks, exhaustion));
+    printf("RgnPlanarControlSelection %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnPlanarControlSelection),
+           _Alignof(RgnPlanarControlSelection),
+           offsetof(RgnPlanarControlSelection, selection),
+           offsetof(RgnPlanarControlSelection, axes),
+           offsetof(RgnPlanarControlSelection, forward),
+           offsetof(RgnPlanarControlSelection, right));
 #undef COMPOSITION_LAYOUT
     return 0;
 }
