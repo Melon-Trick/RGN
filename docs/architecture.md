@@ -4713,3 +4713,42 @@ La copie de pose ajoute O(1) données à la liaison existante. Les essais
 de poids, le calcul des stratégies et la physique conservent leurs
 quotas et coûts propres. Ce lot ne mesure pas de gain de performance.
 [Contrat](kernel.md#guide-program-facing).
+
+<a id="native-dsl-delivery-audit"></a>
+## Audit des chaînes et des extensions de bindings
+
+T172 P37c5 relit les déclarations publiques C++/C/Java du socle
+`9eff595b7` et leurs consommateurs. Le programme de profil, les
+sources capturées, les modèles hôtes, le suivi/reprise et les mondes
+orientés sont maintenant reliés aux demandes ordinaires. Le tableau
+T168 contenait encore des limites levées par ces raccords. Il est
+réconcilié dans [la couverture des contrats](build.md#binding-contract-coverage).
+L'[usage du DSL natif et Java](kernel.md#native-dsl-usage) donne la
+correspondance avec l'exemple demandé et les consommateurs compilés.
+
+Les interfaces et leurs propriétaires donnent le périmètre de l'audit.
+Les noms similaires et une compilation isolée ne prouvent pas la
+durée de vie d'un callback ou la substituabilité d'un calcul. Ce choix
+découle des interfaces explicites et des règles d'ownership du C++.
+[C++ Core Guidelines I.1 et R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
+
+Les entrées avancées gardent une portée et une fermeture explicites.
+Les ressources natives et les stubs FFM restent valides jusqu'au
+dernier consommateur selon le contrat de chaque owner. Une vue Java
+de données n'expose pas à elle seule une factory de calcul native.
+[Java 25 Arena, durée de vie et confinement](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
+
+L'audit compare choix, données transportées et effets observés.
+L'absence d'une inscription dans un registre natif constitue un écart
+de capacité. Les services directs déjà exposés sont nommés avec leurs
+limites. Cette comparaison reprend les dimensions source, transport
+et sémantique d'AIP-180, avec les contraintes propres à l'ABI C.
+[Google AIP-180](https://google.aip.dev/180).
+
+Un second tableau de parité autonome créerait une autre référence à
+maintenir. Les corrections sont intégrées au tableau existant et au
+backlog global. Les capacités natives absentes des bindings gardent
+ce point ouvert. Les registres C++ personnalisés de recherche,
+réparation, steering et smoothing, ainsi que le catalogue Java
+autonome, font partie des écarts concrets encore relevés.
+[Qualification ciblée](build.md#native-dsl-delivery-audit).

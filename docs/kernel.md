@@ -14042,3 +14042,113 @@ La capacité de pose du monde reste vérifiée à l'ouverture et à la
 préparation. Le transport conserve ABI 11.
 
 [Décisions, alternatives et limites](architecture.md#guide-program-facing).
+
+<a id="native-dsl-usage"></a>
+## Utiliser les chaînes natives et leur façade Java
+
+Le socle audité par T172 P37c5 possède trois constructions. Le profil
+décrit les choix, le contexte partage les sources et registres, puis
+la demande fixe le corps, les mondes et les extrémités. Le terminal
+ouvre le propriétaire existant de planning. Les commandes demandent
+ensuite préparation, admission et observations de l'hôte.
+
+Le parcours C++ compilé est `NativeSetup::profile` puis `nativeChain`
+dans `modules/rgn-kernel/tests/joined_movement_tests.cpp`. Son hôte
+générique fournit les modèles, corps et validations. Les données de
+catalogue arrivent au `NavigationConfigurationBuilder` par
+`movements(catalogue, selection, revision, overrides)`, puis `capture`.
+Le constructeur suivant reçoit cette capture, les révisions et les
+ressources explicites. Extrait du profil compilé.
+
+```cpp
+NavigationProfileBuilder builder(
+    std::move(*captured.input), profileRevision, effectiveRevision,
+    compositionLimits, setupWork, memory);
+
+builder.routing()
+    .domains(NavigationRoutingDomains::groundAndVolume)
+    .search(searchAlgorithms::aStar, searchLimits)
+    .repair(searchAlgorithms::lpaStar, repairResources, repairRevision)
+    .end()
+    .smoothing(smoothingSettings)
+    .then(smoothingAlgorithms::greedyShortcut)
+    .then(smoothingAlgorithms::catmullRom)
+    .end()
+    .steering(steeringSettings)
+    .program(program)
+    .end()
+    .following(followingSettings, followingPolicyBytes)
+    .useSteeringProgram()
+    .weights(weights)
+    .guideRecovery(maximumRecoveryPhases)
+    .end()
+    .execution(executionSettings)
+    .recovery(recoverySettings)
+    .end();
+
+auto built = builder.build(resolutionLimits, setupWork, memory);
+```
+
+Les noms de paramètres ci-dessus représentent les valeurs du même
+test. L'exécutable contient aussi leur construction, leurs bornes et
+les contrôles de succès des terminaux. Les chaînes possèdent leurs
+clés, poids et choix. Elles n'empruntent pas les vues temporaires
+fournies aux setters. La ressource PMR garde sa durée de vie déclarée.
+
+Le contexte est capturé par `NavigationBuilder` après sélection de la
+composition des sources et des registres partagés. La demande native
+du parcours compilé utilise ce contexte.
+
+```cpp
+auto opened = captured.context->agent(body)
+    .usingProfile(profile)
+    .in(liveWorld)
+    .planning(planningSnapshot)
+    .from(NavigationSourceDomain::ground, initial)
+    .goal(NavigationSourceDomain::ground, destination)
+    .openSession(revisions, planningWork, memory);
+```
+
+La façade Java suit les mêmes propriétaires. Le constructeur composé
+`NavigationProfile.profile(compositionSettings)` reçoit les quotas et
+révisions du setup. Ses sections `routing()`, `smoothing(...)`,
+`steering(...)`, `following(...)` et `execution(...)` transmettent les
+choix au C++. Le catalogue est fourni par `movements(available, selected)`.
+L'appel `resolve(catalogueRevision)` publie le profil. Le contexte
+`NavigationContext.composition(...)` capture les providers, les ports
+et leurs modèles. Extrait du parcours compilé
+`SourceCompositionContract.chain`.
+
+```java
+try (var context = NavigationContext.composition(sources, contextLimits);
+     var profile = chainProfile();
+     var request = context.agent(body, requestLimits)
+         .usingProfile(profile)
+         .in(liveWorld)
+         .planning(planningSnapshot)
+         .from(Domain.GROUND, initial)
+         .goal(Domain.GROUND, destination);
+     var session = request.openSession(revisions, planningWork)) {
+    // Advance, then smooth and admit with current permissions.
+    // Propose commands and acknowledge the host's observed receipts.
+}
+```
+
+| Choix de l'exemple convenu | Entrée actuelle et durée de vie |
+| --- | --- |
+| Corps et physique | `agent(body).in(world)` identifie le corps dont l'hôte fournit géométrie, contacts, sampling et validation. Le monde live est distinct du snapshot de planning |
+| Mouvements disponibles et sélection du profil | Catalogue immuable natif et sélection explicite ; déclarations communes ou `HostMovementModel` Java retenu dans le catalogue du profil |
+| Domaines, recherche et réparation | `routing()` dans le profil ; domaines des extrémités dans la demande ; A*/Dijkstra et LPA*/D* Lite/D* intégrés en Java |
+| Passes de smoothing | Sous-chaîne ordonnée `then(...)` ; appel `smooth(...)` avec la révision et les permissions du guide courant avant publication |
+| Conditions et opérateurs | `SteeringGuardBuilder.all/any/negate` et `SteeringProgramBuilder.when/otherwise` natifs ; `SteeringGuard.all/any/not` et `SteeringProgram.builder` Java construisent les mêmes données. La sélection reste native |
+| Steering et regard | Recette ou programme possédé par le profil ; les observations live de la branche sélectionnée viennent de `PathSteeringProgramSource` côté natif et `PathFollowing.ProgramSource` en Java |
+| Évitement | `steering().avoidance(...)` configure la phase locale. Pour le suivi, `PathFollowingSettings.avoidance` ou `ProfileFollowing.Parameters.avoidance` configure la projection ; le snapshot observé accompagne chaque préparation concernée |
+| Petits écarts, grands écarts et monde périmé | Seuils et décisions typés de `execution(...).recovery(...)` ; arrêt confirmé et `afterStop(...)` pour un redémarrage. Le raccord de guide utilise son cap séparé ; les politiques orientées refusent ce pont |
+| Limites et effets | Quotas distincts de capture, résolution, planning, smoothing et exécution. Les setters de profil et l'ouverture ne transmettent aucune commande à l'hôte |
+
+Les services régionaux, les champs partagés et les familles de steering
+spécialisées ont leurs entrées Java directes dans le
+[tableau de couverture](build.md#binding-contract-coverage). Les registres
+personnalisés et les propriétaires avancés qui y sont absents restent
+des écarts de parité. Cette correspondance ne ferme pas leur backlog.
+[Qualification ciblée du parcours complet](build.md#native-dsl-delivery-audit).

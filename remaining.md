@@ -144,7 +144,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   alimentent la recette sélectionnée dans le suivi C++. Le
   [transport C/Java](docs/build.md#guide-program-host-binding) conserve la
   source jusqu’au remplacement du suivi ou à la fermeture.
-  Les recettes de regard sélectionnées par programme restent ouvertes.
+  Les [recettes de regard du programme](docs/build.md#guide-program-facing)
+  rejoignent la même autorité et la validation physique en C++ et Java.
+  Le [tableau de couverture réconcilié](docs/build.md#binding-contract-coverage)
+  et l'[usage des chaînes natives](docs/kernel.md#native-dsl-usage) décrivent
+  les entrées actuelles. Restent notamment les registres personnalisés,
+  le catalogue Java autonome et les sources/mesures avancées explicitement
+  relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

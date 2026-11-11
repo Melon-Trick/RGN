@@ -5396,7 +5396,8 @@ T167 est terminée dans ce périmètre ; la qualification globale reste ouverte.
 ## Couverture des contrats C++ / C / Java / chaînes — T168
 
 Audit initial du 9 novembre 2026, sur les déclarations et consommateurs du
-commit `2fd4951fa`, actualisé après les raccords T168–T172 ci-dessous. Les preuves
+commit `2fd4951fa`, réconcilié le 11 novembre par T172 P37c5 sur le socle
+`9eff595b7`. Les déclarations C++/C/Java et leurs consommateurs sont relus. Les preuves
 citées sont celles des lots concernés : cet inventaire ne les rejoue pas et
 ne qualifie pas une parité exhaustive. Le C
 ci-dessous est le transport `src/main/cpp/transport/navigation.h` du module
@@ -5406,36 +5407,41 @@ absente peut utiliser une entrée Java directe ; une capacité native absente
 du transport reste un écart U25.
 
 Le [transport de composition natif T172](#native-profile-composition-transport)
-ajoute maintenant la capture/setup bornée, les clés routing/smoothing et leurs
-diagnostics en C/FFM. Il conserve les trois révisions et les sections de profil ;
-la façade fluide Java et les écarts de registries/owners avancés restent ouverts.
+expose la capture/setup bornée, les sections et leurs diagnostics en C/FFM.
+Les [chaînes C++ et Java](#mixed-fluent-chain) relient le profil, le contexte,
+la demande et l'exécution. Les [sources générales capturées](#captured-source-composition-binding),
+les [modèles hôtes](#host-movement-model-binding) et le
+[regard conditionnel](#guide-program-facing) sont raccordés. Le tableau conserve
+les écarts avancés de registres et de propriétaires encore constatés.
 
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
-| SteeringRecipeBuilder / SteeringRecipe.bind | Recette C opaque ; SteeringRecipe.Builder/AutoCloseable, préparation/continuation standalone et profil | [Recette possédée](#owned-steering-recipe-binding) et [réalisation observée](#steering-recipe-execution-binding), cinq catégories direct/paquet Windows/Linux | Choix fourni à chaque appel ; pas encore possédé par le profil, ni sélection durable de recettes/gardes ; registre builtin du binding uniquement |
+| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding) et [regard](#guide-program-facing) | Les registres du binding restent intégrés ; aucune inscription d'un calcul de steering personnalisé depuis Java |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `RgnGroundInput`, `RgnVolumeInput`, repères mixtes ; `GroundRequest`, `VolumeRequest`, `MixedRequest`, `RegionalGeometry` | Mondes des trois chaînes ; [dimensions](#dimensional-qualification), [profil commun](#shared-native-navigation-profile) | Les demandes ordinaires reconstruisent leur vue ; pas de handle Java générique pour chaque ressource géométrique |
-| Déclarations, samples, séquences, catalogue `movement/` | `RgnMove`, sampled search, séquences, `RgnNamedProfileMove` ; requests et `NavigationProfile` | Catalogue + sélection explicite ; [profil](#shared-native-navigation-profile), [pose hôte](#resolved-oriented-following) | Pas toute extension opaque `MovementModel` C++, ni catalogue autonome partageable Java |
+| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | Les contextes partagent leur géométrie ; les ressources natives individuelles et chaque source C++ opaque n'ont pas toutes un handle Java autonome |
+| Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
 | Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `SearchStrategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
-| Steering et conditions `motion/steering.h` et familles | Composition/gardes/prédiction/formation/file/voies/trafic/champs ; `Steering`, `SteeringGuard`, `Flock`, `QueueSteering`, `YieldSteering`, `SideSteering`, `SectionSteering`, `TrafficSteering`, `FieldSteering` | Services Java directs ; [gardes](#composable-steering-guards), lots T151–T166 ci-dessus | Les quatre classes de `rgn/dsl` n'offrent pas encore de chaîne générale steering/opérateurs, ni tout registre natif |
+| Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. Registre personnalisé non exposé |
 | `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
-| Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | Guides/phases/suites/observation/commandes ; `PathFollowing`, `OrientedFollowing`, `SteeringPhase`, `GroundExecution` | `.openOriented(...)` et services directs ; [profils](#resolved-oriented-following), [continuation](#java-local-steering-continuation) | Pas de DSL général de recovery conditionnel ; préférence, préparation et autorité distinctes |
+| Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots/phases/groupes/reçus ; `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection` | Appels Java directs ; [anneau coordonné](#coordinated-formation-binding) | Pas de chaîne globale multi-agent ; les parcours ne prouvent pas l'exposition de chaque service ORCA/registre bas niveau |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | Routes/monde résident/géométrie/raffinement ; `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Pas de chaîne régionale unifiée dans `rgn/dsl` ; chargement/identités restent hôtes |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
-Les chaînes présentes sont `GroundProfile`, `GroundNavigation`, `VolumeNavigation`
-et `MixedNavigation`. Elles ne réalisent pas encore toute la syntaxe robotique
-U25. Les services Java directs du tableau constituent le chemin explicite actuel
-pour les capacités avancées. Extensions des registres, résolution typée complète
-et chaînage général restent des écarts du point bindings de `remaining.md`.
+Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
+de famille. `NavigationContext` capture les sources et produit les demandes
+`agent(...).usingProfile(...).in(...).from(...).goal(...)`. Le terminal ouvre
+un plan ou une session. Les services Java directs du tableau constituent
+le chemin actuel pour les capacités avancées. Les extensions de registres,
+le catalogue autonome et certaines sources/mesures avancées restent des
+écarts du point bindings de `remaining.md`.
 
 T168–T170 raccordent les sections et mouvements au même résolveur des trois
 domaines. Le [dernier raccord T170](#profile-local-steering-java) qualifie aussi
 la consommation du steeringAvoidance résolu dans une phase locale. Catalogue
-autonome, extensions de registres et chaînage général restent ouverts ;
+autonome et extensions de registres restent ouverts ;
 cette qualification ciblée ne ferme pas le point global bindings.
 
 Sources revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
@@ -11338,3 +11344,55 @@ Ces contrats qualifient le raccord du regard conditionnel. L'audit du
 grand chaînage U25 et le backlog global **17/22** restent ouverts.
 [Décisions et limites](architecture.md#guide-program-facing),
 [contrat natif et façade Java](kernel.md#guide-program-facing).
+
+<a id="native-dsl-delivery-audit"></a>
+## Audit du chaînage natif et de sa façade Java
+
+T172 P37c5 réconcilie le tableau de couverture avec les déclarations
+publiques et les consommateurs du socle `9eff595b7`. Le 11 novembre,
+Windows et Linux passent chacun sept contrats natifs et six
+invocations JVM, soit **26 exécutions ciblées** pour cet audit.
+
+- Le trajet composé natif et Java construit le profil, capture les
+  sources Ground/Volume et ouvre la session depuis la demande fluide.
+  Deux passes de smoothing respectent les transferts protégés et
+  publient un nouveau guide. Le programme conditionnel est conservé
+  dans le profil et l'admission directe ne le contourne pas.
+- La réparation ferme un transfert, publie la nouvelle version puis
+  prépare et exécute le guide actualisé. Une permission liée à
+  l'ancien guide est refusée. Le trajet perturbé confirme l'arrêt
+  physique et la décision de reprise.
+- Les permissions et quotas natifs refusent la publication sans
+  remplacer l'entrée précédente. Les refus d'ouverture et les bornes
+  de capture/profil sont également exercés dans les contrats Java.
+- Les durées de vie des modèles, sources et snapshots sont vérifiées
+  après retrait des données de setup et dans des demandes distinctes.
+- Les opérateurs de garde sont évalués par le noyau. Le raccord de
+  regard du programme exerce les quatre ouvertures Ground/Volume,
+  plan/session, ainsi que les services de pose absents et la pose périmée.
+
+Périmètre natif, via CTest dans les arbres existants.
+
+```text
+^rgn[.](navigation-source-(chain|resources|ownership)|navigation-profile-fluent-(consumers|permissions|resources)|steering-guard-builder-logic)$
+```
+
+Périmètre JVM sur chaque bibliothèque native reconstruite.
+
+```text
+SourceCompositionContract chain
+SourceCompositionContract ownership
+SourceCompositionContract resources
+SourceCompositionContract domains
+SourceCompositionContract repair
+OrientedContextContract program-facing
+```
+
+Cet audit apporte une correspondance et des preuves de composition,
+sans changer de contrat ni de code d'exécution. Les extraits de
+l'[usage natif](kernel.md#native-dsl-usage) renvoient aux consommateurs
+compilés. Le [tableau de couverture](#binding-contract-coverage)
+nomme les entrées avancées et les écarts encore présents. Les
+registres personnalisés et les propriétaires avancés non exposés
+gardent le point bindings ouvert et le compteur global à **17/22**.
+[Méthode et sources](architecture.md#native-dsl-delivery-audit).

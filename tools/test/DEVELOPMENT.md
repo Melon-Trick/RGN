@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P37c5, confronter les déclarations C++/C/Java et leurs consommateurs
+avant d'actualiser le tableau de couverture. Cibler
+`rgn.navigation-source-{chain,resources,ownership}`,
+`rgn.navigation-profile-fluent-{consumers,permissions,resources}` et
+`rgn.steering-guard-builder-logic`. Côté JVM, cibler
+`SourceCompositionContract` chain, ownership, resources, domains et repair,
+puis `OrientedContextContract program-facing`. Les tests ne qualifient
+aucun registre personnalisé absent du transport. Réutiliser les arbres existants.
+
 Pour P37c4, cibler `rgn.oriented-following-program-facing*`, les contrats
 `adaptive-*`, `conditional-avoidance` et les régressions directes
 `rgn.path-following-*`. Vérifier la branche choisie, la pose observée,
