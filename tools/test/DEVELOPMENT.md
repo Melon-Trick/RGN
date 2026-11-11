@@ -1,5 +1,19 @@
 # Validation pendant la conception de la refonte
 
+Pour la génération FFM P38b.1, cibler les quatre catégories de
+`SteeringRegistryFfmContract` : composition, contracts, resources et
+ownership. Elles traversent les stubs générés, y compris la clé C par
+valeur, la validation sans calcul à poids nul, les sorties malformées,
+les crédits/scratch natifs et les jetons expirés. Utiliser jextract
+local et `compileBindingContractJava` hors ligne ; exécuter les classes
+contre la bibliothèque de l'arbre existant de chaque OS. Les tâches
+`testSteeringRegistryFfm{Composition,Contracts,Resources,Ownership}Java`
+sont aussi disponibles ; leur dépendance `buildNative` reste plus large
+qu'une simple relance JVM. Régressions directes : `SteeringRecipeContract`,
+`SteeringProgramContract`, `SteeringProgramPhaseContract`,
+`OrientedContextContract program-facing` et `NativeAbiContract`.
+Ce lot de transport ne qualifie pas la façade publique du registre.
+
 Pour P38, cibler `rgn.java-steering-registry-*` pour les inscriptions,
 callbacks, recettes/programmes et le suivi Ground réellement exécuté.
 Ajouter les régressions directes `rgn.java-steering-recipe-*`,

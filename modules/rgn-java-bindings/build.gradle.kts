@@ -110,6 +110,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
         for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnSteeringEvaluate", "rgnSteeringCompose",
+            "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd", "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy",
+            "rgnSteeringAlgorithmRemaining", "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate",
+            "rgnSteeringRegistryEvaluate", "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
+            "rgnSteeringRegistryComposeRecipe", "rgnSteeringRegistryComposeProgram", "rgnFollowingAdmitWithRegistry",
             "rgnSteeringComposeExtended", "rgnSteeringComposeSelection", "rgnSteeringComposeGuardSelection",
             "rgnSteeringEvaluateWithSpring", "rgnSteeringComposeWithSpring", "rgnSteeringPreparePhaseWithSpring",
             "rgnSteeringPredictLead", "rgnSteeringPredictInterception", "rgnSteeringResolveOffset", "rgnSteeringResolvePose",
@@ -193,6 +197,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape", "rgnSmoothingPassReshapeConstrained"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
+            "RgnSteeringRegistryInput", "RgnSteeringRegistryReport", "RgnSteeringAlgorithmDefinition",
+            "RgnSteeringAlgorithmPlane", "RgnSteeringAlgorithmDrive", "RgnSteeringAlgorithmInput",
+            "RgnSteeringAlgorithmSettings", "RgnSteeringAlgorithmResult",
             "RgnSteeringRecipeInput", "RgnSteeringRecipeReport", "RgnSteeringRecipeInfo",
             "RgnSteeringChoice", "RgnNavigationProfileAssembly",
             "RgnSteeringDataSource", "RgnAcquireSteeringData", "RgnSteeringResponseSettings", "RgnSteeringProgramInput", "RgnSteeringProgramReport", "RgnSteeringProgramInfo", "RgnSteeringProgramObservations", "RgnAcquireSteeringObservation",
@@ -286,6 +293,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnHostMovementPredict", "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
+            "RgnSteeringAlgorithm",
             "RgnHostMovementCubic", "RgnHostMovementRetarget",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
             "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
@@ -294,6 +302,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("AlgorithmSearch", "AlgorithmIncremental", "AlgorithmSmoothing", "ProfileRequestStrategy", "ProfileRequestChecks",
+            "SteeringAxisLinear", "SteeringAxisRadial", "SteeringAxisTangential", "SteeringAxisAngular", "SteeringAxisNormal", "SteeringAxisDrive",
             "ProfileRequestSequence", "ProfileRequestExecution", "ProfileRequestIncremental",
             "ProfileRequestSteering", "ProfileRequestSmoothing", "ProfileRequestFollowing",
             "ProfileRequestSteeringAvoidance", "ProfileRequestSteeringRecipe", "ProfileRequestAll", "NavigationSteeringFlee",
@@ -380,7 +389,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
+    "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
@@ -511,6 +520,10 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
+val steeringRegistryFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->
+    bindingTest("testSteeringRegistryFfm${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.SteeringRegistryFfmContract", category = category)
+}
 val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "domains", "gravity", "gravityRefusals", "hostJourney", "hostRefusals", "chain").map { category ->
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceCompositionContract", category = category)
@@ -585,6 +598,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
+    dependsOn(steeringRegistryFfmContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
