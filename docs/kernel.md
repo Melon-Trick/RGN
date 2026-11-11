@@ -14333,3 +14333,33 @@ ignorés restent des refus ; une continuation refusée demande l'interruption
 sans libérer l'autorité avant son reçu d'arrêt. [Décisions et limites](architecture.md#c-registered-steering-phases),
 [qualification](build.md#c-registered-steering-phases). Cette tranche C seule
 ne qualifie pas la façade Java personnalisée des phases.
+
+
+<a id="java-registered-steering-phases"></a>
+## Registre Java des phases locales — T172 P38b.3b
+
+Le même SteeringPhase prépare et continue les calculs personnalisés :
+
+~~~java
+var opening = request.usingRegistry(registry);
+var prepared = SteeringPhase.prepare(opening, host, boundary);
+// Après statut READY et exécution confirmée par reçus :
+var next = nextPhase.usingRegistry(registry);
+var continued = phase.continuePhase(frontier, next, host, nextBoundary);
+~~~
+
+usingRegistry existe aussi sur ProfileRequest et ProfileNextPhase ; les
+terminaux existants de SteeringRecipe, SteeringProgram et NavigationProfile
+consomment cette sélection. L'absence utilise le registre intégré. La recette
+possède les axes et le programme ses gardes, jamais les callbacks du registre.
+Chaque opération garde l'emprunt jusqu'à ses décodages Java. Fermer le registre
+après préparation ou continuation reste possible avant les commandes/reçus.
+La continuation choisit explicitement ses fonctions, sans ajout de crédit.
+
+Les nouvelles sélections natives directes, recettes, conditions et programmes
+conservent la préparation du corps et la même autorité. Une erreur de callback
+restitue sa cause originale ; le contexte et le scratch expirent au retour.
+Un refus de physique, de crédit ou de mémoire ne publie pas de transition et
+n'efface pas la nécessité d'un arrêt observé. Les anciens constructeurs restent
+présents ; l'arité des record patterns a changé. [Décisions](architecture.md#java-registered-steering-phases),
+[qualification et limites](build.md#java-registered-steering-phases).

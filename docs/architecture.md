@@ -5028,3 +5028,42 @@ Trois sources indépendantes relues avant implémentation :
 
 [Contrat](kernel.md#c-registered-steering-phases),
 [preuves ciblées](build.md#c-registered-steering-phases).
+
+
+<a id="java-registered-steering-phases"></a>
+## Façade Java des phases enregistrées — T172 P38b.3b
+
+U25 conserve les vrais services C++ derrière les compositions. Request,
+ProfileRequest, NextPhase et ProfileNextPhase ajoutent Optional<SteeringRegistry>
+et usingRegistry, avec anciens constructeurs conservés. withIntent/withResponses
+préservent le choix. Les terminaux de recette/programme/profil ne changent pas.
+Une sélection explicite fermée échoue ; l'absence garde les fonctions intégrées.
+Limite source : l'arité des record patterns change, même si les anciens appels
+de constructeurs restent disponibles. RGN n'est pas une release SDK stable.
+
+NativeSteeringPhase emprunte NativeSteeringRegistry.Borrow durant encodage,
+appel C, récupération des causes et décodage/publication Java. Il ne garde
+aucune racine de registre sur l'exécution. Une continuation sélectionne ses
+fonctions explicitement et consomme le grant retenu. Le nouveau record C est
+généré par jextract ; aucun mode, algorithme, resolver physique ou protocole
+de reçus n'est recopié en Java. Les causes d'acquisition et calcul rejoignent
+le sink existant ; elles sont remises à zéro seulement après emprunt réussi.
+
+L'adaptation de sélection est O(1) temporaire, hors données encodées, objets
+VM/stubs, calculs hôtes et physique. Les allocations scratch du callback sont
+soumises au quota natif et expirent à son retour ; la VM garde son périmètre.
+Alternatives : surcharges de chaque terminal (matrice), registre stocké sur
+la phase (durée inutile), wrapper récursif d'intent (mélange fonctions/données).
+Le choix optionnel suit celui de PathFollowing sans en copier la rétention.
+
+Trois sources indépendantes relues avant code :
+[C++ Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+pour la portée de l'emprunt,
+[Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour la durée des upcalls et les exceptions à contenir,
+[Google AIP-180](https://google.aip.dev/180) pour distinguer compatibilités.
+La troisième source traite surtout de transport réseau : analogie de méthode,
+pas preuve de compatibilité binaire des records. Les sources ne prouvent pas
+la sûreté physique, qualifiée par les tests ciblés.
+[Contrat](kernel.md#java-registered-steering-phases),
+[preuves et limites](build.md#java-registered-steering-phases).

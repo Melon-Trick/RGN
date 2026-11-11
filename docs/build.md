@@ -5416,7 +5416,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
-| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes et suivi personnalisés exposés ; phases locales avec registre encore ouvertes |
+| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; autres familles de registres encore ouvertes |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | Les contextes partagent leur géométrie ; les ressources natives individuelles et chaque source C++ opaque n'ont pas toutes un handle Java autonome |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
@@ -5424,7 +5424,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `SearchStrategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
-| Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les phases locales Java reste ouverte |
+| Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots/phases/groupes/reçus ; `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection` | Appels Java directs ; [anneau coordonné](#coordinated-formation-binding) | Pas de chaîne globale multi-agent ; les parcours ne prouvent pas l'exposition de chaque service ORCA/registre bas niveau |
@@ -11658,3 +11658,45 @@ couverts, zéro non analysé et zéro diagnostic ; 487 autres fichiers hors audi
 Aucun nouveau build tree, copie SDK ou profil produit. Aucun gain de performance
 annoncé. [Contrat](kernel.md#c-registered-steering-phases),
 [choix sourcés](architecture.md#c-registered-steering-phases).
+
+
+<a id="java-registered-steering-phases"></a>
+## Qualification Java des phases enregistrées — T172 P38b.3b
+
+Le 11 novembre 2026 : jextract 25 local, JDK 25, génération/compilation Gradle
+hors ligne dans les arbres existants Windows et Linux. **15 invocations JVM
+ciblées passent par OS** : cinq catégories SteeringPhaseRegistryContract
+(realization, validity, callbacks, resources, continuation), cinq de
+SteeringRegistryContract et les régressions SteeringProgramPhaseContract,
+SteeringRecipePhaseContract, SteeringRecipeContract, SteeringProgramContract,
+NativeAbiContract. Ce dernier vérifie les layouts historiques et le refus
+d'ABI incompatible ; les quatre nouvelles entrées traversent réellement FFM.
+
+La réalisation couvre 20 ouvertures : Ground/Volume × seul/profil × direct,
+recette, sélection, garde ou programme. Le calcul personnalisé est appelé,
+puis les owners de setup ferment avant les commandes. Le driver physique
+partagé intègre le mouvement indépendamment et les reçus confirment l'arrivée.
+La continuation couvre 12 parcours (deux domaines × seul/profil × refus
+travail/exception/collision), avec registre remplacé explicitement, nouvelle
+branche choisie, même autorité, crédits restants et arrêt observé après refus.
+Les catégories isolent aussi fermeture en callback, réentrance, mauvais thread,
+owner fermé, scratch/contexte expirés, causes d'acquisition/calcul originales,
+refus de mémoire et de travail ignorés, puis récupération de l'appel suivant.
+
+La fixture de phase intégrée déclare zéro scratch ; le test personnalisé
+configure explicitement 4096 octets pour sa demande autonome. Aucun quota
+runtime n'est augmenté implicitement. Le refus mémoire teste une allocation
+supérieure à ce plafond. Les comptes natifs ne représentent pas la mémoire VM.
+Les anciennes recettes/programmes gardent leurs budgets mesurés.
+
+Les cinq tâches testSteeringPhaseRegistry{Realization,Validity,Callbacks,Resources,Continuation}Java
+sont enregistrées dans check et réutilisent bindingTest. Les JVM ont été lancées
+directement contre chaque bibliothèque construite, pour éviter une campagne
+native globale. Les trois fichiers Java sont formatés avec clang-format
+22.1.8, style Java explicite ; contenu hors espaces préservé et idempotence.
+Le lot C associé passe 37 tests par OS. Pas de nouveau tree/SDK, ni promesse de
+débit mesuré, ni qualification générale Studio/Paper ou de tous les modes.
+Le backlog reste **17/22** ; recherche/réparation personnalisées, catalogue
+Java autonome et autres écarts du tableau restent ouverts.
+[Contrat](kernel.md#java-registered-steering-phases),
+[décisions sourcées](architecture.md#java-registered-steering-phases).

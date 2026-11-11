@@ -1,5 +1,21 @@
 # Validation pendant la conception de la refonte
 
+Pour P38b.3b, construire les six cibles C concernées dans les arbres
+Windows/Linux existants : steering_program_phase, steering_phase,
+steering_registry, steering_recipe, steering_program et
+profile_steering_program, avec les préfixes rgn_java_ et suffixes _contract.
+Cibler les cinq rgn.java-steering-registered-phase-* et leurs régressions
+programme/data-source/recette/registre/profil/phase simple : 37 tests par OS.
+La fixture C vérifie l'ABI/protocole ; sa référence ne prouve pas un
+actionneur indépendant. Côté JVM, SteeringPhaseRegistryContract cible
+realization, validity, callbacks, resources et continuation, avec le
+driver physique partagé. Ajouter SteeringRegistryContract (cinq catégories),
+SteeringProgramPhaseContract, SteeringRecipePhaseContract,
+SteeringRecipeContract, SteeringProgramContract et NativeAbiContract.
+Génération FFM et compilation hors ligne, puis 15 invocations ciblées par OS.
+Pas de campagne générale. Le scratch de la demande de test personnalisée
+est explicitement configuré ; aucun agrandissement implicite du grant.
+
 Pour P38b.3a, cibler `FollowingRegistryContract` journeys, admission,
 callbacks, resources et ownership. Vérifier les huit trajets
 Ground/Volume × plan/session × préférence/programme, les callbacks

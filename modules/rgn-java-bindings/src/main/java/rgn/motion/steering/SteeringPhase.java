@@ -100,12 +100,25 @@ public interface SteeringPhase extends AutoCloseable {
             Objects.requireNonNull(rendezvousResponseTime);
         }
     }
-    public record
-        Request(World world, long body, Revision execution, Revision configuration,
-                Observation observed, double duration, Settings steering, Limits limits,
-                PhysicalLimits physical, Model model, Intent intent, ResponseSettings responses) {
+    public record Request(World world, long body, Revision execution, Revision configuration,
+                          Observation observed, double duration, Settings steering, Limits limits,
+                          PhysicalLimits physical, Model model, Intent intent,
+                          ResponseSettings responses, Optional<SteeringRegistry> registry) {
         public Request {
             Objects.requireNonNull(intent);
+            Objects.requireNonNull(registry);
+        }
+        public Request(World world, long body, Revision execution, Revision configuration,
+                       Observation observed, double duration, Settings steering, Limits limits,
+                       PhysicalLimits physical, Model model, Intent intent,
+                       ResponseSettings responses) {
+            this(world, body, execution, configuration, observed, duration, steering, limits,
+                 physical, model, intent, responses, Optional.empty());
+        }
+        /** Borrow this registry for preparation only; the phase retains no callback stubs. */
+        public Request usingRegistry(SteeringRegistry value) {
+            return new Request(world, body, execution, configuration, observed, duration, steering,
+                               limits, physical, model, intent, responses, Optional.of(value));
         }
         public Request(World world, long body, Revision execution, Revision configuration,
                        Observation observed, double duration, Settings steering, Limits limits,
@@ -151,7 +164,7 @@ public interface SteeringPhase extends AutoCloseable {
         }
         public Request withIntent(Intent value) {
             return new Request(world, body, execution, configuration, observed, duration, steering,
-                               limits, physical, model, value, responses);
+                               limits, physical, model, value, responses, registry);
         }
         public Request withSelection(Selection value) {
             return withIntent(new Selected(value));
@@ -161,7 +174,8 @@ public interface SteeringPhase extends AutoCloseable {
         }
         public Request withResponses(ResponseSettings value) {
             return new Request(world, body, execution, configuration, observed, duration, steering,
-                               limits, physical, model, intent, Objects.requireNonNull(value));
+                               limits, physical, model, intent, Objects.requireNonNull(value),
+                               registry);
         }
         /** Applies to all branches; never replaces the other fixed responses. */
         public Request withSpring(SpringSettings value) {
@@ -194,16 +208,29 @@ public interface SteeringPhase extends AutoCloseable {
     }
 
     /** Exactly one intent; no movement definition or profile settings can be replaced here. */
-    public record ProfileRequest(World world, Revision execution, Observation observed,
-                                 String movement, double duration, ProfileLimits limits,
-                                 Intent intent, PoseSampler pose, LocalAvoidance avoidance) {
+    public record
+        ProfileRequest(World world, Revision execution, Observation observed, String movement,
+                       double duration, ProfileLimits limits, Intent intent, PoseSampler pose,
+                       LocalAvoidance avoidance, Optional<SteeringRegistry> registry) {
         public ProfileRequest {
+            Objects.requireNonNull(registry);
             Objects.requireNonNull(intent);
             Objects.requireNonNull(world);
             Objects.requireNonNull(execution);
             Objects.requireNonNull(observed);
             Objects.requireNonNull(movement);
             Objects.requireNonNull(limits);
+        }
+        public ProfileRequest(World world, Revision execution, Observation observed,
+                              String movement, double duration, ProfileLimits limits, Intent intent,
+                              PoseSampler pose, LocalAvoidance avoidance) {
+            this(world, execution, observed, movement, duration, limits, intent, pose, avoidance,
+                 Optional.empty());
+        }
+        /** Registry selection is independent of the immutable profile and its physical settings. */
+        public ProfileRequest usingRegistry(SteeringRegistry value) {
+            return new ProfileRequest(world, execution, observed, movement, duration, limits,
+                                      intent, pose, avoidance, Optional.of(value));
         }
         public ProfileRequest(World world, Revision execution, Observation observed,
                               String movement, double duration, ProfileLimits limits,
@@ -224,15 +251,24 @@ public interface SteeringPhase extends AutoCloseable {
         }
         public ProfileRequest withIntent(Intent value) {
             return new ProfileRequest(world, execution, observed, movement, duration, limits, value,
-                                      pose, avoidance);
+                                      pose, avoidance, registry);
         }
     }
     /** Retained profile and opening transport limits; no new settings or grant. */
     public record ProfileNextPhase(String movement, double duration, Intent intent,
-                                   LocalAvoidance avoidance) {
+                                   LocalAvoidance avoidance, Optional<SteeringRegistry> registry) {
         public ProfileNextPhase {
+            Objects.requireNonNull(registry);
             Objects.requireNonNull(movement);
             Objects.requireNonNull(intent);
+        }
+        public ProfileNextPhase(String movement, double duration, Intent intent,
+                                LocalAvoidance avoidance) {
+            this(movement, duration, intent, avoidance, Optional.empty());
+        }
+        /** Each continuation selects its calculation registry explicitly; no inherited callback owner. */
+        public ProfileNextPhase usingRegistry(SteeringRegistry value) {
+            return new ProfileNextPhase(movement, duration, intent, avoidance, Optional.of(value));
         }
         public ProfileNextPhase(String movement, double duration, ExtendedComposition composition,
                                 Selection selection, SteeringGuard.Selection guards,
@@ -302,10 +338,19 @@ public interface SteeringPhase extends AutoCloseable {
 
     public record Frontier(Observation observation, Revision frame, long remainingWork) {}
 
-    public record NextPhase(double duration, Model model, Intent intent) {
+    public record NextPhase(double duration, Model model, Intent intent,
+                            Optional<SteeringRegistry> registry) {
         public NextPhase {
+            Objects.requireNonNull(registry);
             Objects.requireNonNull(model);
             Objects.requireNonNull(intent);
+        }
+        public NextPhase(double duration, Model model, Intent intent) {
+            this(duration, model, intent, Optional.empty());
+        }
+        /** Borrowed only for this continuation; it does not renew the execution grant. */
+        public NextPhase usingRegistry(SteeringRegistry value) {
+            return new NextPhase(duration, model, intent, Optional.of(value));
         }
         public NextPhase(double duration, Model model, ExtendedComposition composition,
                          Selection selection, SteeringGuard.Selection guards) {

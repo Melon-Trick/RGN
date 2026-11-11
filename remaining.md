@@ -21,8 +21,8 @@ protégées, les refus de pose et l'évitement planaire/spatial. Le grand DSL re
 Le [registre personnalisé Java](docs/kernel.md#java-steering-registry) compose
 les préférences, recettes et programmes avec les crédits/scratch natifs.
 Sa [rétention dans le suivi Java](docs/kernel.md#java-following-registry) est
-qualifiée avec commandes/reçus, refus et remplacement. L'injection dans les
-phases locales reste ouverte ; ce lot ne ferme pas une obligation globale.
+qualifiée avec commandes/reçus, refus et remplacement. Le [raccord aux phases locales](docs/build.md#java-registered-steering-phases)
+est qualifié dans son lot ; il ne ferme pas une obligation globale.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
 sont décrits ci-dessus.
@@ -159,7 +159,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
-  Son exposition Java personnalisée et les phases locales restent ouvertes.
+  Sa [façade Java](docs/build.md#java-steering-registry), son suivi et ses
+  [phases locales C/Java](docs/build.md#java-registered-steering-phases) sont
+  qualifiés dans leurs lots. Les autres familles de registres restent ouvertes.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

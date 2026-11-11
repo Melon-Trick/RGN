@@ -35,6 +35,7 @@ import rgn.internal.ffm.RgnSteeringLocomotion;
 import rgn.internal.ffm.RgnSteeringNextPhase;
 import rgn.internal.ffm.RgnSteeringPhaseHost;
 import rgn.internal.ffm.RgnSteeringPhaseInput;
+import rgn.internal.ffm.RgnSteeringPhaseIntent;
 import rgn.internal.ffm.RgnSteeringPhaseProof;
 import rgn.internal.ffm.RgnSteeringPhaseReport;
 import rgn.internal.ffm.RgnSteeringResponseSettings;
@@ -45,6 +46,8 @@ import rgn.internal.ffm.RgnVec3;
 import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
+import rgn.internal.runtime.steering.NativeSteeringRegistry;
+import rgn.internal.runtime.steering.NativeSteeringRegistry.Borrow;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
@@ -64,6 +67,8 @@ import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
+import rgn.motion.steering.SteeringRegistry;
+import rgn.motion.steering.SteeringRegistry.RegistryException;
 import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringPhase.Acquired;
 import rgn.motion.steering.SteeringPhase.Intent;
@@ -112,10 +117,40 @@ public final class NativeSteeringPhase implements SteeringPhase {
             : null;
     }
     private static int acquiredStatus(int status, SteeringProgramWire acquisition,
-                                      HostCallbacks callbacks) {
+                                      HostCallbacks callbacks, Borrow registry) {
         if (acquisition != null)
             acquisition.callbackFailure().ifPresent(callbacks::failed);
+        if (registry != null && registry.callbackFailure() != null)
+            callbacks.failed(registry.callbackFailure());
         return status;
+    }
+    private static Borrow borrowRegistry(Optional<SteeringRegistry> selection) {
+        if (selection.isEmpty())
+            return null;
+        var access = NativeSteeringRegistry.borrow(selection.orElseThrow());
+        access.clearFailure();
+        return access;
+    }
+    // O(1) descriptor over this call's encoded data, no retained registry or
+    // copied algorithm. Wire payload/stub allocation, VM and native work are separate.
+    private static MemorySegment registeredIntent(SteeringWire wire, Borrow registry,
+                                                  MemorySegment recipe, MemorySegment program,
+                                                  Intent intent, MemorySegment encoded,
+                                                  MemorySegment responses) {
+        var output = RgnSteeringPhaseIntent.allocate(wire);
+        RgnSteeringPhaseIntent.registry(output, registry.handle());
+        RgnSteeringPhaseIntent.recipe(output, recipe);
+        RgnSteeringPhaseIntent.program(output, program);
+        if (intent instanceof Acquired)
+            RgnSteeringPhaseIntent.source(output, encoded);
+        else if (intent.composition() != null)
+            RgnSteeringPhaseIntent.composition(output, encoded);
+        else if (intent.selection() != null)
+            RgnSteeringPhaseIntent.selection(output, encoded);
+        else
+            RgnSteeringPhaseIntent.guards(output, encoded);
+        RgnSteeringPhaseIntent.responses(output, responses);
+        return output;
     }
     private static MemorySegment responses(SteeringWire wire, ResponseSettings input) {
         if (input == null)
@@ -276,7 +311,8 @@ public final class NativeSteeringPhase implements SteeringPhase {
             Objects.requireNonNull(next);
         Objects.requireNonNull(host);
         var previous = execution.report();
-        try (var recipeAccess = NativeSteeringRecipe.borrowOptional(recipe);
+        try (var registry = borrowRegistry(profile == null ? next.registry() : profile.registry());
+             var recipeAccess = NativeSteeringRecipe.borrowOptional(recipe);
              var access = PlanAccess.borrow(plan)) {
             try (var arena = Arena.ofConfined()) {
                 var query = readFrontier(access, arena);
@@ -347,7 +383,20 @@ public final class NativeSteeringPhase implements SteeringPhase {
                 var selected = RgnSteeringSelectedPhaseReport.allocate(wire);
                 var output = RgnSteeringSelectedPhaseReport.phase(selected);
                 int code;
-                if (acquired != null) {
+                if (registry != null) {
+                    var registered = registeredIntent(
+                        wire, registry,
+                        recipeAccess == null ? MemorySegment.NULL : recipeAccess.handle(),
+                        MemorySegment.NULL, profile == null ? next.intent() : profile.intent(),
+                        intent, MemorySegment.NULL);
+                    code = profile != null ? RgnNative.rgnSteeringContinueRegisteredProfilePhase(
+                                                 access.handle(), input, registered, nativeHost,
+                                                 writeLocalAvoidance(wire, profile.avoidance()),
+                                                 nativeBoundary, command, permit, selected)
+                                           : RgnNative.rgnSteeringContinueRegisteredPhase(
+                                                 access.handle(), input, registered, nativeHost,
+                                                 nativeBoundary, command, permit, selected);
+                } else if (acquired != null) {
                     code = profile != null ? RgnNative.rgnSteeringProgramContinueSourceProfilePhase(
                                                  access.handle(), input, intent, nativeHost,
                                                  writeLocalAvoidance(wire, profile.avoidance()),
@@ -381,7 +430,8 @@ public final class NativeSteeringPhase implements SteeringPhase {
                         conditional ? intent : MemorySegment.NULL, nativeHost, nativeBoundary,
                         command, permit, selected);
                 }
-                var status = NativeStatus.decode(acquiredStatus(code, acquired, callbacks));
+                var status =
+                    NativeStatus.decode(acquiredStatus(code, acquired, callbacks, registry));
                 var report = RgnSteeringPhaseReport.hasExecution(output) != 0
                                  ? NativeExecution.readNativeReport(
                                        execution, RgnSteeringPhaseReport.execution(output))
@@ -399,6 +449,10 @@ public final class NativeSteeringPhase implements SteeringPhase {
             } catch (SteeringWire.Failure failure) {
                 return continuationRefused(failure.status, previous);
             }
+        } catch (RegistryException refused) {
+            if (refused.status() != Status.REENTRANT)
+                throw refused;
+            return continuationRefused(Status.REENTRANT, previous);
         } catch (ExecutionException refused) {
             if (refused.status() != Status.REENTRANT)
                 throw refused;
@@ -477,7 +531,8 @@ public final class NativeSteeringPhase implements SteeringPhase {
         requireRecipeComposition(recipe, request.composition(), request.selection(),
                                  request.guards());
         Objects.requireNonNull(host);
-        try (var recipeAccess = NativeSteeringRecipe.borrowOptional(recipe);
+        try (var registry = borrowRegistry(request.registry());
+             var recipeAccess = NativeSteeringRecipe.borrowOptional(recipe);
              var programAccess = program == null ? null : NativeSteeringProgram.borrow(program);
              var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, request.limits(), recipe != null || program != null);
@@ -491,12 +546,13 @@ public final class NativeSteeringPhase implements SteeringPhase {
                                                request.guards(), request.limits().work());
                 boolean guarded = request.guards() != null;
                 var spring = request.spring();
-                boolean extended = acquired != null || recipe != null || conditional || guarded ||
-                                   boundary != null || spring != null;
-                var fixedResponses =
-                    acquired == null ? MemorySegment.NULL : responses(wire, request.responses());
+                boolean extended = registry != null || acquired != null || recipe != null ||
+                                   conditional || guarded || boundary != null || spring != null;
+                var fixedResponses = acquired == null && registry == null
+                                         ? MemorySegment.NULL
+                                         : responses(wire, request.responses());
                 var springRequest =
-                    spring == null || recipe != null || acquired != null
+                    registry != null || spring == null || recipe != null || acquired != null
                         ? MemorySegment.NULL
                         : wire.springRequest(
                               spring, request.composition() == null ? MemorySegment.NULL : intent,
@@ -514,7 +570,15 @@ public final class NativeSteeringPhase implements SteeringPhase {
                     wire, callbacks, output, selected, request.limits(), null,
                     (call, lifetime, ignored, handle, planReport) -> {
                         int result;
-                        if (acquired != null) {
+                        if (registry != null) {
+                            var registered = registeredIntent(
+                                wire, registry,
+                                recipeAccess == null ? MemorySegment.NULL : recipeAccess.handle(),
+                                programAccess == null ? MemorySegment.NULL : programAccess.handle(),
+                                request.intent(), intent, fixedResponses);
+                            result = RgnNative.rgnSteeringPrepareRegisteredPhase(
+                                input, registered, nativeHost, nativeBoundary, handle, selected);
+                        } else if (acquired != null) {
                             result = RgnNative.rgnSteeringProgramPrepareSourcePhase(
                                 programAccess.handle(), input, intent, fixedResponses, nativeHost,
                                 nativeBoundary, handle, selected);
@@ -540,12 +604,17 @@ public final class NativeSteeringPhase implements SteeringPhase {
                                                  : RgnNative.rgnSteeringPreparePhase(
                                                        input, intent, nativeHost, handle, output);
                         }
-                        return acquiredStatus(result, acquired, callbacks);
+                        return acquiredStatus(result, acquired, callbacks, registry);
                     });
             } catch (SteeringWire.Failure failure) {
                 return new Preparation(new Diagnostics(failure.status, Optional.empty(), 0, 0, 0),
                                        Optional.empty());
             }
+        } catch (RegistryException refused) {
+            if (refused.status() != Status.REENTRANT)
+                throw refused;
+            return new Preparation(new Diagnostics(Status.REENTRANT, Optional.empty(), 0, 0, 0),
+                                   Optional.empty());
         } catch (ExecutionException refused) {
             if (refused.status() != Status.REENTRANT)
                 throw refused;
@@ -599,7 +668,8 @@ public final class NativeSteeringPhase implements SteeringPhase {
                                  request.guards());
         Objects.requireNonNull(host);
         var limits = request.limits();
-        try (var recipeAccess = NativeSteeringRecipe.borrowOptional(recipe);
+        try (var registry = borrowRegistry(request.registry());
+             var recipeAccess = NativeSteeringRecipe.borrowOptional(recipe);
              var arena = Arena.ofConfined()) {
             var wire =
                 new SteeringWire(arena, limits.maximumWireBytes(), limits.maximumKeyBytes(), true);
@@ -643,12 +713,23 @@ public final class NativeSteeringPhase implements SteeringPhase {
                         if (request.pose() != null)
                             OrientedFollowingWire.writeSnapshotPose(pose, lifetime, callbacks,
                                                                     request.pose());
+                        if (registry != null) {
+                            var registered = registeredIntent(
+                                wire, registry,
+                                recipeAccess == null ? MemorySegment.NULL : recipeAccess.handle(),
+                                MemorySegment.NULL, request.intent(), intent, MemorySegment.NULL);
+                            return acquiredStatus(
+                                RgnNative.rgnNavigationProfilePrepareRegisteredSteeringPhase(
+                                    profile, input, registered, nativeHost, pose, avoidance,
+                                    nativeBoundary, handle, selected),
+                                acquired, callbacks, registry);
+                        }
                         if (acquired != null)
                             return acquiredStatus(
                                 RgnNative.rgnNavigationProfilePrepareSteeringProgramSourcePhase(
                                     profile, input, intent, nativeHost, pose, avoidance,
                                     nativeBoundary, handle, selected),
-                                acquired, callbacks);
+                                acquired, callbacks, registry);
                         if (recipe != null)
                             return RgnNative.rgnNavigationProfilePrepareSteeringRecipePhase(
                                 recipeAccess.handle(), profile, input, intent, nativeHost, pose,
@@ -664,6 +745,11 @@ public final class NativeSteeringPhase implements SteeringPhase {
                 return new Preparation(new Diagnostics(failure.status, Optional.empty(), 0, 0, 0),
                                        Optional.empty());
             }
+        } catch (RegistryException refused) {
+            if (refused.status() != Status.REENTRANT)
+                throw refused;
+            return new Preparation(new Diagnostics(Status.REENTRANT, Optional.empty(), 0, 0, 0),
+                                   Optional.empty());
         } catch (ExecutionException refused) {
             if (refused.status() != Status.REENTRANT)
                 throw refused;

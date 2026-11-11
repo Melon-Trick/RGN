@@ -30,7 +30,8 @@ Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)
 exposent aussi contributions, axes, recettes et programmes. Le
 [suivi Java personnalisé](docs/kernel.md#java-following-registry) retient
 leurs callbacks jusqu'à la destruction ou au remplacement de sa politique.
-Le raccord aux phases locales reste en cours.
+Le [raccord aux phases locales C/Java](docs/build.md#java-registered-steering-phases)
+est qualifié dans son lot ciblé, avec registre emprunté par opération.
 La [requête native possédée](docs/kernel.md#native-agent-request) relie déjà
 profil, corps, monde et but aux ouvertures statique et réparable existantes.
 Le [contexte capturé C++](docs/kernel.md#native-navigation-context) permet
