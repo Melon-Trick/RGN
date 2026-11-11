@@ -1300,7 +1300,8 @@ struct NativeSetup {
                 {16, 16, 16, 1024, 1 << 21, 1 << 20}};
     }
     NavigationProfile profile(bool overrideCost = false,
-                              std::optional<NavigationRoutingDomains> domains = {}) {
+                              std::optional<NavigationRoutingDomains> domains = {},
+                              const SteeringProgram* program = nullptr) {
         WorkBudget work(credits);
         const std::array<double, 1> groundTime{1}, airTime{2};
         const std::array<double, 2> transferTime{2, 4};
@@ -1312,7 +1313,7 @@ struct NativeSetup {
              {"space",
               airModel,
               *declaredModel(EndpointSupport::forbidden, 2).description(),
-              {12, airTime}},
+              {program ? 5. : 12., airTime}},
              {"transfer",
               linkModel,
               *declaredModel(EndpointSupport::any, 4).description(),
@@ -1334,18 +1335,40 @@ struct NativeSetup {
                            overrideCost ? std::span<const MovementOverride>{overrides}
                                         : std::span<const MovementOverride>{})
                 .movementRequestPolicy({true, true, true});
-        const NavigationResolutionLimits limits{256, {8, 1024, 16, 1 << 20}};
+        const NavigationResolutionLimits limits{256, {8, 1024, 16, 1 << 20}, 8, 65536};
         if (domains) {
             auto captured = configuration.capture({256, 8, 8, 16, 16, 1 << 20}, work, memory);
             require(bool(captured.input), "native fluent routing input");
             NavigationProfileBuilder builder(
-                std::move(*captured.input), {73, 1}, {73, 3}, {256, 8, 1 << 20}, work, memory);
-            auto built = builder.routing()
-                             .domains(*domains)
-                             .search(searchAlgorithms::aStar, values.search)
-                             .repair(searchAlgorithms::lpaStar, {1 << 18, 32}, {73, 2})
-                             .end()
-                             .build(limits, work, memory);
+                std::move(*captured.input), {73, 1}, {73, 3}, {256, 8, 1 << 20, 8}, work, memory);
+            builder.routing()
+                .domains(*domains)
+                .search(searchAlgorithms::aStar, values.search)
+                .repair(searchAlgorithms::lpaStar, {1 << 18, 32}, {73, 2})
+                .end();
+            if (program) {
+                SmoothingSettings smoothing{"", 64, 16, 4, 16, 1 << 20, 1 << 20};
+                smoothing.maximumPasses = 2;
+                const std::array weights{1., .5, 0.};
+                builder.smoothing(smoothing)
+                    .then(smoothingAlgorithms::greedyShortcut)
+                    .then(smoothingAlgorithms::catmullRom)
+                    .end()
+                    .steering({3, 8, .1, 1, 4, 65536})
+                    .program(*program)
+                    .end()
+                    .following({"", 1, 100, 4, 4, 16, 8, 128, 65536}, 65536)
+                    .linear(steeringAlgorithms::seek)
+                    .weights(weights)
+                    .guideRecovery(4)
+                    .end()
+                    .execution(values.execution)
+                    .recovery({RecoveryDeviationLimits{.01, .01},
+                               RecoveryContinuation::replan,
+                               RecoveryContinuation::waitForObservation})
+                    .end();
+            }
+            auto built = builder.build(limits, work, memory);
             require(built.profile && built.profile->repair
                         && built.profile->configuration.values().routingDomains == *domains
                         && built.profile->configuration.origins().routingDomains
@@ -1991,6 +2014,204 @@ void nativeDomains() {
                        == NavigationIssue::invalidSettings,
             "preflight resolves only active role keys");
 }
+
+SteeringProgram chainProgram(const SteeringRegistry& registry,
+                             WorkBudget& setup,
+                             std::pmr::memory_resource& memory) {
+    auto guards = SteeringGuardBuilder({1, 3, 2, 4096}, setup, memory)
+                      .all()
+                      .test({SteeringSupportCondition::present, {}})
+                      .test({SteeringSupportCondition::any, .5})
+                      .end()
+                      .build();
+    auto seek = SteeringRecipeBuilder({128, 4096}, setup, memory)
+                    .linear(steeringAlgorithms::seek)
+                    .build(registry);
+    auto arrive = SteeringRecipeBuilder({128, 4096}, setup, memory)
+                      .linear(steeringAlgorithms::arrive)
+                      .build(registry);
+    require(guards.guards && seek.recipe && arrive.recipe, "bounded conditional recipes");
+    auto built = SteeringProgramBuilder(*guards.guards, {2, 4096}, setup, memory)
+                     .when(*seek.recipe)
+                     .otherwise(*arrive.recipe)
+                     .build();
+    require(bool(built.program), "conditional profile program");
+    return std::move(*built.program);
+}
+
+std::vector<std::size_t> transferBoundaries(const MovementSequence& guide) {
+    std::vector<std::size_t> fixed;
+    const auto phases = guide.phases();
+    for (std::size_t i = 1; i < phases.size(); ++i)
+        if (phases[i - 1].candidate.modelRevision() == linkModel
+            || phases[i].candidate.modelRevision() == linkModel)
+            fixed.push_back(i);
+    return fixed;
+}
+
+void driveChain(NavigationSession& session,
+                const Host& host,
+                MovementState start,
+                MovementState goal,
+                SourceRevision authority,
+                bool disturb) {
+    MovementObservation observed{body, host.revision(), 1, 0, start, {}};
+    for (unsigned tick = 0; tick < 256 && !session.arrival(); ++tick) {
+        const auto proposed = session.propose(observed, step);
+        require(proposed && proposed->command && proposed->command->execution() == authority,
+                "one followed authority issues every command");
+        const auto& command = *proposed->command;
+        if (command.kind() == MovementCommandKind::advance) {
+            integrateAdvance(host, command, observed);
+        } else {
+            require((command.kind() == MovementCommandKind::begin
+                     || command.kind() == MovementCommandKind::transition)
+                        && observed.state == command.candidate().request().initial,
+                    "observed junction is the next phase origin");
+            observed.owner = authority;
+        }
+        ++observed.version;
+        session.acknowledge(
+            {authority, command.sequence(), ExecutionReceiptStatus::applied, {}, observed});
+        if (disturb && command.kind() == MovementCommandKind::advance && !command.phaseFinal()
+            && observed.state.velocity != Vec3{}) {
+            observed.state.velocity = observed.state.velocity + Vec3{0, 0, .05};
+            ++observed.version;
+            const auto decision = session.propose(observed, step);
+            require(decision && !decision->command && decision->update.report.recovery
+                        && decision->update.report.recovery->action
+                               == RecoveryAction::stopThenReplan
+                        && !decision->update.report.recovery->stopObserved,
+                    "observed deviation triggers configured recovery under the existing owner");
+            const auto stop = session.propose(observed, step);
+            require(stop && stop->command && stop->command->kind() == MovementCommandKind::interrupt
+                        && stop->command->execution() == authority,
+                    "the same owner requests braking");
+            // Uniform deceleration over two host ticks. Observe the endpoint
+            // of the brake, with support checked from the physical position.
+            observed.state.position = observed.state.position + observed.state.velocity * step;
+            observed.state.velocity = {};
+            observed.state.support = host.support(observed.state.position);
+            observed.time += 2 * step;
+            observed.owner.reset();
+            ++observed.version;
+            const auto receipt = session.acknowledge({authority,
+                                                      stop->command->sequence(),
+                                                      ExecutionReceiptStatus::applied,
+                                                      {},
+                                                      observed});
+            require(receipt && receipt->report.phase == ExecutionPhase::interrupted
+                        && receipt->report.recovery && receipt->report.recovery->stopObserved
+                        && session.stopped() && !session.arrival(),
+                    "only the observed brake settles recovery");
+            return;
+        }
+    }
+    const auto arrival = session.arrival();
+    require(!disturb && arrival && !arrival->owner && arrival->state == goal,
+            "the smoothed and followed mixed route arrives by applied receipts");
+}
+
+void nativeChain() {
+    for (const bool disturb : {false, true}) {
+        NativeSetup setup;
+        WorkBudget setupWork(credits), planning(credits), smoothing(credits), execution(credits),
+            refreshed(credits);
+        auto steering = std::make_shared<SteeringRegistry>();
+        const auto profile = [&] {
+            const auto program = chainProgram(*steering, setupWork, setup.memory);
+            return setup.profile(false, NavigationRoutingDomains::groundAndVolume, &program);
+        }();
+        const auto start = setup.scene->floor.front(), goal = setup.scene->floor.back();
+        const std::array<SteeringComposition, 2> intents{
+            SteeringComposition{.target = {{3, half, start.position.z}}},
+            SteeringComposition{.target = {{7, 4, 4}}}};
+        auto preference = NavigationBuilder().configuration(profile.configuration);
+        const auto supported = preference.composeSteering(
+            *steering, SteeringProgramInput{intents}, start, step, setupWork, setup.memory);
+        const auto free = preference.composeSteering(*steering,
+                                                     SteeringProgramInput{intents},
+                                                     setup.scene->airStart,
+                                                     step,
+                                                     setupWork,
+                                                     setup.memory);
+        require(supported.status == SteeringStatus::ready && supported.branch == 0
+                    && free.status == SteeringStatus::ready && free.branch == 1,
+                "the retained profile program selects from two actual observed states");
+
+        auto captured =
+            setup.contextBuilder(profile).capture({32, 32, 32, 1 << 20}, setupWork, setup.memory);
+        require(bool(captured.context), "captured mixed context");
+        auto opened = captured.context->agent(body)
+                          .usingProfile(profile)
+                          .in(setup.world)
+                          .planning(std::make_shared<Host>(setup.world->origin, false))
+                          .from(NavigationSourceDomain::ground, start)
+                          .goal(NavigationSourceDomain::ground, goal)
+                          .openSession({{74, 1}, {77, 1}, {78, 1}}, planning, setup.memory);
+        require(bool(opened.session), "fluent mixed session");
+        auto& session = *opened.session;
+        const auto settle = [&] {
+            auto report = session.report();
+            for (unsigned slice = 0;
+                 slice < 256 && report.phase == NavigationSessionPhase::planning;
+                 ++slice)
+                report = session.advance(32);
+            require(report.phase == NavigationSessionPhase::ready && session.prepared(),
+                    "ready mixed guide");
+            return report;
+        };
+        const auto initial = settle();
+        if (!disturb) {
+            auto snapshot = std::make_shared<Host>(setup.world->origin, true);
+            snapshot->version.revision = 2;
+            auto delta =
+                SearchChangeSetBuilder()
+                    .states(session.sourcePorts())
+                    .build(initial.search.graph, {77, 2}, {32, 65536}, setupWork, setup.memory);
+            require(bool(delta.changes), "change set from declared mixed ports");
+            setup.world->version = snapshot->version;
+            setup.world->blocked = true;
+            require(session.update(snapshot, *delta.changes, {78, 2}, refreshed).committed
+                        && settle().source == initial.source && snapshot->blockedLinks > 0,
+                    "the followed session repairs around the closed transfer");
+        }
+        const auto* guide = session.prepared();
+        const auto original = guide->revision();
+        const auto fixed = transferBoundaries(*guide);
+        const auto& movement = profile.configuration.movements();
+        const auto air = std::ranges::find(movement,
+                                           std::string_view("space"),
+                                           [](const auto& item) { return item.entry->key(); });
+        require(air != movement.end() && fixed.size() >= 2,
+                "air permission and protected transfers");
+        const std::array editable{air->entry->choice().model};
+        const SmoothingPermissions permission{{79, 1}, editable, fixed, original, true};
+        SmoothingRegistry passes;
+        WorkBudget empty(0);
+        auto denied = session.smooth(passes, permission, {80, 1}, empty);
+        require(!denied.committed && session.prepared()->revision() == original,
+                "smoothing quota refusal preserves the old guide");
+        auto smoothed = session.smooth(passes, permission, {80, 1}, smoothing);
+        require(smoothed.committed && smoothed.report.statistics.completedPasses == 2,
+                "both configured smoothing passes publish the mixed guide");
+        constexpr SourceRevision authority{81, 1};
+        const NavigationFollowingInput stale{
+            steering, {{82, 1}, original, editable, fixed}, {83, 1}};
+        const auto staleAdmission = session.follow(authority, stale, execution);
+        require(!staleAdmission.committed && staleAdmission.problem.issue == NavigationIssue::stale,
+                "old guide permission is stale");
+        guide = session.prepared();
+        const auto fences = transferBoundaries(*guide);
+        const NavigationFollowingInput following{
+            steering, {{82, 2}, guide->revision(), editable, fences}, {83, 1}};
+        const auto admitted = session.follow(authority, following, execution);
+        require(admitted.committed && admitted.following
+                    && admitted.following->input == smoothed.report.output,
+                "the newly published guide owns the followed motion");
+        driveChain(session, *setup.world, start, goal, authority, disturb);
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -2052,6 +2273,8 @@ int main(int argc, char** argv) {
             nativeRepair();
         else if (category == "native-domains")
             nativeDomains();
+        else if (category == "native-chain")
+            nativeChain();
         else {
             return 2;
         }

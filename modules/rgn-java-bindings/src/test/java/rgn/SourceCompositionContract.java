@@ -14,6 +14,14 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnState;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.following.ProfileFollowing;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringPhase;
+import rgn.motion.steering.SteeringProgram;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.Contact;
 import rgn.movement.GravityTransfer;
 import rgn.movement.GravityTransfer.Interval;
@@ -30,10 +38,12 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator;
+import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
 import rgn.navigation.context.AgentPlanRequest.World;
@@ -53,6 +63,7 @@ import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.NavigationRecovery;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundSamplingProvider;
 import rgn.navigation.mixed.MixedRequest.Frame;
@@ -240,7 +251,8 @@ public final class SourceCompositionContract {
         return profile(body, gravity, model, null);
     }
     private static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
-                                             HostMovementModel model, Consumer<NavigationProfile.Builder> routing) {
+                                             HostMovementModel model,
+                                             Consumer<NavigationProfile.Builder> sections) {
         var keys = List.of("surface", "space", "transfer");
         var moves = new ArrayList<CatalogueMove>();
         for (int i = 0; i < 3; ++i) {
@@ -276,19 +288,19 @@ public final class SourceCompositionContract {
         var catalogue = new Revision(201, 1);
         var setup = new NavigationProfile.SetupLimits(WORK, 8192, 3, 64, 8192, 8192);
         var repair = new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR, 1 << 24, 1024);
-        var composition = routing == null ? null : new ProfileComposition.Settings(
+        var composition = sections == null ? null : new ProfileComposition.Settings(
             new ProfileComposition.Revisions(new Revision(199, 1), version, new Revision(203, 1)),
             setup, new ProfileComposition.CaptureLimits(256, 8, 8, 16, 16, 8192),
-            new ProfileComposition.StagingLimits(256, 8, 8192), 128, 8192, 0, 0);
+            new ProfileComposition.StagingLimits(256, 8, 8192, 8), 128, 8192, 8, 65536);
         try (var builder = composition == null ? NavigationProfile.profile() : NavigationProfile.profile(composition)) {
             builder.movements(moves, keys)
                 .routing(body == 43 ? SearchStrategy.DIJKSTRA : SearchStrategy.A_STAR)
                 .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
                 .limits(new NavigationProfile.Limits(
                     4096, 8192, 1 << 24, 1 << 20, 1 << 20, 128, 1 << 20, 1 << 20, 65536));
-            if (routing == null)
+            if (sections == null)
                 return builder.repair(repair).resolve(version, catalogue, setup);
-            routing.accept(builder);
+            sections.accept(builder);
             return builder.routing().repair(repair).end().resolve(catalogue);
         }
     }
@@ -378,16 +390,8 @@ public final class SourceCompositionContract {
                 execution.propose(driver.current, .125).command().orElseThrow();
             if (command.phase().extension() == HOST_PROGRAM)
                 ++hostedCommands;
-            var receipt = driver.apply(
-                command,
-                ExecutionDriver.references(execution, command),
-                state
-                -> new State(state.position(),
-                             state.velocity(),
-                             Math.abs(state.position().y() - .5) < 1e-6
-                                 ? OptionalLong.of(state.position().x() < 8 ? 1 : 2)
-                                 : OptionalLong.empty(),
-                             state.hostState()));
+            var receipt = driver.apply(command, ExecutionDriver.references(execution, command),
+                                       SourceCompositionContract::observeContact);
             executed = execution.acknowledge(receipt);
             if (executed.phase() == MovementExecution.Phase.COMPLETED)
                 break;
@@ -397,6 +401,12 @@ public final class SourceCompositionContract {
                     executed.authority() == Authority.FREE,
                 "observed full journey");
         return hostedCommands;
+    }
+
+    private static State observeContact(State state) {
+        var support = Math.abs(state.position().y() - .5) < 1e-6
+            ? OptionalLong.of(state.position().x() < 8 ? 1 : 2) : OptionalLong.empty();
+        return new State(state.position(), state.velocity(), support, state.hostState());
     }
 
     private enum HostFailure { NONE, THROW, WORK, BOUNDS }
@@ -858,6 +868,219 @@ public final class SourceCompositionContract {
         refuses(Status.REFUSED, () -> profile(42, Optional.empty(), null, builder -> builder
             .commonRoutingDomains(Domain.GROUND).routing().domains(Domain.GROUND, Domain.VOLUME)));
     }
+    private static SteeringProgram chainProgram() {
+        try (var builder = SteeringProgram.builder(new SteeringProgram.Limits(
+                 new SteeringGuard.Limits(4, 8, 4), 8192, 4, 8192, 8192, 8192, 32768));
+             var seek = SteeringRecipe.builder(new SteeringRecipe.Limits(128, 8192, 4096, 2048))
+                            .linear("rgn.seek").build().recipe().orElseThrow();
+             var arrive = SteeringRecipe.builder(new SteeringRecipe.Limits(128, 8192, 4096, 2048))
+                              .linear("rgn.arrive").build().recipe().orElseThrow()) {
+            return builder.when(
+                SteeringGuard.all(
+                    SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.PRESENT,
+                                                              OptionalDouble.empty())),
+                    SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.ANY,
+                                                              OptionalDouble.of(.5)))),
+                seek).otherwise(arrive).build().program().orElseThrow();
+        }
+    }
+
+    private static NavigationProfile chainProfile() {
+        try (var program = chainProgram()) {
+            return profile(42, Optional.empty(), null, builder -> builder
+                .routing().domains(Domain.GROUND, Domain.VOLUME).end()
+                .smoothing(new PlanSmoothing.Parameters(
+                    new PlanSmoothing.Limits(2, 1024, 64, 16, 4, 16, 1 << 20, 1 << 20),
+                    Optional.empty(), Optional.empty()))
+                .then(PlanSmoothing.Strategy.GREEDY_SHORTCUT)
+                .then(PlanSmoothing.Strategy.CATMULL_ROM)
+                .end()
+                .steering(new NavigationSections.SteeringSettings(
+                    ProfileSteeringContract.steeringSettings(false), 4, 65536,
+                    new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()),
+                    Optional.empty()))
+                .program(program).end()
+                .following(new ProfileFollowing.Parameters(
+                    1, 64, new ProfileFollowing.Limits(2, 4, 8, 3, 128, 65536, 65536),
+                    Optional.empty()))
+                .linear("rgn.seek").weights(List.of(1., .5, 0.)).guideRecovery(4).end()
+                .execution(new NavigationSections.Execution(1e-6, 1e-6, 1e-6, .125, 65536))
+                .recovery(new NavigationRecovery(
+                    Optional.of(new NavigationRecovery.DeviationLimits(.01, .01)),
+                    NavigationRecovery.Continuation.REPLAN,
+                    NavigationRecovery.Continuation.WAIT_FOR_OBSERVATION, false))
+                .end());
+        }
+    }
+
+    private static void verifyChainProgram(NavigationProfile profile) {
+        var limits = new SteeringPhase.ProfileLimits(65536, 64, 64, 65536, 32768);
+        var template = SteeringRecipePhaseContract.request(true, limits);
+        for (int branch = 0; branch < 2; ++branch) {
+            var velocity = new Vec3(branch * .75, 0, 0);
+            var state = new State(floor(1, 1).position(), velocity, OptionalLong.of(1), 0);
+            var world = template.world();
+            var observed = new Observation(42, world.source(), 1, 0, state, Optional.empty());
+            int expected = branch;
+            var source = new SteeringPhase.Acquired(selected -> {
+                require(selected.branch() == expected &&
+                            selected.recipe().linear().orElseThrow().equals(
+                                expected == 0 ? "rgn.seek" : "rgn.arrive"),
+                        "retained profile selects the native branch");
+                require(selected.consume(2), "bounded host acquisition");
+                return SteeringProgram.Observation.ready(template.composition());
+            });
+            var input = new SteeringPhase.ProfileRequest(
+                world, template.execution(), observed, "surface", template.duration(), limits,
+                source, null, null);
+            var host = new ProfileSteeringContract.Host();
+            try (var phase = profile.prepareSteeringPhase(input, host).phase().orElseThrow()) {
+                require(host.resolves == 1 && host.validations == 1,
+                        "selected local phase reaches the host before route admission");
+            }
+        }
+    }
+
+    private static Revision repairChain(NavigationSession session, Host live) {
+        var ids = new long[6];
+        var copied = session.copySourcePorts(ids, 4096);
+        require(copied.status() == Status.READY && copied.ports() == ids.length,
+                "repair uses the declared port IDs");
+        var closed = new Host();
+        closed.blocked = true;
+        var changedWorld = new Revision(7, 2);
+        var changed = session.repair(new Change(copied.source(), REVISIONS.graph(),
+                                               new Revision(24, 2), new Revision(22, 2),
+                                               changedWorld, WORK, 4096), ids, closed);
+        require(changed.committed(), changed.toString());
+        live.blocked = true;
+        require(session.publishWorld(changedWorld) == Status.READY, "live revision publication");
+        var report = ready(session);
+        for (long i = 0; i < report.phases(); ++i) {
+            var phase = session.phase(i).orElseThrow();
+            if (phase.model().identity() == 4 && phase.initial().support().isPresent()) {
+                require(phase.initial().position().x() == 5, "repair takes the alternate transfer");
+                return changedWorld;
+            }
+        }
+        throw new AssertionError("repaired route has no departure transfer");
+    }
+
+    private record GuidePermissions(List<Long> air, List<Long> fixed) {}
+
+    private static GuidePermissions guidePermissions(NavigationSession session,
+                                                      PathFollowing.Guide guide) {
+        var air = new ArrayList<Long>();
+        var fixed = new ArrayList<Long>();
+        long previous = 0;
+        for (long i = 0; i < guide.phaseCount(); ++i) {
+            long model = session.phase(i).orElseThrow().model().identity();
+            if (model == 5 && air.isEmpty())
+                air.add(i);
+            if (i != 0 && (model == 4 || previous == 4))
+                fixed.add(i);
+            previous = model;
+        }
+        require(air.size() == 1 && fixed.size() >= 2, "editable Volume and fixed transfer junctions");
+        return new GuidePermissions(air, fixed);
+    }
+
+    private static PathFollowing.Request followRequest(PathFollowing.Guide guide,
+                                                       GuidePermissions permissions, long revision,
+                                                       Revision authority) {
+        return new PathFollowing.Request(new PathFollowing.Permissions(
+            guide, new Revision(82, revision), permissions.air(), permissions.fixed()),
+            new Revision(83, 1), authority, 65536, 4096, WORK);
+    }
+
+    private static void followChain(NavigationSession session, Revision authority) {
+        var original = session.followingGuide().orElseThrow();
+        var permissions = guidePermissions(session, original);
+        var output = new Revision(original.revision().identity(), original.revision().revision() + 1);
+        var permission = new Revision(79, 1);
+        var denied = session.smooth(original.episode(), new PlanSmoothing.Input(
+            original.revision(), permission, output, permissions.air(), permissions.fixed(),
+            true, 0, 4096));
+        require(!denied.committed() && session.followingGuide().orElseThrow().equals(original),
+                "no publication on smoothing work refusal");
+        var smoothed = session.smooth(original.episode(), new PlanSmoothing.Input(
+            original.revision(), permission, output, permissions.air(), permissions.fixed(),
+            true, WORK, 4096));
+        require(smoothed.committed() && smoothed.completedPasses() == 2, smoothed.toString());
+        var stale = session.follow(followRequest(original, permissions, 1, authority));
+        require(!stale.committed() && stale.status() == Status.STALE, stale.toString());
+        var current = session.followingGuide().orElseThrow();
+        var admitted = session.follow(followRequest(current, guidePermissions(session, current),
+                                                   2, authority));
+        require(current.revision().equals(output) && admitted.committed(), admitted.toString());
+    }
+
+    private static void driveChain(NavigationSession session, Revision world,
+                                   Revision authority, boolean disturb) {
+        var driver = new ExecutionDriver(42, world, floor(1, 1));
+        var execution = session.execution();
+        for (int tick = 0; tick < 256; ++tick) {
+            var proposal = session.propose(driver.current, .125);
+            var command = proposal.command().orElseThrow(() -> new AssertionError(proposal.report()));
+            require(command.execution().equals(authority), "one owner throughout the route");
+            var report = session.acknowledge(driver.apply(
+                command, ExecutionDriver.references(execution, command),
+                SourceCompositionContract::observeContact));
+            if (disturb && command.kind() == CommandKind.ADVANCE && !command.phaseFinal()
+                && !driver.current.state().velocity().equals(ZERO)) {
+                var before = driver.current;
+                var state = before.state();
+                var v = state.velocity();
+                var changed = new State(state.position(), new Vec3(v.x(), v.y(), v.z() + .05),
+                                        state.support(), state.hostState());
+                driver.current = new Observation(before.body(), before.source(), before.version() + 1,
+                                                 before.time(), changed, before.owner());
+                var recovery = session.propose(driver.current, .125);
+                var decision = recovery.report().recovery().orElseThrow();
+                require(recovery.command().isEmpty() &&
+                            decision.action() == NavigationRecovery.Action.STOP_THEN_REPLAN &&
+                            !decision.stopObserved(), "configured recovery needs a stop receipt");
+                var stop = session.propose(driver.current, .125).command().orElseThrow();
+                require(stop.kind() == CommandKind.INTERRUPT && stop.execution().equals(authority),
+                        "same authority commands braking");
+                var stopped = session.acknowledge(driver.apply(stop, null));
+                require(stopped.phase() == MovementExecution.Phase.INTERRUPTED &&
+                            stopped.authority() == Authority.FREE &&
+                            stopped.recovery().orElseThrow().stopObserved() &&
+                            stopped.arrival().isEmpty(), "only a physical stop settles recovery");
+                return;
+            }
+            if (report.phase() == MovementExecution.Phase.COMPLETED) {
+                var arrival = report.arrival().orElseThrow();
+                require(!disturb && arrival.state().equals(floor(15, 2)) && arrival.owner().isEmpty(),
+                        "followed mixed route arrives by observed receipts");
+                return;
+            }
+        }
+        throw new AssertionError("route did not reach its observed terminal state");
+    }
+
+    private static void chain() {
+        try (var profile = chainProfile()) {
+            verifyChainProgram(profile);
+            for (boolean disturb : List.of(false, true)) {
+                var host = new Host();
+                try (var context = NavigationContext.composition(setup(host), LIMITS);
+                     var request = context.agent(42, new AgentPlanRequest.Limits(4096))
+                         .usingProfile(profile).in(new World(WORLD, new Vec3(0, -10, 0), host))
+                         .planning(new World(WORLD, new Vec3(0, -10, 0), new Host()))
+                         .from(Domain.GROUND, floor(1, 1)).goal(Domain.GROUND, floor(15, 2));
+                     var session = request.openSession(REVISIONS, WORK)) {
+                    ready(session);
+                    var world = disturb ? WORLD : repairChain(session, host);
+                    var authority = new Revision(81, 1);
+                    followChain(session, authority);
+                    driveChain(session, world, authority, disturb);
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         require(args.length == 2, "library/category");
         NavigationContext.load(Path.of(args[0]));
@@ -872,6 +1095,7 @@ public final class SourceCompositionContract {
         case "frames" -> frames();
         case "domains" -> routingDomains();
         case "repair" -> repair();
+        case "chain" -> chain();
         default -> throw new IllegalArgumentException(args[1]);
         }
         System.out.println("PASS source composition " + args[1]);

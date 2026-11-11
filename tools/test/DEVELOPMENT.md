@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour P37c1, sélectionner `rgn.navigation-source-*` et les catégories
+`chain`, `journeys`, `repair`, `frames` et `domains` de
+`SourceCompositionContract`. Le parcours mixte combine le profil fluent,
+la réparation, les deux passes de smoothing, le refus de quota et de
+révision, puis l'arrivée ou le freinage sous la même autorité. Rejouer
+`SteeringProgramPhaseContract` pour la sélection conditionnelle locale.
+Arbres Windows/Linux et bindings existants.
+
 Pour P37b, sélectionner `rgn.navigation-source-*` et
 `rgn.navigation-profile-fluent-*`. Couvrir les trois ensembles de
 providers sur un seul contexte, la validation des permissions communes
