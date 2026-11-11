@@ -34,6 +34,8 @@ repose sur le `SteeringRegistry` natif. Il sert aux contributions,
 compositions, recettes/programmes et au suivi admis. Le
 [contrat de propriété et de ressources](docs/architecture.md#c-steering-registry)
 est fixé et ses limites sont documentées. ABI 11 reste explicite.
+La [génération FFM et ses appels réels](docs/build.md#steering-registry-ffm)
+fournissent maintenant le transport nécessaire aux implémentations Java.
 
 Exposer maintenant cet owner dans la famille Java de steering et
 raccorder les phases locales. Le noyau C++ porte les calculs,
@@ -42,28 +44,24 @@ registres et le catalogue autonome restent au backlog global 17/22.
 
 #### Prochaine action concrète
 
-1. Ajouter les symboles, types et constantes du registre à la sélection
-   jextract de `modules/rgn-java-bindings/build.gradle.kts`. Régénérer
-   hors ligne avec les distributions locales Windows/Linux. Qualifier
-   les nouveaux records et callbacks à travers les appels réels.
-2. Définir la façade `SteeringRegistry` et les contrats de calcul/
+1. Définir la façade `SteeringRegistry` et les contrats de calcul/
    validation dans la famille appropriée. Transmettre tous les paramètres
    du callback C++ avec leurs options et variantes. Réutiliser les types
    existants et les mécanismes de transport, confinement et erreurs.
    Les crédits et le scratch passent par la portée native temporaire.
    Documenter choix, alternatives et limites avant toute nouvelle API.
-3. Injecter le registre dans les terminaux de recette et de composition,
+2. Injecter le registre dans les terminaux de recette et de composition,
    puis dans la demande d'admission de suivi. Garder l'injection explicite
    du C++. Une recette est un owner de données. Elle ne possède pas son
    registre de calcul. Retenir les stubs Java jusqu'au dernier consommateur
    natif et conserver la règle de fermeture du modèle hôte existant.
    Une admission refusée ne retire pas le registre du suivi engagé.
-4. Relire les helpers communs de `steering_phase.cpp`. Raccorder le
+3. Relire les helpers communs de `steering_phase.cpp`. Raccorder le
    registre aux préparations et continuations locales, y compris les
    recettes et programmes choisis dans le profil. Ajouter des entrées C
    compatibles qui réutilisent ces helpers. Les signatures existantes
    gardent les modes intégrés. Aucun choix par état ambiant.
-5. Qualifier trois à cinq catégories ciblées Windows/Linux. Exercer le
+4. Qualifier trois à cinq catégories ciblées Windows/Linux. Exercer le
    calcul et la validation personnalisés depuis Java, dont le poids nul,
    les variantes/axes, les crédits et scratch refusés même si ignorés,
    les exceptions, la réentrance, les tokens expirés et le confinement.

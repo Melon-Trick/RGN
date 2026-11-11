@@ -11468,3 +11468,46 @@ couvre les neuf fichiers C/C++ modifiés, sans diagnostic ni fichier
 non analysé, avec 481 fichiers hors de ce périmètre.
 [Décisions](architecture.md#c-steering-registry) et
 [contrat](kernel.md#c-steering-registry).
+
+<a id="steering-registry-ffm"></a>
+## Registre de steering : génération et appels FFM — T172 P38b.1
+
+Le 11 novembre 2026, les produits FFM sont régénérés avec les distributions
+jextract 25 locales Windows/Linux. `compileBindingContractJava --offline`
+compile les nouveaux types et leurs consommateurs sur les deux OS.
+Le chemin `-Prgn.jextract` est absolu : les chemins relatifs sont résolus
+depuis le module de binding. Aucun téléchargement ni copie de SDK.
+
+**18 invocations JVM ciblées passent**, neuf par OS :
+
+| Contrat | Preuve exercée |
+| --- | --- |
+| `SteeringRegistryFfmContract composition` | Inscription par valeur, clé copiée puis buffer source muté, upcalls de validation/calcul, préférence linéaire, recette sous registre explicite, axe angulaire et drive passif |
+| `SteeringRegistryFfmContract contracts` | Doublon refusé, validation à poids nul sans calcul, refus du validateur, flags malformés, exception Java contenue avec cause conservée par le harnais, axe incompatible refusé avant callback |
+| `SteeringRegistryFfmContract resources` | Plafonds de clés/entrées, crédits cumulés de setup sans renouvellement, scratch natif écrit et compté, épuisements ignorés refusant toute préférence |
+| `SteeringRegistryFfmContract ownership` | Fermeture réentrante refusée dans le callback, jetons expirés, allocation périmée sans pointeur, confinement et inspection encore valide après refus |
+| `SteeringRecipeContract` | Régression de la façade de recette intégrée |
+| `SteeringProgramContract` | Régression du programme et de l'acquisition intégrés |
+| `SteeringProgramPhaseContract` | Régression des préparations/continuations et reçus existants |
+| `NativeAbiContract` | Layouts C/FFM antérieurs et refus de bibliothèque incompatible |
+| `OrientedContextContract program-facing` | Régression du suivi conditionnel orienté Ground/Volume, plan/session |
+
+Les JVM utilisent `--enable-native-access=ALL-UNNAMED` et les classes
+`classes/java/{main,bindingContract}/<OS>` contre
+`native/Windows/rgn_java.dll` ou `native/Linux/librgn_java.so` dans le
+même produit `build/gradle/products/rgn-java-bindings`. Aucun code natif
+n'est modifié dans ce lot ; les bibliothèques de P38a sont réutilisées.
+Une première tentative Gradle Linux a terminé sur une erreur de lecture
+`FileHasher` ; l'exécution suivante a réussi dans le même arbre après
+la génération Windows, sans suppression de cache ni changement runtime.
+
+Les quatre tâches `testSteeringRegistryFfm*Java` sont enregistrées dans
+`check` ; le dry-run de `testSteeringRegistryFfmCompositionJava` confirme
+le raccord. Les invocations de qualification ont lancé les JVM ciblées
+directement pour éviter le `buildNative` plus large de ces tâches.
+
+La sélection couvre tous les nouveaux symboles, mais ce lot ne prétend
+pas exercer chaque combinaison de métadonnées du callback ni le programme
+personnalisé et sa rétention dans le suivi depuis une façade Java publique.
+Cette façade et les phases locales avec registre restent ouverts.
+[Décision, alternatives et sources](architecture.md#steering-registry-ffm).

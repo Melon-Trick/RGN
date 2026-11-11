@@ -14198,7 +14198,8 @@ le handle, avec le périmètre mémoire déclaré.
 
 ABI 11 reste explicite. Ce lot fournit le transport C et un trajet
 Ground dont les commandes et reçus sont réellement exercés par l'hôte
-de test. La façade Java personnalisée, sa génération FFM et les phases
-locales avec registre personnalisé restent au travail courant.
+de test. La [génération FFM et les upcalls Java](build.md#steering-registry-ffm)
+sont maintenant qualifiés dans leur périmètre. La façade Java personnalisée
+et les phases locales avec registre personnalisé restent au travail courant.
 [Décisions et limites](architecture.md#c-steering-registry),
 [qualification ciblée](build.md#c-steering-registry).

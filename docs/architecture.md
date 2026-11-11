@@ -4814,3 +4814,38 @@ de performance mesuré.
 La façade Java personnalisée et l'injection dans toutes les phases
 locales restent à raccorder. Les [preuves C et régressions Java](build.md#c-steering-registry)
 qualifient cette fondation. [Contrat et entrées](kernel.md#c-steering-registry).
+
+<a id="steering-registry-ffm"></a>
+## Génération FFM du registre de steering — T172 P38b.1
+
+Le raccord conserve le propriétaire et les quotas C++/C. La sélection
+jextract existante inclut ses treize fonctions, huit records, le callback
+`RgnSteeringAlgorithm` et les six axes. Les produits générés restent
+locaux ; aucune seconde description manuelle des layouts n'est ajoutée.
+ABI 11 et les signatures antérieures restent inchangées.
+
+Un contrat de transport Java appelle réellement l'inscription (clé C
+par valeur), l'évaluation, les compositions d'axes et de recette et les
+services de crédits/scratch depuis les upcalls. Ses arènes confinées
+conservent les stubs jusqu'à la destruction du registre C. Il contient
+tout `Throwable` avant le retour C. Ce harnais ne remplace pas la future
+façade publique et ne prouve pas encore sa rétention par le suivi.
+
+Alternatives écartées : layouts manuels (deux contrats à maintenir),
+génération sans sélection (surface non maîtrisée), tests C seuls
+(aucune traversée FFM). Les sources indépendantes relues le 11 novembre
+2026 motivent ces choix, sans servir de preuve du code :
+
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+  décrit les signatures, layouts propres à l'ABI et upcalls. Les
+  dispositions sont générées pour chaque plateforme ; leurs appels
+  réels restent nécessaires pour valider le raccord.
+- [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+  motive la durée de vie explicite et le nettoyage en cas d'erreur.
+  Ce principe ne démontre pas le confinement FFM, exercé séparément.
+- [Google AIP-180](https://google.aip.dev/180) distingue compatibilités
+  source, transport et sémantique. Nous ajoutons les symboles sans
+  changer les anciennes signatures. Ses règles orientées API/protobuf
+  ne prouvent pas une ABI C.
+
+[Preuves et limites du lot](build.md#steering-registry-ffm).
