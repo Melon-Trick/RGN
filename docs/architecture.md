@@ -4527,3 +4527,27 @@ Le contexte général et la session directe acceptent le profil restreint.
 [Oracle, Linker et ABI](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
 
 [Contrat](kernel.md#profile-routing-domains) et [validation](build.md#profile-routing-domains).
+
+<a id="mixed-fluent-chain"></a>
+## T172 P37c1 — parcours fluide mixte
+
+Le témoin réunit les builders publics autour des providers et modèles
+déclarés de l’hôte existant. Garder l’hôte responsable de l’intégration
+des commandes permet d’exercer la preuve de mouvement jusqu’au reçu.
+La propagation d’un contrôle à partir d’un état est une frontière
+comparable dans [OMPL](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html).
+
+Préparation, lissage, publication et admission conservent des appels
+distincts avec leurs révisions et grants. Une opération opaque qui
+les regrouperait empêcherait l’hôte d’autoriser précisément la
+publication et l’exécution. Les étapes du pipeline sont comparables
+aux [actions Nav2](https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/detailed_behavior_tree_walkthrough/detailed_behavior_tree_walkthrough/).
+L’arrêt observé reste un résultat d’exécution et se distingue de sa
+demande, selon une frontière comparable aux [actions ROS 2](https://design.ros2.org/articles/actions.html).
+
+Le témoin exerce les deux recettes du programme du profil sans lui
+attribuer la préférence du suivi. Le suivi prend aujourd’hui une clé
+linéaire ou des axes orientés. Les passes de lissage sont contrôlées
+par le nombre de passes et la publication sous autorisation. La
+qualité géométrique comparative relève des contrats des algorithmes.
+[Parcours](kernel.md#mixed-fluent-chain) et [preuves](build.md#mixed-fluent-chain).

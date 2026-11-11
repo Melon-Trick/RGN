@@ -131,7 +131,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   est qualifiée dans ses cinq catégories ciblées. Les [modèles hôtes C/Java](docs/build.md#host-movement-model-binding)
   rejoignent le catalogue natif avec leur prédiction, leur sampling et leurs
   enveloppes. Leurs [capacités avancées](docs/build.md#host-movement-capabilities-binding)
-  sont exposées. Le grand DSL reste en cours.
+  sont exposées. Le [parcours fluide mixte](docs/build.md#mixed-fluent-chain)
+  relie la composition du profil à l’arrivée ou à l’arrêt observé sur C++ et Java.
+  Le raccord du programme conditionnel au suivi de guide reste ouvert.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

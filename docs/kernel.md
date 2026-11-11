@@ -13917,3 +13917,36 @@ une permission mixte. Le contexte général et les sessions directes
 acceptent les profils restreints. Les sources opaques et les fenêtres
 régionales acceptent la politique Ground et Volume.
 [Décisions sourcées](architecture.md#profile-routing-domains) et [validation](build.md#profile-routing-domains).
+
+<a id="mixed-fluent-chain"></a>
+### Parcours mixte par le DSL natif
+
+Le profil sélectionne les mouvements décrits par l’hôte et compose
+routage, réparation, lissage, steering, suivi et reprise. Le contexte
+capture les providers et les transferts. La demande ouvre la session
+avec un instantané de planification et un monde d’exécution distinct.
+
+```cpp
+auto opened = captured.context->agent(body)
+    .usingProfile(profile)
+    .in(currentWorld)
+    .planning(snapshot)
+    .from(NavigationSourceDomain::ground, start)
+    .goal(NavigationSourceDomain::ground, goal)
+    .openSession(revisions, planning, memory);
+```
+
+Le test [natif](../modules/rgn-kernel/tests/joined_movement_tests.cpp)
+ferme le premier transfert, répare sous un nouveau grant et publie un
+guide après deux passes de lissage. Les frontières des transferts sont
+protégées. L’admission demande la révision exacte du guide. Le même
+propriétaire émet les commandes dont l’hôte intègre les références
+physiques et accuse réception. Le scénario perturbé observe une
+décision de replanification, puis un freinage avant la libération du
+corps. Le [contrat Java](../modules/rgn-java-bindings/src/test/java/rgn/SourceCompositionContract.java)
+exerce les mêmes opérations publiques via FFM.
+
+Le programme conditionnel de la même configuration choisit une recette
+sur l’état observé. La préférence native et la préparation locale Java
+vérifient ce choix séparément. Le suivi du guide utilise encore sa
+sélection linéaire propre. [Validation](build.md#mixed-fluent-chain).

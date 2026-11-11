@@ -11122,3 +11122,38 @@ lue depuis le propriétaire C++, avec les mêmes choix en Java.
 [Contrat](kernel.md#profile-routing-domains) et [décisions sourcées](architecture.md#profile-routing-domains).
 
 Le chaînage complet U25 reste en cours. Backlog global **17/22**.
+
+<a id="mixed-fluent-chain"></a>
+## Parcours fluide mixte C++ et Java
+
+T172 P37c1 couvre cinq comportements avec les points d’entrée publics.
+
+- Le profil résout la sélection des mouvements, les deux domaines et
+  les services. Le contexte fournit un trajet Ground–Volume–Ground.
+- Une fermeture du premier transfert invalide les transitions sous le
+  nouveau snapshot et la session poursuit la planification. La version
+  courante de l’hôte est publiée séparément.
+- Les deux recettes du programme sont sélectionnées sous quota. Le C++
+  lit la préférence locale. Java prépare une phase physique avec
+  acquisition de la seule branche, puis la ferme avant le suivi.
+- Le lissage refuse une enveloppe de travail nulle, puis publie après
+  deux passes avec les jonctions de transfert protégées. L’ancienne
+  permission du guide est refusée à l’admission.
+- Le suivi conserve la même autorité jusqu’au reçu d’arrivée. Une
+  perturbation entraîne une décision d’arrêt puis un freinage intégré
+  par l’hôte. Le reçu d’arrêt libère le corps sans résultat d’arrivée.
+
+Windows et Linux, arbres existants. Sept contrats CTest
+`rgn.navigation-source-*` et six invocations JVM par plateforme
+(`SourceCompositionContract` chain, journeys, repair, frames, domains
+et `SteeringProgramPhaseContract`). Les invocations JVM utilisent
+les bibliothèques natives déjà construites et Java 25. Gradle résout
+le graphe de `testSourceCompositionChainJava` hors ligne en dry run.
+Format épinglé sur les 487 fichiers et nommage sur l’unité C++ modifiée,
+sans diagnostic ni fichier modifié non analysé. Les 486 autres fichiers
+étaient hors du périmètre de l’audit de nommage.
+
+Le test contrôle la publication et les deux passes de lissage.
+Le steering conditionnel est exercé via les consommateurs locaux.
+La sélection du suivi reste indépendante. Backlog global **17/22**.
+[Contrat](kernel.md#mixed-fluent-chain) et [décisions](architecture.md#mixed-fluent-chain).
