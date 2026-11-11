@@ -4849,3 +4849,73 @@ génération sans sélection (surface non maîtrisée), tests C seuls
   ne prouvent pas une ABI C.
 
 [Preuves et limites du lot](build.md#steering-registry-ffm).
+
+<a id="java-steering-registry"></a>
+## Façade typée du registre de steering — T172 P38b.2
+
+U25 impose une extension Java des contrats natifs, sans copie des modes
+intégrés. `SteeringRegistry` et le rôle `SteeringAlgorithm` appartiennent
+à la famille publique de steering. `NativeSteeringRegistry` possède le
+handle et les stubs ; `SteeringAlgorithmWire` décode les vues C. Calcul
+et validation sont distincts : le validateur optionnel ne peut publier
+de préférence. Les snapshots typés réutilisent les valeurs existantes,
+avec les options et les six variantes de drive du contrat C++.
+
+La façade compose les contributions, axes, recettes et programmes par
+les mêmes entrées natives. Le terminal `SteeringRecipe.Builder.build(registry)`
+valide les clés personnalisées sans capturer le registre. Le programme
+réutilise l'acquisition existante de sa seule branche choisie. Son
+résultat conserve la cause d'acquisition ou de calcul, en plus des
+diagnostics et de l'index natifs. Les anciennes surcharges gardent les
+modes intégrés. Le codec des contributions est partagé ; le nombre
+capturé sert à la fois à l'allocation, à l'itération contrôlée et à l'appel C.
+
+Les limites de setup, de transport de setup et de lecture par callback
+sont explicites. La lecture compte les octets des layouts visités,
+avant leur lecture, pas les objets VM. Les stubs, l'allocateur et l'état
+hôte restent hors de ce compte. Deux slots techniques crédits/pointeur
+sont réservés une fois par callback et réutilisés. Le scratch est un
+`MemorySegment` natif borné, associé à l'arène confinée du callback,
+invalidé au retour. Les records copiés restent lisibles après celui-ci.
+Aucun pointeur de record ni jeton C n'est exposé par le contrat public.
+
+Une inscription prépare ses stubs et réserve la capacité Java avant
+l'ajout C. Après publication, elle retient le candidat avant de décoder
+les diagnostics. Le tableau de rétention utilise `ArrayList(0)` :
+`ensureCapacity(1)` réserve alors aussi la première entrée, contrairement
+au constructeur de capacité par défaut d'OpenJDK 25. Un refus ferme le
+candidat. Une fermeture du registre ne libère les stubs qu'après
+destruction C réussie. Les opérations sont confinées et les emprunts
+synchrones refusent la fermeture/réentrance pendant les callbacks.
+
+Pour N inscriptions, la rétention Java est O(N), l'ajout au tableau
+O(1) amorti/O(N) en croissance, indépendamment des coûts du registre C,
+des stubs et du calcul hôte. La conversion de métadonnées est O(1) en
+temps et snapshots temporaires, car le schéma est fixe. Aucun gain de
+performance mesuré n'est annoncé.
+
+Alternatives écartées : calculs intégrés dupliqués en Java (viole U25),
+entrées opaques (perte des capacités natives), durées globales/GC pour
+les stubs (pas de fermeture déterministe), `ByteBuffer` seul pour le
+scratch (limite à 2 Gio), wrapper mémoire maison (double l'API standard).
+Sources indépendantes relues avant code :
+
+- [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  possession et nettoyage ; ce principe ne prouve pas la fermeture FFM.
+- [Oracle Java 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+  et [MemorySegment](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html) :
+  confinement et bornes spatiales/temporelles. La portée invalidée ne
+  protège pas contre un hôte forgeant volontairement un alias non sûr
+  avec les opérations FFM restreintes.
+- [Google AIP-180](https://google.aip.dev/180) : surcharges et préservation
+  des anciennes sémantiques ; ses règles protobuf ne démontrent pas l'ABI C.
+
+La réservation du tableau a aussi été confrontée au
+[source OpenJDK 25 d'ArrayList](https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/util/ArrayList.java).
+Il appartient au même écosystème que la documentation Oracle et ne
+compte pas comme une quatrième source indépendante.
+
+L'injection de cet owner Java dans le suivi et les phases physiques
+locales reste à faire. Le résultat de composition est une préférence,
+sans publication de mouvement. [Contrat](kernel.md#java-steering-registry),
+[preuves ciblées](build.md#java-steering-registry).

@@ -26,7 +26,9 @@ Son [transport C borné](docs/build.md#native-profile-composition-transport) et 
 Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
-Sa façade Java personnalisée reste en cours.
+Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)
+exposent aussi contributions, axes, recettes et programmes. Leur raccord
+Java au suivi admis et aux phases locales reste en cours.
 La [requête native possédée](docs/kernel.md#native-agent-request) relie déjà
 profil, corps, monde et but aux ouvertures statique et réparable existantes.
 Le [contexte capturé C++](docs/kernel.md#native-navigation-context) permet

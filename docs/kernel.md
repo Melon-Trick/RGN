@@ -14199,7 +14199,65 @@ le handle, avec le périmètre mémoire déclaré.
 ABI 11 reste explicite. Ce lot fournit le transport C et un trajet
 Ground dont les commandes et reçus sont réellement exercés par l'hôte
 de test. La [génération FFM et les upcalls Java](build.md#steering-registry-ffm)
-sont maintenant qualifiés dans leur périmètre. La façade Java personnalisée
-et les phases locales avec registre personnalisé restent au travail courant.
+sont maintenant qualifiés dans leur périmètre, comme les
+[préférences de la façade typée Java](#java-steering-registry). Le raccord
+au suivi Java et les phases locales avec registre personnalisé restent ouverts.
 [Décisions et limites](architecture.md#c-steering-registry),
 [qualification ciblée](build.md#c-steering-registry).
+
+<a id="java-steering-registry"></a>
+## Registre personnalisé depuis Java — T172 P38b.2
+
+Le propriétaire `SteeringRegistry` expose le registre C++ existant par
+FFM. Après chargement du produit, le consommateur fournit les limites
+de setup, de wire et de lecture du callback. Les axes sont un ensemble
+fermé ; les clés et calculs hôtes restent extensibles.
+
+```java
+var created = SteeringRegistry.create(registryLimits);
+try (var registry = created.registry().orElseThrow()) {
+    var added = registry.add("host.preference", SteeringRegistry.Axis.LINEAR,
+        (observed, settings, context) -> {
+            if (!context.consume(hostCredits))
+                return SteeringAlgorithm.Result.refused(Status.WORK_LIMIT, Steering.Issue.NONE);
+            return SteeringAlgorithm.Result.velocity(hostPreference);
+        });
+    if (added.status() != Status.READY)
+        throw new IllegalStateException(added.toString());
+    var built = SteeringRecipe.builder(recipeLimits)
+        .linear("host.preference")
+        .build(registry);
+    try (var recipe = built.recipe().orElseThrow()) {
+        var evaluated = registry.compose(recipe, input, observations);
+    }
+}
+```
+
+`registryLimits`, `hostCredits`, `hostPreference`, `recipeLimits`, `input`
+et `observations` sont des valeurs hôtes explicites. L'inscription peut
+recevoir un quatrième argument de validation, exécuté même à poids nul.
+Les évaluations exposent diagnostic natif et exception originale contenue.
+La régulation des vitesses/accélérations, les rôles et les quotas restent
+dans le noyau. Aucun mode intégré n'est recalculé dans Java.
+
+`evaluate` compose les contributions pondérées. `compose` accepte une
+composition d'axes, une recette ou un programme avec son acquisition
+typée. La recette ne capture pas son registre : sa composition historique
+garde les modes intégrés. Un programme partage les recettes et acquiert
+une seule branche, même après fermeture des handles de setup.
+
+Le callback reçoit les snapshots d'état, cibles/mouvement, repères,
+prévision, orientation/attitude/vitesse angulaire, plan, drive, orbite,
+ellipse, rayon programmé et lead, ainsi que les réglages optionnels.
+`remainingWork`, `consume` et `allocate` accèdent au grant/scratch natif.
+La mémoire temporaire retourne un `MemorySegment` dont la portée expire
+au retour du callback ; le contexte aussi. Un épuisement natif ignoré
+refuse tout de même la préférence. Les allocations VM et le travail
+externe non déclaré gardent leur périmètre explicite.
+
+La fermeture est explicite, idempotente et sur le thread créateur. Un
+refus C conserve les stubs. Les préférences personnalisées Java sont
+disponibles ; leur injection dans le suivi admis et toutes les phases
+physiques locales reste ouverte. Une préférence n'est pas une commande
+exécutable. [Décisions](architecture.md#java-steering-registry) et
+[qualification ciblée](build.md#java-steering-registry).
