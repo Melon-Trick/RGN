@@ -28,8 +28,9 @@ Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transp
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)
 compose des factories complètes. Son [raccord aux contextes/profils C](docs/build.md#navigation-search-registry)
-est qualifié jusqu'aux commandes et reçus Ground/Volume/mixte ; sa façade Java
-reste ouverte.
+est qualifié jusqu'aux commandes et reçus Ground/Volume/mixte. Les
+[stubs FFM générés](docs/build.md#static-search-ffm) sont qualifiés dans leur
+protocole ; la façade Java publique de ces recherches reste ouverte.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)
