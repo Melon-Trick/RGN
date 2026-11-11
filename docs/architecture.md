@@ -6272,3 +6272,57 @@ Sources primaires relues avant code le 11 novembre :
 déductions du code RGN, pas une garantie de ces travaux.
 [Contrat](kernel.md#captured-java-incremental-registry),
 [preuves ciblées](build.md#captured-java-incremental-registry).
+
+
+<a id="java-repair-layers"></a>
+## Réparation Java par couche — T172 P40c.5
+
+U04/U05/U07/U19/U25 imposent la même composition que le C++ : choix commun,
+profil et requête, quotas publics et provenance externe. Le 11 novembre, le
+transport ABI 11 expose déjà AssembleWithRepairLayers, ResolveSectionsWithStrategies
+et InspectRepairChoice ; les bibliothèques et stubs générés sont réutilisés.
+
+RepairSelection (clé/scratch/changedStates/révision) complète RepairSettings
+historique. commonRepair sélectionne le commun ; repair(RepairSelection) le
+profil, et routing().repair garde ses signatures existantes. Les nouvelles clés
+littérales partagent le compteur staging avec recherche/réparation/smoothing.
+Hors composition, setup.keyBytes borne la conversion des nouvelles déclarations.
+Les deux déclarations sont encodées : le natif valide aussi le commun surchargé.
+La révision n'est pas une preuve de validité à la construction du DTO.
+
+NavigationSections.Repair est un bloc requête atomique sans deuxième révision :
+NavigationRequest.repairRevision reste la seule révision. Les constructeurs
+historiques de sections sont conservés ; deux formes concurrentes incremental
+et repair sont refusées, et le bloc request-only dans common/configuration n'est
+jamais ignoré. Les hints immuables de permissions servent seulement à exposer
+un descripteur présent mais vide quand INCREMENTAL est interdit : aucune lecture
+ou conversion de sa clé. Le natif refuse ensuite sous sa politique externe.
+STRATEGY n'accorde pas INCREMENTAL. Tous les encodages partagent le même cap wire.
+
+Un seul assemblage C reçoit extensions, politiques, recherche et réparations,
+au lieu de choisir une entrée native par combinaison de champs. Les contrôles
+supplémentaires, quand nécessaires, sont comptés dans wire ; aucun plafond n'est
+augmenté implicitement. RepairChoice copie seulement origine/révision natives,
+sans nouvelle autorité/handle. Le cache changedStates destiné aux callbacks est
+retrouvé par cette origine native, pas par une deuxième résolution de priorité.
+Un snapshot hérité conserve son choix ; un override devient REQUEST. Une racine
+sans réparation refuse sa création par requête (UNSUPPORTED). L'inspection sans
+provenance reste vide. Les clés sont qualifiées par longueur, donc un NUL interne
+est conservé ; chaîne vide et UTF-16 invalide restent refusés.
+
+Alternatives écartées : fusionner clés statique/incrémentale, dupliquer le catalogue
+builtin en Java, écraser le commun avant validation, dériver la provenance des
+origines techniques repair, multiplier les branches d'assemblage ou relâcher
+les caps pour le portage. Les DTO/permissions exacts sont le contrat RGN.
+Les caps logiques n'incluent pas heap/RSS, metadata FFM ou allocations hôtes.
+
+Sources primaires indépendantes relues avant code :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(layouts, upcalls, lifetimes),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(contrats et ownership),
+[ROS 2 Parameter design](https://design.ros2.org/articles/ros_parameters.html)
+(groupes atomiques et rejet par leur propriétaire), ainsi que
+[D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+(état incrémental distinct de l'exécution).
+[Contrat](kernel.md#java-repair-layers), [preuves](build.md#java-repair-layers).

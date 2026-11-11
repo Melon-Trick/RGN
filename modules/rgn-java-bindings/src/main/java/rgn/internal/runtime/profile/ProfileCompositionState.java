@@ -417,7 +417,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     boolean hasRepair() {
         return repair != null;
     }
-    private void replaceKey(NavigationAlgorithmKey previous, NavigationAlgorithmKey value) {
+    void replaceKey(NavigationAlgorithmKey previous, NavigationAlgorithmKey value) {
         long retained = literalBytes - (previous == null ? 0 : previous.retainedBytes());
         if (value.minimumRetainedBytes() > settings.staging().maximumKeyBytes() - retained)
             throw BindingFailures.inputLimit();

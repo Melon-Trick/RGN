@@ -4,6 +4,7 @@ package rgn.internal.runtime.profile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing;
@@ -27,6 +28,10 @@ import rgn.navigation.profile.NavigationProfile.ConfigurationLimits;
 import rgn.navigation.profile.NavigationProfile.Limits;
 import rgn.navigation.profile.NavigationProfile.CatalogueMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
+import rgn.navigation.profile.NavigationProfile.RepairSelection;
+import rgn.navigation.profile.NavigationProfile.RepairChoice;
+import rgn.internal.transport.profile.RepairLayerWire.Selection;
+import rgn.internal.transport.search.NavigationAlgorithmKey;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.search.ProfileRouting;
@@ -44,6 +49,7 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     PathFollowing.Settings following;
     OrientedFollowing.Policy orientation;
     RepairSettings repair;
+    Selection commonRepair, profileRepair;
     NavigationSections configuration;
     ConfigurationLimits configurationLimits;
     MovementRequest.Policy movementRequestPolicy;
@@ -206,6 +212,40 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         composition.commonRoutingDomains(domains);
         return this;
     }
+    private void accountKey(Selection previous, Selection next) {
+        if (composition != null)
+            composition.replaceKey(previous == null ? null : previous.key(), next.key());
+    }
+    @Override
+    public NativeProfileBuilder repair(RepairSelection value) {
+        return change(() -> {
+            Objects.requireNonNull(value);
+            var next = new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
+                                     value.changedStates(), value.revision());
+            accountKey(profileRepair, next);
+            profileRepair = next;
+        });
+    }
+    @Override
+    public NativeProfileBuilder commonRepair(RepairSelection value) {
+        return change(() -> {
+            Objects.requireNonNull(value);
+            var next = new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
+                                     value.changedStates(), value.revision());
+            accountKey(commonRepair, next);
+            commonRepair = next;
+        });
+    }
+    @Override
+    public NativeProfileBuilder commonRepair(RepairSettings value) {
+        return change(() -> {
+            Objects.requireNonNull(value);
+            var next = new Selection(NavigationAlgorithmKey.of(value.strategy()), value.searchScratchBytes(),
+                                     value.changedStates(), value.revision());
+            accountKey(commonRepair, next);
+            commonRepair = next;
+        });
+    }
     @Override
     public NativeProfileBuilder repair(RepairSettings value) {
         return change(() -> repair = Objects.requireNonNull(value));
@@ -311,7 +351,17 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
             }
         }
     }
-    long changedStates() {
+    long changedStates(Optional<RepairChoice> choice) {
+        // Native provenance has already resolved priority and validated every layer.
+        // This is an O(1) metadata lookup for callback quotas, never a second resolver.
+        if (choice.isPresent()) {
+            var selected = choice.orElseThrow();
+            if (selected.origin() == NavigationRequest.Origin.COMMON && commonRepair != null)
+                return commonRepair.changed();
+            if (selected.origin() == NavigationRequest.Origin.PROFILE && profileRepair != null)
+                return profileRepair.changed();
+        }
+
         return composition != null && composition.hasRepair()
             ? composition.changedStates()
             : (repair == null ? 0 : repair.changedStates());
@@ -344,6 +394,7 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         execution = null;
         limits = null;
         repair = null;
+        commonRepair = profileRepair = null;
         configurationLimits = null;
         sectionRequestPolicy = null;
         movementRequestPolicy = null;

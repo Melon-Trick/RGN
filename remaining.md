@@ -48,7 +48,9 @@ qualifié, ainsi que la [façade directe graphe/batch/session](docs/build.md#pub
 Le [registre incrémental Java direct](docs/build.md#public-incremental-registry) est
 qualifié, ainsi que sa [capture Java](docs/build.md#captured-java-incremental-registry)
 jusqu’aux commandes/reçus et réparations physiques. Les choix par couche et leur
-provenance Java restent ouverts. Le compteur global reste **17/22**.
+provenance Java sont qualifiés dans leur [lot](docs/build.md#java-repair-layers).
+L'[audit P40c](docs/kernel.md#java-incremental-parity-audit) clôt le raccord
+incrémental dans ce périmètre. Le grand DSL reste ouvert ; compteur **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

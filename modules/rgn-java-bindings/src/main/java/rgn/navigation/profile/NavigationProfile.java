@@ -136,6 +136,23 @@ public interface NavigationProfile extends AutoCloseable {
         }
     }
 
+    /** Extensible atomic repair declaration; the native resolver owns precedence. */
+    record RepairSelection(String key, long searchScratchBytes, long changedStates, Revision revision) {
+        public RepairSelection {
+            Objects.requireNonNull(key);
+            Objects.requireNonNull(revision);
+            if (searchScratchBytes < 0 || changedStates < 0)
+                throw new IllegalArgumentException("Repair limits must be nonnegative");
+        }
+    }
+    /** External declaration provenance, distinct from internal repair snapshot origins. */
+    record RepairChoice(NavigationRequest.Origin origin, Revision revision) {
+        public RepairChoice {
+            Objects.requireNonNull(origin);
+            Objects.requireNonNull(revision);
+        }
+    }
+
     public record SessionRevisions(Revision source, Revision graph) {
         public SessionRevisions {
             Objects.requireNonNull(source);
@@ -187,6 +204,9 @@ public interface NavigationProfile extends AutoCloseable {
         public Builder configuration(NavigationSections value, ConfigurationLimits limits);
 
         public Builder repair(RepairSettings value);
+        public Builder repair(RepairSelection value);
+        public Builder commonRepair(RepairSettings value);
+        public Builder commonRepair(RepairSelection value);
 
         public Builder requestPolicy(NavigationRequest.Policy value);
 
@@ -205,6 +225,8 @@ public interface NavigationProfile extends AutoCloseable {
     public Optional<ProfileComposition.Report> compositionReport();
     /** Effective provider permission. The captured context supplies available providers. */
     public Set<Domain> routingDomains();
+    /** Empty when the native profile has no known repair declaration. */
+    public Optional<RepairChoice> repairChoice();
 
     /** Resolve an independent request snapshot through the native typed resolver.
      * A request-derived snapshot cannot be used as another request's base. */

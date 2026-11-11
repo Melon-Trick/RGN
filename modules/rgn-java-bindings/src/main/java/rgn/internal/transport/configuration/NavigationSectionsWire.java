@@ -7,6 +7,7 @@ import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationAvoidance;
 import rgn.internal.ffm.RgnSearchKey;
+import rgn.internal.ffm.RgnNavigationRepairOverride;
 import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.internal.ffm.RgnNavigationChecks;
 import rgn.internal.ffm.RgnNavigationExecution;
@@ -129,8 +130,29 @@ public final class NavigationSectionsWire {
         }
     }
 
+    /** Same cumulative wire cap and presence-only denied encoding as searchKey. */
+    public static MemorySegment repair(SteeringWire wire, NavigationSections input,
+                                       long maximumWireBytes, boolean materialize) {
+        if (input.repair().isEmpty()) return MemorySegment.NULL;
+        var payload = new SearchWire.Payload(wire, maximumWireBytes - wire.used());
+        try {
+            var output = RgnNavigationRepairOverride.allocate(payload);
+            if (materialize) {
+                var value = input.repair().orElseThrow();
+                payload.key(RgnNavigationRepairOverride.strategy(output), value.key(), Long.MAX_VALUE);
+                RgnNavigationRepairOverride.maximumScratchBytes(output, value.scratchBytes());
+                RgnNavigationRepairOverride.maximumChangedStates(output, value.changedStates());
+            }
+            return output;
+        } catch (SearchException error) {
+            throw new SteeringWire.Failure(error.status(), Issue.NONE);
+        }
+    }
+
     public static MemorySegment profile(SteeringWire wire, NavigationSections input,
                                         ConfigurationLimits limits) {
+        if (input.repair().isPresent())
+            throw new IllegalArgumentException("Request repair needs a request revision; use profile repair declarations");
         var output = RgnNavigationProfileSections.allocate(wire);
         RgnNavigationProfileSections.values(
             output, request(wire, input, limits.maximumFollowingCandidates()));

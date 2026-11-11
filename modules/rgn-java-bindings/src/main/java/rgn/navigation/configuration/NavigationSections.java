@@ -27,7 +27,8 @@ public record
                        Optional<Incremental> incremental, Optional<SteeringSettings> steering,
                        Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
                        Optional<Avoidance> steeringAvoidance,
-                       Optional<SteeringChoice> steeringChoice, Optional<String> strategyKey) {
+                       Optional<SteeringChoice> steeringChoice, Optional<String> strategyKey,
+                       Optional<Repair> repair) {
     /** Compatibility constructor for sections selecting only built-in strategies. */
     public NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
                               Optional<Sequence> sequence, Optional<Execution> execution,
@@ -37,6 +38,16 @@ public record
                               Optional<SteeringChoice> steeringChoice) {
         this(strategy, checks, sequence, execution, incremental, steering, smoothing, following,
              steeringAvoidance, steeringChoice, Optional.empty());
+    }
+    /** Compatibility constructor predating extensible request repair. */
+    public NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
+                              Optional<Sequence> sequence, Optional<Execution> execution,
+                              Optional<Incremental> incremental, Optional<SteeringSettings> steering,
+                              Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
+                              Optional<Avoidance> steeringAvoidance,
+                              Optional<SteeringChoice> steeringChoice, Optional<String> strategyKey) {
+        this(strategy, checks, sequence, execution, incremental, steering, smoothing, following,
+             steeringAvoidance, steeringChoice, strategyKey, Optional.empty());
     }
     public NavigationSections {
         Objects.requireNonNull(strategy);
@@ -50,6 +61,9 @@ public record
         Objects.requireNonNull(steeringAvoidance);
         Objects.requireNonNull(steeringChoice);
         Objects.requireNonNull(strategyKey);
+        Objects.requireNonNull(repair);
+        if (incremental.isPresent() && repair.isPresent())
+            throw new IllegalArgumentException("Select either legacy incremental or repair key");
         if (strategy.isPresent() && strategyKey.isPresent())
             throw new IllegalArgumentException("Select either a built-in strategy or a strategy key");
     }
@@ -104,6 +118,13 @@ public record
     public record Incremental(IncrementalStrategy strategy, long scratchBytes, long changedStates) {
         public Incremental {
             Objects.requireNonNull(strategy);
+            requireNonnegative(scratchBytes, changedStates);
+        }
+    }
+    /** Request-only atomic override. Revision comes from NavigationRequest.repairRevision. */
+    public record Repair(String key, long scratchBytes, long changedStates) {
+        public Repair {
+            Objects.requireNonNull(key);
             requireNonnegative(scratchBytes, changedStates);
         }
     }
@@ -230,6 +251,7 @@ public record
         private Optional<Sequence> sequence = Optional.empty();
         private Optional<Execution> execution = Optional.empty();
         private Optional<Incremental> incremental = Optional.empty();
+        private Optional<Repair> repair = Optional.empty();
         private Optional<SteeringSettings> steering = Optional.empty();
         private Optional<PlanSmoothing.Settings> smoothing = Optional.empty();
         private Optional<Following> following = Optional.empty();
@@ -263,6 +285,10 @@ public record
             incremental = Optional.of(Objects.requireNonNull(value));
             return this;
         }
+        public Builder repair(Repair value) {
+            repair = Optional.of(Objects.requireNonNull(value));
+            return this;
+        }
         public Builder steering(SteeringSettings value) {
             steering = Optional.of(Objects.requireNonNull(value));
             return this;
@@ -293,7 +319,7 @@ public record
         public NavigationSections build() {
             return new NavigationSections(strategy, checks, sequence, execution, incremental,
                                           steering, smoothing, following, steeringAvoidance,
-                                          steeringChoice, strategyKey);
+                                          steeringChoice, strategyKey, repair);
         }
     }
     private static void requireNonnegative(long... values) {

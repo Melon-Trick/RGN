@@ -12784,3 +12784,43 @@ profile/request de réparation et leur provenance Java restent à raccorder ;
 P40c/T172 et backlog **17/22** restent ouverts.
 [Contrat](kernel.md#captured-java-incremental-registry),
 [décisions et trois sources](architecture.md#captured-java-incremental-registry).
+
+
+<a id="java-repair-layers"></a>
+## Qualification des couches incrémentales Java — T172 P40c.5
+
+Le 11 novembre : **56 invocations JVM réussies, 28 par OS** Windows/Linux x64,
+JDK 25.0.3 existants, FFM ABI 11 et bibliothèques natives existantes. main et
+bindingContract compilent via Gradle hors ligne ; après correction/format du
+nouveau contrat, javac recompile uniquement les deux nouvelles unités dans les
+mêmes destinations. Aucun source C++ changé, rebuild natif, téléchargement,
+copie SDK ou campagne globale. Scope fixé dans tools/test/DEVELOPMENT.md.
+
+- Cinq RepairLayerContract : composition, contracts, resources, ownership,
+  publication. Priorité/provenance natives, commun invalide même surchargé,
+  formes historiques, clé statique distincte, zéros explicites, permissions
+  avant encodage (vide, UTF-16 invalide, clé trop longue), absence UNSUPPORTED,
+  conflits atomiques, héritage, quotas exacts wire/key/work/report et un de moins,
+  staging agrégé des deux clés, valeur possédée et confinement.
+- Cinq IncrementalContextContract, cinq SearchLayerContract et cinq
+  ProfileCommonContract ; mains SectionRequestContract et ProfileCompositionContract.
+- Six SourceCompositionContract : gravity, gravityRefusals, hostJourney,
+  hostRefusals, domains, chain. L'assemblage unifié remplace leurs branches
+  transferts/modèles/domaines/programmes ; elles sont des régressions directes.
+
+publication invoque réellement trois factories distinctes déléguées vers LPA*,
+D* Lite et D*, pour chacune des trois couches et chacun des trois domaines.
+Les neuf combinaisons préparent, admettent et exécutent jusqu'aux reçus/arrivée,
+puis réparent sous autorité engagée. Les factories non sélectionnées restent
+inutilisées ; les états créés sont retirés. Ground/Volume conservent les règles
+physiques du snapshot et notifient conservativement les IDs copiés ; le mixte
+exerce un changement réel de route. Aucun ID dense n'est inventé en Ground.
+
+Les deux nouvelles unités Java ont été formatées et vérifiées par clang-format
+22.1.8 existant, mode Java LLVM, indentation 4/colonne 100, includes/commentaires
+préservés. Format/naming C++ sans objet pour ce lot Java. Les grants/ressources
+restent explicites ; ces tests ne qualifient pas tout le produit, un remesh sans
+mapping, une borne heap/RSS, ni une coordination générale.
+[Contrat](kernel.md#java-repair-layers),
+[décisions et sources](architecture.md#java-repair-layers),
+[audit de P40c](kernel.md#java-incremental-parity-audit).

@@ -261,6 +261,11 @@ public final class SourceCompositionContract {
     static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
                                       HostMovementModel model, Consumer<NavigationProfile.Builder> sections,
                                       String repairKey) {
+        return profile(body, gravity, model, sections, repairKey, true);
+    }
+    static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
+                                      HostMovementModel model, Consumer<NavigationProfile.Builder> sections,
+                                      String repairKey, boolean defaultRepair) {
         var keys = List.of("surface", "space", "transfer");
         var moves = new ArrayList<CatalogueMove>();
         for (int i = 0; i < 3; ++i) {
@@ -309,8 +314,8 @@ public final class SourceCompositionContract {
             if (composition == null)
                 return builder.repair(repair).resolve(version, catalogue, setup);
             if (sections != null) sections.accept(builder);
-            if (repairKey == null) builder.routing().repair(repair);
-            else builder.routing().repair(repairKey, 1 << 24, 1024, new Revision(202, 1));
+            if (repairKey == null && defaultRepair) builder.routing().repair(repair);
+            else if (repairKey != null) builder.routing().repair(repairKey, 1 << 24, 1024, new Revision(202, 1));
             return builder.resolve(catalogue);
         }
     }

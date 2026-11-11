@@ -30,7 +30,8 @@ commandes/reçus et réparations physiques. La [session incrémentale Java direc
 expose maintenant graphes et batches. Le [registre incrémental Java direct](docs/build.md#public-incremental-registry)
 compose aussi factories complètes et délégation. Sa [capture Java](docs/build.md#captured-java-incremental-registry)
 est qualifiée jusqu’aux commandes/reçus et réparations Ground/Volume/mixte ; les
-couches common/request et leur provenance Java restent à raccorder. Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
+[couches common/profile/request et leur provenance Java](docs/build.md#java-repair-layers)
+sont qualifiées dans leur lot. Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)
@@ -57,7 +58,9 @@ sont qualifiées ; le [protocole FFM incrémental](docs/build.md#incremental-sea
 est également qualifié, ainsi que la [façade directe de graphes/batches/sessions](docs/build.md#public-incremental-query).
 Le [registre incrémental Java direct](docs/build.md#public-incremental-registry) est qualifié ;
 sa [capture Java](docs/build.md#captured-java-incremental-registry) est également qualifiée.
-Les couches de réparation et leur provenance Java restent à raccorder.
+Les [couches de réparation et leur provenance Java](docs/build.md#java-repair-layers)
+sont raccordées ; [l'audit incrémental P40c](docs/kernel.md#java-incremental-parity-audit)
+ne ferme pas le grand DSL.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)

@@ -45,13 +45,13 @@ public final class IncrementalContextContract {
     private static final SessionRevisions REVISIONS = new SessionRevisions(new Revision(23, 1), new Revision(24, 1), REQUEST);
     private static final IncrementalAlgorithm.Capabilities CAPABILITIES = new IncrementalAlgorithm.Capabilities(true, true);
     private static void require(boolean value, String reason) { if (!value) throw new AssertionError(reason); }
-    private enum Mode { GROUND, VOLUME, MIXED }
+    enum Mode { GROUND, VOLUME, MIXED }
     private static IncrementalAlgorithm.Snapshot snapshot(IncrementalQuery.Report report) {
         var search = report.search(); var stats = search.statistics();
         return new IncrementalAlgorithm.Snapshot(new SearchAlgorithm.Snapshot(search.revision(), search.phase(), search.pathSize(),
             search.cost(), stats.states(), stats.queued(), stats.staleEntries()), 0, 0, 0);
     }
-    private static final class Factory implements IncrementalAlgorithm {
+    static final class Factory implements IncrementalAlgorithm {
         final String backend;
         int created, advanced, mutated, copied, retired, changed;
         Runnable onCreate, onAdvance, onClose;
@@ -83,17 +83,17 @@ public final class IncrementalContextContract {
             };
         }
     }
-    private static IncrementalRegistry registry(int slots, long callbackBytes) {
+    static IncrementalRegistry registry(int slots, long callbackBytes) {
         return IncrementalRegistry.create(new SearchRegistry.Limits(4, 256, WORK, 32768, callbackBytes, slots),
             new SearchRegistry.DelegationLimits(8, 4, 128)).registry().orElseThrow();
     }
-    private static SearchRegistry staticRegistry(SearchDelegationContract.Factory factory) {
+    static SearchRegistry staticRegistry(SearchDelegationContract.Factory factory) {
         var registry = SearchRegistry.create(new SearchRegistry.Limits(2, 256, WORK, 32768, 65536, 16),
             new SearchRegistry.DelegationLimits(8, 4, 128)).registry().orElseThrow();
         require(registry.add("host.static", factory).status() == Status.READY, "static registry configured");
         return registry;
     }
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final Mode mode;
         final NavigationContextContract.Host simple = new NavigationContextContract.Host();
         final SourceCompositionContract.Host mixed = new SourceCompositionContract.Host();
@@ -157,7 +157,7 @@ public final class IncrementalContextContract {
         catch (SearchException failure) { require(failure.status() == expected, "registry refusal " + failure.status()); return failure; }
         catch (PlanningException failure) { require(failure.report().status() == expected, "planning refusal " + failure.report()); return failure.getCause(); }
     }
-    private static void repairUnderAuthority(Fixture fixture, AgentPlanRequest request, Factory factory) {
+    static void repairUnderAuthority(Fixture fixture, AgentPlanRequest request, Factory factory) {
         try (var session = request.openSession(REVISIONS, WORK)) {
             ready(session);
             if (fixture.mode == Mode.MIXED) {

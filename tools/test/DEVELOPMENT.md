@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour P40c.5, compiler main/bindingContract hors ligne avec FFM et bibliothèques
+existants. Cinq RepairLayerContract {composition,contracts,resources,ownership,
+publication} ; régressions directes : cinq IncrementalContextContract, cinq
+SearchLayerContract, cinq ProfileCommonContract et les mains SectionRequestContract
+et ProfileCompositionContract (22 JVM par OS). L'assemblage unique remplace aussi
+les branches transferts/modèles/domaines/programmes : ajouter les six catégories
+SourceCompositionContract {gravity,gravityRefusals,hostJourney,hostRefusals,domains,
+chain}, soit 28 JVM par OS. Le lot vérifie couches/provenance,
+permissions avant clé, quotas agrégés et parcours/réparations physiques par les
+fixtures existantes. Aucun rebuild natif sans modification C++, nouvelle copie
+SDK, téléchargement ou campagne globale.
+
+
 Pour P40c.4, compiler main/bindingContract Java hors ligne, FFM existant, puis
 cinq IncrementalContextContract {journeys,contracts,resources,ownership,publication}.
 Régressions directes : cinq IncrementalRegistryContract, cinq SearchContextContract,

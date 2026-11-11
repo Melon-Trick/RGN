@@ -39,6 +39,7 @@ import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.profile.ProfileCompositionWire;
+import rgn.internal.transport.profile.RepairLayerWire;
 import rgn.internal.transport.steering.NativeSteeringPhase;
 import rgn.internal.transport.steering.NativeSteeringChoice;
 import rgn.internal.ffm.RgnNavigationProfileAssembly;
@@ -92,13 +93,18 @@ public final class NativeNavigationProfile implements NavigationProfile {
     // Immutable encoding hint copied from the external policy written to C.
     // Native resolution remains authoritative; internal repair grants are separate.
     private final boolean strategyRequestAllowed;
+    private final boolean incrementalRequestAllowed;
+    private final Optional<RepairChoice> repairChoice;
 
     private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates,
                                     Optional<NavigationRequest.Report> requestReport,
                                     Optional<MovementRequest.Report> movementRequestReport,
                                     Optional<NavigationSections.Report> sectionRequestReport,
                                     Optional<ProfileComposition.Report> compositionReport,
-                                    boolean strategyRequestAllowed) {
+                                    boolean strategyRequestAllowed, boolean incrementalRequestAllowed,
+                                    Optional<RepairChoice> repairChoice) {
+        this.incrementalRequestAllowed = incrementalRequestAllowed;
+        this.repairChoice = repairChoice;
         this.strategyRequestAllowed = strategyRequestAllowed;
         this.compositionReport = compositionReport;
         this.sectionRequestReport = sectionRequestReport;
@@ -112,6 +118,11 @@ public final class NativeNavigationProfile implements NavigationProfile {
     @Override
     public Optional<ProfileComposition.Report> compositionReport() {
         return compositionReport;
+    }
+
+    @Override
+    public Optional<RepairChoice> repairChoice() {
+        return repairChoice;
     }
 
     @Override
@@ -324,42 +335,31 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 wire, composition == null ? null : composition.common(), maximumWireBytes, true);
             var profileKey = NavigationSectionsWire.searchKey(wire, configuration, maximumWireBytes, true);
             boolean keyed = !commonKey.equals(MemorySegment.NULL) || !profileKey.equals(MemorySegment.NULL);
-            boolean routing = commonDomains != 0 || profileDomains != 0;
-            if (modelCount == 0 && !routing && programLayers == 0 && !keyed) {
-                code = RgnNative.rgnNavigationProfileAssembleWithGravityTransfers(
-                    assembly, transfers, transferCount, result, nativeReport);
-            } else {
-                var extensions = MemorySegment.NULL;
-                if (modelCount != 0 || transferCount != 0) {
-                    extensions = RgnProfileMovementExtensions.allocate(wire);
-                    RgnProfileMovementExtensions.transfers(extensions, transfers);
-                    RgnProfileMovementExtensions.models(extensions, models);
-                    RgnProfileMovementExtensions.transferCount(extensions, transferCount);
-                    RgnProfileMovementExtensions.modelCount(extensions, modelCount);
-                }
-                if (programLayers != 0 || keyed) {
-                    var selection = RgnNavigationProfilePolicies.allocate(wire);
-                    RgnNavigationProfilePolicies.commonDomains(selection, commonDomains);
-                    RgnNavigationProfilePolicies.profileDomains(selection, profileDomains);
-                    RgnNavigationProfilePolicies.followingProgramLayers(selection, programLayers);
-                    if (keyed) {
-                        var searchKeys = RgnNavigationProfileSearchKeys.allocate(wire);
-                        RgnNavigationProfileSearchKeys.common(searchKeys, commonKey);
-                        RgnNavigationProfileSearchKeys.profile(searchKeys, profileKey);
-                        code = RgnNative.rgnNavigationProfileAssembleWithSearchKeys(
-                            assembly, extensions, selection, searchKeys, result, nativeReport);
-                    } else {
-                        code = RgnNative.rgnNavigationProfileAssembleWithPolicies(
-                            assembly, extensions, selection, result, nativeReport);
-                    }
-                } else if (routing) {
-                    code = RgnNative.rgnNavigationProfileAssembleWithRoutingDomains(
-                        assembly, extensions, commonDomains, profileDomains, result, nativeReport);
-                } else {
-                    code = RgnNative.rgnNavigationProfileAssembleWithMovementModels(
-                        assembly, extensions, result, nativeReport);
-                }
+            var extensions = MemorySegment.NULL;
+            if (modelCount != 0 || transferCount != 0) {
+                extensions = RgnProfileMovementExtensions.allocate(wire);
+                RgnProfileMovementExtensions.transfers(extensions, transfers);
+                RgnProfileMovementExtensions.models(extensions, models);
+                RgnProfileMovementExtensions.transferCount(extensions, transferCount);
+                RgnProfileMovementExtensions.modelCount(extensions, modelCount);
             }
+            var policies = MemorySegment.NULL;
+            if (programLayers != 0 || keyed || commonDomains != 0 || profileDomains != 0) {
+                policies = RgnNavigationProfilePolicies.allocate(wire);
+                RgnNavigationProfilePolicies.commonDomains(policies, commonDomains);
+                RgnNavigationProfilePolicies.profileDomains(policies, profileDomains);
+                RgnNavigationProfilePolicies.followingProgramLayers(policies, programLayers);
+            }
+            var searchKeys = MemorySegment.NULL;
+            if (keyed) {
+                searchKeys = RgnNavigationProfileSearchKeys.allocate(wire);
+                RgnNavigationProfileSearchKeys.common(searchKeys, commonKey);
+                RgnNavigationProfileSearchKeys.profile(searchKeys, profileKey);
+            }
+            var repairs = RepairLayerWire.layers(wire, builder.commonRepair, builder.profileRepair,
+                composition == null ? setup.keyBytes() : composition.settings.staging().maximumKeyBytes());
+            code = RgnNative.rgnNavigationProfileAssembleWithRepairLayers(
+                assembly, extensions, policies, searchKeys, repairs, result, nativeReport);
             var handle = result.get(ADDRESS, 0);
             try {
                 var status = NativeStatus.decode(code);
@@ -381,10 +381,13 @@ public final class NativeNavigationProfile implements NavigationProfile {
                                                 null, details.orElse(null));
                 if (handle.equals(MemorySegment.NULL))
                     throw new LinkageError("RGN returned no navigation profile handle");
-                return new NativeNavigationProfile(handle, workUsed, builder.changedStates(),
+                var repairChoice = RepairLayerWire.choice(handle, call);
+                return new NativeNavigationProfile(handle, workUsed, builder.changedStates(repairChoice),
                                                    Optional.empty(), Optional.empty(),
                                                    Optional.empty(), details,
-                                                   (allowed & RgnNative.rgnProfileRequestStrategy()) != 0);
+                                                   (allowed & RgnNative.rgnProfileRequestStrategy()) != 0,
+                                                   (allowed & RgnNative.rgnProfileRequestIncremental()) != 0,
+                                                   repairChoice);
             } catch (RuntimeException | Error error) {
                 if (!handle.equals(MemorySegment.NULL))
                     RgnNative.rgnNavigationProfileDestroy(handle);
@@ -479,7 +482,9 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     choiceAccess == null ? MemorySegment.NULL : choiceAccess.write(wire);
                 var strategyKey = NavigationSectionsWire.searchKey(
                     wire, sections, limits.movement().wireBytes(), strategyRequestAllowed);
-                // Both encodings share B bytes, but strategy and movement keys
+                var repairOverride = NavigationSectionsWire.repair(
+                    wire, sections, limits.movement().wireBytes(), incrementalRequestAllowed);
+                // All encodings share B bytes, but strategy and movement keys
                 // have independent native limits. The second writer only gets B-used.
                 var movementInput =
                     movements == null
@@ -493,13 +498,9 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 var navigationInput = NavigationRequestWire.request(call, request);
                 var sectionLimits = NavigationSectionsWire.limits(call, limits);
                 int program = usesFollowingProgram(sections) ? 1 : 0;
-                int code = strategyKey.equals(MemorySegment.NULL)
-                    ? RgnNative.rgnNavigationProfileResolveSectionsWithPolicies(
-                          handle, navigationInput, input, movementInput, sectionLimits,
-                          selectedChoice, program, output, report)
-                    : RgnNative.rgnNavigationProfileResolveSectionsWithSearchKey(
-                          handle, navigationInput, input, movementInput, sectionLimits,
-                          selectedChoice, program, strategyKey, output, report);
+                int code = RgnNative.rgnNavigationProfileResolveSectionsWithStrategies(
+                    handle, navigationInput, input, movementInput, sectionLimits,
+                    selectedChoice, program, strategyKey, repairOverride, output, report);
                 var movementReport = RgnNavigationSectionReport.movement(report);
                 return resolvedRequest(code, output,
                                        RgnMovementRequestReport.navigation(movementReport),
@@ -568,10 +569,17 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     .orElse(changedStates);
             return new NativeNavigationProfile(child, navigation.work(), resolvedChangedStates,
                                                Optional.of(navigation), nativeReport,
-                                               sectionDetails, Optional.empty(), strategyRequestAllowed);
+                                               sectionDetails, Optional.empty(), strategyRequestAllowed,
+                                               incrementalRequestAllowed, inspectRepairChoice(child));
         } catch (Throwable error) {
             RgnNative.rgnNavigationProfileDestroy(child);
             throw error;
+        }
+    }
+
+    private static Optional<RepairChoice> inspectRepairChoice(MemorySegment profile) {
+        try (var call = Arena.ofConfined()) {
+            return RepairLayerWire.choice(profile, call);
         }
     }
 

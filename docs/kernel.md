@@ -15179,3 +15179,66 @@ Ces preuves ne qualifient pas un remesh Ground sans mapping, une nouvelle
 coordination multi-agent, les couches common/request Java ou une borne heap/RSS.
 [Décision/sources](architecture.md#captured-java-incremental-registry),
 [qualification](build.md#captured-java-incremental-registry).
+
+
+<a id="java-repair-layers"></a>
+## Choix incrémentaux Java commun/profil/requête — T172 P40c.5
+
+NavigationProfile.Builder.commonRepair accepte RepairSettings (builtin) ou
+RepairSelection (clé extensible). repair(RepairSelection) ajoute la forme profil ;
+les choix existants repair(RepairSettings) et routing().repair restent utilisables.
+Déclarer deux représentations concurrentes du profil est invalide. Le natif
+valide les deux couches, puis sélectionne profil > commun. Chaque sélection
+remplace sa clé, ses deux ressources et sa révision comme un bloc.
+
+Pour une requête :
+~~~java
+var sections = NavigationSections.builder()
+    .repair(new NavigationSections.Repair(repairKey, scratchBytes, changedStates))
+    .build();
+var derived = root.forRequest(requestWithRepairRevision, sections, requestLimits);
+var provenance = derived.repairChoice();
+~~~
+Les clés statiques restent dans strategy(String), sous permission STRATEGY ;
+repair exige INCREMENTAL. Les ressources nulles au sens numérique (zéro) restent
+explicites ; absence d'un bloc hérite. Un override n'ajoute pas de réparation à
+une racine statique et ne renouvelle ni grant ni autorité. common/configuration
+refusent ce bloc de requête sans révision ; utiliser les déclarations de builder.
+
+RepairChoice contient uniquement NavigationRequest.Origin et Revision, copiées
+par InspectRepairChoice. Elle peut être absente. Les origines internes des sections
+du snapshot repair restent indépendantes, sans être réinterprétées comme choix
+externe. La valeur copiée survit aux owners ; une requête dérivée possède sa propre
+configuration mais ne peut pas devenir base d'une seconde dérivation.
+
+Les factories sélectionnées passent par le registre incrémental capturé et les
+solveurs natifs. Le parcours physique qualifié couvre trois couches sur Ground,
+Volume et mixte : commandes/reçus/arrivée, puis réparation sous autorité engagée.
+Les hypothèses d'IDs stables et de snapshot conservateur Ground/Volume du lot
+précédent restent les mêmes ; le mixte change réellement de route. Ni remesh
+sans mapping, ni coordination générale, ni performance produit globale déduite.
+[Décisions/sources](architecture.md#java-repair-layers),
+[preuves ciblées](build.md#java-repair-layers).
+
+<a id="java-incremental-parity-audit"></a>
+## Audit de clôture P40c — parité incrémentale Java
+
+Audit du code courant le 11 novembre, après les sous-lots P40c.1 à P40c.5.
+Il compare les entrées incrémentales de navigation.h aux façades publiques et à
+leurs propriétaires ; les qualifications précédentes ne sont pas rejouées en
+campagne globale. Le dernier lot ajoute ses régressions directes seulement.
+
+| Obligation P40c | Propriétaire / preuve archivée |
+| --- | --- |
+| ABI et stubs générés | RgnNative, records FFM ; [génération](build.md#incremental-search-ffm) |
+| Graphes révisables, batches partagés | RevisableSearchGraph, SearchChanges, NativeSearchChanges create/inspect/destroy ; [sessions](build.md#public-incremental-query) |
+| Open/read/advance/update/reanchor/refresh/cancel/copy/close | IncrementalQuery, NativeIncrementalQuery ; [contrats directs](build.md#public-incremental-query) |
+| Factories, workspace, capacités, délégation et diagnostics | IncrementalAlgorithm/Registry, NativeIncrementalRegistry ; [registre](build.md#public-incremental-registry) |
+| Capture des deux registres et parcours physiques | NavigationContext, NavigationRegistryBindings ; [capture](build.md#captured-java-incremental-registry) |
+| Couches, permissions, ressources, provenance externe | NavigationProfile, NavigationSections, RepairLayerWire ; [couches](build.md#java-repair-layers) |
+
+Les six obligations de cette action ont leurs raccords et preuves ciblées.
+P40c est clôturable dans ce périmètre ; cela ne clôt ni T172, ni le grand DSL,
+ni les cinq obligations globales restantes. Le registre de smoothing C++ n'a
+notamment pas de miroir de registre extensible C/Java : le callback HOST existant
+et les clés de sous-chaîne ne constituent pas à eux seuls cette parité.
