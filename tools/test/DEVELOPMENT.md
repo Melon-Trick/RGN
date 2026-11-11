@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P40a, construire rgn_java_incremental_query_contract et la cible de
+régression directe rgn_java_search_query_contract, dans les arbres existants.
+Cibler les cinq rgn.java-incremental-query-{search,validity,resources,ownership,publication}
+et les quinze rgn.java-search-{query,registry,delegation}-* : 20 contrats C par OS.
+Tester réellement LPA*/D* Lite/D*, update/reanchor/refresh, batches immuables,
+IDs/arcs entrants, refus de grants/révisions, tokens et copie atomique. Puis cinq
+SearchFfmContract JVM sur la bibliothèque reconstruite (classes Java existantes,
+ABI antérieure inchangée). Windows/Linux : 25 exécutions ciblées par OS ; format
+épinglé write/check et naming des seuls fichiers touchés avec compdb existante.
+Aucun registre personnalisé/Java ou parcours physique n'est déduit de ce lot C.
+
 Pour P39.4b.2e, compiler Java/FFM hors ligne et cibler SearchLayerContract :
 composition, contracts, resources, ownership, publication. Vérifier les clés
 commune/profil/requête via le résolveur natif, origines/snapshots copiés, refus

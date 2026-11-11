@@ -2,11 +2,13 @@
 #pragma once
 #include "navigation.h"
 #include <rgn/planning/search_registry.h>
+#include <rgn/planning/search_graph.h>
 #include <memory_resource>
 
 namespace rgn_java::search_wire {
 class SearchDelegation;
 RgnStatus queryStatus(rgn::SearchStatus) noexcept;
+void writeReport(const rgn::SearchReport&, RgnSearchReport&) noexcept;
 rgn::SearchSourceStatus sourceCode(uint32_t) noexcept;
 rgn::SearchSourceStatus callbackCode(RgnStatus) noexcept;
 // One scoped bridge for host sources and algorithm source views. Scratch is
@@ -14,6 +16,7 @@ rgn::SearchSourceStatus callbackCode(RgnStatus) noexcept;
 struct SourceScope {
     rgn::WorkContext& context;
     rgn::SearchTransitionSink* sink;
+    rgn::SearchArcSink* arcSink{};
     const uint64_t token;
     SourceScope* previous;
     rgn::SearchSourceStatus failure{rgn::SearchSourceStatus::ready};

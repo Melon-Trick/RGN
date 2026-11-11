@@ -5699,3 +5699,84 @@ brute refusée n'est pas une raison de retirer le programme du test.
 
 [Contrat et usage](kernel.md#java-search-layers),
 [preuves ciblées et limites](build.md#java-search-layers).
+
+<a id="incremental-query-transport"></a>
+## Sessions incrémentales C et changements partagés — T172 P40a
+
+U05/U07/U25 demandent l'extension incrémentale sous quotas, exposée depuis les
+mêmes algorithmes C++. L'audit de P40 constate le registre C++ existant, mais
+aucune surface C directe de graphe/session révisable à fournir aux factories.
+Le service ci-dessous est une unité de cette migration ; P40 reste ouvert.
+
+Le C reçoit d'abord un vrai service de session incrémentale : description de
+RevisableSearchGraph (presence, arcs orientés entrants/sortants, estimate,
+revision/exhaustion), SearchChangeSet partagé et session propriétaire native.
+Open sélectionne les solveurs intégrés du registre existant ; add/factories,
+délégation et raccord dans les chaînes restent les étapes suivantes de P40,
+pas des fonctions factices. Le service est consommable en C, sans autorité de
+mouvement ; ses tests discrets ne qualifient pas des parcours physiques.
+
+Réutiliser SourceScope et ses services work/scratch/token. Ajouter seulement
+un sink d'arcs distinct, sans convertir un arc entrant en mouvement inverse.
+Les refus de services restent latched ; metadata invalides/exceptions ne peuvent
+produire Found/NoPath. Tous les callbacks et userdata vivent jusqu'à la fin des
+sessions qui retiennent leur snapshot ; ils restent owner-thread/non réentrants.
+Graphes, batches et grants ne sont pas recopiés par tranche.
+
+Les changements passent par le builder C++ canonique, triés/dédupliqués et
+immuables ; l'entrée borne le nombre original, les bytes de conversion et les
+bytes du builder séparément. Un handle de batch partage ses données entre
+updates et ne garde pas les IDs de l'appelant. La conversion uint64 -> SearchState
+emploie une copie bornée plutôt qu'un reinterpret_cast aux durées/type aliasées.
+Les omissions de changements sont la responsabilité du publisher, pas vérifiables
+sans scan complet du graphe. Pas de scan implicite ni remesh ordinal.
+
+La session possède le WorkBudget de l'épisode accepté. update/reanchor/refresh
+créent le candidat explicite et ne remplacent l'ancien grant que sur accepted ;
+une prévalidation refusée garde l'ancien état. Les crédits utilisés par le candidat
+refusé sont rapportés, jamais réinjectés. Le nouveau snapshot/grant n'est publié
+qu'après l'acceptation native. Le rapport reprend les compteurs natifs, sans
+addition/reconstitution Java. Copie sous staging borné avant toute écriture ;
+petit buffer sans écriture/crédit. Exceptions contenues, refus latched et retraite
+avant destruction des grants/upstreams. Read ne fait pas avancer la recherche.
+
+Alternatives écartées : graphe reconstruit depuis SearchSpace (perte des entrants,
+IDs et changements), simple enum Java supplémentaire, copie du solveur, graphes
+copiés par agent, second propriétaire de session ou conversion non bornée.
+Un handle de graphe autonome n'est pas nécessaire à ce premier service : le
+snapshot immuable est détenu par shared_ptr à l'intérieur de la session ; la
+façade Java devra garder ses upcalls selon ce même owner.
+
+Sources primaires relues le 11 novembre :
+[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+(prédécesseurs/successeurs, réparation ; nos coûts exacts/grants sont plus précis),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI/lifetime et exceptions des futurs upcalls),
+[Core Guidelines R.1/I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(ownership explicite). Trois travaux indépendants, pas une preuve du transport.
+Le lien Boost latest a renvoyé 404 ; aucune décision ne s'appuie sur cette page
+non lue. Ces choix sont des déductions adaptées aux contrats T15 approuvés.
+
+Le rapport distingue les compteurs natifs (search.statistics.work, totalWork)
+et grantWork, utilisation réelle du grant accepté, incluant sa préparation C.
+Un preflight refusé rapporte le travail du candidat sans changer grantWork de
+l'épisode courant. Accepted autorise l'adoption de l'épisode, pas une arrivée :
+il faut lire current.search.status, avancer puis copier/valider séparément.
+Les tailles transportControlBytes sont les sizeof logiques des contrôles, hors
+blocs de partage, allocateur et stockage hôte. Les caps natifs ne bornent pas le
+RSS complet. Les calculs et les coûts exacts demeurent dans les solveurs natifs.
+
+Une exception imprévue pendant une mutation rend la façade terminale ; elle
+conserve ancien grant et candidat tant que le noyau peut encore les emprunter,
+jusqu'à destruction de la session. Pas d'inférence sur l'acceptation ni de retry.
+Un refus normal du preflight garde sa publication et n'est pas transformé en
+exception terminale ; une erreur des metadata du candidat ne contamine pas
+l'ancien snapshot. Le coût d'un refus reste observable dans son rapport.
+
+La conversion commune SearchReport -> RgnSearchReport a été extraite du
+transport statique pour les deux services. SourceScope possède un sink d'arcs
+optionnel ; aucun nouveau système de tokens, scratch ou crédits concurrent.
+Le service ne fournit pas encore d'inscription de factory incrémentale C,
+de délégation ni de façade Java de cette nouvelle surface.
+[Contrat](kernel.md#incremental-query-transport),
+[preuves ciblées](build.md#incremental-query-transport).

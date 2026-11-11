@@ -42,6 +42,26 @@ static_assert(static_cast<uint32_t>(SearchSourceStatus::callbackFailure)
               == rgnSearchSourceCallbackFailure);
 static_assert(static_cast<uint32_t>(SearchSourceStatus::numericRange)
               == rgnSearchSourceNumericRange);
+void writeReport(const SearchReport& value, RgnSearchReport& output) noexcept {
+    const auto& s = value.statistics;
+    output = {{value.revision.identity, value.revision.revision},
+              static_cast<uint32_t>(value.status),
+              0,
+              value.pathSize,
+              value.cost,
+              {s.work,
+               s.sourceCalls,
+               s.expansions,
+               s.generated,
+               s.staleEntries,
+               s.states,
+               s.queued,
+               s.residentBytes,
+               s.peakBytes,
+               s.controlBytes},
+              0,
+              0};
+}
 RgnStatus queryStatus(SearchStatus code) noexcept {
     if (code == SearchStatus::inProgress)
         return rgnPlanning;
@@ -201,24 +221,9 @@ SearchReport report(const RgnSearchQuery& owner, RgnSearchReport& output) noexce
         value.status = *owner.failure;
     if (const auto failure = owner.source.metadataFailure())
         value.status = *failure;
-    const auto& s = value.statistics;
-    output = {{value.revision.identity, value.revision.revision},
-              static_cast<uint32_t>(value.status),
-              0,
-              value.pathSize,
-              value.cost,
-              {s.work,
-               s.sourceCalls,
-               s.expansions,
-               s.generated,
-               s.staleEntries,
-               s.states,
-               s.queued,
-               s.residentBytes,
-               s.peakBytes,
-               s.controlBytes},
-              owner.outputMemory.peak(),
-              sizeof(RgnSearchQuery)};
+    writeReport(value, output);
+    output.outputPeakBytes = owner.outputMemory.peak();
+    output.transportControlBytes = sizeof(RgnSearchQuery);
     return value;
 }
 }

@@ -14789,3 +14789,56 @@ Le régime d'allocation/VM/hôte n'est pas un quota de RSS total.
 [qualification ciblée](build.md#java-search-layers).
 Le registre incrémental personnalisé, le catalogue autonome et les autres
 écarts de bindings/DSL restent ouverts.
+
+<a id="incremental-query-transport"></a>
+## Service C de sessions incrémentales — T172 P40a
+
+Le transport ABI 11 ajoute RgnIncrementalQuery, RgnRevisableGraph et
+RgnSearchChanges sans modifier les records antérieurs. rgnIncrementalOpen
+sélectionne LPA*, D* Lite ou D* depuis IncrementalSearchRegistry. Le graphe
+fournit présence, arcs entrants/sortants orientés à l'origine, estimate et
+metadata de révision/complétude. Un entrant est un arc dirigé, pas un modèle
+physique inversé. Les IDs sémantiques restent stables, zéro compris.
+
+Le flux est Open -> Read/Advance -> CopyPath, puis Update, Reanchor ou Refresh
+sous un grant d'épisode explicite. Cancel/Destroy sont explicites ; aucun appel
+ne publie une autorité de mouvement. Une clé absente est Unsupported sans
+fallback. Le rapport reprend les phases, épisodes, révisions, compteurs et
+quotas natifs ; grantWork distingue les crédits de préparation C du seul
+travail du solveur. Les étapes ne constituent pas une limite de temps mural.
+
+rgnSearchChangesCreate convertit les IDs dans une entrée bornée puis appelle
+SearchChangeSetBuilder. Le batch immuable et trié/dédupliqué se partage dans
+plusieurs sessions, même après destruction du handle C initial. Le nombre
+original, les bytes de conversion et les bytes du builder ont des caps séparés.
+Inspect ne fait pas progresser la recherche. Fournir tous les changements
+incidents, y compris les deux extrémités des arcs supprimés, reste la garantie
+du publisher ; aucune détection d'omissions ou correspondance ordinale implicite.
+
+Read ne fait qu'une observation. Une mutation Busy/InvalidUpdate/RequiresRestart
+ou Refused n'adopte pas un nouveau grant. Le preflight refusé garde les anciennes
+données sans garantir leur validité physique dans un autre monde. Accepted
+adopte nouveau graphe/grant ; une défaillance ultérieure est terminale pour cet
+épisode. Reanchor reste refusé pour LPA* ; D* Lite et D* suivent leurs vrais
+implémentations et capacités, sans alias entre algorithmes. Une nouvelle révision
+de graphe incompatible nécessite toujours un redémarrage explicite.
+
+Les callbacks empruntent les mêmes tokens rgnSearchRemaining/Consume/
+ScratchAllocate ; seul rgnSearchArcEmit peut émettre vers leur sink d'arcs.
+Refus de work/scratch/emit ignorés restent effectifs ; les exceptions sont
+contenues. Les tokens expirent au retour et les handles sont confinés au thread
+propriétaire, sans réentrée. Userdata/callbacks vivent tant que leurs snapshots
+sont retenus par une session ; les descripteurs eux-mêmes sont copiés.
+
+CopyPath stage les P pas sous maximumOutputBytes avant toute écriture : O(P)
+conversion et stockage temporaires, hors calcul de copie natif/callbacks et coût
+d'allocateur. Un buffer trop petit ne consomme pas de copie ; stale/work/bytes
+refusent la publication atomiquement. N IDs d'entrée coûtent O(N) conversion
+bornée ; le builder natif ajoute O(N log N + N) travail et ses quotas propres.
+Les proxies de graphe/contrôles sont O(1), sans copie du graphe par tranche.
+La mémoire VM/hôte/allocateur et les blocs de partage ne sont pas du RSS plafonné.
+
+Cette surface C ne qualifie ni de nouvelles factories, ni les bindings Java
+incrémentaux personnalisés, ni les parcours physiques de ces extensions.
+[Décisions/alternatives et trois sources](architecture.md#incremental-query-transport),
+[qualification](build.md#incremental-query-transport).

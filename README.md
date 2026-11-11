@@ -40,6 +40,9 @@ dans leur lot. Les [clés commune/profil/requête Java](docs/build.md#java-searc
 rejoignent désormais le même résolveur natif, avec permissions et origines conservées.
 Le [service C](docs/build.md#native-search-delegation)
 conserve les propriétaires, quotas et tranches de cette composition.
+Le [service incrémental C](docs/build.md#incremental-query-transport) expose aussi
+les vraies sessions révisables et leurs batches partagés ; son registre
+personnalisé et sa façade Java restent à raccorder.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)

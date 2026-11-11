@@ -172,8 +172,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et l'[usage des chaînes natives](docs/kernel.md#native-dsl-usage) décrivent
   les entrées actuelles. Le [registre statique et sa délégation Java](docs/build.md#java-search-delegation)
   sont qualifiés dans leurs lots, ainsi que les [clés par couche](docs/build.md#java-search-layers).
-  Restent notamment le registre de réparation personnalisé, le catalogue Java
-  autonome et les sources/mesures avancées explicitement
+  Le [service incrémental C intégré](docs/build.md#incremental-query-transport)
+  expose graphe/batch/session et grants par épisode. Restent le registre de
+  réparation personnalisé et son raccord C/Java, le catalogue Java autonome et les sources/mesures avancées explicitement
   relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
