@@ -97,6 +97,88 @@ composition, ou ses écarts avancés permis par U25 sont précisément conservé
 au backlog approprié. Le reste du cahier des charges et l'objectif ne se ferment
 pas avec cette tâche. Archiver contexte/décisions/preuves/limites dans docs/,
 commit/push des unités terminées puis remplacer entièrement ce bloc.
-Prochaine action : comparer les surcharges publiques de NavigationBuilder et la
-capture Java effective, puis vérifier leurs consommateurs et lifetimes avant
-l'ajout de toute nouvelle API de géométrie/source.
+#### Premier écart confirmé et contrat de correction — P43b1
+
+L'audit des six headers world et des consommateurs est archivé dans
+docs/kernel.md#geometry-source-parity. La capture Ground/Volume partage bien
+la géométrie entre demandes ; la différence de handles seule n'est pas un bug.
+En revanche, NavigationBuilder::source(shared_ptr<MovementSource>, ids) permet
+un graphe physique hôte absent du transport et de Java. SearchSpace et
+RevisableSearchGraph n'en sont pas des équivalents : ils n'offrent ni états
+physiques, modèles, ni requêtes reproductibles pour préparation/admission.
+
+Décision : adapter le MovementSource existant dans le transport, sans nouveau
+solveur, sans nouveau propriétaire d'exécution, ni handle public par source.
+Une entrée additive rgnNavigationContextSource reçoit les callbacks copiés,
+les IDs opaques des extrémités, un catalogue natif immuable de modèles, les
+registres et les limites de capture existants. Le contexte partage catalogue
+et adaptateur ; chaque transition désigne l'index dans l'ordre documenté du
+catalogue et transporte from/target/action + MovementRequest complet.
+Le catalogue sert ici de propriétaire de modèles, sans génération implicite
+de voisins ou réinterprétation des durées de la source. Le profil ne doit pas
+résoudre une seconde sélection de mouvements : le refus natif unsupported
+existant est conservé avant callbacks. Les requêtes utilisent le même repère
+commun que l'hôte ; aucun tag Ground/Volume n'est déduit.
+
+Le consommateur révèle une dépendance supplémentaire : resolve dans
+navigation_profile.cpp appelle movements(...) inconditionnellement et
+createProfile exige catalogue/sélection. Même vide, une sélection résolue
+est distincte d'absence de sélection et reste incompatible avec source().
+Ajouter donc un terminal explicite de profil pour source hôte, réutilisant
+le résolveur et ses sections/permissions/réparation, avec absence réelle de
+configuration de mouvements. Refuser catalogue/sélection/overrides de mouvements
+concurrents ; ne jamais retirer silencieusement ces données d'un profil publié.
+Préserver tous les terminaux existants. Un paramètre interne explicite peut
+sélectionner ce mode dans le résolveur commun ; pas de chemin de résolution
+parallèle. La façade Java devra proposer le même choix explicite, partagé
+avec son assemblage natif, et ses diagnostics de mouvements indiquer l'absence.
+
+Callbacks requis : revision, state, expand, describe. presence/incoming sont
+optionnels et restent unsupported lorsqu'absents ; exhaustion absent conserve
+le ready natif pour le problème fini déclaré. Chaque callback de calcul reçoit
+un token temporaire du SourceScope existant : crédits/scratch communs via
+rgnSearchRemaining/Consume/ScratchAllocate. L'émission physique ne copie aucun
+graphe, acquiert le modèle partagé avant le retour, et doit arrêter au premier
+refus du sink ; erreurs/indices/flags invalides et refus de ressources sont
+latched. Les IDs gardent les 64 bits, y compris zéro. Les états canoniques,
+corps et demandes restent vérifiés par MovementSearchSpace, préparation,
+publication et autorité existants. Révision et métadonnées restent cohérentes.
+
+Le contexte reste owner-thread/non réentrant. Les callbacks/userdata C vivent
+jusqu'à sa destruction acceptée et celle de ses dépendants ; fermer un owner
+retenu refuse. Java retiendra ses objets/stubs dans ce même owner, fermera les
+arenas seulement après destruction acceptée et conservera les exceptions hôtes.
+Les objets catalogue et modèles hôtes suivent leurs lifetimes déjà qualifiés.
+PMR process-lifetime dans le transport ; statistiques de capture et contrôles
+fixes séparés des charges catalogue/hôte/VM, pas de prétention RSS.
+
+Alternatives : exposer seulement SearchQuery perd la préparation physique ;
+reconstruire Ground/Volume ne permet pas une topologie hôte ; retourner des
+pointeurs de modèles temporaires depuis les callbacks fragilise les stubs ;
+dupliquer le catalogue ou ajouter un owner source/exécuteur est inutile.
+L'index exige de conserver la version immuable du catalogue : aucune stabilité
+entre versions n'est promise. Les capacités géométriques avancées recensées
+dans l'audit restent des écarts séparés, pas résolues par ce raccord.
+
+Trois sources primaires indépendantes relues le 11 novembre :
+- [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html#upcallStub(java.lang.invoke.MethodHandle,java.lang.foreign.FunctionDescriptor,java.lang.foreign.Arena,java.lang.foreign.Linker.Option...)) :
+  signatures/layouts exacts, stub lié à son arena et aucune exception sortant
+  d'un upcall. Motive le DTO C et la rétention/translation des erreurs Java.
+- [Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks) :
+  callbacks synchrones sur le thread appelant, synchronisation nécessaire sinon,
+  et règles d'unwinding à la frontière. Motive le contrat owner-thread sans
+  nouveau thread ni exception traversant l'ABI ; ce n'est pas une dépendance Rust.
+- [CPython ctypes, callbacks](https://docs.python.org/3/library/ctypes.html#callback-functions) :
+  les références des callbacks doivent vivre tant que C les utilise. Confirme
+  indépendamment le besoin de retenir les stubs, sans importer l'API Python.
+Ces sources motivent la discipline FFI ; le choix de composition/catalogue est
+une déduction des propriétaires et contrats RGN lus, pas une API imposée par elles.
+
+Validation prévue avant exécution dans tools/test/DEVELOPMENT.md : cinq catégories
+C (composition physique statique/réparable, contrats/échecs, ressources, propriété,
+révisions/publication), puis leurs homologues Java et layouts générés. Régressions
+directes contexte/recherche/catalogue seulement ; builds existants Windows/Linux.
+Un passage C ne qualifiera pas la façade Java. Prochaine action : raccorder
+d'abord le profil sans sélection et l'adaptateur source au transport commun,
+puis les cinq catégories ; ensuite génération/layouts et façade Java sous le
+même contrat. La correction n'est pas terminée avec ce seul audit de lecture.

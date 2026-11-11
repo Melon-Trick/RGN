@@ -6665,3 +6665,47 @@ Ces trois travaux motivent interfaces/ownership/lifetimes ; les signatures et
 quotas sont nos déductions du contrat RGN, pas une prescription universelle.
 [Usage](kernel.md#generic-destination-table),
 [preuves et limites](build.md#generic-destination-table).
+
+<a id="geometry-source-parity"></a>
+## Audit des sources capturées — T172 P43b
+
+Contexte : U19/U25 imposent un DSL défini en C++ et sa parité fonctionnelle
+Java. Le socle 1acce0559 fournit bien des contextes Ground/Volume partagés ;
+absence d'un handle Java par classe native ne signifie pas absence de service.
+Inversement, réutiliser un contexte n'expose pas les opérations de lecture ou
+injection de ses ressources, ni une source physique hôte personnalisée.
+L'[audit des six headers world et consommateurs](kernel.md#geometry-source-parity)
+sépare les capacités prouvées, les formes équivalentes et les opérations manquantes.
+
+Priorité : raccorder MovementSource au NavigationContext existant. Ce contrat
+natif décrit les états physiques, propositions et modèles reproductibles ; les
+callbacks de recherche abstraite ne le remplacent pas. Le catalogue immuable
+existant peut retenir les modèles partagés et donner une table d'indices sous
+sa version. Le profil ne reconfigure pas une source avancée ; les refus natifs
+et la préparation commune restent applicables. L'adaptateur du transport ne
+devient ni un nouveau générateur, ni un solveur, ni un exécuteur.
+
+Le résolveur des profils du transport sélectionne aujourd'hui des mouvements
+inconditionnellement. Le raccord nécessite aussi un terminal explicite sans
+sélection résolue, tel que le contrat natif l'autorise déjà ; supprimer la
+sélection d'un profil existant en cachette contournerait la validation. Ce mode
+réutilisera le résolveur commun et gardera les anciens terminaux inchangés.
+
+Alternatives écartées : exiger un owner public par classe native multiplie
+les lifetimes sans démontrer une capacité ; renvoyer seulement des coûts perd
+la préparation physique ; forcer Ground/Volume prive l'hôte de sa topologie ;
+faire sortir un pointeur temporaire de modèle d'un upcall compromet sa rétention.
+L'index de catalogue est propre à sa version, et les opérations avancées de
+lecture/partage géométrique restent à exposer séparément. Le contrat additif
+et les cinq catégories de correction sont consignés avant code dans objectif.md.
+
+Sources indépendantes relues le 11 novembre :
+[Oracle Linker 25, upcallStub](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+exige layouts exacts, arena vivante et gestion des exceptions dans l'upcall ;
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks)
+distingue callbacks synchrones/asynchrones et règles d'unwinding ;
+[CPython ctypes, callbacks](https://docs.python.org/3/library/ctypes.html#callback-functions)
+explicite la rétention nécessaire des objets callbacks utilisés par C.
+Ces sources appuient les contraintes de frontière et de durée de vie. La
+composition par les propriétaires RGN est une déduction de l'audit local,
+non une architecture prétendument prescrite par ces documentations.

@@ -15503,3 +15503,48 @@ famille d'algorithmes ou autorité d'exécution n'est créée. L'entrée directe
 Les autres lignes de l'audit de parité restent ouvertes.
 [Décisions et sources](architecture.md#generic-destination-table),
 [qualification ciblée](build.md#generic-destination-table).
+
+<a id="geometry-source-parity"></a>
+## Audit fonctionnel géométrie et sources — T172 P43b
+
+Audit de lecture du 11 novembre 2026, socle 1acce0559. Il compare les six
+headers publics world et les propriétaires de navigation à leur transport et
+à leurs consommateurs Java ; aucun test n'est relancé par cet inventaire.
+
+| Contrat natif examiné | Entrée et preuve existante | Conclusion fonctionnelle |
+| --- | --- | --- |
+| Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double transportées sans perte de composante. Les DTO seuls n'exposent pas les opérations natives unit/length, classify/overlaps/merged ; aucune copie Java du calcul n'est prouvée |
+| GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
+| GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | ContextData possède NavigationContext ; le kernel capture le shared_ptr mesh et sampler | Réutilisation dans un contexte démontrée. Pas d'entrée Java pour injecter/partager un mesh entre contextes, lire vertices/polygons/corners/settings effectifs ou utiliser le témoin de réutilisation de topologie. Ce sont des opérations manquantes, pas seulement un handle absent |
+| VolumeGeometry, VolumeBuilder et Volume | NavigationContext.Volume/VolumeSource, Classifier, quotas/revision ; SourceCompositionWire puis buildVolumeGeometry | Classification synchrone pendant construction, stub temporaire fermé ensuite, volume natif retenu par contexte. Pas d'entrée Java directe locate/cell/visit/classify sur ce volume, fullyKnown, statistiques complètes ou injection d'une autre implémentation Volume |
+| CardinalRotation et RigidRotation | MixedRequest.Frame, RegionalGeometry.Rotation, source_composition.cpp | Les quaternions et bornes de round-trip atteignent RigidRotation natif. L'entrée quaternion construit une matrice : elle n'est pas une exposition des 24 permutations signées exactes CardinalRotation. Pas d'opération Java directe rotate/unrotate ; ne pas déclarer leur parité sur la seule présence d'un quaternion |
+| selectPlanarControls | PlanarControls.select et rgnSelectPlanarControls | Quantification native disponible ; le résultat C/Java omet frame.forward/right et regroupe invalidView/invalidInput/invalidSettings dans INVALID. READY/neutral restent distingués par READY/ABSENT. Écart de diagnostics/résultat, pas absence du service |
+| NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
+| NavigationBuilder::source(MovementSource&, ...) et surcharge partagée | Aucune déclaration source physique dans navigation.h ni NavigationContext.source Java au socle audité | Manque concret U25 : fournir state/expand/describe avec modèles et demandes physiques, puis retrouver ces propositions à la préparation. SearchSpace et RevisableSearchGraph exposent des coûts/arcs, pas ce contrat physique. Premier raccord à réaliser |
+| NavigationContext::capture, AgentPlanRequest | NativeNavigationContext, NativeAgentPlanRequest et navigation_context.cpp | Capture possédée, snapshots de profil partagés, mondes live/planning distincts. Les surcharges empruntées C++ ne sont pas reproduites comme pointeurs Java ; le contrat possédé évite leur lifetime dangereux, sans prouver les opérations d'injection absentes ci-dessus |
+
+Lecture de propriété : context.cpp refuse une capture des providers/registres
+empruntés puis copie les tables bornées et partage les owners existants.
+source_composition.cpp reconstruit Ground/Volume à la création du contexte,
+pas à chaque agent. Les domaines partagent ces ressources et acquièrent le
+sampler du corps à l'ouverture. NativeNavigationContext retient son arena,
+HostCallbacks et registres ; rgnNavigationContextDestroy refuse avec demandes
+vivantes, et rgnAgentRequestDestroy refuse avec plans/sessions dépendants.
+Le Java ne ferme pas l'arena lorsqu'une destruction native refuse. Cela ne
+qualifie pas la lecture parallèle d'un owner confiné.
+
+La source avancée C++ conserve ses modèles/voisins ; navigation.cpp refuse
+avant callbacks une sélection de mouvements résolue qui prétendrait la
+reconfigurer. Son extension Java doit conserver ce refus et les validations
+physiques, plutôt que convertir artificiellement la source en Ground/Volume.
+Autre dépendance confirmée : le resolve de navigation_profile.cpp appelle
+movements(...) pour chaque profil C/Java, et createProfile exige la sélection.
+Il manque donc aussi le mode explicite de profil sans sélection résolue que
+permet le C++ ; ajouter le callback source seul ne suffirait pas. La correction
+doit exposer cette absence réelle, sans effacer les mouvements d'un profil.
+Le raccord prioritaire est décrit dans objectif.md ; les écarts de requêtes
+sur géométrie, rotations exactes, contrôles et partage entre contextes restent
+explicitement ouverts dans remaining.md, sans nouvelle liste de tickets.
+
+[Décisions et sources](architecture.md#geometry-source-parity),
+[preuves existantes et portée de l'audit](build.md#geometry-source-parity).

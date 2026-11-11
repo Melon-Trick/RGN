@@ -64,6 +64,11 @@ L'audit a raccordé la [table de destination générique](docs/build.md#generic-
 et ses statistiques complètes ; ses alias ne retiennent pas le graphe. Les
 champs physiques partagent le même protocole de lifetime. Les autres lignes de
 parité restent à vérifier ; aucun point global n'est fermé par ce lot.
+L’[audit géométrie/source](docs/kernel.md#geometry-source-parity) confirme le partage
+dans les contextes, mais relève les callbacks physiques MovementSource absents,
+les lectures/injections GroundMesh/Volume et la réutilisation entre contextes,
+les rotations cardinales exactes et le résultat complet des contrôles planaires.
+Le raccord source physique est prioritaire ; ces écarts U25 restent ouverts.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

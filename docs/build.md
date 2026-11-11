@@ -5398,8 +5398,8 @@ T167 est terminée dans ce périmètre ; la qualification globale reste ouverte.
 Audit initial du 9 novembre 2026, sur les déclarations et consommateurs du
 commit `2fd4951fa`, réconcilié le 11 novembre par T172 P37c5 sur le socle
 `9eff595b7`. Les lignes de registres/catalogue/champ sont ensuite actualisées
-par leurs lots P40–P43a ; les autres limites restent à revérifier. Les preuves
-citées sont celles des lots concernés : cet inventaire ne les rejoue pas et
+par leurs lots P40–P43a ; l’audit P43b précise géométrie et sources physiques.
+Les preuves citées sont celles des lots concernés : cet inventaire ne les rejoue pas et
 ne qualifie pas une parité exhaustive. Le C
 ci-dessous est le transport `src/main/cpp/transport/navigation.h` du module
 `rgn-java-bindings` ; son `build.gradle.kts` sélectionne les déclarations FFM.
@@ -5419,7 +5419,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | --- | --- | --- | --- |
 | `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | Les contextes partagent leur géométrie ; les ressources natives individuelles et chaque source C++ opaque n'ont pas toutes un handle Java autonome |
+| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; lectures/injection/réutilisation inter-contextes et source physique personnalisée manquantes, indépendamment du nombre de handles |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
@@ -5443,8 +5443,9 @@ restent à vérifier dans l'audit du point bindings de `remaining.md`.
 T168–T170 raccordent les sections et mouvements au même résolveur des trois
 domaines. Le [dernier raccord T170](#profile-local-steering-java) qualifie aussi
 la consommation du steeringAvoidance résolu dans une phase locale. Catalogue
-autonome et extensions de registres restent ouverts ;
-cette qualification ciblée ne ferme pas le point global bindings.
+autonome et extensions de registres sont actualisés dans leurs lots ci-dessus ;
+les écarts géométrie/source restent ouverts. Cette qualification ciblée ne
+ferme pas le point global bindings.
 
 Sources revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
 [ABI/durées de vie FFM, Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
@@ -13169,3 +13170,32 @@ global **17/22**. Pas de mesure de gain CPU/heap, de lecture concurrente qualifi
 de campagne Studio/Paper ou de parité exhaustive déduite de ces contrôles.
 [Contrat](kernel.md#generic-destination-table),
 [décisions et sources](architecture.md#generic-destination-table).
+
+<a id="geometry-source-parity"></a>
+## Portée de l'audit géométrie/sources — T172 P43b
+
+Audit de lecture du socle 1acce0559 le 11 novembre : les six headers world,
+navigation/navigation.h, context.cpp, source_composition.h et leurs
+consommateurs C/Java sont examinés dans la [matrice détaillée](kernel.md#geometry-source-parity).
+Pas de nouvelle exécution de tests, ni de qualification produit par cet audit.
+
+Preuves ciblées existantes consultées :
+
+- [Contexte natif capturé](#native-navigation-context) : partage possédé,
+  demandes indépendantes, refus d'entrées empruntées et quotas de capture.
+- [Composition capturée C/Java](#captured-source-composition-binding) : domaines
+  optionnels, ports/transferts, sampling par corps, statique/réparable,
+  ressources/frames et lifetime. SourceCompositionContract est le consommateur
+  Java ; ce nom désigne les sources générées Ground/Volume, pas toute sous-classe
+  C++ de MovementSource.
+- [Mondes orientés](#java-oriented-context-worlds) : capacités et propriété de
+  live/snapshot dans leurs parcours ciblés ; pas toutes rotations/physiques.
+
+Écart prioritaire constaté : pas de callback physique MovementSource C/Java
+pour state/expand/describe/modèle/requête, et pas de terminal de profil sans
+sélection résolue compatible avec cette source avancée. Restent manquantes les lectures
+avancées GroundMesh/Volume, l'injection/réutilisation entre contextes,
+CardinalRotation exacte et le résultat complet de PlanarControls. Les DTO de
+base ne prouvent pas l'exposition de leurs opérations natives. Aucune de ces
+opérations n'est déclarée implémentée par l'inventaire. Le compteur global
+reste 17/22 et T172 demeure ouvert.
