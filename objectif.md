@@ -8,120 +8,93 @@ ne ferme aucune obligation globale non démontrée.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43d — Rotations cardinales exactes dans les bindings
+### Action courante — P43e — Géométries natives inspectables et partageables
 
 #### Contexte et résultat requis
 
-U09/U19/U25 demandent la précision à longue distance, un noyau commun et ses
-bindings fidèles. L'[audit géométrie](docs/kernel.md#geometry-source-parity)
-identifie encore l'absence des permutations cardinales exactes et des opérations
-rotate/unrotate en Java. Les quaternions déjà transportés construisent une
-matrice : leur présence ne prouve pas le contrat CardinalRotation. Le
-[résultat planaire complet](docs/build.md#complete-planar-controls) est désormais
-raccordé ; le présent lot porte sur cet autre écart vérifiable.
+U09/U19/U25 imposent précision, ressources légères communes, contrats substituables
+et bindings fidèles. L'[audit de parité](docs/kernel.md#geometry-source-parity)
+identifie encore les lectures/injections GroundMesh/Volume et le partage entre
+contextes. Les contextes partagent déjà leur géométrie entre demandes, mais une
+nouvelle création reconstruit la représentation depuis triangles/classifier.
+Le socle courant est aa0894231, ABI 12. Le backlog demeure **17/22** ; ne fermer
+ni U25 ni l'objectif sur la seule création d'un handle ou d'un DTO.
 
-Résultat requis : exposer les rotations cardinales exactes du C++ et leur usage
-réel par les placements consommateurs. Qualifier validation, opérations et
-consommation, pas seulement créer un helper autonome inutilisé. Garder les
-rotations générales et leurs bornes existantes, sans nouvelle implémentation
-mathématique Java ou approximation quaternion d'une permutation explicite.
-Le backlog global reste **17/22**, U25 et l'objectif restent ouverts. Les lectures,
-injections et partages GroundMesh/Volume restent au backlog.
+Résultat requis : exposer les ressources géométriques natives réelles et leurs
+opérations pertinentes, puis les brancher aux owners de navigation existants
+pour un partage explicite entre contextes. Garder une seule représentation
+native par ressource partagée, des corps/profils et recherches isolés ; aucune
+copie d'algorithme ou de mesh/volume en Java. Distinguer construction, inspection,
+requêtes, consommation et durée de vie. Le périmètre Ground/Volume est commun ;
+ne pas créer de moteurs ou hiérarchies de modules parallèles.
 
-#### Faits lus et frontières à respecter
+#### Faits lus et points à auditer avant code
 
-- world/cardinal_rotation.h : six CardinalAxis, fromAxes refuse les axes répétés,
-  hors ensemble et réflexions ; 24 permutations directes. rotate/unrotate
-  sélectionnent trois composantes et leurs signes pour des vecteurs finis,
-  sans matrice, normalisation, origine ou allocation. Identité par défaut.
-- world/rigid_rotation.h : RigidRotation conserve un variant CardinalRotation
-  ou matrice, fromQuaternion construit la forme générale, isCardinal distingue
-  la représentation. Ne pas inférer/snapper une permutation depuis un epsilon.
-- RegionalGeometry.Rotation Java décrit scalaire/vecteur quaternion et bornes
-  position/vitesse ; il ne peut pas porter des axes cardinaux explicites.
-  Les placements mixtes/régionaux et leurs formats C sont à lire avant décision.
+- world/ground.h : GroundMesh immuable, spans vertices/polygons/corners en LOCAL
+  double, frame/settings effectifs/revision ; adjacency ne certifie pas un
+  mouvement physique. GroundBuilder retourne unique_ptr et statistiques typées.
+  RecastGroundBuilder propose buildWithTopologyReuse : lire sa preuve d'identité,
+  ses limites et ses consommateurs avant de définir le raccord public.
+  Vérifier la compatibilité gabarit/settings de chaque consommateur : un mesh
+  érodé pour un corps ne devient pas universel par le partage de son owner.
+- world/volume.h : VolumeGeometry est emprunté pendant build ; Volume possède la
+  représentation immuable sous révision. Les IDs sont locaux à cette révision,
+  les queries demandent travail/scratch explicites ; un parcours interrompu n'est
+  pas READY. Lire entièrement locate/cell/visit/classify/fullyKnown et résultats.
+- NavigationBuilder::ground possède déjà une surcharge shared_ptr<const GroundMesh>.
+  NavigationGroundDomain/NavigationVolumeDomain retiennent mesh/volume partagés.
+  navigation_context.cpp et source_composition.cpp construisent aujourd'hui ces
+  propriétaires depuis leurs entrées. Auditer également context/plan/session,
+  PMR upstream, destruction refusée, callbacks et les adaptations de profils.
+- Conserver topologie/précision/statuts natifs. La façade Recast amont n'est pas
+  le format RGN en doubles : ne pas exposer ses tableaux internes comme notre ABI.
+  Ne pas annoncer lecture concurrente de callbacks/arenas confinés par le seul
+  fait qu'un shared_ptr protège la durée de vie.
 
-#### Décisions et audit avant code
+#### Décisions à documenter puis implémenter
 
-1. Les calculs et la validation restent ceux du kernel. Garder les données
-   immuables, les owners existants et les codecs internes séparés des façades.
-   Un type valeur ne justifie pas automatiquement un nouveau handle, registry,
-   cache ou contrôleur. Pas de copies de géométrie/modèles pour une rotation.
-2. Lire usages/conversions/formats/probes/génération et consommateurs complets,
-   puis documenter ici le format retenu et sa transition ABI avant implémentation.
-   Ne pas agrandir silencieusement un struct actif ni encoder des axes dans des
-   champs de quaternion sous couvert de compatibilité. Considérer un descripteur
-   explicite de représentation et une extension additive/transition versionnée,
-   selon les besoins démontrés. Refuser un tag inconnu, préserver les erreurs.
-3. Qualifier au moins un placement natif réel avec entrée cardinale explicite,
-   en plus des opérations directes. Vérifier coordonnées finies extrêmes,
-   vitesses et bornes selon les garanties réelles ; une permutation exacte ne
-   rend pas une translation ou une rotation générale exacte. Les tolérances
-   restent publiques et ne sont pas augmentées pour masquer un échec.
+1. Lire les contrats et producteurs/consommateurs complets ; fixer la surface
+   C/Java et son raccord fluent, les propriétaires, révisions et erreurs. Évaluer
+   copies bornées versus vues empruntées et callbacks, handles typés versus
+   extraction depuis un contexte, et captures de ressources existantes versus
+   nouvelle reconstruction. Pas d'alias factice ou de nouvelle voie concurrente.
+2. Définir séparément mémoire de géométrie, contrôle et mémoire par contexte/query ;
+   pas de double comptage caché, cache global implicite, budgets renouvelés ou
+   fichiers runtime. La fermeture d'une façade ne doit pas invalider un consommateur
+   qui en possède réellement la ressource. Limiter les lectures et les visites.
+3. Qualifier accès et consommation, pas seulement layouts : mêmes données natives
+   en lecture, partage entre deux contextes, fermeture/retirement, isolation et
+   effets physiques via les propriétaires existants. Une révision sans mapping
+   n'autorise aucune réutilisation ordinale ou réparation implicite.
+4. Choisir et documenter la transition ABI seulement après inventaire. Génération
+   locale existante : arguments 64653/64622 sous 65536 ; si une extension touche
+   cette limite, traiter le mécanisme explicitement sans retirer des APIs utiles
+   ni augmenter silencieusement les seuils.
 
-Sources primaires indépendantes de frontière consultées pour la suite :
-[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(layouts, signatures et ABI),
-[Microsoft, export de DLL](https://learn.microsoft.com/en-us/cpp/build/exporting-from-a-dll?view=msvc-170)
-(points d'entrée),
-[GCC, conventions de génération](https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html)
-(structs/enums et conventions binaires). Les garanties mathématiques ci-dessus
-viennent des contrats C++ lus, pas de ces pages. Reconsulter trois références
-primaires pertinentes pour tout nouveau choix algorithmique ; ce lot ne suppose
-pas de remplacer l'algorithme. Alternatives : matrice/quaternion seuls perdraient
-la représentation exacte ; du calcul Java dupliquerait le kernel.
+Trois sources primaires indépendantes consultées le 12 novembre pour l'audit :
+[C++ Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
+(partage de propriété, coût du refcount, alternative owner unique),
+[Oracle MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+(bornes spatiales/temporelles et confinement),
+[Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html)
+(topologie, coordonnées quantifiées et unités de cellule). Ces références
+n'approuvent pas une API RGN précise ; les headers locaux restent l'autorité
+sur ses garanties. Ajouter des sources pertinentes si les choix dépassent ces
+frontières ; documenter raisons, alternatives et limites avant implémentation.
 
-#### Décision de format — avant implémentation
+#### Validation, stockage et prochaine action
 
-Les trois consommateurs C partagent RgnMixedFrame (quaternion et deux bornes).
-Remplacer ce type mal nommé par RgnPlacementRotation, composé d'un descripteur
-RgnRotationInput explicite et des deux bornes existantes. Le descripteur distingue
-Cardinal (trois axes nommés) et Quaternion (scalaire/vecteur), sans repurposer de
-champ. Un decoder C++ commun construit le RigidRotation natif ; validation et
-permutation ne sont pas recopiées. Deux opérations C inspect/apply servent aussi
-les opérations Java directes (rotate/unrotate). Entrées non finies refusées,
-débordement de sortie NumericRange, aucun résultat partiel.
+Fixer les tâches exactes dans tools/test/DEVELOPMENT.md avant tests. Cinq
+catégories proposées : lecture/précision, partage et lifetimes, consommation,
+quotas/interruption, révisions/refus. Régresser uniquement les consommateurs
+directement modifiés. Probes ABI/FFM, formatter 22.1.8 et naming ciblé avec non
+parsés explicites ; Java sans calcul natif dupliqué, formats idempotents.
 
-Migration coordonnée ABI 12 : ce SDK n'est pas publié comme produit stable ;
-maintenir tous les anciens formats/export variants imposerait des chemins de
-conversion supplémentaires pour la même donnée. Les pointeurs de frame existants
-changent de type, tous consommateurs du dépôt migrent ensemble. Aucun alias
-RgnMixedFrame ni MixedRequest.Frame/RegionalGeometry.Rotation obsolète conservé.
-Le contrôle ABI Java rejette une ancienne bibliothèque avant navigation ; les
-clients C doivent vérifier/recompiler selon le contrat déjà en tête de navigation.h.
-Les exécutables de test C du binding devenus inactifs/stales doivent être retirés
-avec chemins vérifiés et absence de processus, objets conservés ; les cibles du
-scope sont relinkées, pas une campagne reconstruite en bloc. Ne pas toucher les
-références, sauvegardes ou SDK conservés : ne pas les présenter comme cette version.
+Arbres/outils/objets existants, cibles natives explicites, pas de campagne globale,
+nouvelle copie de SDK, archive ou cache. Ne pas recréer les exécutables retirés
+hors scope. Préserver steering.txt, foxglove, références, FlameGraph et licences.
 
-Java : une déclaration Rotation scellée, Cardinal/Quaternion immuables, avec
-inspect/rotate/unrotate délégués au codec interne. PlacementRotation devient le
-type commun des trois consommateurs, avec un constructeur quaternion à quatre
-arguments réellement utilisé par leurs appels existants migrés. Aucune validation
-mathématique Java ; les données invalides restent diagnostiquées par le kernel.
-Pas de handle, registry ou cache par valeur. La rotation générale est construite
-sur pile pour une opération directe, puis cachée une fois par le placement natif
-comme auparavant. Temps/mémoire fixes O(1), coûts FFM/VM et hôte distincts.
-Les trois sources de frontière ci-dessus sont reconsultées ; le choix de migration
-est une décision RGN déléguée, les garanties mathématiques restent celles du C++.
-
-#### Validation, stockage et fin
-
-Fixer le scope avant tests dans tools/test/DEVELOPMENT.md, trois à cinq catégories
-significatives : 24 rotations/axes refusés, round-trips/valeurs finies et erreurs,
-frontière C/layouts, usages Java et placements physiques directs. Noms précis
-après lecture des tâches existantes. Régresser uniquement les consommateurs
-changés ; pas de campagne Studio/Paper/Kernels générale. Aucun succès factice.
-
-Réutiliser arbres, objets/libs, probes et outils existants. Construire seulement
-les cibles nécessaires si le C change ; ne pas recréer les exécutables retirés.
-FFM : arguments actuels 64152/64121 octets, cap 65536 inchangé. Auditer le besoin
-et la génération si le format dépasse ce cap ; ne pas retirer d'API pour tenir.
-Pas de package/SDK/arbre, archive brute ou téléchargement de sources. Formatter
-C++ 22.1.8 write/check, nommage ciblé avec non parsés explicites ; Java formaté,
-idempotence/tokens. Préserver steering.txt, foxglove, FlameGraph et licences.
-
-À la fin, archiver contexte/choix/preuves/limites dans docs/, actualiser la matrice
-et remaining, commit/push puis remplacer tout ce bloc. Prochaine action : suivre
-RigidRotation/CardinalRotation dans les décodeurs et placements actuels, vérifier
-leurs vrais consommateurs et fixer la transition et les catégories avant code.
+Prochaine action : lire les contrats GroundMesh/Volume et leur ownership complet,
+inventorier les points d'injection et de lecture C/Java, puis écrire ici le contrat
+retenu, ses ressources, alternatives et limites avant d'implémenter. À la fin,
+archiver contexte/décisions/preuves dans docs/, commit/push, remplacer tout ce bloc.
