@@ -12619,3 +12619,23 @@ Le registre/factories custom, sa capture et les couches de réparation Java
 restent ouverts. Backlog **17/22**, P40c/T172 toujours actifs. L'édition utilisateur
 de steering reste intacte. [Contrat](kernel.md#public-incremental-query),
 [décisions et sources](architecture.md#public-incremental-query).
+
+<a id="incremental-consumer-workspace"></a>
+## Workspace consumer natif qualifié — T172 P40c.3
+
+Le 11 novembre, les deux cibles rgn_java_incremental_registry_contract et
+rgn_java_incremental_query_contract sont reconstruites dans les arbres existants
+Windows/Linux. Le filtre ^rgn[.]java-incremental-(registry|query)- passe les dix
+contrats par OS, soit **20 exécutions natives ciblées**. Le consumer de la fixture
+inspectGraph alloue/lit le workspace par son vrai token emprunté. La nouvelle
+source Java avait révélé ce manque ; aucun test ni capacité annoncé n'est réduit
+pour le contourner. Aucun nouveau package/campagne ou dépendance distante.
+
+clang-format 22.1.8 write/check passe sur 507 fichiers RGN ; un fichier est
+reformaté puis le contrôle est propre. L'audit naming ciblé sur les deux unités
+modifiées donne zéro diagnostic et zéro fichier non parsé ; 505 fichiers restent
+hors qualification naming de ce lot. Les nouveaux callbacks Java et leur
+couverture complète sont documentés avec la façade de registre séparément.
+Le backlog reste **17/22** ; aucun résultat d'échelle/performance ou qualification
+physique nouvelle n'est déduit. [Contrat](kernel.md#incremental-consumer-workspace),
+[décision et trois sources](architecture.md#incremental-consumer-workspace).

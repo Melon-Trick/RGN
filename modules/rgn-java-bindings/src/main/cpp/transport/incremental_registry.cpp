@@ -981,7 +981,10 @@ public:
         ++context_.scope.generated;
         RgnSearchArc value{
             arc.from.value, arc.target.value, arc.action.value, arc.cost, arc.priority, 0};
-        SourceScope borrow(context_.work);
+        // O(1) borrowed resource pointer, no independent owner/quota. Workspace
+        // allocations remain charged to the parent and live through retirement;
+        // allocation/host costs are excluded from this scope setup bound.
+        SourceScope borrow(context_.work, nullptr, nullptr, context_.scope.workspace);
         const auto code = callback_(user_, borrow.token, &value);
         const auto settled = borrow.status(callbackCode(code));
         if (settled != SearchSourceStatus::ready) {

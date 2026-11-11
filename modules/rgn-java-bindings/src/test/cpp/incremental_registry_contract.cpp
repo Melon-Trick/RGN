@@ -110,6 +110,15 @@ struct Factory {
                                     uint64_t work{};
                                     require(rgnSearchRemaining(token, &work) == rgnReady,
                                             "consumer borrow token");
+                                    void* workspace{};
+                                    require(
+                                        rgnSearchWorkspaceAllocate(
+                                            token, sizeof(uint64_t), alignof(uint64_t), &workspace)
+                                            == rgnReady,
+                                        "consumer shares parent workspace quota");
+                                    *static_cast<uint64_t*>(workspace) = 73;
+                                    require(*static_cast<uint64_t*>(workspace) == 73,
+                                            "consumer workspace is usable");
                                     return RgnStatus(rgnReady);
                                 },
                                 &self,

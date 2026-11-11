@@ -15072,3 +15072,16 @@ sans IO implicite. Cette façade directe ne fournit pas encore la factory custom
 la capture ou le choix par couche Java, ni une nouvelle admission de mouvement.
 [Décision/sources](architecture.md#public-incremental-query),
 [qualification](build.md#public-incremental-query).
+
+<a id="incremental-consumer-workspace"></a>
+## Ressource persistante dans le consumer d'arcs incrémental
+
+Le SourceScope emprunté d'un RgnSearchArcConsumer reçoit le workspace de la
+factory incrémentale parente, comme dans le service statique. Les allocations
+rgnSearchWorkspaceAllocate utilisent donc le même quota et restent vivantes
+jusqu'au retirement parent ; scratch et token expirent au retour du consumer.
+La transmission du pointeur est O(1), sans création de ressource indépendante.
+Elle n'autorise aucune délégation/progression récursive depuis ce consumer.
+Un refus d'allocation ignoré reste propagé du scope consommateur au parent.
+[Choix/sources](architecture.md#incremental-consumer-workspace),
+[qualification ciblée](build.md#incremental-consumer-workspace).

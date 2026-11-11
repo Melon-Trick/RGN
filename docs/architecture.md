@@ -6119,3 +6119,28 @@ Sources relues avant code le 11 novembre, au moins trois travaux indépendants :
 révisable ; les DTO/caps et ce protocole RGN sont nos déductions du contrat C,
 pas une garantie fournie par un article. [Contrat](kernel.md#public-incremental-query),
 [preuves](build.md#public-incremental-query).
+
+<a id="incremental-consumer-workspace"></a>
+## Workspace du consommateur incrémental — T172 P40c.3
+
+Le raccord de la factory Java révèle un écart du transport natif : le consumer
+d'arcs statique héritait du workspace parent, celui de l'incrémental recevait
+seulement le travail/scratch. Le 11 novembre, son SourceScope transmet désormais
+le même pointeur de ressource workspace. Aucun owner, quota, grant ou algorithme
+supplémentaire ; les scopes consommateurs ne deviennent pas des callbacks de
+progression/délégation. L'allocation reste bornée par le parent, la mémoire
+persiste jusqu'au retirement de ce parent.
+
+L'alternative réduisant le consommateur Java au seul scratch aurait masqué une
+incohérence de substitution des services natifs. Le scope ajoute O(1) temps et
+stockage de pointeur ; coûts d'allocation/hôte exclus. Le contrat C existant
+vérifie allocation/lecture, le raccord Java vérifie aussi les durées de vie.
+
+Sources relues le 11 novembre :
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(contrats/ownership),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(durée des vues étrangères),
+[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+(état persistant de session). Le pointeur exact, ses quotas et la correction sont
+nos déductions du code RGN, pas une garantie de ces travaux. [Preuves](build.md#incremental-consumer-workspace).
