@@ -27,8 +27,10 @@ Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)
-exposent aussi contributions, axes, recettes et programmes. Leur raccord
-Java au suivi admis et aux phases locales reste en cours.
+exposent aussi contributions, axes, recettes et programmes. Le
+[suivi Java personnalisé](docs/kernel.md#java-following-registry) retient
+leurs callbacks jusqu'à la destruction ou au remplacement de sa politique.
+Le raccord aux phases locales reste en cours.
 La [requête native possédée](docs/kernel.md#native-agent-request) relie déjà
 profil, corps, monde et but aux ouvertures statique et réparable existantes.
 Le [contexte capturé C++](docs/kernel.md#native-navigation-context) permet

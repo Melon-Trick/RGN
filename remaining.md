@@ -20,8 +20,9 @@ est qualifié avec les branches sans translation ou sans regard, les jonctions
 protégées, les refus de pose et l'évitement planaire/spatial. Le grand DSL reste en cours.
 Le [registre personnalisé Java](docs/kernel.md#java-steering-registry) compose
 les préférences, recettes et programmes avec les crédits/scratch natifs.
-Sa rétention dans le suivi Java et son injection dans les phases locales
-restent ouvertes ; ce lot ne ferme pas une obligation globale.
+Sa [rétention dans le suivi Java](docs/kernel.md#java-following-registry) est
+qualifiée avec commandes/reçus, refus et remplacement. L'injection dans les
+phases locales reste ouverte ; ce lot ne ferme pas une obligation globale.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
 sont décrits ci-dessus.

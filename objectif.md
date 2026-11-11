@@ -24,71 +24,74 @@ Le transport ABI 11 expose les sources Ground/Volume, ports/transferts, profils
 et corps. Le même catalogue natif compose les mouvements déclaratifs et
 les modèles hôtes.
 
-### Action courante — P38b.3 — registre Java retenu par le suivi et phases locales
+### Action courante — P38b.3b — registre explicite dans les phases locales C/Java
 
 #### Contexte et résultat visé
 
-U25 exige la parité d'extension jusque dans les commandes physiques.
-Le [registre C possédé](docs/kernel.md#c-steering-registry) et sa
-[façade Java typée](docs/kernel.md#java-steering-registry) fournissent
-les contributions, axes, recettes et programmes, avec validation,
-crédits et scratch natifs. [Décisions et limites](docs/architecture.md#java-steering-registry),
-[qualification du lot de préférences](docs/build.md#java-steering-registry).
-Les calculs intégrés ne sont pas dupliqués dans Java.
+U25 exige que les extensions natives restent substituables dans toutes
+les compositions physiques. Le [registre typé Java](docs/kernel.md#java-steering-registry)
+et son [raccord au suivi admis](docs/kernel.md#java-following-registry)
+utilisent déjà les fonctions et l'autorité C++ existantes. Les
+[preuves ciblées](docs/build.md#java-following-registry) distinguent
+préférences, admission, commandes et reçus. Le backlog global reste 17/22.
 
-Le transport `rgnFollowingAdmitWithRegistry` conserve déjà le registre
-par la politique native. Il faut retenir aussi ses stubs dans le plan
-Java, au même point de publication, puis raccorder les phases locales.
-`NativePlan.enterNative` efface aujourd'hui les erreurs de ses callbacks
-hôtes ; `NativeExecution` lit `callbackFailure` à la sortie. Le registre
-possède sa propre cause de callback : intégrer cette cause sans registre
-ambiant, table globale ni duplication des protocoles de propriétaire.
+Le dernier écart du lot de registre concerne les phases locales de
+SteeringPhase : le transport `steering_phase.cpp` choisit encore
+`builtInSteeringRegistry()` dans ses deux helpers communs, à la
+préparation et à la continuation. Les wrappers de profils, recettes
+et programmes convergent vers ces helpers. La façade Java possède déjà
+son owner NativeSteeringPhase, ses hosts et sa boucle physique : les
+réutiliser sans nouveau runner ni protocole d'exécution parallèle.
 
 #### Prochaine action concrète
 
-1. Étendre `PathFollowing.Request` avec une sélection explicite et des
-   constructeurs compatibles. Adapter `FollowingWire.admit` et `NativePlan`
-   au registre, en plus de `FollowingProgramWire`. Retenir le candidat
-   seulement si le bit natif committed est observé, avant tout décodage
-   susceptible d'échouer. Un refus garde l'ancien registre et sa source.
-   Fermer le plan natif avant de retirer les racines Java. La fermeture
-   du registre conserve ses stubs si C signale une rétention active.
-2. Raccorder l'effacement et la lecture des erreurs de calcul au cycle
-   de l'appel existant. Deux plans partageant un registre restent isolés
-   dans leurs admissions et diagnostics. Refuser réentrance/confinement
-   sans libérer une dépendance encore utilisée. Réutiliser les règles
-   des modèles hôtes et des sources de suivi existants.
-3. Paramétrer les helpers communs de `steering_phase.cpp` avec le registre
-   explicite. Préparation et continuation, recettes et programmes de
-   profil utilisent les mêmes noyaux et la même autorité. Ajouter des
-   entrées C compatibles puis leur sélection jextract ; les signatures
-   antérieures conservent les modes intégrés. Documenter la rétention
-   nécessaire ou l'emprunt par appel avant de créer les surcharges Java.
-4. Exposer ces phases à la façade Java existante, sans nouveau runner ni
-   cycle physique parallèle. Les plafonds d'observations, crédits,
-   conversions, scratch, révisions, admission et reçus restent effectifs.
-5. Qualifier trois à cinq catégories ciblées Windows/Linux : commandes
-   et arrivée/arrêt observés, remplacement et refus d'admission, erreurs
-   de callback et réentrance, quotas et epochs, partage/confinement et
-   fermeture refusée pendant rétention. Rejouer les régressions directes
-   indiquées dans tools/test/DEVELOPMENT.md. Réutiliser builds/jextract
-   locaux ; aucune campagne globale par défaut. Documenter, commiter
-   et pousser les unités cohérentes avant d'avancer.
+1. Lire `steering_phase.cpp`, `steering_phase_host.h`, le builder C++
+   de steering et `NativeSteeringPhase`. Établir si les fonctions du
+   registre sont seulement empruntées au calcul ou retenues après la
+   préparation. Documenter la durée nécessaire avant les signatures.
+   Ne pas réutiliser automatiquement la rétention longue du suivi :
+   une phase préparée peut ne conserver que des valeurs et son modèle.
+2. Choisir des entrées C additives minimales couvrant préparation et
+   continuation, y compris recette/programme/profil, avec le registre
+   explicite. Paramétrer les mêmes helpers à la place des deux choix
+   intégrés ; les anciennes signatures gardent leur comportement.
+   Éviter une matrice de nouveaux wrappers par mode ou algorithme.
+   Documenter rationale, alternatives, limites et trois sources
+   indépendantes pertinentes avant l'implémentation de ce contrat.
+3. Raccorder ces entrées à jextract, puis aux requêtes/terminaux Java
+   de phase existants. Réutiliser NativeSteeringRegistry.Borrow,
+   SteeringAlgorithmWire, les snapshots, crédits/scratch natifs et
+   les sinks de callbacks existants. Les causes sont propres à l'appel.
+   Ne pas rendre le registre ambiant ou le capturer dans une recette.
+4. Qualifier trois à cinq catégories ciblées Windows/Linux : phase
+   directe, recette/programme de profil, continuation jusqu'aux commandes
+   et reçus ; garde de fermeture selon la détention réellement prouvée ;
+   erreurs, réentrance/confinement, epochs et quotas ignorés. Conserver
+   refus physiques, budgets d'origine et autorité engagée. Aucun faux
+   succès ni renouvellement implicite pour obtenir une continuation.
+5. Reconstruire les cibles réellement sélectionnées, notamment
+   `rgn_java_steering_program_phase_contract` pour le filtre des phases.
+   Utiliser les scopes de tools/test/DEVELOPMENT.md et les arbres/outils
+   locaux. Pas de campagne globale. Formater le C++ possédé avec l'outil
+   épinglé puis analyser le nommage des unités modifiées avec les bases
+   de compilation existantes, en signalant les fichiers non analysés.
+   Archiver preuves et limites dans docs/, commiter et pousser les unités
+   cohérentes avant de remplacer ce bloc par la tâche suivante.
 
 #### Contraintes et références
 
-Les recettes/programmes possèdent leurs données ; le registre possède
-les fonctions hôtes. Ne pas rendre le registre implicitement global ou
-capturé par chaque recette. Le choix admis doit conserver ses fonctions
-jusqu'à la destruction du dernier consommateur. Ne pas fermer de stub
-sur un refus ni remplacer le mouvement engagé pendant une réparation.
-Les erreurs retournées ne doivent reprendre aucune ancienne exception
-d'un autre appel. Les coûts VM/hôtes restent hors des quotas natifs
-mesurés, avec leurs plafonds déclarés. Le backlog global reste **17/22**.
+Le noyau conserve les calculs, validations d'axes et régulations. Java
+fournit ses extensions hôtes et adapte les valeurs ; aucune copie d'un
+mode intégré. Une sélection explicite fermée reste une erreur. Les
+entrées historiques restent intégrées et l'ABI C demeure explicite.
+Les allocations VM/hôtes gardent leur périmètre distinct. Les fonctions
+ne doivent jamais survivre aux stubs qui les servent, ni être retenues
+sans nécessité par un nouveau propriétaire.
 
-Avant une décision supplémentaire, documenter rationale, alternatives,
-limites et trois sources indépendantes pertinentes. L'architecture est
-déléguée ; ce raccord ne demande pas d'approbation par étape.
+L'architecture est déléguée : aucune approbation par étape pour ce
+raccord convenu. Les trois travaux ci-dessous motivent la possession,
+les contraintes FFM et les évolutions compatibles ; ils ne prouvent pas
+l'implémentation. Compléter les sources si une décision dépasse ce cadre.
 [C++ Core Guidelines, interfaces et RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii),
 [Java 25 Linker, ABI et durée de vie des upcalls](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
 [Google AIP-180, compatibilités de contrat](https://google.aip.dev/180).

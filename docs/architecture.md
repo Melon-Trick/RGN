@@ -4915,7 +4915,71 @@ La réservation du tableau a aussi été confrontée au
 Il appartient au même écosystème que la documentation Oracle et ne
 compte pas comme une quatrième source indépendante.
 
-L'injection de cet owner Java dans le suivi et les phases physiques
-locales reste à faire. Le résultat de composition est une préférence,
+L'[injection dans le suivi](#java-following-registry) est maintenant raccordée.
+Les phases physiques locales restent à faire. Le résultat de composition est une préférence,
 sans publication de mouvement. [Contrat](kernel.md#java-steering-registry),
 [preuves ciblées](build.md#java-steering-registry).
+
+<a id="java-following-registry"></a>
+## Registre Java retenu par le suivi — T172 P38b.3a
+
+U25 exige d'utiliser les extensions jusque dans les commandes physiques,
+pas seulement dans les préférences isolées. `PathFollowing.Request`
+ajoute une sélection optionnelle de registre et `usingRegistry`, copie
+immuable. Les constructeurs à six et sept arguments restent disponibles.
+Le record gagne toutefois un composant : les usages de réflexion ou de
+record patterns à arité fixe doivent s'adapter. ABI C 11 inchangé.
+
+`FollowingWire.admit` emprunte la sélection explicite et appelle le
+transport natif existant, sans nouveau moteur. Sur le bit committed,
+`NativePlan` adopte ensemble la source et le registre avant tout décodage
+Java susceptible d'échouer. Sur refus, il garde les anciennes racines.
+Le candidat non publié ferme seulement ses stubs techniques ; ni le
+plan ni la source ne ferment le registre partagé du consommateur.
+
+Chaque appel protégé du plan utilise le `Borrow` du registre existant,
+remet sa cause à zéro et la consulte avant de libérer cette portée.
+L'emprunt précède l'effacement des diagnostics : une réentrée d'un
+autre plan sur le même registre ne peut effacer l'erreur active. Une
+admission au même registre réutilise cette portée ; un candidat différent
+est emprunté séparément jusqu'au retour C. Les erreurs des callbacks
+hôtes continuent de passer par le sink du plan. Aucun registre ambiant,
+thread-local de sélection ou graphe de sinks n'est ajouté.
+
+Le réancrage ne retire pas l'ancienne politique : C la conserve jusqu'à
+la nouvelle admission. Une admission de session sans suivi autorisée
+retire aussi les deux racines Java par le même helper, après le bit C
+et avant décodage. Un programme de suivi requis conserve son refus de
+cette admission ; aucun contournement de sa physique. Il n'est pas
+nécessaire de tolérer un handle fermé encore employé comme dépendance.
+Une sélection explicite fermée reste une erreur. Après destruction C
+du plan, les racines Java sont retirées et la fermeture du registre
+devient possible quand aucun autre plan ne le retient.
+
+Les références retenues prennent O(1) de stockage par plan ; un appel
+ajoute O(1) de contrôle temporaire. L'admission peut tenir à la fois
+l'ancien et le nouveau registre sous ces mêmes limites fixes. VM,
+stubs, transfert de permissions et calculs hôtes gardent leurs coûts
+distincts ; aucun gain de performance mesuré n'est annoncé.
+
+Alternatives écartées : registre/stub global (sélection implicite et
+causes croisées), sinks hôtes chaînés et mutables (nouvelle dépendance
+transverse), fermeture du registre avec chaque plan (interdit son
+partage), capture par recette (mélange données et fonctions), retrait
+dès réparation (la politique native n'est pas encore remplacée).
+Sources indépendantes relues avant l'implémentation :
+
+- [Core Guidelines, RAII et ressources](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  portée des emprunts et possession explicite, sans démontrer le protocole C.
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  les upcalls restent valides pendant tout usage natif ; confinement et
+  exceptions doivent être vérifiés au raccord.
+- [Google AIP-180](https://google.aip.dev/180) : préserver les anciennes
+  surcharges et sémantiques ; ses règles protobuf ne prouvent ni l'ABI
+  C ni la compatibilité des record patterns.
+
+Le partage Java est séquentiel sur le thread propriétaire, sans promesse
+d'appels concurrents depuis plusieurs threads. Les mêmes fonctions C++
+et l'unique autorité native produisent les commandes et valident les
+reçus. Les phases physiques locales restent un raccord distinct à faire.
+[Contrat](kernel.md#java-following-registry), [preuves](build.md#java-following-registry).

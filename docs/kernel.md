@@ -14257,7 +14257,52 @@ externe non déclaré gardent leur périmètre explicite.
 
 La fermeture est explicite, idempotente et sur le thread créateur. Un
 refus C conserve les stubs. Les préférences personnalisées Java sont
-disponibles ; leur injection dans le suivi admis et toutes les phases
-physiques locales reste ouverte. Une préférence n'est pas une commande
+disponibles, ainsi que leur [injection dans le suivi admis](#java-following-registry).
+Les phases physiques locales restent ouvertes. Une préférence n'est pas une commande
 exécutable. [Décisions](architecture.md#java-steering-registry) et
 [qualification ciblée](build.md#java-steering-registry).
+
+<a id="java-following-registry"></a>
+## Suivi avec registre Java personnalisé — T172 P38b.3a
+
+Une demande de suivi peut choisir le même `SteeringRegistry` que les
+évaluations et recettes, en conservant ses permissions et limites :
+
+```java
+var admission = plan.follow(request.usingRegistry(registry));
+```
+
+`NavigationSession.follow` utilise le même contrat. Les anciennes
+demandes sans sélection conservent les modes intégrés. L'admission
+n'exécute pas le calcul de steering par avance ; le noyau sélectionne
+et appelle les fonctions pendant la préparation physique, avec les
+observations courantes et le grant/scratch natifs existants.
+
+Le plan retient le registre et les éventuels stubs d'acquisition du
+programme uniquement après publication C. Un refus garde l'ancien
+couple. Deux plans du même thread peuvent partager les fonctions ;
+leurs appels et causes de callback restent isolés. Une exception est
+contenue dans l'upcall puis restituée avec sa cause originale. Un quota
+ignoré, une observation périmée ou un refus physique ne deviennent pas
+une commande réussie. Les snapshots de callback restent possédés ;
+son contexte et son scratch expirent à son retour.
+
+`registry.close()` refuse pendant un callback, depuis un autre thread
+et tant qu'une politique native le retient. Le plan ne ferme pas ce
+registre partagé. Une réparation conserve l'ancienne politique jusqu'à
+la nouvelle admission ; l'ancien registre peut fermer après remplacement
+ou destruction du dernier consommateur. Une admission sans suivi
+permise retire aussi sa dépendance Java ; les profils imposant un
+programme gardent leur refus de contournement.
+
+Le déplacement explicite du départ utilise D* Lite ; LPA* reste à départ
+fixe et retourne sa demande de redémarrage, sur Ground comme sur Volume.
+Un suffixe terminal protégé peut conserver son mouvement original sans
+invoquer le nouveau steering. La qualification inclut aussi un suffixe
+réparable où le nouveau calcul et la nouvelle source sont appelés.
+Les étapes d'admission, proposition, application et reçus restent
+explicites ; aucune seconde autorité Java n'est ajoutée.
+
+Le raccord des registres aux phases locales de `SteeringPhase` reste
+ouvert, ainsi que les autres écarts du backlog global. [Décisions](architecture.md#java-following-registry),
+[qualification et limites](build.md#java-following-registry).
