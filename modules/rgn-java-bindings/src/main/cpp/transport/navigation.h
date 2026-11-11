@@ -2788,6 +2788,12 @@ typedef struct RgnNavigationSmoothingInfo {
     double naturalMaximumDisplacement, maximumAccelerationError;
     uint32_t hasNatural, naturalReserved;
 } RgnNavigationSmoothingInfo;
+/* Immutable callback-local settings. Indexed keys borrow the active pass;
+ * no allocation or implicit grant. Each successful access consumes one credit.
+ * Conversion-only maximumConfigurationBytes has no native value here. */
+RGN_JAVA_API RgnStatus rgnSmoothingPassSettings(uint64_t token, RgnNavigationSmoothingInfo*);
+RGN_JAVA_API RgnStatus rgnSmoothingPassKey(uint64_t token, uint64_t index, RgnSteeringKey*);
+
 typedef struct RgnNavigationFollowingInfo {
     RgnSteeringKey strategy;
     const double* weights;

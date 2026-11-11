@@ -8,6 +8,7 @@ import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 
@@ -39,6 +40,11 @@ public final class PlanAccess {
                                                      OptionalLong episode,
                                                      SmoothingPass.Strategy strategy) {
         return NativePlan.require(plan).smooth(input, episode, strategy);
+    }
+
+    public static PlanSmoothing.Report smoothEpisodeWithRegistry(NavigationPlan plan, PlanSmoothing.Input input,
+                                                                  OptionalLong episode, SmoothingRegistry registry) {
+        return NativePlan.require(plan).smoothWithRegistry(input, episode, registry);
     }
 
     /**

@@ -4,6 +4,11 @@ package rgn.internal.transport.smoothing;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
+import java.util.ArrayList;
+import java.nio.charset.StandardCharsets;
+import rgn.internal.ffm.RgnNavigationSmoothingInfo;
+import rgn.internal.ffm.RgnSteeringKey;
+import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.ffm.RgnNative;
@@ -40,16 +45,64 @@ final class SmoothingPassHandle implements SmoothingPass {
     }
 
     @Override
+    public ConfigurationResult configuration(InspectionLimits limits) {
+        Objects.requireNonNull(limits);
+        if (!active())
+            return new ConfigurationResult(Status.STALE, Optional.empty(), 0, 0);
+        long used = RgnNavigationSmoothingInfo.sizeof() + RgnSteeringKey.sizeof();
+        long copied = 0;
+        if (used > limits.maximumWireBytes())
+            return new ConfigurationResult(Status.MEMORY_LIMIT, Optional.empty(), 0, 0);
+        try (var transfer = Arena.ofConfined()) {
+            var info = RgnNavigationSmoothingInfo.allocate(transfer);
+            var key = RgnSteeringKey.allocate(transfer);
+            var status = NativeStatus.decode(RgnNative.rgnSmoothingPassSettings(token, info));
+            if (status != Status.READY)
+                return new ConfigurationResult(status, Optional.empty(), 0, used);
+            long count = RgnNavigationSmoothingInfo.strategyCount(info);
+            // P passes/K copied UTF-8 bytes: O(P+K) time and retained values;
+            // O(max key size) temporary byte array plus fixed FFM controls.
+            // Every valid key has at least one byte. Check this lower bound
+            // before allocating P references. VM/string metadata is excluded.
+            if (count < 0 || count > Integer.MAX_VALUE || count > limits.maximumPasses() ||
+                count > limits.maximumKeyBytes() || count > limits.maximumWireBytes() - used)
+                return new ConfigurationResult(Status.MEMORY_LIMIT, Optional.empty(), 0, used);
+            var keys = new ArrayList<String>((int)count);
+            for (long index = 0; index < count; ++index) {
+                status = NativeStatus.decode(RgnNative.rgnSmoothingPassKey(token, index, key));
+                if (status != Status.READY)
+                    return new ConfigurationResult(status, Optional.empty(), copied, used);
+                long bytes = RgnSteeringKey.bytes(key);
+                if (bytes < 0 || bytes > Integer.MAX_VALUE ||
+                    bytes > limits.maximumKeyBytes() - copied ||
+                    bytes > limits.maximumWireBytes() - used)
+                    return new ConfigurationResult(Status.MEMORY_LIMIT, Optional.empty(), copied,
+                                                   used);
+                var data = RgnSteeringKey.data(key);
+                if (bytes == 0 || data.equals(MemorySegment.NULL))
+                    throw new LinkageError("Invalid native smoothing key");
+                keys.add(
+                    new String(data.reinterpret(bytes).toArray(JAVA_BYTE), StandardCharsets.UTF_8));
+                used += bytes;
+                copied += bytes;
+            }
+            return new ConfigurationResult(
+                Status.READY, Optional.of(SmoothingWire.configuration(info, keys)), copied, used);
+        }
+    }
+
+    @Override
     public Info inspect() {
         if (!active()) {
             return new Info(Status.STALE, 0, 0, 0, 0, 0, 0, false);
         }
         var status = NativeStatus.decode(RgnNative.rgnSmoothingPassRead(token, info));
         return new Info(status, RgnSmoothingPassInfo.phases(info),
-            RgnSmoothingPassInfo.position(info), RgnSmoothingPassInfo.windowEnd(info),
-            RgnSmoothingPassInfo.attemptsRemaining(info), RgnSmoothingPassInfo.availableWork(info),
-            RgnSmoothingPassInfo.maximumScratchBytes(info),
-            RgnSmoothingPassInfo.allowReshape(info) != 0);
+                        RgnSmoothingPassInfo.position(info), RgnSmoothingPassInfo.windowEnd(info),
+                        RgnSmoothingPassInfo.attemptsRemaining(info),
+                        RgnSmoothingPassInfo.availableWork(info),
+                        RgnSmoothingPassInfo.maximumScratchBytes(info),
+                        RgnSmoothingPassInfo.allowReshape(info) != 0);
     }
 
     @Override
@@ -59,9 +112,10 @@ final class SmoothingPassHandle implements SmoothingPass {
         }
         var status = NativeStatus.decode(RgnNative.rgnSmoothingPassPhase(token, index, phase));
         var value = status == Status.READY
-            ? Optional.of(new TimedPhase(MovementWire.phase(RgnSmoothingPhase.phase(phase)),
-                  RgnSmoothingPhase.begin(phase), RgnSmoothingPhase.end(phase)))
-            : Optional.<TimedPhase>empty();
+                        ? Optional.of(new TimedPhase(
+                              MovementWire.phase(RgnSmoothingPhase.phase(phase)),
+                              RgnSmoothingPhase.begin(phase), RgnSmoothingPhase.end(phase)))
+                        : Optional.<TimedPhase>empty();
         return new PhaseResult(status, value);
     }
 
@@ -103,8 +157,8 @@ final class SmoothingPassHandle implements SmoothingPass {
             return new Trial(Status.INVALID, false);
         }
         long constraintBytes = constraints == null ? 0 : RgnSmoothingCurveConstraints.sizeof();
-        if (view.maximumScratchBytes() < constraintBytes
-            || count > (view.maximumScratchBytes() - constraintBytes) / RgnSmoothingKnot.sizeof()) {
+        if (view.maximumScratchBytes() < constraintBytes ||
+            count > (view.maximumScratchBytes() - constraintBytes) / RgnSmoothingKnot.sizeof()) {
             return new Trial(Status.MEMORY_LIMIT, false);
         }
         // N knots occupy O(N) transfer bytes and time. Each transfer lives

@@ -21,7 +21,7 @@ public interface SmoothingPass {
     public record Result(Status status, long work) {}
     public record
         Info(Status status, long phases, long position, long windowEnd, long attemptsRemaining,
-            long availableWork, long maximumScratchBytes, boolean allowReshape) {}
+             long availableWork, long maximumScratchBytes, boolean allowReshape) {}
     public record TimedPhase(MovementPhase phase, double begin, double end) {}
     public record PhaseResult(Status status, Optional<TimedPhase> value) {}
     public record Knot(Vec3 position, Vec3 velocity, double time) {}
@@ -30,6 +30,16 @@ public interface SmoothingPass {
     public record
         CurveConstraints(double maximumAccelerationError, boolean zeroBoundaryAcceleration) {}
 
+    /** Explicit bounds for one owned snapshot; wire counts fixed descriptors and copied UTF-8 keys. */
+    record InspectionLimits(long maximumPasses, long maximumKeyBytes, long maximumWireBytes) {
+        public InspectionLimits {
+            if (maximumPasses < 0 || maximumKeyBytes < 0 || maximumWireBytes < 0)
+                throw new IllegalArgumentException("Negative smoothing inspection limits");
+        }
+    }
+    record ConfigurationResult(Status status, Optional<PlanSmoothing.Configuration> value,
+                               long keyBytes, long wireBytes) {}
+    ConfigurationResult configuration(InspectionLimits limits);
     Info inspect();
     PhaseResult phase(long index);
     Status keep();

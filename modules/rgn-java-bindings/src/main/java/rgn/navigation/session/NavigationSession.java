@@ -7,6 +7,7 @@ import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
@@ -89,6 +90,9 @@ public interface NavigationSession extends AutoCloseable {
     /** Bind the configured HOST pass to the future proposal for this transaction. */
     public PlanSmoothing.Report smooth(
         long episode, PlanSmoothing.Input input, SmoothingPass.Strategy strategy);
+
+    /** Registry is borrowed only for this operation under the exact episode. */
+    public PlanSmoothing.Report smoothWithRegistry(long episode, PlanSmoothing.Input input, SmoothingRegistry registry);
 
     /** Publish the revision already observed by the live validator. */
     public Status publishWorld(Revision world);

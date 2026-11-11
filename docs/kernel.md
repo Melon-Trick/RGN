@@ -15279,3 +15279,56 @@ nouvelle qualification multi-agent. SmoothingPassInfo ne donne pas tous les
 paramètres SmoothingSettings : ce point reste à auditer pour la parité des passes.
 [Décisions/sources](architecture.md#smoothing-registry-transport),
 [preuves et limites](build.md#smoothing-registry-transport).
+
+
+<a id="java-smoothing-registry"></a>
+## Registre de smoothing Java et réglages des passes — T172 P41b
+
+SmoothingRegistry.create(Limits) crée le registre natif ; add(key, Strategy)
+enregistre plusieurs passes distinctes. Les quatre passes intégrées restent dans
+le catalogue C++ et ne peuvent pas être remplacées. Le profil choisit ses clés
+via smoothing(parameters).then(key/strategy).end(), avec ordre/doublons conservés.
+Le registre est fourni à plan.smoothWithRegistry(input, registry), ou à
+session.smoothWithRegistry(episode, input, registry). Il est emprunté pour cet
+appel seulement. Les overloads sans registre et HOST continuent de fonctionner.
+
+Limits borne nombre de nouvelles stratégies, octets de clés, bytes logiques,
+crédits de setup cumulatifs et wire par opération. logicalBytes n'est pas une
+mesure PMR/heap/RSS ; ses exclusions restent celles de P41a. Chaque stub accepté
+reste vivant jusqu'au destroy natif réussi. Une tentative refusée ne ferme pas
+les stubs publiés. Les erreurs hôtes sont rattachées au plan en cours, sans cause
+globale qui passerait d'un plan à un autre.
+
+SmoothingPass.configuration(InspectionLimits) retourne un snapshot possédé de
+PlanSmoothing.Configuration et les compteurs de copie. Il contient les clés,
+maxima Attempts/Span/Models/FixedJunctions/Scratch/Output/Passes et les options
+gradient/natural. Ce sont les valeurs natives observées, sans quota de conversion
+inventé. InspectionLimits donne ses propres caps de passes/clés/wire. Refus =>
+Optional vide ; le token expire au retour du callback. Les valeurs copiées
+survivent à ce retour et à la fermeture du registre.
+
+Le même gestionnaire fournit inspect/phase/keep/shortcut/reshape contraint pour
+HOST et registres. L'hôte déclare son travail externe ; les opérations de pass
+consomment déjà leur part du grant commun. Les essais gardent les permissions de
+modèles/jonctions et la physique native. Une erreur ou un budget épuisé ne publie
+aucune nouvelle séquence. Le registre peut être fermé avant l'admission/exécution
+de la séquence publiée, y compris pour une session réparable.
+
+### Audit du périmètre P41
+
+| Obligation | Raccord et preuve |
+| --- | --- |
+| Plusieurs fonctions nommées, builtins, doublons | SmoothingRegistry C++, table C possédée, ProfileSmoothing ; tests composition C/Java |
+| Durée de vie et quotas de setup | create/add/inspect/destroy C, NativeSmoothingRegistry et arenas ; resources/ownership |
+| Paramètres natifs et choix complets | SmoothingPassSettings/Key, codec commun, Configuration ; copies exactes et un de moins |
+| Capacités de passe partagées | Token unique, SmoothingPassHandle, callbacks HOST et enregistrés ; anciens contrats Volume/natural |
+| Plans/sessions et physique | smoothWithRegistry vers NativePlan, trois domaines ; commandes/reçus/arrivée après close du registre |
+| FFM et sources de vérité | Un RgnNative généré par OS, aucun algorithme Java, un record de configuration |
+
+P41 est qualifié dans ce périmètre de registre et de capacités de passe. Il ne
+qualifie ni toute la surface C++ du moteur, ni le catalogue autonome de mouvements
+Java, ni T172 ou les cinq obligations globales. Les callbacks Java reçoivent les
+valeurs physiques transportées, pas un pointeur C++ de modèle ou un allocateur
+C++ manipulable par Java ; toute proposition garde la validation native.
+[Décisions/sources](architecture.md#java-smoothing-registry),
+[preuves et limites](build.md#java-smoothing-registry).

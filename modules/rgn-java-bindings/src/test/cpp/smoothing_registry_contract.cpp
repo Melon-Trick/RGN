@@ -59,6 +59,22 @@ RgnStatus keep(void* user, uint64_t token, uint64_t available, uint64_t* work) {
                     == rgnReentrant,
                 "callback cannot mutate registry");
     }
+    RgnNavigationSmoothingInfo settings{};
+    require(rgnSmoothingPassSettings(token, &settings) == rgnReady && settings.strategyCount > 0
+                && settings.maximumSpan == 128 && settings.maximumModels == 8
+                && settings.hasGradient && settings.gradientFidelity == 1 && settings.hasNatural
+                && settings.naturalMaximumDisplacement == 4,
+            "exact native pass settings and optional parameters");
+    for (uint64_t index = 0; index < settings.strategyCount; ++index) {
+        RgnSteeringKey selected{};
+        require(rgnSmoothingPassKey(token, index, &selected) == rgnReady && selected.data
+                    && selected.bytes,
+                "immutable ordered pass keys");
+    }
+    RgnSteeringKey absent{};
+    require(rgnSmoothingPassKey(token, settings.strategyCount, &absent) == rgnAbsent
+                && !absent.data,
+            "indexed key bound is explicit");
     if (state.fail)
         return rgnCallbackFailure;
     while (true) {
@@ -155,6 +171,14 @@ struct Fixture {
         parameters.maximumSpan = 128;
         parameters.maximumModels = parameters.maximumFixedJunctions = 8;
         parameters.maximumScratchBytes = parameters.maximumOutputBytes = 1 << 20;
+        parameters.hasGradient = parameters.hasNatural = 1;
+        parameters.gradientFidelity = 1;
+        parameters.gradientStep = .1;
+        parameters.maximumDisplacement = 2;
+        parameters.convergenceDistance = .01;
+        parameters.maximumGradientIterations = 4;
+        parameters.naturalMaximumDisplacement = 4;
+        parameters.maximumAccelerationError = 1e-6;
         const RgnNavigationSmoothingSelection smoothing{&parameters, passes.data(), passes.size()};
         RgnNavigationProfileComposition composition{};
         composition.common = {190, 1};
@@ -393,6 +417,10 @@ void ownership() {
     RgnSmoothingPassInfo stale{};
     require(rgnSmoothingPassRead(callback.token, &stale) == rgnStale,
             "pass expires at callback return");
+    RgnNavigationSmoothingInfo expired{};
+    require(rgnSmoothingPassSettings(callback.token, &expired) == rgnStale
+                && !expired.strategyCount,
+            "settings expire with their token");
     registry.close();
     RgnPhase phase{};
     require(rgnPlanPhase(fixture.plan, 0, &phase) == rgnReady, "plan retains no callback");

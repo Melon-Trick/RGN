@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
+#include "smoothing_callback.h"
 #include "steering_program.h"
 #include "steering_wire.h"
 #include <algorithm>
@@ -335,31 +336,6 @@ RgnNavigationSteeringInfo steeringInfo(const SteeringSettings& value) noexcept {
             result.present |= rgnNavigationSteeringSpringDistance;
             result.springPreferredDistance = *spring.preferredDistance;
         }
-    }
-    return result;
-}
-RgnNavigationSmoothingInfo smoothingInfo(const SmoothingSettings& value) noexcept {
-    RgnNavigationSmoothingInfo result{};
-    result.strategyCount = value.strategies().size();
-    result.maximumPasses = value.maximumPasses;
-    result.maximumAttempts = value.maximumAttempts;
-    result.maximumSpan = value.maximumSpan;
-    result.maximumModels = value.maximumModels;
-    result.maximumFixedJunctions = value.maximumFixedJunctions;
-    result.scratchBytes = value.maximumScratchBytes;
-    result.outputBytes = value.maximumOutputBytes;
-    if (value.gradient) {
-        result.hasGradient = 1;
-        result.maximumGradientIterations = value.gradient->maximumIterations;
-        result.gradientFidelity = value.gradient->fidelityWeight;
-        result.gradientStep = value.gradient->step;
-        result.maximumDisplacement = value.gradient->maximumDisplacement;
-        result.convergenceDistance = value.gradient->convergenceDistance;
-    }
-    if (value.natural) {
-        result.hasNatural = 1;
-        result.naturalMaximumDisplacement = value.natural->maximumDisplacement;
-        result.maximumAccelerationError = value.natural->maximumAccelerationError;
     }
     return result;
 }

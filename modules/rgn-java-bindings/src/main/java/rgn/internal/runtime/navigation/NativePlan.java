@@ -30,6 +30,8 @@ import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.smoothing.SmoothingRegistry;
+import rgn.internal.runtime.smoothing.NativeSmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
@@ -205,40 +207,64 @@ public final class NativePlan implements NavigationPlan {
         return smooth(input, OptionalLong.empty(), Objects.requireNonNull(strategy));
     }
 
+    public PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input,
+                                                   SmoothingRegistry registry) {
+        return smoothWithRegistry(input, OptionalLong.empty(), registry);
+    }
+    PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input, OptionalLong episode,
+                                            SmoothingRegistry registry) {
+        return smooth(input, episode, null, Objects.requireNonNull(registry));
+    }
     PlanSmoothing.Report smooth(PlanSmoothing.Input input, OptionalLong episode,
                                 SmoothingPass.Strategy strategy) {
+        return smooth(input, episode, strategy, null);
+    }
+    PlanSmoothing.Report smooth(PlanSmoothing.Input input, OptionalLong episode,
+                                SmoothingPass.Strategy strategy, SmoothingRegistry selected) {
         Objects.requireNonNull(input);
-        enterNative();
-        try (var call = Arena.ofConfined()) {
-            var output = RgnSmoothingReport.allocate(call);
-            var wire = SmoothingWire.write(call, input);
-            int code;
-            if (strategy == null) {
-                code = episode.isPresent()
-                           ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
-                           : RgnNative.rgnPlanSmooth(handle, wire, output);
-            } else {
-                var callback = SmoothingWire.callback(call, callbacks, strategy);
-                code =
-                    episode.isPresent()
-                        ? RgnNative.rgnSessionSmoothWithHost(handle, episode.getAsLong(), wire,
-                                                             callback, MemorySegment.NULL, output)
-                        : RgnNative.rgnPlanSmoothWithHost(handle, wire, callback,
-                                                          MemorySegment.NULL, output);
+        // Acquire before enterNative clears this plan's diagnostic. A shared
+        // registry refusal must not erase a callback cause in another plan.
+        try (var registry = selected == null ? null : NativeSmoothingRegistry.borrow(selected)) {
+            enterNative();
+            try (var call = Arena.ofConfined()) {
+                var output = RgnSmoothingReport.allocate(call);
+                var wire = SmoothingWire.write(call, input);
+                int code;
+                if (registry != null) {
+                    registry.bind(callbacks);
+                    code = episode.isPresent()
+                               ? RgnNative.rgnSessionSmoothWithRegistry(
+                                     handle, episode.getAsLong(), wire, registry.handle(), output)
+                               : RgnNative.rgnPlanSmoothWithRegistry(handle, wire,
+                                                                     registry.handle(), output);
+                } else if (strategy == null) {
+                    code =
+                        episode.isPresent()
+                            ? RgnNative.rgnSessionSmooth(handle, episode.getAsLong(), wire, output)
+                            : RgnNative.rgnPlanSmooth(handle, wire, output);
+                } else {
+                    var callback = SmoothingWire.callback(call, callbacks, strategy);
+                    code = episode.isPresent()
+                               ? RgnNative.rgnSessionSmoothWithHost(handle, episode.getAsLong(),
+                                                                    wire, callback,
+                                                                    MemorySegment.NULL, output)
+                               : RgnNative.rgnPlanSmoothWithHost(handle, wire, callback,
+                                                                 MemorySegment.NULL, output);
+                }
+                var status = NativeStatus.decode(code);
+                if (RgnSmoothingReport.hasPlanReport(output) != 0) {
+                    var planReport = RgnSmoothingReport.plan(output);
+                    report = PlanWire.readReport(
+                        NativeStatus.decode(RgnPlanReport.status(planReport)), planReport);
+                }
+                if (callbacks.failure() != null) {
+                    throw new IllegalStateException("RGN smoothing callback failed",
+                                                    callbacks.failure());
+                }
+                return SmoothingWire.read(status, output);
+            } finally {
+                leaveNative();
             }
-            var status = NativeStatus.decode(code);
-            if (RgnSmoothingReport.hasPlanReport(output) != 0) {
-                var planReport = RgnSmoothingReport.plan(output);
-                report = PlanWire.readReport(NativeStatus.decode(RgnPlanReport.status(planReport)),
-                                             planReport);
-            }
-            if (callbacks.failure() != null) {
-                throw new IllegalStateException("RGN smoothing callback failed",
-                                                callbacks.failure());
-            }
-            return SmoothingWire.read(status, output);
-        } finally {
-            leaveNative();
         }
     }
 

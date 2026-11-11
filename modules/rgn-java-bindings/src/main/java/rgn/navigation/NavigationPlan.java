@@ -5,6 +5,7 @@ import java.util.Optional;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationSections;
@@ -80,6 +81,8 @@ public interface NavigationPlan extends AutoCloseable {
     public PlanSmoothing.Report smooth(PlanSmoothing.Input input);
     /** Bind the configured HOST pass to this transaction before execution transfer. */
     public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy strategy);
+    /** Apply the profile's ordered pass keys using this synchronously borrowed registry. */
+    public PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input, SmoothingRegistry registry);
     /** Transfer this prepared plan to its single execution authority. */
     public MovementExecution admit(Revision execution);
     public Optional<PathFollowing.Guide> followingGuide();

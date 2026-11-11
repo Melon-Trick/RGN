@@ -12872,3 +12872,52 @@ header et les [décisions](architecture.md#smoothing-registry-transport). Aucune
 amélioration CPU/mémoire chiffrée ou nouvelle qualification multi-agent déduite.
 Le registre et les informations complètes de réglages de passe Java restent P41b.
 [Contrat](kernel.md#smoothing-registry-transport).
+
+
+<a id="java-smoothing-registry"></a>
+## Qualification de la façade de smoothing Java — T172 P41b
+
+Le 11 novembre : **34 invocations ciblées réussies**, 17 par OS Windows/Linux x64.
+FFM et classes main/bindingContract sont générés/compilés hors ligne avec les
+JDK/jextract 25 locaux ; aucune dépendance ou distribution téléchargée. Les
+bibliothèques et trois exécutables natifs touchés sont reconstruits dans leurs
+arbres existants. Pas de copie SDK, nouveau build tree ou campagne globale.
+
+Fichier d'arguments jextract : **61 564 octets Windows**, **61 533 Linux**, cap
+inchangé **65 536**. Les huit nouvelles entrées (registre, terminaux, réglages)
+et les deux records de registre rejoignent l'unique RgnNative de chaque OS.
+Les anciens layouts et ABI 11 sont conservés.
+
+Dix JVM par OS :
+
+- cinq SmoothingRegistryContract : composition, contracts, resources, ownership,
+  publication. Vrais callbacks distincts et builtin natif, ordre/doublons,
+  paramètres scalaires et gradient/natural exacts, erreur/cause originale,
+  surconsommation sans publication, essais explicites, copies exactes puis un de
+  moins, setup/wire/work bornés, confinement/reentrancy et tokens expirés ;
+- NaturalCubicContract, VolumeContract, SectionRequestContract,
+  ProfileCompositionContract et SourceCompositionContract chain. Ils vérifient
+  notamment les anciens callbacks, courbes physiques, profils/rapports et reprise.
+
+publication couvre Ground/Volume/mixte, plan statique ET session réparable.
+Le registre est fermé après smooth, puis les propositions sont admises et
+exécutées jusqu'aux reçus et à l'arrivée avec les intégrateurs existants.
+Les gardes d'un autre plan/registre ne peuvent pas réinitialiser les compteurs
+ou fermer des stubs encore actifs. Les snapshots copiés sont immuables et
+survivent aux tokens/owners. Aucun ordinal dense Ground n'est inventé.
+
+Sept CTests par OS : cinq smoothing-registry-* étendus pour la lecture des
+réglages/optionnels/clés et leur expiration, puis volume-contract et mixed-contract.
+Le codec déplacé est également exercé par les rapports Java de sections/profils.
+La correction du banc de réentrée est recompilée seule avec javac et revalidée
+avant la campagne Linux ; les défauts de test ne changent aucune garde native.
+
+Format C++ 22.1.8 appliqué/vérifié ; naming de quatre unités et de leurs deux
+headers via les bases Linux existantes : zéro diagnostic, **six fichiers modifiés
+couverts, aucun non parsé**, 503 autres fichiers hors scope. Les nouvelles unités
+Java et méthodes touchées sont formatées en mode Java LLVM 4/100 ; aucune source
+générée, reprise ou intégration n'est formatée. Aucun profil global ni gain CPU/
+mémoire annoncé pour ce lot de transport. Les caps logiques excluent metadata
+VM/FFM/allocateur et payloads hôtes ; aucune borne heap/RSS ne s'en déduit.
+[Contrat et audit](kernel.md#java-smoothing-registry),
+[décisions et sources](architecture.md#java-smoothing-registry).

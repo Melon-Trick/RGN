@@ -58,7 +58,7 @@ import rgn.navigation.configuration.NavigationSections.Origins;
 import rgn.navigation.configuration.NavigationSections.Report;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.configuration.NavigationSections.Sequence;
-import rgn.navigation.configuration.NavigationSections.Smoothing;
+import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
@@ -268,7 +268,7 @@ public final class NavigationSectionReportWire {
                                     RgnNavigationSteeringInfo.scratchBytes(input), composition,
                                     spring);
     }
-    private static Smoothing smoothingInfo(MemorySegment profile, boolean repair,
+    private static PlanSmoothing.Configuration smoothingInfo(MemorySegment profile, boolean repair,
                                            MemorySegment input, ReportBudget budget) {
         long count = RgnNavigationSmoothingInfo.strategyCount(input);
         if (count < 0 || count > budget.limits.maximumSmoothingPasses() ||
@@ -285,26 +285,7 @@ public final class NavigationSectionReportWire {
                 keys.add(budget.key(key));
             }
         }
-        var gradient = RgnNavigationSmoothingInfo.hasGradient(input) != 0
-                           ? Optional.of(new PlanSmoothing.Gradient(
-                                 RgnNavigationSmoothingInfo.gradientFidelity(input),
-                                 RgnNavigationSmoothingInfo.gradientStep(input),
-                                 RgnNavigationSmoothingInfo.maximumDisplacement(input),
-                                 RgnNavigationSmoothingInfo.convergenceDistance(input),
-                                 RgnNavigationSmoothingInfo.maximumGradientIterations(input)))
-                           : Optional.<PlanSmoothing.Gradient>empty();
-        var natural = RgnNavigationSmoothingInfo.hasNatural(input) != 0
-                          ? Optional.of(new PlanSmoothing.Natural(
-                                RgnNavigationSmoothingInfo.naturalMaximumDisplacement(input),
-                                RgnNavigationSmoothingInfo.maximumAccelerationError(input)))
-                          : Optional.<PlanSmoothing.Natural>empty();
-        return new Smoothing(keys, RgnNavigationSmoothingInfo.maximumPasses(input),
-                             RgnNavigationSmoothingInfo.maximumAttempts(input),
-                             RgnNavigationSmoothingInfo.maximumSpan(input),
-                             RgnNavigationSmoothingInfo.maximumModels(input),
-                             RgnNavigationSmoothingInfo.maximumFixedJunctions(input),
-                             RgnNavigationSmoothingInfo.scratchBytes(input),
-                             RgnNavigationSmoothingInfo.outputBytes(input), gradient, natural);
+        return SmoothingWire.configuration(input, keys);
     }
     private static boolean followingProgram(MemorySegment profile, boolean repair, Arena call) {
         var enabled = call.allocate(JAVA_INT);

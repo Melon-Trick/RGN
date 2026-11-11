@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+Pour P41b, générer FFM et compiler Java main/bindingContract avec les outils locaux,
+arbres existants et cap jextract inchangé. Cinq SmoothingRegistryContract
+{composition,contracts,resources,ownership,publication}, puis NaturalCubicContract,
+VolumeContract, SectionRequestContract, ProfileCompositionContract et
+SourceCompositionContract {chain} : 10 JVM par OS. Les trois domaines doivent
+exercer réellement des callbacks de registre, plans/sessions et commandes/reçus.
+Côté C++, reconstruire rgn_java et le contrat smoothing_registry ; cinq catégories
+smoothing-registry-* plus volume-contract et mixed-contract : 7 CTests par OS.
+Format épinglé et naming des seules unités C++ modifiées, non parsées explicites.
+Pas de campagne incrémentale globale, copie SDK ou nouveau build tree.
+
+
 Pour P41a, construire dans les arbres natifs existants la DLL/SO et le nouveau
 rgn_java_smoothing_registry_contract. Cinq catégories {composition,contracts,
 resources,ownership,publication} par OS. Régressions directes : rgn_java_volume_contract

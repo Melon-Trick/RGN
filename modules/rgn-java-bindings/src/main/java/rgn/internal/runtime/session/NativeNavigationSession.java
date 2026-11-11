@@ -33,6 +33,7 @@ import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
@@ -200,6 +201,10 @@ public class NativeNavigationSession implements NavigationSession {
                                        SmoothingPass.Strategy strategy) {
         return PlanAccess.smoothEpisode(plan, input, OptionalLong.of(episode),
                                         Objects.requireNonNull(strategy));
+    }
+
+    public PlanSmoothing.Report smoothWithRegistry(long episode, PlanSmoothing.Input input, SmoothingRegistry registry) {
+        return PlanAccess.smoothEpisodeWithRegistry(plan, input, OptionalLong.of(episode), Objects.requireNonNull(registry));
     }
 
     /** Publish the revision already observed by the live validator. */

@@ -5,6 +5,9 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
 import java.util.List;
+import java.util.Optional;
+import rgn.internal.ffm.RgnNavigationSmoothingInfo;
+import rgn.motion.smoothing.PlanSmoothing;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSmoothingCallback;
 import rgn.internal.ffm.RgnSmoothingInput;
@@ -117,13 +120,39 @@ public final class SmoothingWire {
     }
 
     public static Report read(Status status, MemorySegment wire) {
-        return new Report(status, RgnSmoothingReport.committed(wire) != 0,
-            RgnSmoothingReport.changed(wire) != 0, RgnSmoothingReport.work(wire),
-            RgnSmoothingReport.attempts(wire), RgnSmoothingReport.completedPasses(wire),
-            RgnSmoothingReport.peakScratchBytes(wire), RgnSmoothingReport.outputBytes(wire));
+        return new Report(
+            status, RgnSmoothingReport.committed(wire) != 0, RgnSmoothingReport.changed(wire) != 0,
+            RgnSmoothingReport.work(wire), RgnSmoothingReport.attempts(wire),
+            RgnSmoothingReport.completedPasses(wire), RgnSmoothingReport.peakScratchBytes(wire),
+            RgnSmoothingReport.outputBytes(wire));
     }
-    public static MemorySegment callback(
-        Arena call, CallbackStatus callbacks, SmoothingPass.Strategy strategy) {
+    /** One native configuration value codec shared by profile reports and callback snapshots. */
+    public static PlanSmoothing.Configuration configuration(MemorySegment input,
+                                                            List<String> keys) {
+        var gradient = RgnNavigationSmoothingInfo.hasGradient(input) != 0
+                           ? Optional.of(new PlanSmoothing.Gradient(
+                                 RgnNavigationSmoothingInfo.gradientFidelity(input),
+                                 RgnNavigationSmoothingInfo.gradientStep(input),
+                                 RgnNavigationSmoothingInfo.maximumDisplacement(input),
+                                 RgnNavigationSmoothingInfo.convergenceDistance(input),
+                                 RgnNavigationSmoothingInfo.maximumGradientIterations(input)))
+                           : Optional.<PlanSmoothing.Gradient>empty();
+        var natural = RgnNavigationSmoothingInfo.hasNatural(input) != 0
+                          ? Optional.of(new PlanSmoothing.Natural(
+                                RgnNavigationSmoothingInfo.naturalMaximumDisplacement(input),
+                                RgnNavigationSmoothingInfo.maximumAccelerationError(input)))
+                          : Optional.<PlanSmoothing.Natural>empty();
+        return new PlanSmoothing.Configuration(
+            keys, RgnNavigationSmoothingInfo.maximumPasses(input),
+            RgnNavigationSmoothingInfo.maximumAttempts(input),
+            RgnNavigationSmoothingInfo.maximumSpan(input),
+            RgnNavigationSmoothingInfo.maximumModels(input),
+            RgnNavigationSmoothingInfo.maximumFixedJunctions(input),
+            RgnNavigationSmoothingInfo.scratchBytes(input),
+            RgnNavigationSmoothingInfo.outputBytes(input), gradient, natural);
+    }
+    public static MemorySegment callback(Arena call, CallbackStatus callbacks,
+                                         SmoothingPass.Strategy strategy) {
         return RgnSmoothingCallback.allocate((user, token, available, work) -> {
             try (var borrow = Arena.ofConfined()) {
                 var result = strategy.run(new SmoothingPassHandle(token, borrow), available);

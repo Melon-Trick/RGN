@@ -6378,3 +6378,58 @@ La façade Java et les informations complètes de réglages d'une passe restent
 à raccorder/auditer dans P41b ; ce lot ne clôt ni P41 ni T172.
 [Contrat](kernel.md#smoothing-registry-transport),
 [preuves](build.md#smoothing-registry-transport).
+
+
+<a id="java-smoothing-registry"></a>
+## Façade Java du registre de smoothing — T172 P41b
+
+U05/U19/U25 demandent la composition à clés et le contrôle des passes natifs.
+P41a fournit déjà le registre C owner-thread, emprunté pendant smooth. P41b ajoute
+les stubs générés, les réglages de passe et sa façade Java, sans second moteur.
+
+Réutiliser RgnNavigationSmoothingInfo pour les paramètres scalaires. Son unique
+codec smoothingInfo sert maintenant les rapports de sections et le token de passe.
+SmoothingPassSettings/Key donnent scalaires et clés indexées immuables, sous le
+même crédit de lecture et la même durée de vie. Les vues C n'allouent pas de
+snapshot variable et ne donnent aucun quota de conversion fictif :
+maximumConfigurationBytes n'est pas un champ de SmoothingSettings C++.
+
+En Java, PlanSmoothing.Configuration devient l'unique record de ces valeurs,
+consommé par rapports et callbacks. Le record dupliqué NavigationSections.Smoothing,
+qui n'avait qu'un constructeur consommateur interne, est retiré avec son import.
+SmoothingPass.configuration(InspectionLimits) copie les valeurs sous caps explicites
+passes/clés UTF-8/wire ; pas de valeur partielle sur refus. Les clés restent
+ordonnées avec doublons, gradient/natural restent des optionnels typés. Une
+vérification de borne inférieure précède l'allocation des références : chaque clé
+native valide contient au moins un octet. Temps O(P+K), valeurs retenues O(P+K),
+temporaire O(max taille de clé) plus les contrôles FFM fixes ; metadata VM exclue.
+
+SmoothingRegistry expose ses limites de setup, add/inspect/close et rapports natifs.
+NativeSmoothingRegistry réserve la liste d'arenas avant publication C, retient un
+stub par callback accepté et ferme tout candidat refusé. Les pointeurs/user hôtes
+restent vivants jusqu'au destroy natif réussi. Un refus de close/add imbriqué ou
+de thread ne ferme aucune arena et ne réinitialise pas les compteurs observés.
+Le compteur logicalBytes garde exactement les exclusions de P41a.
+
+Le sink d'exception est installé dans un emprunt pour l'opération de plan courante,
+pas un last-error global du registre. L'emprunt précède enterNative/clearFailure :
+une réentrée refusée par un autre plan ne peut pas effacer le diagnostic en cours.
+Les callbacks HOST et enregistrés partagent SmoothingWire.callback et
+SmoothingPassHandle. Les terminaux smoothWithRegistry (statique/session) rejoignent
+l'unique NativePlan ; aucun owner de navigation ou capture de contexte ajouté.
+
+Alternatives rejetées : snapshot C alloué, second gestionnaire de passe, enum fermé
+pour clés extensibles, DTO de configuration dupliqué, sink global, surcharge
+ambiguë Strategy/Registry avec null, nouveau RgnNative ou cap jextract augmenté.
+Les calculs et validations physiques restent dans le registre C++.
+
+Sources primaires indépendantes relues avant code le 11 novembre :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI, upcalls, arenas),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(contrats et ownership),
+[ROS 2 Parameter design](https://design.ros2.org/articles/ros_parameters.html)
+(lecture cohérente et rejet par le propriétaire). Les signatures et budgets RGN
+sont nos déductions du code ; aucun nouvel algorithme de smoothing de ces travaux
+n'est importé. [Contrat](kernel.md#java-smoothing-registry),
+[preuves ciblées](build.md#java-smoothing-registry).

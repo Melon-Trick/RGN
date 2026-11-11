@@ -209,27 +209,9 @@ public record
     public record IncrementalResources(long scratchBytes, long changedStates) {}
     /** Native retained settings omit the input-only smoothing conversion byte cap. */
     public record
-        Smoothing(List<String> strategies, long maximumPasses, long maximumAttempts,
-                  long maximumSpan, long maximumModels, long maximumFixedJunctions,
-                  long scratchBytes, long outputBytes, Optional<PlanSmoothing.Gradient> gradient,
-                  Optional<PlanSmoothing.Natural> natural) {
-        public Smoothing(List<String> strategies, long maximumPasses, long maximumAttempts,
-                         long maximumSpan, long maximumModels, long maximumFixedJunctions,
-                         long scratchBytes, long outputBytes,
-                         Optional<PlanSmoothing.Gradient> gradient) {
-            this(strategies, maximumPasses, maximumAttempts, maximumSpan, maximumModels,
-                 maximumFixedJunctions, scratchBytes, outputBytes, gradient, Optional.empty());
-        }
-        public Smoothing {
-            strategies = List.copyOf(strategies);
-            Objects.requireNonNull(gradient);
-            Objects.requireNonNull(natural);
-        }
-    }
-    public record
         Configuration(Origins origins, String strategy, Checks checks, Sequence sequence,
                       Execution execution, Optional<IncrementalResources> incremental,
-                      Optional<SteeringSettings> steering, Optional<Smoothing> smoothing,
+                      Optional<SteeringSettings> steering, Optional<PlanSmoothing.Configuration> smoothing,
                       Optional<Following> following, Optional<Avoidance> steeringAvoidance,
                       Optional<SteeringChoice.Inspection> steeringChoice) {}
     public record FollowingStatistics(long candidates, long residentBytes, long peakBytes,

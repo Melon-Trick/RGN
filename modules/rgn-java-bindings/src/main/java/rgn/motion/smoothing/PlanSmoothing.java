@@ -22,15 +22,15 @@ public final class PlanSmoothing {
     public record Natural(double maximumDisplacement, double maximumAccelerationError) {}
 
     public record Gradient(double fidelityWeight, double step, double maximumDisplacement,
-        double convergenceDistance, long maximumIterations) {}
+                           double convergenceDistance, long maximumIterations) {}
 
     public record Limits(long maximumPasses, long maximumConfigurationBytes, long maximumAttempts,
-        long maximumSpan, long maximumModels, long maximumFixedJunctions, long maximumScratchBytes,
-        long maximumOutputBytes) {
+                         long maximumSpan, long maximumModels, long maximumFixedJunctions,
+                         long maximumScratchBytes, long maximumOutputBytes) {
         public Limits {
-            if (maximumPasses < 0 || maximumConfigurationBytes < 0 || maximumAttempts < 0
-                || maximumSpan < 0 || maximumModels < 0 || maximumFixedJunctions < 0
-                || maximumScratchBytes < 0 || maximumOutputBytes < 0) {
+            if (maximumPasses < 0 || maximumConfigurationBytes < 0 || maximumAttempts < 0 ||
+                maximumSpan < 0 || maximumModels < 0 || maximumFixedJunctions < 0 ||
+                maximumScratchBytes < 0 || maximumOutputBytes < 0) {
                 throw new IllegalArgumentException("Smoothing limits must be nonnegative");
             }
         }
@@ -47,7 +47,7 @@ public final class PlanSmoothing {
     }
 
     public record Settings(List<Strategy> strategies, Limits limits, Optional<Gradient> gradient,
-        Optional<Natural> natural) {
+                           Optional<Natural> natural) {
         public Settings(List<Strategy> strategies, Limits limits, Optional<Gradient> gradient) {
             this(strategies, limits, gradient, Optional.empty());
         }
@@ -55,8 +55,8 @@ public final class PlanSmoothing {
             Objects.requireNonNull(limits);
             Objects.requireNonNull(gradient);
             Objects.requireNonNull(natural);
-            if (strategies.size() > limits.maximumPasses()
-                || strategies.size() > limits.maximumConfigurationBytes() / Integer.BYTES) {
+            if (strategies.size() > limits.maximumPasses() ||
+                strategies.size() > limits.maximumConfigurationBytes() / Integer.BYTES) {
                 throw BindingFailures.inputLimit();
             }
             strategies = List.copyOf(strategies);
@@ -69,7 +69,7 @@ public final class PlanSmoothing {
     /** Model phases are zero-based. A boundary index is the phase following a protected junction. */
     public record
         Input(Revision sequence, Revision permissions, Revision output, List<Long> modelPhases,
-            List<Long> fixedJunctions, boolean allowReshape, long work, long maximumInputBytes) {
+              List<Long> fixedJunctions, boolean allowReshape, long work, long maximumInputBytes) {
         public Input {
             Objects.requireNonNull(sequence);
             Objects.requireNonNull(permissions);
@@ -85,10 +85,30 @@ public final class PlanSmoothing {
         }
     }
 
-    public record Report(Status status, boolean committed, boolean changed, long work,
-        long attempts, long completedPasses, long peakScratchBytes, long outputBytes) {}
+    /** Immutable native values. Conversion-only configuration byte caps are not native settings. */
+    public record Configuration(List<String> strategies, long maximumPasses, long maximumAttempts,
+                                long maximumSpan, long maximumModels, long maximumFixedJunctions,
+                                long scratchBytes, long outputBytes,
+                                Optional<PlanSmoothing.Gradient> gradient,
+                                Optional<PlanSmoothing.Natural> natural) {
+        public Configuration(List<String> strategies, long maximumPasses, long maximumAttempts,
+                             long maximumSpan, long maximumModels, long maximumFixedJunctions,
+                             long scratchBytes, long outputBytes,
+                             Optional<PlanSmoothing.Gradient> gradient) {
+            this(strategies, maximumPasses, maximumAttempts, maximumSpan, maximumModels,
+                 maximumFixedJunctions, scratchBytes, outputBytes, gradient, Optional.empty());
+        }
+        public Configuration {
+            strategies = List.copyOf(strategies);
+            Objects.requireNonNull(gradient);
+            Objects.requireNonNull(natural);
+        }
+    }
+    public record
+        Report(Status status, boolean committed, boolean changed, long work, long attempts,
+               long completedPasses, long peakScratchBytes, long outputBytes) {}
 
     private static boolean withinInputBytes(int models, int junctions, long bytes) {
-        return ((long) models + junctions) * Long.BYTES <= bytes;
+        return ((long)models + junctions) * Long.BYTES <= bytes;
     }
 }

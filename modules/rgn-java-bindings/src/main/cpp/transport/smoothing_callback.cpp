@@ -123,6 +123,29 @@ RgnStatus rgnSmoothingPassRead(uint64_t token, RgnSmoothingPassInfo* output) {
     });
 }
 
+RgnStatus rgnSmoothingPassSettings(uint64_t token, RgnNavigationSmoothingInfo* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    return operate(token, [&](ActivePass& scope) {
+        *output = smoothingInfo(scope.pass.settings());
+        return rgnReady;
+    });
+}
+RgnStatus rgnSmoothingPassKey(uint64_t token, uint64_t index, RgnSteeringKey* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    return operate(token, [&](ActivePass& scope) {
+        const auto keys = scope.pass.settings().strategies();
+        if (index >= keys.size())
+            return rgnAbsent;
+        const auto& key = keys[index];
+        *output = {key.data(), key.size()};
+        return rgnReady;
+    });
+}
+
 RgnStatus rgnSmoothingPassPhase(uint64_t token, uint64_t index, RgnSmoothingPhase* output) {
     if (!output)
         return rgnInvalid;

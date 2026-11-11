@@ -52,7 +52,8 @@ provenance Java sont qualifiés dans leur [lot](docs/build.md#java-repair-layers
 L'[audit P40c](docs/kernel.md#java-incremental-parity-audit) clôt le raccord
 incrémental dans ce périmètre. Le grand DSL reste ouvert ; compteur **17/22**.
 Le [registre de smoothing C](docs/build.md#smoothing-registry-transport) est qualifié
-dans son lot natif ; sa façade Java et la parité des réglages de passe restent P41b.
+dans son lot natif ; sa [façade Java et les réglages de passe](docs/build.md#java-smoothing-registry)
+sont maintenant qualifiés, sans fermeture de T172.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
@@ -188,15 +189,18 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie commandes/reçus Ground/Volume/mixte et réparation sous autorité engagée.
   Le [socle natif par couche](docs/build.md#native-repair-layers) est qualifié.
   Le [transport C par couche](docs/build.md#repair-layer-transport) est aussi qualifié
-  jusqu'aux commandes/reçus et réparations physiques. Restent la génération FFM et
-  la façade Java personnalisée,
-  le catalogue Java autonome et les sources/mesures avancées relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
+  jusqu'aux commandes/reçus et réparations physiques. La [génération et façade Java
+  incrémentale](docs/kernel.md#java-incremental-parity-audit) sont qualifiées.
+  Restent le catalogue Java autonome et les sources/mesures avancées relevées
+  dans l'audit. Ces écarts gardent le point bindings ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
   Sa [façade Java](docs/build.md#java-steering-registry), son suivi et ses
   [phases locales C/Java](docs/build.md#java-registered-steering-phases) sont
-  qualifiés dans leurs lots. Les autres familles de registres restent ouvertes.
+  qualifiés dans leurs lots. Les [recherches](docs/kernel.md#java-incremental-parity-audit)
+  et le [smoothing C/Java](docs/kernel.md#java-smoothing-registry) disposent de leurs
+  registres ; la parité globale des bindings reste ouverte.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

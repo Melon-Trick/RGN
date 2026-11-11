@@ -57,6 +57,31 @@ extern "C" RgnStatus rgnNavigationBuiltinKey(uint32_t family, uint32_t id, RgnSt
     return rgnReady;
 }
 
+RgnNavigationSmoothingInfo rgn_java::smoothingInfo(const SmoothingSettings& value) noexcept {
+    RgnNavigationSmoothingInfo result{};
+    result.strategyCount = value.strategies().size();
+    result.maximumPasses = value.maximumPasses;
+    result.maximumAttempts = value.maximumAttempts;
+    result.maximumSpan = value.maximumSpan;
+    result.maximumModels = value.maximumModels;
+    result.maximumFixedJunctions = value.maximumFixedJunctions;
+    result.scratchBytes = value.maximumScratchBytes;
+    result.outputBytes = value.maximumOutputBytes;
+    if (value.gradient) {
+        result.hasGradient = 1;
+        result.maximumGradientIterations = value.gradient->maximumIterations;
+        result.gradientFidelity = value.gradient->fidelityWeight;
+        result.gradientStep = value.gradient->step;
+        result.maximumDisplacement = value.gradient->maximumDisplacement;
+        result.convergenceDistance = value.gradient->convergenceDistance;
+    }
+    if (value.natural) {
+        result.hasNatural = 1;
+        result.naturalMaximumDisplacement = value.natural->maximumDisplacement;
+        result.maximumAccelerationError = value.natural->maximumAccelerationError;
+    }
+    return result;
+}
 RgnStatus rgn_java::configureSmoothingParameters(std::optional<SmoothingSettings>& settings,
                                                  const RgnSmoothingSettings& input) {
     if (input.reserved || input.naturalReserved || input.hasGradient > 1 || input.hasNatural > 1)
