@@ -13,17 +13,91 @@
 
 namespace {
 bool sourceApi{};
+bool registryApi{};
 void require(bool value, const char* message) {
     if (!value) {
         std::fprintf(stderr, "%s\n", message);
         std::exit(1);
     }
 }
+struct Registry {
+    RgnSteeringRegistry* handle{};
+    unsigned calls{}, fault{};
+    uint64_t token{};
+    Registry() {
+        if (registryApi)
+            open();
+    }
+    Registry(const Registry&) = delete;
+    Registry& operator=(const Registry&) = delete;
+    static RgnStatus calculate(void* user,
+                               const RgnSteeringAlgorithmInput* input,
+                               const RgnSteeringAlgorithmSettings* settings,
+                               uint64_t token,
+                               RgnSteeringAlgorithmResult* output) {
+        auto& self = *static_cast<Registry*>(user);
+        ++self.calls;
+        self.token = token;
+        require(input->epoch && input->interval > 0 && settings->maximumSpeed == 2,
+                "custom phase receives normalized observation and configured limits");
+        require(rgnSteeringRegistryDestroy(self.handle) == rgnReentrant,
+                "phase callbacks cannot retire their borrowed registry");
+        auto* untouched = reinterpret_cast<RgnPlan*>(1);
+        RgnSteeringSelectedPhaseReport nested{};
+        nested.branch = 123;
+        require(
+            rgnSteeringPrepareRegisteredPhase(nullptr,
+                                              reinterpret_cast<const RgnSteeringPhaseIntent*>(1),
+                                              nullptr,
+                                              nullptr,
+                                              &untouched,
+                                              &nested)
+                    == rgnReentrant
+                && untouched == reinterpret_cast<RgnPlan*>(1) && nested.branch == 123,
+            "registered opening refuses reentry before reading intent or outputs");
+        require(rgnSteeringAlgorithmConsume(token, 1) == rgnReady,
+                "phase calculation spends native work");
+        if (self.fault == 1)
+            (void)rgnSteeringAlgorithmConsume(token, UINT64_MAX);
+        void* scratch{};
+        (void)rgnSteeringAlgorithmAllocate(token, self.fault == 2 ? 1 << 20 : 16, 8, &scratch);
+        if (self.fault == 3)
+            throw std::runtime_error("phase algorithm failed");
+        output->velocity = {2, 0, 0};
+        output->hasVelocity = 1;
+        return rgnReady;
+    }
+    void open() {
+        require(!handle, "registry recreation is explicit after closure");
+        const RgnSteeringRegistryInput input{2, 128, 4096};
+        RgnSteeringRegistryReport report{};
+        require(rgnSteeringRegistryCreate(&input, &handle, &report) == rgnReady,
+                "phase registry setup");
+        const RgnSteeringAlgorithmDefinition algorithm{
+            this, calculate, nullptr, rgnSteeringAxisLinear, 0};
+        for (const char* name : {"host.first", "host.second"}) {
+            const RgnSteeringKey key{name, std::strlen(name)};
+            require(rgnSteeringRegistryAdd(handle, key, &algorithm, &report) == rgnReady,
+                    "phase registration");
+        }
+    }
+    void close() {
+        if (!handle)
+            return;
+        require(rgnSteeringRegistryDestroy(handle) == rgnReady,
+                "local phase does not retain registry functions");
+        handle = nullptr;
+    }
+    ~Registry() {
+        close();
+    }
+};
 struct Program {
     RgnSteeringProgram* handle{};
-    Program() {
+    explicit Program(const RgnSteeringRegistry* registry = nullptr) {
         std::array<RgnSteeringRecipe*, 2> owned{};
-        const char* names[]{"rgn.seek", "rgn.arrive"};
+        const char* names[]{registry ? "host.first" : "rgn.seek",
+                            registry ? "host.second" : "rgn.arrive"};
         for (unsigned i = 0; i < 2; ++i) {
             const RgnSteeringKey key{names[i], std::strlen(names[i])};
             RgnSteeringRecipeInput input{};
@@ -32,7 +106,8 @@ struct Program {
             input.maximumBytes = 8192;
             input.work = 10000;
             RgnSteeringRecipeReport report{};
-            require(rgnSteeringRecipeCreate(&input, &owned[i], &report) == rgnReady,
+            require(rgnSteeringRecipeCreateWithRegistry(&input, registry, &owned[i], &report)
+                        == rgnReady,
                     "phase recipe");
         }
         const RgnSteeringGuardNode node{
@@ -197,7 +272,9 @@ struct Source {
                     && !recipe->drive.data && recipe->linear.data,
                 "only selected native axes are borrowed, never a host-supplied recipe");
         require(std::string_view(recipe->linear.data, recipe->linear.bytes)
-                    == (branch ? "rgn.arrive" : "rgn.seek"),
+                    == (registryApi ? branch ? "host.second" : "host.first"
+                        : branch    ? "rgn.arrive"
+                                    : "rgn.seek"),
                 "metadata matches kernel-selected recipe");
         return acquire(user, branch, remaining, spent, issue, output);
     }
@@ -209,6 +286,7 @@ struct Source {
     }
 };
 struct Fixture {
+    Registry registry;
     Program program;
     RgnMove model{};
     RgnSteeringEpoch epoch{{22, 1}, 0};
@@ -219,7 +297,7 @@ struct Fixture {
     Source source;
     RgnObservation current{};
     RgnSteeringBoundary boundary{{26, 1}, Host::boundary};
-    explicit Fixture(bool ground) {
+    explicit Fixture(bool ground) : program(registry.handle) {
         model.model = {24, 1};
         model.speed = 12;
         model.acceleration = 32;
@@ -268,7 +346,7 @@ struct Fixture {
             profile = nullptr;
         }
     }
-    void makeProfile() {
+    void makeProfile(bool withProgram = true) {
         RgnNavigationProfileInput root{};
         root.profile = {200, 1};
         root.catalogue = {201, 1};
@@ -306,9 +384,24 @@ struct Fixture {
                                                     .options = &options,
                                                     .composition = &composition,
                                                     .common = &commonInput,
-                                                    .commonChoice = &choice};
+                                                    .commonChoice =
+                                                        withProgram ? &choice : nullptr};
         require(rgnNavigationProfileAssemble(&assembly, &profile, &report) == rgnReady,
                 "profile owns program");
+    }
+    RgnProfileSteeringPhaseInput profileInput() const {
+        RgnProfileSteeringPhaseInput fields{};
+        fields.world = input.world;
+        fields.frame = input.frame;
+        fields.execution = input.execution;
+        fields.observed = current;
+        fields.movement = {"host", 4};
+        fields.duration = input.steering.interval;
+        fields.work = input.steering.work;
+        fields.maximumKeyBytes = 128;
+        fields.maximumMovementKeyBytes = 128;
+        fields.maximumConversionBytes = 65536;
+        return fields;
     }
     RgnStatus prepare(bool retained,
                       RgnSteeringSelectedPhaseReport& report,
@@ -319,17 +412,22 @@ struct Fixture {
         const auto* data = overrideSource ? overrideSource : &observations;
         const RgnSteeringPhaseHost callbacks{Host::resolve, Host::validate, &host};
         if (profile) {
-            RgnProfileSteeringPhaseInput fields{};
-            fields.world = input.world;
-            fields.frame = input.frame;
-            fields.execution = input.execution;
-            fields.observed = current;
-            fields.movement = {"host", 4};
-            fields.duration = input.steering.interval;
-            fields.work = input.steering.work;
-            fields.maximumKeyBytes = 128;
-            fields.maximumMovementKeyBytes = 128;
-            fields.maximumConversionBytes = 65536;
+            auto fields = profileInput();
+            if (registryApi) {
+                require(!overrideSource, "registered phases use the modern source");
+                const RgnSteeringPhaseIntent intent{.registry = registry.handle,
+                                                    .source = &selectedData};
+                return rgnNavigationProfilePrepareRegisteredSteeringPhase(profile,
+                                                                          &fields,
+                                                                          &intent,
+                                                                          &callbacks,
+                                                                          nullptr,
+                                                                          nullptr,
+                                                                          retained ? &boundary
+                                                                                   : nullptr,
+                                                                          &plan,
+                                                                          &report);
+            }
             if (sourceApi && !overrideSource)
                 return rgnNavigationProfilePrepareSteeringProgramSourcePhase(profile,
                                                                              &fields,
@@ -350,6 +448,15 @@ struct Fixture {
                                                                    retained ? &boundary : nullptr,
                                                                    &plan,
                                                                    &report);
+        }
+        if (registryApi) {
+            require(!overrideSource, "registered phases use the modern source");
+            const RgnSteeringPhaseIntent intent{.registry = registry.handle,
+                                                .program = program.handle,
+                                                .source = &selectedData,
+                                                .responses = responses};
+            return rgnSteeringPrepareRegisteredPhase(
+                &input, &intent, &callbacks, retained ? &boundary : nullptr, &plan, &report);
         }
         if (sourceApi && !overrideSource)
             return rgnSteeringProgramPrepareSourcePhase(program.handle,
@@ -387,6 +494,20 @@ struct Fixture {
         if (fromProfile) {
             const RgnProfileSteeringNextPhase fields{
                 input.frame, input.execution, current.version, {"host", 4}, 1};
+            if (registryApi) {
+                const RgnSteeringPhaseIntent intent{.registry = registry.handle,
+                                                    .source = &selectedData};
+                return published(
+                    rgnSteeringContinueRegisteredProfilePhase(plan,
+                                                              &fields,
+                                                              &intent,
+                                                              &callbacks,
+                                                              nullptr,
+                                                              retained ? &proposed : nullptr,
+                                                              &command,
+                                                              &permit,
+                                                              &report));
+            }
             if (sourceApi)
                 return published(
                     rgnSteeringProgramContinueSourceProfilePhase(plan,
@@ -414,6 +535,18 @@ struct Fixture {
         fields.observationVersion = current.version;
         fields.duration = 1;
         fields.model = &model;
+        if (registryApi) {
+            const RgnSteeringPhaseIntent intent{.registry = registry.handle,
+                                                .source = &selectedData};
+            return published(rgnSteeringContinueRegisteredPhase(plan,
+                                                                &fields,
+                                                                &intent,
+                                                                &callbacks,
+                                                                retained ? &proposed : nullptr,
+                                                                &command,
+                                                                &permit,
+                                                                &report));
+        }
         if (sourceApi)
             return published(rgnSteeringProgramContinueSourcePhase(plan,
                                                                    &fields,
@@ -738,14 +871,255 @@ void continuation() {
     stale.current.source = {21, 2};
     stale.stop();
 }
+void registeredRealization() {
+    for (bool ground : {false, true})
+        for (bool profile : {false, true}) {
+            Fixture program(ground);
+            if (profile)
+                program.makeProfile();
+            RgnSteeringSelectedPhaseReport report{};
+            require(
+                program.prepare(true, report) == rgnReady && report.hasBranch && !report.branch
+                    && program.registry.calls == 1 && program.source.calls == 1,
+                "registered program uses one selected calculation under standalone/profile limits");
+            program.registry.close();
+            program.frontier();
+            program.stop();
+            for (unsigned kind = 0; kind < 4; ++kind) {
+                Fixture direct(ground);
+                if (profile)
+                    direct.makeProfile(false);
+                RgnSteeringExtendedComposition choices[2]{};
+                choices[0].axes.target.position = {8, 0, 0};
+                choices[0].linear = {"host.first", 10};
+                choices[1] = choices[0];
+                choices[1].linear = {"host.second", 11};
+                const RgnSteeringCondition condition{rgnSteeringSupportAny, 1, .5};
+                const RgnSteeringSelection selection{&condition, choices, 1, 2, 1};
+                const RgnSteeringGuardNode node{0, 1, condition, rgnSteeringGuardPredicate, 0};
+                const RgnSteeringGuardSelection guards{&node, choices, 1, 2, 1, 1, 1};
+                RgnSteeringRecipe* recipe{};
+                RgnSteeringPhaseIntent intent{.registry = direct.registry.handle};
+                if (kind < 2)
+                    intent.composition = &choices[0];
+                if (kind == 1) {
+                    const RgnSteeringRecipeInput setup{.linear = &choices[0].linear,
+                                                       .maximumKeyBytes = 128,
+                                                       .maximumBytes = 8192,
+                                                       .work = 4096};
+                    RgnSteeringRecipeReport built{};
+                    require(rgnSteeringRecipeCreateWithRegistry(
+                                &setup, direct.registry.handle, &recipe, &built)
+                                == rgnReady,
+                            "registered phase recipe");
+                    intent.recipe = recipe;
+                    choices[0].linear = {};
+                }
+                if (kind == 2)
+                    intent.selection = &selection;
+                if (kind == 3)
+                    intent.guards = &guards;
+                const RgnSteeringPhaseHost host{Host::resolve, Host::validate, &direct.host};
+                auto fields = direct.profileInput();
+                const auto status =
+                    profile ? rgnNavigationProfilePrepareRegisteredSteeringPhase(direct.profile,
+                                                                                 &fields,
+                                                                                 &intent,
+                                                                                 &host,
+                                                                                 nullptr,
+                                                                                 nullptr,
+                                                                                 &direct.boundary,
+                                                                                 &direct.plan,
+                                                                                 &report)
+                            : rgnSteeringPrepareRegisteredPhase(&direct.input,
+                                                                &intent,
+                                                                &host,
+                                                                &direct.boundary,
+                                                                &direct.plan,
+                                                                &report);
+                require(status == rgnReady && direct.registry.calls == 1
+                            && direct.host.resolves == 1 && direct.host.validates == 1
+                            && direct.host.terminal.velocity.x == 2,
+                        "composition/recipe/selection/guard use the same registered physical path");
+                if (kind >= 2)
+                    require(report.hasBranch && !report.branch, "selected branch retained");
+                if (recipe)
+                    require(rgnSteeringRecipeDestroy(recipe) == rgnReady,
+                            "retire recipe data handle");
+                direct.registry.close();
+                direct.frontier();
+                direct.stop();
+            }
+        }
+}
+void registeredValidity() {
+    Fixture fixture(true);
+    RgnSteeringExtendedComposition composition{};
+    composition.linear = {"host.first", 10};
+    const RgnSteeringPhaseHost host{Host::resolve, Host::validate, &fixture.host};
+    RgnSteeringSelectedPhaseReport report{};
+    const double response = .5;
+    const RgnSteeringResponseSettings responses{nullptr, &response, nullptr};
+    auto source = fixture.source.data();
+    for (unsigned fault = 0; fault < 5; ++fault) {
+        RgnSteeringPhaseIntent intent{.registry = fixture.registry.handle,
+                                      .composition = &composition};
+        if (fault == 0)
+            intent.registry = nullptr;
+        if (fault == 1)
+            intent.source = &source;
+        if (fault == 2) {
+            intent.composition = nullptr;
+            intent.source = &source;
+        }
+        if (fault == 3)
+            intent.program = fixture.program.handle;
+        if (fault == 4)
+            intent.responses = &responses;
+        require(rgnSteeringPrepareRegisteredPhase(
+                    &fixture.input, &intent, &host, nullptr, &fixture.plan, &report)
+                        == rgnInvalid
+                    && !fixture.plan && !fixture.registry.calls,
+                "incoherent registered intent is refused before calculation or publication");
+    }
+    require(
+        rgnSteeringPreparePhase(&fixture.input, &composition, &host, &fixture.plan, &report.phase)
+                != rgnReady
+            && !fixture.plan && !fixture.registry.calls,
+        "legacy phase never selects a registered strategy implicitly");
+    Fixture blocked(true);
+    blocked.host.blocked = true;
+    require(blocked.prepare(false, report) == rgnCollision && !blocked.plan
+                && blocked.registry.calls == 1 && blocked.host.validates == 1,
+            "registered preference cannot bypass physical body refusal");
+    Fixture stale(false);
+    ++stale.input.observedSource.revision;
+    require(stale.prepare(false, report) == rgnStale && !stale.registry.calls
+                && !stale.source.calls,
+            "stale world refused before source and registered function");
+}
+void registeredOwnership() {
+    for (bool profile : {false, true}) {
+        Fixture fixture(false);
+        if (profile)
+            fixture.makeProfile();
+        RgnSteeringSelectedPhaseReport report{};
+        require(fixture.prepare(true, report) == rgnReady, "borrowed registry opening");
+        uint64_t remaining{1};
+        require(rgnSteeringAlgorithmRemaining(fixture.registry.token, &remaining) == rgnStale
+                    && !remaining,
+                "local algorithm token expires at return");
+        fixture.registry.close();
+        fixture.program.close();
+        fixture.source.program = nullptr;
+        fixture.closeProfile();
+        fixture.frontier();
+        fixture.registry.open();
+        std::thread other([&] {
+            RgnExecutionCommand command{};
+            RgnRevision permit{};
+            RgnSteeringSelectedPhaseReport refused{};
+            require(fixture.next(profile, true, command, permit, refused) == rgnWrongThread,
+                    "registry and local owner remain thread-confined");
+        });
+        other.join();
+        RgnExecutionCommand command{};
+        RgnRevision permit{};
+        require(fixture.next(profile, true, command, permit, report) == rgnReady
+                    && fixture.registry.calls == 2 && report.branch == 1,
+                "new registry computes continuation after original registry/profile handles close");
+        fixture.registry.close();
+        fixture.acknowledge(command, &fixture.boundary.permit);
+        fixture.stop();
+    }
+}
+void registeredResources() {
+    for (unsigned fault = 1; fault <= 3; ++fault) {
+        Fixture fixture(true);
+        fixture.registry.fault = fault;
+        RgnSteeringSelectedPhaseReport report{};
+        const auto expected = fault == 1   ? rgnWorkLimit
+                              : fault == 2 ? rgnMemoryLimit
+                                           : rgnCallbackFailure;
+        require(
+            fixture.prepare(false, report) == expected && !fixture.plan
+                && fixture.registry.calls == 1 && !fixture.host.resolves && !fixture.host.validates,
+            "ignored registry work/scratch refusal or exception cannot create physical authority");
+    }
+    Fixture fixture(false);
+    RgnSteeringSelectedPhaseReport report{};
+    require(fixture.prepare(true, report) == rgnReady, "registered continuation resource witness");
+    const auto first = report.phase.work;
+    fixture.frontier();
+    fixture.registry.fault = 1;
+    RgnExecutionCommand command{};
+    RgnRevision permit{};
+    require(fixture.next(false, true, command, permit, report) == rgnWorkLimit && !command.sequence
+                && report.phase.execution.interruptionRequested && report.phase.work >= first
+                && report.phase.work <= fixture.input.steering.work,
+            "continuation keeps original grant and requests observed stop on calculation refusal");
+    fixture.observeStop();
+}
+void registeredContinuation() {
+    for (bool ground : {false, true})
+        for (bool profile : {false, true})
+            for (bool refused : {false, true}) {
+                Fixture fixture(ground);
+                if (profile)
+                    fixture.makeProfile();
+                RgnSteeringSelectedPhaseReport report{};
+                require(fixture.prepare(true, report) == rgnReady, "registered opening");
+                const auto first = report.phase.work;
+                fixture.frontier();
+                if (refused)
+                    fixture.host.blocked = true;
+                RgnExecutionCommand command{};
+                RgnRevision permit{};
+                const auto status = fixture.next(profile, true, command, permit, report);
+                require(fixture.registry.calls == 2 && fixture.source.calls == 2 && report.hasBranch
+                            && report.branch == 1 && report.phase.work > first
+                            && report.phase.work <= fixture.input.steering.work,
+                        "registered continuation selects once and charges the existing grant");
+                if (refused) {
+                    require(status == rgnCollision && !command.sequence
+                                && report.phase.execution.interruptionRequested,
+                            "body refusal retains authority for observed braking");
+                    fixture.observeStop();
+                } else {
+                    require(status == rgnReady && command.kind == rgnCommandTransition
+                                && command.execution.identity == fixture.input.execution.identity
+                                && command.execution.revision == fixture.input.execution.revision,
+                            "registered transition keeps the sole physical authority");
+                    fixture.acknowledge(command, &fixture.boundary.permit);
+                    fixture.stop();
+                }
+            }
+}
 } // namespace
 int main(int argc, char** argv) {
     require(argc == 2 || argc == 3, "choose programme phase category and optional source API");
     if (argc == 3) {
-        require(std::string_view(argv[2]) == "source", "known source API");
-        sourceApi = true;
+        const std::string_view api(argv[2]);
+        require(api == "source" || api == "registry", "known source/registry API");
+        sourceApi = api == "source";
+        registryApi = api == "registry";
     }
     const std::string_view name(argv[1]);
+    if (registryApi) {
+        if (name == "realization")
+            registeredRealization();
+        else if (name == "validity")
+            registeredValidity();
+        else if (name == "ownership")
+            registeredOwnership();
+        else if (name == "resources")
+            registeredResources();
+        else if (name == "continuation")
+            registeredContinuation();
+        else
+            require(false, "unknown registered phase category");
+        return 0;
+    }
     if (name == "realization")
         realization();
     else if (name == "validity")

@@ -14306,3 +14306,30 @@ explicites ; aucune seconde autorité Java n'est ajoutée.
 Le raccord des registres aux phases locales de `SteeringPhase` reste
 ouvert, ainsi que les autres écarts du backlog global. [Décisions](architecture.md#java-following-registry),
 [qualification et limites](build.md#java-following-registry).
+
+
+<a id="c-registered-steering-phases"></a>
+## Phases locales avec registre personnalisé C — T172 P38b.3b
+
+Les entrées rgnSteeringPrepareRegisteredPhase,
+rgnNavigationProfilePrepareRegisteredSteeringPhase,
+rgnSteeringContinueRegisteredPhase et
+rgnSteeringContinueRegisteredProfilePhase adaptent RgnSteeringPhaseIntent
+aux helpers existants. Registre requis, exactement une composition, sélection,
+garde ou source ; recette optionnelle seulement avec composition.
+L'ouverture standalone par source exige aussi le programme. Profils et
+continuations réutilisent le programme retenu, sans substitution de réponses.
+
+Chaque opération emprunte les fonctions jusqu'à son retour. Le registre peut
+ensuite fermer : MovementExecution possède déjà le modèle et les valeurs
+préparées. Une continuation fournit explicitement son registre, éventuellement
+un autre owner compatible, sans nouveau grant. Elle garde la même autorité et
+publie seulement une proposition ; le reçu confirme tout effet. Une préférence
+ne remplace ni le resolver physique ni la validation de trajectoire.
+
+Les anciennes fonctions restent intégrées. Une fermeture dans un callback
+est refusée et les jetons/scratch ne survivent pas au calcul. Les épuisements
+ignorés restent des refus ; une continuation refusée demande l'interruption
+sans libérer l'autorité avant son reçu d'arrêt. [Décisions et limites](architecture.md#c-registered-steering-phases),
+[qualification](build.md#c-registered-steering-phases). Cette tranche C seule
+ne qualifie pas la façade Java personnalisée des phases.

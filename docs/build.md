@@ -11626,3 +11626,35 @@ les autres obligations du backlog global **17/22**. Aucun gain de débit,
 RSS total ou campagne Studio complète n'est déduit de ce lot.
 [Décisions et sources](architecture.md#java-following-registry),
 [contrat](kernel.md#java-following-registry).
+
+
+<a id="c-registered-steering-phases"></a>
+## Qualification du registre dans les phases C — T172 P38b.3b
+
+Le 11 novembre 2026, construction des six cibles concernées dans les arbres
+Windows/MinGW et Linux existants. **37/37 tests CTest par OS**, comprenant
+les cinq nouveaux rgn.java-steering-registered-phase-* : realization,
+validity, ownership, resources et continuation. Les 32 régressions concernent
+les programmes/phases historiques, sources modernes, profils à programme,
+recettes, registres et le contrat simple de phase. Aucun ancien binaire de
+phase substitué à la cible reconstruite.
+
+Le nouveau lot vérifie Ground/Volume, seul/profil, intent direct, recette,
+sélection, garde et acquisition conditionnelle. Les callbacks sont réellement
+appelés ; les valeurs préparées continuent à vivre après fermeture du registre,
+de la recette/programme et du profil. La continuation choisit de nouveau un
+registre, garde l'identité d'exécution et consomme le grant restant. Refus sur
+combinaisons incohérentes, source périmée, corps bloqué, mauvais thread,
+réentrance, quotas ignorés et exception C++ ; arrêt observé après refus.
+
+Portée : fixture C de protocole/ABI. Ses reçus utilisent les références natives ;
+elle ne qualifie pas à elle seule un actionneur physique indépendant, Studio,
+Paper, tous les modes de steering ou la façade Java personnalisée. Cette
+qualification physique indépendante appartient au raccord JVM suivant.
+
+Format épinglé 22.1.8 : 490 fichiers possédés, aucun à formater après write/check.
+Nommage sur les deux unités modifiées et leur header consommé : trois fichiers
+couverts, zéro non analysé et zéro diagnostic ; 487 autres fichiers hors audit.
+Aucun nouveau build tree, copie SDK ou profil produit. Aucun gain de performance
+annoncé. [Contrat](kernel.md#c-registered-steering-phases),
+[choix sourcés](architecture.md#c-registered-steering-phases).

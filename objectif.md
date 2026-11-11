@@ -80,6 +80,68 @@ réutiliser sans nouveau runner ni protocole d'exécution parallèle.
 
 #### Contraintes et références
 
+Décision P38b.3b.2, avant façade Java : les quatre valeurs Request,
+ProfileRequest, NextPhase et ProfileNextPhase portent une sélection
+Optional<SteeringRegistry>, absente par défaut, et usingRegistry produit
+une copie. Les anciens constructeurs délèguent au choix intégré ; les
+transformations withIntent/withResponses conservent le choix explicite.
+Les terminaux existants de recette/programme/profil restent les mêmes.
+Le registre est emprunté pour l'opération complète et ses décodages,
+puis libéré ; ni la phase ni la recette ne retiennent ses stubs.
+Chaque continuation choisit son registre à nouveau. Un registre fermé
+explicitement sélectionné reste une erreur, sans repli intégré.
+
+Alternatives : surcharges de tous les terminaux (matrice répétée),
+registre stocké sur la phase (durée inutile et choix implicite), wrapper
+récursif autour de l'intent (mélange politique/observations). La valeur
+optionnelle reprend le contrat du suivi Java, sans nouvelle autorité.
+Limite de compatibilité : les anciens appels de constructeurs restent
+disponibles, mais l'arité des record patterns change. RGN n'est pas une
+release SDK stable ; documenter cette limite. Adapter un choix est O(1),
+hors encodage des données, VM, calculs et physique. Les trois références
+ci-dessous ont été relues : RAII pour la portée, Linker pour la durée
+des stubs et la capture des exceptions, AIP-180 pour distinguer
+compatibilités source, transport et sémantique. AIP-180 traite surtout
+des APIs réseau ; son application aux records Java est une analogie,
+pas une preuve de compatibilité binaire.
+
+Décision P38b.3b.1, avant code : `NavigationBuilder::buildSteeringExecution`
+et `continueSteeringExecution` utilisent le registre uniquement dans
+`prepareSteeringPhase`. L'exécution conserve modèle/candidat/monde et
+valeurs de configuration, pas les fonctions du registre. Emprunter donc
+le handle pendant chaque appel complet ; aucune détention longue comme
+dans le suivi. Une fermeture après préparation ne retire pas le modèle
+physique ; une continuation choisit son registre explicitement.
+
+Ajouter un record C de sélection de phase : registre, recette/programme
+optionnels, composition/sélection/gardes ou source à la demande, réponses
+fixes optionnelles. Quatre entrées additives couvrent préparer/continuer,
+seul/sous profil. Elles empruntent les handles et délèguent aux deux
+helpers partagés existants, paramétrés par la référence au registre.
+La source d'observation moderne est retenue ; pas d'ajout du vieux tableau
+de callbacks au nouveau record. Les anciens symboles restent intégrés.
+
+Refuser les combinaisons incohérentes, pas les ignorer : exactement un
+intent ; recette seulement avec composition ; programme explicite
+seulement à l'ouverture autonome avec source ; aucun remplacement du
+programme ou des réponses physiques en continuation/sous profil.
+Les réponses non-programme sont limitées au spring déjà accepté.
+Les profils/continuations gardent leurs choix possédés et leurs quotas.
+
+Alternatives : matrice de wrappers par type de recette/mode (surface
+répétée), registre ambiant (sélection cachée), capture persistante dans
+la phase (dépendance inutile), mélange de deux inputs physiques dans
+une seule entrée C (préconditions moins lisibles). Le record et son
+adaptation sont O(1) ; conversion de clés, calcul, host/VM et physique
+restent séparés, sans gain mesuré annoncé. ABI 11 ne change pas ses
+records/signatures précédents. La génération de ce nouveau layout est
+locale, puis sa façade Java sera qualifiée sur les appels réels.
+
+Les trois travaux ci-dessous ont été relus pour cette décision : RAII
+justifie la portée, Linker la correspondance ABI/durée des stubs, AIP-180
+les ajouts sans changer les anciennes entrées. Ils ne prouvent ni les
+comptes mémoire ni la sûreté des transitions : tests ciblés requis.
+
 Le noyau conserve les calculs, validations d'axes et régulations. Java
 fournit ses extensions hôtes et adapte les valeurs ; aucune copie d'un
 mode intégré. Une sélection explicite fermée reste une erreur. Les

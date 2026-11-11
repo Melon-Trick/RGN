@@ -4983,3 +4983,48 @@ d'appels concurrents depuis plusieurs threads. Les mêmes fonctions C++
 et l'unique autorité native produisent les commandes et valident les
 reçus. Les phases physiques locales restent un raccord distinct à faire.
 [Contrat](kernel.md#java-following-registry), [preuves](build.md#java-following-registry).
+
+
+<a id="c-registered-steering-phases"></a>
+## Registre explicite des phases physiques C — T172 P38b.3b
+
+U25 demande de substituer les fonctions de steering natives dans les mêmes
+services physiques. Les deux helpers de steering_phase.cpp reçoivent maintenant
+le registre explicite ; préparation/continuation sous profil les réutilisent.
+Le calcul demeure dans NavigationBuilder::prepareSteeringPhase. Les entrées
+historiques choisissent toujours le registre intégré.
+
+RgnSteeringPhaseIntent rassemble huit pointeurs empruntés : registre,
+recette/programme optionnels, composition/sélection/gardes ou source, réponses
+fixes optionnelles. Quatre entrées additives couvrent ouvrir/continuer,
+seul/sous profil. Exactement un intent est requis ; le programme explicite
+n'est accepté qu'à l'ouverture autonome avec source. Une recette exige des
+observations directes. Profils et continuations conservent leurs choix physiques.
+Les réponses standalone sans programme sont limitées au spring existant.
+
+La phase préparée conserve les valeurs et le modèle, pas le registre : son
+emprunt couvre l'opération complète uniquement. Fermer le registre après ce
+calcul ne détruit pas l'exécution ; la continuation choisit de nouveau ses
+fonctions. Cette portée diffère du suivi admis, qui retient sa politique.
+Réentrance refusée avant de toucher les inputs/outputs ; confinement,
+quotas d'origine et autorité observée restent ceux des propriétaires existants.
+L'adaptation de ces vues est O(1), hors clés/données, calcul et physique.
+
+Alternatives écartées : wrappers par mode (matrice de surface), registre
+ambiant (choix caché), registre capturé durablement par phase (dépendance
+inutile), combinaison de deux inputs physiques dans une seule signature
+(préconditions peu lisibles). Aucune promesse de gain mesuré. ABI 11 conserve
+ses anciens records et signatures ; le nouveau record ne les agrandit pas.
+
+Trois sources indépendantes relues avant implémentation :
+
+- [C++ Core Guidelines, R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  emprunt borné par les opérations, sans prouver le protocole d'exécution.
+- [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  correspondance ABI et stubs vivants durant tout usage natif ; le raccord
+  de façade Java reste à qualifier séparément du contrat C.
+- [Google AIP-180](https://google.aip.dev/180) : distinguer compatibilités
+  source, transport et sémantique. Ses exemples réseau ne prouvent pas l'ABI C.
+
+[Contrat](kernel.md#c-registered-steering-phases),
+[preuves ciblées](build.md#c-registered-steering-phases).

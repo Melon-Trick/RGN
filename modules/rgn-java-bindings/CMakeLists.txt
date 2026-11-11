@@ -215,6 +215,8 @@ if(BUILD_TESTING)
             COMMAND rgn_java_steering_program_phase_contract "${category}")
         add_test(NAME "rgn.java-steering-data-source-phase-${category}"
             COMMAND rgn_java_steering_program_phase_contract "${category}" source)
+        add_test(NAME "rgn.java-steering-registered-phase-${category}"
+            COMMAND rgn_java_steering_program_phase_contract "${category}" registry)
     endforeach()
     add_executable(rgn_java_profile_steering_program_contract src/test/cpp/profile_steering_program_contract.cpp)
     target_compile_features(rgn_java_profile_steering_program_contract PRIVATE cxx_std_20)

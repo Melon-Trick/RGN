@@ -4176,6 +4176,56 @@ RGN_JAVA_API RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan*,
                                                      const RgnSteeringRegistry*,
                                                      RgnFollowingAdmissionReport*);
 
+/* Borrowed for one local-phase operation. Exactly one of composition,
+ * selection, guards or source is present. A recipe requires composition.
+ * A standalone program opening requires program + source; profiles and
+ * continuations use their retained choice and reject program/responses.
+ * Non-program standalone responses may only provide spring. No registry
+ * functions are retained by the prepared phase or its execution. */
+typedef struct RgnSteeringPhaseIntent {
+    const RgnSteeringRegistry* registry;
+    const RgnSteeringRecipe* recipe;
+    const RgnSteeringProgram* program;
+    const RgnSteeringExtendedComposition* composition;
+    const RgnSteeringSelection* selection;
+    const RgnSteeringGuardSelection* guards;
+    const RgnSteeringDataSource* source;
+    const RgnSteeringResponseSettings* responses;
+} RgnSteeringPhaseIntent;
+RGN_JAVA_API RgnStatus rgnSteeringPrepareRegisteredPhase(const RgnSteeringPhaseInput*,
+                                                         const RgnSteeringPhaseIntent*,
+                                                         const RgnSteeringPhaseHost*,
+                                                         const RgnSteeringBoundary*,
+                                                         RgnPlan**,
+                                                         RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus
+rgnNavigationProfilePrepareRegisteredSteeringPhase(const RgnNavigationProfile*,
+                                                   const RgnProfileSteeringPhaseInput*,
+                                                   const RgnSteeringPhaseIntent*,
+                                                   const RgnSteeringPhaseHost*,
+                                                   const RgnSnapshotPoseHost*,
+                                                   const RgnAvoidanceAttempt*,
+                                                   const RgnSteeringBoundary*,
+                                                   RgnPlan**,
+                                                   RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus rgnSteeringContinueRegisteredPhase(RgnPlan*,
+                                                          const RgnSteeringNextPhase*,
+                                                          const RgnSteeringPhaseIntent*,
+                                                          const RgnSteeringPhaseHost*,
+                                                          const RgnSteeringBoundary*,
+                                                          RgnExecutionCommand*,
+                                                          RgnRevision*,
+                                                          RgnSteeringSelectedPhaseReport*);
+RGN_JAVA_API RgnStatus rgnSteeringContinueRegisteredProfilePhase(RgnPlan*,
+                                                                 const RgnProfileSteeringNextPhase*,
+                                                                 const RgnSteeringPhaseIntent*,
+                                                                 const RgnSteeringPhaseHost*,
+                                                                 const RgnAvoidanceAttempt*,
+                                                                 const RgnSteeringBoundary*,
+                                                                 RgnExecutionCommand*,
+                                                                 RgnRevision*,
+                                                                 RgnSteeringSelectedPhaseReport*);
+
 #ifdef __cplusplus
 }
 #endif
