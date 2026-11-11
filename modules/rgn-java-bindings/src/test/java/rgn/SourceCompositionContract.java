@@ -43,6 +43,7 @@ import rgn.movement.State;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
@@ -888,6 +889,7 @@ public final class SourceCompositionContract {
     private static NavigationProfile chainProfile() {
         try (var program = chainProgram()) {
             return profile(42, Optional.empty(), null, builder -> builder
+                .requestPolicy(NavigationSections.Policy.allow(NavigationSections.Section.FOLLOWING))
                 .routing().domains(Domain.GROUND, Domain.VOLUME).end()
                 .smoothing(new PlanSmoothing.Parameters(
                     new PlanSmoothing.Limits(2, 1024, 64, 16, 4, 16, 1 << 20, 1 << 20),
@@ -903,7 +905,7 @@ public final class SourceCompositionContract {
                 .following(new ProfileFollowing.Parameters(
                     1, 64, new ProfileFollowing.Limits(2, 4, 8, 3, 128, 65536, 65536),
                     Optional.empty()))
-                .linear("rgn.seek").weights(List.of(1., .5, 0.)).guideRecovery(4).end()
+                .useSteeringProgram().weights(List.of(1., .5, 0.)).guideRecovery(4).end()
                 .execution(new NavigationSections.Execution(1e-6, 1e-6, 1e-6, .125, 65536))
                 .recovery(new NavigationRecovery(
                     Optional.of(new NavigationRecovery.DeviationLimits(.01, .01)),
@@ -1063,6 +1065,19 @@ public final class SourceCompositionContract {
     private static void chain() {
         try (var profile = chainProfile()) {
             verifyChainProgram(profile);
+            var following = new NavigationSections.Following(
+                Optional.empty(), List.of(1., 0.), 1, 64, 2, 4, 8, 2, 128,
+                65536, 65536, 4, Optional.empty(), Optional.empty(), true);
+            try (var request = profile.forRequest(
+                     new NavigationRequest(new Revision(205, 1), Optional.of(new Revision(206, 1)),
+                                           Optional.empty(), OptionalLong.empty()),
+                     NavigationSections.builder().following(following).build(),
+                     SectionRequestContract.LIMITS)) {
+                var report = request.sectionRequestReport().orElseThrow();
+                require(report.configuration().orElseThrow().following().orElseThrow().equals(following)
+                            && report.repair().orElseThrow().following().orElseThrow().equals(following),
+                        "native inspection preserves conditional following in both snapshots");
+            }
             for (boolean disturb : List.of(false, true)) {
                 var host = new Host();
                 try (var context = NavigationContext.composition(setup(host), LIMITS);
@@ -1074,6 +1089,8 @@ public final class SourceCompositionContract {
                     ready(session);
                     var world = disturb ? WORLD : repairChain(session, host);
                     var authority = new Revision(81, 1);
+                    require(!session.admit(authority, WORK).committed(),
+                            "raw admission cannot bypass the selected program");
                     followChain(session, authority);
                     driveChain(session, world, authority, disturb);
                 }

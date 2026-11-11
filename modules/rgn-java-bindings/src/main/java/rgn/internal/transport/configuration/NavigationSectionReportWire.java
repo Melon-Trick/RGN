@@ -30,6 +30,7 @@ import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.transport.steering.SteeringProgramWire;
 import rgn.motion.steering.SteeringChoice;
 import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.steering.SteeringWire;
@@ -194,7 +195,8 @@ public final class NavigationSectionReportWire {
                         : Optional.empty(),
                     origin.present().contains(Section.FOLLOWING)
                         ? Optional.of(
-                              followingInfo(RgnNavigationSectionInfo.following(input), budget))
+                              followingInfo(RgnNavigationSectionInfo.following(input), budget,
+                                            followingProgram(profile, repair, call)))
                         : Optional.empty(),
                     origin.present().contains(Section.STEERING_AVOIDANCE)
                         ? Optional.of(
@@ -304,7 +306,17 @@ public final class NavigationSectionReportWire {
                              RgnNavigationSmoothingInfo.scratchBytes(input),
                              RgnNavigationSmoothingInfo.outputBytes(input), gradient, natural);
     }
-    private static Following followingInfo(MemorySegment input, ReportBudget budget) {
+    private static boolean followingProgram(MemorySegment profile, boolean repair, Arena call) {
+        var enabled = call.allocate(JAVA_INT);
+        var status = NativeStatus.decode(
+            RgnNative.rgnNavigationProfileFollowingProgram(profile, repair ? 1 : 0, enabled));
+        if (status != Status.READY)
+            throw new SteeringWire.Failure(status, Issue.NONE);
+        return enabled.get(JAVA_INT, 0) != 0;
+    }
+
+    private static Following followingInfo(MemorySegment input, ReportBudget budget,
+                                           boolean useSteeringProgram) {
         String strategy = budget.key(RgnNavigationFollowingInfo.strategy(input));
         long count = RgnNavigationFollowingInfo.weightCount(input);
         if (count < 0 || count > budget.limits.movement().navigation().followingCandidates() ||
@@ -362,7 +374,7 @@ public final class NavigationSectionReportWire {
             RgnNavigationFollowingInfo.maximumRecoveryPhases(input), axes,
             RgnNavigationFollowingInfo.hasAvoidance(input) != 0
                 ? Optional.of(avoidanceInfo(RgnNavigationFollowingInfo.avoidance(input)))
-                : Optional.empty());
+                : Optional.empty(), useSteeringProgram);
     }
     private static Avoidance avoidanceInfo(MemorySegment input) {
         var settings = RgnNavigationAvoidance.settings(input);

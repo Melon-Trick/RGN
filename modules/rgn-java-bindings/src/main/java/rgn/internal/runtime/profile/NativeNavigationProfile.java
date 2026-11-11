@@ -42,6 +42,7 @@ import rgn.internal.transport.profile.ProfileCompositionWire;
 import rgn.internal.transport.steering.NativeSteeringPhase;
 import rgn.internal.transport.steering.NativeSteeringChoice;
 import rgn.internal.ffm.RgnNavigationProfileAssembly;
+import rgn.internal.ffm.RgnNavigationProfilePolicies;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.steering.SteeringPhase;
@@ -328,8 +329,15 @@ public final class NativeNavigationProfile implements NavigationProfile {
             int code;
             int commonDomains = composition == null ? 0 : composition.commonRoutingDomains();
             int profileDomains = composition == null ? 0 : composition.routingDomains();
+            int programLayers =
+                (composition != null && usesFollowingProgram(composition.common())
+                     ? RgnNative.rgnFollowingProgramCommon() : 0) |
+                (usesFollowingProgram(configuration)
+                     ? RgnNative.rgnFollowingProgramProfile() : 0) |
+                (compositionInput != null && usesFollowingProgram(compositionInput.additions())
+                     ? RgnNative.rgnFollowingProgramComposition() : 0);
             boolean routing = commonDomains != 0 || profileDomains != 0;
-            if (modelCount == 0 && !routing) {
+            if (modelCount == 0 && !routing && programLayers == 0) {
                 code = RgnNative.rgnNavigationProfileAssembleWithGravityTransfers(
                     assembly, transfers, transferCount, result, nativeReport);
             } else {
@@ -341,11 +349,20 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     RgnProfileMovementExtensions.transferCount(extensions, transferCount);
                     RgnProfileMovementExtensions.modelCount(extensions, modelCount);
                 }
-                code = routing
-                    ? RgnNative.rgnNavigationProfileAssembleWithRoutingDomains(
-                        assembly, extensions, commonDomains, profileDomains, result, nativeReport)
-                    : RgnNative.rgnNavigationProfileAssembleWithMovementModels(
+                if (programLayers != 0) {
+                    var selection = RgnNavigationProfilePolicies.allocate(wire);
+                    RgnNavigationProfilePolicies.commonDomains(selection, commonDomains);
+                    RgnNavigationProfilePolicies.profileDomains(selection, profileDomains);
+                    RgnNavigationProfilePolicies.followingProgramLayers(selection, programLayers);
+                    code = RgnNative.rgnNavigationProfileAssembleWithPolicies(
+                        assembly, extensions, selection, result, nativeReport);
+                } else if (routing) {
+                    code = RgnNative.rgnNavigationProfileAssembleWithRoutingDomains(
+                        assembly, extensions, commonDomains, profileDomains, result, nativeReport);
+                } else {
+                    code = RgnNative.rgnNavigationProfileAssembleWithMovementModels(
                         assembly, extensions, result, nativeReport);
+                }
             }
             var handle = result.get(ADDRESS, 0);
             try {
@@ -441,6 +458,11 @@ public final class NativeNavigationProfile implements NavigationProfile {
         return forSections(request, sections, Objects.requireNonNull(movements), limits);
     }
 
+    private static boolean usesFollowingProgram(NavigationSections sections) {
+        return sections != null && sections.following().filter(value -> value.useSteeringProgram())
+                                       .isPresent();
+    }
+
     private NavigationProfile forSections(NavigationRequest request, NavigationSections sections,
                                           MovementRequest movements,
                                           NavigationSections.Limits limits) {
@@ -469,9 +491,10 @@ public final class NativeNavigationProfile implements NavigationProfile {
                               movements, limits.movement());
                 var output = call.allocate(ADDRESS);
                 var report = RgnNavigationSectionReport.allocate(call);
-                int code = RgnNative.rgnNavigationProfileResolveSectionsWithChoice(
+                int code = RgnNative.rgnNavigationProfileResolveSectionsWithPolicies(
                     handle, NavigationRequestWire.request(call, request), input, movementInput,
-                    NavigationSectionsWire.limits(call, limits), selectedChoice, output, report);
+                    NavigationSectionsWire.limits(call, limits), selectedChoice,
+                    usesFollowingProgram(sections) ? 1 : 0, output, report);
                 var movementReport = RgnNavigationSectionReport.movement(report);
                 return resolvedRequest(code, output,
                                        RgnMovementRequestReport.navigation(movementReport),

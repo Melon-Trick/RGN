@@ -60,6 +60,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     private Avoidance avoidance;
     private SteeringChoice steeringChoice;
     private ProfileFollowing.Parameters following;
+    private boolean followingProgram;
     private String followingKey;
     private List<Double> followingWeights = List.of();
     private boolean followingWeightsSpecified;
@@ -140,6 +141,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
         followingWeights = List.of();
         followingWeightsSpecified = false;
         followingAxes = null;
+        followingProgram = false;
         guideRecovery = 0;
         execution = null;
     }
@@ -303,11 +305,21 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     public ProfileFollowing linear(String key) {
         mutate(() -> {
             requireFollowing();
-            if (followingKey != null)
+            if (followingKey != null || followingProgram)
                 throw new IllegalStateException("Following strategy is already declared");
             long bytes = addedKeyBytes(key, false);
             followingKey = key;
             literalBytes += bytes;
+        });
+        return this;
+    }
+    @Override
+    public ProfileFollowing useSteeringProgram() {
+        mutate(() -> {
+            requireFollowing();
+            if (followingKey != null || followingProgram)
+                throw new IllegalStateException("Following strategy is already declared");
+            followingProgram = true;
         });
         return this;
     }
@@ -393,7 +405,7 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
                 following.maximumPhaseCost(), caps.maximumLookAheadPhases(), caps.maximumModels(),
                 caps.maximumFixedJunctions(), caps.maximumCandidates(), caps.maximumKeyBytes(),
                 caps.scratchBytes(), caps.policyBytes(), guideRecovery,
-                Optional.ofNullable(followingAxes), following.avoidance()));
+                Optional.ofNullable(followingAxes), following.avoidance(), followingProgram));
         }
         if (execution != null)
             values.execution(execution);

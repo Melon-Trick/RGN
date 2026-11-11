@@ -27,6 +27,8 @@ public interface ProfileFollowing {
         }
     }
     ProfileFollowing linear(String key);
+    /** Use the resolved profile's conditional steering program for translation. */
+    ProfileFollowing useSteeringProgram();
     ProfileFollowing weights(List<Double> values);
     ProfileFollowing axes(Axes value);
     /** Zero disables guide bridges; no global search or implicit grant. */

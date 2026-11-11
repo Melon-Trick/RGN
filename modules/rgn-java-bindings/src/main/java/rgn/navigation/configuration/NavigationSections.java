@@ -130,7 +130,16 @@ public record
                   double maximumPhaseCost, long maximumLookAheadPhases, long maximumModels,
                   long maximumFixedJunctions, long maximumCandidates, long maximumKeyBytes,
                   long scratchBytes, long policyBytes, long maximumRecoveryPhases,
-                  Optional<Axes> axes, Optional<Avoidance> avoidance) {
+                  Optional<Axes> axes, Optional<Avoidance> avoidance, boolean useSteeringProgram) {
+        public Following(Optional<String> strategy, List<Double> weights, double lookAheadDistance,
+                         double maximumPhaseCost, long maximumLookAheadPhases, long maximumModels,
+                         long maximumFixedJunctions, long maximumCandidates, long maximumKeyBytes,
+                         long scratchBytes, long policyBytes, long maximumRecoveryPhases,
+                         Optional<Axes> axes, Optional<Avoidance> avoidance) {
+            this(strategy, weights, lookAheadDistance, maximumPhaseCost, maximumLookAheadPhases,
+                 maximumModels, maximumFixedJunctions, maximumCandidates, maximumKeyBytes,
+                 scratchBytes, policyBytes, maximumRecoveryPhases, axes, avoidance, false);
+        }
         public Following {
             Objects.requireNonNull(strategy);
             weights = List.copyOf(weights);
