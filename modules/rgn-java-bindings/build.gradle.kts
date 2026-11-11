@@ -415,7 +415,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/SearchFfmContract.java",
+    "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
     "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
@@ -548,9 +548,14 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
+val testSampledSearchJava = bindingTest("testSampledSearchJava", "rgn.SampledSearchContract")
 val searchFfmContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testSearchFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SearchFfmContract", category = category)
+}
+val searchQueryContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testSearchQuery${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.SearchQueryContract", category = category)
 }
 val steeringRegistryFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->
     bindingTest("testSteeringRegistryFfm${category.replaceFirstChar { it.uppercase() }}Java",
@@ -642,7 +647,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(searchFfmContracts)
+    dependsOn(searchFfmContracts, searchQueryContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,

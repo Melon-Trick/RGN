@@ -11914,3 +11914,55 @@ Limites : protocole FFM interne. La façade publique typée, les racines de stub
 retenues par ses contextes et leurs parcours physiques restent à réaliser.
 Le backlog reste **17/22**. [Contrat](kernel.md#static-search-ffm),
 [décisions et sources](architecture.md#static-search-ffm).
+
+<a id="public-static-query"></a>
+## Qualification de SearchSpace/SearchQuery publics Java — T172 P39.4b.1
+
+Le 11 novembre 2026, **12 invocations JVM ciblées passent par OS** :
+SearchQueryContract search/contracts/resources/ownership/publication (cinq),
+SearchFfmContract (cinq), SampledSearchContract et SectionRequestContract.
+Compilation main/bindingContract hors ligne avec jextract/JDK 25 existants ;
+bibliothèques natives précédentes réutilisées, aucune reconstruction C++ ou
+nouvelle copie SDK. Windows est lancé avec un PATH limité à Windows/System32.
+Sous Linux, les dix catégories puis les deux régressions sont exécutées
+séparément après correction de la fin de script PowerShell/Bash ; aucun test
+ni grant produit n'est rejoué implicitement pour obtenir un succès.
+
+Les deux solveurs natifs A*/Dijkstra trouvent le chemin de trois états à coût 2
+sur la source publique hôte, face à l'arc direct de coût 5. Les compteurs natifs
+et les callbacks prouvent le calcul réel. Les IDs/actions uint64 gardent leurs
+bits hauts dans les longs Java, les préfixes copiés et leur provenance restent
+corrects. Les copies non modifiables survivent à la fermeture du query/stubs.
+Exhaustion complète/partielle et évaluation MissingData avec NaN inapplicable
+gardent les diagnostics natifs.
+
+Le banc vérifie absence de fallback, UTF-8 inconnu, UTF-16 malformé, exceptions
+de métadonnées/évaluation contenues et cause exacte conservée après close.
+Wire nul refuse avant recherche ; cap callback nul avant évaluation hôte.
+Débordements crédits/scratch et wire ignorés dans le callback restent effectifs.
+États/frontier/octets natifs gardent leurs phases distinctes, sans agrandissement
+de grant. Le refus de transport n'est pas présenté comme une fin de recherche.
+
+Mauvais thread, réentrance Java et ouverture native imbriquée refusent avant
+callbacks/publication. Context, Sink et segment scratch utilisés après retour
+refusent. L'ancien query ne reprend pas sur une révision changée, l'annulation
+est terminale, close est idempotent et une lecture après close refuse.
+La copie sous cap d'étapes, staging nul ou crédit épuisé publie une liste vide.
+Le parcours de 20 états avec wire de 400 octets refuse sa copie avant débit,
+conserve FOUND et ses crédits initiaux ; aucune nouvelle recherche cachée.
+
+La façade utilise uniquement le chargeur public existant dans son banc. Le
+sampled dispose maintenant d'une entrée main propre sur son run existant,
+permettant cette régression sans toute la campagne GroundContract. Les
+régressions conservent préparation/validateurs/reçus natifs et résolution des
+sections communes/profils/requêtes. Les cinq tâches testSearchQuery*Java et
+testSampledSearchJava sont dans check. Contrôle des imports : les noms Java
+qualifiés restent dans imports/package ; aucune source C/C++ modifiée, donc
+pas de format/audit C++ à revendiquer pour ce lot.
+
+Limites : registre intégré dans cette entrée publique. Les factories Java,
+leur rétention dans les contextes et leurs parcours physiques restent ouverts.
+Les caps de wire/étapes ne mesurent pas les objets VM, stubs, metadata externes
+ou le RSS. Aucun nouveau package ni gain CPU global n'est qualifié. Le backlog
+reste **17/22**. [Contrat](kernel.md#public-static-query),
+[décisions, alternatives et sources](architecture.md#public-static-query).

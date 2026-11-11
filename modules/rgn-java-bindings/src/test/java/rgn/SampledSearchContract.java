@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,11 @@ final class SampledSearchContract {
             state(new Vec3(3, 2, 1), MOVING, 2), state(new Vec3(4, 0, 0), ZERO, 3));
 
     private SampledSearchContract() {}
+
+    public static void main(String[] args) throws Exception {
+        run(MovementPreparation.load(Path.of(args[0])));
+        System.out.println("PASS sampled native search regression");
+    }
 
     static void run(MovementPreparation planner) {
         var limits = limits(4096, 4096);

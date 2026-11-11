@@ -5330,3 +5330,65 @@ restent à réaliser. Les appels de créateurs/couches à arguments invalides
 vérifient leur liaison, sans qualifier un parcours physique Java enregistré.
 [Contrat et limites](kernel.md#static-search-ffm),
 [qualification](build.md#static-search-ffm).
+
+<a id="public-static-query"></a>
+## Source et recherche statique typées Java — T172 P39.4b.1
+
+U05/U25 demandent le contrôle natif depuis Java. SearchSpace et SearchQuery
+reprennent les rôles des headers C++ : source discrète hôte avec révision,
+évaluation, voisins et complétude ; query possédé avec lecture, tranches,
+annulation, copie et fermeture explicites. Les DTOs publics restent dans
+navigation/search, les conversions dans transport/search et l'owner dans
+runtime/search. SearchWire conserve ses anciens raccourcis d'enums et ajoute
+les conversions de valeurs, sans nouvelle recherche ni dépendance au steering.
+
+Le statut d'opération et la phase native sont distincts. Un refus Java de
+transport avant entrée préserve le snapshot, les crédits et la phase native.
+Les IDs/actions passent par leurs bits long, y compris négatifs et zéro ; les
+coûts/priorités gardent le sens C++. READY d'exhaustion permet NoPath uniquement
+dans le modèle discret déclaré. Les heuristiques et coûts restent validés
+nativement ; MissingData ne transforme pas un NaN inapplicable en mauvaise
+heuristique. La clé extensible String est copiée en UTF-8 borné, sans tableau
+intermédiaire. Cette entrée utilise le registre intégré ; elle ne simule pas
+une factory publique personnalisée encore absente.
+
+Request sépare les limites états/file/octets, grant initial, taille de clé,
+staging natif, wire Java, bytes visités d'évaluation/expansion et nombre d'étapes
+copiables. Aucun défaut comportemental caché. La mémoire de métadonnées de
+révision constante est chargée au setup ; les stubs/objets VM/metadata des arenas
+ne sont pas un quota d'octets natifs. Les refus de wire ignorés dans un callback
+restent latched à son retour. Les refus scratch/crédits restent natifs.
+
+Une arena confinée par callback borne Context/Sink et leurs segments scratch.
+Ses deux slots scalaires et son slot de transition sont réutilisés ; pas
+d'arena ni de liste de voisins par transition. Les stubs et la source restent
+vivants jusqu'après la destruction C. Après close réussi, la source est libérée
+de l'owner Java ; seule la cause d'échec conservée peut subsister. Le mauvais
+thread et la réentrance refusent avant de libérer quoi que ce soit. Les exceptions
+VM restent contenues, y compris les métadonnées : une révision nulle est renvoyée
+au refus natif, et sa cause est conservée. Cette cause reste lisible après close.
+
+La copie vérifie caps et réserve la liste privée avant le débit natif. Elle
+publie seulement après toutes les conversions, via une vue non modifiable sur
+la liste privée qui ne sera plus mutée ; aucune seconde copie du tableau Java.
+O(P) temps/stockage pour P étapes, O(1) wrapper, hors VM/allocateur et travail du
+solveur. Encoder K caractères coûte O(K), énumérer D voisins O(D) avec O(1) slots
+transport. Ce ne sont ni un quota RSS ni une promesse de CPU du solveur.
+
+Alternatives écartées : copier/matérialiser la source par query, n'exposer que
+des pointeurs bruts, confondre refus de transport et état du solveur, quota
+implicite ou couplage au wire d'une autre famille. Sources indépendantes relues
+avant code : [Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+et [MemorySegment](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+pour scopes/confinement (un seul écosystème),
+[OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html)
+pour problème/état/terminaison, et
+[Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html)
+pour source/coût/heuristique/visiteur. Les headers RGN imposent le contrat réel ;
+ces références ne prouvent pas son implémentation ni sa FFI.
+
+Le banc sampled existant reçoit une entrée main ciblée, réutilisant son run,
+pour éviter de relancer tout GroundContract comme régression de SearchWire.
+Registre/factory publics, rétention dans les contextes et parcours physiques
+personnalisés restent ouverts. [Contrat](kernel.md#public-static-query),
+[qualification](build.md#public-static-query).

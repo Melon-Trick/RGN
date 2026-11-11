@@ -1,11 +1,26 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport.search;
 
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SegmentAllocator;
+import java.nio.CharBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+import rgn.internal.ffm.RgnSearchKey;
+import rgn.internal.ffm.RgnSearchLimits;
+import rgn.internal.ffm.RgnSearchReport;
+import rgn.internal.ffm.RgnSearchStatistics;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.transport.GeometryWire;
 import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchQuery;
+import rgn.navigation.search.SearchQuery.SearchException;
+import rgn.navigation.search.SearchSpace;
 import rgn.navigation.search.SearchStrategy;
+import rgn.support.Revision;
+import rgn.support.Status;
 
-/** Explicit closed ABI choices, independent of Java enum ordinals. */
+/** Search value conversion only; explicit closed codes, never Java enum ordinals. */
 public final class SearchWire {
     private SearchWire() {}
 
@@ -22,5 +37,115 @@ public final class SearchWire {
             case D_STAR_LITE -> RgnNative.rgnDStarLite();
             case D_STAR -> RgnNative.rgnDStar();
         };
+    }
+
+    /** Logical payload/visited bytes. Host objects, metadata and arena overhead are separate. */
+    public static final class Payload implements SegmentAllocator {
+        private final SegmentAllocator allocator;
+        private final long maximum;
+        private long used;
+        private Status failure;
+        public Payload(SegmentAllocator allocator, long maximum) {
+            this.allocator = allocator;
+            this.maximum = maximum;
+        }
+        public long used() { return used; }
+        public Status failure() { return failure; }
+        public void refuse(Status status) {
+            if (failure == null) failure = status;
+        }
+        public void charge(long bytes) {
+            if (bytes < 0 || bytes > maximum - used) {
+                refuse(Status.MEMORY_LIMIT);
+                throw new SearchException(failure);
+            }
+            used += bytes;
+        }
+        @Override public MemorySegment allocate(long bytes, long alignment) {
+            charge(bytes);
+            return allocator.allocate(bytes, alignment);
+        }
+        /** O(K) scan/UTF-8 encoding, bounded before allocation; no intermediate key byte array. */
+        public void key(MemorySegment output, String value, long maximumKeyBytes) {
+            if (value.isEmpty() || value.length() > maximumKeyBytes)
+                throw new SearchException(Status.INVALID);
+            if (value.length() > maximum - used) {
+                refuse(Status.MEMORY_LIMIT);
+                throw new SearchException(failure);
+            }
+            long bytes = 0;
+            for (int i = 0; i < value.length();) {
+                int point = value.codePointAt(i);
+                int width = Character.charCount(point);
+                if (width == 1 && Character.isSurrogate(value.charAt(i)))
+                    throw new SearchException(Status.INVALID);
+                bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : width + 2;
+                if (bytes > maximumKeyBytes || bytes > Integer.MAX_VALUE)
+                    throw new SearchException(Status.INVALID);
+                i += width;
+            }
+            var memory = allocate(bytes, 1);
+            var encoder = StandardCharsets.UTF_8.newEncoder();
+            var buffer = memory.asByteBuffer();
+            if (!encoder.encode(CharBuffer.wrap(value), buffer, true).isUnderflow()
+                || !encoder.flush(buffer).isUnderflow()) throw new SearchException(Status.INVALID);
+            RgnSearchKey.data(output, memory);
+            RgnSearchKey.bytes(output, bytes);
+        }
+    }
+    public static void limits(MemorySegment output, SearchQuery.Limits value) {
+        RgnSearchLimits.maximumStates(output, value.maximumStates());
+        RgnSearchLimits.maximumQueuedEntries(output, value.maximumQueuedEntries());
+        RgnSearchLimits.maximumBytes(output, value.maximumBytes());
+    }
+    public static int availability(SearchSpace.Availability value) {
+        return switch (value) {
+            case READY -> RgnNative.rgnSearchSourceReady();
+            case MISSING_DATA -> RgnNative.rgnSearchSourceMissingData();
+            case UNSUPPORTED -> RgnNative.rgnSearchSourceUnsupported();
+            case INVALID -> RgnNative.rgnSearchSourceInvalid();
+            case WORK_LIMIT -> RgnNative.rgnSearchSourceWorkLimit();
+            case MEMORY_LIMIT -> RgnNative.rgnSearchSourceMemoryLimit();
+            case STATE_LIMIT -> RgnNative.rgnSearchSourceStateLimit();
+            case STALE -> RgnNative.rgnSearchSourceStale();
+            case ALLOCATION_FAILURE -> RgnNative.rgnSearchSourceAllocationFailure();
+            case CALLBACK_FAILURE -> RgnNative.rgnSearchSourceCallbackFailure();
+            case NUMERIC_RANGE -> RgnNative.rgnSearchSourceNumericRange();
+        };
+    }
+    public static SearchQuery.Phase phase(int code) {
+        if (code == RgnNative.rgnSearchInProgress()) return SearchQuery.Phase.IN_PROGRESS;
+        if (code == RgnNative.rgnSearchFound()) return SearchQuery.Phase.FOUND;
+        if (code == RgnNative.rgnSearchNoPath()) return SearchQuery.Phase.NO_PATH;
+        if (code == RgnNative.rgnSearchWorkLimit()) return SearchQuery.Phase.WORK_LIMIT;
+        if (code == RgnNative.rgnSearchMemoryLimit()) return SearchQuery.Phase.MEMORY_LIMIT;
+        if (code == RgnNative.rgnSearchStateLimit()) return SearchQuery.Phase.STATE_LIMIT;
+        if (code == RgnNative.rgnSearchFrontierLimit()) return SearchQuery.Phase.FRONTIER_LIMIT;
+        if (code == RgnNative.rgnSearchMissingData()) return SearchQuery.Phase.MISSING_DATA;
+        if (code == RgnNative.rgnSearchStale()) return SearchQuery.Phase.STALE;
+        if (code == RgnNative.rgnSearchUnsupported()) return SearchQuery.Phase.UNSUPPORTED;
+        if (code == RgnNative.rgnSearchInvalidSource()) return SearchQuery.Phase.INVALID_SOURCE;
+        if (code == RgnNative.rgnSearchCancelled()) return SearchQuery.Phase.CANCELLED;
+        if (code == RgnNative.rgnSearchAllocationFailure()) return SearchQuery.Phase.ALLOCATION_FAILURE;
+        if (code == RgnNative.rgnSearchCallbackFailure()) return SearchQuery.Phase.CALLBACK_FAILURE;
+        if (code == RgnNative.rgnSearchNumericRange()) return SearchQuery.Phase.NUMERIC_RANGE;
+        throw new LinkageError("Unknown native search phase: " + code);
+    }
+    public static SearchQuery.Report report(Status status, MemorySegment output, long bytes, Throwable failure) {
+        var value = RgnSearchReport.statistics(output);
+        var stats = new SearchQuery.Statistics(RgnSearchStatistics.work(value), RgnSearchStatistics.sourceCalls(value),
+            RgnSearchStatistics.expansions(value), RgnSearchStatistics.generated(value), RgnSearchStatistics.staleEntries(value),
+            RgnSearchStatistics.states(value), RgnSearchStatistics.queued(value), RgnSearchStatistics.residentBytes(value),
+            RgnSearchStatistics.peakBytes(value), RgnSearchStatistics.controlBytes(value));
+        return new SearchQuery.Report(status, GeometryWire.revision(RgnSearchReport.revision(output)),
+            phase(RgnSearchReport.status(output)), RgnSearchReport.pathSize(output), RgnSearchReport.cost(output), stats,
+            RgnSearchReport.outputPeakBytes(output), RgnSearchReport.transportControlBytes(output), bytes, Optional.ofNullable(failure));
+    }
+    public static SearchQuery.Report refusal(Status status, SearchQuery.Report previous, long bytes, Throwable failure) {
+        if (previous == null)
+            return new SearchQuery.Report(status, new Revision(0, 0), SearchQuery.Phase.INVALID_SOURCE, 0, 0,
+                new SearchQuery.Statistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 0, bytes, Optional.ofNullable(failure));
+        return new SearchQuery.Report(status, previous.revision(), previous.phase(), previous.pathSize(), previous.cost(),
+            previous.statistics(), previous.outputPeakBytes(), previous.transportControlBytes(), bytes, Optional.ofNullable(failure));
     }
 }

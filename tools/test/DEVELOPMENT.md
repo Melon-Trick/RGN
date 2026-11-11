@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.4b.1, compiler Java et cibler SearchQueryContract : search, contracts,
+resources, ownership et publication. Vérifier la source publique et les vrais
+A*/Dijkstra natifs, états/refus distincts, callbacks et scratch expirés, crédit
+d'origine et copie possédée/atomique. Régressions directes : SearchFfmContract
+(cinq catégories), SampledSearchContract et SectionRequestContract, consommateurs
+du SearchWire existant. Windows/Linux, compilation hors ligne et bibliothèques
+existantes ; aucune reconstruction native ni campagne générale. Le registre et
+les parcours physiques publics personnalisés restent à réaliser.
+
 Pour P39.4a, générer FFM puis compiler main/bindingContract hors ligne avec
 jextract/JDK 25 existants. Cibler SearchFfmContract : search, contracts,
 resources, ownership et publication. Exercer les solveurs natifs sur source

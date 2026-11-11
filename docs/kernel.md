@@ -14506,3 +14506,44 @@ ce contrôle ne qualifie ni leur utilisation physique depuis Java ni un SDK
 packagé. La façade publique typée et la composition de registre dans les chaînes
 Java restent ouvertes. [Choix/sources](architecture.md#static-search-ffm),
 [preuves](build.md#static-search-ffm).
+
+<a id="public-static-query"></a>
+## Source et query statiques publics en Java — T172 P39.4b.1
+
+SearchSpace fournit révision, Evaluation, Transition/Sink et complétude du
+modèle discret hôte. Context expose le grant original et le scratch natif
+pendant l'appel uniquement. SearchQuery.open(source, request) consomme les
+A*/Dijkstra intégrés réels : une clé absente refuse, sans fallback. Les clés
+personnalisées nécessiteront le registre public encore à réaliser.
+
+```java
+var request = new SearchQuery.Request(strategyKey, initialId, workGrant,
+    nativeLimits, maximumKeyBytes, maximumOutputBytes, transportLimits);
+var opened = SearchQuery.open(hostSpace, request);
+// Le consommateur inspecte opened.report() avant d'utiliser l'owner optionnel.
+try (var query = opened.query().orElseThrow()) {
+    var result = query.advance(expansionSlice);
+    if (result.phase() == SearchQuery.Phase.FOUND) {
+        var path = query.copyPath();
+        // Le statut de copie et sa liste possédée sont distincts du résultat natif.
+    }
+}
+```
+
+read, advance, cancel et copyPath n'ajoutent aucun grant ni retry. Le statut
+de l'opération et la phase de la recherche restent distincts ; un refus de
+copie Java peut conserver FOUND. Les valeurs copiées survivent à la fermeture.
+Les IDs/actions long conservent les bits uint64 de la source ; les coûts sont
+les résumés arrondis natifs et ne deviennent pas les clés exactes du solveur.
+
+Request expose limites natives, crédits, cap de clé, staging natif et
+TransportLimits(wire, callback, étapes). Ces caps ne mesurent pas les objets
+VM/hôtes ou metadata externes. Context, Sink et segments scratch expirent au
+retour du callback. Le query retient source/stubs jusqu'après destruction C,
+refuse mauvais thread/réentrance, libère la source après close et conserve
+callbackFailure() pour inspection même après close réussi.
+
+La recherche d'un graphe fourni par Java n'est pas une admission physique.
+Registre/factory typés et sélection dans les chaînes contextes/profils restent
+ouverts. [Décisions et limites](architecture.md#public-static-query),
+[preuves ciblées](build.md#public-static-query).
