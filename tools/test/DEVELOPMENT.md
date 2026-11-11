@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P40c.4, compiler main/bindingContract Java hors ligne, FFM existant, puis
+cinq IncrementalContextContract {journeys,contracts,resources,ownership,publication}.
+Régressions directes : cinq IncrementalRegistryContract, cinq SearchContextContract,
+cinq NavigationContextContract {values,ownership,journeys,resources,epochs}, et
+SourceCompositionContract {journeys,ownership,repair} : 23 JVM par OS. Vrais
+LPA*/D* Lite/D* personnalisés, commandes/reçus/arrivée Ground/Volume/mixte et
+réparation sous autorité engagée ; pins, diagnostics isolés, caps et refus sans
+publication. Même bibliothèque/arbres/outils, pas de rebuild C++ sans changement
+natif, campagne globale ou copie SDK. Couches communes/requête Java encore ouvertes.
+
 Pour P40c.3, compiler main/bindingContract Java hors ligne avec FFM et bibliothèques
 existants. Cinq IncrementalRegistryContract {composition,contracts,resources,
 ownership,publication}, puis cinq de chaque IncrementalQueryContract,

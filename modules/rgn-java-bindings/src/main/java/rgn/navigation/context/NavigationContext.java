@@ -11,6 +11,7 @@ import rgn.navigation.ground.GroundHost.Sampler;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.search.SearchRegistry;
+import rgn.navigation.search.IncrementalRegistry;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeRequest.Domain;
 import rgn.navigation.volume.VolumeRequest.Variant;
@@ -103,6 +104,20 @@ public interface NavigationContext extends AutoCloseable {
     static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
                                          SearchRegistry search) {
         return NativeNavigationContext.composition(setup, limits, Objects.requireNonNull(search));
+    }
+    /** Separate static/repair registries, retained by native dependents. Null in
+     * either role explicitly selects the integrated registry for that role. */
+    static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
+                                    SearchRegistry search, IncrementalRegistry repair) {
+        return NativeNavigationContext.ground(setup, sampler, limits, search, repair);
+    }
+    static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
+                                    SearchRegistry search, IncrementalRegistry repair) {
+        return NativeNavigationContext.volume(setup, classifier, limits, search, repair);
+    }
+    static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
+                                         SearchRegistry search, IncrementalRegistry repair) {
+        return NativeNavigationContext.composition(setup, limits, search, repair);
     }
     Report report();
     AgentPlanRequest agent(long body, AgentPlanRequest.Limits limits);

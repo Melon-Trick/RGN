@@ -73,16 +73,16 @@ public final class NavigationContextContract {
     private static final Revision WORLD = new Revision(7, 1), REQUEST = new Revision(22, 1);
     private static final long WORK = 10000000;
     private static final AgentPlanRequest.Limits REQUEST_LIMITS = new AgentPlanRequest.Limits(4096);
-    private static final NavigationContext.Limits LIMITS =
+    static final NavigationContext.Limits LIMITS =
         new NavigationContext.Limits(0, 0, 1, 65536, WORK, 1024, 8192);
     private static final GeometryLimits GEOMETRY = new GeometryLimits(1 << 22, 1 << 20, 1024);
     private static final SessionRevisions REVISIONS =
         new SessionRevisions(new Revision(23, 1), new Revision(24, 1), REQUEST);
-    private static final Volume VOLUME =
+    static final Volume VOLUME =
         new Volume(WORLD, new VolumeRequest.Domain(ZERO, new Bounds(ZERO, new Vec3(8, 8, 8)), 2),
                    List.of(new VolumeRequest.Variant(ZERO, 0)),
                    new VolumeSource(1 << 20, 1 << 20, 128), GEOMETRY);
-    private static final Ground GROUND = new Ground(
+    static final Ground GROUND = new Ground(
         WORLD,
         new GroundRequest.Mesh(List.of(new Triangle(ZERO, new Vec3(0, 0, 8), new Vec3(8, 0, 8)),
                                        new Triangle(ZERO, new Vec3(8, 0, 8), new Vec3(8, 0, 0))),

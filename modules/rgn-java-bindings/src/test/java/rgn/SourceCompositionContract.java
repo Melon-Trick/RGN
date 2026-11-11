@@ -90,13 +90,13 @@ public final class SourceCompositionContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final Revision WORLD = new Revision(7, 1), REQUEST = new Revision(22, 1);
     private static final long WORK = 10000000;
-    private static final NavigationContext.Limits LIMITS =
+    static final NavigationContext.Limits LIMITS =
         new NavigationContext.Limits(16, 16, 16, 1 << 20, WORK, 65536, 65536);
     private static final NavigationSourceComposition.Limits SOURCE_LIMITS =
         new NavigationSourceComposition.Limits(16, 16, 16, 1024, 1 << 23, 1 << 23);
     private static final SessionRevisions REVISIONS =
         new SessionRevisions(new Revision(23, 1), new Revision(24, 1), REQUEST);
-    private static State floor(double x, long support) {
+    static State floor(double x, long support) {
         return new State(new Vec3(x, .5, 0), ZERO, OptionalLong.of(support), 0);
     }
     private static State air(double x) {
@@ -116,7 +116,7 @@ public final class SourceCompositionContract {
             require(error.report().status() == status, error.toString());
         }
     }
-    private static final class Host
+    static final class Host
         implements GroundSamplingProvider, VolumeHost.Classifier, MovementValidator {
         long acquisitions, samples, classifications, body42, body43;
         boolean blocked, tooMany, invalidPolicy, rejectVelocityChange;
@@ -190,7 +190,7 @@ public final class SourceCompositionContract {
                                   1);
         }
     }
-    private static NavigationSourceComposition setup(Host host) {
+    static NavigationSourceComposition setup(Host host) {
         var triangles =
             List.of(new Triangle(new Vec3(0, 0, -3), new Vec3(0, 0, 3), new Vec3(6, 0, 3)),
                     new Triangle(new Vec3(0, 0, -3), new Vec3(6, 0, 3), new Vec3(6, 0, -3)),
@@ -256,6 +256,11 @@ public final class SourceCompositionContract {
     private static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
                                              HostMovementModel model,
                                              Consumer<NavigationProfile.Builder> sections) {
+        return profile(body, gravity, model, sections, null);
+    }
+    static NavigationProfile profile(long body, Optional<GravityTransfer> gravity,
+                                      HostMovementModel model, Consumer<NavigationProfile.Builder> sections,
+                                      String repairKey) {
         var keys = List.of("surface", "space", "transfer");
         var moves = new ArrayList<CatalogueMove>();
         for (int i = 0; i < 3; ++i) {
@@ -291,7 +296,7 @@ public final class SourceCompositionContract {
         var catalogue = new Revision(201, 1);
         var setup = new NavigationProfile.SetupLimits(WORK, 8192, 3, 64, 8192, 8192);
         var repair = new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR, 1 << 24, 1024);
-        var composition = sections == null ? null : new ProfileComposition.Settings(
+        var composition = sections == null && repairKey == null ? null : new ProfileComposition.Settings(
             new ProfileComposition.Revisions(new Revision(199, 1), version, new Revision(203, 1)),
             setup, new ProfileComposition.CaptureLimits(256, 8, 8, 16, 16, 8192),
             new ProfileComposition.StagingLimits(256, 8, 8192, 8), 128, 8192, 8, 65536);
@@ -301,10 +306,12 @@ public final class SourceCompositionContract {
                 .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125))
                 .limits(new NavigationProfile.Limits(
                     4096, 8192, 1 << 24, 1 << 20, 1 << 20, 128, 1 << 20, 1 << 20, 65536));
-            if (sections == null)
+            if (composition == null)
                 return builder.repair(repair).resolve(version, catalogue, setup);
-            sections.accept(builder);
-            return builder.routing().repair(repair).end().resolve(catalogue);
+            if (sections != null) sections.accept(builder);
+            if (repairKey == null) builder.routing().repair(repair);
+            else builder.routing().repair(repairKey, 1 << 24, 1024, new Revision(202, 1));
+            return builder.resolve(catalogue);
         }
     }
     private static AgentPlanRequest
@@ -335,14 +342,14 @@ public final class SourceCompositionContract {
         }
         return request;
     }
-    private static NavigationPlan.Report ready(NavigationPlan plan) {
+    static NavigationPlan.Report ready(NavigationPlan plan) {
         var report = plan.report();
         for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
             report = plan.advance(64);
         require(report.status() == Status.READY, report.toString());
         return report;
     }
-    private static NavigationPlan.Report ready(NavigationSession session) {
+    static NavigationPlan.Report ready(NavigationSession session) {
         var report = session.report().plan();
         for (int i = 0; report.status() == Status.PLANNING && i < 10000; ++i)
             report = session.advance(64).plan();
@@ -494,10 +501,10 @@ public final class SourceCompositionContract {
                     "isolated policy per body");
         }
     }
-    private static int drive(NavigationPlan plan, long body) {
+    static int drive(NavigationPlan plan, long body) {
         return drive(plan.admit(new Revision(45, 1)), body);
     }
-    private static int drive(MovementExecution execution, long body) {
+    static int drive(MovementExecution execution, long body) {
         int hostedCommands = 0;
         var driver = new ExecutionDriver(body, WORLD, floor(1, 1));
         MovementExecution.Report executed = null;
@@ -862,77 +869,80 @@ public final class SourceCompositionContract {
         try (var context = NavigationContext.composition(setup(host), LIMITS);
              var request = request(context, host, 42, true);
              var session = request.openSession(REVISIONS, WORK)) {
-            ready(session);
-            require(session.sourceComposition().orElseThrow().transfers() == 3,
-                    "shared session composition");
-            var shortIds = new long[5];
-            Arrays.fill(shortIds, -1);
-            var shortCopy = session.copySourcePorts(shortIds, 4096);
-            require(shortCopy.status() == Status.MEMORY_LIMIT && shortCopy.ports() == 6 &&
-                        Arrays.stream(shortIds).allMatch(id -> id == -1),
-                    "no partial port copy");
-            var ids = new long[6];
-            Arrays.fill(ids, -1);
-            require(session.copySourcePorts(ids, 0).status() == Status.MEMORY_LIMIT &&
-                        Arrays.stream(ids).allMatch(id -> id == -1),
-                    "explicit wire quota");
-            var copied = session.copySourcePorts(ids, 4096);
-            require(copied.status() == Status.READY && copied.source().equals(REVISIONS.source()) &&
-                        Arrays.stream(ids).distinct().count() == 6,
-                    "native qualified IDs");
-            var grant = new Revision(45, 1);
-            require(session.admit(grant, WORK).committed(), "one session authority");
-            var driver = new ExecutionDriver(42, WORLD, floor(1, 1));
-            var begin = session.propose(driver.current, .125).command().orElseThrow();
-            var applied =
-                driver.apply(begin, ExecutionDriver.references(session.execution(), begin));
-            require(session.acknowledge(new Receipt(grant,
-                                                    begin.sequence(),
-                                                    Disposition.UNKNOWN,
-                                                    Issue.NONE,
-                                                    Status.READY,
-                                                    Optional.empty()))
-                            .authority() == Authority.UNKNOWN,
-                    "unknown fence");
-            // The old planning snapshot remains immutable; the new validator is a distinct host.
-            var closed = new Host();
-            closed.blocked = true;
-            var changedWorld = new Revision(7, 2);
-            var changed = session.repair(new Change(copied.source(),
-                                                    REVISIONS.graph(),
-                                                    new Revision(24, 2),
-                                                    new Revision(22, 2),
-                                                    changedWorld,
-                                                    WORK,
-                                                    4096),
-                                         ids,
-                                         closed);
-            require(changed.committed(), changed.toString());
-            host.blocked = true;
-            require(session.publishWorld(changedWorld) == Status.READY,
-                    "publish observed world separately");
-            var report = ready(session);
-            int departures = 0;
-            for (long i = 0; i < report.phases(); ++i) {
-                var phase = session.phase(i).orElseThrow();
-                if (phase.model().identity() == 4 && phase.initial().support().isPresent()) {
-                    ++departures;
-                    require(phase.initial().position().x() == 5, "alternative declared transfer");
-                }
-            }
-            require(departures == 1 && session.admit(new Revision(45, 2), WORK).status() ==
-                                           Status.AUTHORITY_UNRESOLVED,
-                    "repair never replaces authority");
-            require(session.propose(driver.current, .125).command().isEmpty(), "no unknown replay");
-            session.acknowledge(applied);
-            session.requestInterruption();
-            driver.revise();
-            var stop = session.propose(driver.current, .125).command().orElseThrow();
-            require(stop.kind() == CommandKind.INTERRUPT, "same authority stop");
-            var stopped = session.acknowledge(
-                driver.apply(stop, ExecutionDriver.references(session.execution(), stop)));
-            require(stopped.authority() == Authority.FREE, "observed stop frees authority");
+            repairJourney(session, host);
         }
+    }
+    static void repairJourney(NavigationSession session, Host host) {
+        ready(session);
+        require(session.sourceComposition().orElseThrow().transfers() == 3,
+                "shared session composition");
+        var shortIds = new long[5];
+        Arrays.fill(shortIds, -1);
+        var shortCopy = session.copySourcePorts(shortIds, 4096);
+        require(shortCopy.status() == Status.MEMORY_LIMIT && shortCopy.ports() == 6 &&
+                    Arrays.stream(shortIds).allMatch(id -> id == -1),
+                "no partial port copy");
+        var ids = new long[6];
+        Arrays.fill(ids, -1);
+        require(session.copySourcePorts(ids, 0).status() == Status.MEMORY_LIMIT &&
+                    Arrays.stream(ids).allMatch(id -> id == -1),
+                "explicit wire quota");
+        var copied = session.copySourcePorts(ids, 4096);
+        require(copied.status() == Status.READY && copied.source().equals(REVISIONS.source()) &&
+                    Arrays.stream(ids).distinct().count() == 6,
+                "native qualified IDs");
+        var grant = new Revision(45, 1);
+        require(session.admit(grant, WORK).committed(), "one session authority");
+        var driver = new ExecutionDriver(42, WORLD, floor(1, 1));
+        var begin = session.propose(driver.current, .125).command().orElseThrow();
+        var applied =
+            driver.apply(begin, ExecutionDriver.references(session.execution(), begin));
+        require(session.acknowledge(new Receipt(grant,
+                                                begin.sequence(),
+                                                Disposition.UNKNOWN,
+                                                Issue.NONE,
+                                                Status.READY,
+                                                Optional.empty()))
+                        .authority() == Authority.UNKNOWN,
+                "unknown fence");
+        // The old planning snapshot remains immutable; the new validator is a distinct host.
+        var closed = new Host();
+        closed.blocked = true;
+        var changedWorld = new Revision(7, 2);
+        var changed = session.repair(new Change(copied.source(),
+                                                REVISIONS.graph(),
+                                                new Revision(24, 2),
+                                                new Revision(22, 2),
+                                                changedWorld,
+                                                WORK,
+                                                4096),
+                                     ids,
+                                     closed);
+        require(changed.committed(), changed.toString());
+        host.blocked = true;
+        require(session.publishWorld(changedWorld) == Status.READY,
+                "publish observed world separately");
+        var report = ready(session);
+        int departures = 0;
+        for (long i = 0; i < report.phases(); ++i) {
+            var phase = session.phase(i).orElseThrow();
+            if (phase.model().identity() == 4 && phase.initial().support().isPresent()) {
+                ++departures;
+                require(phase.initial().position().x() == 5, "alternative declared transfer");
+            }
+        }
+        require(departures == 1 && session.admit(new Revision(45, 2), WORK).status() ==
+                                       Status.AUTHORITY_UNRESOLVED,
+                "repair never replaces authority");
+        require(session.propose(driver.current, .125).command().isEmpty(), "no unknown replay");
+        session.acknowledge(applied);
+        session.requestInterruption();
+        driver.revise();
+        var stop = session.propose(driver.current, .125).command().orElseThrow();
+        require(stop.kind() == CommandKind.INTERRUPT, "same authority stop");
+        var stopped = session.acknowledge(
+            driver.apply(stop, ExecutionDriver.references(session.execution(), stop)));
+        require(stopped.authority() == Authority.FREE, "observed stop frees authority");
     }
     private static void routingDomains() {
         var host = new Host();

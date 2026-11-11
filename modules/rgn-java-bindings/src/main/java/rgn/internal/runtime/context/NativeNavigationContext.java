@@ -10,7 +10,7 @@ import rgn.internal.ffm.RgnNavigationContextReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.ffm.RgnVolumeVariant;
-import rgn.internal.runtime.search.NativeSearchRegistry;
+import rgn.internal.runtime.search.NavigationRegistryBindings;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.context.ContextWire;
@@ -26,6 +26,7 @@ import rgn.navigation.context.NavigationContext;
 import rgn.navigation.context.NavigationSourceComposition;
 import rgn.navigation.ground.GroundHost.Sampler;
 import rgn.navigation.search.SearchRegistry;
+import rgn.navigation.search.IncrementalRegistry;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -38,12 +39,12 @@ public final class NativeNavigationContext implements NavigationContext {
     private final HostCallbacks callbacks;
     private final Report report;
     private MemorySegment handle;
-    private SearchRegistry search;
+    private NavigationRegistryBindings registries;
     private boolean busy;
 
     private NativeNavigationContext(MemorySegment handle, Arena lifetime, HostCallbacks callbacks,
-                                    Report report, SearchRegistry search) {
-        this.search = search;
+                                    Report report, NavigationRegistryBindings registries) {
+        this.registries = registries;
         this.handle = handle;
         this.lifetime = lifetime;
         this.callbacks = callbacks;
@@ -54,13 +55,14 @@ public final class NativeNavigationContext implements NavigationContext {
         int create(Payload wire, Arena lifetime, HostCallbacks callbacks, MemorySegment output,
                    MemorySegment report, MemorySegment search);
     }
-    private static NativeNavigationContext create(Limits limits, SearchRegistry search, Setup setup) {
+    private static NativeNavigationContext create(Limits limits, SearchRegistry search, IncrementalRegistry repair, Setup setup) {
         Objects.requireNonNull(limits);
         var lifetime = Arena.ofConfined();
         var callbacks = new HostCallbacks();
         var handle = MemorySegment.NULL;
         boolean transferred = false;
-        try (var selected = search == null ? null : NativeSearchRegistry.borrow(search);
+        var bindings = new NavigationRegistryBindings(search, repair);
+        try (var selected = bindings.borrow();
              var call = Arena.ofConfined()) {
             var wire = new Payload(call, limits.maximumWireBytes());
             try {
@@ -69,7 +71,7 @@ public final class NativeNavigationContext implements NavigationContext {
                 int status;
                 try {
                     status = setup.create(wire, lifetime, callbacks, output, reportBuffer,
-                                          selected == null ? MemorySegment.NULL : selected.handle());
+                                          selected.write(wire));
                 } finally {
                     handle = output.get(ADDRESS, 0);
                 }
@@ -84,7 +86,7 @@ public final class NativeNavigationContext implements NavigationContext {
                     throw new CreationException(report, callbacks.failure());
                 if (handle.equals(MemorySegment.NULL))
                     throw new LinkageError("Missing native context");
-                var context = new NativeNavigationContext(handle, lifetime, callbacks, report, search);
+                var context = new NativeNavigationContext(handle, lifetime, callbacks, report, bindings);
                 transferred = true;
                 return context;
             } catch (PlanningException failed) {
@@ -101,35 +103,39 @@ public final class NativeNavigationContext implements NavigationContext {
         }
     }
     public static NavigationContext ground(Ground setup, Sampler sampler, Limits limits) {
-        return ground(setup, sampler, limits, null);
+        return ground(setup, sampler, limits, null, null);
     }
     public static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
                                             SearchRegistry search) {
+        return ground(setup, sampler, limits, search, null);
+    }
+    public static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
+                                            SearchRegistry search, IncrementalRegistry repair) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(sampler);
-        return create(limits, search, (wire, lifetime, callbacks, output, report, registry) -> {
+        return create(limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
             var geometry = ContextWire.ground(wire, setup);
             var source = ContextWire.groundSource(wire, setup);
             var triangles = ContextWire.triangles(wire, setup);
             var caps = ContextWire.limits(wire, limits);
             var sample = GroundHostWire.sampler(sampler, lifetime, callbacks);
-            if (registry.address() != 0)
-                return RgnNative.rgnNavigationContextGroundWithSearchRegistry(
-                    registry, geometry, source, triangles, triangles.byteSize() / RgnTriangle.sizeof(),
-                    sample, MemorySegment.NULL, caps, output, report);
-            return RgnNative.rgnNavigationContextGround(
-                geometry, source, triangles, triangles.byteSize() / RgnTriangle.sizeof(), sample,
-                MemorySegment.NULL, caps, output, report);
+            return RgnNative.rgnNavigationContextGroundWithRegistries(
+                registry, geometry, source, triangles, triangles.byteSize() / RgnTriangle.sizeof(),
+                sample, MemorySegment.NULL, caps, output, report);
         });
     }
     public static NavigationContext volume(Volume setup, Classifier classifier, Limits limits) {
-        return volume(setup, classifier, limits, null);
+        return volume(setup, classifier, limits, null, null);
     }
     public static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
                                             SearchRegistry search) {
+        return volume(setup, classifier, limits, search, null);
+    }
+    public static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
+                                            SearchRegistry search, IncrementalRegistry repair) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(classifier);
-        return create(limits, search, (wire, lifetime, callbacks, output, report, registry) -> {
+        return create(limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
             var revision = RgnRevision.allocate(wire);
             GeometryWire.write(revision, setup.revision());
             var geometry = ContextWire.volume(wire, setup);
@@ -138,32 +144,28 @@ public final class NativeNavigationContext implements NavigationContext {
             // This stub is consumed synchronously; its temporary scope closes at return.
             try (var classifyScope = Arena.ofConfined()) {
                 var classify = VolumeHostWire.classifier(classifyScope, callbacks, classifier);
-                if (registry.address() != 0)
-                    return RgnNative.rgnNavigationContextVolumeWithSearchRegistry(
-                        registry, revision, geometry, variants,
-                        variants.byteSize() / RgnVolumeVariant.sizeof(), classify,
-                        MemorySegment.NULL, caps, output, report);
-                return RgnNative.rgnNavigationContextVolume(
-                    revision, geometry, variants, variants.byteSize() / RgnVolumeVariant.sizeof(),
+                return RgnNative.rgnNavigationContextVolumeWithRegistries(
+                    registry, revision, geometry, variants, variants.byteSize() / RgnVolumeVariant.sizeof(),
                     classify, MemorySegment.NULL, caps, output, report);
             }
         });
     }
     public static NavigationContext composition(NavigationSourceComposition setup, Limits limits) {
-        return composition(setup, limits, null);
+        return composition(setup, limits, null, null);
     }
     public static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
                                                  SearchRegistry search) {
+        return composition(setup, limits, search, null);
+    }
+    public static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
+                                                 SearchRegistry search, IncrementalRegistry repair) {
         Objects.requireNonNull(setup);
-        return create(limits, search, (wire, lifetime, callbacks, output, report, registry) -> {
+        return create(limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
             try (var call = Arena.ofConfined()) {
                 var input = SourceCompositionWire.write(wire, lifetime, call, callbacks, setup,
                                                          limits.maximumWireBytes());
-                if (registry.address() != 0)
-                    return RgnNative.rgnNavigationContextCompositionWithSearchRegistry(
-                        registry, input, ContextWire.limits(wire, limits), output, report);
-                return RgnNative.rgnNavigationContextComposition(input, ContextWire.limits(wire, limits),
-                                                                  output, report);
+                return RgnNative.rgnNavigationContextCompositionWithRegistries(
+                    registry, input, ContextWire.limits(wire, limits), output, report);
             }
         });
     }
@@ -199,8 +201,8 @@ public final class NativeNavigationContext implements NavigationContext {
             busy = false;
         }
     }
-    NativeSearchRegistry.Borrow borrowSearch() {
-        return search == null ? null : NativeSearchRegistry.borrow(search);
+    NavigationRegistryBindings.Call borrowRegistries() {
+        return registries.isEmpty() ? null : registries.newQuery().borrow();
     }
     HostCallbacks callbacks() {
         return callbacks;
@@ -236,7 +238,7 @@ public final class NativeNavigationContext implements NavigationContext {
             check(NativeStatus.decode(RgnNative.rgnNavigationContextDestroy(handle)), callbacks);
             handle = MemorySegment.NULL;
             lifetime.close();
-            search = null;
+            registries = null;
         } finally {
             Reference.reachabilityFence(this);
             busy = false;

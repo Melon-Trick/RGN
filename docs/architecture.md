@@ -6220,3 +6220,55 @@ les DTO et les quotas RGN sont nos déductions du code et des contrats, pas des
 garanties de ces articles. Le registre direct ne qualifie pas encore sa capture
 Java, ses couches ni de nouveaux parcours physiques.
 [Contrat](kernel.md#public-incremental-registry), [preuves](build.md#public-incremental-registry).
+
+<a id="captured-java-incremental-registry"></a>
+## Capture du registre incrémental Java — T172 P40c.4
+
+U05/U07/U19/U25 exigent les mêmes services dans le grand chaînage C++ et Java.
+Le 11 novembre, NavigationContext accepte deux sélections distinctes SearchRegistry
+et IncrementalRegistry pour Ground, Volume et composition générale. Les anciens
+overloads forwardent au même helper ; les nouveaux ont une arité supérieure,
+sans ambiguïté pour les anciens appels null. Un rôle null choisit explicitement
+son registre intégré. ProfileRouting.repair(String, ressources, revision), déjà
+présent, choisit le backend custom ; aucune nouvelle logique de sélection Java.
+
+Les captures utilisent désormais toutes les trois entrées C WithRegistries et
+le record FFM généré RgnNavigationRegistries. Les anciens branchements Java
+intégré/WithSearchRegistry sont remplacés ; les entrées C historiques restent
+pour leurs consommateurs ABI, sans seconde implémentation Java. Le record est
+chargé au plafond wire existant, sans hausse implicite de quota.
+
+NavigationRegistryBindings réunit seulement les deux références et un diagnostic :
+aucun handle, refcount ou owner natif supplémentaire. Un diagnostic distinct par
+open est conservé par NativePlan, y compris pour NativeNavigationSession. Les
+scopes empruntent les racines typées existantes, libèrent la première si la
+seconde refuse et ne réinitialisent pas la cause d'une opération déjà active.
+Les suppliers HostCallbacks ne capturent que le diagnostic, pour ne pas retenir
+les deux racines après retirement du plan. Setup, fork et emprunt coûtent O(1)
+en références/contrôles pour deux rôles fixes ; VM/arenas/hôte et calculs natifs
+restent hors de cette borne. Aucun graphe/factory copié par agent.
+
+NativePlan reste le seul owner de plan/exécution ; ses opérations et close
+empruntent aussi le registre de réparation qui peut rappeler la factory. Le close
+protège ces racines sans ouvrir un nouveau protocole de steering. Le natif refuse
+toujours context.close avec descendants et request.close avec plan vivant :
+les callbacks restent utilisables après refus. L'hypothèse de tâche promettant
+une fermeture réussie du contexte racine pendant ses descendants était erronée ;
+aucun transfert d'arenas ou refcount Java concurrent ne la simule.
+
+Alternatives rejetées : singleton de registre, duplication d'owners/graph builder,
+factory clonée par plan, signature de même arité ambiguë, fermeture d'arenas après
+refus, diagnostic global ou validation uniquement par backend intégré. Les
+réparations restent propositions, sans remplacement d'autorité ou nouveau grant.
+Les couches common/request de réparation Java et leur provenance restent ouvertes.
+
+Sources primaires relues avant code le 11 novembre :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI, upcalls et lifetimes),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(ownership et contrats),
+[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+(état révisable distinct de l'exécution). Les DTO, pins et scopes exacts sont nos
+déductions du code RGN, pas une garantie de ces travaux.
+[Contrat](kernel.md#captured-java-incremental-registry),
+[preuves ciblées](build.md#captured-java-incremental-registry).

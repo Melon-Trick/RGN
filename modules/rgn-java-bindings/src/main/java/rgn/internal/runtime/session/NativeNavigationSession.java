@@ -19,7 +19,7 @@ import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
-import rgn.internal.runtime.search.NativeSearchRegistry;
+import rgn.internal.runtime.search.NavigationRegistryBindings;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
@@ -93,7 +93,7 @@ public class NativeNavigationSession implements NavigationSession {
     }
     public static <S extends NativeNavigationSession> S open(Object retainedInputs,
                                                              HostCallbacks callbacks,
-                                                             NativeSearchRegistry.Borrow search,
+                                                             NavigationRegistryBindings.Call search,
                                                              long changedStates, Factory<S> factory,
                                                              OpenSession open) {
         var snapshot = Arena.ofConfined();

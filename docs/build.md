@@ -5422,7 +5422,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
-| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM](#incremental-search-ffm) et [session Java directe](#public-incremental-query) qualifiés ; [registre custom Java](#public-incremental-registry) qualifié ; captures/couches Java ouvertes ; remesh sans mapping exige un redémarrage |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM](#incremental-search-ffm) et [session Java directe](#public-incremental-query) qualifiés ; [registre custom Java](#public-incremental-registry) qualifié ; [capture Java](#captured-java-incremental-registry) qualifiée ; couches Java ouvertes ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
@@ -12721,3 +12721,66 @@ incrémentale, clés par couche et parcours Ground/Volume/mixte Java restent ouv
 P40c/T172 et backlog **17/22** restent actifs ; steering utilisateur est préservé.
 [Contrat](kernel.md#public-incremental-registry),
 [choix et trois sources](architecture.md#public-incremental-registry).
+
+<a id="captured-java-incremental-registry"></a>
+## Capture incrémentale Java qualifiée — T172 P40c.4
+
+Le 11 novembre 2026, compilation Java main/bindingContract réussie hors ligne
+Windows/Linux avec JDK 25, FFM et bibliothèques existants. Les deux dernières
+unités de diagnostic et le test final sont aussi recompilés directement par
+javac. Aucun changement/rebuild C++, génération de layout, package/SDK copié,
+campagne globale ou sortie runtime implicite. Scope inscrit avant tests dans
+tools/test/DEVELOPMENT.md.
+
+Chaque OS passe **23 invocations JVM**, soit **46 exécutions ciblées** : cinq
+IncrementalContextContract, cinq IncrementalRegistryContract, cinq
+SearchContextContract, cinq NavigationContextContract initiaux et trois
+SourceCompositionContract (journeys/ownership/repair). Les contrats partagent
+leurs fixtures physiques et le driver de commandes, sans recopier les solveurs.
+Les cinq tâches testIncrementalContext*Java sont enregistrées dans check.
+
+Les nouvelles catégories vérifient :
+
+- journeys : chacun des vrais LPA*/D* Lite/D* via factory incrémentale Java, sur
+  Ground, Volume et mixte. Un registre statique distinct calcule aussi les plans
+  via délégation A*. Préparation, admission, commandes/reçus et arrivée pour les
+  plans et sessions ; mutation sous autorité engagée avec reçu inconnu, refus
+  d'une seconde admission, règlement du reçu puis arrêt de l'autorité initiale.
+  Le mixte change réellement de transfert/route ; Ground/Volume renouvellent un
+  snapshot aux mêmes règles physiques, avec IDs qualifiés copiés du chemin.
+- contracts : clé repair absente sans fallback, causes originales de create et
+  advance conservées par session, pair propre non contaminé, erreur terminale
+  répétée sans relance de factory, slots retirés après échec d'ouverture.
+- resources : second état refusé sous cap d'un slot sans évincer le premier,
+  grant de préparation mesuré puis exact et un de moins, pour les trois domaines ;
+  cap wire nul avant publication du record/setup, emprunts libérés après échec.
+- ownership : racine de réparation retenue après abandon de la référence locale,
+  close refusé pendant capture, thread étranger et reentrée refusés pour les deux
+  rôles, request/contexte non fermables avec descendants. Close d'état garde les
+  deux racines empruntées. Une capture dans un callback direct occupe seulement
+  la seconde racine : son refus libère réellement la première et conserve la
+  cause originale de la requête active.
+- publication : collision du monde courant refuse avant publication/admission
+  malgré un snapshot libre, phases absentes et aucune commande/owner utilisable ;
+  refus d'ouverture également admis comme tel. Erreur de retirement contenue,
+  comptée une fois Java/natif et sans contamination d'une nouvelle session.
+
+Le premier essai supposait une plage dense d'IDs Ground : le contrat optionnel
+ne la fournit pas. Le test utilise maintenant la copie révisée du chemin pour
+la notification conservative du snapshot inchangé ; aucun ID de graphe n'est
+fabriqué et aucun test de remesh n'est annoncé. Les helpers exposent les refus
+natifs au lieu de convertir un échec de ressources en assertion de réussite.
+La collision est acceptée seulement comme Refused/NoPath/Collision ; une requête
+sans autorité peut refuser propose par ExecutionException INVALID. Aucun refus
+n'est transformé en succès ni aucun quota/algorithme ajusté pour les fixtures.
+
+Les régressions qualifient les anciens callers intégrés/statiques, les scopes
+et la composition réparable existante. Le contrôle textuel des neuf Java
+nouveaux/modifiés ne trouve ni nom de type qualifié hors imports/littéraux ni
+import inutilisé ; il ne remplace pas la revue sémantique. Elles ne constituent pas une campagne
+complète de navigation. Aucun nouveau résultat de performance/échelle/RSS n'est
+déduit. L'édition utilisateur de steering reste préservée. Les couches common/
+profile/request de réparation et leur provenance Java restent à raccorder ;
+P40c/T172 et backlog **17/22** restent ouverts.
+[Contrat](kernel.md#captured-java-incremental-registry),
+[décisions et trois sources](architecture.md#captured-java-incremental-registry).

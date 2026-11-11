@@ -22,9 +22,7 @@ import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
 import rgn.internal.transport.following.FollowingProgramWire;
 import rgn.internal.runtime.steering.NativeSteeringRegistry;
-import rgn.internal.runtime.search.NativeSearchRegistry;
-import rgn.internal.transport.search.SearchCallbackState.Diagnostic;
-import rgn.navigation.search.SearchRegistry;
+import rgn.internal.runtime.search.NavigationRegistryBindings;
 import rgn.motion.steering.SteeringRegistry;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.navigation.PlanWire;
@@ -64,7 +62,7 @@ public final class NativePlan implements NavigationPlan {
     /** The initial borrow is caller-owned. Its root/diagnostic are retained for
      * later query callbacks, not the ended borrow itself. */
     public static NativePlan open(boolean retainNoPath, Object retainedInputs,
-                                  HostCallbacks callback, NativeSearchRegistry.Borrow search,
+                                  HostCallbacks callback, NavigationRegistryBindings.Call search,
                                   Opener prepare) {
         callback.clearFailure();
         var lifetime = Arena.ofConfined();
@@ -108,9 +106,8 @@ public final class NativePlan implements NavigationPlan {
     private FollowingProgramWire followingProgram;
     private SteeringRegistry followingRegistry;
     private NativeSteeringRegistry.Borrow followingRegistryCall;
-    private SearchRegistry searchRegistry;
-    private final Diagnostic searchDiagnostic;
-    private NativeSearchRegistry.Borrow searchRegistryCall;
+    private NavigationRegistryBindings registries;
+    private NavigationRegistryBindings.Call registryCall;
     private final MemorySegment reportBuffer;
     private final MemorySegment phaseBuffer;
     private final Thread owner = Thread.currentThread();
@@ -122,9 +119,8 @@ public final class NativePlan implements NavigationPlan {
 
     private NativePlan(MemorySegment handle, Arena lifetime, HostCallbacks callbacks,
                        MemorySegment reportBuffer, Report report, Object retainedInputs,
-                       NativeSearchRegistry.Borrow search) {
-        searchRegistry = search == null ? null : search.root();
-        searchDiagnostic = search == null ? null : search.diagnostic();
+                       NavigationRegistryBindings.Call search) {
+        registries = search == null ? null : search.bindings();
         this.retainedInputs = retainedInputs;
         this.handle = handle;
         this.lifetime = lifetime;
@@ -329,7 +325,8 @@ public final class NativePlan implements NavigationPlan {
         }
         requireOpen();
         var inputs = retainedInputs;
-        try {
+        try (var search = registries == null ? null : registries.borrow()) {
+            busy = true;
             var code = NativeStatus.decode(RgnNative.rgnPlanDestroy(handle));
             if (code != Status.READY) {
                 throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
@@ -340,8 +337,9 @@ public final class NativePlan implements NavigationPlan {
             adoptFollowing(null, null);
             lifetime.close();
             retainedInputs = null;
-            searchRegistry = null;
+            registries = null;
         } finally {
+            busy = false;
             Reference.reachabilityFence(inputs);
         }
     }
@@ -365,8 +363,8 @@ public final class NativePlan implements NavigationPlan {
         // Acquire before resetting errors: a refused cross-plan reentry must
         // not erase the cause of the call already using this shared registry.
         // VM guard allocation and native/host calculation costs are separate.
-        var search = searchRegistry == null ? null
-            : NativeSearchRegistry.borrow(searchRegistry, searchDiagnostic);
+        var search = registries == null ? null
+            : registries.borrow();
         NativeSteeringRegistry.Borrow registry;
         try {
             registry = followingRegistry == null ? null : NativeSteeringRegistry.borrow(followingRegistry);
@@ -377,7 +375,7 @@ public final class NativePlan implements NavigationPlan {
         if (registry != null)
             registry.clearFailure();
         followingRegistryCall = registry;
-        searchRegistryCall = search;
+        registryCall = search;
         callbacks.clearFailure();
         busy = true;
     }
@@ -389,9 +387,9 @@ public final class NativePlan implements NavigationPlan {
                 followingRegistryCall = null;
             }
         } finally {
-            if (searchRegistryCall != null) {
-                searchRegistryCall.close();
-                searchRegistryCall = null;
+            if (registryCall != null) {
+                registryCall.close();
+                registryCall = null;
             }
             Reference.reachabilityFence(retainedInputs);
             busy = false;

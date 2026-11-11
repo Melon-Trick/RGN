@@ -15143,3 +15143,39 @@ les clés common/profile/request Java ni leurs commandes/reçus physiques. Aucun
 nouveau mouvement hôte ou solveur Java n'est livré.
 [Décision/sources](architecture.md#public-incremental-registry),
 [qualification](build.md#public-incremental-registry).
+
+<a id="captured-java-incremental-registry"></a>
+## Registres de navigation capturés C/Java — T172 P40c.4
+
+Les nouveaux overloads NavigationContext.ground/volume prennent search et repair
+après les limites ; composition prend les mêmes rôles après ses limites. Chaque
+null signifie registre intégré pour ce seul rôle. Les anciens overloads avec
+SearchRegistry seul conservent leur précondition nonnull. La capture passe par
+le même record C généré et conserve les deux objets Java jusqu'au retirement
+natif du setup et de ses descendants. Les profils ne retiennent que leurs choix.
+
+Chaque open possède son diagnostic de recherche, partagé entre ses deux rôles,
+indépendant du setup et des autres plans. Les callbacks tardifs, y compris mutate
+et close de l'état, utilisent les mêmes emprunts de racines que create/advance.
+Un refus du second emprunt libère le premier et ne remplace pas le diagnostic de
+l'opération qui occupait déjà le second. Un close de registre retenu refuse en
+gardant arenas/stubs ; un close de contexte/request avec descendants garde les
+mêmes refus natifs. Aucune fermeture réussie avec descendants n'est annoncée.
+
+La préparation statique emploie sa factory SearchRegistry ; la session réparable
+emploie la clé ProfileRouting.repair et son IncrementalRegistry. Les solveurs
+LPA*/D* Lite/D* restent natifs, comme les commandes/reçus et l'autorité de mouvement.
+Une réparation sous reçu inconnu ne remplace pas cette autorité ; le reçu, puis
+l'arrêt observé de la même autorité, règlent sa libération. Une collision du
+monde courant ne publie ni trajectoire exécutable admise ni commande, même avec
+snapshot de planning libre. L'absence d'owner d'exécution peut se signaler par
+ExecutionException INVALID, pas uniquement un Optional vide.
+
+Les IDs copiés sont qualifiés par leur révision. canonicalRange reste optionnel,
+notamment en Ground : aucun ordinal dense n'est inventé. Les fixtures Ground et
+Volume renouvellent un snapshot aux règles physiques identiques et notifient
+conservativement les IDs du chemin ; le mixte exerce un vrai changement de route.
+Ces preuves ne qualifient pas un remesh Ground sans mapping, une nouvelle
+coordination multi-agent, les couches common/request Java ou une borne heap/RSS.
+[Décision/sources](architecture.md#captured-java-incremental-registry),
+[qualification](build.md#captured-java-incremental-registry).
