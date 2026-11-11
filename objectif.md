@@ -39,8 +39,9 @@ maintenant registre/stubs et diagnostic propre au plan dans les trois créateurs
 Ses décisions et alternatives sont archivées dans
 [docs/architecture.md](docs/architecture.md#captured-java-search-registry), ses
 [19 validations ciblées par OS](docs/build.md#captured-java-search-registry) dans
-leur propriétaire. Ce lot ne ferme pas les parcours physiques personnalisés,
-les clés par couche, T172 ou le backlog **17/22**.
+leur propriétaire. Le raccord de délégation ci-dessous complète ses parcours
+physiques personnalisés ; les clés par couche, T172 et le backlog **17/22**
+restent ouverts.
 
 NativeNavigationContext possède une racine SearchRegistry jusqu'au destroy C
 réussi. NativeAgentPlanRequest emprunte le registre à open/openSession et transmet
@@ -60,49 +61,52 @@ communs et tranche transmise aux initialisations sont explicites. La copie
 ne crée ni n'avance de recherche. [Décisions/sources](docs/architecture.md#native-search-delegation)
 et [15 tests C ciblés par OS](docs/build.md#native-search-delegation) sont archivés.
 
-L'écart Java demeure : SearchAlgorithm.Context expose source/scratch/workspace,
-mais pas encore ce service ; les nouveaux stubs ne sont pas générés. Le downcall
-public SearchQuery.open depuis un upcall reste à juste titre refusé par CallGuard.
-Le raccord aux chaînes physiques personnalisées et les clés par couche restent
-requis. Aucun témoin à un arc ni parcours avec mode intégré seul ne ferme cette
-action. Le produit complet, T172 et le backlog **17/22** restent la cible.
+La [façade Java déléguée](docs/kernel.md#java-search-delegation) expose maintenant
+SearchRegistry.create(Limits, DelegationLimits) et Context.delegate. La vue
+Delegate emprunte l'enfant C : snapshots de valeurs, opérations sous le Context
+actif du même Entry, aucun close/free autonome. Les contextes sont suspendus
+pendant les upcalls imbriqués ; la copie reste sérialisée jusqu'à la fin du sink.
+NativeSearchQuery réactive aussi son diagnostic pendant les opérations tardives,
+comme NativePlan. [Choix et sources](docs/architecture.md#java-search-delegation),
+[27 invocations JVM ciblées par OS](docs/build.md#java-search-delegation).
+
+Les parcours statiques Ground/Volume/mixte personnalisés atteignent les commandes,
+reçus et arrivée avec les vrais solveurs C++ et leurs refus physiques. La
+publication atomique, quotas et durée des vues sont qualifiés dans leur lot.
+L'écart restant de cette action est l'exposition complète des clés par couche
+commune/profil/requête dans le résolveur existant. Ne pas fermer P39.4b.2 en
+réduisant ce contrat au seul ProfileRouting.search, ni qualifier tout le DSL.
 
 #### Prochaine action concrète
 
-1. Générer les six nouveaux exports C et RgnSearchDelegationLimits dans les
-   stubs FFM existants, vérifier signatures/tailles sur Windows/Linux avec
-   jextract/JDK locaux et ABI 11. Exposer une création Java explicite sous les
-   trois limites natives, sans changer le sens de SearchRegistry.create existant
-   (délégation désactivée). Les slots Java restent distincts du nombre d'enfants
-   natifs et des bytes/work. Aucun second solveur, budget ou registre implicite.
-2. Définir et implémenter le contrat de délégation de SearchAlgorithm.Context
-   depuis ces services. Partir des owners/Diagnostic/Entry/lease et de
-   SearchCallback.pause/resume existants ; documenter alternatives/limites et
-   trois sources indépendantes avant code, sans nouvelle approbation d'architecture.
-   Point à traiter : l'enfant est possédé par C jusqu'au retirement du parent,
-   alors que State.cancel/close sont sans contexte/token. Évaluer une vue
-   empruntée distincte de State, avec snapshots possédés et méthodes nécessitant
-   le Context actif du même Entry ; ne pas inventer un free ni rendre un ancien
-   token vivant. La factory Java doit composer le vrai solveur C++ dans les
-   contextes capturés, pas un témoin à un arc ou un ranking Java recopié.
-   Read/advance/copy/cancel, héritage de tranche, erreurs latched, cap wire,
-   publication atomique, fermeture/refus et aliases expirés restent à qualifier.
-3. Exposer les clés commune/profil/requête via les entrées C existantes
-   AssembleWithSearchKeys/ResolveSectionsWithSearchKey et le résolveur canonique.
-   Garder ProfileRouting.search, choix de réparation, snapshots/origines/permissions.
-   Une clé absente n'a aucun fallback, une requête sans permission STRATEGY refuse,
-   Found ne donne aucune autorité. Les profils restent des valeurs.
-4. Qualifier trois à cinq catégories : composition réelle, validité/refus,
-   quotas/crédits, ownership/confinement/callbacks et publication. Les parcours
-   Ground/Volume/mixte avec factory personnalisée doivent atteindre commandes et
-   reçus via le driver physique existant. Conserver aussi les refus de physique
-   et les usages du solveur intégré ; ne pas réduire ce lot aux graphes jouets.
-5. Fixer le scope dans tools/test/DEVELOPMENT.md avant validation. Outils,
-   arbres et bibliothèques existants, compilation hors ligne, tests ciblés
-   Windows/Linux. Pour les changements C++ : format épinglé et audit de nommage
-   des unités touchées, fichiers non parsés signalés. Archiver dans docs/,
-   commiter/pousser les unités cohérentes. Cette action ne se ferme qu'avec
-   tous ses raccords et preuves ; l'objectif global demeure actif.
+1. Auditer NavigationSections, assemblage commun/profil, builder fluide,
+   NativeNavigationProfile/ProfileCompositionWire et résolutions de requête.
+   Les fonctions C AssembleWithSearchKeys/ResolveSectionsWithSearchKey sont
+   déjà générées ; vérifier leurs vrais consommateurs et caps avant d'ajouter
+   une API. Documenter chaque décision, alternatives, limites et trois sources
+   indépendantes avant code, sans nouvelle approbation d'architecture.
+2. Exposer les clés de recherche sur les trois rôles via le résolveur canonique.
+   Réutiliser les catalogues/valeurs existants ; les enums restent les ensembles
+   fermés des modes intégrés, pas un catalogue universel. Préserver les anciennes
+   entrées, ProfileRouting.search et la séparation choix statique/réparation.
+   Aucun profil ne devient propriétaire de callbacks/registre et aucune clé
+   absente ne reçoit un fallback. Ne pas ajouter un second pipeline de résolution.
+3. Vérifier aussi la lecture des configurations/snapshots/origines : une clé
+   personnalisée doit rester observable sans être rabattue sur un enum intégré.
+   Conserver versions immuables, permissions, quotas clés/wire/travail et refus
+   sans publication partielle. Une requête sans permission STRATEGY est refusée ;
+   une clé statique ne remplace ni ne renouvelle le solveur/grant de réparation.
+4. Qualifier trois à cinq catégories : précédence commune/profil/requête,
+   validité/permissions et clé absente, ressources/crédits, ownership/origines,
+   publication/parcours physiques. Utiliser les factories Java déléguées et les
+   drivers Ground/Volume/mixte existants, sans solveur ou physique recopiés.
+   Comparer aux usages intégrés et préserver les refus de physique.
+5. Fixer le scope dans tools/test/DEVELOPMENT.md avant validation. JDK/jextract,
+   arbres et bibliothèques existants, hors ligne, tests ciblés Windows/Linux.
+   Si C++ change : format épinglé et audit ciblé, fichiers non parsés signalés.
+   Archiver le résultat dans docs/, commiter/pousser les unités cohérentes.
+   P39.4b.2 ne se ferme qu'avec toutes les clés/raccords/preuves ; ensuite reprendre
+   les autres écarts T172 et le backlog global, sans réduire l'objectif.
 
 #### Contraintes et continuité
 
