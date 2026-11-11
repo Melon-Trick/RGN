@@ -14480,3 +14480,29 @@ son optimalité. Found ne donne ni mouvement ni permission d'admission. Le
 lot ne qualifie pas la façade Java personnalisée, la réparation extensible
 ou la coordination globale. [Décisions et sources](architecture.md#navigation-search-registry),
 [preuves ciblées](build.md#navigation-search-registry).
+
+<a id="static-search-ffm"></a>
+## Stubs Java générés pour SearchQuery/SearchSpace/Registry — T172 P39.4a
+
+La sélection jextract expose les 24 entrées C de recherche statique et de
+sélection du registre/clé dans les contextes et profils. Les DTOs et dix types
+de callback viennent directement du header C, avec ses constantes de statut.
+Aucun solveur ni propriétaire natif n'est ajouté. Les clés extensibles ne sont
+pas remplacées par SearchStrategy, qui reste le catalogue fermé des raccourcis
+intégrés Java. Les nouvelles classes générées sous rgn.internal.ffm sont une
+implémentation interne, pas une façade publique Java stable.
+
+Le banc SearchFfmContract utilise les solveurs natifs sur une source Java et
+vérifie une factory stateful minimale. Il exerce revision par valeur, snapshots,
+copie d'IDs/actions/coûts, create/advance/copy/cancel/destroy, workspace persistant,
+scratch et vues de source synchrones, refus ignorés et copie atomique. Les
+exceptions VM sont interceptées dans les stubs du banc. Les arenas survivent
+à leurs consommateurs natifs ; un close refusé ne les libère pas.
+
+Limites : le témoin de factory ne sait résoudre qu'un arc et refuse le reste.
+Les tests de recherche native exercent un graphe plus général sans le résoudre
+en Java. Les créateurs/couches sont liés et refusent les arguments invalides ;
+ce contrôle ne qualifie ni leur utilisation physique depuis Java ni un SDK
+packagé. La façade publique typée et la composition de registre dans les chaînes
+Java restent ouvertes. [Choix/sources](architecture.md#static-search-ffm),
+[preuves](build.md#static-search-ffm).

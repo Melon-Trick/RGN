@@ -5278,3 +5278,55 @@ Source, coûts, candidats, validation du corps et admission restent obligatoires
 La façade Java des factories et la réparation personnalisée demeurent ouvertes.
 [Contrat](kernel.md#navigation-search-registry),
 [qualification ciblée](build.md#navigation-search-registry).
+
+<a id="static-search-ffm"></a>
+## Recherche statique : génération FFM complète — T172 P39.4a
+
+U05/U25 imposent les mêmes extensions et quotas natifs en Java. Avant de
+composer une façade publique, qualifier les layouts/downcalls/upcalls produits
+depuis navigation.h. Les listes jextract existantes sélectionnent les 24 entrées
+Search* et leurs choix de contexte/clés de profil, les records et les dix types
+de callback. Les statuts sont des ensembles fermés du header ; les stratégies
+restent des clés extensibles. L'ABI 11 et les fonctions natives ne changent pas.
+
+Les sources générées restent sous build, produites par l'outil jextract/JDK 25
+local. Le fichier d'arguments existant reste borné par son cap public. Pas de
+layout, FunctionDescriptor, lookup de symbole ou wrapper natif écrit à la main.
+Alternatives écartées : générer tout le header sans sélection (surface/stockage
+plus grands), maintenir une FFI manuelle (second contrat), construire une façade
+sur un protocole non vérifié. Pour S symboles, O(S) arguments de génération sous
+plafond ; aucune optimisation runtime ni taille mémoire globale revendiquée.
+
+Le banc fournit un graphe depuis Java et appelle les vrais A*/Dijkstra natifs.
+Sa factory personnalisée est un témoin de protocole limité à un arc entre une
+racine non-but et un but ; elle refuse les graphes plus généraux. Elle ne copie
+pas de solveur Java. Le query state opaque vit dans le workspace natif et les
+stubs dans les arenas du banc, fermées après la destruction native. Aucun état
+de query dans un registre global VM. Les exceptions des upcalls sont contenues
+et leur cause reste observable. Le protocole conserve les jetons synchrones,
+scratch/workspace et crédits d'origine, la copie atomique et les refus natifs.
+
+Une première compilation n'avait pas inclus le nouveau banc dans contractSources,
+liste explicite du source set : un lancement JVM l'a détecté. L'entrée est ajoutée
+avec les cinq tâches et leur dépendance dans check, puis recompilée et exécutée.
+Le premier scénario de factory tentait aussi volontairement une réentrée de
+source depuis le consommateur : le refus invalide correctement le calcul.
+Ce cas négatif est séparé du scénario réussi, sans modifier le contrôle natif.
+
+Sources relues avant code : [OpenJDK jextract Guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
+pour génération/sélection/stubs ;
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour ABI, arenas, upcalls et exceptions. Ces deux références du même écosystème
+ne comptent pas comme deux travaux indépendants. Les deux autres travaux sont
+[OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html)
+pour séparer problème, état et terminaison, et
+[Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html)
+pour graphe/coût/heuristique/visiteur. Aucun ne prouve notre ABI ; le guide courant
+n'est pas une promesse d'API pour tout futur jextract. L'outil local 25 et les
+tests sur les deux OS portent cette preuve ciblée. Aucun code externe repris.
+
+La façade publique typée et la rétention Java du registre dans les contextes
+restent à réaliser. Les appels de créateurs/couches à arguments invalides
+vérifient leur liaison, sans qualifier un parcours physique Java enregistré.
+[Contrat et limites](kernel.md#static-search-ffm),
+[qualification](build.md#static-search-ffm).

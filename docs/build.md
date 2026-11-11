@@ -11860,3 +11860,57 @@ La génération FFM/façade Java de ces factories et leur sélection dans ses
 chaînes restent à faire ; la réparation personnalisée demeure distincte.
 Le backlog global reste **17/22**. [Contrat](kernel.md#navigation-search-registry),
 [choix, alternatives et sources](architecture.md#navigation-search-registry).
+
+<a id="static-search-ffm"></a>
+## Qualification FFM des recherches statiques — T172 P39.4a
+
+Le 11 novembre 2026, jextract local 25/JDK 25 génèrent puis compilent main et
+bindingContract hors ligne sur Windows et Linux. **Dix invocations JVM ciblées
+passent par OS** : SearchFfmContract search/contracts/resources/ownership/publication,
+les quatre SteeringRegistryFfmContract et NativeAbiContract. Les bibliothèques
+natives existantes sont consommées, sans reconstruction, nouvelle copie SDK ou
+campagne Studio/navigation. Le lot Windows passe avec un PATH parent limité à
+Windows et System32. Aucun nouveau package SDK n'est qualifié.
+
+L'inventaire du header contre les sources générées constate, sur chaque OS,
+**24 fonctions, 14 records et 10 types de callback présents**, aucun manquant.
+Fichier d'arguments : 55 610 octets Windows, 55 579 Linux, sous le plafond
+existant de 65 536. Les listes jextract et le source set incluent explicitement
+le banc ; ses cinq tâches testSearchFfm*Java sont rattachées à check. Les classes
+générées restent dans l'arbre de build et aucun layout/lookup manuel n'est ajouté.
+
+Les solveurs natifs A*/Dijkstra trouvent le chemin de trois états à coût 2 sur
+le graphe Java, en évitant l'arc direct de coût 5. Copie des IDs/actions et
+exhaustion complète/partielle sont vérifiées. La factory de protocole ne sait
+traiter qu'un arc vers un but : refus explicite du graphe général, état dans le
+workspace natif, calcul/source réellement appelés et rapport conservé sans
+nouveau callback. L'action uint64 garde ses bits hauts. Les cinq entrées de
+sélection contexte/couche sont liées et refusent les arguments invalides ; ces
+appels ne prouvent pas une navigation physique enregistrée depuis Java.
+
+Les tests refusent source/rapport malformés, exceptions VM, réentrée de source
+depuis le consommateur et clé inconnue. Les causes VM restent observables après
+destruction du query. MissingData conserve son payload numérique inapplicable.
+Travail/scratch ignorés par source ou factory restent des refus ; les limites
+états/frontier/octets ont des diagnostics distincts. Deux query states sont
+indépendants, le registre retenu refuse close, le mauvais thread ne touche ni
+sortie ni source, les jetons source/factory/consommateur expirent. Le create
+partiel est détruit exactement une fois, l'annulation demeure terminale.
+
+La copie conserve intégralement la sortie sur capacité insuffisante, staging
+nul, grant de copie épuisé ou payload malformé ; aucune croissance de budget.
+Les régressions vérifient aussi les anciens upcalls steering et les tailles,
+alignements/offsets natifs des profils, puis le refus de l'ABI incompatible.
+Le contrôle C++ de nommage/format ne s'applique pas : aucune source C/C++ changée.
+Les bornes natives ne comptent pas les objets VM/hôtes ou métadonnées externes.
+
+Deux défauts du banc ont été corrigés sans modifier le runtime : omission du
+fichier dans la liste contractSources, détectée au premier lancement JVM, puis
+tentative de réentrée placée dans le scénario réussi. Son refus natif reste
+testé dans une catégorie négative séparée. Les compilations et dix exécutions
+finales portent la version corrigée sur chaque OS.
+
+Limites : protocole FFM interne. La façade publique typée, les racines de stubs
+retenues par ses contextes et leurs parcours physiques restent à réaliser.
+Le backlog reste **17/22**. [Contrat](kernel.md#static-search-ffm),
+[décisions et sources](architecture.md#static-search-ffm).

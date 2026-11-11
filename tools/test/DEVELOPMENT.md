@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.4a, générer FFM puis compiler main/bindingContract hors ligne avec
+jextract/JDK 25 existants. Cibler SearchFfmContract : search, contracts,
+resources, ownership et publication. Exercer les solveurs natifs sur source
+Java et le protocole create/advance/copy/cancel/destroy d'une extension à un
+arc explicitement limitée. Régressions directes : les quatre catégories
+SteeringRegistryFfmContract et NativeAbiContract (consommateurs de génération).
+Windows/Linux, arbres existants, aucune reconstruction native ou campagne
+Studio/navigation globale pour la seule génération et ses tests de protocole.
+La façade publique et les parcours physiques de ses chaînes restent à qualifier.
+
 Pour P39.3, construire rgn_java_navigation_context_contract,
 rgn_java_source_composition_contract et rgn_java_section_request_contract.
 Cibler les cinq rgn.java-context-registry-{journeys,ownership,resources,epochs,keys}

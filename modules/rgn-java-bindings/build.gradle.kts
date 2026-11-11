@@ -365,6 +365,30 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-constant", "rgn$name"))
         arguments.addAll(listOf("--include-union", "RgnSteeringDriveValue", "--include-typedef", "RgnSteeringDriveValue"))
         arguments.addAll(listOf("--include-union", "RgnSteeringSampleValue", "--include-typedef", "RgnSteeringSampleValue"))
+        for (name in listOf("rgnSearchOpen", "rgnSearchQueryRead", "rgnSearchQueryAdvance", "rgnSearchQueryCancel",
+            "rgnSearchQueryCopyPath", "rgnSearchQueryDestroy", "rgnSearchEmit", "rgnSearchRemaining",
+            "rgnSearchConsume", "rgnSearchScratchAllocate", "rgnSearchRegistryCreate", "rgnSearchRegistryAdd",
+            "rgnSearchRegistryInspect", "rgnSearchRegistryDestroy", "rgnSearchOpenWithRegistry",
+            "rgnSearchSourceEvaluate", "rgnSearchSourceExpand", "rgnSearchSourceExhaustion", "rgnSearchWorkspaceAllocate",
+            "rgnNavigationContextGroundWithSearchRegistry", "rgnNavigationContextVolumeWithSearchRegistry",
+            "rgnNavigationContextCompositionWithSearchRegistry", "rgnNavigationProfileAssembleWithSearchKeys",
+            "rgnNavigationProfileResolveSectionsWithSearchKey"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnSearchKey", "RgnSearchLimits", "RgnSearchStatistics", "RgnSearchReport",
+            "RgnSearchEvaluation", "RgnSearchTransition", "RgnSearchPathStep", "RgnSearchSpace", "RgnSearchOpenInput",
+            "RgnSearchRegistryInput", "RgnSearchRegistryReport", "RgnSearchFactoryInput", "RgnSearchAlgorithmDefinition",
+            "RgnNavigationProfileSearchKeys"))
+            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+        for (name in listOf("RgnSearchRevision", "RgnSearchEvaluate", "RgnSearchExpand", "RgnSearchExhaustion",
+            "RgnSearchCreateAlgorithm", "RgnSearchAdvanceAlgorithm", "RgnSearchCopyAlgorithm", "RgnSearchCancelAlgorithm",
+            "RgnSearchDestroyAlgorithm", "RgnSearchTransitionConsumer"))
+            arguments.addAll(listOf("--include-typedef", name))
+        for (name in listOf("InProgress", "Found", "NoPath", "WorkLimit", "MemoryLimit", "StateLimit", "FrontierLimit",
+            "MissingData", "Stale", "Unsupported", "InvalidSource", "Cancelled", "AllocationFailure", "CallbackFailure",
+            "NumericRange", "SourceReady", "SourceMissingData", "SourceUnsupported", "SourceInvalid", "SourceWorkLimit",
+            "SourceMemoryLimit", "SourceStateLimit", "SourceStale", "SourceAllocationFailure", "SourceCallbackFailure",
+            "SourceNumericRange"))
+            arguments.addAll(listOf("--include-constant", "rgnSearch$name"))
         arguments.add(header.asFile.absolutePath)
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
@@ -391,6 +415,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+    "rgn/SearchFfmContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
     "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
@@ -523,6 +548,10 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
+val searchFfmContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testSearchFfm${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.SearchFfmContract", category = category)
+}
 val steeringRegistryFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->
     bindingTest("testSteeringRegistryFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SteeringRegistryFfmContract", category = category)
@@ -613,6 +642,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
+    dependsOn(searchFfmContracts)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
