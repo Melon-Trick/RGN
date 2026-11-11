@@ -25,116 +25,90 @@ et corps. Le même catalogue natif compose les mouvements déclaratifs et
 les modèles hôtes. Le DSL existe en C++ ; la façade Java ne constitue pas
 un second moteur et ne doit pas contenir une copie des algorithmes natifs.
 
-### Action courante — P39.4b.2 — registre et factories Java dans les chaînes
+### Action courante — P40 — Registre de réparation extensible C/Java
 
 #### Contexte et résultat visé
 
-U05/U25 imposent les stratégies extensibles dans les mêmes chaînes natives et
-Java. La [source/query publique](docs/kernel.md#public-static-query), le
-[protocole FFM](docs/kernel.md#static-search-ffm), le
-[raccord C capturé/par couche](docs/kernel.md#navigation-search-registry) et le
-[registre/factories Java direct](docs/kernel.md#public-static-registry) existent.
-Le [raccord Java capturé](docs/kernel.md#captured-java-search-registry) conserve
-maintenant registre/stubs et diagnostic propre au plan dans les trois créateurs.
-Ses décisions et alternatives sont archivées dans
-[docs/architecture.md](docs/architecture.md#captured-java-search-registry), ses
-[19 validations ciblées par OS](docs/build.md#captured-java-search-registry) dans
-leur propriétaire. Le raccord de délégation ci-dessous complète ses parcours
-physiques personnalisés ; les clés par couche, T172 et le backlog **17/22**
-restent ouverts.
+U05/U25 exigent les stratégies incrémentales personnalisées dans les mêmes
+chaînes que les solveurs intégrés, définies en C++ puis exposées en Java.
+Les contrats approuvés T15 gardent les IDs stables, changements immuables,
+sessions isolées sous quotas et grants explicites. Les trois modes intégrés
+LPA*/D* Lite/D* ne sont pas à réimplémenter dans les bindings.
 
-NativeNavigationContext possède une racine SearchRegistry jusqu'au destroy C
-réussi. NativeAgentPlanRequest emprunte le registre à open/openSession et transmet
-un HostCallbacks propre au plan. NativePlan retient racine et Diagnostic et
-réutilise ce diagnostic pour ses opérations natives, avec rollback d'emprunt si
-le registre de suivi refuse. La session utilise ce même plan. Les profils ne
-possèdent pas de callbacks et ProfileRouting.search accepte déjà une clé.
-Les causes de query et retirement sont distinctes ; aucune cause globale du
-registre ne doit contaminer une autre recherche.
+Le [contrat statique par couche](docs/kernel.md#java-search-layers) est désormais
+une dépendance qualifiée ; décisions, alternatives et résultats de P39.4b.2
+sont archivés dans docs/architecture.md, docs/kernel.md et docs/build.md.
+Ce socle n'expose pas le registre incrémental personnalisé. Le tableau de
+[couverture](docs/build.md#binding-contract-coverage) et remaining.md gardent
+cet écart, le catalogue autonome et les autres obligations du grand DSL.
+Le compteur global reste **17/22** ; aucune fermeture globale n'est déduite.
 
-Le [service C de délégation](docs/kernel.md#native-search-delegation) compose
-maintenant les mêmes SearchRegistry/SearchSpace/WorkBudget/ressources PMR,
-y compris les factories personnalisées imbriquées. SearchDelegation est un
-composant privé d'AlgorithmQuery, sans owner public concurrent ; tokens et IDs
-bornent les accès. Nombre/profondeur/clé, partition états/file, bytes/crédits
-communs et tranche transmise aux initialisations sont explicites. La copie
-ne crée ni n'avance de recherche. [Décisions/sources](docs/architecture.md#native-search-delegation)
-et [15 tests C ciblés par OS](docs/build.md#native-search-delegation) sont archivés.
+#### État constaté et frontière à préserver
 
-La [façade Java déléguée](docs/kernel.md#java-search-delegation) expose maintenant
-SearchRegistry.create(Limits, DelegationLimits) et Context.delegate. La vue
-Delegate emprunte l'enfant C : snapshots de valeurs, opérations sous le Context
-actif du même Entry, aucun close/free autonome. Les contextes sont suspendus
-pendant les upcalls imbriqués ; la copie reste sérialisée jusqu'à la fin du sink.
-NativeSearchQuery réactive aussi son diagnostic pendant les opérations tardives,
-comme NativePlan. [Choix et sources](docs/architecture.md#java-search-delegation),
-[27 invocations JVM ciblées par OS](docs/build.md#java-search-delegation).
-
-Les parcours statiques Ground/Volume/mixte personnalisés atteignent les commandes,
-reçus et arrivée avec les vrais solveurs C++ et leurs refus physiques. La
-publication atomique, quotas et durée des vues sont qualifiés dans leur lot.
-L'écart restant de cette action est l'exposition complète des clés par couche
-commune/profil/requête dans le résolveur existant. Ne pas fermer P39.4b.2 en
-réduisant ce contrat au seul ProfileRouting.search, ni qualifier tout le DSL.
+- modules/rgn-kernel/include/rgn/planning/incremental_search.h définit déjà
+  IncrementalSearchRegistry, factories et sessions. search_graph.h possède
+  le contrat du graphe révisable ; les propriétaires existants restent canoniques.
+- transport/navigation_context.cpp::captureNavigationContext injecte encore
+  un IncrementalSearchRegistry intégré systématique ; incremental_navigation.cpp
+  crée aussi son registre intégré pour les entrées historiques. Aucun handle
+  public de registre incrémental n'est trouvé dans l'en-tête C actuel.
+- Java expose IncrementalStrategy et les sessions intégrées. Cette enum fermée
+  ne remplace ni une clé ouverte ni une factory. Ne pas réutiliser le protocole
+  statique si cela perd prédécesseurs, révisions, changements ou opérations
+  de réparation/reanchor/refresh. Documenter les capacités non substituables.
 
 #### Prochaine action concrète
 
-1. Auditer NavigationSections, assemblage commun/profil, builder fluide,
-   NativeNavigationProfile/ProfileCompositionWire et résolutions de requête.
-   Les fonctions C AssembleWithSearchKeys/ResolveSectionsWithSearchKey sont
-   déjà générées ; vérifier leurs vrais consommateurs et caps avant d'ajouter
-   une API. Documenter chaque décision, alternatives, limites et trois sources
-   indépendantes avant code, sans nouvelle approbation d'architecture.
-2. Exposer les clés de recherche sur les trois rôles via le résolveur canonique.
-   Réutiliser les catalogues/valeurs existants ; les enums restent les ensembles
-   fermés des modes intégrés, pas un catalogue universel. Préserver les anciennes
-   entrées, ProfileRouting.search et la séparation choix statique/réparation.
-   Aucun profil ne devient propriétaire de callbacks/registre et aucune clé
-   absente ne reçoit un fallback. Ne pas ajouter un second pipeline de résolution.
-3. Vérifier aussi la lecture des configurations/snapshots/origines : une clé
-   personnalisée doit rester observable sans être rabattue sur un enum intégré.
-   Conserver versions immuables, permissions, quotas clés/wire/travail et refus
-   sans publication partielle. Une requête sans permission STRATEGY est refusée ;
-   une clé statique ne remplace ni ne renouvelle le solveur/grant de réparation.
-4. Qualifier trois à cinq catégories : précédence commune/profil/requête,
-   validité/permissions et clé absente, ressources/crédits, ownership/origines,
-   publication/parcours physiques. Utiliser les factories Java déléguées et les
-   drivers Ground/Volume/mixte existants, sans solveur ou physique recopiés.
-   Comparer aux usages intégrés et préserver les refus de physique.
-5. Fixer le scope dans tools/test/DEVELOPMENT.md avant validation. JDK/jextract,
-   arbres et bibliothèques existants, hors ligne, tests ciblés Windows/Linux.
-   Si C++ change : format épinglé et audit ciblé, fichiers non parsés signalés.
-   Archiver le résultat dans docs/, commiter/pousser les unités cohérentes.
-   P39.4b.2 ne se ferme qu'avec toutes les clés/raccords/preuves ; ensuite reprendre
-   les autres écarts T172 et le backlog global, sans réduire l'objectif.
+1. Auditer incremental_search.h/search_graph.h, leurs implémentations et tests,
+   NavigationBuilder/NavigationSession et leurs consommateurs C/Java. Inventorier
+   les opérations, ownerships, unités/caps, identités et refus effectivement
+   disponibles avant de choisir un DTO. Relire les sources primaires ; consigner
+   décision, alternatives, limites et au moins trois travaux indépendants avant
+   code. Aucune nouvelle approbation d'architecture n'est requise.
+2. Définir puis implémenter le transport minimal complet du registre, de la
+   factory/session et des vues nécessaires sur le graphe/changements. Réutiliser
+   les sessions natives, les grants et PMR existants ; callbacks bornés et empruntés,
+   retirement explicite, erreurs/causes séparées. Pas de copie de LPA*/D* Lite/D*,
+   second moteur, propriété concurrente, fallback, reset de budget ou retry caché.
+3. Générer les seuls symboles/layouts nécessaires avec les outils épinglés,
+   exposer la façade Java et la rétention dans le contexte commun. Les profils
+   restent des données ; les clés doivent rejoindre le résolveur canonique.
+   Préserver les entrées intégrées et distinguer les permissions externes des
+   grants internes de dérivation. Les graphes/snapshots ne deviennent pas du
+   mouvement autorisé et un remesh sans mapping exige toujours un redémarrage.
+4. Fixer le scope dans tools/test/DEVELOPMENT.md avant validation. Qualifier
+   trois à cinq catégories utiles : composition/capacités et réparation réelle,
+   contrats/révisions, ressources/tranches, ownership/confinement, publication
+   atomique et refus physiques. Employer les drivers Ground/Volume/mixte
+   existants et des factories réellement fonctionnelles, avec régressions directes
+   seulement. Windows/Linux, mêmes arbres, pas de nouvelle campagne globale.
+   Si C/C++ change : formatter épinglé write/check et naming ciblé, compdb existants,
+   fichiers non parsés signalés. Ne pas annoncer un registre Java sur la seule
+   base d'un transport C vert ou de callbacks qui ne font que refuser.
+5. Archiver chaque unité cohérente dans docs/, commit/push segmentés, puis
+   remplacer le bloc courant quand P40 est démontré complet. Ensuite poursuivre
+   les autres écarts T172 et les cinq obligations globales sans réduire la cible.
+
+#### Sources initiales à relire
+
+- [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+  Arena/MemorySegment : un seul écosystème pour ABI, upcalls, scopes et confinement.
+- [Boost Graph concepts](https://www.boost.org/doc/libs/latest/libs/graph/doc/graph_concepts.html) :
+  interfaces graphe, stabilité et mutabilité, sans importer ses garanties dans RGN.
+- [Koenig/Likhachev, D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) :
+  modèle de réparation et hypothèses ; ce n'est pas une spécification FFM.
+- [C++ Core Guidelines R.1/I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  ownership et contrats explicites ; analogie à qualifier à notre frontière.
+
+Ces références orientent l'audit ; elles ne valent pas décision déjà qualifiée.
 
 #### Contraintes et continuité
 
-API native C++ autoritative, ABI 11 additive, anciens records inchangés. Pas de
-registre de stubs dans les profils de données ou de callbacks affaiblissant la
-physique. Les caps de wire, snapshots visités et états VM ne sont ni les crédits
-natifs ni le RSS complet. Scratch, workspace et sorties ont des durées/quota
-séparés. Les refus ignorés restent latched, aucun retry ni grant implicite.
-
-SearchRegistry::create peut rendre une query dont le snapshot est déjà en échec.
-Le plan initial planning le propage à advance : les tests doivent observer ce
-cycle et libérer les handles, sans déplacer la création pour forcer un refus à
-open. Acquérir les emprunts avant de réinitialiser les erreurs de callbacks.
-
-Réparation personnalisée, smoothing extensible et catalogue autonome gardent
-leurs écarts propres dans remaining.md. L'action n'annonce ni ces capacités
-ni tout le DSL fini. Aucun nouveau propriétaire concurrent des plans/sessions.
+ABI 11 additive et contrats C++ autoritatifs. Runtime indépendant des hôtes,
+Studio et profilage. Les mesures wire/PMR/VM/hôte ont des périmètres distincts ;
+pas de promesse RSS déduite de bytes logiques. Configurations immuables, aucune
+publication partielle et aucun renouvellement implicite d'une autorité engagée.
+Conserver les refus latched et les causes de callback du bon propriétaire.
+Réutiliser les arbres/outils/caches existants, borner les sorties explicitement
+optées et ne pas créer de copie SDK sur échec. Aucun nouveau journal de dette.
 L'édition utilisateur docs/edgn/steering.txt reste hors modifications et index.
-
-#### Sources initiales à relire et compléter
-
-- [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
-  [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-  et [MemorySegment](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html) :
-  stubs, upcalls, scopes, confinement et exceptions ; un seul écosystème.
-- [Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
-  scope/retirement explicite ; analogie C++, pas une preuve de nos arenas VM.
-- [OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
-  séparation problème/état/terminaison, pas une preuve de nos coûts discrets.
-- [Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html) :
-  graphe/coût/heuristique/visiteur séparés ; aucun solveur à recopier en Java.
