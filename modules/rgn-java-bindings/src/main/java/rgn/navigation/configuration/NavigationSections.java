@@ -27,7 +27,17 @@ public record
                        Optional<Incremental> incremental, Optional<SteeringSettings> steering,
                        Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
                        Optional<Avoidance> steeringAvoidance,
-                       Optional<SteeringChoice> steeringChoice) {
+                       Optional<SteeringChoice> steeringChoice, Optional<String> strategyKey) {
+    /** Compatibility constructor for sections selecting only built-in strategies. */
+    public NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
+                              Optional<Sequence> sequence, Optional<Execution> execution,
+                              Optional<Incremental> incremental, Optional<SteeringSettings> steering,
+                              Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
+                              Optional<Avoidance> steeringAvoidance,
+                              Optional<SteeringChoice> steeringChoice) {
+        this(strategy, checks, sequence, execution, incremental, steering, smoothing, following,
+             steeringAvoidance, steeringChoice, Optional.empty());
+    }
     public NavigationSections {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(checks);
@@ -39,6 +49,9 @@ public record
         Objects.requireNonNull(following);
         Objects.requireNonNull(steeringAvoidance);
         Objects.requireNonNull(steeringChoice);
+        Objects.requireNonNull(strategyKey);
+        if (strategy.isPresent() && strategyKey.isPresent())
+            throw new IllegalArgumentException("Select either a built-in strategy or a strategy key");
     }
 
     /** Closed section permissions, granted only by the root profile's owner. */
@@ -212,6 +225,7 @@ public record
     }
     public static final class Builder {
         private Optional<SearchStrategy> strategy = Optional.empty();
+        private Optional<String> strategyKey = Optional.empty();
         private Optional<Checks> checks = Optional.empty();
         private Optional<Sequence> sequence = Optional.empty();
         private Optional<Execution> execution = Optional.empty();
@@ -224,6 +238,13 @@ public record
         private Builder() {}
         public Builder strategy(SearchStrategy value) {
             strategy = Optional.of(Objects.requireNonNull(value));
+            strategyKey = Optional.empty();
+            return this;
+        }
+        /** Extensible native registry key; permission and key quotas are resolved natively. */
+        public Builder strategy(String value) {
+            strategyKey = Optional.of(Objects.requireNonNull(value));
+            strategy = Optional.empty();
             return this;
         }
         public Builder checks(Checks value) {
@@ -272,7 +293,7 @@ public record
         public NavigationSections build() {
             return new NavigationSections(strategy, checks, sequence, execution, incremental,
                                           steering, smoothing, following, steeringAvoidance,
-                                          steeringChoice);
+                                          steeringChoice, strategyKey);
         }
     }
     private static void requireNonnegative(long... values) {

@@ -5632,3 +5632,70 @@ dans le lot ciblé ci-dessous.
 
 
 [Contrat](kernel.md#java-search-delegation), [preuves ciblées](build.md#java-search-delegation).
+
+<a id="java-search-layers"></a>
+## Clés de recherche Java par couche — T172 P39.4b.2e
+
+U04/U05/U25 demandent les mêmes stratégies extensibles dans les couches commune,
+profil et requête, avec configuration immuable, permissions et quotas. Le
+registre et les factories déléguées existent déjà ; ce lot expose les entrées
+C canoniques au lieu d'ajouter un résolveur Java.
+
+NavigationSections conserve strategy (enum intégré) et ajoute strategyKey
+optionnel en dernier composant. L'ancien constructeur à dix composants délègue
+avec Optional.empty ; le builder propose strategy(String) et strategy(enum),
+chacun remplaçant l'autre. La représentation canonique refuse les deux à la fois.
+Ne pas convertir une clé arbitraire en enum ou construire un catalogue Java.
+Configuration.strategy et ses origines sont déjà des valeurs copiées depuis C.
+
+NavigationSectionsWire encode les clés via SearchWire.Payload, borné par les
+bytes wire restants avant scan/allocation UTF-8. La limite de clé native reste
+celle du descripteur de couche/résolution ; une clé hors cap conserve MemoryLimit
+natif. Assembler les clés commune/profil avec AssembleWithSearchKeys et tous
+les modèles/transferts/domaines/programmes existants ; requête via
+ResolveSectionsWithSearchKey. L'ancien chemin reste pour les sections sans clé,
+sans nouveau résolveur ni propriétaire de callbacks.
+
+Pour préserver le refus STRATEGY avant lecture d'une clé invalide/surdimensionnée,
+NativeNavigationProfile conserve le bit externe écrit au C à sa création, copié
+aux snapshots dérivés. Il sert UNIQUEMENT d'indication d'encodage : sans ce bit,
+la clé reste un descripteur présent vide ; C refuse via sa politique autoritative
+avant de la lire. Aucun droit accordé ou refus décidé par ce cache Java, aucun
+second appel/probe ni nouveau grant. Si les contrôles wire eux-mêmes ne tiennent
+pas dans leur cap, la prévalidation wire conserve son refus. Les permissions
+internes de dérivation du repair ne sont jamais assimilées aux droits externes.
+
+Alternatives écartées : remplacer le type de strategy (rupture des consommateurs),
+une classe/interface par clé (catalogue ouvert), recopier la résolution Java,
+toujours encoder avant permission (mauvais ordre de refus), probe de résolution
+avec seconde tentative (travail/grant ambigu), ajouter un getter C de permission
+pour recopier une valeur immuable déjà écrite par le seul owner Java.
+La précédence et la physique restent celles du C++ : commune < profil < requête,
+choix statique sans remplacement implicite de la stratégie de réparation.
+
+Sources primaires relues le 11 novembre, trois travaux indépendants :
+[JLS 25 records](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.10)
+(composants et constructeurs, pas une preuve de notre compatibilité native),
+[Core Guidelines I.6/R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i6-prefer-expects-for-expressing-preconditions)
+(préconditions/propriété explicites ; analogie pour la frontière Java/C),
+[Boost.Program_options](https://www.boost.org/doc/libs/latest/doc/html/program_options/tutorial.html)
+(valeurs multi-sources et résolution séparées ; sa précédence n'est pas celle
+approuvée pour RGN). Les choix de record, cache d'encodage et codec sont déduits
+pour nos contrats ; les tests devront en prouver les effets et limitations.
+
+L'audit des consommateurs a aussi supprimé quatre constructeurs privés de
+NativeNavigationProfile qui n'étaient que des relais devenus inutiles. Le même
+constructeur reçoit rapports et bit externe. En mode historique, le writer des
+sections de profil emprunte maintenant le writer parent : les descripteurs et
+clés partagent réellement le cap wire avec le catalogue. Les contrôles externes
+historiquement exclus restent distincts ; aucune promesse sur le RSS/VM/hôte.
+
+La dérivation conserve le bit externe sans autoriser les requêtes imbriquées :
+le contrat natif validRequestRevisions refuse toujours un profil déjà issu d'une
+requête. Les tests le constatent ; aucun contournement ou nouveau grant.
+Les clés personnalisées sélectionnent une factory, jamais une autorité. Un
+programme de steering configuré exige son admission de suivi ; une admission
+brute refusée n'est pas une raison de retirer le programme du test.
+
+[Contrat et usage](kernel.md#java-search-layers),
+[preuves ciblées et limites](build.md#java-search-layers).

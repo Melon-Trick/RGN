@@ -43,6 +43,7 @@ import rgn.internal.transport.steering.NativeSteeringPhase;
 import rgn.internal.transport.steering.NativeSteeringChoice;
 import rgn.internal.ffm.RgnNavigationProfileAssembly;
 import rgn.internal.ffm.RgnNavigationProfilePolicies;
+import rgn.internal.ffm.RgnNavigationProfileSearchKeys;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.steering.SteeringPhase;
@@ -88,33 +89,17 @@ public final class NativeNavigationProfile implements NavigationProfile {
     private final Optional<NavigationSections.Report> sectionRequestReport;
     private final Optional<ProfileComposition.Report> compositionReport;
 
-    private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates) {
-        this(handle, setupWork, changedStates, Optional.empty());
-    }
+    // Immutable encoding hint copied from the external policy written to C.
+    // Native resolution remains authoritative; internal repair grants are separate.
+    private final boolean strategyRequestAllowed;
 
-    private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates,
-                                    Optional<NavigationRequest.Report> requestReport) {
-        this(handle, setupWork, changedStates, requestReport, Optional.empty());
-    }
-
-    private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates,
-                                    Optional<NavigationRequest.Report> requestReport,
-                                    Optional<MovementRequest.Report> movementRequestReport) {
-        this(handle, setupWork, changedStates, requestReport, movementRequestReport,
-             Optional.empty());
-    }
-    private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates,
-                                    Optional<NavigationRequest.Report> requestReport,
-                                    Optional<MovementRequest.Report> movementRequestReport,
-                                    Optional<NavigationSections.Report> sectionRequestReport) {
-        this(handle, setupWork, changedStates, requestReport, movementRequestReport,
-             sectionRequestReport, Optional.empty());
-    }
     private NativeNavigationProfile(MemorySegment handle, long setupWork, long changedStates,
                                     Optional<NavigationRequest.Report> requestReport,
                                     Optional<MovementRequest.Report> movementRequestReport,
                                     Optional<NavigationSections.Report> sectionRequestReport,
-                                    Optional<ProfileComposition.Report> compositionReport) {
+                                    Optional<ProfileComposition.Report> compositionReport,
+                                    boolean strategyRequestAllowed) {
+        this.strategyRequestAllowed = strategyRequestAllowed;
         this.compositionReport = compositionReport;
         this.sectionRequestReport = sectionRequestReport;
         this.movementRequestReport = movementRequestReport;
@@ -264,7 +249,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
             if (configuration != null) {
                 var caps = builder.configurationLimits;
                 var sectionsWire = new SteeringWire(
-                    allocator,
+                    wire,
                     composition == null ? setup.inputBytes() - wire.used()
                                         : composition.settings.maximumWireBytes() - wire.used(),
                     caps.maximumKeyBytes());
@@ -333,8 +318,14 @@ public final class NativeNavigationProfile implements NavigationProfile {
                      ? RgnNative.rgnFollowingProgramProfile() : 0) |
                 (compositionInput != null && usesFollowingProgram(compositionInput.additions())
                      ? RgnNative.rgnFollowingProgramComposition() : 0);
+            long maximumWireBytes = composition == null ? setup.inputBytes()
+                                                        : composition.settings.maximumWireBytes();
+            var commonKey = NavigationSectionsWire.searchKey(
+                wire, composition == null ? null : composition.common(), maximumWireBytes, true);
+            var profileKey = NavigationSectionsWire.searchKey(wire, configuration, maximumWireBytes, true);
+            boolean keyed = !commonKey.equals(MemorySegment.NULL) || !profileKey.equals(MemorySegment.NULL);
             boolean routing = commonDomains != 0 || profileDomains != 0;
-            if (modelCount == 0 && !routing && programLayers == 0) {
+            if (modelCount == 0 && !routing && programLayers == 0 && !keyed) {
                 code = RgnNative.rgnNavigationProfileAssembleWithGravityTransfers(
                     assembly, transfers, transferCount, result, nativeReport);
             } else {
@@ -346,13 +337,21 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     RgnProfileMovementExtensions.transferCount(extensions, transferCount);
                     RgnProfileMovementExtensions.modelCount(extensions, modelCount);
                 }
-                if (programLayers != 0) {
+                if (programLayers != 0 || keyed) {
                     var selection = RgnNavigationProfilePolicies.allocate(wire);
                     RgnNavigationProfilePolicies.commonDomains(selection, commonDomains);
                     RgnNavigationProfilePolicies.profileDomains(selection, profileDomains);
                     RgnNavigationProfilePolicies.followingProgramLayers(selection, programLayers);
-                    code = RgnNative.rgnNavigationProfileAssembleWithPolicies(
-                        assembly, extensions, selection, result, nativeReport);
+                    if (keyed) {
+                        var searchKeys = RgnNavigationProfileSearchKeys.allocate(wire);
+                        RgnNavigationProfileSearchKeys.common(searchKeys, commonKey);
+                        RgnNavigationProfileSearchKeys.profile(searchKeys, profileKey);
+                        code = RgnNative.rgnNavigationProfileAssembleWithSearchKeys(
+                            assembly, extensions, selection, searchKeys, result, nativeReport);
+                    } else {
+                        code = RgnNative.rgnNavigationProfileAssembleWithPolicies(
+                            assembly, extensions, selection, result, nativeReport);
+                    }
                 } else if (routing) {
                     code = RgnNative.rgnNavigationProfileAssembleWithRoutingDomains(
                         assembly, extensions, commonDomains, profileDomains, result, nativeReport);
@@ -384,7 +383,8 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     throw new LinkageError("RGN returned no navigation profile handle");
                 return new NativeNavigationProfile(handle, workUsed, builder.changedStates(),
                                                    Optional.empty(), Optional.empty(),
-                                                   Optional.empty(), details);
+                                                   Optional.empty(), details,
+                                                   (allowed & RgnNative.rgnProfileRequestStrategy()) != 0);
             } catch (RuntimeException | Error error) {
                 if (!handle.equals(MemorySegment.NULL))
                     RgnNative.rgnNavigationProfileDestroy(handle);
@@ -477,6 +477,8 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     wire, sections, limits.movement().navigation().followingCandidates());
                 var selectedChoice =
                     choiceAccess == null ? MemorySegment.NULL : choiceAccess.write(wire);
+                var strategyKey = NavigationSectionsWire.searchKey(
+                    wire, sections, limits.movement().wireBytes(), strategyRequestAllowed);
                 // Both encodings share B bytes, but strategy and movement keys
                 // have independent native limits. The second writer only gets B-used.
                 var movementInput =
@@ -488,10 +490,16 @@ public final class NativeNavigationProfile implements NavigationProfile {
                               movements, limits.movement());
                 var output = call.allocate(ADDRESS);
                 var report = RgnNavigationSectionReport.allocate(call);
-                int code = RgnNative.rgnNavigationProfileResolveSectionsWithPolicies(
-                    handle, NavigationRequestWire.request(call, request), input, movementInput,
-                    NavigationSectionsWire.limits(call, limits), selectedChoice,
-                    usesFollowingProgram(sections) ? 1 : 0, output, report);
+                var navigationInput = NavigationRequestWire.request(call, request);
+                var sectionLimits = NavigationSectionsWire.limits(call, limits);
+                int program = usesFollowingProgram(sections) ? 1 : 0;
+                int code = strategyKey.equals(MemorySegment.NULL)
+                    ? RgnNative.rgnNavigationProfileResolveSectionsWithPolicies(
+                          handle, navigationInput, input, movementInput, sectionLimits,
+                          selectedChoice, program, output, report)
+                    : RgnNative.rgnNavigationProfileResolveSectionsWithSearchKey(
+                          handle, navigationInput, input, movementInput, sectionLimits,
+                          selectedChoice, program, strategyKey, output, report);
                 var movementReport = RgnNavigationSectionReport.movement(report);
                 return resolvedRequest(code, output,
                                        RgnMovementRequestReport.navigation(movementReport),
@@ -560,7 +568,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     .orElse(changedStates);
             return new NativeNavigationProfile(child, navigation.work(), resolvedChangedStates,
                                                Optional.of(navigation), nativeReport,
-                                               sectionDetails);
+                                               sectionDetails, Optional.empty(), strategyRequestAllowed);
         } catch (Throwable error) {
             RgnNative.rgnNavigationProfileDestroy(child);
             throw error;

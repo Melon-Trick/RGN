@@ -48,7 +48,7 @@ public final class SearchDelegationContract {
         }
         public Availability exhaustion() { return partial ? Availability.MISSING_DATA : Availability.READY; }
     }
-    private static final class Factory implements SearchAlgorithm {
+    static final class Factory implements SearchAlgorithm {
         String key = "rgn.astar";
         boolean late, eager;
         long maximum = -1;

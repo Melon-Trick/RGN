@@ -5421,7 +5421,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | Les contextes partagent leur géométrie ; les ressources natives individuelles et chaque source C++ opaque n'ont pas toutes un handle Java autonome |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
-| Recherche statique `planning/search*` | Choix A*/Dijkstra des inputs ; `SearchStrategy` | `.routing(...)` et plans trois domaines ; [parité mixte](#mixed-navigation-profile) | L'enum des stratégies intégrées ne permet pas l'enregistrement d'un solveur utilisateur du registre C++ |
+| Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)` ; [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) | Pas de solveur incrémental utilisateur transmis par Java ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
@@ -12156,3 +12156,69 @@ la mémoire hôte/VM demeure coopérative. Les clés par couche, réparation
 personnalisée et autres écarts gardent bindings, T172 et le backlog **17/22**
 ouverts. [Contrat](kernel.md#java-search-delegation),
 [choix et sources](architecture.md#java-search-delegation).
+
+<a id="java-search-layers"></a>
+## Qualification des clés de recherche Java par couche — T172 P39.4b.2e
+
+Le 11 novembre 2026, le scope de tools/test/DEVELOPMENT.md passe sur Windows et
+Linux : **20 invocations JVM par OS, 40 au total**, sur les sources finales.
+Compilation FFM/main/bindingContract hors ligne avec JDK 25/jextract existants ;
+après le renforcement final d'une assertion NoPath, recompilation des seuls
+contrats avec les classes main/FFM finales déjà compilées. Bibliothèques et
+arbres existants, sans reconstruction C++, SDK copié, capture de profilage ni campagne globale.
+
+| Contrat | Catégories / invocations par OS | Résultat |
+| --- | --- | --- |
+| SearchLayerContract | composition, contracts, resources, ownership, publication — 5 | PASS |
+| ProfileCommonContract | values, permissions, ownership, resources, physics — 5 | PASS |
+| SectionRequestContract | contrat complet ciblé — 1 | PASS |
+| ProfileCompositionContract | contrat complet ciblé — 1 | PASS |
+| ProfileProgramContract | contrat complet ciblé — 1 | PASS |
+| SearchDelegationContract | composition, contracts, resources, ownership, publication — 5 | PASS |
+| SourceCompositionContract | journeys, ownership — 2 | PASS |
+
+SearchLayerContract est dans contractSources et ses cinq tâches
+`testSearchLayer*Java` dans check. JVM avec --enable-native-access=ALL-UNNAMED ;
+classes main/bindingContract et bibliothèque de leur propre OS. Windows s'exécute
+avec PATH limité aux répertoires système. Aucun résultat d'une ancienne classe
+ou d'une bibliothèque de l'autre OS ne qualifie ce lot.
+
+- Composition : commune < profil < requête, clés UTF-8 exactes et origines
+  natives ; absence hérite. Le choix intégré remplace une clé commune et les
+  deux ordres des setters restent utilisables. Ancien constructeur du record
+  et profil historique sans composition exercent leurs entrées conservées.
+  La stratégie/ressources LPA* de réparation restent distinctes.
+- Contrats : droit externe STRATEGY absent, y compris après dérivation,
+  refuse avant lecture d'une clé vide, UTF-16 mal formée ou trop longue pour
+  le wire. Aucune configuration partielle et zéro crédit natif consommé.
+  Autorisation explicite ne permet ni stratégie doublée, ni cumul clé/
+  incremental, ni seconde dérivation d'un profil déjà issu d'une requête.
+- Ressources : plafond UTF-8 exact puis un octet de moins, cap wire exact puis
+  un octet de moins, résolution avec crédit exact puis un de moins, copie du
+  rapport avec cap exact puis un octet de moins. Même contrôle du wire global
+  d'assemblage et des caps de clé commune/profil. Les refus ne modifient pas
+  la racine et n'ajoutent aucun grant ou retry.
+- Ownership : enfant et rapports possèdent leurs valeurs après fermeture de
+  la racine/builder ; les rapports restent lisibles après close de l'enfant.
+  Le mauvais thread conserve PlanningException/WRONG_THREAD. L'encodage Java
+  copie seulement le bit externe déjà écrit au C, sans accorder de permission.
+- Publication : trois factories Java déléguant à A*/Dijkstra C++ sont réellement
+  choisies par chacune des couches. Ground/Volume vont jusqu'aux commandes,
+  reçus et arrivée ; collision produit précisément NoPath sans phase publiée.
+  Clé inconnue produit Unsupported sans factory de remplacement. Le mixte
+  exerce deux corps, transferts sous gravité et reçus ; un autre parcours
+  conserve modèle hôte, domaines et programme de steering, via son admission
+  de suivi. Les états VM sont retirés une fois et reviennent à zéro.
+
+Les premiers tests avaient supposé à tort une dérivation de requête imbriquée,
+une exception WrongThreadException et une admission brute pour un programme de
+steering : les consommateurs ont été corrigés vers les contrats natifs existants
+(Invalid, PlanningException/WRONG_THREAD, follow). Les refus n'ont pas été retirés
+et aucun droit ou contrôle physique n'a été relâché pour obtenir le PASS.
+
+P39.4b.2 est qualifié avec ses lots précédents : factories directes, capture,
+délégation et clés par couche. Cela ne ferme pas T172, le registre incrémental
+personnalisé, le catalogue autonome ni le backlog global **17/22**. Aucune
+qualification globale du format/nommage C++ ou de la mémoire RSS n'est induite.
+[Contrat](kernel.md#java-search-layers),
+[choix, alternatives et trois sources](architecture.md#java-search-layers).

@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.4b.2e, compiler Java/FFM hors ligne et cibler SearchLayerContract :
+composition, contracts, resources, ownership, publication. Vérifier les clés
+commune/profil/requête via le résolveur natif, origines/snapshots copiés, refus
+STRATEGY avant décodage, caps de clé/wire/crédits et réparation inchangée.
+Parcours délégués A*/Dijkstra Ground/Volume et mixte à deux corps jusqu'aux reçus,
+avec refus physiques. Régressions directes : ProfileCommonContract (cinq),
+SectionRequestContract, ProfileCompositionContract, ProfileProgramContract,
+SearchDelegationContract (cinq), SourceCompositionContract journeys/ownership.
+Windows/Linux : 20 invocations JVM par OS, arbres/bibliothèques existants ;
+aucune reconstruction C++ ni campagne complète. Le DSL global reste ouvert.
+
 Pour P39.4b.2d, générer FFM/compiler Java hors ligne et cibler les cinq catégories
 SearchDelegationContract (composition/contracts/resources/ownership/publication),
 avec commandes/reçus des parcours Ground/Volume/mixte et vraies factories

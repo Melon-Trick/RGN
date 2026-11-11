@@ -358,6 +358,71 @@ public final class SourceCompositionContract {
     static void selectedRegistryJourneys(SearchRegistry search, String strategy) {
         journeys(Optional.empty(), search, strategy);
     }
+    static void selectedRegistryLayerJourneys(SearchRegistry search,
+                                               Consumer<NavigationProfile.Builder> layers,
+                                               boolean requestOverride) {
+        var host = new Host();
+        try (var context = NavigationContext.composition(setup(host), LIMITS, search)) {
+            for (long body = 42; body < 44; ++body) {
+                try (var root = profile(body, Optional.of(gravityTransfer()), null, layers);
+                     var selected = root.forRequest(new NavigationRequest(new Revision(210, 1),
+                               Optional.of(new Revision(211, 1)), Optional.empty(), OptionalLong.empty()),
+                               requestOverride ? NavigationSections.builder().strategy("host.request").build()
+                                               : NavigationSections.builder().build(),
+                               SectionRequestContract.LIMITS);
+                     var request = context.agent(body, new AgentPlanRequest.Limits(4096))) {
+                    request.usingProfile(selected).in(new World(WORLD, new Vec3(0, -10, 0), host))
+                        .from(floor(1, 1)).goal(floor(15, 2));
+                    try (var plan = request.open(REQUEST, WORK)) {
+                        ready(plan);
+                        drive(plan, body);
+                    }
+                }
+            }
+            require(host.body42 > 0 && host.body43 > 0 && host.acquisitions == 2 && host.sawVelocityChange,
+                    "layered search preserves gravity transfers, body-dependent physics and receipts");
+        }
+    }
+    static void selectedRegistryLayerExtensions(SearchRegistry search,
+                                                 Consumer<NavigationProfile.Builder> layers) {
+        var callbacks = new TransferModel(HostFailure.NONE);
+        var host = new Host();
+        try (var model = HostMovementModel.create(new Revision(4, 2), false, 4096, callbacks);
+             var program = chainProgram();
+             var context = NavigationContext.composition(setup(host), LIMITS, search);
+             var profile = profile(42, Optional.empty(), model, builder -> {
+                 layers.accept(builder);
+                 builder.routing().domains(Domain.GROUND, Domain.VOLUME).end()
+                     .steering(new NavigationSections.SteeringSettings(
+                         ProfileSteeringContract.steeringSettings(false), 4, 65536,
+                         new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()),
+                         Optional.empty()))
+                     .program(program).end()
+                     .following(new ProfileFollowing.Parameters(1, 64,
+                         new ProfileFollowing.Limits(2, 4, 8, 3, 128, 65536, 65536), Optional.empty()))
+                     .useSteeringProgram().weights(List.of(1., .5, 0.)).end();
+             });
+             var request = context.agent(42, new AgentPlanRequest.Limits(4096))) {
+            verifyChainProgram(profile);
+            request.usingProfile(profile).in(new World(WORLD, new Vec3(0, -10, 0), host))
+                .from(floor(1, 1)).goal(floor(15, 2));
+            try (var plan = request.open(REQUEST, WORK)) {
+                ready(plan);
+                var guide = plan.followingGuide().orElseThrow();
+                var air = new ArrayList<Long>();
+                var fixed = new ArrayList<Long>();
+                for (long i = 0; i < guide.phaseCount(); ++i) {
+                    if (plan.phase(i).orElseThrow().model().identity() == 5) air.add(i);
+                    if (i > 0) fixed.add(i);
+                }
+                var admission = plan.follow(followRequest(guide, new GuidePermissions(air, fixed),
+                                                          1, new Revision(45, 1)));
+                require(admission.committed(), admission.toString());
+                require(drive(admission.execution().orElseThrow(), 42) > 0 && host.sawHostProgram && callbacks.advances > 0,
+                        "search keys retain hosted models, domain policies and steering program layers");
+            }
+        }
+    }
     static void selectedRegistryRefusal(SearchRegistry search, String key, Throwable expected) {
         var host = new Host();
         try (var context = NavigationContext.composition(setup(host), LIMITS, search);
@@ -430,8 +495,10 @@ public final class SourceCompositionContract {
         }
     }
     private static int drive(NavigationPlan plan, long body) {
+        return drive(plan.admit(new Revision(45, 1)), body);
+    }
+    private static int drive(MovementExecution execution, long body) {
         int hostedCommands = 0;
-        var execution = plan.admit(new Revision(45, 1));
         var driver = new ExecutionDriver(body, WORLD, floor(1, 1));
         MovementExecution.Report executed = null;
         for (int tick = 0; tick < 1000; ++tick) {

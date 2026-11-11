@@ -14737,7 +14737,55 @@ mal retiré conserve sa cause sur la bonne query ; les compteurs de retirement
 Java et C++ restent distincts. Found ne donne jamais une autorité de mouvement.
 
 Les parcours physiques statiques Ground/Volume/mixte via factories personnalisées
-sont qualifiés dans ce lot ; les clés commune/requête restent ouvertes. Ni
+sont qualifiés dans ce lot ; les clés commune/requête sont qualifiées ensuite
+par [P39.4b.2e](#java-search-layers). Ni
 réparation personnalisée, ni tout le DSL/bindings ne sont déclarés terminés.
 [Décisions et trois sources](architecture.md#java-search-delegation),
 [preuves et limites](build.md#java-search-delegation).
+
+<a id="java-search-layers"></a>
+## Clés de recherche dans les trois couches Java — T172 P39.4b.2e
+
+NavigationSections.builder().strategy(String) expose les clés du registre natif
+sur les couches commune, profil et requête. strategy(SearchStrategy) garde ses
+valeurs intégrées ; dans le builder, le dernier de ces setters remplace l'autre.
+Le record ajoute strategyKey en dernier composant et conserve son constructeur
+précédent. Fournir enum et clé simultanément au constructeur canonique est invalide.
+
+~~~java
+builder.common(NavigationSections.builder().strategy("host.common").build(), caps)
+    .configuration(NavigationSections.builder().strategy("host.profile").build(), caps)
+    .requestPolicy(NavigationSections.Policy.allow(NavigationSections.Section.STRATEGY));
+try (var root = builder.resolve(catalogueRevision);
+     var selected = root.forRequest(request,
+         NavigationSections.builder().strategy("host.request").build(), requestLimits)) {
+    // usingProfile(selected) utilise la stratégie effective et le registre du contexte.
+}
+~~~
+
+builder est le builder composé existant, avec settings, corps/mouvements,
+exécution et limites fournis par l'hôte ; ce fragment ne les remplace pas.
+NavigationContext détient SearchRegistry ; aucun profil ne détient des stubs.
+ProfileRouting.search garde son rôle de couche profil ; il ne doit pas fournir
+une deuxième stratégie en même temps que configuration.strategyKey.
+
+C++ résout commune < profil < requête via AssembleWithSearchKeys et
+ResolveSectionsWithSearchKey. Les snapshots Configuration.strategy restent des
+String exacts et leurs Origins restent natifs. Une requête externe STRATEGY
+non autorisée est refusée avant lecture de sa clé, même vide, mal formée ou
+supérieure au cap ; les contrôles wire doivent néanmoins tenir dans leur quota.
+La clé statique ne remplace ni les paramètres ni le solveur de réparation.
+Le profil déjà dérivé n'accepte pas de nouvelle dérivation de requête.
+Une clé inconnue à l'ouverture/avance est Unsupported, sans fallback.
+
+La conversion réutilise SearchWire.Payload et le writer borné existant : pour
+K unités UTF-16, O(K) scan/encodage et O(UTF-8(K)) bytes temporaires, sans tableau
+intermédiaire ; contrôles de présence O(1). Le refus sans droit ne parcourt pas
+la chaîne. Les caps de clé, résolution native, wire et rapport sont distincts ;
+les rapports possèdent leurs valeurs après destruction des handles.
+Le régime d'allocation/VM/hôte n'est pas un quota de RSS total.
+
+[Choix et trois sources indépendantes](architecture.md#java-search-layers),
+[qualification ciblée](build.md#java-search-layers).
+Le registre incrémental personnalisé, le catalogue autonome et les autres
+écarts de bindings/DSL restent ouverts.

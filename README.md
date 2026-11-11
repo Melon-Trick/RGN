@@ -36,7 +36,9 @@ est qualifié dans son lot ; sa [rétention dans les contextes Java](docs/build.
 et les diagnostics par plan sont qualifiés. La [délégation Java](docs/build.md#java-search-delegation)
 compose maintenant des factories vers les solveurs C++ sur la même source et
 les mêmes ressources ; ses parcours physiques Ground/Volume/mixte sont qualifiés
-dans leur lot. Les clés par couche restent ouvertes. Le [service C](docs/build.md#native-search-delegation)
+dans leur lot. Les [clés commune/profil/requête Java](docs/build.md#java-search-layers)
+rejoignent désormais le même résolveur natif, avec permissions et origines conservées.
+Le [service C](docs/build.md#native-search-delegation)
 conserve les propriétaires, quotas et tranches de cette composition.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.

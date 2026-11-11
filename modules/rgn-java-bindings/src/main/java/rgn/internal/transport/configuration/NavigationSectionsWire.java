@@ -6,6 +6,8 @@ import java.lang.foreign.MemorySegment;
 import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationAvoidance;
+import rgn.internal.ffm.RgnSearchKey;
+import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.internal.ffm.RgnNavigationChecks;
 import rgn.internal.ffm.RgnNavigationExecution;
 import rgn.internal.ffm.RgnNavigationFollowing;
@@ -106,6 +108,25 @@ public final class NavigationSectionsWire {
         input.steeringAvoidance().ifPresent(
             v -> RgnNavigationSections.steeringAvoidance(output, avoidance(wire, v)));
         return output;
+    }
+
+    // K UTF-16 units take O(K) conversion and O(UTF-8(K)) temporary wire bytes.
+    // The parent wire enforces the shared aggregate cap; native resolution owns
+    // the separate per-layer key cap. Denied requests expose presence only:
+    // C checks its external permission before reading the empty descriptor.
+    public static MemorySegment searchKey(SteeringWire wire, NavigationSections input,
+                                          long maximumWireBytes, boolean materialize) {
+        if (input == null || input.strategyKey().isEmpty())
+            return MemorySegment.NULL;
+        var payload = new SearchWire.Payload(wire, maximumWireBytes - wire.used());
+        try {
+            var output = RgnSearchKey.allocate(payload);
+            if (materialize)
+                payload.key(output, input.strategyKey().orElseThrow(), Long.MAX_VALUE);
+            return output;
+        } catch (SearchException error) {
+            throw new SteeringWire.Failure(error.status(), Issue.NONE);
+        }
     }
 
     public static MemorySegment profile(SteeringWire wire, NavigationSections input,

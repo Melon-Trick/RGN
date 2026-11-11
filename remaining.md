@@ -38,7 +38,9 @@ qualifié avec états isolés, quotas et retirement. La [rétention dans les con
 Java](docs/build.md#captured-java-search-registry) et les diagnostics par plan sont
 qualifiés ; la [délégation Java](docs/build.md#java-search-delegation) compose
 aussi les vrais solveurs C++ et ses parcours physiques personnalisés Ground,
-Volume et mixte sont qualifiés dans leur lot. Les clés par couche restent ouvertes.
+Volume et mixte sont qualifiés dans leur lot. Les [clés commune/profil/requête
+Java](docs/build.md#java-search-layers) sont qualifiées dans le résolveur natif,
+avec origines, permissions, quotas et parcours délégués physiques.
 Le [service C](docs/build.md#native-search-delegation) conserve les mêmes owners,
 ressources et limites, y compris dans les chaînes de factories personnalisées.
 Le compteur global reste **17/22**.
@@ -169,8 +171,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [tableau de couverture réconcilié](docs/build.md#binding-contract-coverage)
   et l'[usage des chaînes natives](docs/kernel.md#native-dsl-usage) décrivent
   les entrées actuelles. Le [registre statique et sa délégation Java](docs/build.md#java-search-delegation)
-  sont qualifiés dans leurs lots ; restent notamment les clés de recherche par
-  couche, le registre de réparation personnalisé, le catalogue Java autonome et les sources/mesures avancées explicitement
+  sont qualifiés dans leurs lots, ainsi que les [clés par couche](docs/build.md#java-search-layers).
+  Restent notamment le registre de réparation personnalisé, le catalogue Java
+  autonome et les sources/mesures avancées explicitement
   relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
