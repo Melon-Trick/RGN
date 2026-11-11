@@ -31,7 +31,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/coordination_phase.cpp
     src/main/cpp/transport/permit_protection.cpp
     src/main/cpp/transport/group_proof.cpp src/main/cpp/transport/trace_proof.cpp
-    src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp
+    src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp src/main/cpp/transport/smoothing_registry.cpp
     src/main/cpp/transport/regional_route.cpp
     src/main/cpp/transport/regional_plan.cpp
     src/main/cpp/transport/regional_geometry.cpp)
@@ -208,6 +208,13 @@ if(BUILD_TESTING)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
     find_package(Threads REQUIRED)
+    add_executable(rgn_java_smoothing_registry_contract src/test/cpp/smoothing_registry_contract.cpp)
+    target_compile_features(rgn_java_smoothing_registry_contract PRIVATE cxx_std_20)
+    target_link_libraries(rgn_java_smoothing_registry_contract PRIVATE rgn_java Threads::Threads)
+    foreach(category composition contracts resources ownership publication)
+        add_test(NAME "rgn.java-smoothing-registry-${category}" COMMAND rgn_java_smoothing_registry_contract "${category}")
+        set_tests_properties("rgn.java-smoothing-registry-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     add_executable(rgn_java_repair_layers_contract src/test/cpp/repair_layers_contract.cpp)
     target_compile_features(rgn_java_repair_layers_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_repair_layers_contract PRIVATE rgn_java Threads::Threads)

@@ -6326,3 +6326,55 @@ Sources primaires indépendantes relues avant code :
 [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
 (état incrémental distinct de l'exécution).
 [Contrat](kernel.md#java-repair-layers), [preuves](build.md#java-repair-layers).
+
+
+<a id="smoothing-registry-transport"></a>
+## Registre de smoothing réutilisable C — T172 P41a
+
+U05/U19/U25 demandent des services enregistrables et composables venant du C++.
+Le registre natif possède déjà plusieurs fonctions nommées et ses essais physiques.
+Le transport historique ajoutait seulement HOST dans une table locale à smooth ;
+il ne suffisait pas pour les clés extensibles publiées par ProfileSmoothing.
+
+Exposer un RgnSmoothingRegistry owner-thread, create/add/inspect/destroy. Chaque
+add copie la clé et le couple callback/user et enregistre une vraie fonction
+auprès du SmoothingRegistry existant. L'hôte conserve ses objets/stubs jusqu'au
+destroy réussi. Aucun remplacement, suppression ou capture automatique dans
+NavigationContext. PlanSmoothWithRegistry et SessionSmoothWithRegistry empruntent
+le même registre pour l'appel synchrone. Le natif reste propriétaire des essais,
+quotas, séquences et publications. Aucun algorithme de courbe ajouté ou dupliqué.
+
+Les bornes publiques limitent N enregistrements, K octets de clés, bytes logiques
+et crédits de setup cumulatifs. logicalBytes compte pour chaque clé les records
+std::string/SmoothingFunction, sa longueur et le terminateur. Il exclut les nœuds
+std::map, l'allocateur, les entrées intégrées et les payloads hôtes : ce n'est pas
+un compteur PMR/RSS. N/K bornent structurellement leur croissance en O(N+K).
+L'examen d'un add charge une unité puis K crédits ; doublon/refus ne renouvelle
+pas le grant et ne publie pas un nouvel enregistrement. La construction consomme
+un crédit ; elle ne facture pas les allocations fixes des quatre builtins.
+
+Le callback réutilise le même token SmoothingPass et le même WorkContext que HOST.
+Il ne déclare que son travail hors opérations déjà facturées. Les gardes refusent
+add/inspect/destroy imbriqués et les appels d'un autre thread ; le token expire
+au retour du callback. Un échec de passe ou de budget ne publie pas de séquence.
+La sélection est celle du profil : les doublons et l'ordre restent significatifs.
+
+Alternatives écartées : table temporaire copiée pour chaque smooth, capture de
+contexte sans besoin de lifetime, tout router vers HOST, importer la machinerie
+de sessions/factories de recherche pour des passes synchrones, ou annoncer un
+plafond RSS à partir d'un compteur logique. Le chemin historique construit son
+registre local seulement s'il n'en reçoit aucun ; tous les calculs rejoignent
+le même terminal canonique. Anciennes signatures/layouts et ABI 11 conservés.
+
+Sources primaires indépendantes relues avant code le 11 novembre :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI/upcalls/lifetimes),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(ownership explicite),
+[ROS 2 Parameter design](https://design.ros2.org/articles/ros_parameters.html)
+(groupes cohérents et rejet par leur propriétaire). Les scopes, compteurs et
+priorités RGN sont nos déductions du code, pas une prescription de ces travaux.
+La façade Java et les informations complètes de réglages d'une passe restent
+à raccorder/auditer dans P41b ; ce lot ne clôt ni P41 ni T172.
+[Contrat](kernel.md#smoothing-registry-transport),
+[preuves](build.md#smoothing-registry-transport).

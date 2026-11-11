@@ -6,5 +6,7 @@
 namespace rgn_java {
 inline constexpr std::string_view hostSmoothingKey = "rgn.binding-host";
 
-bool addHostSmoothing(rgn::SmoothingRegistry&, RgnSmoothingCallback, void*);
+bool addSmoothing(rgn::SmoothingRegistry&, std::string, RgnSmoothingCallback, void*);
+RgnStatus borrowSmoothingRegistry(const RgnSmoothingRegistry*,
+                                  const rgn::SmoothingRegistry*&) noexcept;
 }

@@ -193,7 +193,8 @@ RgnStatus smooth(RgnPlan& plan,
                  const RgnSmoothingInput* input,
                  RgnSmoothingCallback callback,
                  void* user,
-                 RgnSmoothingReport& output) {
+                 RgnSmoothingReport& output,
+                 const SmoothingRegistry* selected = nullptr) {
     const auto finish = [&](RgnStatus status) {
         planReport(output.plan, plan, wire(owner.report()));
         output.hasPlanReport = 1;
@@ -253,11 +254,15 @@ RgnStatus smooth(RgnPlan& plan,
                                                    junctions);
             status != rgnReady)
             return complete(status);
-        SmoothingRegistry registry;
-        if (callback && !addHostSmoothing(registry, callback, user))
-            return complete(rgnInvalid);
+        std::optional<SmoothingRegistry> fallback;
+        if (!selected) {
+            fallback.emplace();
+            if (callback && !addSmoothing(*fallback, std::string(hostSmoothingKey), callback, user))
+                return complete(rgnInvalid);
+            selected = &*fallback;
+        }
         const auto result = owner.smooth(
-            registry,
+            *selected,
             {revision(input->permissions), models, junctions, current, input->allowReshape != 0},
             revision(input->output),
             work);
@@ -319,4 +324,44 @@ RgnStatus rgnSessionSmoothWithHost(RgnPlan* plan,
     if (status != rgnReady)
         return output->status = status;
     return smooth(*plan, session, input, callback, user, *output);
+}
+
+RgnStatus rgnPlanSmoothWithRegistry(RgnPlan* plan,
+                                    const RgnSmoothingInput* input,
+                                    const RgnSmoothingRegistry* registry,
+                                    RgnSmoothingReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const SmoothingRegistry* selected{};
+    if (const auto status = borrowSmoothingRegistry(registry, selected); status != rgnReady)
+        return output->status = status;
+    if (const auto status = planSmoothingAccess(plan); status != rgnReady)
+        return output->status = status;
+    return smooth(*plan, *plan->plan, input, nullptr, nullptr, *output, selected);
+}
+RgnStatus rgnSessionSmoothWithRegistry(RgnPlan* plan,
+                                       uint64_t episode,
+                                       const RgnSmoothingInput* input,
+                                       const RgnSmoothingRegistry* registry,
+                                       RgnSmoothingReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const SmoothingRegistry* selected{};
+    if (const auto status = borrowSmoothingRegistry(registry, selected); status != rgnReady)
+        return output->status = status;
+    const auto status = sessionSmoothingAccess(plan);
+    if (status != rgnReady && status != rgnAbsent)
+        return output->status = status;
+    auto& session = *plan->incremental->session;
+    if (episode != session.report().search.episode)
+        return output->status = rgnStale;
+    if (status != rgnReady)
+        return output->status = status;
+    return smooth(*plan, session, input, nullptr, nullptr, *output, selected);
 }

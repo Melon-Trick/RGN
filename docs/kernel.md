@@ -15242,3 +15242,40 @@ P40c est clôturable dans ce périmètre ; cela ne clôt ni T172, ni le grand DS
 ni les cinq obligations globales restantes. Le registre de smoothing C++ n'a
 notamment pas de miroir de registre extensible C/Java : le callback HOST existant
 et les clés de sous-chaîne ne constituent pas à eux seuls cette parité.
+
+
+<a id="smoothing-registry-transport"></a>
+## Registre de passes C — T172 P41a
+
+RgnSmoothingRegistry contient le SmoothingRegistry natif. Ses appels publics
+create/add/inspect/destroy sont owner-thread ; les clés et records callback/user
+sont copiés. Les objets derrière user restent hôtes et vivent jusqu'au destroy
+réussi. Les quatre builtins natifs sont disponibles dès création ; add refuse
+leurs remplacements et les doublons, sans compteur d'enregistrement fantôme.
+
+Les profils sélectionnent déjà des clés extensibles et des doublons ordonnés.
+PlanSmoothWithRegistry et SessionSmoothWithRegistry prennent ce registre pendant
+smooth seulement ; ils ne le copient ni ne le conservent après l'appel. Un smooth
+réussi peut donc être suivi du destroy, puis de l'admission/exécution de sa séquence.
+Le terminal session garde son contrôle d'épisode ; l'autorité engagée et la
+physique restent régies par les propriétaires existants. Les anciennes entrées
+sans registre et HOST utilisent le même calcul et gardent leurs signatures.
+
+Input expose maximumStrategies, maximumKeyBytes, maximumBytes et work ; Report
+expose strategies, keyBytes, logicalBytes et work. maximumBytes borne uniquement
+le compteur logique décrit dans le header/les décisions, pas le heap/RSS ou PMR
+réel. Le grant de setup est cumulatif. Le smooth reçoit son grant explicite,
+partagé entre toutes les passes et leurs opérations : aucune croissance cachée.
+
+Le token existant permet inspect/phase/keep/shortcut/reshape contraint. Un essai
+est préparé et validé par le service natif ; son refus garde le curseur et l'entrée.
+Le callback déclare le travail externe seulement, sous le restant de WorkContext.
+Après retour, ses vues ne sont plus valides. Un échec de callback ou de work ne
+publie aucune nouvelle révision ; une nouvelle tentative reste explicite.
+
+P41a qualifie cette surface C sur des plans/sessions Volume et ses régressions
+natives. Il ne fournit pas encore le registre Java, la génération FFM ou une
+nouvelle qualification multi-agent. SmoothingPassInfo ne donne pas tous les
+paramètres SmoothingSettings : ce point reste à auditer pour la parité des passes.
+[Décisions/sources](architecture.md#smoothing-registry-transport),
+[preuves et limites](build.md#smoothing-registry-transport).

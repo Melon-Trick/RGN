@@ -32,6 +32,9 @@ compose aussi factories complètes et délégation. Sa [capture Java](docs/build
 est qualifiée jusqu’aux commandes/reçus et réparations Ground/Volume/mixte ; les
 [couches common/profile/request et leur provenance Java](docs/build.md#java-repair-layers)
 sont qualifiées dans leur lot. Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
+Le [registre de smoothing C](docs/build.md#smoothing-registry-transport)
+compose maintenant plusieurs passes nommées avec le service natif, sous quotas,
+sur plans et sessions ; sa façade Java reste à raccorder.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)

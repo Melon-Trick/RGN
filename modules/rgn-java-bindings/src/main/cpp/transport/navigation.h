@@ -863,6 +863,41 @@ typedef RgnStatus (*RgnSmoothingCallback)(void* user,
                                           uint64_t token,
                                           uint64_t available,
                                           uint64_t* work);
+/* Reusable owner-thread registry. Keys and callback/user records are retained;
+ * callback/user payloads remain host-owned until destroy. No replacement/removal.
+ * maximumBytes/logicalBytes count string/function records and key payload only,
+ * excluding map nodes, allocator metadata, integrated entries and host payloads.
+ * N custom entries and K key bytes bound retained standard storage to O(N+K).
+ * Setup work is cumulative; refused additions spend their examined credits.
+ * Calls are synchronous: no plan/session retains the registry after smooth. */
+typedef struct RgnSmoothingRegistry RgnSmoothingRegistry;
+typedef struct RgnSmoothingRegistryInput {
+    uint64_t maximumStrategies, maximumKeyBytes, maximumBytes, work;
+} RgnSmoothingRegistryInput;
+typedef struct RgnSmoothingRegistryReport {
+    uint64_t strategies, keyBytes, logicalBytes, work;
+} RgnSmoothingRegistryReport;
+RGN_JAVA_API RgnStatus rgnSmoothingRegistryCreate(const RgnSmoothingRegistryInput*,
+                                                  RgnSmoothingRegistry**,
+                                                  RgnSmoothingRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSmoothingRegistryAdd(RgnSmoothingRegistry*,
+                                               RgnSteeringKey,
+                                               RgnSmoothingCallback,
+                                               void*,
+                                               RgnSmoothingRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSmoothingRegistryInspect(const RgnSmoothingRegistry*,
+                                                   RgnSmoothingRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSmoothingRegistryDestroy(RgnSmoothingRegistry*);
+RGN_JAVA_API RgnStatus rgnPlanSmoothWithRegistry(RgnPlan*,
+                                                 const RgnSmoothingInput*,
+                                                 const RgnSmoothingRegistry*,
+                                                 RgnSmoothingReport*);
+RGN_JAVA_API RgnStatus rgnSessionSmoothWithRegistry(RgnPlan*,
+                                                    uint64_t episode,
+                                                    const RgnSmoothingInput*,
+                                                    const RgnSmoothingRegistry*,
+                                                    RgnSmoothingReport*);
+
 RGN_JAVA_API RgnStatus rgnSmoothingPassRead(uint64_t token, RgnSmoothingPassInfo* output);
 RGN_JAVA_API RgnStatus rgnSmoothingPassPhase(uint64_t token,
                                              uint64_t index,

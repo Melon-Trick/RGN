@@ -78,31 +78,30 @@ RgnStatus trial(uint64_t token, RgnSmoothingTrial* output, auto operation) noexc
 }
 } // namespace
 
-bool rgn_java::addHostSmoothing(SmoothingRegistry& registry,
-                                RgnSmoothingCallback callback,
-                                void* user) {
-    return registry.add(
-        std::string(hostSmoothingKey), [=](SmoothingPass& pass, WorkContext& context) {
-            if (activePass)
-                return MovementStatus::callbackFailure;
-            if (!context.work.consume(1))
-                return MovementStatus::workLimit;
-            const auto token = borrowToken();
-            if (!token)
-                return MovementStatus::numericRange;
-            ActivePass scope{
-                token, pass, context, std::pmr::vector<SmoothingKnot>(&context.memory)};
-            activePass = &scope;
-            struct Leave {
-                ~Leave() {
-                    activePass = nullptr;
-                }
-            } leave;
-            uint64_t used{};
-            const auto status =
-                callback(user, token, context.work.limit() - context.work.used(), &used);
-            return context.work.consume(used) ? callbackStatus(status) : MovementStatus::workLimit;
-        });
+bool rgn_java::addSmoothing(SmoothingRegistry& registry,
+                            std::string key,
+                            RgnSmoothingCallback callback,
+                            void* user) {
+    return registry.add(std::move(key), [=](SmoothingPass& pass, WorkContext& context) {
+        if (activePass)
+            return MovementStatus::callbackFailure;
+        if (!context.work.consume(1))
+            return MovementStatus::workLimit;
+        const auto token = borrowToken();
+        if (!token)
+            return MovementStatus::numericRange;
+        ActivePass scope{token, pass, context, std::pmr::vector<SmoothingKnot>(&context.memory)};
+        activePass = &scope;
+        struct Leave {
+            ~Leave() {
+                activePass = nullptr;
+            }
+        } leave;
+        uint64_t used{};
+        const auto status =
+            callback(user, token, context.work.limit() - context.work.used(), &used);
+        return context.work.consume(used) ? callbackStatus(status) : MovementStatus::workLimit;
+    });
 }
 
 RgnStatus rgnSmoothingPassRead(uint64_t token, RgnSmoothingPassInfo* output) {

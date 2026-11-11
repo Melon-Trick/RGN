@@ -12824,3 +12824,51 @@ mapping, une borne heap/RSS, ni une coordination générale.
 [Contrat](kernel.md#java-repair-layers),
 [décisions et sources](architecture.md#java-repair-layers),
 [audit de P40c](kernel.md#java-incremental-parity-audit).
+
+
+<a id="smoothing-registry-transport"></a>
+## Qualification du registre de smoothing C — T172 P41a
+
+Le 11 novembre : **24 contrôles natifs ciblés réussis, 12 par OS** Windows/Linux
+x64, dans les arbres CMake existants. La modification additive de navigation.h
+recompile le seul produit rgn-java-bindings et ses quatre exécutables ciblés ;
+aucun nouveau build tree, SDK copié ou téléchargement. Pas de qualification
+FFM/Java par ces contrôles C/C++.
+
+Cinq smoothing-registry-* :
+
+- composition : plusieurs callbacks réels distincts et builtin natif, ordre et
+  doublons conservés, plans statiques et sessions réparables sous profil à clés ;
+- contracts : callback nul, doublons et remplacement d'un builtin refusés,
+  clé inconnue sans remapping, épisode incorrect, erreur de callback, surconsommation
+  et séquence périmée sans publication ; nouvelle tentative explicite ;
+- resources : caps exacts de nombre/clé/bytes logiques/work, un de moins pour
+  chaque borne, grant opérationnel partagé exact puis un de moins sans adoption ;
+- ownership : clé copiée, confinement de thread, refus de mutation/inspection/
+  destruction imbriquées, outputs inchangés sur reentrancy et token expiré ;
+- publication : shortcut global bloqué par la géométrie, conservation d'une
+  séquence valide, destruction du registre puis admission, commandes et reçus
+  jusqu'à l'arrivée observée et autorité libérée, en statique et session.
+
+Le banc Volume contient un obstacle 3D et un modèle cubique hôte déclaré. Son
+intégrateur avance son état à partir des accélérations begin/end ; il ne fabrique
+pas un reçu en copiant position/vitesse de la référence. Les callbacks prennent
+les mêmes permissions physiques et crédits que les passes intégrées. Le banc
+n'est ni Minecraft ni une preuve pour toutes géométries ou tous modèles.
+
+Sept régressions directes par OS : volume-contract (incluant HOST, commandes et
+smoothing autour des réparations), mixed-contract (transferts/jonctions protégées),
+puis cinq repair-layers-* (assemblage/provenance). Pas de campagne globale.
+Les corrections du banc ont été revalidées dans les seules catégories modifiées.
+
+Format épinglé 22.1.8 appliqué et vérifié. Naming via les bases Linux existantes :
+quatre unités C++ modifiées, six fichiers changés couverts avec leurs deux headers,
+zéro diagnostic et **aucun fichier changé non parsé** ; 503 autres fichiers hors
+scope, aucune prétention d'audit global ou de parsing de branches Windows.
+Les deux plateformes compilent et exécutent les contrats ciblés.
+
+Le compteur logicalBytes n'est pas PMR/heap/RSS : voir ses exclusions dans le
+header et les [décisions](architecture.md#smoothing-registry-transport). Aucune
+amélioration CPU/mémoire chiffrée ou nouvelle qualification multi-agent déduite.
+Le registre et les informations complètes de réglages de passe Java restent P41b.
+[Contrat](kernel.md#smoothing-registry-transport).

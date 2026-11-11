@@ -51,6 +51,8 @@ jusqu’aux commandes/reçus et réparations physiques. Les choix par couche et 
 provenance Java sont qualifiés dans leur [lot](docs/build.md#java-repair-layers).
 L'[audit P40c](docs/kernel.md#java-incremental-parity-audit) clôt le raccord
 incrémental dans ce périmètre. Le grand DSL reste ouvert ; compteur **17/22**.
+Le [registre de smoothing C](docs/build.md#smoothing-registry-transport) est qualifié
+dans son lot natif ; sa façade Java et la parité des réglages de passe restent P41b.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

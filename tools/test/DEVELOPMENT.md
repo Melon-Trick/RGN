@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P41a, construire dans les arbres natifs existants la DLL/SO et le nouveau
+rgn_java_smoothing_registry_contract. Cinq catégories {composition,contracts,
+resources,ownership,publication} par OS. Régressions directes : rgn_java_volume_contract
+(smoothing/host/repair et exécution), rgn_java_mixed_contract (jonctions protégées),
+et les cinq repair-layers-* (profils à clés et ABI inchangée). Pas de campagne
+globale, génération FFM/Java ou copie SDK ; celles-ci appartiennent au raccord
+P41b. Format épinglé puis naming sur les seules unités C++ modifiées, avec les
+bases existantes et signalement explicite des unités non parsées.
+
+
 Pour P40c.5, compiler main/bindingContract hors ligne avec FFM et bibliothèques
 existants. Cinq RepairLayerContract {composition,contracts,resources,ownership,
 publication} ; régressions directes : cinq IncrementalContextContract, cinq
