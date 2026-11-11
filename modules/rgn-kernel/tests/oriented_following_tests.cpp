@@ -727,16 +727,19 @@ enum class FacingCase {
     adaptiveCollision
 };
 struct OwnerFixture : Fixture {
-    explicit OwnerFixture(bool persistent,
-                          bool capable = true,
-                          std::size_t policyBytes = 8192,
-                          FacingCase facing = FacingCase::target,
-                          std::optional<std::size_t> maximumTerms = {},
-                          std::optional<PathAvoidanceSettings> avoidance = {},
-                          bool worldPose = false,
-                          bool capturedContext = false,
-                          std::optional<bool> ground = {},
-                          bool conditional = false)
+    explicit OwnerFixture(
+        bool persistent,
+        bool capable = true,
+        std::size_t policyBytes = 8192,
+        FacingCase facing = FacingCase::target,
+        std::optional<std::size_t> maximumTerms = {},
+        std::optional<PathAvoidanceSettings> avoidance = {},
+        bool worldPose = false,
+        bool capturedContext = false,
+        std::optional<bool> ground = {},
+        bool conditional = false,
+        bool recipeFacing = false,
+        std::string_view programFallback = steeringAlgorithms::matchAngularVelocity)
         : Fixture(ground.value_or(!persistent),
                   facing == FacingCase::independentCollision
                       || facing == FacingCase::adaptiveCollision,
@@ -806,16 +809,29 @@ struct OwnerFixture : Fixture {
             auto& following = *overrides.following;
             following.selection.strategy = steeringAlgorithms::seek;
             if (conditional) {
-                const auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, work, memory)
-                                        .test({SteeringSupportCondition::present, {}})
-                                        .build();
-                const auto recipe = SteeringRecipeBuilder({128, 4096}, work, memory)
-                                        .linear(steeringAlgorithms::seek)
-                                        .build(*registry);
-                require(guards.guards && recipe.recipe, "position-only translation recipe");
+                const auto guards =
+                    SteeringGuardBuilder({1, 1, 1, 4096}, work, memory)
+                        .test(recipeFacing
+                                  ? SteeringCondition{SteeringSupportCondition::any, 1.5}
+                                  : SteeringCondition{SteeringSupportCondition::present, {}})
+                        .build();
+                SteeringRecipeBuilder first({128, 4096}, work, memory);
+                SteeringRecipeBuilder last({128, 4096}, work, memory);
+                first.linear(steeringAlgorithms::seek);
+                if (!recipeFacing || programFallback.empty())
+                    last.linear(steeringAlgorithms::seek);
+                if (recipeFacing) {
+                    first.facing(steeringAlgorithms::faceTarget);
+                    if (!programFallback.empty())
+                        last.facing(programFallback);
+                }
+                const auto recipe = first.build(*registry);
+                const auto fallback = last.build(*registry);
+                require(guards.guards && recipe.recipe && fallback.recipe,
+                        "profile program recipes");
                 const auto program = SteeringProgramBuilder(*guards.guards, {2, 4096}, work, memory)
                                          .when(*recipe.recipe)
-                                         .otherwise(*recipe.recipe)
+                                         .otherwise(*fallback.recipe)
                                          .build();
                 require(program.program.has_value(), "owned translation program");
                 overrides.steeringChoice = *program.program;
@@ -832,6 +848,8 @@ struct OwnerFixture : Fixture {
             following.selection.avoidance = avoidance;
             if (avoidance)
                 following.selection.maximumScratchBytes = checks.maximumBytes;
+            if (recipeFacing)
+                following.oriented.reset();
         }
         if (facing == FacingCase::pause) {
             auto& axes = *overrides.following->oriented;
@@ -1205,7 +1223,8 @@ constexpr PathAvoidanceSettings facingAvoidance{frame, 0, 2, 5};
 class OrientedGuideSource final : public PathSteeringProgramSource {
 public:
     static constexpr double speedCap = 3;
-    explicit OrientedGuideSource(SourceRevision revision) noexcept : revision_(revision) {}
+    explicit OrientedGuideSource(SourceRevision revision, OrbitHost* host = nullptr) noexcept
+        : revision_(revision), host_(host) {}
 
     SourceRevision frame() const noexcept override {
         return revision_;
@@ -1214,21 +1233,157 @@ public:
                                           const SteeringRecipe& recipe,
                                           WorkContext& work) override {
         ++calls;
-        return {recipe.bind(SteeringComposition{.target = {query.guidePoint},
-                                                .terminalSpeedLimit = speedCap},
-                            work.work),
+        ++branches[query.branch];
+        SteeringComposition composition{.target = {query.guidePoint},
+                                        .terminalSpeedLimit = speedCap};
+        if (!recipe.axes().linear)
+            composition.terminalSpeedLimit.reset();
+        std::optional<SteeringFacingObservation> facing;
+        const SteeringAngularVelocityTarget angularTarget{{}, query.epoch};
+        if (host_ && recipe.axes().facing) {
+            const auto angular = decode(query.observed.state.hostState);
+            facing = SteeringFacingObservation{
+                host_->basis(angular.angle) * -1, host_->normal * angular.speed, query.epoch};
+            if (staleFacing)
+                facing->epoch.time -= tick;
+            composition.facing = SteeringFacingRequest{
+                *recipe.axes().facing,
+                &*facing,
+                host_->normal,
+                {},
+                host_->facingTarget ? std::optional{host_->facingTarget->view()} : std::nullopt};
+            if (*recipe.axes().facing == steeringAlgorithms::matchAngularVelocity) {
+                composition.facing->target.reset();
+                composition.facing->planeNormal.reset();
+                composition.facing->angularVelocityTarget = &angularTarget;
+            }
+        }
+        if (host_ && changeFrame)
+            ++host_->activeFrame.revision;
+        return {recipe.bind(composition, work.work),
                 query.observed.body,
                 query.observed.source,
                 query.observed.version,
                 query.epoch};
     }
     std::size_t calls{};
+    std::array<std::size_t, 2> branches{};
+    bool staleFacing{}, changeFrame{};
 
 private:
     SourceRevision revision_;
+    OrbitHost* host_;
 };
 
-void adaptiveAvoidance(bool persistent, bool planar = false, bool conditional = false) {
+void programFacing(bool persistent, bool linearFallback = false) {
+    OwnerFixture f(persistent,
+                   true,
+                   8192,
+                   FacingCase::adaptive,
+                   {},
+                   {},
+                   false,
+                   false,
+                   {},
+                   true,
+                   true,
+                   linearFallback ? std::string_view{} : steeringAlgorithms::matchAngularVelocity);
+    auto observations = std::make_shared<OrientedGuideSource>(frame, &f.host);
+    f.host.facingTarget =
+        PathSteeringTargetObservation{f.host.center - cross(f.host.normal, radial) * 2.0};
+    auto admission = f.input(f.prepared()->revision());
+    admission.programSource = observations;
+    require(f.follow(std::move(admission)).committed, "admit program-chosen facing");
+    for (std::size_t phase = 1; phase < f.states.size(); ++phase) {
+        f.step(ExecutionEvent::began);
+        f.step(ExecutionEvent::advanced);
+        const bool final = phase + 1 == f.states.size();
+        f.step(final ? ExecutionEvent::completed : ExecutionEvent::advanced);
+        require((f.host.current.state.position - f.states[phase].position).length() < error
+                    && f.host.current.owner == (final ? std::nullopt : std::optional{grant}),
+                "program facing stays on the guide under one authority");
+    }
+    require(observations->branches[0] > 0 && observations->branches[1] > 0
+                && observations->calls == 3 && f.host.observations == 0
+                && f.host.current.state.hostState == f.states.back().hostState,
+            "only selected recipes supply pose and the locked final pose is restored");
+}
+
+void programFacingRefusals() {
+    for (const bool capable : {false, true}) {
+        OwnerFixture f(false,
+                       capable,
+                       capable ? 0 : 8192,
+                       FacingCase::adaptive,
+                       {},
+                       {},
+                       false,
+                       false,
+                       {},
+                       true,
+                       true);
+        auto input = f.input(f.prepared()->revision());
+        input.programSource = std::make_shared<OrientedGuideSource>(frame, &f.host);
+        const auto* before = f.prepared();
+        const auto refused = f.follow(std::move(input));
+        require(!refused.committed && f.prepared() == before && !f.host.current.owner
+                    && refused.problem.movement
+                           == (capable ? MovementStatus::memoryLimit : MovementStatus::unsupported),
+                "program facing requires the live pose capability and its own policy quota");
+    }
+    for (const bool stalePose : {false, true}) {
+        OwnerFixture f(
+            false, true, 8192, FacingCase::adaptive, {}, {}, false, false, {}, true, true);
+        auto source = std::make_shared<OrientedGuideSource>(frame, &f.host);
+        source->staleFacing = stalePose;
+        source->changeFrame = !stalePose;
+        f.host.facingTarget = PathSteeringTargetObservation{f.host.center};
+        auto input = f.input(f.prepared()->revision());
+        input.programSource = source;
+        require(f.follow(std::move(input)).committed, "admit before host epoch changes");
+        const auto result = propose(f);
+        require(!result.command && result.update.report.problem.movement == MovementStatus::stale
+                    && !f.host.current.owner && f.host.resolutions == 0,
+                "stale selected pose or changed frame cannot reach locomotion");
+    }
+    OwnerFixture impossible(false,
+                            true,
+                            8192,
+                            FacingCase::adaptive,
+                            {},
+                            {},
+                            false,
+                            false,
+                            {},
+                            true,
+                            true,
+                            steeringAlgorithms::faceVelocity);
+    auto source = std::make_shared<OrientedGuideSource>(frame, &impossible.host);
+    impossible.host.facingTarget = PathSteeringTargetObservation{
+        impossible.host.center - cross(impossible.host.normal, radial) * 2.0};
+    auto input = impossible.input(impossible.prepared()->revision());
+    input.programSource = source;
+    require(impossible.follow(std::move(input)).committed, "admit before infeasible return");
+    for (unsigned phase = 0; phase < 3; ++phase) {
+        impossible.step(ExecutionEvent::began);
+        impossible.step(ExecutionEvent::advanced);
+        impossible.step(ExecutionEvent::advanced);
+    }
+    const auto version = impossible.host.current.version;
+    const auto refused = propose(impossible);
+    require(!refused.command && refused.update.report.problem.movement == MovementStatus::refused
+                && refused.update.report.problem.refusal == MovementRefusal::acceleration
+                && impossible.host.current.version == version
+                && impossible.host.current.owner == grant,
+            "an infeasible final pose retains authority without publishing a command");
+    impossible.step(ExecutionEvent::interrupted);
+    require(!impossible.host.current.owner, "the observed stop settles the infeasible return");
+}
+
+void adaptiveAvoidance(bool persistent,
+                       bool planar = false,
+                       bool conditional = false,
+                       bool programFacing = false) {
     OwnerFixture f(persistent,
                    true,
                    8192,
@@ -1238,9 +1393,13 @@ void adaptiveAvoidance(bool persistent, bool planar = false, bool conditional = 
                    false,
                    false,
                    {},
-                   conditional);
+                   conditional || programFacing,
+                   programFacing);
     OwnerFixture alone(persistent, true, 8192, FacingCase::adaptive);
-    auto observations = conditional ? std::make_shared<OrientedGuideSource>(frame) : nullptr;
+    auto observations =
+        conditional || programFacing
+            ? std::make_shared<OrientedGuideSource>(frame, programFacing ? &f.host : nullptr)
+            : nullptr;
     for (auto* route : {&f, &alone}) {
         auto& host = route->host;
         host.facingTarget =
@@ -1683,6 +1842,16 @@ int main(int argc, char** argv) {
         else if (category == "conditional-avoidance") {
             adaptiveAvoidance(false, true, true);
             adaptiveAvoidance(true, false, true);
+        } else if (category == "program-facing") {
+            programFacing(false);
+            programFacing(true);
+            programFacing(false, true);
+            programFacing(true, true);
+        } else if (category == "program-facing-refusals") {
+            programFacingRefusals();
+        } else if (category == "program-facing-avoidance") {
+            adaptiveAvoidance(false, true, false, true);
+            adaptiveAvoidance(true, false, false, true);
         } else if (category == "adaptive-avoidance-permits") {
             adaptiveAvoidancePermit(true);
             adaptiveAvoidancePermit(false);

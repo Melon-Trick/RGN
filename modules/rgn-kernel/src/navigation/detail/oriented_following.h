@@ -37,9 +37,9 @@ public:
                               const SteeringSettings&,
                               WorkContext&) const;
     MovementEndpointResult resolve(const SteeringLocomotionInput&, WorkContext&) const;
+    SteeringPhaseTarget proof(const MovementObservation&, const SteeringSettings&) const;
 
 private:
-    SteeringPhaseTarget proof(const MovementObservation&, const SteeringSettings&) const;
     SteeringFollowingWorld& world_;
     SourceRevision frame_;
     std::pmr::string radial_, tangential_, facing_;

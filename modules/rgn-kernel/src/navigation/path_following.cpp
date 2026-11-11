@@ -270,7 +270,8 @@ public:
                                     orientedWork);
             } else if (oriented_ || (c.adjustableVelocity && editable(c.phase))) {
                 // The linear and angular evaluations share the phase's term cap.
-                require(!oriented_ || steering_.maximumTerms >= 2, MovementStatus::phaseLimit);
+                require(!oriented_ || programFacing_ || steering_.maximumTerms >= 2,
+                        MovementStatus::phaseLimit);
                 Vec3 point = endpoint.position;
                 double remaining = distance_;
                 // W scanned future phases, M permitted models, F fences:
@@ -320,6 +321,7 @@ public:
                     options.max_blocks_per_chunk = 1;
                     std::pmr::unsynchronized_pool_resource pool(options, &memory);
                     const auto duration = current.candidate.request().duration;
+                    std::optional<SteeringPhaseTarget> facing;
                     const auto preferred = [&] {
                         if (!program_) {
                             const std::array<SteeringTerm, 1> terms{{{key_, point, 1}}};
@@ -355,27 +357,41 @@ public:
                                 movementStatus(bound.status));
                         require(bound.composition.has_value(), MovementStatus::invalidInput);
                         auto limits = steering_;
-                        if (oriented_)
+                        if (oriented_ && !programFacing_)
                             --limits.maximumTerms;
-                        return registry_->compose(bound.composition->view(),
-                                                  c.observation.state,
-                                                  duration,
-                                                  limits,
-                                                  context.work,
-                                                  pool,
-                                                  epoch);
+                        const auto composition = bound.composition->view();
+                        auto preference = registry_->compose(composition,
+                                                             c.observation.state,
+                                                             duration,
+                                                             limits,
+                                                             context.work,
+                                                             pool,
+                                                             epoch);
+                        if (programFacing_ && preference.status == SteeringStatus::ready) {
+                            // Copy one pose observation into the existing physical
+                            // proof. No second acquisition or retained recipe view.
+                            facing = oriented_->proof(c.observation, steering_);
+                            if (preference.angularVelocity) {
+                                require(composition.facing && composition.facing->observed,
+                                        MovementStatus::invalidInput);
+                                facing->facing = *composition.facing->observed;
+                                facing->angularVelocity = preference.angularVelocity;
+                            }
+                        }
+                        return preference;
                     }();
                     health();
                     const auto status = movementStatus(preferred.status);
                     if (status != MovementStatus::ready)
                         throw Failure{status};
                     require(!preferred.passiveTranslation, MovementStatus::unsupported);
-                    require(preferred.velocity && !preferred.angularVelocity,
+                    require((preferred.velocity || preferred.angularVelocity)
+                                && (!preferred.angularVelocity || programFacing_),
                             MovementStatus::invalidInput);
                     out.preference = preferred.velocity;
+                    const auto desiredVelocity = preferred.velocity.value_or(endpoint.velocity);
                     WorkContext trialWork{context.work, pool};
-                    std::optional<SteeringPhaseTarget> facing;
-                    if (oriented_) {
+                    if (oriented_ && !programFacing_) {
                         auto angular = oriented_->prefer(c.observation,
                                                          current.candidate.request().duration,
                                                          *registry_,
@@ -401,7 +417,7 @@ public:
                                                      current.candidate.request().duration,
                                                      checks_.velocityTolerance);
                         constraints = phaseAvoidance.constrain(
-                            *preferred.velocity,
+                            desiredVelocity,
                             preferred.terminalSpeedLimit.value_or(steering_.maximumSpeed),
                             planes,
                             trialWork);
@@ -473,7 +489,7 @@ public:
                         charge();
                         ++out.statistics.attempts;
                         const auto guide = endpoint.velocity;
-                        const auto wish = *preferred.velocity;
+                        const auto wish = desiredVelocity;
                         auto candidate = endpoint;
                         candidate.velocity = {std::lerp(guide.x, wish.x, weight),
                                               std::lerp(guide.y, wish.y, weight),
@@ -503,10 +519,10 @@ public:
                                    && trial(
                                        next, candidate, next.candidate.request().terminal, world_);
                         };
-                        bool selected;
-                        if (facing) {
-                            charge();
+                        if (facing)
                             facing->velocity = candidate.velocity;
+                        if (facing && facing->angularVelocity) {
+                            charge();
                             const auto& guide = current.candidate.request();
                             const SteeringLocomotionInput input{c.observation,
                                                                 steering_,
@@ -553,6 +569,9 @@ public:
                                 }
                             }
                             candidate = *resolved.state;
+                        }
+                        bool selected;
+                        if (facing) {
                             navigation_detail::PhaseWorld checked(world_, *this, c, &*facing);
                             selected = feasible(checked);
                             require(facing->world->steeringFrame() == facing->epoch.frame,
@@ -615,6 +634,7 @@ public:
     SourceRevision revision_, input_, source_, permission_;
     std::optional<PathAvoidanceSettings> avoidance_;
     std::shared_ptr<const navigation_detail::OrientedFollowing> oriented_;
+    bool programFacing_{};
     std::pmr::vector<Model> models_;
     std::pmr::vector<std::size_t> fixed_;
     std::pmr::vector<double> weights_;
@@ -725,7 +745,9 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
     Leave leave{busy_};
     const auto before = work.used();
     const auto input = guide.revision(), source = world.revision();
+    auto* poseWorld = orientedWorld_;
     std::optional<SourceRevision> frame, programFrame;
+    bool programFacing = false;
     std::shared_ptr<QuotaResource> memory;
     std::shared_ptr<Following> policy;
     const auto health = [&](bool checkProgramFrame = false) {
@@ -739,7 +761,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                     && world.revision() == source,
                 MovementStatus::stale);
         if (frame)
-            require(orientedWorld_->steeringFrame() == *frame, MovementStatus::stale);
+            require(poseWorld->steeringFrame() == *frame, MovementStatus::stale);
         if (checkProgramFrame && programFrame)
             require(programSource_->frame() == *programFrame, MovementStatus::stale);
         require(!fault_, MovementStatus::invalidInput);
@@ -802,16 +824,17 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                     const auto recipe = program_->choice(i);
                     require(recipe.has_value(), MovementStatus::invalidInput);
                     const auto axes = recipe->axes();
-                    require(!axes.facing
-                                && (programSource_
-                                    || (axes.linear && !axes.radial && !axes.tangential
-                                        && !axes.normal && !axes.drive && !axes.normalVelocity)),
+                    require(programSource_
+                                || (axes.linear && !axes.radial && !axes.tangential && !axes.normal
+                                    && !axes.drive && !axes.normalVelocity && !axes.facing),
                             MovementStatus::unsupported);
+                    programFacing = programFacing || axes.facing.has_value();
                     const std::array keys{std::pair{axes.linear, SteeringAxis::linear},
                                           std::pair{axes.radial, SteeringAxis::radial},
                                           std::pair{axes.tangential, SteeringAxis::tangential},
                                           std::pair{axes.normal, SteeringAxis::normal},
-                                          std::pair{axes.drive, SteeringAxis::drive}};
+                                          std::pair{axes.drive, SteeringAxis::drive},
+                                          std::pair{axes.facing, SteeringAxis::angular}};
                     for (const auto& [key, axis] : keys) {
                         if (!key)
                             continue;
@@ -828,6 +851,15 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
             const auto status = validatePathFollowingWeights(weights_, work);
             require(status == MovementStatus::ready, status);
         }
+        if (programFacing) {
+            require(!orientedWorld_ && !s.maximumRecoveryPhases && steeringSettings_->facing,
+                    MovementStatus::invalidSettings);
+            poseWorld = dynamic_cast<SteeringFollowingWorld*>(&world);
+            require(poseWorld != nullptr, MovementStatus::unsupported);
+            frame = poseWorld->steeringFrame();
+            require(frame->identity && frame->revision, MovementStatus::unsupported);
+            require(programFrame == frame, MovementStatus::stale);
+        }
         memory = std::allocate_shared<QuotaResource>(
             std::pmr::polymorphic_allocator<QuotaResource>(&upstream), maximumBytes, upstream);
         policy = std::allocate_shared<Following>(detail::SharedResourceAllocator<Following>(memory),
@@ -842,14 +874,15 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                                                  world,
                                                  revision,
                                                  *memory);
-        if (orientedWorld_) {
+        if (poseWorld) {
             using navigation_detail::OrientedFollowing;
             policy->oriented_ = std::allocate_shared<OrientedFollowing>(
                 detail::SharedResourceAllocator<OrientedFollowing>(memory),
-                *orientedWorld_,
+                *poseWorld,
                 *frame,
                 axes_,
                 *memory);
+            policy->programFacing_ = programFacing;
         }
         // P guide phases, M authorized models, F fences, K candidate weights:
         // O(P + M log(M+1) + F + K + key length) setup work; O(M+F+K+key)
