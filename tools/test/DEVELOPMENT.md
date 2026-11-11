@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour P37c3b, cibler `NavigationContextContract programSource` et
+`chain-journeys`, `SourceCompositionContract chain`,
+`SteeringProgramPhaseContract` et `NativeAbiContract`. Cibler les contrats
+C `rgn.java-profile-steering-program-*` et `rgn.java-section-request-*`.
+Vérifier l'admission, la durée de vie de la source, les refus, la limite
+de transfert de l'observation et l'arrivée observée. Réutiliser les
+arbres Windows/Linux et jextract local.
+
 Pour P37c3a, cibler `rgn.path-following-*`, `rgn.navigation-source-chain`
 et les contrats de suivi orienté et d’évitement directement concernés.
 Vérifier l’acquisition de la branche sélectionnée, les refus d’époque

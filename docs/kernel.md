@@ -14003,4 +14003,8 @@ vitesse terminale guide la projection et est certifiée sur les
 vitesses candidates et résolues. Le repère est recontrôlé pendant
 la validation physique qui précède la commande. Les recettes de
 regard et le mouvement passif restent hors de ce contrat de translation.
-[Décisions](architecture.md#guide-program-host-observations).
+Java transmet le même contrat avec `PathFollowing.ProgramSource` dans
+la demande de suivi. Le callback reçoit la requête et la portée
+d’acquisition de la branche, puis retourne les observations et leur
+époque. [Décisions](architecture.md#guide-program-host-observations)
+et [contrats C/Java](build.md#guide-program-host-binding).

@@ -4631,3 +4631,32 @@ repère aux frontières de décision et de publication utilisent O(1)
 métadonnées. Le plafond terminal est contrôlé après projection et
 après résolution de pose. Le profil ne renouvelle aucun grant.
 [Contrat](kernel.md#guide-program-host-observations).
+
+<a id="guide-program-host-binding"></a>
+## T172 P37c3b — durée de vie de la source de suivi
+
+L’entrée C additionnelle transmet une source optionnelle à
+l’admission existante. Elle copie le descripteur et partage la source
+avec le suivi natif. La requête et les clés de recette restent des vues
+empruntées pendant le callback. Le noyau conserve la sélection,
+l’époque, le contrôle des axes et l’autorité. Le décodeur existant lie
+la composition sous le même grant. La source C reste valide jusqu’au
+remplacement confirmé ou à la destruction du plan ou de la session.
+
+Java possède une arène confinée par source admise. Il transfère cette
+arène après lecture du bit natif de publication, avant de décoder le
+rapport. Un refus libère la source candidate et conserve le propriétaire
+précédent. La fermeture intervient après la destruction native.
+L’arène d’appel à l’admission expirerait avant le premier suivi.
+Une arène de plan pour tous les résultats accumulerait les données
+au fil des jonctions. Le portage retient une seule arène d’observation
+bornée par source, renouvelée après le décodage synchrone.
+[Oracle, durée de vie des arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
+[Rustonomicon, retrait des callbacks avant destruction](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks),
+[Microsoft, conservation et déconnexion du callback](https://learn.microsoft.com/en-us/windows/win32/com/using-iconnectionpoint).
+
+La traduction du descripteur et de l’état observé utilise O(1) contrôle
+et stockage. Les crédits de l’hôte et les octets des clés et du
+payload sélectionné sont facturés séparément. Le chemin d’admission
+sans source conserve son symbole et ses dispositions ABI.
+[Contrats](build.md#guide-program-host-binding).

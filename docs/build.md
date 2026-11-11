@@ -11241,3 +11241,29 @@ C++ modifiés ont été analysés sans diagnostic de nommage.
 
 [Contrat](kernel.md#guide-program-host-observations) et
 [décisions](architecture.md#guide-program-host-observations).
+
+<a id="guide-program-host-binding"></a>
+## Observations hôte du suivi via C et Java
+
+T172 P37c3b ajoute `rgnFollowingAdmitWithProgramSource` sous ABI 11.
+Le contrat Java exerce le symbole et ses upcalls au cours du suivi,
+après retour de l’admission.
+
+- Le plan Ground acquiert une recette linéaire avec consigne normale
+  et confirme l’arrivée par les reçus de mouvement.
+- La session Volume conserve la source après un refus d’admission.
+  Après l’arrivée, elle replanifie depuis un autre état canonique et
+  réalise un second trajet avec la nouvelle source. L’ancienne ne
+  reçoit plus d’acquisition.
+- Une version périmée, un transfert au-delà du quota et une exception
+  hôte empêchent la publication de la commande. Java restitue
+  l’exception d’origine et invalide la portée d’acquisition au retour.
+
+Windows et Linux ont chacun passé 11 contrats C de profil et de
+sections et cinq invocations JVM. Le périmètre JVM couvre
+`NavigationContextContract programSource` et `chain-journeys`,
+`SourceCompositionContract chain`, `SteeringProgramPhaseContract`
+et `NativeAbiContract`. Jextract local a régénéré FFM hors ligne.
+Le formatage contrôle 487 fichiers. Les quatre fichiers C/C++
+modifiés sont analysés sans diagnostic de nommage.
+[Décisions](architecture.md#guide-program-host-binding).

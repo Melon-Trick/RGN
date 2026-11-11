@@ -77,23 +77,20 @@ Windows et Linux. Les choix d’API nouveaux suivent la revue sourcée
 prévue ci-dessus. Archiver l’exemple compilé et les preuves avant
 de faire évoluer le lot suivant.
 
-##### P37c3b — transport des observations hôte de translation
+##### P37c4 — orientation choisie par le programme de suivi
 
-Le [contrat natif qualifié](docs/build.md#guide-program-host-observations)
-acquiert les observations de la seule branche de translation choisie.
-Le C et Java doivent donner au plan ou à la session la même capacité
-via l'admission de suivi. La source est réutilisée aux jonctions
-suivantes et le résultat de chaque appel reste local à l'évaluation.
-Le portage doit conserver les refus de révision, les quotas et le
-plafond physique.
+La [source d’observations C++/C/Java](docs/build.md#guide-program-host-binding)
+alimente les recettes de translation. Le suivi orienté sait déjà
+résoudre une pose à partir de préférences linéaire et angulaire et
+valider son mouvement. Le regard sélectionné dans une recette du
+programme doit rejoindre cette préparation et le même propriétaire.
 
-Prochaine action concrète. Comparer la source ponctuelle du programme
-de steering aux callbacks déjà retenus par les owners de navigation.
-La mémoire de `FollowingWire.admit` est limitée à l'appel d'admission.
-Le callback et son contexte doivent rester valides pendant le suivi
-engagé. Définir leur transfert à l'admission réussie et leur
-libération après refus, remplacement et fermeture, en s'appuyant sur
-les owners existants. Documenter le choix et les alternatives avec
-trois sources indépendantes. Réutiliser le décodage des observations
-et le grant natif. Qualifier la parité C/Java sur Windows et Linux,
-puis traiter les recettes de regard choisies par le programme.
+Prochaine action concrète. Auditer les contraintes de
+`OrientedFollowing::prefer`, la provenance de l'observation de pose
+dans la recette liée et les frontières qui autorisent une modification
+de pose. Comparer le raccord au résolveur de pose et à la preuve
+existants avec les autres compositions possibles. Documenter le choix,
+les alternatives et les limites avec trois sources primaires avant
+de modifier le contrat. Qualifier un trajet natif et Java qui choisit
+des recettes de regard différentes, la validation de l'époque,
+les jonctions protégées et la composition avec l'évitement.
