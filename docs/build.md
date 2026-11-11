@@ -11083,3 +11083,42 @@ huit fichiers C/C++ modifiés, tous analysés, sans diagnostic. Les
 
 Le choix des domaines autorisés au routage par profil et la composition
 complète U25 restent en cours. Backlog global **17/22**.
+
+<a id="profile-routing-domains"></a>
+## Sélection des domaines pendant le routage
+
+Windows et Linux x64 passent chacun **45 validations ciblées**.
+Cela couvre 24 CTest C++ de source, profil, contexte et routes régionales
+jointes, 12 CTest C de composition, contexte et parcours directs, et
+neuf lancements JVM. Les arbres de build existants ont servi à CMake,
+à la génération jextract et à JDK 25.
+[Sélections](../tools/test/DEVELOPMENT.md).
+
+- Les profils Ground, Volume et mixtes partagent la même capture.
+  Les essais vérifient le refus d’une extrémité hors politique, les
+  clés des seuls rôles actifs, les ports et transferts conservés, et
+  l’absence d’acquisition Ground en Volume.
+- Les profils statique et réparable conservent la même permission.
+  Une demande qui tente de la changer et un profil qui élargit le
+  plafond commun sont refusés. Une paire de snapshots incohérents
+  est refusée avant la génération de session.
+- Les sessions Ground préservent les IDs de leurs ports actifs sur
+  une réparation. Les tests rejouent le préflight, les plafonds
+  existants, les repères et la réparation du mixte complet.
+- Le C refuse les valeurs hors ensemble avant résolution. L’ouverture
+  statique mixte historique fonctionne en Ground seul sans classifier
+  Volume. La session mixte historique refuse le mono-domaine avant
+  les callbacks, car son ABI exige quatre IDs de ports. Les appels
+  ordinaires Ground, Volume et mixte passent.
+
+Memcheck 3.22.0 sur `rgn_java_source_composition_contract domains`
+rapporte zéro erreur et zéro octet restant sur 373 allocations.
+Le formatage épinglé contrôle 487 fichiers. L’audit de nommage analyse
+les 24 fichiers C/C++ modifiés avec zéro diagnostic. Les 463 autres
+fichiers étaient hors de cet audit.
+
+Les ajouts C sont additifs sous ABI 11. La politique est résolue et
+lue depuis le propriétaire C++, avec les mêmes choix en Java.
+[Contrat](kernel.md#profile-routing-domains) et [décisions sourcées](architecture.md#profile-routing-domains).
+
+Le chaînage complet U25 reste en cours. Backlog global **17/22**.

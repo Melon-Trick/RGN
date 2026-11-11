@@ -4475,3 +4475,55 @@ expressions restent des sujets distincts de cette première action.
   [Oracle, Linker FFM et signatures](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
 
 [Contrat](kernel.md#agent-endpoint-domains) et [validation](build.md#agent-endpoint-domains).
+
+<a id="profile-routing-domains"></a>
+## Domaines de routage du profil
+
+
+- Le profil expose `routing().domains(...)`. Un ensemble fermé représente
+  Ground, Volume ou les deux. La configuration commune permet les deux
+  par défaut. Un profil peut réduire la politique commune, une demande
+  hérite du profil. Le résolveur conserve l'origine et la politique dans
+  les configurations statique et réparable. Un coût élevé laisserait une
+  arête traversable. La permission est donc un filtre de source avant la
+  génération et la vérification du corps reste obligatoire.
+  [Detour sépare filtre et coût](https://recastnav.com/classdtQueryFilter.html).
+- Les deux extrémités sont contrôlées avant l'acquisition des providers.
+  En composition restreinte, seuls les ports du domaine permis deviennent
+  des ancres. Les transferts inter-domaines sont alors inactifs. La sortie
+  de ports contient le sous-ensemble actif dans l'ordre de déclaration.
+  Les IDs sont opaques, stables dans la source d'une session. Changer de
+  politique demande une nouvelle ouverture et une nouvelle révision de
+  source. Un filtre après génération conserverait les coûts de construction
+  et les appels hôtes exclus. La validation structurelle du contexte
+  continue de contrôler toutes les déclarations et leurs quotas.
+  [Boost.Graph documente une vue filtrée et la portée des identités](https://www.boost.org/doc/libs/latest/libs/graph/doc/html/graph/adaptors/filtered_graph.html).
+- Le chemin commun de préparation applique le même filtre au statique et
+  à la session. Le préflight résout les clés et durées actives seulement.
+  Un provider direct Ground ou Volume applique la même règle. Une source
+  opaque ou régionale est refusée avec une restriction mono-domaine car
+  son contrat ne prouve pas le domaine. La politique par défaut conserve
+  leur usage historique. Cette sélection de providers ne remplace ni
+  la validation physique ni le routage régional.
+  [Nav2 distingue graphe de route et planification en espace libre](https://ros-navigation.github.io/mkdocs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/).
+
+Les deux terminaux conservent les mêmes modèles de mouvement et solveurs.
+
+
+### Transport
+
+Ajouter un assemblage C qui passe les ensembles commun et profil par
+valeur au résolveur existant. Zéro sur le fil signifie absence du bloc,
+et les valeurs publiques représentent uniquement les ensembles non vides.
+Lire la politique effective depuis le propriétaire du profil. Les layouts
+ABI 11 et les anciens symboles restent valides. Ajouter un champ aux
+records existants imposerait une recompilation binaire sans gain sur ces
+deux scalaires. Java conserve la syntaxe `routing().domains(...)` et une
+sélection commune optionnelle. Le binding encode la valeur et laisse
+le résolveur vérifier l'autorisation et produire le diagnostic.
+[Le contrat historique de session mixte](../modules/rgn-java-bindings/src/main/cpp/transport/navigation.h)
+exige quatre IDs nommés. Il refuse un profil mono-domaine avant acquisition.
+Le contexte général et la session directe acceptent le profil restreint.
+[Oracle, Linker et ABI](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
+
+[Contrat](kernel.md#profile-routing-domains) et [validation](build.md#profile-routing-domains).

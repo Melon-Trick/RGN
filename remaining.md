@@ -120,6 +120,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   ouvre maintenant les plans et sessions existants. Le [contexte capturé C++](docs/build.md#native-navigation-context)
   permet leurs terminaux autonomes. Les [extrémités typées](docs/build.md#agent-endpoint-domains)
   choisissent leurs domaines par demande en C++ et Java sous la même capture.
+  Le [routage par profil](docs/build.md#profile-routing-domains) prépare les
+  domaines autorisés et conserve les IDs actifs pendant la réparation.
   Son [transport C](docs/build.md#native-context-transport)
   partage le setup Ground/Volume et possède les requêtes ; la [façade Java](docs/build.md#java-native-context-chain)
   raccorde ces mêmes owners et leurs durées de vie. Les

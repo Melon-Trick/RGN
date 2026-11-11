@@ -13874,3 +13874,46 @@ toujours un seul état et le tag scalaire passe par valeur. L’ouverture
 conserve seulement deux tags dans la demande et modifie la copie
 locale du descripteur. Les tables du contexte restent partagées.
 [Décisions](architecture.md#agent-endpoint-domains) et [validation](build.md#agent-endpoint-domains).
+
+<a id="profile-routing-domains"></a>
+### Domaines de routage du profil
+
+Le contexte capture les providers disponibles et leurs déclarations.
+La sous-chaîne de routage choisit les providers que le profil autorise.
+Les deux extrémités de la demande indiquent leurs providers et leurs
+repères selon le contrat des extrémités typées.
+
+```cpp
+auto built = profileBuilder.routing()
+    .domains(rgn::NavigationRoutingDomains::groundAndVolume)
+    .search(rgn::searchAlgorithms::aStar, searchLimits)
+    .repair(rgn::searchAlgorithms::lpaStar, repairLimits, repairRevision)
+    .end()
+    .build(resolutionLimits, setupWork, memory);
+```
+
+Java expose `routing().domains(Domain.GROUND, Domain.VOLUME)`.
+`commonRoutingDomains(...)` fixe le plafond commun du profil composé
+et `routingDomains()` lit la permission effective dans le noyau.
+L’ABI C 11 ajoute deux symboles pour fournir les ensembles commun et
+profil et lire la sélection effective. Les layouts C existants
+restent valides.
+
+Le résolveur hérite par défaut de Ground et Volume. Un profil peut
+réduire la sélection commune. Les demandes héritent de cette
+permission et les snapshots statique et réparable la conservent.
+Un élargissement est refusé. Les extrémités interdites produisent
+`unsupported` avant génération ou acquisition du sampler.
+
+Une route mono-domaine prépare uniquement les sources, ancres et
+modèles permis. Les ports actifs sont exportés dans l’ordre déclaré.
+Les transferts inter-domaines sont actifs avec les deux providers.
+Les IDs exportés sont opaques et stables pendant la réparation de
+la même source. Une autre politique demande une nouvelle ouverture
+avec une révision de source distincte.
+
+Le contrat historique de session mixte exige quatre IDs nommés et
+une permission mixte. Le contexte général et les sessions directes
+acceptent les profils restreints. Les sources opaques et les fenêtres
+régionales acceptent la politique Ground et Volume.
+[Décisions sourcées](architecture.md#profile-routing-domains) et [validation](build.md#profile-routing-domains).

@@ -59,20 +59,20 @@ non disponible produit un diagnostic explicite. Les chaînes sont
 composables sous quotas et leurs appels gardent un ordre de publication
 explicite. Préserver les fichiers utilisateur, les fixtures et FlameGraph.
 
-#### P37b — domaines de routage du profil
+#### P37c — chaîne de navigation complète sur un hôte générique
 
-Les demandes disposent d’extrémités typées sous un contexte commun.
-L’exemple utilisateur compose aussi les domaines autorisés dans le
-profil. Auditer les restrictions possibles dans le résolveur, le
-préflight et la préparation des sources, y compris les usages directs
-et la réparation. Définir l’interaction avec les mouvements choisis,
-les ports, les transferts et les refus de domaine. Consigner trois
-sources primaires indépendantes, les alternatives et les limites
-avant d’ajouter le contrat.
+Le profil et la demande choisissent désormais les domaines autorisés
+et ceux des extrémités. Exercer un usage C++ complet depuis les
+déclarations de l’hôte jusqu’à une session et à ses commandes reçues.
+Composer catalogue de mouvements, routage et réparation, passes de
+smoothing, programme conditionnel de steering, suivi et reprise en
+utilisant les sous-chaînes existantes. Montrer les quotas et les
+rapports qui restent sous contrôle de l’hôte.
 
-Qualifier la même configuration sous C++ et Java avec une demande
-sol, une demande Volume et une demande mixte. Vérifier le refus des
-extrémités interdites, la persistance des identités et des quotas
-et l’absence de provider inutilisé dans une préparation restreinte.
-Continuer ensuite le chaînage des expressions et sa qualification
-de bout en bout.
+Comparer le même usage Java au contrat natif. Relever les ruptures
+concrètes de chaînage des opérateurs, des conditions ou des étapes
+d’exécution. Corriger celles qui empêchent l’exemple convenu et
+qualifier les parcours, refus, ressources et durées de vie sur
+Windows et Linux. Les choix d’API nouveaux suivent la revue sourcée
+prévue ci-dessus. Archiver l’exemple compilé et les preuves avant
+de faire évoluer le lot suivant.

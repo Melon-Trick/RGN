@@ -29,6 +29,7 @@ profil, corps, monde et but aux ouvertures statique et réparable existantes.
 Le [contexte capturé C++](docs/kernel.md#native-navigation-context) permet
 le chaînage autonome des requêtes sans recopier providers ou registries par agent.
 Chaque demande peut choisir [le domaine de ses deux extrémités](docs/kernel.md#agent-endpoint-domains).
+Le profil fixe les [domaines autorisés au routage](docs/kernel.md#profile-routing-domains).
 Son [transport C de contexte et requête](docs/build.md#native-context-transport)
 partage maintenant le setup Ground/Volume entre plans. La [chaîne Java native](docs/build.md#java-native-context-chain)
 expose ces mêmes owners, snapshots et quotas, avec callbacks conservés jusqu'à fermeture.
